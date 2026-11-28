@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.0
+// @version      6.8.1
 // @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2232%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2243%22%20text-anchor%3D%22middle%22%20font-size%3D%2236%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -496,6 +496,8 @@
             : config.position === 'center' ? 'center' : 'left';
         let extraCSS = '';
         if (config.layout === 'horizontal') {
+            // v6.8.1：只有「单列」才单行截断；自动/双列/三列一律折行显示
+            const singleLineH = columnCountResolved() === 1;
             const nearBottom = oy >= 78;
             let hAlign;
             if (pos === 'left') {
@@ -519,15 +521,16 @@
             extraCSS = `
                 ${hAlign}
                 ${vAlign}
-                white-space: nowrap !important;
+                white-space: ${singleLineH ? 'nowrap' : 'pre-wrap'} !important;
                 width: auto !important;
                 max-width: min(92vw, 720px) !important;
                 padding: 8px 16px !important;
                 letter-spacing: 2px !important;
                 margin-left: 0 !important;
                 margin-right: 0 !important;
-                overflow: hidden !important;
-                text-overflow: ellipsis !important;
+                overflow: ${singleLineH ? 'hidden' : 'visible'} !important;
+                text-overflow: ${singleLineH ? 'ellipsis' : 'clip'} !important;
+                word-break: break-all !important;
                 max-height: none !important;
             `;
         }
@@ -600,7 +603,7 @@
             writing-mode: ${config.layout === 'vertical' ? 'vertical-rl' : 'horizontal-tb'} !important;
             text-orientation: ${(isVertical && !config.uprightDigits) ? 'mixed' : 'upright'} !important;
             font-size: ${fs}px !important;
-            line-height: ${fs + (Number(config.columnGap) || 0)}px;
+            line-height: ${isVertical ? fs + (Number(config.columnGap) || 0) : Math.round(fs * 1.35)}px;
             font-weight: ${config.fontWeight} !important;
             color: ${config.color} !important;
             background: ${bgStyle} !important;
@@ -1187,6 +1190,23 @@
                 const longest = raw.split('\n').reduce((m, line) => Math.max(m, line.trim().length), 0) || 1;
                 if (longest * (fs + 6) > avail) fs = Math.max(14, Math.floor(avail / longest - 6));
             }
+        } else {
+            // v6.8.1：横排不再靠省略号收场。自动/双列/三列都按「每行可放多少字」估行数，
+            // 字太多就折行并把字号收到能放下为止；只有「单列」才保持单行+省略号。
+            const fixedColsX = columnCountResolved();
+            if (fixedColsX !== 1) {
+                const rawX = String(titleEl.textContent || '');
+                const flatLenX = rawX.replace(/\s+/g, '').length || 1;
+                const maxWX = Math.min(window.innerWidth * 0.92, 720) - 36;
+                const linesX = fixedColsX >= 2
+                    ? fixedColsX
+                    : Math.max(1, Math.ceil((flatLenX * fs) / Math.max(1, maxWX)));
+                const perLineX = Math.ceil(flatLenX / linesX);
+                const byWX = Math.floor(maxWX / Math.max(1, perLineX));
+                const byHX = Math.floor((window.innerHeight * 0.65) / Math.max(1, linesX) / 1.35);
+                const minFxX = Math.max(14, Math.round(fs * 0.7));
+                fs = Math.max(minFxX, Math.min(fs, byWX, byHX));
+            }
         }
         return fs;
     }
@@ -1264,10 +1284,12 @@
         // 竖排用换行分两列；横排单行，用间隔符，避免 nowrap 把集数裁掉
         if (showTitle && showEp) {
             // v6.8.0：竖排单列时不另起一列，用一个空格接在剧名后面
-            const singleCol = config.layout === 'vertical' && columnCountResolved() === 1;
-            titleEl.appendChild(document.createTextNode(
-                config.layout === 'horizontal' ? ' · ' : (singleCol ? ' ' : '\n')
-            ));
+            // v6.8.1：横排双列/三列改用换行分隔（折行显示），其余仍用间隔符
+            const colsNow = columnCountResolved();
+            const sep = config.layout === 'horizontal'
+                ? (colsNow >= 2 ? '\n' : ' · ')
+                : (colsNow === 1 ? ' ' : '\n');
+            titleEl.appendChild(document.createTextNode(sep));
         }
         if (showEp) {
             const e = document.createElement('span');
