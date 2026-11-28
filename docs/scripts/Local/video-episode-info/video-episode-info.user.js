@@ -635,6 +635,7 @@
                 ${vAlign}
                 white-space: ${singleLineH ? 'nowrap' : 'pre-wrap'} !important;
                 width: auto !important;
+                box-sizing: border-box !important;
                 max-width: min(92vw, 720px) !important;
                 padding: 8px 16px !important;
                 letter-spacing: 2px !important;
