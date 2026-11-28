@@ -82,18 +82,18 @@ LICENSE
 | [Telegram Media Downloader](Author/telegram-media-downloader/telegram-media-downloader.user.js) | 2.01 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/telegram-media-downloader/telegram-media-downloader.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/telegram-media-downloader/telegram-media-downloader-mobile.user.js ) | update.greasyfork.org/scripts/446342/Telegram%20Media%20Download… |
 | [全网VIP视频免费破解去广告【最新3.2】](Author/vip-video-unlock/vip-video-unlock.user.js) | 3.2.10 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/vip-video-unlock/vip-video-unlock.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/vip-video-unlock/vip-video-unlock-mobile.user.js ) | update.greasyfork.org/scripts/537189/%E5%85%A8%E7%BD%91VIP%E8%A7… |
 
-## 配套工具
-
-少数脚本依赖本机程序，放在对应脚本目录的 `tools/` 下，不参与上面的脚本清单：
-
-- `Local/edge-dl-pc/tools/` — EdgeDL-PC 本地助手（Python，仅监听 `127.0.0.1:47631`），把网页下载请求转交给 MDM / IDM / aria2 / yt-dlp 并回传进度。详见该目录的 `README.md`。
-
 ## 自更新机制
 
 - **更新通道是本仓库**：所有脚本的 `@updateURL` / `@downloadURL` 都指向上面的路径，装一次之后即可自动检查更新。
 - **上游脚本**：`updates.json` 里保留各自上游地址作为数据来源，GitHub Actions 每日 03:17（UTC）比对上游 `@version`，命中新版就同步电脑版与手机版两份文件并重写更新地址。同步器只处理 `upstream` 非空的记录。
 - **本地脚本**：`@namespace` 为 `local.*` 或没有上游地址的，只由本仓库驱动；发新版时改掉文件里的 `// @version` 并推送即可。
 - **通道**：电脑端统一走 GitHub Pages 镜像（`docs/scripts/` 由 `tools/gen-docs.mjs` 在每次发布时自动同步，地址形如 `https://jimmy88666888.github.io/Script-updated/scripts/...`）；手机端走 `raw.githubusercontent.com` 直链。JS 副本推送后约 1 分钟内生效，不再受 jsDelivr 缓存影响。
+
+## 配套工具
+
+少数脚本依赖本机程序，放在对应脚本目录的 `tools/` 下，不参与上面的脚本清单：
+
+- `Local/edge-dl-pc/tools/` — EdgeDL-PC 本地助手（Python，仅监听 `127.0.0.1:47631`），把网页下载请求转交给 MDM / IDM / aria2 / yt-dlp 并回传进度。详见该目录的 `README.md`。
 
 ## 变更记录
 
