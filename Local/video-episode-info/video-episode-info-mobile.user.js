@@ -523,6 +523,7 @@
                 ${vAlign}
                 white-space: ${singleLineH ? 'nowrap' : 'pre-wrap'} !important;
                 width: auto !important;
+                box-sizing: border-box !important;
                 max-width: min(92vw, 720px) !important;
                 padding: 8px 16px !important;
                 letter-spacing: 2px !important;
@@ -1773,10 +1774,10 @@
                 <input type="range" id="ets-colGap" min="0" max="40" step="2" value="${config.columnGap}">
                 <label>列数</label>
                 <select id="ets-columns">
-                    <option value="auto">自动（按可用高度折列）</option>
-                    <option value="1">单列</option>
-                    <option value="2">双列</option>
-                    <option value="3">三列</option>
+                    <option value="auto">自动（放不下就折行，竖排自动分列）</option>
+                    <option value="1">单列（单行，超长末尾显示…）</option>
+                    <option value="2">双列（横排折成 2 行）</option>
+                    <option value="3">三列（横排折成 3 行）</option>
                 </select>
                 <label>集数字号: <span id="ets-epSize-val">${config.episodeFontSize || '自动'}</span>${config.episodeFontSize ? 'px' : '（0=自动≈剧名70%）'}</label>
                 <input type="range" id="ets-epSize" min="0" max="60" step="2" value="${config.episodeFontSize}">
