@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.7.9
+// @version      6.8.0
 // @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.7.2 修手机端设置面板不显示（打开时强制夹回视口、小屏全宽适配、头像入口缺面板时自动创建）、修横排贴底/左右定位冲突导致错位与裁切；v6.7.3 优化 OnDemandChina：专属标题选择器、跳过「观看剧集」无障碍占位、URL /ep-N 取集数、避免 JSON-LD 把「第N集」当剧名；v6.7.4 排除主流非视频站与敏感登录页（搜索/社交/邮箱/网银/办公等 @exclude + 运行时登录路径短路）；v6.7.6 修复竖排垂直位置>60%时因 max-height/字号仍按全屏估算导致折列文字溢出视口、可见部分呈横屏多列倒写的问题（max-height 与字号可用高度随 offsetY 收紧）；v6.7.7 垂直位置支持 0–100% 贴顶/贴底，新增垂直像素偏移滑杆（offsetYPx），高位置（≥85%）改用 bottom 锚定避免半截不可见；v6.7.8 横排新增水平偏移（offsetXPx，正数右移），竖排贴边也可左右微调；v6.7.9 位置增加「居中」，横排可靠边（左/右）或居中，竖排同样支持三向定位
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2232%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2243%22%20text-anchor%3D%22middle%22%20font-size%3D%2236%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -304,6 +304,8 @@
         uprightDigits: true, // 竖排时数字/字母逐字直立；false 则整体旋转90°横躺
         episodeFontSize: 0, // 集数字号(px)，0 = 自动取剧名的 70%
         columnGap: 8, // 两列之间的额外间距(px)。竖排下 line-height 即列宽，用它拉开列间距
+        // v6.8.0：列数模式。auto=按可用高度自动折列（旧行为）；1/2/3=固定列数，超长剧名按列数均分
+        columns: 'auto',
         // v6.0：设置入口改为头像按钮。头像图片地址留空时用内置 SVG 头像；
         // 默认仅在全屏显示，避免普通页面上多出一个悬浮球。
         avatarUrl: '',
@@ -573,8 +575,9 @@
         const maxHvh = isVertical
             ? Math.max(12, Math.min(90, 2 * Math.min(oyForMax, 100 - oyForMax) || 12))
             : 100;
+        // v6.8.0：固定列数（单列/双列/三列）时不再靠 max-height 截断，改由字号估算保证正好 N 列
         const maxHeightCSS = isVertical
-            ? `calc(${maxHvh}vh - 20px)`
+            ? (columnCountResolved() ? 'none' : `calc(${maxHvh}vh - 20px)`)
             : 'none';
 
         const faded = shouldFadeNow();
@@ -1234,6 +1237,25 @@
     // 剧名与集数各自独立字号：集数默认自动取剧名的 70%，也可手动指定（仍跟随屏幕缩放）
     let currentTitleFs = 0;
 
+    // v6.8.0：列数控制。auto=交给 max-height 自动折列（旧行为）；1/2/3=固定列数
+    function columnCountResolved() {
+        const v = String(config.columns == null ? 'auto' : config.columns);
+        if (v === 'auto' || v === '') return 0;
+        const n = parseInt(v, 10);
+        return n >= 1 && n <= 4 ? n : 0;
+    }
+
+    // 把整段文字按目标列数均分，用换行强制分列（竖排 vertical-rl 下 \n 即换列）
+    function splitTextIntoColumns(text, cols) {
+        const flat = String(text || '').replace(/\s*\n\s*/g, '').trim();
+        if (!flat || cols <= 1) return flat;
+        const chars = Array.from(flat); // 逐字切，避免 emoji / 组合字符被拆坏
+        const per = Math.ceil(chars.length / cols);
+        const out = [];
+        for (let i = 0; i < chars.length; i += per) out.push(chars.slice(i, i + per).join(''));
+        return out.join('\n');
+    }
+
     function computeTitleFontSize(isVertical) {
         const viewportScale = config.adaptiveFontSize
             ? Math.min(1, window.innerWidth / 1200, window.innerHeight / 720)
@@ -1247,7 +1269,16 @@
             const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
             const maxHRatio = Math.max(0.12, Math.min(0.9, 2 * Math.min(oy, 100 - oy) / 100 || 0.12));
             const avail = window.innerHeight * maxHRatio - 44;
-            if (config.compactEp !== false) {
+            const fixedCols = columnCountResolved();
+            if (fixedCols) {
+                // v6.8.0：固定列数时按「最高那一列」的字数与总宽反推字号，保证正好 N 列不折行
+                const gapFixed = Math.max(0, Number(config.columnGap) || 0);
+                const flatLen = raw.replace(/\s+/g, '').length || 1;
+                const perCol = Math.ceil(flatLen / fixedCols);
+                const maxByH = Math.floor(avail / perCol) - gapFixed;
+                const maxByW = Math.floor((window.innerWidth * 0.78) / fixedCols) - gapFixed;
+                fs = Math.max(14, Math.min(fs, maxByH, maxByW));
+            } else if (config.compactEp !== false) {
                 // v6.7.1 合并显示：优先让长剧名折成多列，而不是把字号压到很小。
                 // 每列可容纳 perCol 个字（列宽 = 字号 + 列间距），最多铺 3 列且总宽不超过 78vw；
                 // 只有连 3 列都放不下时才按平方根比例收缩一次，最小 16px。
@@ -1320,10 +1351,13 @@
         while (titleEl.firstChild) titleEl.removeChild(titleEl.firstChild);
         if (config.compactEp !== false) {
             const text = displayText(title, episode);
-            if (text) {
+            // v6.8.0：固定列数时按列数均分；单列会把多余换行去掉
+            const colsFixed = columnCountResolved();
+            const outText = colsFixed ? splitTextIntoColumns(text, colsFixed) : text;
+            if (outText) {
                 const span = document.createElement('span');
                 span.className = 'evt-title';
-                span.textContent = text;
+                span.textContent = outText;
                 titleEl.appendChild(span);
             }
             applyEpisodeFontSize();
@@ -1339,8 +1373,10 @@
         }
         // 竖排用换行分两列；横排单行，用间隔符，避免 nowrap 把集数裁掉
         if (showTitle && showEp) {
+            // v6.8.0：竖排单列时不另起一列，用一个空格接在剧名后面
+            const singleCol = config.layout === 'vertical' && columnCountResolved() === 1;
             titleEl.appendChild(document.createTextNode(
-                config.layout === 'horizontal' ? ' · ' : '\n'
+                config.layout === 'horizontal' ? ' · ' : (singleCol ? ' ' : '\n')
             ));
         }
         if (showEp) {
@@ -1677,6 +1713,7 @@
         const p = PRESETS[key];
         if (!p) return;
         Object.assign(config, p.cfg);
+        config.columns = 'auto'; // v6.8.0：套用预设后回到自动折列，避免残留固定列数
         config.preset = key;
         saveConfig();
         applyTitleStyle();
@@ -1822,6 +1859,13 @@
 
                 <label>列间距: <span id="ets-colGap-val">${config.columnGap}</span>px</label>
                 <input type="range" id="ets-colGap" min="0" max="40" step="2" value="${config.columnGap}">
+                <label>列数</label>
+                <select id="ets-columns">
+                    <option value="auto">自动（按可用高度折列）</option>
+                    <option value="1">单列</option>
+                    <option value="2">双列</option>
+                    <option value="3">三列</option>
+                </select>
                 <label>集数字号: <span id="ets-epSize-val">${config.episodeFontSize || '自动'}</span>${config.episodeFontSize ? 'px' : '（0=自动≈剧名70%）'}</label>
                 <input type="range" id="ets-epSize" min="0" max="60" step="2" value="${config.episodeFontSize}">
                 <label>垂直位置: <span id="ets-offsetY-val">${config.offsetY}</span>%</label>
@@ -1961,6 +2005,17 @@
             saveConfig();
             applyTitleStyle();
         };
+
+        const colEl = panelEl.querySelector('#ets-columns');
+        if (colEl) {
+            colEl.value = String(config.columns == null ? 'auto' : config.columns);
+            colEl.onchange = () => {
+                config.columns = colEl.value;
+                saveConfig();
+                updateTitle();
+                applyTitleStyle();
+            };
+        }
 
         const epEl = panelEl.querySelector('#ets-epSize');
         const epValEl = panelEl.querySelector('#ets-epSize-val');

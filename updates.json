@@ -1255,7 +1255,7 @@
     "file": "Local/video-episode-info/video-episode-info.user.js",
     "platform": "pc",
     "name": "视频剧集信息显示",
-    "version": "6.7.9",
+    "version": "6.8.0",
     "author": "Jackson Smith",
     "license": "",
     "namespace": "local.edge-userscripts/video-episode-info",
