@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.7.5
-// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.7.2 修手机端设置面板不显示（打开时强制夹回视口、小屏全宽适配、头像入口缺面板时自动创建）、修横排贴底/左右定位冲突导致错位与裁切；v6.7.3 优化 OnDemandChina：专属标题选择器、跳过「观看剧集」无障碍占位、URL /ep-N 取集数、避免 JSON-LD 把「第N集」当剧名；v6.7.4 排除主流非视频站与敏感登录页（搜索/社交/邮箱/网银/办公等 @exclude + 运行时登录路径短路）
+// @version      6.7.9
+// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.7.2 修手机端设置面板不显示（打开时强制夹回视口、小屏全宽适配、头像入口缺面板时自动创建）、修横排贴底/左右定位冲突导致错位与裁切；v6.7.3 优化 OnDemandChina：专属标题选择器、跳过「观看剧集」无障碍占位、URL /ep-N 取集数、避免 JSON-LD 把「第N集」当剧名；v6.7.4 排除主流非视频站与敏感登录页（搜索/社交/邮箱/网银/办公等 @exclude + 运行时登录路径短路）；v6.7.6 修复竖排垂直位置>60%时因 max-height/字号仍按全屏估算导致折列文字溢出视口、可见部分呈横屏多列倒写的问题（max-height 与字号可用高度随 offsetY 收紧）；v6.7.7 垂直位置支持 0–100% 贴顶/贴底，新增垂直像素偏移滑杆（offsetYPx），高位置（≥85%）改用 bottom 锚定避免半截不可见；v6.7.8 横排新增水平偏移（offsetXPx，正数右移），竖排贴边也可左右微调；v6.7.9 位置增加「居中」，横排可靠边（左/右）或居中，竖排同样支持三向定位
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2232%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2243%22%20text-anchor%3D%22middle%22%20font-size%3D%2236%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C%2Ftext%3E%3C%2Fsvg%3E
 // @match        *://*/*
@@ -286,6 +286,8 @@
         compactEp: true,
         customText: '',
         offsetY: 50,
+        offsetYPx: 0, // 垂直像素偏移，正数下移、负数上移；与百分比叠加，方便贴顶/贴底微调
+        offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；横排相对居中位置，竖排相对贴边位置
         theme: 'default',
         animation: true,
         // v4.1：默认关闭“全屏自动隐藏”。旧版默认 true 会让全屏必然不显示，
@@ -564,6 +566,16 @@
         currentTitleFs = fs;
         applyEpisodeFontSize();
 
+        // v6.7.6：竖排 max-height 随垂直位置收紧，避免 offsetY>60 时文字大幅溢出视口，
+        // 可见片段呈现为「横屏多列倒写」。与 computeTitleFontSize 的 avail 计算保持一致。
+        // v6.7.7：允许 offsetY 0–100；贴顶/贴底时仍保留最小高度，避免文字完全消失。
+        const oyForMax = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
+        const maxHvh = isVertical
+            ? Math.max(12, Math.min(90, 2 * Math.min(oyForMax, 100 - oyForMax) || 12))
+            : 100;
+        const maxHeightCSS = isVertical
+            ? `calc(${maxHvh}vh - 20px)`
+            : 'none';
 
         const faded = shouldFadeNow();
         lastFaded = faded;
@@ -582,25 +594,40 @@
         const safeTop = 'env(safe-area-inset-top, 0px)';
         const safeBottom = 'env(safe-area-inset-bottom, 0px)';
 
-        // 横排：水平居中，不再套用 left/right:0（否则与 left:50% 冲突，右侧模式更会贴边错位）；
-        // 贴底时（offsetY 偏高）改用 bottom 定位并扣掉 safe-area，避免被系统手势条/播放器控制栏裁掉。
+        // 横排：按位置（左/中/右）对齐；贴底时改用 bottom 锚定。
+        // v6.7.7：百分比 0–100 + 像素偏移 offsetYPx（正数下移）。
+        // v6.7.8：水平像素偏移 offsetXPx（正数右移）。
+        // v6.7.9：横排支持靠边（left/right），不再只能居中。
+        const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
+        const oyPx = Number(config.offsetYPx) || 0;
+        const oxPx = Number(config.offsetXPx) || 0;
+        const pos = config.position === 'right' ? 'right'
+            : config.position === 'center' ? 'center' : 'left';
         let extraCSS = '';
         if (config.layout === 'horizontal') {
-            const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
             const nearBottom = oy >= 78;
-            const posBlock = nearBottom
-                ? `left: 50% !important;
+            let hAlign;
+            if (pos === 'left') {
+                hAlign = `left: calc(${safeLeft} + ${Math.max(8, 12 + oxPx)}px) !important;
                 right: auto !important;
-                top: auto !important;
-                bottom: calc(${Math.max(2, 100 - oy)}% + ${safeBottom}) !important;
-                transform: translateX(-50%) !important;`
-                : `left: 50% !important;
+                transform: none !important;`;
+            } else if (pos === 'right') {
+                hAlign = `right: calc(${safeRight} + ${Math.max(8, 12 - oxPx)}px) !important;
+                left: auto !important;
+                transform: none !important;`;
+            } else {
+                hAlign = `left: calc(50% + ${oxPx}px) !important;
                 right: auto !important;
-                top: calc(${oy}% + ${safeTop}) !important;
-                bottom: auto !important;
                 transform: translateX(-50%) !important;`;
+            }
+            const vAlign = nearBottom
+                ? `top: auto !important;
+                bottom: calc(${Math.max(0, 100 - oy)}% + ${safeBottom} + ${-oyPx}px) !important;`
+                : `top: calc(${oy}% + ${safeTop} + ${oyPx}px) !important;
+                bottom: auto !important;`;
             extraCSS = `
-                ${posBlock}
+                ${hAlign}
+                ${vAlign}
                 white-space: nowrap !important;
                 width: auto !important;
                 max-width: min(92vw, 720px) !important;
@@ -616,13 +643,63 @@
 
         const baseZ = isFS ? 2147483647 : 99998;
 
-        // 竖排才钉在左右侧；横排定位完全交给 extraCSS，避免 left/right:0 与居中互相打架
-        const sidePin = isVertical
-            ? `${config.position}: 0 !important;
-            top: ${config.offsetY}% !important;
+        // 竖排：左/右贴边，居中则水平居中；高位置用 bottom 锚定。
+        // v6.7.8：竖排也吃 offsetXPx。
+        let sidePin;
+        if (isVertical) {
+            const nearBottom = oy >= 85;
+            if (pos === 'center') {
+                if (nearBottom) {
+                    sidePin = `left: calc(50% + ${oxPx}px) !important;
+            right: auto !important;
+            top: auto !important;
+            bottom: calc(${Math.max(0, 100 - oy)}% + ${safeBottom} + ${-oyPx}px) !important;
+            transform: translateX(-50%) !important;`;
+                } else {
+                    sidePin = `left: calc(50% + ${oxPx}px) !important;
+            right: auto !important;
+            top: calc(${oy}% + ${oyPx}px) !important;
+            bottom: auto !important;
+            transform: translate(-50%, -50%) !important;`;
+                }
+            } else if (pos === 'right') {
+                const sideMargin = `calc(${safeRight} + ${-oxPx}px)`;
+                if (nearBottom) {
+                    sidePin = `right: 0 !important;
+            left: auto !important;
+            top: auto !important;
+            bottom: calc(${Math.max(0, 100 - oy)}% + ${safeBottom} + ${-oyPx}px) !important;
+            transform: none !important;
+            margin-right: ${sideMargin};`;
+                } else {
+                    sidePin = `right: 0 !important;
+            left: auto !important;
+            top: calc(${oy}% + ${oyPx}px) !important;
+            bottom: auto !important;
             transform: translateY(-50%) !important;
-            margin-${config.position}: ${config.position === 'left' ? safeLeft : safeRight};`
-            : `left: 50% !important; right: auto !important;`;
+            margin-right: ${sideMargin};`;
+                }
+            } else {
+                const sideMargin = `calc(${safeLeft} + ${oxPx}px)`;
+                if (nearBottom) {
+                    sidePin = `left: 0 !important;
+            right: auto !important;
+            top: auto !important;
+            bottom: calc(${Math.max(0, 100 - oy)}% + ${safeBottom} + ${-oyPx}px) !important;
+            transform: none !important;
+            margin-left: ${sideMargin};`;
+                } else {
+                    sidePin = `left: 0 !important;
+            right: auto !important;
+            top: calc(${oy}% + ${oyPx}px) !important;
+            bottom: auto !important;
+            transform: translateY(-50%) !important;
+            margin-left: ${sideMargin};`;
+                }
+            }
+        } else {
+            sidePin = `left: 50% !important; right: auto !important;`;
+        }
 
         titleEl.style.cssText = `
             position: fixed !important;
@@ -637,9 +714,9 @@
             color: ${config.color} !important;
             background: ${bgStyle} !important;
             padding: ${config.layout === 'vertical' ? '20px 8px' : '8px 16px'} !important;
-            border-radius: ${config.position === 'left'
-                ? (config.layout === 'vertical' ? '0 12px 12px 0' : '999px')
-                : (config.layout === 'vertical' ? '12px 0 0 12px' : '999px')} !important;
+            border-radius: ${!isVertical || pos === 'center'
+                ? '999px'
+                : (pos === 'left' ? '0 12px 12px 0' : '12px 0 0 12px')} !important;
             pointer-events: ${interactive ? 'auto' : 'none'};
             z-index: ${baseZ} !important;
             letter-spacing: ${isVertical ? 6 : 2}px;
@@ -649,7 +726,7 @@
             transition: opacity 0.3s ease, transform 0.3s ease;
             display: ${visible ? 'block' : 'none'};
             opacity: ${paintOpacity};
-            max-height: ${isVertical ? 'calc(100vh - 10%)' : 'none'};
+            max-height: ${maxHeightCSS};
             overflow: ${isVertical ? 'visible' : 'hidden'};
             ${extraCSS}
         `;
@@ -678,17 +755,34 @@
         setTimeout(() => { if (titleEl) delete titleEl.dataset.epFlash; }, 700);
         titleEl.style.transition = 'none';
         titleEl.style.opacity = '0';
-        const offset = config.position === 'left' ? '-20px' : '20px';
+        const posAnim = config.position === 'right' ? 'right'
+            : config.position === 'center' ? 'center' : 'left';
+        const slide = posAnim === 'right' ? '20px' : posAnim === 'left' ? '-20px' : '0px';
+        const oyAnim = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
+        const nearBottomAnim = oyAnim >= 85;
+        // 根据最终定位还原动画结束时的 transform，避免把贴边/居中位置拉偏
+        let endTransform = 'none';
         if (config.layout === 'vertical') {
-            titleEl.style.transform = `translateY(-50%) translateX(${offset})`;
+            if (posAnim === 'center') {
+                endTransform = nearBottomAnim ? 'translateX(-50%)' : 'translate(-50%, -50%)';
+            } else {
+                endTransform = nearBottomAnim ? 'none' : 'translateY(-50%)';
+            }
         } else {
-            titleEl.style.transform = `translateX(-50%) translateY(${offset})`;
+            // 横排：居中才有 translateX(-50%)，靠边为 none
+            endTransform = posAnim === 'center' ? 'translateX(-50%)' : 'none';
         }
+        const startExtra = posAnim === 'center'
+            ? (config.layout === 'vertical' ? ' translateY(12px)' : ' translateY(12px)')
+            : ` translateX(${slide})`;
+        titleEl.style.transform = endTransform === 'none'
+            ? `translateX(${slide})`
+            : `${endTransform}${startExtra}`;
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
                 titleEl.style.transition = 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)';
                 titleEl.style.opacity = '1';
-                titleEl.style.transform = config.layout === 'vertical' ? 'translateY(-50%)' : 'translateX(-50%)';
+                titleEl.style.transform = endTransform;
             });
         });
     }
@@ -1147,7 +1241,12 @@
         let fs = Math.max(14, Math.round(config.fontSize * viewportScale));
         if (isVertical) {
             const raw = String(titleEl.textContent || '');
-            const avail = window.innerHeight * 0.9 - 44;
+            // v6.7.6：可用高度随垂直位置收紧。offsetY 偏离中线时，上下可用空间不对称，
+            // 仍按 90vh 估算会导致折列后文字溢出视口，可见部分像「横屏多列倒写」。
+            // v6.7.7：支持 0–100，贴边时仍给最小可用高度。
+            const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
+            const maxHRatio = Math.max(0.12, Math.min(0.9, 2 * Math.min(oy, 100 - oy) / 100 || 0.12));
+            const avail = window.innerHeight * maxHRatio - 44;
             if (config.compactEp !== false) {
                 // v6.7.1 合并显示：优先让长剧名折成多列，而不是把字号压到很小。
                 // 每列可容纳 perCol 个字（列宽 = 字号 + 列间距），最多铺 3 列且总宽不超过 78vw；
@@ -1682,6 +1781,7 @@
                 <label>位置</label>
                 <select id="ets-position">
                     <option value="left">左侧</option>
+                    <option value="center">居中</option>
                     <option value="right">右侧</option>
                 </select>
 
@@ -1725,7 +1825,11 @@
                 <label>集数字号: <span id="ets-epSize-val">${config.episodeFontSize || '自动'}</span>${config.episodeFontSize ? 'px' : '（0=自动≈剧名70%）'}</label>
                 <input type="range" id="ets-epSize" min="0" max="60" step="2" value="${config.episodeFontSize}">
                 <label>垂直位置: <span id="ets-offsetY-val">${config.offsetY}</span>%</label>
-                <input type="range" id="ets-offsetY" min="10" max="90" value="${config.offsetY}">
+                <input type="range" id="ets-offsetY" min="0" max="100" value="${config.offsetY}">
+                <label>垂直偏移: <span id="ets-offsetYPx-val">${config.offsetYPx || 0}</span>px（正数下移）</label>
+                <input type="range" id="ets-offsetYPx" min="-120" max="120" step="2" value="${config.offsetYPx || 0}">
+                <label>水平偏移: <span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px（正数右移）</label>
+                <input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}">
 
                 <label>自定义文字（留空自动识别）</label>
                 <input type="text" id="ets-customText" placeholder="覆盖自动识别" value="${escapeAttr(config.customText)}">
@@ -1869,7 +1973,29 @@
 
         const oyEl = panelEl.querySelector('#ets-offsetY');
         const oyVal = panelEl.querySelector('#ets-offsetY-val');
-        oyEl.oninput = () => { config.offsetY = parseInt(oyEl.value); oyVal.textContent = config.offsetY; saveConfig(); applyTitleStyle(); };
+        oyEl.oninput = () => { config.offsetY = parseInt(oyEl.value, 10); oyVal.textContent = config.offsetY; saveConfig(); applyTitleStyle(); };
+
+        const oyPxEl = panelEl.querySelector('#ets-offsetYPx');
+        const oyPxVal = panelEl.querySelector('#ets-offsetYPx-val');
+        if (oyPxEl && oyPxVal) {
+            oyPxEl.oninput = () => {
+                config.offsetYPx = parseInt(oyPxEl.value, 10) || 0;
+                oyPxVal.textContent = config.offsetYPx;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+
+        const oxPxEl = panelEl.querySelector('#ets-offsetXPx');
+        const oxPxVal = panelEl.querySelector('#ets-offsetXPx-val');
+        if (oxPxEl && oxPxVal) {
+            oxPxEl.oninput = () => {
+                config.offsetXPx = parseInt(oxPxEl.value, 10) || 0;
+                oxPxVal.textContent = config.offsetXPx;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
 
         const ctEl = panelEl.querySelector('#ets-customText');
         ctEl.value = config.customText;
