@@ -147,7 +147,6 @@
 // @exclude      *://*/checkout*
 // @exclude      *://*/cashier*
 // @exclude      *://*/wallet*
-// @noframes
 // @grant        GM_registerMenuCommand
 // @grant        GM_unregisterMenuCommand
 // @grant        GM_getValue
