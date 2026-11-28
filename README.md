@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Install page](https://img.shields.io/badge/install-page-2ea44f)](https://jimmy88666888.github.io/Script-updated/)
 
-共 **23** 个用户脚本，顶层按作者归属分两层：`Local/` 收自建与本地改写，`Author/` 收第三方脚本。
+共 **34** 个用户脚本，顶层按作者归属分两层：`Local/` 收自建与本地改写，`Author/` 收第三方脚本。
 每个脚本一个**同名子目录**，目录内放电脑版 `<脚本名>.user.js` 与手机版 `<脚本名>-mobile.user.js`（该脚本没有手机版时就只放一份）。
 
 ## 快速安装
@@ -27,12 +27,12 @@ Local/                     # 自建与本地改写
   edge-dl-pc/archive/1.0.0-pc.user.js
   edge-dl/edge-dl.user.js + edge-dl-mobile.user.js
   video-episode-info/…       universal-post-to-markdown/…
-Author/                    # 第三方脚本收录（13 个，多数为电脑版 + 手机版两份）
+Author/                    # 第三方脚本收录（24 个，多数为电脑版 + 手机版两份）
   pagetual/pagetual.user.js + pagetual-mobile.user.js
   …
 docs/index.html            # GitHub Pages 安装页
 tools/sync.mjs             # 上游同步器
-updates.json               # 机器可读清单（36 条：23 个脚本 × 电脑/手机）
+updates.json               # 机器可读清单（47 条：34 个脚本 × 电脑/手机）
 .github/workflows/sync.yml # 每日上游同步（03:17 UTC）
 auto-push.ps1              # 本地变动自动提交推送（含旧版归档与收件箱摄取）
 LICENSE
@@ -64,23 +64,34 @@ LICENSE
 | [视频剧集信息显示](Local/video-episode-info/video-episode-info.user.js) | 6.8.2 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js ) | `Local/video-episode-info/` |
 | [视频全屏显示时间（全站通用增强版）](Local/video-fullscreen-clock/video-fullscreen-clock.user.js) | 0.6.12 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-fullscreen-clock/video-fullscreen-clock.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js ) | `Local/video-fullscreen-clock/` |
 
-### Author（13 个，第三方收录）
+### Author（24 个，第三方收录）
 
 | 脚本 | 版本 | 电脑端 | 手机端 | 原始来源 |
 | --- | --- | --- | --- | --- |
 | [AC-baidu-重定向优化百度搜狗谷歌必应搜索_favicon_双列](Author/ac-baidu-search/ac-baidu-search.user.js) | 27.27 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/ac-baidu-search/ac-baidu-search.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/ac-baidu-search/ac-baidu-search-mobile.user.js ) | update.greasyfork.org/scripts/14178/AC-baidu-%E9%87%8D%E5%AE%9A%… |
 | [AdGuard Extra](Author/adguard-extra/adguard-extra.user.js) | 1.1.41 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/adguard-extra/adguard-extra.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/adguard-extra/adguard-extra-mobile.user.js ) | userscripts.adtidy.org/release/adguard-extra/1.0/adguard-extra.u… |
 | [All-in-One Video Downloader – HD + SnapWC (Merged)](Author/all-in-one-video-downloader/all-in-one-video-downloader.user.js) | 1.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/all-in-one-video-downloader/all-in-one-video-downloader.user.js ) | — | 第三方收录 |
+| [Android Edge 触屏 PiP 增强版](Author/android-edge-touch-pip/android-edge-touch-pip.user.js) | 4.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/android-edge-touch-pip/android-edge-touch-pip.user.js ) | — | 第三方收录 |
 | [自动展开全文阅读更多](Author/auto-expand-full-text/auto-expand-full-text.user.js) | 1.184.1 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/auto-expand-full-text/auto-expand-full-text.user.js ) | — | 第三方收录 |
+| [菜单版书签管理 (坚果云WebDAV + 正则自动分类)](Author/bookmark-manager/bookmark-manager.user.js) | 3.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/bookmark-manager/bookmark-manager.user.js ) | — | 第三方收录 |
+| [剧名集数·左侧悬浮条](Author/episode-title-floating-bar/episode-title-floating-bar.user.js) | 1.1.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/episode-title-floating-bar/episode-title-floating-bar.user.js ) | — | 第三方收录 |
 | [GitHub 中文化插件](Author/github-chinese/github-chinese.user.js) | 1.9.2.4-2026-11-10 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/github-chinese/github-chinese.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/github-chinese/github-chinese-mobile.user.js ) | update.greasyfork.org/scripts/435208/GitHub%20%E4%B8%AD%E6%96%87… |
 | [Github Enhancement - High Speed Download](Author/github-fast-download/github-fast-download.user.js) | 2.6.41 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/github-fast-download/github-fast-download.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/github-fast-download/github-fast-download-mobile.user.js ) | update.greasyfork.org/scripts/412245/Github%20%E5%A2%9E%E5%BC%BA… |
 | [Google & baidu Switcher (ALL in One)](Author/google-baidu-switcher/google-baidu-switcher.user.js) | 2026.11.07.1 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/google-baidu-switcher/google-baidu-switcher.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/google-baidu-switcher/google-baidu-switcher-mobile.user.js ) | update.greasyfork.org/scripts/12909/%E4%BC%98%E9%9B%85%E7%9A%84%… |
+| [HTML5视频手势](Author/html5-video-gesture/html5-video-gesture.user.js) | 72.02 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/html5-video-gesture/html5-video-gesture.user.js ) | — | 第三方收录 |
+| [通用图片/短视频下载助手](Author/image-shortvideo-downloader/image-shortvideo-downloader.user.js) | 1.4.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/image-shortvideo-downloader/image-shortvideo-downloader.user.js ) | — | 第三方收录 |
 | [LinkSwift](Author/linkswift/linkswift.user.js) | 1.1.4 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/linkswift/linkswift.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/linkswift/linkswift-mobile.user.js ) | 第三方收录 |
+| [媒体资源嗅探及下载(支持下载m3u8和mp4视频和音频)原版](Author/media-sniffer-downloader/media-sniffer-downloader.user.js) | 1.990 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/media-sniffer-downloader/media-sniffer-downloader.user.js ) | — | 第三方收录 |
+| [网盘自动填写访问码【威力加强版】](Author/netdisk-access-code-autofill/netdisk-access-code-autofill.user.js) | 3.26.42.2 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/netdisk-access-code-autofill/netdisk-access-code-autofill.user.js ) | — | 第三方收录 |
+| [网盘下载三合一（直链 + 访问码自动填写 + 外部下载器）](Author/netdisk-downloader-all-in-one/netdisk-downloader-all-in-one.user.js) | 1.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/netdisk-downloader-all-in-one/netdisk-downloader-all-in-one.user.js ) | — | 第三方收录 |
 | [Open the F**king URL Right Now](Author/open-fking-url-right-now/open-fking-url-right-now.user.js) | 1.14.8 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/open-fking-url-right-now/open-fking-url-right-now.user.js ) | — | 第三方收录 |
 | [Pagetual](Author/pagetual/pagetual.user.js) | 1.9.37.134 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/pagetual/pagetual.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/pagetual/pagetual-mobile.user.js ) | update.greasyfork.org/scripts/438684/Pagetual.user.js |
 | [redirect 外链跳转](Author/redirect-external-link/redirect-external-link.user.js) | 1.67.1 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/redirect-external-link/redirect-external-link.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/redirect-external-link/redirect-external-link-mobile.user.js ) | update.greasyfork.org/scripts/416338/redirect%20%E5%A4%96%E9%93%… |
+| [searchEngineJump 搜索引擎快捷跳转](Author/search-engine-jump/search-engine-jump.user.js) | 5.26.11 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/search-engine-jump/search-engine-jump.user.js ) | — | 第三方收录 |
+| [搜索酱](Author/search-jumper/search-jumper.user.js) | 1.9.33 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/search-jumper/search-jumper.user.js ) | — | 第三方收录 |
+| [标签分组助手](Author/tab-grouper/tab-grouper.user.js) | 1.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/tab-grouper/tab-grouper.user.js ) | — | 第三方收录 |
 | [Telegram Media Downloader](Author/telegram-media-downloader/telegram-media-downloader.user.js) | 2.01 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/telegram-media-downloader/telegram-media-downloader.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/telegram-media-downloader/telegram-media-downloader-mobile.user.js ) | update.greasyfork.org/scripts/446342/Telegram%20Media%20Download… |
-| [全网VIP视频免费破解去广告【最新3.2】](Author/vip-video-unlock/vip-video-unlock.user.js) | 3.2.10 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/vip-video-unlock/vip-video-unlock.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/vip-video-unlock/vip-video-unlock-mobile.user.js ) | update.greasyfork.org/scripts/537189/%E5%85%A8%E7%BD%91VIP%E8%A7… |
+| [全网VIP视频免费破解去广告【最新3.2】](Author/vip-video-unlock/vip-video-unlock.user.js) | 3.2.11 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/vip-video-unlock/vip-video-unlock.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/vip-video-unlock/vip-video-unlock-mobile.user.js ) | update.greasyfork.org/scripts/537189/%E5%85%A8%E7%BD%91VIP%E8%A7… |
 
 ## 自更新机制
 
