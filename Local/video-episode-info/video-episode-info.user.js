@@ -723,7 +723,7 @@
             pointer-events: ${interactive ? 'auto' : 'none'};
             z-index: ${baseZ} !important;
             letter-spacing: ${isVertical ? 6 : 2}px;
-            white-space: ${isVertical ? 'pre-wrap' : 'nowrap'}; /* 竖排用 \n 分列；横排单行 */
+            white-space: ${isVertical ? (columnCountResolved() ? 'pre' : 'pre-wrap') : 'nowrap'}; /* 固定列数用 pre，避免自动折出多余的列 */
             text-shadow: ${theme.textShadow} !important;
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
             transition: opacity 0.3s ease, transform 0.3s ease;
@@ -1277,7 +1277,9 @@
                 const perCol = Math.ceil(flatLen / fixedCols);
                 const maxByH = Math.floor(avail / perCol) - gapFixed;
                 const maxByW = Math.floor((window.innerWidth * 0.78) / fixedCols) - gapFixed;
-                fs = Math.max(14, Math.min(fs, maxByH, maxByW));
+                // 不把字号压得太狠：最低保留设定值的 70%，再小宁可让这一列略微超出视口
+                const minFs = Math.max(16, Math.round(fs * 0.7));
+                fs = Math.max(minFs, Math.min(fs, maxByH, maxByW));
             } else if (config.compactEp !== false) {
                 // v6.7.1 合并显示：优先让长剧名折成多列，而不是把字号压到很小。
                 // 每列可容纳 perCol 个字（列宽 = 字号 + 列间距），最多铺 3 列且总宽不超过 78vw；
