@@ -465,7 +465,7 @@
             : 100;
         // v6.8.0：固定列数（单列/双列/三列）时不再靠 max-height 截断，改由字号估算保证正好 N 列
         const maxHeightCSS = isVertical
-            ? (columnCountResolved() ? 'none' : `calc(${maxHvh}vh - 20px)`)
+            ? ((columnCountResolved() && !titleWrapFallback) ? 'none' : `calc(${maxHvh}vh - 20px)`)
             : 'none';
 
         const faded = shouldFadeNow();
@@ -614,7 +614,7 @@
             pointer-events: ${interactive ? 'auto' : 'none'};
             z-index: ${baseZ} !important;
             letter-spacing: ${isVertical ? 6 : 2}px;
-            white-space: ${isVertical ? (columnCountResolved() ? 'pre' : 'pre-wrap') : 'nowrap'}; /* 固定列数用 pre，避免自动折出多余的列 */
+            white-space: ${isVertical ? ((columnCountResolved() && !titleWrapFallback) ? 'pre' : 'pre-wrap') : 'pre-wrap'}; /* 固定列数用 pre；回退时允许自动折列 */
             text-shadow: ${theme.textShadow} !important;
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
             transition: opacity 0.3s ease, transform 0.3s ease;
@@ -1147,7 +1147,11 @@
         return out.join('\n');
     }
 
+    // v6.8.2：竖排固定列数放不下时，自动退回「折列」显示，避免一列长到屏幕外
+    let titleWrapFallback = false;
+
     function computeTitleFontSize(isVertical) {
+        titleWrapFallback = false;
         const viewportScale = config.adaptiveFontSize
             ? Math.min(1, window.innerWidth / 1200, window.innerHeight / 720)
             : 1;
@@ -1168,9 +1172,25 @@
                 const perCol = Math.ceil(flatLen / fixedCols);
                 const maxByH = Math.floor(avail / perCol) - gapFixed;
                 const maxByW = Math.floor((window.innerWidth * 0.78) / fixedCols) - gapFixed;
-                // 不把字号压得太狠：最低保留设定值的 70%，再小宁可让这一列略微超出视口
+                // v6.8.2：先按可用高度收缩字号；压到 12px 还放不下（超长剧名挤成 1 列会超出屏幕），
+                // 就退回自动折列，宁可多一列也不让文字跑到屏幕外。
                 const minFs = Math.max(16, Math.round(fs * 0.7));
-                fs = Math.max(minFs, Math.min(fs, maxByH, maxByW));
+                if (maxByH >= minFs) {
+                    fs = Math.min(fs, maxByH, maxByW);
+                } else if (maxByH >= 12) {
+                    fs = Math.max(12, Math.min(maxByH, maxByW));
+                } else {
+                    titleWrapFallback = true;
+                    const gap2 = Math.max(0, Number(config.columnGap) || 0);
+                    const len2 = flatLen;
+                    const perCol2 = Math.max(1, Math.floor(avail / (fs + gap2)));
+                    const widthCols2 = Math.max(1, Math.min(3, Math.floor((window.innerWidth * 0.78) / (fs + gap2))));
+                    const need2 = Math.ceil(len2 / perCol2);
+                    if (need2 > widthCols2) {
+                        const factor = Math.max(0.7, Math.sqrt(widthCols2 / need2));
+                        fs = Math.max(14, Math.round(fs * factor));
+                    }
+                }
             } else if (config.compactEp !== false) {
                 // v6.7.1 合并显示：优先让长剧名折成多列，而不是把字号压到很小。
                 // 每列可容纳 perCol 个字（列宽 = 字号 + 列间距），最多铺 3 列且总宽不超过 78vw；
