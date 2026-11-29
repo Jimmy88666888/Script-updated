@@ -91,7 +91,7 @@ LICENSE
 | [搜索酱](Author/search-jumper/search-jumper.user.js) | 1.9.33 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/search-jumper/search-jumper.user.js ) | — | 第三方收录 |
 | [标签分组助手](Author/tab-grouper/tab-grouper.user.js) | 1.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/tab-grouper/tab-grouper.user.js ) | — | 第三方收录 |
 | [Telegram Media Downloader](Author/telegram-media-downloader/telegram-media-downloader.user.js) | 2.01 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/telegram-media-downloader/telegram-media-downloader.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/telegram-media-downloader/telegram-media-downloader-mobile.user.js ) | update.greasyfork.org/scripts/446342/Telegram%20Media%20Download… |
-| [全网VIP视频免费破解去广告【最新3.2】](Author/vip-video-unlock/vip-video-unlock.user.js) | 3.2.11 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/vip-video-unlock/vip-video-unlock.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/vip-video-unlock/vip-video-unlock-mobile.user.js ) | update.greasyfork.org/scripts/537189/%E5%85%A8%E7%BD%91VIP%E8%A7… |
+| [全网VIP视频免费破解去广告【最新3.2】](Author/vip-video-unlock/vip-video-unlock.user.js) | 3.2.10 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/vip-video-unlock/vip-video-unlock.user.js ) | [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/vip-video-unlock/vip-video-unlock-mobile.user.js ) | update.greasyfork.org/scripts/537189/%E5%85%A8%E7%BD%91VIP%E8%A7… |
 
 ## 自更新机制
 
