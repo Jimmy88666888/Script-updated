@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.0
+// @version      1.3.7
 // @description  调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -10,6 +10,8 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
+// @grant        GM_xmlhttpRequest
+// @connect      *
 // @run-at       document-body
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js
@@ -110,6 +112,20 @@
  *         优酷 subtitle-container、腾讯/西瓜/通用播放器；去掉易误伤按钮的宽泛选择器；全屏/SPA 定时回刷
  * v1.2.0  新增「仅全屏时启用」：开启后只在网页全屏/原生全屏时应用字幕样式
  * v1.3.0  收紧权限：扩大 @exclude（搜索/社交/邮箱/网银/办公/登录），运行时无 video 不注入，登录路径短路
+ * v1.3.1  修复爱奇艺字幕不显示：文本样式与几何定位分离，不再对整棵 iqp-subtitle 子树统一设 bottom/opacity
+ *         （父子层偏移叠加、逐行透明度被强制为 1 导致多行重叠互相遮挡）；改为只对最外层字幕层按 px 精确施加，
+ *         并排除控制栏按钮/字幕菜单/设置面板等 UI；全屏时面板与悬浮按钮移入全屏容器，避免原生全屏下不显示
+ * v1.3.2  面板顶部新增开启状态徽标（开/关 + 仅全屏提示，随勾选框与 Alt+V 实时刷新）；
+ *         悬浮入口改到右上角（距顶 20px）并换成橙→粉→紫渐变图标；面板改为贴右上角展开；字号上限 48 → 70
+ * v1.3.3  字号上限 70 → 100（面板滑块与样式生成两处同步夹紧），以用户粘贴的 1.3.2 全文为基准合入，未删改其它逻辑
+ * v1.3.4  悬浮图标再下移 20px（top 20 → 40），面板跟随移到 92px；后加的状态显示并入原有「启用样式覆盖」设置行，
+ *         作为行内状态 pill，不再单独占一条，其它设置项顺序不变
+ * v1.3.5  新增「本地外挂字幕」：面板里选本地 .srt/.vtt/.ass/.ssa 即叠加显示，样式与站点字幕同一口径
+ *         （字号/颜色/描边/背景/位置/透明度全部复用），自动识别 UTF-8 与 GBK；可一键清除，切集/全屏跟随
+ * v1.3.6  面板新增「在线字幕」：按页面标题识别当前剧名/集数，一键打开字幕库·SubHD·OpenSubtitles 搜索页；
+ *         支持粘贴字幕直链（.srt/.vtt/.ass，或 .zip/.gz 自动解包）跨站拉取并直接挂载，需 GM_xmlhttpRequest
+ * v1.3.7  接入 OpenSubtitles 官方 API：面板内填 API Key（只存本机，不写进脚本），搜索后列出可选字幕条目，
+ *         点「下载」直接拉取挂载；请求固定带自定义 User-Agent（缺 UA 会被 Kong 拦成 403 blocked）
  * ==============================
  */
 
@@ -148,6 +164,9 @@
         fabVisible: true,
         hotkeyPanel: 'Alt+C',
         hotkeyToggle: 'Alt+V',
+        subQuery: '',          // 上次搜索用的剧名；留空则每次按页面标题自动识别
+        searchSite: 'zimuku',  // zimuku / subhd / opensubtitles
+        osApiKey: '',          // OpenSubtitles API Key：只存本机（GM/本地存储），不写进脚本
     };
 
     let config = loadConfig();
@@ -196,16 +215,9 @@
         return false;
     }
 
-    /** 生成同时覆盖 ::cue 与常见播放器字幕节点的 CSS（分站点，避免误伤控件） */
-    function buildCSS() {
-        if (!config.enabled) {
-            return `/* vsa disabled */`;
-        }
-        if (config.fullscreenOnly && !isFullscreen()) {
-            return `/* vsa idle: fullscreen only */`;
-        }
-
-        const fs = Math.max(10, Number(config.fontSize) || 22);
+    /** 把面板配置折算成一组样式值：站点字幕与本地外挂字幕共用同一套口径 */
+    function styleVars() {
+        const fs = Math.max(10, Math.min(100, Number(config.fontSize) || 22));
         const fw = config.fontWeight || 600;
         const color = config.color || '#ffffff';
         const stroke = config.strokeColor || '#000000';
@@ -228,6 +240,41 @@
             shadows.push(`0 0 ${Math.max(2, sw * 2)}px ${stroke}`);
         }
         const textShadow = shadows.length ? shadows.join(', ') : 'none';
+        return { fs, fw, color, bg, bottom, op, ls, lh, maxW, textShadow };
+    }
+
+    /** 生成同时覆盖 ::cue 与常见播放器字幕节点的 CSS（分站点，避免误伤控件） */
+    function buildCSS() {
+        const { fs, fw, color, textShadow, bg, bottom, op, ls, lh, maxW } = styleVars();
+
+        // 本地外挂字幕覆盖层：独立于站点字幕，样式与本脚本同一口径；关闭样式覆盖时也保留可读
+        const localSub = `
+#vsa-local-sub {
+    position: fixed; z-index: 2147483644; pointer-events: none; display: none;
+}
+#vsa-local-sub .vsa-sub-line {
+    position: absolute; left: 50%; bottom: ${bottom}%; transform: translateX(-50%);
+    width: max-content; max-width: ${maxW}%;
+    text-align: center; white-space: pre-line;
+    font-size: ${fs}px !important;
+    font-weight: ${fw} !important;
+    color: ${color} !important;
+    text-shadow: ${textShadow} !important;
+    opacity: ${op} !important;
+    line-height: ${lh} !important;
+    letter-spacing: ${ls}px !important;
+    background: ${bg} !important;
+    border-radius: 4px !important;
+    padding: 2px 8px !important;
+}
+`.trim();
+
+        if (!config.enabled) {
+            return `/* vsa disabled */\n\n${localSub}`;
+        }
+        if (config.fullscreenOnly && !isFullscreen()) {
+            return `/* vsa idle: fullscreen only */\n\n${localSub}`;
+        }
 
         const textProps = `
     font-size: ${fs}px !important;
@@ -235,6 +282,16 @@
     color: ${color} !important;
     text-shadow: ${textShadow} !important;
     opacity: ${op} !important;
+    line-height: ${lh} !important;
+    letter-spacing: ${ls}px !important;
+`.trim();
+
+        // 文本排版（不含 opacity：逐行透明度由播放器自己控制，强制覆盖会让多行同时显示/互相遮挡）
+        const textTypo = `
+    font-size: ${fs}px !important;
+    font-weight: ${fw} !important;
+    color: ${color} !important;
+    text-shadow: ${textShadow} !important;
     line-height: ${lh} !important;
     letter-spacing: ${ls}px !important;
 `.trim();
@@ -306,18 +363,35 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 `.trim();
 
-        // —— 爱奇艺 / 优酷 / 腾讯 / 芒果 / 西瓜 ——
-        const cnVideo = `
-/* 爱奇艺 */
-.iqp-subtitle,
-.iqp-subtitle span,
-[class*="iqp-subtitle"] {
-    bottom: ${bottom}% !important;
-    max-width: ${maxW}% !important;
-    ${textProps}
+        // —— 爱奇艺 ——
+        // 定位与整体透明度由 tuneIqiyi() 按「最外层字幕层」用内联样式施加：旧写法对整棵 iqp-subtitle
+        // 子树统一设 bottom/opacity，父子层偏移会叠加、逐行 opacity 被强制为 1 导致多行叠在一起互相
+        // 遮挡（表现为字幕看不见/不显示），还会误伤控制栏里的字幕按钮。这里只做文本排版，且只命中文本节点。
+        const iqGuard = ':not(button):not([class*="btn"]):not([class*="menu"]):not([class*="panel"]):not([class*="setting"])';
+        const iqiyi = `
+[data-vsa-iq],
+[data-vsa-iq] span,
+[data-vsa-iq] p,
+[data-vsa-iq] strong,
+[data-vsa-iq] em,
+.iqp-subtitle-text,
+.iqp-subtitle-text span,
+.iqp-subtitle-text p,
+.iqp-subtitle${iqGuard} span,
+.iqp-subtitle${iqGuard} p {
+    ${textTypo}
 }
-.iqp-subtitle span { ${boxBg} }
+[data-vsa-iq] span,
+[data-vsa-iq] p,
+.iqp-subtitle-text,
+.iqp-subtitle-text span,
+.iqp-subtitle${iqGuard} span {
+    ${boxBg}
+}
+`.trim();
 
+        // —— 优酷 / 腾讯 / 芒果 / 西瓜 ——
+        const cnVideo = `
 /* 优酷 */
 .subtitle-container,
 .subtitle-container span,
@@ -389,7 +463,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 `.trim();
 
-        return [nativeCue, bilibili, youtube, cnVideo, players].join('\n\n');
+        return [nativeCue, bilibili, youtube, iqiyi, cnVideo, players].join('\n\n');
     }
 
     function hexToRgba(hex, a) {
@@ -403,6 +477,74 @@ span.bili-subtitle-x-subtitle-panel-text,
         return `rgba(${r},${g},${b},${a})`;
     }
 
+    // ---------- 爱奇艺字幕层精细适配 ----------
+    const IQ_UI_RE = /(btn|button|menu|setting|switch|select|slider|icon|logo|tip|popup|list|control)/i;
+
+    function iqiyiCandidates(selector) {
+        const out = [];
+        document.querySelectorAll(selector).forEach((el) => {
+            const cls = String(el.className || '');
+            if (!cls || IQ_UI_RE.test(cls)) return;
+            if (el.tagName === 'BUTTON') return;
+            if (el.closest('button, a[href], [role="button"], [class*="btn"], [class*="menu"], [class*="setting"]')) return;
+            out.push(el);
+        });
+        // 只保留最外层：父子层各设一次 bottom 会让位置叠加偏移
+        return out.filter((el) => !out.some((o) => o !== el && o.contains(el)));
+    }
+
+    /** 爱奇艺字幕层：优先 iqp-subtitle，找不到再退回名字含 subtitle 的元素（都排除控制栏/菜单/设置等 UI） */
+    function findIqiyiLayer() {
+        if (!/(^|\.)iqiyi\.com$/i.test(location.hostname)) return null;
+        const list = iqiyiCandidates('[class*="iqp-subtitle"]');
+        if (list.length) return list[0];
+        return iqiyiCandidates('[class*="subtitle"]')[0] || null;
+    }
+
+    function clearIqiyi() {
+        document.querySelectorAll('[data-vsa-iq]').forEach((el) => {
+            el.removeAttribute('data-vsa-iq');
+            ['bottom', 'top', 'max-width', 'opacity'].forEach((p) => el.style.removeProperty(p));
+        });
+    }
+
+    /** 只给「字幕文本层」定位（px）；铺满播放器的遮罩层不动；透明度只在用户调低时才施加，保留播放器自身的逐行淡入淡出 */
+    function tuneIqiyi() {
+        const layer = findIqiyiLayer();
+        if (!layer) return;
+        const cs = getComputedStyle(layer);
+        if (cs.position !== 'absolute' && cs.position !== 'fixed') return; // 非定位层不硬改，交给 CSS 排版
+        const host = layer.offsetParent || layer.parentElement || document.body;
+        const hostH = Math.round(host.getBoundingClientRect().height) || window.innerHeight;
+        const layerH = layer.getBoundingClientRect().height || parseFloat(cs.height) || 0;
+        if (layerH > hostH * 0.5) return; // 全屏遮罩层：不直接定位，交给其内部文本元素
+        // 换层（切集/进出全屏重建 DOM）时清掉旧层残留的内联样式
+        document.querySelectorAll('[data-vsa-iq]').forEach((el) => {
+            if (el === layer) return;
+            el.removeAttribute('data-vsa-iq');
+            ['bottom', 'top', 'max-width', 'opacity'].forEach((p) => el.style.removeProperty(p));
+        });
+        layer.setAttribute('data-vsa-iq', '1');
+        const bottom = Math.max(0, Math.min(40, Number(config.bottom) || 0));
+        const maxW = Math.max(40, Math.min(100, Number(config.maxWidth) || 90));
+        const op = Math.max(0.2, Math.min(1, Number(config.opacity) || 1));
+        layer.style.setProperty('bottom', Math.round((hostH * bottom) / 100) + 'px', 'important');
+        layer.style.setProperty('max-width', maxW + '%', 'important');
+        if (op < 1) layer.style.setProperty('opacity', String(op), 'important');
+        else layer.style.removeProperty('opacity');
+        if (cs.top !== 'auto') layer.style.setProperty('top', 'auto', 'important');
+    }
+
+    /** 原生全屏时面板/悬浮按钮/toast 必须在全屏容器内才可见（video 元素不渲染子节点，跳过） */
+    function syncToFullscreen() {
+        const root = document.fullscreenElement || document.webkitFullscreenElement;
+        const host = (root && root.tagName !== 'VIDEO') ? root : document.documentElement;
+        [fabEl, panelEl, document.getElementById('vsa-toast')].forEach((el) => {
+            if (!el || !el.isConnected || el.parentElement === host) return;
+            try { host.appendChild(el); } catch (e) { /* ignore */ }
+        });
+    }
+
     function applyStyle() {
         if (!styleEl) {
             styleEl = document.getElementById(STYLE_ID);
@@ -413,6 +555,11 @@ span.bili-subtitle-x-subtitle-panel-text,
             }
         }
         styleEl.textContent = buildCSS();
+        // 爱奇艺：字幕层定位/透明度用内联样式精确施加；关闭或非全屏时清掉，避免残留覆盖
+        try {
+            if (config.enabled && !(config.fullscreenOnly && !isFullscreen())) tuneIqiyi();
+            else clearIqiyi();
+        } catch (e) { /* ignore */ }
         // 同步改 video 上 textTracks 的 mode（确保显示）
         document.querySelectorAll('video').forEach((v) => {
             try {
@@ -426,6 +573,10 @@ span.bili-subtitle-x-subtitle-panel-text,
                 }
             } catch (e) { /* ignore */ }
         });
+        // 播放器重绘可能搬走注入的按钮/面板：兜底重建，并跟随全屏容器
+        try { ensureFab(); syncToFullscreen(); } catch (e) { /* ignore */ }
+        // 本地外挂字幕覆盖层跟随视频位置（切集 / 进出全屏 / resize 都会走这里）
+        try { repositionLocal(); } catch (e) { /* ignore */ }
     }
 
     function ensureObserver() {
@@ -470,7 +621,418 @@ span.bili-subtitle-x-subtitle-panel-text,
         return /youtube\.com|bilibili\.com|iqiyi\.com|youku\.com|v\.qq\.com|mgtv\.com|ixigua\.com|pptv\.com/.test(h);
     }
 
+    // ---------- 在线字幕 ----------
+    // 字幕站没有公开无门槛 API，跨站搜索页只能由浏览器打开；脚本负责「识别剧名 → 打开搜索 → 直链拉取并挂载」
+    const SUB_SITES = {
+        zimuku: { name: '字幕库', url: (q) => 'https://www.zimuku.org/search?q=' + encodeURIComponent(q) },
+        subhd: { name: 'SubHD', url: (q) => 'https://subhd.tv/search/' + encodeURIComponent(q) },
+        opensubtitles: { name: 'OpenSubtitles', url: (q) => 'https://www.opensubtitles.com/zh-CN/search?q=' + encodeURIComponent(q) },
+    };
+
+    /** 从页面标题猜当前剧名与集数：《狂飙》第03集 / S01E03 / EP03 */
+    function detectEpisodeQuery() {
+        const title = (document.title || '').trim();
+        const book = title.match(/《([^》]{1,40})》/);
+        let name = book ? book[1].trim() : '';
+        if (!name) {
+            const parts = title.split(/\s*[-_|｜]\s*/).filter((s) => s && s.length > 1);
+            name = parts.length ? parts.slice().sort((a, b) => b.length - a.length)[0] : title;
+        }
+        name = name.replace(/[《》]/g, '')
+            .replace(/\s*(在线观看|全集|高清|免费|完整版|第\s*\d+\s*[集话話期]).*$/, '')
+            .trim();
+        const m = title.match(/第\s*(\d+)\s*[集话話期]/)
+            || title.match(/S\d{1,2}E(\d{1,3})/i)
+            || title.match(/\bE(?:P)?\s*(\d{1,4})\b/i);
+        return { name, ep: m ? m[1] : '' };
+    }
+
+    /** 从 zip 里取体积最大的字幕文件（正片字幕通常最大，可避开说明/广告 txt） */
+    async function unzipSubtitle(buf) {
+        const u8 = new Uint8Array(buf);
+        if (!(u8[0] === 0x50 && u8[1] === 0x4b)) return null;
+        const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+        // 从尾部往前找 EOCD，兼容压缩包注释字段
+        let eocd = -1;
+        for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) {
+            if (u8[i] === 0x50 && u8[i + 1] === 0x4b && u8[i + 2] === 0x05 && u8[i + 3] === 0x06) { eocd = i; break; }
+        }
+        if (eocd < 0) return null;
+        const total = dv.getUint16(eocd + 10, true);
+        let off = dv.getUint32(eocd + 16, true);
+        const entries = [];
+        for (let i = 0; i < total; i++) {
+            if (dv.getUint32(off, true) !== 0x02014b50) break;
+            const method = dv.getUint16(off + 10, true);
+            const compSize = dv.getUint32(off + 20, true);
+            const nameLen = dv.getUint16(off + 28, true);
+            const extraLen = dv.getUint16(off + 30, true);
+            const commentLen = dv.getUint16(off + 32, true);
+            const localOff = dv.getUint32(off + 42, true);
+            const name = new TextDecoder('utf-8').decode(u8.subarray(off + 46, off + 46 + nameLen));
+            entries.push({ name, method, compSize, localOff });
+            off += 46 + nameLen + extraLen + commentLen;
+        }
+        const subs = entries.filter((e) => /\.(srt|ass|ssa|vtt)$/i.test(e.name) && e.compSize > 0);
+        if (!subs.length) return null;
+        subs.sort((a, b) => b.compSize - a.compSize);
+        const hit = subs[0];
+        const lh = hit.localOff;
+        const start = lh + 30 + dv.getUint16(lh + 26, true) + dv.getUint16(lh + 28, true);
+        const data = u8.subarray(start, start + hit.compSize);
+        if (hit.method === 0) return { name: hit.name, buffer: data };
+        if (hit.method !== 8) return null; // 只处理 store / deflate，其它压缩算法不支持
+        const plain = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        const out = new Uint8Array(await new Response(plain).arrayBuffer());
+        return { name: hit.name, buffer: out };
+    }
+
+    /** 直链拉取：纯文本 / gzip / zip 都能处理，成功后直接挂载到当前视频 */
+    function fetchSubtitleFromUrl(url, hintName, done) {
+        if (typeof GM_xmlhttpRequest !== 'function') {
+            toast('当前管理器未开放跨站请求，请改用「本地外挂字幕」选文件');
+            if (done) done();
+            return;
+        }
+        toast('正在获取字幕…');
+        GM_xmlhttpRequest({
+            method: 'GET',
+            url,
+            responseType: 'arraybuffer',
+            timeout: 20000,
+            onload: async (res) => {
+                try {
+                    if (res.status >= 400) { toast('下载失败：HTTP ' + res.status); return; }
+                    let data = res.response;
+                    let name = hintName || decodeURIComponent((url.split('/').pop() || '在线字幕').split('?')[0]);
+                    const u8 = new Uint8Array(data);
+                    if (u8[0] === 0x50 && u8[1] === 0x4b) {
+                        const z = await unzipSubtitle(data);
+                        if (!z) { toast('压缩包里没找到字幕文件'); return; }
+                        data = z.buffer;
+                        name = (z.name.split('/').pop() || name);
+                    } else if (u8[0] === 0x1f && u8[1] === 0x8b) {
+                        const plain = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+                        data = await new Response(plain).arrayBuffer();
+                    }
+                    const cues = parseSubtitle(decodeSubtitleBuffer(data));
+                    if (!cues.length) { toast('没解析到字幕条目'); return; }
+                    setLocalCues(cues, name);
+                    toast('已加载 ' + cues.length + ' 条字幕');
+                } catch (e) {
+                    toast('字幕解析失败');
+                } finally {
+                    if (done) done();
+                }
+            },
+            onerror: () => { toast('下载失败：网络或站点限制'); if (done) done(); },
+            ontimeout: () => { toast('下载超时'); if (done) done(); },
+        });
+    }
+
+    // ---------- OpenSubtitles 官方 API ----------
+    const OS_API = 'https://api.opensubtitles.com/api/v1';
+    const OS_UA = 'SubtitleAdjust v1.3.7';
+
+    function osReady() {
+        if (typeof GM_xmlhttpRequest !== 'function') { toast('当前管理器未开放跨站请求'); return false; }
+        if (!String(config.osApiKey || '').trim()) { toast('先在面板里填 OpenSubtitles API Key'); return false; }
+        return true;
+    }
+
+    /** 统一走 GM_xmlhttpRequest：必须带 Api-Key，且必须带自定义 User-Agent（缺 UA 会被 Kong 拦成 403 blocked） */
+    function osRequest(method, path, body, onOk, onFail) {
+        GM_xmlhttpRequest({
+            method,
+            url: OS_API + path,
+            timeout: 20000,
+            headers: {
+                'User-Agent': OS_UA,
+                'Api-Key': String(config.osApiKey || '').trim(),
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+            },
+            data: body ? JSON.stringify(body) : undefined,
+            onload: (res) => {
+                let json = null;
+                try { json = JSON.parse(res.responseText || '{}'); } catch (e) { json = null; }
+                if (res.status >= 200 && res.status < 300) { onOk(json || {}, res); return; }
+                const msg = (json && json.message) || ('HTTP ' + res.status);
+                onFail(msg, res, json);
+            },
+            onerror: () => onFail('网络错误或被站点拦截'),
+            ontimeout: () => onFail('请求超时'),
+        });
+    }
+
+    function osSearch(panel, query) {
+        if (!osReady()) return;
+        toast('正在搜索 OpenSubtitles…');
+        const q = '/subtitles?query=' + encodeURIComponent(query)
+            + '&languages=zh-cn,zh-tw,en&order_by=download_count&order_direction=desc&limit=12';
+        osRequest('GET', q, null, (json) => {
+            const rows = [];
+            (json.data || []).forEach((it) => {
+                const a = it.attributes || {};
+                const f = (a.files && a.files[0]) || {};
+                if (!f.file_id) return;
+                rows.push({
+                    fileId: f.file_id,
+                    name: f.file_name || '(未命名)',
+                    lang: a.language || '',
+                    dl: a.download_count || 0,
+                    release: a.release || (a.feature_details && a.feature_details.title) || '',
+                });
+            });
+            renderOsList(panel, rows);
+            toast(rows.length ? '找到 ' + rows.length + ' 条字幕' : '没有搜到字幕');
+        }, (msg) => toast('搜索失败：' + msg));
+    }
+
+    /** 只渲染文本用 textContent，避免文件名里的尖括号被当 HTML 解析 */
+    function renderOsList(panel, rows) {
+        if (!panel || !panel.isConnected) return;
+        const box = panel.querySelector('#vsa-oslist');
+        if (!box) return;
+        box.textContent = '';
+        box.style.display = rows.length ? 'block' : 'none';
+        rows.forEach((r, i) => {
+            const item = document.createElement('div');
+            item.className = 'vsa-ositem';
+            const line = document.createElement('div');
+            line.className = 'vsa-osline';
+            const label = document.createElement('span');
+            label.className = 'vsa-osname';
+            label.textContent = (i + 1) + '. ' + r.name;
+            label.title = r.release;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = '下载';
+            btn.onclick = () => {
+                btn.disabled = true;
+                btn.textContent = '…';
+                osDownload(panel, r, () => { btn.disabled = false; btn.textContent = '下载'; });
+            };
+            line.appendChild(label);
+            line.appendChild(btn);
+            const meta = document.createElement('span');
+            meta.className = 'vsa-osmeta';
+            meta.textContent = r.lang + ' · ' + r.dl + ' 次下载' + (r.release ? ' · ' + r.release : '');
+            item.appendChild(line);
+            item.appendChild(meta);
+            box.appendChild(item);
+        });
+    }
+
+    function osDownload(panel, row, done) {
+        toast('申请下载链接…');
+        osRequest('POST', '/download', { file_id: row.fileId }, (json) => {
+            const link = json.link || (json.data && json.data.link);
+            if (!link) { toast('没拿到下载地址'); if (done) done(); return; }
+            const remain = json.remaining;
+            fetchSubtitleFromUrl(link, row.name, () => {
+                if (typeof remain === 'number') toast('已加载，今日剩余 ' + remain + ' 次');
+                if (done) done();
+            });
+        }, (msg) => { toast('下载失败：' + msg); if (done) done(); });
+    }
+
+    // ---------- 本地外挂字幕 ----------
+    // 字幕由脚本自己渲染，不写进 <track>，因此不受站点字幕开关、DRM 限制
+    let localCues = [];   // [{ s, e, t }]
+    let localName = '';
+    let localEl = null;
+    let localRaf = 0;
+    let localKey = '';
+
+    /** 优先 UTF-8；出现替换字符说明多是 GBK/GB18030 字幕，再回退一次 */
+    function decodeSubtitleBuffer(buf) {
+        let txt = '';
+        try {
+            txt = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+        } catch (e) { txt = ''; }
+        if (!txt || txt.indexOf('\uFFFD') >= 0) {
+            try { txt = new TextDecoder('gbk').decode(buf); } catch (e) { /* ignore */ }
+        }
+        return (txt || '').replace(/^\uFEFF/, '');
+    }
+
+    /** 00:00:01,000 / 00:00:01.000 / 0:00:01.00 → 秒 */
+    function parseCueTime(v) {
+        const m = String(v || '').trim().match(/^(\d+):(\d{1,2}):(\d{1,2})[.,](\d{1,3})$/);
+        if (!m) return NaN;
+        return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + Number('0.' + m[4]);
+    }
+
+    /** 解析 SRT / WebVTT / ASS(SSA) → [{s,e,t}]，按开始时间排序 */
+    function parseSubtitle(text) {
+        const src = String(text || '').replace(/\r\n?/g, '\n');
+        const cues = [];
+        if (/\[Events\]/i.test(src) && /^Dialogue:/mi.test(src)) {
+            // —— ASS / SSA ——
+            let idx = { start: 1, end: 2, text: 9 };
+            const fmt = src.match(/^Format:\s*(.+)$/mi);
+            if (fmt) {
+                const names = fmt[1].split(',').map((s) => s.trim().toLowerCase());
+                const i1 = names.indexOf('start');
+                const i2 = names.indexOf('end');
+                const i3 = names.indexOf('text');
+                if (i1 >= 0 && i2 >= 0 && i3 >= 0) idx = { start: i1, end: i2, text: i3 };
+            }
+            src.split('\n').forEach((line) => {
+                const m = line.match(/^Dialogue:\s*(.*)$/i);
+                if (!m) return;
+                const parts = m[1].split(',');
+                if (parts.length <= idx.text) return;
+                const s = parseCueTime(parts[idx.start]);
+                const e = parseCueTime(parts[idx.end]);
+                const body = parts.slice(idx.text).join(',')
+                    .replace(/\{[^}]*\}/g, '')
+                    .replace(/\\N/gi, '\n')
+                    .replace(/\\n/gi, '\n')
+                    .trim();
+                if (!body || Number.isNaN(s) || Number.isNaN(e)) return;
+                cues.push({ s, e, t: body });
+            });
+        } else {
+            // —— SRT / WebVTT（按空行分块，块内找 --> 行）——
+            src.split(/\n{2,}/).forEach((block) => {
+                const lines = block.split('\n').filter((l) => l.trim() !== '');
+                if (!lines.length) return;
+                const ti = lines.findIndex((l) => l.indexOf('-->') >= 0);
+                if (ti < 0) return;
+                const m = lines[ti].match(/(\d+:\d{1,2}:\d{1,2}[.,]\d{1,3})\s*-->\s*(\d+:\d{1,2}:\d{1,2}[.,]\d{1,3})/);
+                if (!m) return;
+                const s = parseCueTime(m[1]);
+                const e = parseCueTime(m[2]);
+                const body = lines.slice(ti + 1).join('\n')
+                    .replace(/<\/?[^>]+>/g, '')
+                    .replace(/&nbsp;/gi, ' ')
+                    .replace(/&lt;/gi, '<')
+                    .replace(/&gt;/gi, '>')
+                    .replace(/&amp;/gi, '&')
+                    .trim();
+                if (!body || Number.isNaN(s) || Number.isNaN(e)) return;
+                cues.push({ s, e, t: body });
+            });
+        }
+        cues.sort((a, b) => a.s - b.s);
+        return cues;
+    }
+
+    function hideLocal() {
+        if (localEl) localEl.style.display = 'none';
+        localKey = '';
+    }
+
+    /** 覆盖层对齐视频画面；原生全屏时挂进全屏容器，否则那层不会渲染 */
+    function ensureLocalLayer(video) {
+        const root = document.fullscreenElement || document.webkitFullscreenElement;
+        const host = (root && root.tagName !== 'VIDEO') ? root : document.body;
+        if (!localEl || !localEl.isConnected) {
+            localEl = document.createElement('div');
+            localEl.id = 'vsa-local-sub';
+            localEl.innerHTML = '<div class="vsa-sub-line"></div>';
+        }
+        if (localEl.parentElement !== host) host.appendChild(localEl);
+        const r = video.getBoundingClientRect();
+        localEl.style.left = Math.round(r.left) + 'px';
+        localEl.style.top = Math.round(r.top) + 'px';
+        localEl.style.width = Math.round(r.width) + 'px';
+        localEl.style.height = Math.round(r.height) + 'px';
+        return localEl;
+    }
+
+    function localTick() {
+        localRaf = 0;
+        const video = document.querySelector('video');
+        if (!video || !localCues.length) { hideLocal(); return; }
+        const layer = ensureLocalLayer(video);
+        const line = layer.querySelector('.vsa-sub-line');
+        const t = video.currentTime;
+        let active = null;
+        for (let i = 0; i < localCues.length; i++) {
+            const c = localCues[i];
+            if (c.s > t) break;
+            if (t <= c.e) { active = c; break; }
+        }
+        if (active) {
+            const key = active.s + '|' + active.e + '|' + active.t;
+            if (key !== localKey) {
+                line.textContent = active.t;
+                localKey = key;
+            }
+            layer.style.display = 'block';
+        } else {
+            hideLocal();
+        }
+        if (!video.paused) localRaf = requestAnimationFrame(localTick);
+    }
+
+    function bindLocalVideo(video) {
+        if (!video || video.__vsaLocalBound) return;
+        video.__vsaLocalBound = true;
+        ['play', 'seeked', 'timeupdate', 'loadedmetadata'].forEach((ev) => {
+            video.addEventListener(ev, () => {
+                if (localCues.length && !localRaf) localRaf = requestAnimationFrame(localTick);
+            });
+        });
+    }
+
+    function repositionLocal() {
+        if (!localCues.length) return;
+        const video = document.querySelector('video');
+        if (!video) { hideLocal(); return; }
+        bindLocalVideo(video);
+        ensureLocalLayer(video);
+        localTick();
+    }
+
+    function setLocalCues(cues, name) {
+        localCues = cues || [];
+        localName = name || '';
+        localKey = '';
+        if (localRaf) { cancelAnimationFrame(localRaf); localRaf = 0; }
+        if (!localCues.length) { hideLocal(); refreshPanelSubstatus(); return; }
+        const video = document.querySelector('video');
+        if (video) bindLocalVideo(video);
+        localTick();
+        refreshPanelSubstatus();
+    }
+
+    function clearLocalSub() {
+        localCues = [];
+        localName = '';
+        localKey = '';
+        if (localRaf) { cancelAnimationFrame(localRaf); localRaf = 0; }
+        if (localEl) { localEl.remove(); localEl = null; }
+        refreshPanelSubstatus();
+        toast('已清除本地字幕');
+    }
+
+    function refreshPanelSubstatus() {
+        if (!panelEl || !panelEl.isConnected) return;
+        const el = panelEl.querySelector('#vsa-substat');
+        if (!el) return;
+        el.textContent = localCues.length ? localName + ' · ' + localCues.length + ' 条' : '未加载';
+    }
+
     // ---------- 面板 ----------
+    function statusText() {
+        if (!config.enabled) return '已关闭';
+        return config.fullscreenOnly ? '已开启 · 仅全屏' : '已开启';
+    }
+
+    /** 面板顶部状态徽标随配置实时刷新（勾选框、Alt+V、恢复默认都会走到这里） */
+    function refreshPanelStatus() {
+        if (!panelEl || !panelEl.isConnected) return;
+        const box = panelEl.querySelector('#vsa-status');
+        if (!box) return;
+        box.classList.toggle('is-off', !config.enabled);
+        const txt = box.querySelector('.vsa-status-text');
+        if (txt) txt.textContent = statusText();
+    }
+
     function openPanel() {
         if (panelEl && panelEl.isConnected) {
             panelEl.style.display = panelEl.style.display === 'none' ? 'block' : 'none';
@@ -484,11 +1046,11 @@ span.bili-subtitle-x-subtitle-panel-text,
                 <button type="button" class="vsa-close" title="关闭">×</button>
             </div>
             <div class="vsa-bd">
-                <label><input type="checkbox" id="vsa-enabled"> 启用样式覆盖</label>
+                <label class="vsa-row${config.enabled ? '' : ' is-off'}" id="vsa-status"><input type="checkbox" id="vsa-enabled"> 启用样式覆盖<span class="vsa-pill vsa-status-text">${statusText()}</span></label>
                 <label><input type="checkbox" id="vsa-fullscreenOnly"> 仅全屏时启用</label>
 
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
-                <input type="range" id="vsa-fontSize" min="12" max="48" step="1" value="${config.fontSize}">
+                <input type="range" id="vsa-fontSize" min="12" max="100" step="1" value="${config.fontSize}">
 
                 <label>距底部 <span id="vsa-bottom-val">${config.bottom}</span>%</label>
                 <input type="range" id="vsa-bottom" min="0" max="35" step="1" value="${config.bottom}">
@@ -522,6 +1084,38 @@ span.bili-subtitle-x-subtitle-panel-text,
                     <option value="900">特粗</option>
                 </select>
 
+                <div class="vsa-sep">在线字幕</div>
+                <label>关键词 <span id="vsa-querystat"></span></label>
+                <input type="text" id="vsa-subquery" placeholder="剧名，可自行修改">
+                <select id="vsa-subsite">
+                    <option value="zimuku">字幕库</option>
+                    <option value="subhd">SubHD</option>
+                    <option value="opensubtitles">OpenSubtitles</option>
+                </select>
+                <div class="vsa-actions">
+                    <button type="button" id="vsa-subopen">打开字幕站搜索</button>
+                </div>
+                <label>字幕直链</label>
+                <input type="text" id="vsa-suburl" placeholder="粘贴 .srt / .ass / .zip 地址">
+                <div class="vsa-actions">
+                    <button type="button" id="vsa-subfetch">获取直链字幕</button>
+                </div>
+
+                <div class="vsa-sep">OpenSubtitles API</div>
+                <label>API Key <span id="vsa-osstat"></span></label>
+                <input type="text" id="vsa-oskey" placeholder="粘贴 API Key，只存本机">
+                <div class="vsa-actions">
+                    <button type="button" id="vsa-ossearch">搜索字幕列表</button>
+                </div>
+                <div id="vsa-oslist"></div>
+
+                <div class="vsa-sep">本地外挂字幕</div>
+                <label>字幕文件 <span id="vsa-substat">未加载</span></label>
+                <input type="file" id="vsa-subfile" accept=".srt,.vtt,.ass,.ssa,.txt">
+                <div class="vsa-actions">
+                    <button type="button" id="vsa-subclear">清除本地字幕</button>
+                </div>
+
                 <div class="vsa-actions">
                     <button type="button" id="vsa-reset">恢复默认</button>
                     <button type="button" id="vsa-save">保存</button>
@@ -535,9 +1129,10 @@ span.bili-subtitle-x-subtitle-panel-text,
         const st = document.createElement('style');
         st.textContent = `
 #${PANEL_ID} {
-    position: fixed; z-index: 2147483646; right: 16px; bottom: 72px;
+    /* 贴右上角：与悬浮入口同侧，按钮下沿约 86px，面板从 92px 处向下展开 */
+    position: fixed; z-index: 2147483646; right: 16px; top: 92px;
     width: min(320px, calc(100vw - 24px));
-    max-height: min(78vh, 640px); overflow: auto;
+    max-height: min(78vh, calc(100vh - 108px)); overflow: auto;
     background: rgba(22,22,24,0.96); color: #f2f2f2;
     border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
     box-shadow: 0 12px 40px rgba(0,0,0,0.45);
@@ -552,6 +1147,24 @@ span.bili-subtitle-x-subtitle-panel-text,
     border: 0; background: transparent; color: #aaa; font-size: 20px; cursor: pointer; line-height: 1;
 }
 #${PANEL_ID} .vsa-bd { padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+/* 状态显示并入「启用样式覆盖」这一设置行，作为行内 pill，不再单独占一条 */
+#${PANEL_ID} .vsa-row { justify-content: flex-start; }
+#${PANEL_ID} .vsa-row.is-off { color: #9aa8bb; }
+#${PANEL_ID} .vsa-pill {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: rgba(34,197,94,.16); color: #4ade80;
+    border: 1px solid rgba(34,197,94,.4); white-space: nowrap;
+}
+#${PANEL_ID} .vsa-pill::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: currentColor; box-shadow: 0 0 6px currentColor;
+}
+#${PANEL_ID} .is-off .vsa-pill {
+    background: rgba(148,163,184,.16); color: #9aa8bb;
+    border-color: rgba(148,163,184,.4);
+}
+#${PANEL_ID} .is-off .vsa-pill::before { box-shadow: none; }
 #${PANEL_ID} label { display: flex; align-items: center; gap: 6px; color: #ddd; }
 #${PANEL_ID} input[type="range"] { width: 100%; }
 #${PANEL_ID} input[type="color"] { width: 100%; height: 32px; border: 0; background: transparent; }
@@ -563,12 +1176,128 @@ span.bili-subtitle-x-subtitle-panel-text,
 #${PANEL_ID} #vsa-save { background: #3b82f6; color: #fff; }
 #${PANEL_ID} #vsa-reset { background: #333; color: #eee; }
 #${PANEL_ID} .vsa-hint { margin: 8px 0 0; color: #888; font-size: 11px; }
+#${PANEL_ID} .vsa-sep {
+    margin: 10px 0 0; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08);
+    font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #8d8d8d;
+}
+#${PANEL_ID} #vsa-substat {
+    margin-left: auto; font-size: 11px; color: #8d8d8d; max-width: 62%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#${PANEL_ID} input[type="file"] { width: 100%; font-size: 11px; color: #bbb; cursor: pointer; }
+#${PANEL_ID} input[type="file"]::file-selector-button {
+    margin-right: 8px; padding: 5px 10px; border-radius: 6px; border: 1px solid #444;
+    background: #222; color: #eee; font-size: 11px; cursor: pointer;
+}
+#${PANEL_ID} #vsa-subclear { background: #333; color: #eee; }
+#${PANEL_ID} .vsa-actions button { background: #333; color: #eee; }
+#${PANEL_ID} input[type="text"] {
+    width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid #444;
+    background: #111; color: #eee; font-size: 12px;
+}
+#${PANEL_ID} #vsa-querystat { margin-left: auto; font-size: 11px; color: #8d8d8d; }
+#${PANEL_ID} #vsa-oslist {
+    display: none; max-height: 220px; overflow: auto; padding: 4px;
+    border-radius: 8px; background: rgba(255,255,255,.04);
+}
+#${PANEL_ID} .vsa-ositem { padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,.06); }
+#${PANEL_ID} .vsa-ositem:last-child { border-bottom: 0; }
+#${PANEL_ID} .vsa-osline { display: flex; align-items: center; gap: 6px; }
+#${PANEL_ID} .vsa-osname {
+    flex: 1; font-size: 11px; color: #e8e8e8;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#${PANEL_ID} .vsa-ositem button {
+    flex: none; padding: 3px 8px; font-size: 11px; border-radius: 6px;
+    border: 0; background: #3b82f6; color: #fff; cursor: pointer;
+}
+#${PANEL_ID} .vsa-osmeta { display: block; margin-top: 2px; font-size: 10px; color: #8d8d8d; }
 `;
         document.head.appendChild(st);
 
         panelEl.querySelector('.vsa-close').onclick = () => { panelEl.style.display = 'none'; };
         panelEl.querySelector('#vsa-enabled').checked = !!config.enabled;
         panelEl.querySelector('#vsa-fontWeight').value = String(config.fontWeight || 600);
+        refreshPanelStatus();
+
+        // 本地外挂字幕：选文件 → 解码（UTF-8/GBK）→ 解析 → 叠加到当前视频
+        // 在线字幕：自动识别剧名 → 打开字幕站搜索 / 直链拉取
+        const subQuery = panelEl.querySelector('#vsa-subquery');
+        const subSite = panelEl.querySelector('#vsa-subsite');
+        if (subQuery && subSite) {
+            const det = detectEpisodeQuery();
+            subQuery.value = config.subQuery || det.name || '';
+            subSite.value = SUB_SITES[config.searchSite] ? config.searchSite : 'zimuku';
+            const qstat = panelEl.querySelector('#vsa-querystat');
+            if (qstat && det.ep) qstat.textContent = '标题里识别到第 ' + det.ep + ' 集';
+            subQuery.onchange = () => { config.subQuery = subQuery.value.trim(); saveConfig(); };
+            subSite.onchange = () => { config.searchSite = subSite.value; saveConfig(); };
+            const subOpen = panelEl.querySelector('#vsa-subopen');
+            if (subOpen) {
+                subOpen.onclick = () => {
+                    const q = (subQuery.value || '').trim();
+                    if (!q) { toast('先填剧名'); return; }
+                    const site = SUB_SITES[subSite.value] || SUB_SITES.zimuku;
+                    window.open(site.url(q), '_blank', 'noopener');
+                };
+            }
+            const subFetch = panelEl.querySelector('#vsa-subfetch');
+            if (subFetch) {
+                subFetch.onclick = () => {
+                    const u = (panelEl.querySelector('#vsa-suburl').value || '').trim();
+                    if (!/^https?:\/\//i.test(u)) { toast('请填 http(s) 直链'); return; }
+                    fetchSubtitleFromUrl(u);
+                };
+            }
+        }
+
+        // OpenSubtitles：Key 只存本机，搜索 → 列表 → 点选下载
+        const osKey = panelEl.querySelector('#vsa-oskey');
+        if (osKey) {
+            osKey.value = String(config.osApiKey || '');
+            const osStat = () => {
+                const s = panelEl.querySelector('#vsa-osstat');
+                if (s) s.textContent = config.osApiKey ? '已保存' : '未填';
+            };
+            osStat();
+            osKey.onchange = () => {
+                config.osApiKey = osKey.value.trim();
+                saveConfig();
+                osStat();
+            };
+        }
+        const osSearchBtn = panelEl.querySelector('#vsa-ossearch');
+        if (osSearchBtn) {
+            osSearchBtn.onclick = () => {
+                const q = (panelEl.querySelector('#vsa-subquery').value || '').trim();
+                if (!q) { toast('先填剧名'); return; }
+                osSearch(panelEl, q);
+            };
+        }
+
+        const subFile = panelEl.querySelector('#vsa-subfile');
+        if (subFile) {
+            subFile.onchange = (e) => {
+                const f = e.target.files && e.target.files[0];
+                if (!f) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const cues = parseSubtitle(decodeSubtitleBuffer(reader.result));
+                        if (!cues.length) { toast('没解析到字幕条目'); return; }
+                        setLocalCues(cues, f.name);
+                        toast('已加载 ' + cues.length + ' 条字幕');
+                    } catch (err) {
+                        toast('字幕解析失败');
+                    }
+                };
+                reader.onerror = () => toast('读取文件失败');
+                reader.readAsArrayBuffer(f);
+            };
+        }
+        const subClear = panelEl.querySelector('#vsa-subclear');
+        if (subClear) subClear.onclick = () => clearLocalSub();
+        refreshPanelSubstatus();
 
         const bindRange = (id, key, parse = (v) => parseFloat(v)) => {
             const el = panelEl.querySelector('#' + id);
@@ -589,6 +1318,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         panelEl.querySelector('#vsa-enabled').onchange = (e) => {
             config.enabled = e.target.checked;
             applyStyle();
+            refreshPanelStatus();
         };
         const fsOnly = panelEl.querySelector('#vsa-fullscreenOnly');
         if (fsOnly) {
@@ -596,6 +1326,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             fsOnly.onchange = (e) => {
                 config.fullscreenOnly = e.target.checked;
                 applyStyle();
+                refreshPanelStatus();
             };
         }
         panelEl.querySelector('#vsa-color').oninput = (e) => { config.color = e.target.value; applyStyle(); };
@@ -640,17 +1371,29 @@ span.bili-subtitle-x-subtitle-panel-text,
         fabEl = document.createElement('button');
         fabEl.id = FAB_ID;
         fabEl.type = 'button';
-        fabEl.title = '字幕调节';
+        fabEl.title = '字幕调节（Alt+C）';
         fabEl.textContent = '字';
+        // 右上角、距顶 40px；橙→粉→紫渐变底 + 白描边 + 同色光晕，比原来的灰底更醒目
         fabEl.style.cssText = [
-            'position:fixed', 'right:14px', 'bottom:14px', 'z-index:2147483645',
-            'width:42px', 'height:42px', 'border-radius:50%', 'border:0',
-            'background:#1a1a1a', 'color:#f5f5f5', 'font-weight:700', 'font-size:16px',
-            'cursor:pointer', 'box-shadow:0 4px 16px rgba(0,0,0,.35)',
-            'opacity:0.75',
+            'position:fixed', 'right:14px', 'top:40px', 'z-index:2147483647',
+            'width:46px', 'height:46px', 'padding:0', 'border-radius:50%',
+            'border:2px solid rgba(255,255,255,.62)',
+            'background:linear-gradient(135deg,#ff8a1f 0%,#ff3d7f 52%,#8b5cf6 100%)',
+            'color:#fff', 'font-weight:800', 'font-size:20px', 'line-height:1',
+            'font-family:system-ui,-apple-system,"Segoe UI",sans-serif',
+            'display:flex', 'align-items:center', 'justify-content:center',
+            'cursor:pointer', 'opacity:1', 'text-shadow:0 1px 2px rgba(0,0,0,.35)',
+            'box-shadow:0 6px 18px rgba(255,61,127,.5),0 0 0 4px rgba(255,138,31,.18)',
+            'transition:transform .15s ease,box-shadow .15s ease',
         ].join(';');
-        fabEl.onmouseenter = () => { fabEl.style.opacity = '1'; };
-        fabEl.onmouseleave = () => { fabEl.style.opacity = '0.75'; };
+        fabEl.onmouseenter = () => {
+            fabEl.style.transform = 'scale(1.08)';
+            fabEl.style.boxShadow = '0 8px 24px rgba(255,61,127,.65),0 0 0 6px rgba(255,138,31,.25)';
+        };
+        fabEl.onmouseleave = () => {
+            fabEl.style.transform = 'scale(1)';
+            fabEl.style.boxShadow = '0 6px 18px rgba(255,61,127,.5),0 0 0 4px rgba(255,138,31,.18)';
+        };
         fabEl.onclick = () => openPanel();
         document.documentElement.appendChild(fabEl);
     }
@@ -676,6 +1419,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             config.enabled = !config.enabled;
             saveConfig();
             applyStyle();
+            refreshPanelStatus();
             toast(config.enabled ? '字幕样式已开启' : '字幕样式已关闭');
         }
     }
