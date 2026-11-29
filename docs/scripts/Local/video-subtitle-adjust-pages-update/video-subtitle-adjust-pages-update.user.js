@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.7
+// @version      1.3.8
 // @description  调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -126,6 +126,9 @@
  *         支持粘贴字幕直链（.srt/.vtt/.ass，或 .zip/.gz 自动解包）跨站拉取并直接挂载，需 GM_xmlhttpRequest
  * v1.3.7  接入 OpenSubtitles 官方 API：面板内填 API Key（只存本机，不写进脚本），搜索后列出可选字幕条目，
  *         点「下载」直接拉取挂载；请求固定带自定义 User-Agent（缺 UA 会被 Kong 拦成 403 blocked）
+ * v1.3.8  新增「字幕放进底部黑条」：按 videoWidth/videoHeight 与实际显示框算出画面下方的黑边高度，
+ *         有黑边时把爱奇艺原生字幕层与外挂字幕（本地/在线）压进黑条里居中显示，不再盖住影片画面；
+ *         无黑边（或 object-fit: cover）时维持原「距底部 %」定位，面板可随时开关
  * ==============================
  */
 
@@ -156,6 +159,7 @@
         bgColor: '#000000',
         bgOpacity: 0.45,
         bottom: 12,            // % 距底部
+        letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
         opacity: 1,
         letterSpacing: 0,
         lineHeight: 1.35,
@@ -508,6 +512,31 @@ span.bili-subtitle-x-subtitle-panel-text,
         });
     }
 
+    /**
+     * 画面下方的黑边高度（px）：电影常见 2.35:1 放进 16:9 播放器，上下各留一条黑边。
+     * 用 videoWidth/videoHeight 与实际显示框推算「画面底边」，再减去 host 底边得到黑条厚度。
+     * 无黑边（比例吻合 / 缺元数据 / cover 裁切）返回 0，调用方回落到「距底部 %」。
+     */
+    function letterboxBottom(hostEl, videoEl) {
+        if (!config.letterbox) return 0;
+        if (!hostEl || !videoEl) return 0;
+        const vw = Number(videoEl.videoWidth) || 0;
+        const vh = Number(videoEl.videoHeight) || 0;
+        if (!vw || !vh) return 0;
+        const hr = hostEl.getBoundingClientRect();
+        const vr = videoEl.getBoundingClientRect();
+        if (!hr.height || !vr.height || !vr.width) return 0;
+        let fit = 'contain';
+        try { fit = String(getComputedStyle(videoEl).objectFit || 'contain').toLowerCase(); } catch (e) { /* ignore */ }
+        // 画面在 video 元素内真正显示的高度：cover 裁掉两侧、fill 拉伸 → 元素高度就是画面高度
+        const picH = (fit === 'cover' || fit === 'fill')
+            ? vr.height
+            : Math.min(vr.height, vr.width / (vw / vh));
+        const gap = hr.bottom - (vr.bottom - (vr.height - picH) / 2);
+        const bar = Math.round(gap);
+        return bar > 4 ? bar : 0;
+    }
+
     /** 只给「字幕文本层」定位（px）；铺满播放器的遮罩层不动；透明度只在用户调低时才施加，保留播放器自身的逐行淡入淡出 */
     function tuneIqiyi() {
         const layer = findIqiyiLayer();
@@ -528,7 +557,11 @@ span.bili-subtitle-x-subtitle-panel-text,
         const bottom = Math.max(0, Math.min(40, Number(config.bottom) || 0));
         const maxW = Math.max(40, Math.min(100, Number(config.maxWidth) || 90));
         const op = Math.max(0.2, Math.min(1, Number(config.opacity) || 1));
-        layer.style.setProperty('bottom', Math.round((hostH * bottom) / 100) + 'px', 'important');
+        // 默认按「距底部 %」定位；有黑条时改为在黑条里垂直居中（底边距 = (黑条 - 字幕层高) / 2）
+        let bottomPx = Math.round((hostH * bottom) / 100);
+        const bar = letterboxBottom(host, host.querySelector('video') || document.querySelector('video'));
+        if (bar > 0) bottomPx = Math.max(2, Math.round((bar - layerH) / 2));
+        layer.style.setProperty('bottom', bottomPx + 'px', 'important');
         layer.style.setProperty('max-width', maxW + '%', 'important');
         if (op < 1) layer.style.setProperty('opacity', String(op), 'important');
         else layer.style.removeProperty('opacity');
@@ -943,6 +976,18 @@ span.bili-subtitle-x-subtitle-panel-text,
         return localEl;
     }
 
+    /** 有底部黑条时把外挂字幕行压进黑条里居中；没有黑条就退回 CSS 的「距底部 %」 */
+    function placeLocalLine(line, video) {
+        // 覆盖层已对齐视频框，这里直接以 video 自身为基准，避免取整误差
+        const bar = letterboxBottom(video, video);
+        if (!bar) { line.style.removeProperty('bottom'); return; }
+        const lh = line.getBoundingClientRect().height || 0;
+        const px = lh > 0
+            ? Math.max(2, Math.round((bar - lh) / 2))
+            : Math.max(2, Math.round(bar * 0.45));
+        line.style.setProperty('bottom', px + 'px', 'important');
+    }
+
     function localTick() {
         localRaf = 0;
         const video = document.querySelector('video');
@@ -963,6 +1008,8 @@ span.bili-subtitle-x-subtitle-panel-text,
                 localKey = key;
             }
             layer.style.display = 'block';
+            // 先显示再定位：line 隐藏时量不到高度
+            placeLocalLine(line, video);
         } else {
             hideLocal();
         }
@@ -1054,6 +1101,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 
                 <label>距底部 <span id="vsa-bottom-val">${config.bottom}</span>%</label>
                 <input type="range" id="vsa-bottom" min="0" max="35" step="1" value="${config.bottom}">
+                <label><input type="checkbox" id="vsa-letterbox"> 字幕优先放进底部黑条</label>
 
                 <label>透明度 <span id="vsa-opacity-val">${config.opacity}</span></label>
                 <input type="range" id="vsa-opacity" min="0.3" max="1" step="0.05" value="${config.opacity}">
@@ -1327,6 +1375,15 @@ span.bili-subtitle-x-subtitle-panel-text,
                 config.fullscreenOnly = e.target.checked;
                 applyStyle();
                 refreshPanelStatus();
+            };
+        }
+        const lbBox = panelEl.querySelector('#vsa-letterbox');
+        if (lbBox) {
+            lbBox.checked = !!config.letterbox;
+            lbBox.onchange = (e) => {
+                config.letterbox = e.target.checked;
+                applyStyle();
+                toast(config.letterbox ? '字幕将压进底部黑条（无黑边时仍按距底部 %）' : '已恢复按距底部 % 定位');
             };
         }
         panelEl.querySelector('#vsa-color').oninput = (e) => { config.color = e.target.value; applyStyle(); };

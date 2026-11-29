@@ -67,7 +67,7 @@ LICENSE
 | [video-episode-info-6.8.5-pages-update](Local/video-episode-info-6.8.5-pages-update/video-episode-info-6.8.5-pages-update.user.js) | 0.0.0 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info-6.8.5-pages-update/video-episode-info-6.8.5-pages-update.user.js ) | `Local/video-episode-info-6.8.5-pages-update/` |
 | [video-episode-info-6.8.5-raw-update](Local/video-episode-info-6.8.5-raw-update/video-episode-info-6.8.5-raw-update.user.js) | 0.0.0 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info-6.8.5-raw-update/video-episode-info-6.8.5-raw-update.user.js ) | `Local/video-episode-info-6.8.5-raw-update/` |
 | [视频全屏显示时间（全站通用增强版）](Local/video-fullscreen-clock/video-fullscreen-clock.user.js) | 0.6.12 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-fullscreen-clock/video-fullscreen-clock.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js ) | `Local/video-fullscreen-clock/` |
-| [在线视频字幕外挂调节](Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js) | 1.3.7 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js ) | `Local/video-subtitle-adjust-pages-update/` |
+| [在线视频字幕外挂调节](Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js) | 1.3.8 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js ) | `Local/video-subtitle-adjust-pages-update/` |
 
 ### Author（24 个，第三方收录）
 
