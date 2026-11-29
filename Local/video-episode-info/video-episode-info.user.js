@@ -1,152 +1,12 @@
 // ==UserScript==
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.2
-// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.7.2 修手机端设置面板不显示（打开时强制夹回视口、小屏全宽适配、头像入口缺面板时自动创建）、修横排贴底/左右定位冲突导致错位与裁切；v6.7.3 优化 OnDemandChina：专属标题选择器、跳过「观看剧集」无障碍占位、URL /ep-N 取集数、避免 JSON-LD 把「第N集」当剧名；v6.7.4 排除主流非视频站与敏感登录页（搜索/社交/邮箱/网银/办公等 @exclude + 运行时登录路径短路）；v6.7.6 修复竖排垂直位置>60%时因 max-height/字号仍按全屏估算导致折列文字溢出视口、可见部分呈横屏多列倒写的问题（max-height 与字号可用高度随 offsetY 收紧）；v6.7.7 垂直位置支持 0–100% 贴顶/贴底，新增垂直像素偏移滑杆（offsetYPx），高位置（≥85%）改用 bottom 锚定避免半截不可见；v6.7.8 横排新增水平偏移（offsetXPx，正数右移），竖排贴边也可左右微调；v6.7.9 位置增加「居中」，横排可靠边（左/右）或居中，竖排同样支持三向定位
+// @version      6.8.3
+// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2232%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2243%22%20text-anchor%3D%22middle%22%20font-size%3D%2236%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C%2Ftext%3E%3C%2Fsvg%3E
 // @match        *://*/*
 // @noframes
-// ---------- 主流非视频站（减少无谓注入） ----------
-// @exclude      *://*.google.com/*
-// @exclude      *://google.com/*
-// @exclude      *://*.google.com.hk/*
-// @exclude      *://*.google.co.jp/*
-// @exclude      *://*.baidu.com/*
-// @exclude      *://baidu.com/*
-// @exclude      *://*.bing.com/*
-// @exclude      *://bing.com/*
-// @exclude      *://*.yahoo.com/*
-// @exclude      *://*.duckduckgo.com/*
-// @exclude      *://*.sogou.com/*
-// @exclude      *://*.so.com/*
-// @exclude      *://*.wikipedia.org/*
-// @exclude      *://*.zhihu.com/*
-// @exclude      *://zhihu.com/*
-// @exclude      *://*.weibo.com/*
-// @exclude      *://weibo.com/*
-// @exclude      *://*.twitter.com/*
-// @exclude      *://twitter.com/*
-// @exclude      *://*.x.com/*
-// @exclude      *://x.com/*
-// @exclude      *://*.facebook.com/*
-// @exclude      *://facebook.com/*
-// @exclude      *://*.instagram.com/*
-// @exclude      *://instagram.com/*
-// @exclude      *://*.linkedin.com/*
-// @exclude      *://*.reddit.com/*
-// @exclude      *://reddit.com/*
-// @exclude      *://*.tiktok.com/*
-// @exclude      *://*.douyin.com/*
-// @exclude      *://*.xiaohongshu.com/*
-// @exclude      *://*.xhs.com/*
-// @exclude      *://*.threads.net/*
-// @exclude      *://*.discord.com/*
-// @exclude      *://*.telegram.org/*
-// @exclude      *://web.telegram.org/*
-// @exclude      *://*.whatsapp.com/*
-// @exclude      *://web.whatsapp.com/*
-// ---------- 邮箱 / 办公 / 文档 ----------
-// @exclude      *://*.gmail.com/*
-// @exclude      *://mail.google.com/*
-// @exclude      *://*.outlook.com/*
-// @exclude      *://outlook.live.com/*
-// @exclude      *://*.office.com/*
-// @exclude      *://*.office365.com/*
-// @exclude      *://*.microsoft.com/*
-// @exclude      *://*.live.com/*
-// @exclude      *://*.sharepoint.com/*
-// @exclude      *://*.onedrive.com/*
-// @exclude      *://*.docs.google.com/*
-// @exclude      *://docs.google.com/*
-// @exclude      *://drive.google.com/*
-// @exclude      *://sheets.google.com/*
-// @exclude      *://slides.google.com/*
-// @exclude      *://*.notion.so/*
-// @exclude      *://notion.so/*
-// @exclude      *://*.feishu.cn/*
-// @exclude      *://*.larksuite.com/*
-// @exclude      *://*.dingtalk.com/*
-// @exclude      *://*.yuque.com/*
-// @exclude      *://*.jianshu.com/*
-// @exclude      *://*.csdn.net/*
-// @exclude      *://*.github.com/*
-// @exclude      *://github.com/*
-// @exclude      *://*.gitlab.com/*
-// @exclude      *://*.stackoverflow.com/*
-// @exclude      *://*.stackexchange.com/*
-// ---------- 购物 / 支付 / 网银 ----------
-// @exclude      *://*.taobao.com/*
-// @exclude      *://*.tmall.com/*
-// @exclude      *://*.jd.com/*
-// @exclude      *://*.amazon.com/*
-// @exclude      *://*.amazon.co.jp/*
-// @exclude      *://*.amazon.cn/*
-// @exclude      *://*.ebay.com/*
-// @exclude      *://*.paypal.com/*
-// @exclude      *://*.alipay.com/*
-// @exclude      *://*.alipayobjects.com/*
-// @exclude      *://*.tenpay.com/*
-// @exclude      *://*.stripe.com/*
-// @exclude      *://*.icbc.com.cn/*
-// @exclude      *://*.ccb.com/*
-// @exclude      *://*.abchina.com/*
-// @exclude      *://*.bankofchina.com/*
-// @exclude      *://*.boc.cn/*
-// @exclude      *://*.cmbchina.com/*
-// @exclude      *://*.psbc.com/*
-// @exclude      *://*.bankcomm.com/*
-// @exclude      *://*.spdb.com.cn/*
-// @exclude      *://*.citibank.com/*
-// @exclude      *://*.chase.com/*
-// @exclude      *://*.bankofamerica.com/*
-// @exclude      *://*.wellsfargo.com/*
-// ---------- 政务 / 账号体系 / 云 ----------
-// @exclude      *://*.gov.cn/*
-// @exclude      *://*.gov/*
-// @exclude      *://*.irs.gov/*
-// @exclude      *://*.apple.com/*
-// @exclude      *://*.icloud.com/*
-// @exclude      *://account.microsoft.com/*
-// @exclude      *://login.microsoftonline.com/*
-// @exclude      *://*.amazonaws.com/*
-// @exclude      *://*.cloud.google.com/*
-// @exclude      *://console.cloud.google.com/*
-// @exclude      *://*.aliyun.com/*
-// @exclude      *://*.tencentcloud.com/*
-// ---------- 敏感登录 / 认证路径（任意域名） ----------
-// @exclude      *://*/login*
-// @exclude      *://*/signin*
-// @exclude      *://*/sign-in*
-// @exclude      *://*/sign_in*
-// @exclude      *://*/signup*
-// @exclude      *://*/sign-up*
-// @exclude      *://*/sign_up*
-// @exclude      *://*/register*
-// @exclude      *://*/passport*
-// @exclude      *://*/oauth*
-// @exclude      *://*/sso/*
-// @exclude      *://*/auth/*
-// @exclude      *://*/authenticate*
-// @exclude      *://*/account/login*
-// @exclude      *://*/accounts/login*
-// @exclude      *://*/user/login*
-// @exclude      *://*/users/sign_in*
-// @exclude      *://*/session/new*
-// @exclude      *://*/sessions/new*
-// @exclude      *://*/cas/login*
-// @exclude      *://*/idp/*
-// @exclude      *://*/password/reset*
-// @exclude      *://*/forgot*password*
-// @exclude      *://*/reset*password*
-// @exclude      *://*/2fa*
-// @exclude      *://*/mfa*
-// @exclude      *://*/captcha*
-// @exclude      *://*/pay/*
-// @exclude      *://*/payment/*
-// @exclude      *://*/checkout*
-// @exclude      *://*/cashier*
-// @exclude      *://*/wallet*
 // @grant        GM_registerMenuCommand
 // @grant        GM_unregisterMenuCommand
 // @grant        GM_getValue
@@ -155,6 +15,7 @@
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info.user.js
 // @exclude      *://accounts.google.com/*
+// @exclude      *://login.microsoftonline.com/*
 // @exclude      *://login.live.com/*
 // @exclude      *://id.apple.com/*
 // @exclude      *://login.taobao.com/*
@@ -163,18 +24,46 @@
 // @exclude      *://passport.weibo.com/*
 // @exclude      *://login.zhihu.com/*
 // @exclude      *://account.xiaomi.com/*
+// @exclude      *://*.alipay.com/*
 // @exclude      *://*.alipay.net/*
+// @exclude      *://*.tenpay.com/*
 // @exclude      *://pay.weixin.qq.com/*
+// @exclude      *://*.paypal.com/*
+// @exclude      *://*.stripe.com/*
 // @exclude      *://checkout.stripe.com/*
 // @exclude      *://*.unionpay.com/*
 // @exclude      *://*.95516.com/*
+// @exclude      *://*.icbc.com.cn/*
+// @exclude      *://*.ccb.com/*
+// @exclude      *://*.boc.cn/*
+// @exclude      *://*.abchina.com/*
+// @exclude      *://*.cmbchina.com/*
+// @exclude      *://*.bankcomm.com/*
 // @exclude      *://*.citicbank.com/*
+// @exclude      *://*.spdb.com.cn/*
 // @exclude      *://*.cmbc.com.cn/*
 // @exclude      *://*.cebbank.com/*
+// @exclude      *://*.psbc.com/*
+// @exclude      *://mail.google.com/*
+// @exclude      *://*.gmail.com/*
+// @exclude      *://*.outlook.com/*
+// @exclude      *://outlook.live.com/*
 // @exclude      *://*.mail.163.com/*
 // @exclude      *://*.mail.126.com/*
 // @exclude      *://*.mail.qq.com/*
 // @exclude      *://*.mail.sina.com.cn/*
+// @exclude      *://*.gov.cn/*
+// @exclude      *://*.feishu.cn/*
+// @exclude      *://*.larksuite.com/*
+// @exclude      *://*.dingtalk.com/*
+// @exclude      *://*.office.com/*
+// @exclude      *://*.office365.com/*
+// @exclude      *://*.sharepoint.com/*
+// @exclude      *://*.onedrive.com/*
+// @exclude      *://*.notion.so/*
+// @exclude      *://*.yuque.com/*
+// @exclude      *://*.microsoft.com/*
+// @exclude      *://*.live.com/*
 // @exclude      *://*.1password.com/*
 // @exclude      *://*.lastpass.com/*
 // @exclude      *://*.bitwarden.com/*
@@ -301,6 +190,7 @@
         perSite: true,
         preset: '', // '' = 未套用预设；手动调整后变 'custom'
         uprightDigits: true, // 竖排时数字/字母逐字直立；false 则整体旋转90°横躺
+        verticalDir: 'lr', // 竖排换列方向：lr=从左到右(vertical-lr)，rl=从右到左(vertical-rl)；横排忽略
         episodeFontSize: 0, // 集数字号(px)，0 = 自动取剧名的 70%
         columnGap: 8, // 两列之间的额外间距(px)。竖排下 line-height 即列宽，用它拉开列间距
         // v6.8.0：列数模式。auto=按可用高度自动折列（旧行为）；1/2/3=固定列数，超长剧名按列数均分
@@ -711,7 +601,7 @@
             ${sidePin}
             width: ${isVertical ? 'fit-content' : 'auto'};
             max-width: ${isVertical ? '78vw' : 'min(92vw, 720px)'};
-            writing-mode: ${config.layout === 'vertical' ? 'vertical-rl' : 'horizontal-tb'} !important;
+            writing-mode: ${config.layout === 'vertical' ? (config.verticalDir === 'rl' ? 'vertical-rl' : 'vertical-lr') : 'horizontal-tb'} !important;
             text-orientation: ${(isVertical && !config.uprightDigits) ? 'mixed' : 'upright'} !important;
             font-size: ${fs}px !important;
             line-height: ${isVertical ? fs + (Number(config.columnGap) || 0) : Math.round(fs * 1.35)}px;
@@ -1943,6 +1833,11 @@
                 <label><input type="checkbox" id="ets-fullscreenOnly"> 仅全屏时显示标题（窗口模式隐藏）</label>
                 <label><input type="checkbox" id="ets-touchMode"> 启用触摸手势</label>
                 <label><input type="checkbox" id="ets-uprightDigits"> 数字竖立显示（不横躺）</label>
+                <label>竖排换列方向</label>
+                <select id="ets-verticalDir">
+                    <option value="lr">从左到右</option>
+                    <option value="rl">从右到左</option>
+                </select>
                 <label><input type="checkbox" id="ets-replayAnim"> 切集时重播入场动画</label>
                 <label><input type="checkbox" id="ets-adaptive"> 小屏自动缩小字号</label>
                 <label>沉浸淡出: <span id="ets-immersiveFade-val">${config.immersiveFade}</span>s（0=常显）</label>
@@ -2142,6 +2037,12 @@
         const uprightEl = panelEl.querySelector('#ets-uprightDigits');
         uprightEl.checked = config.uprightDigits !== false;
         uprightEl.onchange = () => { config.uprightDigits = uprightEl.checked; saveConfig(); applyTitleStyle(); };
+
+        const vdirEl = panelEl.querySelector('#ets-verticalDir');
+        if (vdirEl) {
+            vdirEl.value = config.verticalDir === 'rl' ? 'rl' : 'lr';
+            vdirEl.onchange = () => { config.verticalDir = vdirEl.value === 'rl' ? 'rl' : 'lr'; saveConfig(); applyTitleStyle(); };
+        }
 
         const compactEl = panelEl.querySelector('#ets-compactEp');
         if (compactEl) {
