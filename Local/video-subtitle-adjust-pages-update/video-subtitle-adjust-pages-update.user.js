@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.1.0
-// @description  调节页面内视频字幕（原生 track / 常见播放器字幕层）：字号、颜色、描边、背景、位置、透明度；支持快捷键与设置面板；全屏可用。
+// @version      1.3.0
+// @description  调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
 // @match        *://*/*
@@ -13,16 +13,94 @@
 // @run-at       document-body
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js
+// ---------- 搜索 / 门户（非视频） ----------
 // @exclude      *://*.google.com/*
 // @exclude      *://google.com/*
 // @exclude      *://*.baidu.com/*
+// @exclude      *://baidu.com/*
 // @exclude      *://*.bing.com/*
+// @exclude      *://*.sogou.com/*
+// @exclude      *://*.so.com/*
+// @exclude      *://*.yahoo.com/*
+// @exclude      *://*.duckduckgo.com/*
+// ---------- 登录 / 账号 ----------
 // @exclude      *://accounts.google.com/*
+// @exclude      *://login.microsoftonline.com/*
 // @exclude      *://login.live.com/*
 // @exclude      *://id.apple.com/*
+// @exclude      *://login.taobao.com/*
+// @exclude      *://passport.jd.com/*
+// @exclude      *://passport.baidu.com/*
+// @exclude      *://passport.weibo.com/*
+// @exclude      *://login.zhihu.com/*
+// @exclude      *://account.xiaomi.com/*
+// @exclude      *://*.facebook.com/*
+// @exclude      *://*.instagram.com/*
+// @exclude      *://*.twitter.com/*
+// @exclude      *://x.com/*
+// @exclude      *://*.linkedin.com/*
+// ---------- 支付 / 网银 ----------
 // @exclude      *://*.alipay.com/*
+// @exclude      *://*.alipay.net/*
+// @exclude      *://*.tenpay.com/*
+// @exclude      *://pay.weixin.qq.com/*
+// @exclude      *://*.paypal.com/*
+// @exclude      *://*.stripe.com/*
+// @exclude      *://checkout.stripe.com/*
+// @exclude      *://*.unionpay.com/*
+// @exclude      *://*.95516.com/*
+// @exclude      *://*.icbc.com.cn/*
+// @exclude      *://*.ccb.com/*
+// @exclude      *://*.boc.cn/*
+// @exclude      *://*.abchina.com/*
+// @exclude      *://*.cmbchina.com/*
+// @exclude      *://*.bankcomm.com/*
+// @exclude      *://*.citicbank.com/*
+// @exclude      *://*.spdb.com.cn/*
+// @exclude      *://*.cmbc.com.cn/*
+// @exclude      *://*.cebbank.com/*
+// @exclude      *://*.psbc.com/*
+// ---------- 邮箱 / 办公 ----------
+// @exclude      *://mail.google.com/*
+// @exclude      *://*.gmail.com/*
+// @exclude      *://*.outlook.com/*
+// @exclude      *://outlook.live.com/*
+// @exclude      *://*.mail.163.com/*
+// @exclude      *://mail.qq.com/*
+// @exclude      *://*.office.com/*
+// @exclude      *://*.office365.com/*
+// @exclude      *://*.sharepoint.com/*
+// @exclude      *://docs.google.com/*
+// @exclude      *://drive.google.com/*
+// @exclude      *://*.notion.so/*
+// @exclude      *://*.feishu.cn/*
+// @exclude      *://*.larksuite.com/*
+// @exclude      *://*.dingtalk.com/*
+// ---------- 开发 / 文档 / 其他敏感 ----------
 // @exclude      *://*.github.com/*
 // @exclude      *://github.com/*
+// @exclude      *://*.gitlab.com/*
+// @exclude      *://*.stackoverflow.com/*
+// @exclude      *://*.stackexchange.com/*
+// @exclude      *://*.wikipedia.org/*
+// @exclude      *://*.gov.cn/*
+// @exclude      *://*.gov/*
+// @exclude      *://*.edu.cn/login*
+// @exclude      *://*/login*
+// @exclude      *://*/signin*
+// @exclude      *://*/signup*
+// @exclude      *://*/passport*
+// @exclude      *://*/oauth*
+// @exclude      *://*/account/login*
+// @exclude      *://*/reset*password*
+// @exclude      *://*/2fa*
+// @exclude      *://*/mfa*
+// @exclude      *://*/captcha*
+// @exclude      *://*/pay/*
+// @exclude      *://*/payment/*
+// @exclude      *://*/checkout*
+// @exclude      *://*/cashier*
+// @exclude      *://*/wallet*
 // ==/UserScript==
 
 /*
@@ -30,6 +108,8 @@
  * v1.0.0  初版：字号/颜色/描边/背景/垂直位置/透明度；面板+快捷键；覆盖 video::cue 与常见字幕 DOM
  * v1.1.0  主流站实测修复：B站 bpx/bili-subtitle-x、YouTube caption-window 行内样式、爱奇艺 iqp-subtitle、
  *         优酷 subtitle-container、腾讯/西瓜/通用播放器；去掉易误伤按钮的宽泛选择器；全屏/SPA 定时回刷
+ * v1.2.0  新增「仅全屏时启用」：开启后只在网页全屏/原生全屏时应用字幕样式
+ * v1.3.0  收紧权限：扩大 @exclude（搜索/社交/邮箱/网银/办公/登录），运行时无 video 不注入，登录路径短路
  * ==============================
  */
 
@@ -37,6 +117,13 @@
     'use strict';
 
     if (window.top !== window.self) return;
+
+    // 登录 / 支付路径运行时短路（@exclude 无法覆盖的动态路由）
+    function isSensitivePath() {
+        const p = (location.pathname + location.search).toLowerCase();
+        return /\/(login|signin|signup|passport|oauth|authorize|checkout|payment|pay\b|cashier|wallet|2fa|mfa|captcha|reset[-_]?password)/.test(p);
+    }
+    if (isSensitivePath()) return;
 
     const STORAGE_KEY = 'video_subtitle_adjust_cfg_v1';
     const STYLE_ID = 'vsa-subtitle-style';
@@ -57,6 +144,7 @@
         letterSpacing: 0,
         lineHeight: 1.35,
         maxWidth: 90,          // %
+        fullscreenOnly: false, // 仅全屏时应用字幕样式
         fabVisible: true,
         hotkeyPanel: 'Alt+C',
         hotkeyToggle: 'Alt+V',
@@ -94,10 +182,27 @@
         return !!document.querySelector('video');
     }
 
+    function isFullscreen() {
+        if (document.fullscreenElement || document.webkitFullscreenElement) return true;
+        // 部分站「网页全屏」（伪全屏）
+        const cls = (document.documentElement.className + ' ' + (document.body && document.body.className || '')).toLowerCase();
+        if (/player-full|is-fullscreen|bpx-player-full|web-fullscreen|page-fullscreen|full-mode/.test(cls)) return true;
+        // 播放器容器占满视口
+        const v = document.querySelector('video');
+        if (v) {
+            const r = v.getBoundingClientRect();
+            if (r.width >= window.innerWidth * 0.95 && r.height >= window.innerHeight * 0.9) return true;
+        }
+        return false;
+    }
+
     /** 生成同时覆盖 ::cue 与常见播放器字幕节点的 CSS（分站点，避免误伤控件） */
     function buildCSS() {
         if (!config.enabled) {
             return `/* vsa disabled */`;
+        }
+        if (config.fullscreenOnly && !isFullscreen()) {
+            return `/* vsa idle: fullscreen only */`;
         }
 
         const fs = Math.max(10, Number(config.fontSize) || 22);
@@ -342,6 +447,9 @@ span.bili-subtitle-x-subtitle-panel-text,
         document.addEventListener('webkitfullscreenchange', () => {
             setTimeout(applyStyle, 80);
         });
+        window.addEventListener('resize', () => {
+            if (config.fullscreenOnly) setTimeout(applyStyle, 120);
+        });
         // SPA 切集 / 站点重绘字幕层时回刷
         setInterval(() => {
             if (hasVideo() || isKnownPlayerPage()) applyStyle();
@@ -377,6 +485,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             </div>
             <div class="vsa-bd">
                 <label><input type="checkbox" id="vsa-enabled"> 启用样式覆盖</label>
+                <label><input type="checkbox" id="vsa-fullscreenOnly"> 仅全屏时启用</label>
 
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                 <input type="range" id="vsa-fontSize" min="12" max="48" step="1" value="${config.fontSize}">
@@ -481,6 +590,14 @@ span.bili-subtitle-x-subtitle-panel-text,
             config.enabled = e.target.checked;
             applyStyle();
         };
+        const fsOnly = panelEl.querySelector('#vsa-fullscreenOnly');
+        if (fsOnly) {
+            fsOnly.checked = !!config.fullscreenOnly;
+            fsOnly.onchange = (e) => {
+                config.fullscreenOnly = e.target.checked;
+                applyStyle();
+            };
+        }
         panelEl.querySelector('#vsa-color').oninput = (e) => { config.color = e.target.value; applyStyle(); };
         panelEl.querySelector('#vsa-strokeColor').oninput = (e) => { config.strokeColor = e.target.value; applyStyle(); };
         panelEl.querySelector('#vsa-bgColor').oninput = (e) => { config.bgColor = e.target.value; applyStyle(); };
@@ -563,7 +680,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         }
     }
 
-    function boot() {
+    function bootWhenVideo() {
         applyStyle();
         ensureObserver();
         ensureFab();
@@ -576,14 +693,32 @@ span.bili-subtitle-x-subtitle-panel-text,
                 applyStyle();
             });
         }
-        // 延迟再刷一次，适配异步挂载的播放器
         setTimeout(applyStyle, 1000);
         setTimeout(applyStyle, 3000);
     }
 
+    // 无 video 的页面不注入；已知视频站或稍后出现 video 再启用
+    function tryBoot() {
+        if (isSensitivePath()) return;
+        if (hasVideo() || isKnownPlayerPage()) {
+            bootWhenVideo();
+            return true;
+        }
+        return false;
+    }
+
+    function start() {
+        if (tryBoot()) return;
+        let tries = 0;
+        const t = setInterval(() => {
+            tries += 1;
+            if (tryBoot() || tries > 15) clearInterval(t); // 约 15s 内等到 video
+        }, 1000);
+    }
+
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', boot);
+        document.addEventListener('DOMContentLoaded', start);
     } else {
-        boot();
+        start();
     }
 })();
