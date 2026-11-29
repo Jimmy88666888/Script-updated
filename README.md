@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Install page](https://img.shields.io/badge/install-page-2ea44f)](https://jimmy88666888.github.io/Script-updated/)
 
-共 **34** 个用户脚本，顶层按作者归属分两层：`Local/` 收自建与本地改写，`Author/` 收第三方脚本。
+共 **39** 个用户脚本，顶层按作者归属分两层：`Local/` 收自建与本地改写，`Author/` 收第三方脚本。
 每个脚本一个**同名子目录**，目录内放电脑版 `<脚本名>.user.js` 与手机版 `<脚本名>-mobile.user.js`（该脚本没有手机版时就只放一份）。
 
 ## 快速安装
@@ -32,7 +32,7 @@ Author/                    # 第三方脚本收录（24 个，多数为电脑版
   …
 docs/index.html            # GitHub Pages 安装页
 tools/sync.mjs             # 上游同步器
-updates.json               # 机器可读清单（47 条：34 个脚本 × 电脑/手机）
+updates.json               # 机器可读清单（52 条：39 个脚本 × 电脑/手机）
 .github/workflows/sync.yml # 每日上游同步（03:17 UTC）
 auto-push.ps1              # 本地变动自动提交推送（含旧版归档与收件箱摄取）
 LICENSE
@@ -49,7 +49,7 @@ LICENSE
 
 ## 脚本清单
 
-### Local（10 个，自建与本地改写）
+### Local（15 个，自建与本地改写）
 
 | 脚本 | 版本 | 安装 | 位置 |
 | --- | --- | --- | --- |
@@ -61,8 +61,13 @@ LICENSE
 | [HTML5视频播放工具（增强合并版）](Local/html5-video-player-merged/html5-video-player-merged.user.js) | 2.2.8-merged | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/html5-video-player-merged/html5-video-player-merged.user.js ) | `Local/html5-video-player-merged/` |
 | [LinkSwift 手机版](Local/LinkSwift-Mobile/LinkSwift-Mobile.user.js) | 1.1.4-mobile | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-Mobile/LinkSwift-Mobile.user.js ) | `Local/LinkSwift-Mobile/` |
 | [Markdown](Local/universal-post-to-markdown/universal-post-to-markdown.user.js) | 3.0.5 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/universal-post-to-markdown/universal-post-to-markdown.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-post-to-markdown/universal-post-to-markdown-mobile.user.js ) | `Local/universal-post-to-markdown/` |
-| [视频剧集信息显示](Local/video-episode-info/video-episode-info.user.js) | 6.8.3 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js ) | `Local/video-episode-info/` |
+| [视频剧集信息显示](Local/video-episode-info/video-episode-info.user.js) | 6.8.6 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js ) | `Local/video-episode-info/` |
+| [video-episode-info-6.8.3-pages-update](Local/video-episode-info-6.8.3-pages-update/video-episode-info-6.8.3-pages-update.user.js) | 0.0.0 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info-6.8.3-pages-update/video-episode-info-6.8.3-pages-update.user.js ) | `Local/video-episode-info-6.8.3-pages-update/` |
+| [video-episode-info-6.8.3-raw-update](Local/video-episode-info-6.8.3-raw-update/video-episode-info-6.8.3-raw-update.user.js) | 0.0.0 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info-6.8.3-raw-update/video-episode-info-6.8.3-raw-update.user.js ) | `Local/video-episode-info-6.8.3-raw-update/` |
+| [video-episode-info-6.8.5-pages-update](Local/video-episode-info-6.8.5-pages-update/video-episode-info-6.8.5-pages-update.user.js) | 0.0.0 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info-6.8.5-pages-update/video-episode-info-6.8.5-pages-update.user.js ) | `Local/video-episode-info-6.8.5-pages-update/` |
+| [video-episode-info-6.8.5-raw-update](Local/video-episode-info-6.8.5-raw-update/video-episode-info-6.8.5-raw-update.user.js) | 0.0.0 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info-6.8.5-raw-update/video-episode-info-6.8.5-raw-update.user.js ) | `Local/video-episode-info-6.8.5-raw-update/` |
 | [视频全屏显示时间（全站通用增强版）](Local/video-fullscreen-clock/video-fullscreen-clock.user.js) | 0.6.12 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-fullscreen-clock/video-fullscreen-clock.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js ) | `Local/video-fullscreen-clock/` |
+| [在线视频字幕外挂调节](Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js) | 1.1.0 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js ) | `Local/video-subtitle-adjust-pages-update/` |
 
 ### Author（24 个，第三方收录）
 
