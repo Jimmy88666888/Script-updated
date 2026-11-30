@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
 // @namespace    local.edgedl-pc
-// @version      1.1.2-pc
+// @version      1.1.3-pc
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/edge-dl-pc.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/edge-dl-pc.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/icon.svg
-// @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。由安卓版 EdgeDL 改写为 PC 版。1.1 起改为低侵入：不改写宿主 API、不重排页面 DOM，视频/音乐站点默认只嗅探不劫持点击。
+// @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。由安卓版 EdgeDL 改写为 PC 版。1.1 起改为低侵入：不改写宿主 API、不重排页面 DOM，视频/音乐站点默认只嗅探不劫持点击。1.1.3：排除 Markdown 脚本已覆盖的社交/博客站点，避免两个脚本在同一页面抢悬浮按钮。
 // @author       Jackson Smith
 // @match        *://*/*
 // @grant        GM_registerMenuCommand
@@ -73,6 +73,50 @@
 // @exclude      *://*.lastpass.com/*
 // @exclude      *://*.bitwarden.com/*
 // @exclude      *://*.dashlane.com/*
+// @exclude      *://x.com/*
+// @exclude      *://*.x.com/*
+// @exclude      *://twitter.com/*
+// @exclude      *://*.twitter.com/*
+// @exclude      *://threads.com/*
+// @exclude      *://*.threads.com/*
+// @exclude      *://threads.net/*
+// @exclude      *://*.threads.net/*
+// @exclude      *://reddit.com/*
+// @exclude      *://*.reddit.com/*
+// @exclude      *://instagram.com/*
+// @exclude      *://*.instagram.com/*
+// @exclude      *://facebook.com/*
+// @exclude      *://*.facebook.com/*
+// @exclude      *://fb.com/*
+// @exclude      *://*.fb.com/*
+// @exclude      *://fb.watch/*
+// @exclude      *://*.fb.watch/*
+// @exclude      *://pinterest.com/*
+// @exclude      *://*.pinterest.com/*
+// @exclude      *://pin.it/*
+// @exclude      *://*.pin.it/*
+// @exclude      *://dailymotion.com/*
+// @exclude      *://*.dailymotion.com/*
+// @exclude      *://dai.ly/*
+// @exclude      *://*.dai.ly/*
+// @exclude      *://tiktok.com/*
+// @exclude      *://*.tiktok.com/*
+// @exclude      *://t.me/*
+// @exclude      *://*.t.me/*
+// @exclude      *://telegram.me/*
+// @exclude      *://*.telegram.me/*
+// @exclude      *://weibo.com/*
+// @exclude      *://*.weibo.com/*
+// @exclude      *://weibo.cn/*
+// @exclude      *://*.weibo.cn/*
+// @exclude      *://xiaohongshu.com/*
+// @exclude      *://*.xiaohongshu.com/*
+// @exclude      *://xhslink.com/*
+// @exclude      *://*.xhslink.com/*
+// @exclude      *://csdn.net/*
+// @exclude      *://*.csdn.net/*
+// @exclude      *://zhihu.com/*
+// @exclude      *://*.zhihu.com/*
 // ==/UserScript==
 
 (function () {

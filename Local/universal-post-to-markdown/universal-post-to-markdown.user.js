@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Markdown
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.0.5
-// @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮）
+// @version      3.0.6
+// @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮；电脑版菜单自适应、Alt+M 快捷键）
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*
@@ -218,16 +218,38 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             position: fixed; z-index: 2147483646; background: #0f172a; color: #e2e8f0;
             border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.55); padding: 6px;
             min-width: 230px; display: none; flex-direction: column; gap: 2px;
+            box-sizing: border-box;
+            max-width: min(360px, calc(100vw - 16px));
+            max-height: calc(100vh - 16px);
+            overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+            scrollbar-width: thin; scrollbar-color: #475569 transparent;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px;
         }
+        #upmd-menu::-webkit-scrollbar { width: 8px; }
+        #upmd-menu::-webkit-scrollbar-thumb { background: #475569; border-radius: 8px; }
+        #upmd-menu::-webkit-scrollbar-thumb:hover { background: #64748b; }
         #upmd-menu.show { display: flex; }
         #upmd-menu button {
             background: transparent; border: none; color: #e2e8f0; text-align: left;
             padding: 11px 12px; border-radius: 8px; cursor: pointer;
             display: flex; align-items: center; gap: 8px;
+            flex: 0 0 auto; white-space: nowrap;
         }
         #upmd-menu button:hover { background: #1e293b; }
         #upmd-menu button:disabled { opacity: 0.55; cursor: wait; }
+        @media (pointer: fine) {
+            #upmd-menu { min-width: 268px; }
+            #upmd-menu button { min-height: 36px; }
+            .upmd-inline-btn, #upmd-fab { transition: transform .15s ease, box-shadow .15s ease; }
+            .upmd-inline-btn:hover, #upmd-fab:hover {
+                transform: scale(1.08);
+                box-shadow: 0 4px 14px rgba(99,102,241,.65) !important;
+            }
+            .upmd-inline-btn:focus-visible, #upmd-fab:focus-visible {
+                outline: 2px solid #7dd3fc !important;
+                outline-offset: 2px !important;
+            }
+        }
     `);
 
     const toast = document.createElement("div");
@@ -301,7 +323,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const fab = document.createElement("button");
     fab.id = "upmd-fab";
     fab.type = "button";
-    fab.title = "导出当前页帖子";
+    fab.title = "导出当前页帖子（Alt+M）";
+    fab.setAttribute("aria-label", "导出当前页帖子");
     fab.textContent = "📄";
     document.body.appendChild(fab);
 
@@ -317,11 +340,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         try {
             if (typeof GM_setValue === "function") GM_setValue(FAB_KEY, !!on);
         } catch (_) {}
-        fab.style.display = on ? "" : "none";
+        fab.style.removeProperty("display");
+        if (!on) fab.style.setProperty("display", "none", "important");
         try { rebuildMenu(); } catch (_) {}
     }
     function applyFabVisibility() {
-        fab.style.display = isFabVisible() ? "" : "none";
+        fab.style.removeProperty("display");
+        if (!isFabVisible()) fab.style.setProperty("display", "none", "important");
     }
     applyFabVisibility();
     // 函数已就绪，刷新菜单文案（开启/关闭悬浮）
@@ -349,26 +374,68 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     let currentData = null;
 
     let menuOpenedAt = 0;
+    let menuAnchor = null;
     function openMenuNear(el) {
         const r = el.getBoundingClientRect();
-        const menuW = 250;
-        const menuH = 320;
-        let left = Math.max(8, Math.min(r.left, window.innerWidth - menuW - 8));
-        let top = r.bottom + 6;
-        if (top + menuH > window.innerHeight - 8) {
-            top = Math.max(8, r.top - menuH - 6);
-        }
-        menu.style.left = left + "px";
-        menu.style.top = top + "px";
+        const vw = document.documentElement.clientWidth || window.innerWidth;
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        // 先显示再量真实尺寸：菜单项数量会变，写死高度会在小屏/长菜单时越界
+        menu.style.left = "-9999px";
+        menu.style.top = "0px";
         menu.classList.add("show");
+        const menuW = menu.offsetWidth;
+        const menuH = menu.offsetHeight;
+        const pad = 8;
+        const gap = 8;
+        let left;
+        let top;
+
+        if (r.width === 0 && r.height === 0) {
+            // 定位点不可见（例如悬浮按钮已关闭）时居中，避免落到左上角
+            left = Math.round((vw - menuW) / 2);
+            top = Math.round((vh - menuH) / 2);
+        } else if (vw >= 720) {
+            // 桌面优先贴在按钮右侧/左侧，不遮挡正在看的帖子
+            if (r.right + gap + menuW <= vw - pad) {
+                left = r.right + gap;
+                top = r.top;
+            } else if (r.left - gap - menuW >= pad) {
+                left = r.left - gap - menuW;
+                top = r.top;
+            } else {
+                left = r.left;
+                top = r.bottom + 6;
+                if (top + menuH > vh - pad) top = r.top - menuH - 6;
+            }
+        } else {
+            left = r.left;
+            top = r.bottom + 6;
+            if (top + menuH > vh - pad) top = r.top - menuH - 6;
+        }
+
+        left = Math.max(pad, Math.min(left, vw - menuW - pad));
+        top = Math.max(pad, Math.min(top, vh - menuH - pad));
+        menu.style.left = Math.round(left) + "px";
+        menu.style.top = Math.round(top) + "px";
         menuOpenedAt = Date.now();
+        menuAnchor = el;
+        if (vw >= 720) {
+            const first = menu.querySelector("button:not([disabled])");
+            if (first) setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (_) {} }, 0);
+        }
+    }
+
+    function isTextEntry(el) {
+        if (!el) return false;
+        const tag = (el.tagName || "").toLowerCase();
+        return tag === "input" || tag === "textarea" || tag === "select" || !!el.isContentEditable;
     }
 
     function makeInlineBtn(postEl) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "upmd-inline-btn";
-        btn.title = "导出 Markdown";
+        btn.title = "导出 Markdown（Alt+M 打开菜单）";
         btn.textContent = "📄";
 
         const open = (e) => {
@@ -1103,6 +1170,45 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }, false);
     menu.addEventListener("click", (e) => e.stopPropagation());
     menu.addEventListener("touchend", (e) => e.stopPropagation());
+
+    // 桌面键盘操作：Alt+M 开/关菜单，Alt+Shift+M 开关悬浮按钮，Esc 关闭
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && menu.classList.contains("show")) {
+            const back = menuAnchor;
+            menu.classList.remove("show");
+            if (back && typeof back.focus === "function") {
+                try { back.focus({ preventScroll: true }); } catch (_) {}
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
+        if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== "KeyM" || e.repeat) return;
+        if (isTextEntry(e.target)) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (e.shiftKey) {
+            const next = !isFabVisible();
+            setFabVisible(next);
+            if (!next) menu.classList.remove("show");
+            showToast(next ? "已开启悬浮按钮" : "已关闭悬浮按钮（Alt+Shift+M 可恢复）", 2500);
+            return;
+        }
+
+        if (menu.classList.contains("show")) {
+            const back = menuAnchor;
+            menu.classList.remove("show");
+            if (back && typeof back.focus === "function") {
+                try { back.focus({ preventScroll: true }); } catch (_) {}
+            }
+            return;
+        }
+        const post = findBestPost();
+        currentPostEl = post || document.body;
+        currentData = null;
+        openMenuNear(post || fab);
+    }, true);
 
     function isHomeLikeUrl(u) {
         if (!u) return true;
