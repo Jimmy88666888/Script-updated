@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.8
+// @version      1.3.11
 // @description  调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -15,6 +15,7 @@
 // @run-at       document-body
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js
+// 发布版：上面两条指向本仓库 Pages 副本，管理器可自动更新到新版本
 // ---------- 搜索 / 门户（非视频） ----------
 // @exclude      *://*.google.com/*
 // @exclude      *://google.com/*
@@ -129,6 +130,19 @@
  * v1.3.8  新增「字幕放进底部黑条」：按 videoWidth/videoHeight 与实际显示框算出画面下方的黑边高度，
  *         有黑边时把爱奇艺原生字幕层与外挂字幕（本地/在线）压进黑条里居中显示，不再盖住影片画面；
  *         无黑边（或 object-fit: cover）时维持原「距底部 %」定位，面板可随时开关
+ * v1.3.9  实测后修复（本机版）：
+ *         [P1] 修复「启用样式覆盖」时本地/在线外挂字幕层 CSS 整块没输出——字幕此前会掉到页面底部变成
+ *              普通文字、字号/描边/位置全部不跟随；现在三种分支都会带上 #vsa-local-sub 样式
+ *         [性能] 样式内容不变时不再重写 <style>；MutationObserver 增加 250ms 最小间隔（弹幕页不再每帧重建 CSS）
+ *         [体验] 面板关键词优先用当前页面标题识别，不再被上一部剧的关键词顶掉；「恢复默认」不再重复堆积面板样式；
+ *               悬浮按钮支持拖动并记住位置，面板自动贴到按钮下方；OpenSubtitles 列表客户端截断为 12 条；Key 输入框改密码型
+ *         [兼容] 全屏判定增加「贴边」校验，避免小窗口播放器比视口还大时被误判成已全屏；多 video 页面优先取正在播放/面积最大的
+ * v1.3.10 新增「去黑边·裁切铺满」：2.35:1 电影在 16:9 播放器里上下留黑时，勾选后把 video 改成 object-fit: cover，
+ *         画面填满播放器（代价是左右两侧被裁掉）；关闭开关或离开全屏立即还原原来的 object-fit。
+ *         同时把「字幕放进底部黑条」扩展到站点字幕层与原生 ::cue：黑边存在时按 px 底距放到黑条中心，
+ *         字号放不进黑条时贴黑条下沿，不再退回画面中部
+ * v1.3.11 「启用样式覆盖」这行加显式状态文字：开启显示「（开）」、关闭显示「（关）」，
+ *         勾选框、Alt+V 快捷键、恢复默认都会同步刷新（旁边原有的状态 pill 保留）
  * ==============================
  */
 
@@ -160,6 +174,7 @@
         bgOpacity: 0.45,
         bottom: 12,            // % 距底部
         letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
+        cropBars: false,       // 电影黑边：裁切铺满（object-fit: cover），以丢掉左右两侧换取画面填满屏幕
         opacity: 1,
         letterSpacing: 0,
         lineHeight: 1.35,
@@ -168,15 +183,19 @@
         fabVisible: true,
         hotkeyPanel: 'Alt+C',
         hotkeyToggle: 'Alt+V',
-        subQuery: '',          // 上次搜索用的剧名；留空则每次按页面标题自动识别
-        searchSite: 'zimuku',  // zimuku / subhd / opensubtitles
+        subQuery: '',          // 上次搜索用的剧名；面板优先用当前页面标题识别
+        searchSite: 'subhd',   // zimuku / subhd / opensubtitles（字幕库现挂验证码墙，默认改 SubHD）
         osApiKey: '',          // OpenSubtitles API Key：只存本机（GM/本地存储），不写进脚本
+        fabPos: null,          // 悬浮按钮拖动后的位置 { left, top }；null 用默认右上角
     };
 
     let config = loadConfig();
     let panelEl = null;
     let fabEl = null;
     let styleEl = null;
+    let styleCss = '';
+    let cropState = null; // { video, prev }：去黑边时被改成 object-fit:cover 的视频，用来还原
+    let panelStyleEl = null;
     let observed = false;
 
     function loadConfig() {
@@ -205,16 +224,35 @@
         return !!document.querySelector('video');
     }
 
+    /**
+     * 多 video 页面（聚合页、带预览的播放页）里挑真正该挂字幕的那个：
+     * 优先正在播放的，其次可见面积最大的；都没有再退回列表第一个。
+     */
+    function pickVideo() {
+        const list = Array.from(document.querySelectorAll('video'));
+        if (!list.length) return null;
+        const rectOf = (v) => { try { return v.getBoundingClientRect(); } catch (e) { return { width: 0, height: 0 }; } };
+        const visible = list.filter((v) => { const r = rectOf(v); return r.width > 40 && r.height > 40; });
+        const pool = visible.length ? visible : list;
+        const playing = pool.find((v) => !v.paused && !v.ended && v.readyState > 2);
+        if (playing) return playing;
+        return pool.slice().sort((a, b) => {
+            const ra = rectOf(a); const rb = rectOf(b);
+            return (rb.width * rb.height) - (ra.width * ra.height);
+        })[0];
+    }
+
     function isFullscreen() {
         if (document.fullscreenElement || document.webkitFullscreenElement) return true;
         // 部分站「网页全屏」（伪全屏）
         const cls = (document.documentElement.className + ' ' + (document.body && document.body.className || '')).toLowerCase();
         if (/player-full|is-fullscreen|bpx-player-full|web-fullscreen|page-fullscreen|full-mode/.test(cls)) return true;
-        // 播放器容器占满视口
-        const v = document.querySelector('video');
+        // 播放器容器占满视口（且贴边）才算全屏；只比视口大但偏移的不算
+        const v = pickVideo();
         if (v) {
             const r = v.getBoundingClientRect();
-            if (r.width >= window.innerWidth * 0.95 && r.height >= window.innerHeight * 0.9) return true;
+            const flush = Math.abs(r.left) <= 2 && Math.abs(r.top) <= 2;
+            if (flush && r.width >= window.innerWidth * 0.95 && r.height >= window.innerHeight * 0.9) return true;
         }
         return false;
     }
@@ -290,6 +328,13 @@
     letter-spacing: ${ls}px !important;
 `.trim();
 
+        // 底部黑条内定位：有黑边时给字幕容器算 px 底距（放不下就退回「距底部 %」）
+        const curVideo = pickVideo();
+        const barPx = config.letterbox ? barHeight(curVideo, curVideo) : 0;
+        const estLineH = fs * (Number(lh) || 1.35) * 1.15 + 6;
+        const inBarPx = barPx > 8 ? Math.max(2, Math.round((barPx - estLineH) / 2)) : 0; // 放不进就贴黑条下沿，别退回画面中央
+        const subBottom = inBarPx ? inBarPx + 'px' : bottom + '%';
+
         // 文本排版（不含 opacity：逐行透明度由播放器自己控制，强制覆盖会让多行同时显示/互相遮挡）
         const textTypo = `
     font-size: ${fs}px !important;
@@ -317,7 +362,7 @@ video::-webkit-media-text-track-display {
     max-width: ${maxW}% !important;
 }
 video::-webkit-media-text-track-container {
-    bottom: ${bottom}% !important;
+    bottom: ${subBottom} !important;
 }
 `.trim();
 
@@ -329,7 +374,7 @@ video::-webkit-media-text-track-container {
 .bpx-player-subtitle-panel,
 .bilibili-player-video-subtitle,
 .bili-subtitle-x-subtitle-panel {
-    bottom: ${bottom}% !important;
+    bottom: ${subBottom} !important;
     max-width: ${maxW}% !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
@@ -354,7 +399,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 .html5-video-player .ytp-caption-window-bottom,
 .html5-video-player .caption-window {
-    bottom: ${bottom}% !important;
+    bottom: ${subBottom} !important;
     margin-bottom: 0 !important;
     max-width: ${maxW}% !important;
 }
@@ -401,7 +446,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 .subtitle-container span,
 .youku-subtitle,
 .youku-subtitle span {
-    bottom: ${bottom}% !important;
+    bottom: ${subBottom} !important;
     max-width: ${maxW}% !important;
     ${textProps}
 }
@@ -413,7 +458,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 .txp-subtitles-container,
 .txp-subtitles span,
 [class*="txp-subtitle"] {
-    bottom: ${bottom}% !important;
+    bottom: ${subBottom} !important;
     max-width: ${maxW}% !important;
     ${textProps}
 }
@@ -431,7 +476,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 .xgplayer-subtitle span,
 .xgplayer-texttrack,
 .xgplayer-texttrack span {
-    bottom: ${bottom}% !important;
+    bottom: ${subBottom} !important;
     max-width: ${maxW}% !important;
     ${textProps}
 }
@@ -456,7 +501,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 .vjs-text-track-display,
 .art-subtitle,
 .plyr__captions {
-    bottom: ${bottom}% !important;
+    bottom: ${subBottom} !important;
     max-width: ${maxW}% !important;
 }
 .dplayer-subtitle span,
@@ -467,7 +512,8 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 `.trim();
 
-        return [nativeCue, bilibili, youtube, iqiyi, cnVideo, players].join('\n\n');
+        // localSub 必须始终在：1.3.8 漏拼这一块，导致开了「启用样式覆盖」后外挂字幕层没有定位/字体样式
+        return [localSub, nativeCue, bilibili, youtube, iqiyi, cnVideo, players].join('\n\n');
     }
 
     function hexToRgba(hex, a) {
@@ -490,7 +536,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             const cls = String(el.className || '');
             if (!cls || IQ_UI_RE.test(cls)) return;
             if (el.tagName === 'BUTTON') return;
-            if (el.closest('button, a[href], [role="button"], [class*="btn"], [class*="menu"], [class*="setting"]')) return;
+            if (el.matches('button, a[href], [role="button"]')) return; // 只排除自身就是控件；字幕层常被包在 <a href> 封面链接里，用 closest 会全被误杀
             out.push(el);
         });
         // 只保留最外层：父子层各设一次 bottom 会让位置叠加偏移
@@ -515,10 +561,9 @@ span.bili-subtitle-x-subtitle-panel-text,
     /**
      * 画面下方的黑边高度（px）：电影常见 2.35:1 放进 16:9 播放器，上下各留一条黑边。
      * 用 videoWidth/videoHeight 与实际显示框推算「画面底边」，再减去 host 底边得到黑条厚度。
-     * 无黑边（比例吻合 / 缺元数据 / cover 裁切）返回 0，调用方回落到「距底部 %」。
+     * 无黑边（比例吻合 / 缺元数据 / 已裁切铺满）返回 0，调用方回落到「距底部 %」。
      */
-    function letterboxBottom(hostEl, videoEl) {
-        if (!config.letterbox) return 0;
+    function barHeight(hostEl, videoEl) {
         if (!hostEl || !videoEl) return 0;
         const vw = Number(videoEl.videoWidth) || 0;
         const vh = Number(videoEl.videoHeight) || 0;
@@ -535,6 +580,23 @@ span.bili-subtitle-x-subtitle-panel-text,
         const gap = hr.bottom - (vr.bottom - (vr.height - picH) / 2);
         const bar = Math.round(gap);
         return bar > 4 ? bar : 0;
+    }
+
+    /** 同一条黑边，但忽略当前 object-fit（按 contain 推算）：用来判断「这片子本来有没有黑边、要不要裁」 */
+    function naturalBar(videoEl) {
+        if (!videoEl) return 0;
+        const vw = Number(videoEl.videoWidth) || 0;
+        const vh = Number(videoEl.videoHeight) || 0;
+        const vr = videoEl.getBoundingClientRect();
+        if (!vw || !vh || !vr.height || !vr.width) return 0;
+        const picH = Math.min(vr.height, vr.width / (vw / vh));
+        const bar = Math.round((vr.height - picH) / 2);
+        return bar > 4 ? bar : 0;
+    }
+
+    function letterboxBottom(hostEl, videoEl) {
+        if (!config.letterbox) return 0;
+        return barHeight(hostEl, videoEl);
     }
 
     /** 只给「字幕文本层」定位（px）；铺满播放器的遮罩层不动；透明度只在用户调低时才施加，保留播放器自身的逐行淡入淡出 */
@@ -559,7 +621,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         const op = Math.max(0.2, Math.min(1, Number(config.opacity) || 1));
         // 默认按「距底部 %」定位；有黑条时改为在黑条里垂直居中（底边距 = (黑条 - 字幕层高) / 2）
         let bottomPx = Math.round((hostH * bottom) / 100);
-        const bar = letterboxBottom(host, host.querySelector('video') || document.querySelector('video'));
+        const bar = letterboxBottom(host, pickVideo());
         if (bar > 0) bottomPx = Math.max(2, Math.round((bar - layerH) / 2));
         layer.style.setProperty('bottom', bottomPx + 'px', 'important');
         layer.style.setProperty('max-width', maxW + '%', 'important');
@@ -578,6 +640,31 @@ span.bili-subtitle-x-subtitle-panel-text,
         });
     }
 
+    /** 去掉电影上下黑边：把视频改成 object-fit:cover（铺满元素框，代价是左右两侧被裁掉） */
+    function restoreCrop() {
+        if (!cropState) return;
+        const { video, prev } = cropState;
+        cropState = null;
+        if (video && video.isConnected) {
+            try {
+                if (prev) video.style.setProperty('object-fit', prev);
+                else video.style.removeProperty('object-fit');
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    function applyCrop() {
+        const active = config.enabled && config.cropBars && !(config.fullscreenOnly && !isFullscreen());
+        const video = pickVideo();
+        if (!active || !video) { restoreCrop(); return; }
+        if (naturalBar(video) < 6) { restoreCrop(); return; } // 本来就没黑边，不动画面比例
+        if (cropState && cropState.video === video) return;
+        restoreCrop();
+        const prev = video.style.objectFit || '';
+        video.style.setProperty('object-fit', 'cover', 'important');
+        cropState = { video, prev };
+    }
+
     function applyStyle() {
         if (!styleEl) {
             styleEl = document.getElementById(STYLE_ID);
@@ -587,12 +674,18 @@ span.bili-subtitle-x-subtitle-panel-text,
                 (document.head || document.documentElement).appendChild(styleEl);
             }
         }
-        styleEl.textContent = buildCSS();
+        const css = buildCSS();
+        if (css !== styleCss) { // 内容没变就不写，避免弹幕页每帧触发全站样式重算
+            styleEl.textContent = css;
+            styleCss = css;
+        }
         // 爱奇艺：字幕层定位/透明度用内联样式精确施加；关闭或非全屏时清掉，避免残留覆盖
         try {
             if (config.enabled && !(config.fullscreenOnly && !isFullscreen())) tuneIqiyi();
             else clearIqiyi();
         } catch (e) { /* ignore */ }
+        // 电影黑边：按开关决定是否裁切铺满（关掉/离开全屏立即还原原始 object-fit）
+        try { applyCrop(); } catch (e) { /* ignore */ }
         // 同步改 video 上 textTracks 的 mode（确保显示）
         document.querySelectorAll('video').forEach((v) => {
             try {
@@ -616,12 +709,20 @@ span.bili-subtitle-x-subtitle-panel-text,
         if (observed) return;
         observed = true;
         let scheduled = false;
+        let lastRun = 0;
+        const MIN_GAP = 250; // 弹幕/进度条这类高频 DOM 变化下，最多 4 次/秒
         const mo = new MutationObserver(() => {
             if (scheduled) return;
             scheduled = true;
-            requestAnimationFrame(() => {
+            const run = () => {
                 scheduled = false;
+                lastRun = Date.now();
                 if (hasVideo() || isKnownPlayerPage()) applyStyle();
+            };
+            const wait = Math.max(0, MIN_GAP - (Date.now() - lastRun));
+            requestAnimationFrame(() => {
+                if (wait > 16) setTimeout(run, wait - 16);
+                else run();
             });
         });
         mo.observe(document.documentElement, { childList: true, subtree: true });
@@ -817,8 +918,10 @@ span.bili-subtitle-x-subtitle-panel-text,
                     release: a.release || (a.feature_details && a.feature_details.title) || '',
                 });
             });
-            renderOsList(panel, rows);
-            toast(rows.length ? '找到 ' + rows.length + ' 条字幕' : '没有搜到字幕');
+            // API 的 limit 参数实际不生效（会返回 50 条），客户端截断到 12 条
+            const shown = rows.slice(0, 12);
+            renderOsList(panel, shown);
+            toast(shown.length ? '找到 ' + shown.length + ' 条字幕' : '没有搜到字幕');
         }, (msg) => toast('搜索失败：' + msg));
     }
 
@@ -890,11 +993,16 @@ span.bili-subtitle-x-subtitle-panel-text,
         return (txt || '').replace(/^\uFEFF/, '');
     }
 
-    /** 00:00:01,000 / 00:00:01.000 / 0:00:01.00 → 秒 */
+    /** 00:00:01,000 / 00:00:01.000 / 0:00:01.00 / 00:00:01 / 00:01,5 → 秒 */
     function parseCueTime(v) {
-        const m = String(v || '').trim().match(/^(\d+):(\d{1,2}):(\d{1,2})[.,](\d{1,3})$/);
-        if (!m) return NaN;
-        return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + Number('0.' + m[4]);
+        const s = String(v || '').trim();
+        let m = s.match(/^(\d+):(\d{1,2}):(\d{1,2})[.,](\d{1,3})$/);
+        if (m) return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + Number('0.' + m[4]);
+        m = s.match(/^(\d+):(\d{1,2}):(\d{1,2})$/); // 缺毫秒
+        if (m) return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+        m = s.match(/^(\d{1,3}):(\d{1,2})[.,](\d{1,3})$/); // mm:ss,fff
+        if (m) return (+m[1]) * 60 + (+m[2]) + Number('0.' + m[3]);
+        return NaN;
     }
 
     /** 解析 SRT / WebVTT / ASS(SSA) → [{s,e,t}]，按开始时间排序 */
@@ -990,7 +1098,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 
     function localTick() {
         localRaf = 0;
-        const video = document.querySelector('video');
+        const video = pickVideo();
         if (!video || !localCues.length) { hideLocal(); return; }
         const layer = ensureLocalLayer(video);
         const line = layer.querySelector('.vsa-sub-line');
@@ -1028,7 +1136,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 
     function repositionLocal() {
         if (!localCues.length) return;
-        const video = document.querySelector('video');
+        const video = pickVideo();
         if (!video) { hideLocal(); return; }
         bindLocalVideo(video);
         ensureLocalLayer(video);
@@ -1041,7 +1149,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         localKey = '';
         if (localRaf) { cancelAnimationFrame(localRaf); localRaf = 0; }
         if (!localCues.length) { hideLocal(); refreshPanelSubstatus(); return; }
-        const video = document.querySelector('video');
+        const video = pickVideo();
         if (video) bindLocalVideo(video);
         localTick();
         refreshPanelSubstatus();
@@ -1076,13 +1184,53 @@ span.bili-subtitle-x-subtitle-panel-text,
         const box = panelEl.querySelector('#vsa-status');
         if (!box) return;
         box.classList.toggle('is-off', !config.enabled);
+        const enabled = panelEl.querySelector('#vsa-enabled');
+        if (enabled) enabled.checked = !!config.enabled;
+        const onoff = box.querySelector('#vsa-onoff');
+        if (onoff) onoff.textContent = config.enabled ? '（开）' : '（关）';
         const txt = box.querySelector('.vsa-status-text');
         if (txt) txt.textContent = statusText();
     }
 
+    /** 面板贴在悬浮按钮下方展开（按钮被拖走后面板也跟着走）；下方放不下时自动翻到按钮上方 */
+    function positionPanelToFab() {
+        if (!panelEl || !panelEl.isConnected) return;
+        if (!fabEl || !fabEl.isConnected) return;
+        const r = fabEl.getBoundingClientRect();
+        if (!r.width) return;
+        const vh = window.innerHeight || 900;
+        const ph = panelEl.offsetHeight || 0;
+        const below = Math.round(r.bottom + 8);
+        panelEl.style.right = Math.round(Math.max(8, window.innerWidth - r.right)) + 'px';
+        panelEl.style.top = (ph && below + ph > vh - 8)
+            ? Math.round(Math.max(8, r.top - ph - 8)) + 'px'
+            : below + 'px';
+    }
+
+    /** 面板已在屏幕上：每次展开都按当前标题刷新剧名，避免换剧后仍显示上一部（panel 是单例复用，不会重建） */
+    function refreshPanelKeyword() {
+        if (!panelEl || !panelEl.isConnected) return;
+        const input = panelEl.querySelector('#vsa-subquery');
+        if (!input) return;
+        const det = detectEpisodeQuery();
+        if (!det.name) return;
+        if (input.value.trim() !== det.name) {
+            input.value = det.name;
+            config.subQuery = det.name;
+            saveConfig();
+        }
+        const qstat = panelEl.querySelector('#vsa-querystat');
+        if (qstat) qstat.textContent = det.ep ? '标题里识别到第 ' + det.ep + ' 集' : '';
+    }
+
     function openPanel() {
         if (panelEl && panelEl.isConnected) {
-            panelEl.style.display = panelEl.style.display === 'none' ? 'block' : 'none';
+            const show = panelEl.style.display === 'none';
+            panelEl.style.display = show ? 'block' : 'none';
+            if (show) {
+                refreshPanelKeyword();
+                positionPanelToFab();
+            }
             return;
         }
         panelEl = document.createElement('div');
@@ -1093,8 +1241,9 @@ span.bili-subtitle-x-subtitle-panel-text,
                 <button type="button" class="vsa-close" title="关闭">×</button>
             </div>
             <div class="vsa-bd">
-                <label class="vsa-row${config.enabled ? '' : ' is-off'}" id="vsa-status"><input type="checkbox" id="vsa-enabled"> 启用样式覆盖<span class="vsa-pill vsa-status-text">${statusText()}</span></label>
+                <label class="vsa-row${config.enabled ? '' : ' is-off'}" id="vsa-status"><input type="checkbox" id="vsa-enabled"> 启用样式覆盖<span id="vsa-onoff" class="vsa-onoff">${config.enabled ? '（开）' : '（关）'}</span><span class="vsa-pill vsa-status-text">${statusText()}</span></label>
                 <label><input type="checkbox" id="vsa-fullscreenOnly"> 仅全屏时启用</label>
+                <label><input type="checkbox" id="vsa-cropbars"> 去黑边·裁切铺满（裁掉左右两侧）</label>
 
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                 <input type="range" id="vsa-fontSize" min="12" max="100" step="1" value="${config.fontSize}">
@@ -1151,7 +1300,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 
                 <div class="vsa-sep">OpenSubtitles API</div>
                 <label>API Key <span id="vsa-osstat"></span></label>
-                <input type="text" id="vsa-oskey" placeholder="粘贴 API Key，只存本机">
+                <input type="password" id="vsa-oskey" autocomplete="off" spellcheck="false" placeholder="粘贴 API Key，只存本机">
                 <div class="vsa-actions">
                     <button type="button" id="vsa-ossearch">搜索字幕列表</button>
                 </div>
@@ -1174,7 +1323,11 @@ span.bili-subtitle-x-subtitle-panel-text,
         `;
         document.documentElement.appendChild(panelEl);
 
-        const st = document.createElement('style');
+        // 面板样式只建一次：原来每次「恢复默认」都重新 append，重复点几次会堆出一串 <style>
+        let st = (panelStyleEl && panelStyleEl.isConnected) ? panelStyleEl : document.getElementById('vsa-panel-style');
+        if (!st) {
+        st = document.createElement('style');
+        st.id = 'vsa-panel-style';
         st.textContent = `
 #${PANEL_ID} {
     /* 贴右上角：与悬浮入口同侧，按钮下沿约 86px，面板从 92px 处向下展开 */
@@ -1198,6 +1351,8 @@ span.bili-subtitle-x-subtitle-panel-text,
 /* 状态显示并入「启用样式覆盖」这一设置行，作为行内 pill，不再单独占一条 */
 #${PANEL_ID} .vsa-row { justify-content: flex-start; }
 #${PANEL_ID} .vsa-row.is-off { color: #9aa8bb; }
+#${PANEL_ID} .vsa-onoff { font-weight: 800; font-size: 12px; color: #4ade80; letter-spacing: 0; }
+#${PANEL_ID} .is-off .vsa-onoff { color: #f08a8a; }
 #${PANEL_ID} .vsa-pill {
     margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
     padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
@@ -1239,7 +1394,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 #${PANEL_ID} #vsa-subclear { background: #333; color: #eee; }
 #${PANEL_ID} .vsa-actions button { background: #333; color: #eee; }
-#${PANEL_ID} input[type="text"] {
+#${PANEL_ID} input[type="text"], #${PANEL_ID} input[type="password"] {
     width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid #444;
     background: #111; color: #eee; font-size: 12px;
 }
@@ -1262,6 +1417,10 @@ span.bili-subtitle-x-subtitle-panel-text,
 #${PANEL_ID} .vsa-osmeta { display: block; margin-top: 2px; font-size: 10px; color: #8d8d8d; }
 `;
         document.head.appendChild(st);
+        panelStyleEl = st;
+        }
+
+        positionPanelToFab();
 
         panelEl.querySelector('.vsa-close').onclick = () => { panelEl.style.display = 'none'; };
         panelEl.querySelector('#vsa-enabled').checked = !!config.enabled;
@@ -1274,7 +1433,9 @@ span.bili-subtitle-x-subtitle-panel-text,
         const subSite = panelEl.querySelector('#vsa-subsite');
         if (subQuery && subSite) {
             const det = detectEpisodeQuery();
-            subQuery.value = config.subQuery || det.name || '';
+            // 先用当前页面标题识别出的剧名；识别不到才回退到上次保存的关键词
+            // （原来 config 优先，换剧后还是上一部剧的名字，自动识别等于只用了一次）
+            subQuery.value = det.name || config.subQuery || '';
             subSite.value = SUB_SITES[config.searchSite] ? config.searchSite : 'zimuku';
             const qstat = panelEl.querySelector('#vsa-querystat');
             if (qstat && det.ep) qstat.textContent = '标题里识别到第 ' + det.ep + ' 集';
@@ -1386,6 +1547,15 @@ span.bili-subtitle-x-subtitle-panel-text,
                 toast(config.letterbox ? '字幕将压进底部黑条（无黑边时仍按距底部 %）' : '已恢复按距底部 % 定位');
             };
         }
+        const cropBox = panelEl.querySelector('#vsa-cropbars');
+        if (cropBox) {
+            cropBox.checked = !!config.cropBars;
+            cropBox.onchange = (e) => {
+                config.cropBars = e.target.checked;
+                applyStyle();
+                toast(config.cropBars ? '已裁掉上下黑边：画面铺满，左右两侧会被裁掉' : '已还原原始画面比例（黑边回来）');
+            };
+        }
         panelEl.querySelector('#vsa-color').oninput = (e) => { config.color = e.target.value; applyStyle(); };
         panelEl.querySelector('#vsa-strokeColor').oninput = (e) => { config.strokeColor = e.target.value; applyStyle(); };
         panelEl.querySelector('#vsa-bgColor').oninput = (e) => { config.bgColor = e.target.value; applyStyle(); };
@@ -1430,9 +1600,9 @@ span.bili-subtitle-x-subtitle-panel-text,
         fabEl.type = 'button';
         fabEl.title = '字幕调节（Alt+C）';
         fabEl.textContent = '字';
-        // 右上角、距顶 40px；橙→粉→紫渐变底 + 白描边 + 同色光晕，比原来的灰底更醒目
+        // 默认贴右侧垂直居中：顶栏的登录/投稿/搜索都在顶部 40~70px 一带，放这里不会压住任何按钮
         fabEl.style.cssText = [
-            'position:fixed', 'right:14px', 'top:40px', 'z-index:2147483647',
+            'position:fixed', 'right:12px', 'top:calc(50% - 23px)', 'z-index:2147483647',
             'width:46px', 'height:46px', 'padding:0', 'border-radius:50%',
             'border:2px solid rgba(255,255,255,.62)',
             'background:linear-gradient(135deg,#ff8a1f 0%,#ff3d7f 52%,#8b5cf6 100%)',
@@ -1443,6 +1613,15 @@ span.bili-subtitle-x-subtitle-panel-text,
             'box-shadow:0 6px 18px rgba(255,61,127,.5),0 0 0 4px rgba(255,138,31,.18)',
             'transition:transform .15s ease,box-shadow .15s ease',
         ].join(';');
+        const saved = config.fabPos;
+        if (saved && typeof saved === 'object') {
+            const size = 46, pad = 4;
+            const left = Math.min(Math.max(pad, Number(saved.left) || 0), Math.max(pad, window.innerWidth - size - pad));
+            const top = Math.min(Math.max(pad, Number(saved.top) || 0), Math.max(pad, window.innerHeight - size - pad));
+            fabEl.style.left = Math.round(left) + 'px';
+            fabEl.style.top = Math.round(top) + 'px';
+            fabEl.style.right = 'auto';
+        }
         fabEl.onmouseenter = () => {
             fabEl.style.transform = 'scale(1.08)';
             fabEl.style.boxShadow = '0 8px 24px rgba(255,61,127,.65),0 0 0 6px rgba(255,138,31,.25)';
@@ -1451,7 +1630,53 @@ span.bili-subtitle-x-subtitle-panel-text,
             fabEl.style.transform = 'scale(1)';
             fabEl.style.boxShadow = '0 6px 18px rgba(255,61,127,.5),0 0 0 4px rgba(255,138,31,.18)';
         };
-        fabEl.onclick = () => openPanel();
+        // 悬浮按钮可拖动（右上角常压住站点顶部栏），松手后记住位置
+        let dragging = false;
+        let dragged = false;
+        let grabX = 0;
+        let grabY = 0;
+        let startX = 0;
+        let startY = 0;
+        fabEl.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            dragging = true;
+            dragged = false;
+            startX = e.clientX;
+            startY = e.clientY;
+            const r = fabEl.getBoundingClientRect();
+            grabX = e.clientX - r.left;
+            grabY = e.clientY - r.top;
+            try { fabEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+            e.preventDefault();
+        });
+        fabEl.addEventListener('pointermove', (e) => {
+            if (!dragging) return;
+            // 触摸设备的 PointerEvent 里 movementX/Y 常为 0，用起点的绝对位移判断更可靠
+            if (Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) > 3) dragged = true;
+            const size = 46;
+            const left = Math.min(Math.max(4, e.clientX - grabX), window.innerWidth - size - 4);
+            const top = Math.min(Math.max(4, e.clientY - grabY), window.innerHeight - size - 4);
+            fabEl.style.left = Math.round(left) + 'px';
+            fabEl.style.top = Math.round(top) + 'px';
+            fabEl.style.right = 'auto';
+        });
+        const endDrag = (e) => {
+            if (!dragging) return;
+            dragging = false;
+            try { fabEl.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+            if (dragged) {
+                const r = fabEl.getBoundingClientRect();
+                config.fabPos = { left: Math.round(r.left), top: Math.round(r.top) };
+                saveConfig();
+                positionPanelToFab();
+            }
+        };
+        fabEl.addEventListener('pointerup', endDrag);
+        fabEl.addEventListener('pointercancel', endDrag);
+        fabEl.onclick = () => {
+            if (dragged) { dragged = false; return; } // 刚拖过，别顺手把面板点开
+            openPanel();
+        };
         document.documentElement.appendChild(fabEl);
     }
 
