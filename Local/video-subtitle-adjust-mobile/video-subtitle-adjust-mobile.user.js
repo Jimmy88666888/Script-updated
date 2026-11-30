@@ -774,7 +774,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         const SITE_WORDS = /^(爱奇艺|腾讯视频|优酷|芒果TV|哔哩哔哩|bilibili|西瓜视频|搜狐视频|百度视频|咪咕视频|PPTV|乐视|Netflix|YouTube|Disney\+|HBO|Amazon|Prime Video)$/i;
         const JUNK = /^(在线观看|高清|免费|完整版|全集|电视剧|电影|综艺|动漫|首页|视频|播放|正在播放|立即观看|下载|字幕|相关推荐|相关视频|猜你喜欢|热门推荐|播放列表|选集|评论|详情|介绍)$/;
         const EP_RE = /第\s*(\d+)\s*[集话話期]|S\d{1,2}E(\d{1,3})|\bE(?:P)?\s*(\d{1,4})\b|(?:^|[\s\-–—])(\d{1,3})\s*$/i;
-        const isJunk = (s) => JUNK.test(s) || /(在线观看|高清|免费|完整版|全集)$/.test(s);
+        const isJunk = (s) => JUNK.test(s);
         const meta = (sel) => {
             try {
                 const el = document.querySelector(sel);
