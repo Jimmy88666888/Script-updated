@@ -615,8 +615,9 @@ span.bili-subtitle-x-subtitle-panel-text,
         const picW = Math.min(vr.width, vr.height * (vw / vh));
         const picH = picW * (vh / vw);
         const bar = Math.round((vr.height - picH) / 2);
-        return bar > 4 ? bar : 0;
+        return bar >= 6 ? bar : 0;
     }
+
     function letterboxBottom(hostEl, videoEl) {
         if (!config.letterbox) return 0;
         return barHeight(hostEl, videoEl);
