@@ -544,7 +544,7 @@
     "author": "Jackson Smith",
     "license": "MIT",
     "namespace": "local.edge-userscripts/universal-post-to-markdown",
-    "description": "X / Threads / Reddit / Instagram / Facebook / Pinterest / Dailymotion / TikTok / Telegram 公开页 + 微博 / 小红书 / CSDN / 知乎，导出 MD + 图片/视频（每条旁悬浮按钮）；FB 视频帖 MD 强化（Edge 安卓）",
+    "description": "X / Threads / Reddit / Instagram / Facebook / Pinterest / Dailymotion / TikTok / Telegram 公开页 + 微博 / 小红书 / CSDN / 知乎，导出 MD + 图片/视频（每条旁悬浮按钮）；FB 视频帖 MD 强化（Edge 安卓）；电脑端 3.0.7 打包为同名文件夹（MD + images/videos 子目录）",
     "upstream": "",
     "upstream_install": "",
     "match": [
@@ -1196,11 +1196,11 @@
     "file": "Local/universal-post-to-markdown/universal-post-to-markdown.user.js",
     "platform": "pc",
     "name": "Markdown",
-    "version": "3.0.6",
+    "version": "3.0.7",
     "author": "Jackson Smith",
     "license": "MIT",
     "namespace": "local.edge-userscripts/universal-post-to-markdown",
-    "description": "X / Threads / Reddit / Instagram / Facebook / Pinterest / Dailymotion / TikTok / Telegram 公开页 + 微博 / 小红书 / CSDN / 知乎，导出 MD + 图片/视频（每条旁悬浮按钮）；FB 视频帖 MD 强化（Edge 安卓）",
+    "description": "X / Threads / Reddit / Instagram / Facebook / Pinterest / Dailymotion / TikTok / Telegram 公开页 + 微博 / 小红书 / CSDN / 知乎，导出 MD + 图片/视频（每条旁悬浮按钮）；FB 视频帖 MD 强化（Edge 安卓）；电脑端 3.0.7 打包为同名文件夹（MD + images/videos 子目录）",
     "upstream": "",
     "upstream_install": "",
     "match": [

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Markdown
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.0.6
-// @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮；电脑版菜单自适应、Alt+M 快捷键）
+// @version      3.0.7
+// @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮；电脑版菜单自适应、Alt+M 快捷键；3.0.7 电脑端打包为同名文件夹）
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*
@@ -300,7 +300,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         };
         menu.innerHTML = `
         <div style="padding:6px 12px 4px;font-size:11px;color:#94a3b8;user-select:none">本地</div>
-        <button data-action="zip">📦 下载 MD + 图片/视频</button>
+        <button data-action="zip">📦 打包同名文件夹（MD + 媒体）</button>
         <button data-action="md">📝 仅下载 Markdown</button>
         <button data-action="imgs">🖼️ 只下载图片/视频</button>
         <button data-action="copy">📋 复制 Markdown</button>
@@ -3515,7 +3515,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         };
     }
 
-    function buildMarkdown(data, localImages) {
+    function buildMarkdown(data, localImages, localVideos) {
         const lines = [];
         const authorLine = data.author
             ? (data.handle ? `${data.author} (${data.handle})` : data.author)
@@ -3559,10 +3559,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             lines.push("");
             data.images.forEach((src, i) => {
                 const remote = src || "";
-                // 预测/实际本地文件名：优先 localImages，否则按作品名生成（方便与下载文件对齐）
+                // 预测/实际本地文件名：支持目录映射（如 images/01.jpg），不再裁掉子目录
                 let localBase = "";
-                if (Array.isArray(localImages) && localImages[i]) {
-                    localBase = String(localImages[i]).replace(/^\.\//, "").split("/").pop();
+                if (localImages && typeof localImages === "object" && !Array.isArray(localImages)) {
+                    const mapped = Object.prototype.hasOwnProperty.call(localImages, remote) ? localImages[remote] : "";
+                    localBase = mapped ? String(mapped).replace(/^\.\//, "").replace(/\\/g, "/") : "";
+                } else if (Array.isArray(localImages) && localImages[i]) {
+                    localBase = String(localImages[i]).replace(/^\.\//, "").replace(/\\/g, "/");
                 } else if (localImages === true || localImages == null) {
                     // 与下载逻辑一致的命名：单图=作品名，多图=作品名_01
                     const work = sanitizeFilename(data.title || data.folderName || "post", 80);
@@ -3590,17 +3593,26 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 const n = i + 1;
                 const work = sanitizeFilename(data.title || data.folderName || "post", 80);
                 const vlabel = data.videos.length === 1 ? work : work + "_视频" + pad2(n);
+                // localVideos 为目录模式映射（URL → { file, poster }）；未命中时不写本地约定，避免指向不存在的文件
+                const videoLocal = localVideos
+                    ? (Array.isArray(localVideos) ? localVideos[i] : localVideos[v.url])
+                    : null;
+                const vLocal = localVideos
+                    ? (videoLocal && videoLocal.file ? String(videoLocal.file).replace(/^\.\//, "").replace(/\\/g, "/") : "")
+                    : vlabel + ".mp4";
+                const pLocal = localVideos
+                    ? (videoLocal && videoLocal.poster ? String(videoLocal.poster).replace(/^\.\//, "").replace(/\\/g, "/") : "")
+                    : (v.poster ? vlabel + "_预览." + (v.poster.match(/\.(png|jpe?g|webp|gif)(?:\?|$)/i) || [, "jpg"])[1].toLowerCase().replace("jpeg", "jpg") : "");
                 // 本地文件名约定 + 外链
-                if (v.poster) {
-                    const pExt = (v.poster.match(/\.(png|jpe?g|webp|gif)(?:\?|$)/i) || [, "jpg"])[1]
-                        .toLowerCase().replace("jpeg", "jpg");
-                    const pLocal = vlabel + "_预览." + pExt;
+                if (pLocal) {
                     lines.push(`![[${pLocal}]]`);
                     lines.push(`![视频预览 ${n}](${pLocal})`);
+                }
+                if (v.poster) {
                     lines.push(`![视频预览 ${n} 外链](${v.poster})`);
                 }
                 if (v.url) {
-                    lines.push(`[视频 ${n} 本地约定](${vlabel}.mp4)`);
+                    if (vLocal) lines.push(`[视频 ${n} 本地约定](${vLocal})`);
                     lines.push(`[视频 ${n} 外链](${v.url})`);
                 }
                 lines.push("");
@@ -3652,7 +3664,133 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         return "jpg";
     }
 
+    function isDesktopClient() {
+        return !isAndroid() && !/iPhone|iPad|Mobile/i.test(navigator.userAgent);
+    }
+
+    /**
+     * 电脑端专用：一次性打包为「同名文件夹」。
+     * 结构：workName/
+     *         workName.md
+     *         images/01.jpg ...
+     *         videos/workName.mp4 ...
+     * 不再把 MD 和媒体散落在下载目录根部。
+     */
+    async function downloadFolderPackage(data) {
+        if (typeof JSZip === "undefined") {
+            showToast("JSZip 未加载，改为直接保存 Markdown", 3500);
+            saveMarkdownFile("\ufeff" + buildMarkdown(data, {}, {}), sanitizeFilename(data.title || data.folderName || "post", 80));
+            return;
+        }
+        const workName = sanitizeFilename(data.title || data.folderName || "post", 80)
+            .replace(/^[. ]+|[. ]+$/g, "") || "post";
+        const imgs = dedupeUrls(data.images || []);
+        const vids = dedupeVideos(data.videos || []);
+        const zip = new JSZip();
+        const root = zip.folder(workName);
+        const imgFolder = imgs.length ? root.folder("images") : null;
+        const vidFolder = vids.length ? root.folder("videos") : null;
+        const zipImages = {};   // 原图 URL -> images/xx.jpg
+        const zipVideos = {};   // 视频 URL -> { file, poster }
+        const imagePathByKey = new Map();
+        const mediaKey = (u) => String(u || "").split("?")[0]
+            .replace(/:large|:orig|:small|:thumb/gi, "");
+        let ok = 0, fail = 0, vok = 0, vfail = 0;
+
+        showToast(`正在打包同名文件夹：${workName}`, 4000);
+
+        for (let i = 0; i < imgs.length; i++) {
+            showToast(`打包图片 ${i + 1}/${imgs.length}…`);
+            try {
+                const blob = await fetchBlob(imgs[i], 20000);
+                const ext = extFromBlob(blob, imgs[i]);
+                const fn = pad2(i + 1) + "." + ext;
+                imgFolder.file(fn, blob, { compression: "STORE" });
+                zipImages[imgs[i]] = "images/" + fn;
+                imagePathByKey.set(mediaKey(imgs[i]), "images/" + fn);
+                ok++;
+            } catch (e) {
+                fail++;
+                console.warn("[UPMD] folder img", e);
+            }
+            await sleep(150);
+        }
+
+        for (let i = 0; i < vids.length; i++) {
+            const v = vids[i];
+            if (!v || !v.url || !isDirectMediaUrl(v.url)) {
+                vfail++;
+                continue;
+            }
+            showToast(`打包视频 ${i + 1}/${vids.length}…`);
+            const label = vids.length === 1 ? workName : workName + "_" + pad2(i + 1);
+            try {
+                const blob = await fetchBlob(v.url, 60000);
+                const ext = extFromBlob(blob, v.url) || "mp4";
+                const fn = label + "." + ext;
+                vidFolder.file(fn, blob, { compression: "STORE" });
+                zipVideos[v.url] = { file: "videos/" + fn, poster: "" };
+                vok++;
+                // 封面优先复用 images/ 中同一张图；否则放进 videos/ 作为同目录预览
+                if (v.poster && isDirectMediaUrl(v.poster)) {
+                    const existing = imagePathByKey.get(mediaKey(v.poster));
+                    if (existing) {
+                        zipVideos[v.url].poster = existing;
+                    } else if (!imgs.some(u => mediaKey(u) === mediaKey(v.poster))) {
+                        try {
+                            const pblob = await fetchBlob(v.poster, 15000);
+                            const pext = extFromBlob(pblob, v.poster);
+                            const pfn = label + "_预览." + pext;
+                            vidFolder.file(pfn, pblob, { compression: "STORE" });
+                            zipVideos[v.url].poster = "videos/" + pfn;
+                        } catch (_) {}
+                    }
+                }
+            } catch (e) {
+                vfail++;
+                console.warn("[UPMD] folder video", e);
+            }
+            await sleep(150);
+        }
+
+        const md = "\ufeff" + buildMarkdown(data, zipImages, zipVideos);
+        root.file(workName + ".md", md, { compression: "STORE" });
+        // 剪贴板始终保留最终版本
+        saveMarkdownFile(md, workName, { clipboardOnly: true });
+
+        let content;
+        try {
+            content = await Promise.race([
+                zip.generateAsync({ type: "blob", compression: "STORE" }),
+                new Promise((_, rej) => setTimeout(() => rej(new Error("zip timeout")), 120000))
+            ]);
+        } catch (e) {
+            console.warn("[UPMD] folder zip failed", e);
+            showToast("打包超时，已改为保存 Markdown（媒体请用外链）", 4500);
+            saveMarkdownFile("\ufeff" + buildMarkdown(data, {}, {}), workName);
+            return;
+        }
+
+        triggerDownload(content, workName + ".zip");
+        const parts = [];
+        if (imgs.length) parts.push(`图片 ${ok}/${imgs.length}`);
+        if (vids.length) parts.push(`视频 ${vok}/${vids.length}`);
+        showToast(
+            `✅ 已生成 ${workName}.zip；解压即得同名文件夹` +
+            (parts.length ? `（${parts.join(" · ")}）` : "（仅 Markdown）") +
+            "；内容已复制",
+            6000
+        );
+        console.log("[UPMD] folder package", { workName, imgs: imgs.length, ok, fail, vids: vids.length, vok, vfail });
+    }
+
     async function downloadZip(data) {
+        // 电脑端：只产出一个同名文件夹压缩包，不再散落 MD/图片/视频
+        if (isDesktopClient()) {
+            await downloadFolderPackage(data);
+            return;
+        }
+        // 手机端保持原有逐个下载行为
         // 顺序：先写好「本地+外链」MD → 浏览器本地下载全部媒体
         // 1DM 仅作为「额外推送」且只推媒体直链，不再替代浏览器下载
         const workName = sanitizeFilename(data.title || data.folderName || "post", 80);
