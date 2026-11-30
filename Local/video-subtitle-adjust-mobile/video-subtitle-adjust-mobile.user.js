@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust-mobile
-// @version      1.3.13
+// @version      1.3.14
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件；调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -11,6 +11,7 @@
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
 // @grant        GM_xmlhttpRequest
+// @grant        GM_openInTab
 // @connect      *
 // @run-at       document-body
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust-mobile/video-subtitle-adjust-mobile.user.js
@@ -191,6 +192,7 @@
         hotkeyToggle: 'Alt+V',
         subQuery: '',          // 上次搜索用的剧名；面板优先用当前页面标题识别
         searchSite: 'subhd',   // zimuku / subhd / opensubtitles（字幕库现挂验证码墙，默认改 SubHD）
+        autoSearch: true,      // 打开面板时自动搜索在线字幕；同剧同站只搜一次
         osApiKey: '',          // OpenSubtitles API Key：只存本机（GM/本地存储），不写进脚本
         fabPos: null,          // 悬浮按钮拖动后的位置 { left, top }；null 用默认右上角
     };
@@ -1390,6 +1392,7 @@ span.bili-subtitle-x-subtitle-panel-text,
                 refreshPanelKeyword();
                 positionPanelToFab();
                 if (IS_MOBILE) { panelEl.scrollTop = 0; if (fabEl) fabEl.style.display = 'none'; }
+                maybeAutoSearch();
             } else if (IS_MOBILE && fabEl) {
                 fabEl.style.display = 'flex';
             }
@@ -1451,6 +1454,7 @@ span.bili-subtitle-x-subtitle-panel-text,
                     <option value="subhd">SubHD</option>
                     <option value="opensubtitles">OpenSubtitles</option>
                 </select>
+                <label><input type="checkbox" id="vsa-autosearch"> 打开面板时自动搜索（每部剧一次）</label>
                 <div class="vsa-actions">
                     <button type="button" id="vsa-subopen">打开字幕站搜索</button>
                 </div>
@@ -1608,6 +1612,11 @@ span.bili-subtitle-x-subtitle-panel-text,
             if (qstat && det.ep) qstat.textContent = '标题里识别到第 ' + det.ep + ' 集';
             subQuery.onchange = () => { config.subQuery = subQuery.value.trim(); saveConfig(); };
             subSite.onchange = () => { config.searchSite = subSite.value; saveConfig(); };
+            const autoSearchBox = panelEl.querySelector('#vsa-autosearch');
+            if (autoSearchBox) {
+                autoSearchBox.checked = !!config.autoSearch;
+                autoSearchBox.onchange = () => { config.autoSearch = autoSearchBox.checked; saveConfig(); };
+            }
             const subOpen = panelEl.querySelector('#vsa-subopen');
             if (subOpen) {
                 subOpen.onclick = () => {
@@ -1743,6 +1752,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             openPanel();
             toast('已恢复默认');
         };
+        maybeAutoSearch();
     }
 
     function toast(msg) {
