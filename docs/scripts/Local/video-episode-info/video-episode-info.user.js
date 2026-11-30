@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.6
-// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕
+// @version      6.8.7
+// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下时自动增列，不再限制 3 列
 
 
 
@@ -455,6 +455,67 @@
         return THEMES[config.theme] || THEMES.default;
     }
 
+    // v6.8.7：竖排按实际字数估算高度并夹紧。
+    // 不依赖 getBoundingClientRect：刚写入 writing-mode 时它可能还返回横排尺寸，
+    // 会把 17 字短标题误判成 7 列。竖排每字沿列轴步进 = 字号 + 固定 6px 字距。
+    // 规则：先保证整块不越过屏幕底端 20px；单列放不下就向上顶到 20px，
+    // 仍然放不下时由 CSS max-height 自动折列；折列后整块贴住 20px 顶部。
+    function clampVerticalTitleTop(fs) {
+        if (!titleEl || config.layout !== 'vertical') return;
+        const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+        if (!vh) return;
+        const margin = 20;
+        const padY = 40; // padding: 20px 8px
+        const step = Math.max(1, fs + 6); // 竖排 letter-spacing: 6px
+        const chars = Array.from(String(titleEl.textContent || '').replace(/\s+/g, '')).length;
+        if (!chars) return;
+
+        const fixedCols = columnCountResolved();
+        const dynamicCols = !fixedCols || fixedCols === 1;
+        const perCol = Math.max(1, Math.floor((vh - margin * 2 - padY) / step));
+        const cols = dynamicCols ? Math.ceil(chars / perCol) : fixedCols;
+        const linesInTallest = dynamicCols
+            ? (cols > 1 ? perCol : chars)
+            : Math.min(perCol, Math.ceil(chars / cols));
+        const height = Math.min(vh - margin * 2, linesInTallest * step + padY);
+        const stickTop = height >= vh - margin * 2 || (dynamicCols && cols > 1);
+
+        const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
+        const oyPx = Number(config.offsetYPx) || 0;
+        let top;
+        if (oy >= 85) {
+            // 贴底锚定：bottom = (100-oy)% + safeBottom - offsetYPx
+            const bottomOffset = vh * (100 - oy) / 100 - oyPx;
+            top = vh - bottomOffset - height;
+        } else {
+            top = vh * oy / 100 + oyPx - height / 2;
+        }
+        if (stickTop) {
+            top = margin;
+        } else {
+            const maxTop = Math.max(margin, vh - margin - height);
+            if (top > maxTop) top = maxTop;
+            if (top < margin) top = margin;
+        }
+
+        // position:absolute 时 top 相对 offsetParent，需要把视口坐标换算过去
+        let baseTop = 0;
+        if (getComputedStyle(titleEl).position === 'absolute') {
+            const op = titleEl.offsetParent;
+            if (op) baseTop = op.getBoundingClientRect().top + (op.clientTop || 0);
+        }
+        titleEl.style.setProperty('top', `${Math.round(top - baseTop)}px`, 'important');
+        titleEl.style.setProperty('bottom', 'auto', 'important');
+        // 入场动画进行中交给动画自己收尾，否则会把 0.5s 的滑动直接掐断
+        if (titleEl.dataset.epFlash !== '1') {
+            titleEl.style.setProperty('transform',
+                config.position === 'center' ? 'translateX(-50%)' : 'none', 'important');
+            // 位置由 top 直接决定，禁止 transform 过渡再把整块拉回去
+            titleEl.style.setProperty('transition', 'opacity 0.3s ease', 'important');
+        }
+        titleEl.dataset.epTopClamped = '1';
+    }
+
     function applyTitleStyle() {
         if (!titleEl) return;
         const theme = getTheme();
@@ -479,23 +540,12 @@
         currentTitleFs = fs;
         applyEpisodeFontSize();
 
-        // v6.7.6：竖排 max-height 随垂直位置收紧，避免 offsetY>60 时文字大幅溢出视口，
-        // 可见片段呈现为「横屏多列倒写」。与 computeTitleFontSize 的 avail 计算保持一致。
-        // v6.7.7：允许 offsetY 0–100；贴顶/贴底时仍保留最小高度，避免文字完全消失。
-        const oyForMax = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
-        // v6.8.4：12–88% 优先单列——用接近全高的 max-height，只有字数真超出才折多列；
-        // 贴顶/贴底（<12 或 >88）仍按到边缘的对称空间收紧，避免大半截跑出屏外。
-        let maxHvh = 100;
-        if (isVertical) {
-            if (oyForMax >= 12 && oyForMax <= 88) {
-                maxHvh = 88; // 约 88vh，足够多数剧名单列排完
-            } else {
-                maxHvh = Math.max(12, Math.min(90, 2 * Math.min(oyForMax, 100 - oyForMax) || 12));
-            }
-        }
-        // v6.8.0：固定列数（单列/双列/三列）时不再靠 max-height 截断，改由字号估算保证正好 N 列
+        // v6.8.7：竖排统一用「屏幕顶端 20px 到底端 20px」的完整高度。
+        // 单列（含固定单列）超出后由 max-height 自动折列；多列固定布局仍按字号保证 N 列。
+        const fixedColsForCss = columnCountResolved();
+        const verticalAutoWrap = !fixedColsForCss || fixedColsForCss === 1 || titleWrapFallback;
         const maxHeightCSS = isVertical
-            ? ((columnCountResolved() && !titleWrapFallback) ? 'none' : `calc(${maxHvh}vh - 20px)`)
+            ? (verticalAutoWrap ? 'calc(100vh - 40px)' : 'none')
             : 'none';
 
         const faded = shouldFadeNow();
@@ -633,6 +683,7 @@
             position: fixed !important;
             ${sidePin}
             width: ${isVertical ? 'fit-content' : 'auto'};
+            box-sizing: border-box !important;
             max-width: ${isVertical ? '78vw' : ((pos === 'left' || pos === 'right') ? 'min(36vw, 340px)' : 'min(72vw, 560px)')};
             writing-mode: ${config.layout === 'vertical' ? (config.verticalDir === 'rl' ? 'vertical-rl' : 'vertical-lr') : 'horizontal-tb'} !important;
             text-orientation: ${(isVertical && !config.uprightDigits) ? 'mixed' : 'upright'} !important;
@@ -648,7 +699,7 @@
             pointer-events: ${interactive ? 'auto' : 'none'};
             z-index: ${baseZ} !important;
             letter-spacing: ${isVertical ? 6 : 2}px;
-            white-space: ${isVertical ? ((columnCountResolved() && !titleWrapFallback) ? 'pre' : 'pre-wrap') : 'pre-wrap'}; /* 固定列数用 pre；回退时允许自动折列 */
+            white-space: ${isVertical ? (verticalAutoWrap ? 'pre-wrap' : 'pre') : 'pre-wrap'}; /* 自动/单列允许自动折列；固定多列用 pre */
             text-shadow: ${theme.textShadow} !important;
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
             transition: opacity 0.3s ease, transform 0.3s ease;
@@ -674,6 +725,12 @@
         } else {
             titleEl.style.position = 'fixed';
         }
+
+        if (isVertical) {
+            clampVerticalTitleTop(fs);
+        } else {
+            delete titleEl.dataset.epTopClamped;
+        }
     }
 
     function playEntranceAnimation() {
@@ -691,10 +748,11 @@
         // 根据最终定位还原动画结束时的 transform，避免把贴边/居中位置拉偏
         let endTransform = 'none';
         if (config.layout === 'vertical') {
+            const topClamped = titleEl.dataset.epTopClamped === '1';
             if (posAnim === 'center') {
-                endTransform = nearBottomAnim ? 'translateX(-50%)' : 'translate(-50%, -50%)';
+                endTransform = (topClamped || nearBottomAnim) ? 'translateX(-50%)' : 'translate(-50%, -50%)';
             } else {
-                endTransform = nearBottomAnim ? 'none' : 'translateY(-50%)';
+                endTransform = (topClamped || nearBottomAnim) ? 'none' : 'translateY(-50%)';
             }
         } else {
             // 横排：居中才有 translateX(-50%)，靠边为 none
@@ -1192,24 +1250,17 @@
         let fs = Math.max(14, Math.round(config.fontSize * viewportScale));
         if (isVertical) {
             const raw = String(titleEl.textContent || '');
-            // v6.7.6 / v6.8.4：字号估算的可用高度与 max-height 对齐。
-            // 12–88%：按 ~88% 视口高估算，优先单列；贴顶/贴底再收紧。
-            const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
-            let maxHRatio;
-            if (oy >= 12 && oy <= 88) {
-                maxHRatio = 0.88;
-            } else {
-                maxHRatio = Math.max(0.12, Math.min(0.9, 2 * Math.min(oy, 100 - oy) / 100 || 0.12));
-            }
-            const avail = window.innerHeight * maxHRatio - 44;
+            // v6.8.7：字号估算按「屏幕上下各留 20px + 标题上下 padding 各 20px」的
+            // 可用高度计算，和 max-height: calc(100vh - 40px) 完全对齐。
+            const avail = Math.max(80, window.innerHeight - 80);
             const fixedCols = columnCountResolved();
-            if (fixedCols) {
+            if (fixedCols >= 2) {
                 // v6.8.0：固定列数时按「最高那一列」的字数与总宽反推字号，保证正好 N 列不折行
                 const gapFixed = Math.max(0, Number(config.columnGap) || 0);
                 const flatLen = raw.replace(/\s+/g, '').length || 1;
                 const perCol = Math.ceil(flatLen / fixedCols);
                 const maxByH = Math.floor(avail / perCol) - gapFixed;
-                const maxByW = Math.floor((window.innerWidth * 0.78) / fixedCols) - gapFixed;
+                const maxByW = Math.floor((window.innerWidth * 0.78 - 16) / fixedCols) - gapFixed;
                 // v6.8.2：先按可用高度收缩字号；压到 12px 还放不下（超长剧名挤成 1 列会超出屏幕），
                 // 就退回自动折列，宁可多一列也不让文字跑到屏幕外。
                 const minFs = Math.max(16, Math.round(fs * 0.7));
@@ -1221,23 +1272,23 @@
                     titleWrapFallback = true;
                     const gap2 = Math.max(0, Number(config.columnGap) || 0);
                     const len2 = flatLen;
-                    const perCol2 = Math.max(1, Math.floor(avail / (fs + gap2)));
-                    const widthCols2 = Math.max(1, Math.min(3, Math.floor((window.innerWidth * 0.78) / (fs + gap2))));
+                    const perCol2 = Math.max(1, Math.floor(avail / (fs + 6)));
+                    const widthCols2 = Math.max(1, Math.floor((window.innerWidth * 0.78 - 16) / (fs + gap2)));
                     const need2 = Math.ceil(len2 / perCol2);
                     if (need2 > widthCols2) {
                         const factor = Math.max(0.7, Math.sqrt(widthCols2 / need2));
                         fs = Math.max(14, Math.round(fs * factor));
                     }
                 }
-            } else if (config.compactEp !== false) {
-                // v6.7.1 合并显示：优先让长剧名折成多列，而不是把字号压到很小。
-                // 每列可容纳 perCol 个字（列宽 = 字号 + 列间距），最多铺 3 列且总宽不超过 78vw；
-                // 只有连 3 列都放不下时才按平方根比例收缩一次，最小 16px。
+            } else if (fixedCols === 1 || config.compactEp !== false) {
+                // v6.8.7：固定单列也走自动折列估算，长剧名不再为了塞进一列把字号压小。
+                // 每列可容纳 perCol 个字（沿列轴步进 = 字号 + 固定 6px 字距），
+                // 列宽 = 字号 + 列间距；总宽最多铺满 78vw，屏宽内放不下才缩字号一次。
                 const len = raw.replace(/\s+/g, '').length;
                 if (len > 0) {
                     const gap = Math.max(0, Number(config.columnGap) || 0);
-                    const perCol = Math.max(1, Math.floor(avail / (fs + gap)));
-                    const widthCols = Math.max(1, Math.min(3, Math.floor((window.innerWidth * 0.78) / (fs + gap))));
+                    const perCol = Math.max(1, Math.floor(avail / (fs + 6)));
+                    const widthCols = Math.max(1, Math.floor((window.innerWidth * 0.78 - 16) / (fs + gap)));
                     const need = Math.ceil(len / perCol);
                     if (need > widthCols) {
                         const factor = Math.max(0.7, Math.sqrt(widthCols / need));
