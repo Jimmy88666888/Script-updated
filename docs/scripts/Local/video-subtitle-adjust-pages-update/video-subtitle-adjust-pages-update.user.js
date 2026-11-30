@@ -763,22 +763,115 @@ span.bili-subtitle-x-subtitle-panel-text,
         opensubtitles: { name: 'OpenSubtitles', url: (q) => 'https://www.opensubtitles.com/zh-CN/search?q=' + encodeURIComponent(q) },
     };
 
-    /** 从页面标题猜当前剧名与集数：《狂飙》第03集 / S01E03 / EP03 */
+    /** 从页面标题、OG、媒体会话等猜剧名与集数；识别不到返回空串 */
     function detectEpisodeQuery() {
-        const title = (document.title || '').trim();
-        const book = title.match(/《([^》]{1,40})》/);
-        let name = book ? book[1].trim() : '';
-        if (!name) {
-            const parts = title.split(/\s*[-_|｜]\s*/).filter((s) => s && s.length > 1);
-            name = parts.length ? parts.slice().sort((a, b) => b.length - a.length)[0] : title;
+        const SITE_WORDS = /^(爱奇艺|腾讯视频|优酷|芒果TV|哔哩哔哩|bilibili|西瓜视频|搜狐视频|百度视频|咪咕视频|PPTV|乐视|Netflix|YouTube|Disney\+|HBO|Amazon|Prime Video)$/i;
+        const JUNK = /^(在线观看|高清|免费|完整版|全集|电视剧|电影|综艺|动漫|首页|视频|播放|正在播放|立即观看|下载|字幕|相关推荐|相关视频|猜你喜欢|热门推荐|播放列表|选集|评论|详情|介绍)$/;
+        const EP_RE = /第\s*(\d+)\s*[集话話期]|S\d{1,2}E(\d{1,3})|\bE(?:P)?\s*(\d{1,4})\b|(?:^|[\s\-–—])(\d{1,3})\s*$/i;
+        const isJunk = (s) => JUNK.test(s);
+        const meta = (sel) => {
+            try {
+                const el = document.querySelector(sel);
+                return el ? String(el.content || el.textContent || '') : '';
+            } catch (e) { return ''; }
+        };
+        const candidates = [];
+        const add = (raw, weight) => {
+            const s = String(raw || '').replace(/\s+/g, ' ').trim();
+            if (s && s.length <= 120) candidates.push({ raw: s, weight });
+        };
+        add(document.title, 6);
+        add(meta('meta[property="og:title"]'), 8);
+        add(meta('meta[name="twitter:title"]'), 7);
+        try {
+            const ms = navigator.mediaSession && navigator.mediaSession.metadata;
+            if (ms) add(ms.title, 7);
+        } catch (e) { /* ignore */ }
+        try {
+            const h1 = document.querySelector('h1');
+            if (h1) add(h1.textContent, 2);
+        } catch (e) { /* ignore */ }
+        try {
+            const v = document.querySelector('video[title],video[aria-label]');
+            if (v) add(v.getAttribute('title') || v.getAttribute('aria-label'), 3);
+        } catch (e) { /* ignore */ }
+        try {
+            document.querySelectorAll('script[type="application/ld+json"]').forEach((el) => {
+                try {
+                    const data = JSON.parse(el.textContent || '');
+                    (Array.isArray(data) ? data : [data]).forEach((it) => {
+                        if (!it) return;
+                        const type = String(it['@type'] || '');
+                        if (/Movie|TVEpisode|TVSeries|VideoObject/i.test(type)) add(it.name || it.headline, 5);
+                    });
+                } catch (e) { /* ignore */ }
+            });
+        } catch (e) { /* ignore */ }
+
+        const parse = (raw) => {
+            let name = '';
+            const book = raw.match(/《([^》]{1,40})》/);
+            if (book) name = book[1];
+            if (!name) {
+                const parts = raw.split(/\s*[-_|｜·]\s*|\s{2,}/).map((s) => s.trim()).filter(Boolean);
+                const useful = parts.filter((p) => !SITE_WORDS.test(p) && !isJunk(p));
+                if (useful.length) {
+                    const withEp = useful.find((p) => EP_RE.test(p));
+                    name = withEp || useful.slice().sort((a, b) => b.length - a.length)[0];
+                }
+            }
+            if (!name) {
+                const whole = raw.replace(/[《》]/g, '').trim();
+                if (!SITE_WORDS.test(whole) && !isJunk(whole)) name = whole;
+            }
+            name = name.replace(/^[\s\-_|｜·]+|[\s\-_|｜·]+$/g, '')
+                .replace(/^(在线观看|高清|免费|完整版|全集|电视剧|电影|综艺|动漫|视频)\s*[·:：\-—]?\s*/, '')
+                .replace(/\s*(第\s*\d+\s*[集话話期]|S\d{1,2}E\d{1,3}|\bE(?:P)?\s*\d{1,4}\b|[·\-–—]\s*\d{1,3}).*$/i, '')
+                .replace(/\s*(在线观看|全集|高清|免费|完整版|电视剧|电影|综艺|动漫).*$/, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+            if (!name || name.length > 40 || SITE_WORDS.test(name) || isJunk(name)) return null;
+            const m = raw.match(EP_RE);
+            return { name, ep: m ? (m[1] || m[2] || m[3] || m[4] || '') : '' };
+        };
+
+        let best = null;
+        const seen = new Set();
+        for (const c of candidates) {
+            if (seen.has(c.raw)) continue;
+            seen.add(c.raw);
+            const p = parse(c.raw);
+            if (!p) continue;
+            const score = c.weight + (p.ep ? 12 : 0) + Math.min(p.name.length, 12);
+            if (!best || score > best.score) best = { name: p.name, ep: p.ep, score };
         }
-        name = name.replace(/[《》]/g, '')
-            .replace(/\s*(在线观看|全集|高清|免费|完整版|第\s*\d+\s*[集话話期]).*$/, '')
-            .trim();
-        const m = title.match(/第\s*(\d+)\s*[集话話期]/)
-            || title.match(/S\d{1,2}E(\d{1,3})/i)
-            || title.match(/\bE(?:P)?\s*(\d{1,4})\b/i);
-        return { name, ep: m ? m[1] : '' };
+        return best ? { name: best.name, ep: best.ep } : { name: '', ep: '' };
+    }
+
+    let autoSearchDone = '';
+    /** 打开面板时自动搜一次；同一部剧 + 同一个站不重复开标签 */
+    function maybeAutoSearch() {
+        if (!config.autoSearch || !panelEl || !panelEl.isConnected) return;
+        const input = panelEl.querySelector('#vsa-subquery');
+        const q = input ? String(input.value || '').trim() : '';
+        if (!q) return;
+        const siteKey = SUB_SITES[config.searchSite] ? config.searchSite : 'subhd';
+        const key = siteKey + '|' + q;
+        if (autoSearchDone === key) return;
+        const site = SUB_SITES[siteKey];
+        if (siteKey === 'opensubtitles') {
+            if (!String(config.osApiKey || '').trim()) { toast('自动搜索需要先在面板填 OpenSubtitles API Key'); return; }
+            autoSearchDone = key;
+            osSearch(panelEl, q);
+            return;
+        }
+        autoSearchDone = key;
+        const url = site.url(q);
+        if (typeof GM_openInTab === 'function') {
+            try { GM_openInTab(url, { active: false, insert: true }); toast('已自动打开' + site.name + '搜索'); return; } catch (e) { /* 回退 */ }
+        }
+        const w = window.open(url, '_blank', 'noopener');
+        toast(w ? '已自动打开' + site.name + '搜索' : '浏览器拦截了自动打开，请点“打开字幕站搜索”');
     }
 
     /** 从 zip 里取体积最大的字幕文件（正片字幕通常最大，可避开说明/广告 txt） */
