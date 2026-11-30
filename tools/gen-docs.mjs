@@ -187,7 +187,9 @@ async function buildRecords() {
     const platform = prev?.platform_override === 'mobile' ? 'mobile' : derived;
     const universal = false; // 已取消合并：电脑端、手机端各自独立入口与通道
     // 通道：只有 Local 的电脑版走 Pages 镜像（副本入库）；Author 一律直链，手机端也是直链
-    const useMirror = platform === 'pc' && item.group === 'Local';
+    // -raw-update 变体固定走 raw 直链，避免序号生成器把它归一成 Pages 地址
+    const useMirror =
+      platform === 'pc' && item.group === 'Local' && !/-raw-update\.user\.js$/.test(item.file);
     const pick = (key, fallback) =>
       prev && prev[key] !== undefined && prev[key] !== '' ? prev[key] : fallback;
 
