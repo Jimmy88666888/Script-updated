@@ -600,7 +600,7 @@
     "file": "Local/video-episode-info/video-episode-info-mobile.user.js",
     "platform": "mobile",
     "name": "视频剧集信息显示",
-    "version": "6.8.2",
+    "version": "6.8.6",
     "author": "Jackson Smith",
     "license": "",
     "namespace": "local.edge-userscripts/video-episode-info",
