@@ -2143,7 +2143,7 @@
     "platform": "mobile",
     "platform_override": "mobile",
     "name": "在线视频字幕外挂调节（手机版）",
-    "version": "1.3.12",
+    "version": "1.3.13",
     "author": "Jackson Smith",
     "license": "",
     "namespace": "local.edge-userscripts/video-subtitle-adjust-mobile",
