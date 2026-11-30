@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Markdown
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.0.7
-// @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮；电脑版菜单自适应、Alt+M 快捷键；3.0.7 电脑端打包为同名文件夹）
+// @version      3.0.8
+// @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮；电脑版菜单自适应、Alt+M 快捷键；3.0.8 电脑端同名文件夹 + 媒体分类打包）
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*
@@ -302,7 +302,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div style="padding:6px 12px 4px;font-size:11px;color:#94a3b8;user-select:none">本地</div>
         <button data-action="zip">📦 打包同名文件夹（MD + 媒体）</button>
         <button data-action="md">📝 仅下载 Markdown</button>
-        <button data-action="imgs">🖼️ 只下载图片/视频</button>
+        <button data-action="imgs">🖼️ 媒体分类打包（images / videos）</button>
         <button data-action="copy">📋 复制 Markdown</button>
         <button data-action="pdf">🖨️ 打印 / 存 PDF</button>
         <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">外部下载器</div>
@@ -3784,6 +3784,95 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         console.log("[UPMD] folder package", { workName, imgs: imgs.length, ok, fail, vids: vids.length, vok, vfail });
     }
 
+    async function downloadMediaPackage(data) {
+        if (typeof JSZip === "undefined") {
+            showToast("JSZip 未加载，无法媒体分类打包");
+            return;
+        }
+        const workName = sanitizeFilename(data.title || data.folderName || "post", 80)
+            .replace(/^[. ]+|[. ]+$/g, "") || "post";
+        const imgs = dedupeUrls(data.images || []);
+        const vids = dedupeVideos(data.videos || []);
+        if (!imgs.length && !vids.length) {
+            showToast("没有检测到图片或视频");
+            return;
+        }
+        const zipName = workName + "_媒体";
+        const zip = new JSZip();
+        const root = zip.folder(zipName);
+        const imgFolder = imgs.length ? root.folder("images") : null;
+        const vidFolder = vids.length ? root.folder("videos") : null;
+        const imagePathByKey = new Map();
+        const mediaKey = (u) => String(u || "").split("?")[0]
+            .replace(/:large|:orig|:small|:thumb/gi, "");
+        let ok = 0, fail = 0, vok = 0, vfail = 0;
+
+        showToast(`正在分类打包媒体：${zipName}`, 4000);
+
+        for (let i = 0; i < imgs.length; i++) {
+            showToast(`收纳图片 ${i + 1}/${imgs.length}…`);
+            try {
+                const blob = await fetchBlob(imgs[i], 20000);
+                const ext = extFromBlob(blob, imgs[i]);
+                const fn = pad2(i + 1) + "." + ext;
+                imgFolder.file(fn, blob, { compression: "STORE" });
+                imagePathByKey.set(mediaKey(imgs[i]), "images/" + fn);
+                ok++;
+            } catch (e) {
+                fail++;
+                console.warn("[UPMD] media zip img", e);
+            }
+            await sleep(150);
+        }
+
+        for (let i = 0; i < vids.length; i++) {
+            const v = vids[i];
+            if (!v || !v.url || !isDirectMediaUrl(v.url)) {
+                vfail++;
+                continue;
+            }
+            showToast(`收纳视频 ${i + 1}/${vids.length}…`);
+            const label = vids.length === 1 ? workName : workName + "_" + pad2(i + 1);
+            try {
+                const blob = await fetchBlob(v.url, 60000);
+                const ext = extFromBlob(blob, v.url) || "mp4";
+                const fn = label + "." + ext;
+                vidFolder.file(fn, blob, { compression: "STORE" });
+                vok++;
+                if (v.poster && isDirectMediaUrl(v.poster) && !imgs.some(u => mediaKey(u) === mediaKey(v.poster))) {
+                    try {
+                        const pblob = await fetchBlob(v.poster, 15000);
+                        const pext = extFromBlob(pblob, v.poster);
+                        vidFolder.file(label + "_预览." + pext, pblob, { compression: "STORE" });
+                    } catch (_) {}
+                }
+            } catch (e) {
+                vfail++;
+                console.warn("[UPMD] media zip video", e);
+            }
+            await sleep(150);
+        }
+
+        let content;
+        try {
+            content = await Promise.race([
+                zip.generateAsync({ type: "blob", compression: "STORE" }),
+                new Promise((_, rej) => setTimeout(() => rej(new Error("zip timeout")), 120000))
+            ]);
+        } catch (e) {
+            console.warn("[UPMD] media zip failed", e);
+            showToast("媒体打包超时，请改用“打包同名文件夹”", 4500);
+            return;
+        }
+
+        triggerDownload(content, zipName + ".zip");
+        const parts = [];
+        if (imgs.length) parts.push(`图片 ${ok}/${imgs.length} → images/`);
+        if (vids.length) parts.push(`视频 ${vok}/${vids.length} → videos/`);
+        showToast(`✅ 已生成 ${zipName}.zip；解压即按格式分目录（${parts.join(" · ") || "无媒体"}）`, 6000);
+        console.log("[UPMD] media package", { zipName, imgs: imgs.length, ok, fail, vids: vids.length, vok, vfail });
+    }
+
     async function downloadZip(data) {
         // 电脑端：只产出一个同名文件夹压缩包，不再散落 MD/图片/视频
         if (isDesktopClient()) {
@@ -3986,6 +4075,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
 
     async function downloadImagesOnly(data) {
+        // 电脑端：媒体按格式归档进一个 ZIP，避免图片/视频散落在下载目录
+        if (isDesktopClient()) {
+            await downloadMediaPackage(data);
+            return;
+        }
         const workName = sanitizeFilename(data.title || data.folderName || "post", 80);
         const imgs = dedupeUrls(data.images || []);
         const vids = dedupeVideos(data.videos || []);
