@@ -757,7 +757,14 @@ span.bili-subtitle-x-subtitle-panel-text,
             setTimeout(applyStyle, 80);
         });
         window.addEventListener('resize', () => {
+            try { applyCrop(); } catch (e) { /* ignore */ }
             if (config.fullscreenOnly) setTimeout(applyStyle, 120);
+        });
+        // 同一个 video 切集/换片时重新判断比例：无上下黑边立即还原，别把 cover 留在铺满的视频上
+        ['loadedmetadata', 'emptied', 'durationchange'].forEach((ev) => {
+            document.addEventListener(ev, () => {
+                try { applyCrop(); } catch (e) { /* ignore */ }
+            }, true);
         });
         // SPA 切集 / 站点重绘字幕层时回刷
         setInterval(() => {
