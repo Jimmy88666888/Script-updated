@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.13
+// @version      1.3.14
 // @description  调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -142,6 +142,8 @@
  *         画面填满播放器（代价是左右两侧被裁掉）；关闭开关或离开全屏立即还原原来的 object-fit。
  *         同时把「字幕放进底部黑条」扩展到站点字幕层与原生 ::cue：黑边存在时按 px 底距放到黑条中心，
  *         字号放不进黑条时贴黑条下沿，不再退回画面中部
+ * v1.3.14 去黑边扩展为上下/左右黑边都生效：4:3 等内容会裁切铺满全屏，竖屏保持原样；
+ *         无黑边不裁切，切到无黑边片源自动还原
  * v1.3.13 去黑边仅在检测到上下黑边时裁切：cover/fill/none 或只有左右黑边的页面保持原样，
  *         无黑边时勾选会提示「去黑边不生效」，裁切中切到无黑边视频也会自动还原
  * v1.3.11 「启用样式覆盖」这行加显式状态文字：开启显示「（开）」、关闭显示「（关）」，
@@ -587,8 +589,9 @@ span.bili-subtitle-x-subtitle-panel-text,
     }
 
     /**
-     * 只判断「画面确实上下留黑」：当前必须是 contain/scale-down，且视频比容器更宽，
-     * 上下都留出 >=6px 才返回黑边高度；cover/fill/none（已铺满/拉伸）和左右黑边一律返回 0。
+     * 判断画面是否真的有黑边：当前必须是 contain/scale-down，cover/fill/none 一律返回 0。
+     * 同时看左右（4:3 等窄画面）和上下（2.35 等宽画面），返回较大的一侧黑边宽度/高度；
+     * 只有黑边 >=6px 才生效。竖屏不裁，避免为了铺满横向屏幕裁掉大半画面。
      * 自己裁切后 video 已被改成 cover，此时用 cropState.prev 还原原始 fit 再判断，避免反复抖动。
      */
     function naturalBar(videoEl) {
@@ -605,12 +608,16 @@ span.bili-subtitle-x-subtitle-panel-text,
             fit = String(raw).toLowerCase();
         } catch (e) { /* ignore */ }
         if (fit === 'cover' || fit === 'fill' || fit === 'none') return 0;
-        // 按 contain 算画面实际显示高度：视频更宽时上下留黑；更窄时只留左右黑边，不算上下黑边
+        // 按 contain 算实际画面尺寸：4:3 左右留黑，2.35:1 上下留黑
         const picW = Math.min(vr.width, vr.height * (vw / vh));
         const picH = picW * (vh / vw);
-        const bar = Math.round((vr.height - picH) / 2);
+        const barX = Math.round((vr.width - picW) / 2);
+        const barY = Math.round((vr.height - picH) / 2);
+        if (vw < vh) return 0; // 竖屏：铺满横向屏幕会裁掉大半，不自动裁
+        const bar = Math.max(barX, barY);
         return bar >= 6 ? bar : 0;
     }
+
     function letterboxBottom(hostEl, videoEl) {
         if (!config.letterbox) return 0;
         return barHeight(hostEl, videoEl);
@@ -1361,7 +1368,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             <div class="vsa-bd">
                 <label class="vsa-row${config.enabled ? '' : ' is-off'}" id="vsa-status"><input type="checkbox" id="vsa-enabled"> 启用样式覆盖<span id="vsa-onoff" class="vsa-onoff">${config.enabled ? '（开）' : '（关）'}</span><span class="vsa-pill vsa-status-text">${statusText()}</span></label>
                 <label><input type="checkbox" id="vsa-fullscreenOnly"> 仅全屏时启用</label>
-                <label><input type="checkbox" id="vsa-cropbars"> 去黑边·裁切铺满（仅上下有黑边时生效）</label>
+                <label><input type="checkbox" id="vsa-cropbars"> 去黑边·裁切铺满（4:3 等有黑边时生效）</label>
 
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                 <input type="range" id="vsa-fontSize" min="12" max="100" step="1" value="${config.fontSize}">
@@ -1678,7 +1685,7 @@ span.bili-subtitle-x-subtitle-panel-text,
                 config.cropBars = e.target.checked;
                 applyStyle();
                 const bar = config.cropBars ? naturalBar(pickVideo()) : 0;
-                toast(!config.cropBars ? '已还原原始画面比例（黑边回来）' : (bar > 0 ? '已裁掉上下黑边：画面铺满，左右两侧会被裁掉' : '当前页面没有上下黑边，去黑边不生效'));
+                toast(!config.cropBars ? '已还原原始画面比例（黑边回来）' : (bar > 0 ? '已裁切黑边：画面铺满全屏，边缘部分会被裁掉' : '当前页面没有黑边，去黑边不生效'));
             };
         }
         panelEl.querySelector('#vsa-color').oninput = (e) => { config.color = e.target.value; applyStyle(); };
