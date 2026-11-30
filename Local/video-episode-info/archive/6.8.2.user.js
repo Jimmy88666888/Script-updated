@@ -1,152 +1,12 @@
 // ==UserScript==
-// @name         瑙嗛鍓ч泦淇℃伅鏄剧ず
+// @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
 // @version      6.8.2
-// @description  绔栨帓/妯帓鏄剧ず鍓ч泦鍚?闆嗘暟锛屽甫瀹屾暣璁剧疆闈㈡澘銆佷富棰樸€佸揩鎹烽敭銆佸叏灞忛€傞厤銆佹寜绔欓厤缃€佺Щ鍔ㄧ瑙︽懜閫傞厤銆倂4.1 淇鐖卞鑹虹瓑绔欑偣鍏ㄥ睆涓嶆樉绀猴紱v4.2 鍓у悕浼樺厛璇绘挱鏀惧櫒 DOM 涓庨€夐泦楂樹寒椤癸紝鍒囬泦涓嶆粸鍚庯紱v4.3 璇嗗埆澶辫触鑷姩闄嶇骇锛泇4.4 鍒囬泦閲嶆挱鍏ュ満鍔ㄧ敾銆佸皬灞忓瓧鍙疯嚜閫傚簲銆佺珫鎺掗暱鏍囬婧㈠嚭淇濇姢銆佸彲閫夋矇娴告贰鍑恒€侀潰鏉夸綅缃蹇嗕笌 Esc 鍏抽棴锛泇4.5 鏂板鐢佃剳/鎵嬫満/鏋佺畝涓€閿璁撅紱v4.6 鎸夌湡瀹炴挱鏀鹃〉 DOM 閲嶅啓璇嗗埆灞傦紙CSS Module 鍝堝笇绫诲悕銆? 浣嶆湡鍙枫€佹挱鏀惧櫒鏍囬鍖哄彇闆嗘暟銆侀伩寮€鐑悳姒滅瓑鏁板瓧骞叉壈锛夛紱v4.6.2 淇泦鏁颁綅浜庢爣棰樺紑澶存椂鍓у悕琚薄鏌撱€佸墽鍚嶅熬闅忔椂闀挎湭鍓ョ锛泇4.7 淇珫鎺掓崲琛屽疄涓烘崲鍒椼€佸浐瀹氬崟鍒楀搴?overflow:hidden 鎶婇泦鏁板垪鏁村垪瑁佹帀锛堚€滅湅涓嶅埌闆嗘暟鈥濈殑鐪熷嚩锛夛紱v4.8 绔栨帓鏁板瓧/瀛楁瘝鏀逛负閫愬瓧鐩寸珛锛坱ext-orientation: upright锛夛紝涓嶅啀妯汉锛屽彲鍦ㄩ潰鏉垮垏鍥烇紱v4.9 闆嗘暟鏀寔鐙珛瀛楀彿锛堥粯璁よ嚜鍔ㄥ彇鍓у悕70%锛夛紝涓ゅ垪楂樺害鏇村崗璋冿紱v5.0 鏂板鍒楅棿璺濇粦鏉嗭紙绔栨帓涓嬬敤 line-height 鎷夊紑涓ゅ垪锛岄棿璺濅粛甯﹁儗鏅笉鏂锛夛紱v5.1 涓€閿璁剧撼鍏ラ泦鏁板瓧鍙蜂笌鍒楅棿璺濓紝鐢佃剳/鎵嬫満/鏋佺畝涓夋。鏁村瑙傛劅涓€璧峰垏鎹紱v6.0 鍏ㄧ珯娉ㄥ叆锛堟娴嬪埌 video 鎵嶅惎鐢紝iframe 鍐呬笉杩愯锛夈€佽缃叆鍙ｆ敼涓哄ご鍍忔寜閽紙榛樿浠呭叏灞忔樉绀猴紝鍙嚜瀹氫箟鍥剧墖鍦板潃鎴栦笂浼狅級銆侀潰鏉挎柊澧炰繚瀛橀€夐」銆佹湭鐭ョ珯鐐硅蛋閫氱敤璇嗗埆鍏滃簳锛堟爣棰樺尯 / JSON-LD / 閫夐泦楂樹寒锛夛紝鐖卞鑹轰笓灞為€昏緫淇濇寔涓嶅彉锛泇6.1 榛樿澶村儚鏀逛负銆屽墽銆嶅瓧锛涗紭鍖?YouTube 鏍囬/闆嗘暟璇嗗埆锛堜笓灞為€夋嫨鍣ㄣ€佸墺绂?- YouTube 灏惧反銆佹敮鎸?Episode/Ep/SxxExx 鑻辨枃闆嗘暟鏍煎紡锛夛紱v6.1.1 涓?Tampermonkey 鑴氭湰鍒楄〃娣诲姞銆屽墽銆嶅瓧 @icon锛泇6.2 瀹炴祴涓绘祦绔欎慨澶嶏細B绔?mediaTitle銆佽吘璁?player-play-title銆佸墺绂?15:18 鏃堕暱灏惧反銆佸己鍖栬吘璁?B绔欐爣棰樺櫔闊充笌鑻辨枃闆嗘暟娓呯悊锛泇6.3 澧炲己闈炰富娴佺珯锛歁acCMS 绯伙紙trvod/szctv锛夈€佺埍澹瑰竼 iyf.tv銆丱nDemandChina 鏍囬/URL 闆嗘暟璇嗗埆涓庣珯鐐瑰熬宸存竻鐞嗭紱v6.4 鎵嬫満绔补鐚磋彍鍗曟柊澧烇細鎵撳紑璁剧疆銆佸垏鎹㈡樉绀恒€佹墜鏈洪璁俱€佸ご鍍忓父椹伙紱v6.5 閰嶇疆鏀瑰瓨娌圭尨鑷韩瀛樺偍锛圙M_setValue锛夊苟鍙屽啓 localStorage 鍏滃簳锛屼慨澶嶅叧闂€屾寜绔欓厤缃€嶅悗涓€淇濆瓨灏变涪鐨勯棶棰橈紝閲嶅惎娴忚鍣ㄥ悗涓嶅啀鍥炲埌榛樿锛泇6.6 鏂板銆屼粎鍏ㄥ睆鏃舵樉绀烘爣棰樸€嶉€夐」锛堜笌銆屽叏灞忔椂闅愯棌鏍囬銆嶄簰鏂ワ級锛泇6.7 渚ц竟榛樿鍙樉绀恒€屽墽鍚?鏁板瓧闆嗘暟銆嶅崟鍒楋紙绾㈡棩绗竴闆?鈫?绾㈡棩1锛夛紝闀垮墽鍚嶈嚜鍔ㄦ姌鎴愬鍒楋紝闈㈡澘鍙叧闂悎骞讹紱v6.7.1 闆嗘暟涓€寰嬪綊涓€涓虹函鏁板瓧锛圗P01/S01E02/01 鈫?1/1/2锛夛紝鍓у悕鑷甫鍚岄泦鍙蜂笉閲嶅锛岄暱鍓у悕浼樺厛鎶樺垪鑰屼笉鍐嶅帇瀛楀彿锛泇6.7.2 淇墜鏈虹璁剧疆闈㈡澘涓嶆樉绀猴紙鎵撳紑鏃跺己鍒跺す鍥炶鍙ｃ€佸皬灞忓叏瀹介€傞厤銆佸ご鍍忓叆鍙ｇ己闈㈡澘鏃惰嚜鍔ㄥ垱寤猴級銆佷慨妯帓璐村簳/宸﹀彸瀹氫綅鍐茬獊瀵艰嚧閿欎綅涓庤鍒囷紱v6.7.3 浼樺寲 OnDemandChina锛氫笓灞炴爣棰橀€夋嫨鍣ㄣ€佽烦杩囥€岃鐪嬪墽闆嗐€嶆棤闅滅鍗犱綅銆乁RL /ep-N 鍙栭泦鏁般€侀伩鍏?JSON-LD 鎶娿€岀N闆嗐€嶅綋鍓у悕锛泇6.7.4 鎺掗櫎涓绘祦闈炶棰戠珯涓庢晱鎰熺櫥褰曢〉锛堟悳绱?绀句氦/閭/缃戦摱/鍔炲叕绛?@exclude + 杩愯鏃剁櫥褰曡矾寰勭煭璺級锛泇6.7.6 淇绔栨帓鍨傜洿浣嶇疆>60%鏃跺洜 max-height/瀛楀彿浠嶆寜鍏ㄥ睆浼扮畻瀵艰嚧鎶樺垪鏂囧瓧婧㈠嚭瑙嗗彛銆佸彲瑙侀儴鍒嗗憟妯睆澶氬垪鍊掑啓鐨勯棶棰橈紙max-height 涓庡瓧鍙峰彲鐢ㄩ珮搴﹂殢 offsetY 鏀剁揣锛夛紱v6.7.7 鍨傜洿浣嶇疆鏀寔 0鈥?00% 璐撮《/璐村簳锛屾柊澧炲瀭鐩村儚绱犲亸绉绘粦鏉嗭紙offsetYPx锛夛紝楂樹綅缃紙鈮?5%锛夋敼鐢?bottom 閿氬畾閬垮厤鍗婃埅涓嶅彲瑙侊紱v6.7.8 妯帓鏂板姘村钩鍋忕Щ锛坥ffsetXPx锛屾鏁板彸绉伙級锛岀珫鎺掕创杈逛篃鍙乏鍙冲井璋冿紱v6.7.9 浣嶇疆澧炲姞銆屽眳涓€嶏紝妯帓鍙潬杈癸紙宸?鍙筹級鎴栧眳涓紝绔栨帓鍚屾牱鏀寔涓夊悜瀹氫綅
+// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2232%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2243%22%20text-anchor%3D%22middle%22%20font-size%3D%2236%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C%2Ftext%3E%3C%2Fsvg%3E
 // @match        *://*/*
 // @noframes
-// ---------- 涓绘祦闈炶棰戠珯锛堝噺灏戞棤璋撴敞鍏ワ級 ----------
-// @exclude      *://*.google.com/*
-// @exclude      *://google.com/*
-// @exclude      *://*.google.com.hk/*
-// @exclude      *://*.google.co.jp/*
-// @exclude      *://*.baidu.com/*
-// @exclude      *://baidu.com/*
-// @exclude      *://*.bing.com/*
-// @exclude      *://bing.com/*
-// @exclude      *://*.yahoo.com/*
-// @exclude      *://*.duckduckgo.com/*
-// @exclude      *://*.sogou.com/*
-// @exclude      *://*.so.com/*
-// @exclude      *://*.wikipedia.org/*
-// @exclude      *://*.zhihu.com/*
-// @exclude      *://zhihu.com/*
-// @exclude      *://*.weibo.com/*
-// @exclude      *://weibo.com/*
-// @exclude      *://*.twitter.com/*
-// @exclude      *://twitter.com/*
-// @exclude      *://*.x.com/*
-// @exclude      *://x.com/*
-// @exclude      *://*.facebook.com/*
-// @exclude      *://facebook.com/*
-// @exclude      *://*.instagram.com/*
-// @exclude      *://instagram.com/*
-// @exclude      *://*.linkedin.com/*
-// @exclude      *://*.reddit.com/*
-// @exclude      *://reddit.com/*
-// @exclude      *://*.tiktok.com/*
-// @exclude      *://*.douyin.com/*
-// @exclude      *://*.xiaohongshu.com/*
-// @exclude      *://*.xhs.com/*
-// @exclude      *://*.threads.net/*
-// @exclude      *://*.discord.com/*
-// @exclude      *://*.telegram.org/*
-// @exclude      *://web.telegram.org/*
-// @exclude      *://*.whatsapp.com/*
-// @exclude      *://web.whatsapp.com/*
-// ---------- 閭 / 鍔炲叕 / 鏂囨。 ----------
-// @exclude      *://*.gmail.com/*
-// @exclude      *://mail.google.com/*
-// @exclude      *://*.outlook.com/*
-// @exclude      *://outlook.live.com/*
-// @exclude      *://*.office.com/*
-// @exclude      *://*.office365.com/*
-// @exclude      *://*.microsoft.com/*
-// @exclude      *://*.live.com/*
-// @exclude      *://*.sharepoint.com/*
-// @exclude      *://*.onedrive.com/*
-// @exclude      *://*.docs.google.com/*
-// @exclude      *://docs.google.com/*
-// @exclude      *://drive.google.com/*
-// @exclude      *://sheets.google.com/*
-// @exclude      *://slides.google.com/*
-// @exclude      *://*.notion.so/*
-// @exclude      *://notion.so/*
-// @exclude      *://*.feishu.cn/*
-// @exclude      *://*.larksuite.com/*
-// @exclude      *://*.dingtalk.com/*
-// @exclude      *://*.yuque.com/*
-// @exclude      *://*.jianshu.com/*
-// @exclude      *://*.csdn.net/*
-// @exclude      *://*.github.com/*
-// @exclude      *://github.com/*
-// @exclude      *://*.gitlab.com/*
-// @exclude      *://*.stackoverflow.com/*
-// @exclude      *://*.stackexchange.com/*
-// ---------- 璐墿 / 鏀粯 / 缃戦摱 ----------
-// @exclude      *://*.taobao.com/*
-// @exclude      *://*.tmall.com/*
-// @exclude      *://*.jd.com/*
-// @exclude      *://*.amazon.com/*
-// @exclude      *://*.amazon.co.jp/*
-// @exclude      *://*.amazon.cn/*
-// @exclude      *://*.ebay.com/*
-// @exclude      *://*.paypal.com/*
-// @exclude      *://*.alipay.com/*
-// @exclude      *://*.alipayobjects.com/*
-// @exclude      *://*.tenpay.com/*
-// @exclude      *://*.stripe.com/*
-// @exclude      *://*.icbc.com.cn/*
-// @exclude      *://*.ccb.com/*
-// @exclude      *://*.abchina.com/*
-// @exclude      *://*.bankofchina.com/*
-// @exclude      *://*.boc.cn/*
-// @exclude      *://*.cmbchina.com/*
-// @exclude      *://*.psbc.com/*
-// @exclude      *://*.bankcomm.com/*
-// @exclude      *://*.spdb.com.cn/*
-// @exclude      *://*.citibank.com/*
-// @exclude      *://*.chase.com/*
-// @exclude      *://*.bankofamerica.com/*
-// @exclude      *://*.wellsfargo.com/*
-// ---------- 鏀垮姟 / 璐﹀彿浣撶郴 / 浜?----------
-// @exclude      *://*.gov.cn/*
-// @exclude      *://*.gov/*
-// @exclude      *://*.irs.gov/*
-// @exclude      *://*.apple.com/*
-// @exclude      *://*.icloud.com/*
-// @exclude      *://account.microsoft.com/*
-// @exclude      *://login.microsoftonline.com/*
-// @exclude      *://*.amazonaws.com/*
-// @exclude      *://*.cloud.google.com/*
-// @exclude      *://console.cloud.google.com/*
-// @exclude      *://*.aliyun.com/*
-// @exclude      *://*.tencentcloud.com/*
-// ---------- 鏁忔劅鐧诲綍 / 璁よ瘉璺緞锛堜换鎰忓煙鍚嶏級 ----------
-// @exclude      *://*/login*
-// @exclude      *://*/signin*
-// @exclude      *://*/sign-in*
-// @exclude      *://*/sign_in*
-// @exclude      *://*/signup*
-// @exclude      *://*/sign-up*
-// @exclude      *://*/sign_up*
-// @exclude      *://*/register*
-// @exclude      *://*/passport*
-// @exclude      *://*/oauth*
-// @exclude      *://*/sso/*
-// @exclude      *://*/auth/*
-// @exclude      *://*/authenticate*
-// @exclude      *://*/account/login*
-// @exclude      *://*/accounts/login*
-// @exclude      *://*/user/login*
-// @exclude      *://*/users/sign_in*
-// @exclude      *://*/session/new*
-// @exclude      *://*/sessions/new*
-// @exclude      *://*/cas/login*
-// @exclude      *://*/idp/*
-// @exclude      *://*/password/reset*
-// @exclude      *://*/forgot*password*
-// @exclude      *://*/reset*password*
-// @exclude      *://*/2fa*
-// @exclude      *://*/mfa*
-// @exclude      *://*/captcha*
-// @exclude      *://*/pay/*
-// @exclude      *://*/payment/*
-// @exclude      *://*/checkout*
-// @exclude      *://*/cashier*
-// @exclude      *://*/wallet*
 // @grant        GM_registerMenuCommand
 // @grant        GM_unregisterMenuCommand
 // @grant        GM_getValue
@@ -155,6 +15,7 @@
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info.user.js
 // @exclude      *://accounts.google.com/*
+// @exclude      *://login.microsoftonline.com/*
 // @exclude      *://login.live.com/*
 // @exclude      *://id.apple.com/*
 // @exclude      *://login.taobao.com/*
@@ -163,34 +24,81 @@
 // @exclude      *://passport.weibo.com/*
 // @exclude      *://login.zhihu.com/*
 // @exclude      *://account.xiaomi.com/*
+// @exclude      *://*.alipay.com/*
 // @exclude      *://*.alipay.net/*
+// @exclude      *://*.tenpay.com/*
 // @exclude      *://pay.weixin.qq.com/*
+// @exclude      *://*.paypal.com/*
+// @exclude      *://*.stripe.com/*
 // @exclude      *://checkout.stripe.com/*
 // @exclude      *://*.unionpay.com/*
 // @exclude      *://*.95516.com/*
+// @exclude      *://*.icbc.com.cn/*
+// @exclude      *://*.ccb.com/*
+// @exclude      *://*.boc.cn/*
+// @exclude      *://*.abchina.com/*
+// @exclude      *://*.cmbchina.com/*
+// @exclude      *://*.bankcomm.com/*
 // @exclude      *://*.citicbank.com/*
+// @exclude      *://*.spdb.com.cn/*
 // @exclude      *://*.cmbc.com.cn/*
 // @exclude      *://*.cebbank.com/*
+// @exclude      *://*.psbc.com/*
+// @exclude      *://mail.google.com/*
+// @exclude      *://*.gmail.com/*
+// @exclude      *://*.outlook.com/*
+// @exclude      *://outlook.live.com/*
 // @exclude      *://*.mail.163.com/*
 // @exclude      *://*.mail.126.com/*
 // @exclude      *://*.mail.qq.com/*
 // @exclude      *://*.mail.sina.com.cn/*
+// @exclude      *://*.gov.cn/*
+// @exclude      *://*.feishu.cn/*
+// @exclude      *://*.larksuite.com/*
+// @exclude      *://*.dingtalk.com/*
+// @exclude      *://*.office.com/*
+// @exclude      *://*.office365.com/*
+// @exclude      *://*.sharepoint.com/*
+// @exclude      *://*.onedrive.com/*
+// @exclude      *://*.notion.so/*
+// @exclude      *://*.yuque.com/*
+// @exclude      *://*.microsoft.com/*
+// @exclude      *://*.live.com/*
 // @exclude      *://*.1password.com/*
 // @exclude      *://*.lastpass.com/*
 // @exclude      *://*.bitwarden.com/*
 // @exclude      *://*.dashlane.com/*
 // ==/UserScript==
 
+/*
+ * ========== 改动记录（近期） ==========
+ * v6.8.2  横排一律折行，不再省略号截断
+ * v6.8.1  横排多列按行估算字号
+ * v6.8.0  列数模式：自动 / 单列 / 双列 / 三列
+ * v6.7.11  竖排换列方向可在面板切换（从左到右 / 从右到左）
+ * v6.7.10  竖排排字顺序改为从左到右换列（vertical-lr），横排不变
+ * v6.7.9  位置增加「居中」；横排可左/中/右对齐
+ * v6.7.8  水平像素偏移 offsetXPx；竖排贴边也可左右微调
+ * v6.7.7  垂直位置 0–100%；垂直像素偏移 offsetYPx；高位置 bottom 锚定
+ * v6.7.6  修复竖排垂直位置偏高时折列溢出、可见部分呈倒写
+ * v6.7.x  合并显示「剧名+集数」、全站注入、按站配置、油猴存储等（见 @description）
+ * =====================================
+ */
+
 (function () {
     'use strict';
 
-    // 杩愯鏃跺啀鎷︿竴灞傦細鏁忔劅鐧诲綍/鏀粯璺緞锛園exclude 瀵?hash 璺敱銆侀儴鍒?SPA 鍙兘婕忕綉锛?    // 瑙嗛绔欒嚜宸辩殑 /login 涔熶笉璇ユ寕鍓ч泦娴眰锛岄伩鍏嶆尅琛ㄥ崟銆佹姠鐒︾偣銆?    function isSensitivePage() {
+    // 运行时再拦一层：敏感登录/支付路径（@exclude 对 hash 路由、部分 SPA 可能漏网）
+    // 视频站自己的 /login 也不该挂剧集浮层，避免挡表单、抢焦点。
+    function isSensitivePage() {
         try {
             const path = ((location.pathname || '') + ' ' + (location.hash || '')).toLowerCase();
             const host = (location.hostname || '').toLowerCase();
-            // 鏄庢樉闈炶棰戦棬鎴凤紙鍙屼繚闄╋紝闃叉鐢ㄦ埛鍘绘帀浜嗘煇鏉?@exclude锛?            if (/(^|\.)(google|baidu|bing|duckduckgo|wikipedia|zhihu|weibo|twitter|facebook|instagram|linkedin|reddit|github|gitlab|notion|feishu|dingtalk|taobao|tmall|jd|alipay|paypal|stripe|amazonaws)\./.test(host)
+            // 明显非视频门户（双保险，防止用户去掉了某条 @exclude）
+            if (/(^|\.)(google|baidu|bing|duckduckgo|wikipedia|zhihu|weibo|twitter|facebook|instagram|linkedin|reddit|github|gitlab|notion|feishu|dingtalk|taobao|tmall|jd|alipay|paypal|stripe|amazonaws)\./.test(host)
                 || /^(google|baidu|bing|zhihu|weibo|github|taobao|jd)\./.test(host)) {
-                // 浠嶅厑璁稿皯鏁板甫鎾斁鍣ㄧ殑渚嬪绔欙紙鐩墠鏃狅級锛涚洿鎺ユ帓闄?                return true;
+                // 仍允许少数带播放器的例外站（目前无）；直接排除
+                return true;
             }
             return /\/(login|log-in|signin|sign-in|sign_in|signup|sign-up|sign_up|register|passport|oauth|sso|auth(?:enticate)?|account\/login|accounts\/login|user\/login|users\/sign_in|session(?:s)?\/new|cas\/login|idp\/|password\/(reset|forgot)|forgot[-_]?password|reset[-_]?password|2fa|mfa|captcha|checkout|cashier|payment|wallet)(\b|\/|$|\?|#)/i.test(path)
                 || /[?#].*(login|signin|sign-in|oauth|sso|auth)=/i.test(location.href || '');
@@ -200,10 +108,10 @@
     }
     if (isSensitivePage()) return;
 
-    // ============ 涓婚瀹氫箟 ============
+    // ============ 主题定义 ============
     const THEMES = {
         default: {
-            name: '榛樿鏆楄壊',
+            name: '默认暗色',
             color: '#ffffff',
             bgFrom: 'rgba(0,0,0,',
             bgTo: 'rgba(0,0,0,',
@@ -213,7 +121,7 @@
             accent: '#4fc3f7',
         },
         cyberpunk: {
-            name: '璧涘崥鏈嬪厠',
+            name: '赛博朋克',
             color: '#00ffff',
             bgFrom: 'rgba(255,0,128,',
             bgTo: 'rgba(0,255,255,',
@@ -223,7 +131,7 @@
             accent: '#ff0080',
         },
         minimal: {
-            name: '鏋佺畝鐧?,
+            name: '极简白',
             color: '#333333',
             bgFrom: 'rgba(255,255,255,',
             bgTo: 'rgba(255,255,255,',
@@ -233,7 +141,7 @@
             accent: '#333333',
         },
         neon: {
-            name: '闇撹櫣娓愬彉',
+            name: '霓虹渐变',
             color: '#ffe066',
             bgFrom: 'rgba(138,43,226,',
             bgTo: 'rgba(255,20,147,',
@@ -244,29 +152,30 @@
         },
     };
 
-    // ============ 涓€閿璁?============
-    // 鍙鐩栤€滄樉绀虹浉鍏斥€濆弬鏁帮紱宸﹀彸浣嶇疆銆佸惎鐢ㄥ紑鍏炽€佽嚜瀹氫箟鏂囧瓧銆佸揩鎹烽敭灞炰簬鐢ㄦ埛涔犳儻锛岄璁句竴寰嬩笉纰般€?    const PRESETS = {
+    // ============ 一键预设 ============
+    // 只覆盖“显示相关”参数；左右位置、启用开关、自定义文字、快捷键属于用户习惯，预设一律不碰。
+    const PRESETS = {
         pc: {
-            label: '鐢佃剳',
+            label: '电脑',
             cfg: { layout: 'vertical', offsetY: 50, fontSize: 34, fontWeight: 900,
                    bgOpacity: 0.45, adaptiveFontSize: true, immersiveFade: 0,
                    episodeFontSize: 0, columnGap: 10 },
         },
         mobile: {
-            label: '鎵嬫満',
+            label: '手机',
             cfg: { layout: 'vertical', offsetY: 44, fontSize: 26, fontWeight: 700,
                    bgOpacity: 0.35, adaptiveFontSize: true, immersiveFade: 10,
                    episodeFontSize: 0, columnGap: 4 },
         },
         minimal: {
-            label: '鏋佺畝',
+            label: '极简',
             cfg: { layout: 'vertical', offsetY: 50, fontSize: 26, fontWeight: 400,
                    bgOpacity: 0, adaptiveFontSize: true, immersiveFade: 20,
                    episodeFontSize: 16, columnGap: 18 },
         },
     };
 
-    // ============ 閰嶇疆绠＄悊 ============
+    // ============ 配置管理 ============
     const DEFAULTS = {
         enabled: true,
         position: 'left',
@@ -276,37 +185,50 @@
         color: '#ffffff',
         bgOpacity: 0.6,
         displayMode: 'both',
-        // v6.7锛氫晶杈归粯璁ゅ彧鏄剧ず銆屽墽鍚?鏁板瓧闆嗘暟銆嶏紙绾㈡棩绗竴闆?鈫?绾㈡棩1锛夛紝鍗曞垪鏄剧ず锛涘叧闂悗鍥炲埌涓ゅ垪鏃ф牱寮忋€?        compactEp: true,
+        // v6.7：侧边默认只显示「剧名+数字集数」（红日第一集 → 红日1），单列显示；关闭后回到两列旧样式。
+        compactEp: true,
         customText: '',
         offsetY: 50,
-        offsetYPx: 0, // 鍨傜洿鍍忕礌鍋忕Щ锛屾鏁颁笅绉汇€佽礋鏁颁笂绉伙紱涓庣櫨鍒嗘瘮鍙犲姞锛屾柟渚胯创椤?璐村簳寰皟
-        offsetXPx: 0, // 姘村钩鍍忕礌鍋忕Щ锛屾鏁板彸绉汇€佽礋鏁板乏绉伙紱妯帓鐩稿灞呬腑浣嶇疆锛岀珫鎺掔浉瀵硅创杈逛綅缃?        theme: 'default',
+        offsetYPx: 0, // 垂直像素偏移，正数下移、负数上移；与百分比叠加，方便贴顶/贴底微调
+        offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；横排相对居中位置，竖排相对贴边位置
+        theme: 'default',
         animation: true,
-        // v4.1锛氶粯璁ゅ叧闂€滃叏灞忚嚜鍔ㄩ殣钘忊€濄€傛棫鐗堥粯璁?true 浼氳鍏ㄥ睆蹇呯劧涓嶆樉绀猴紝
-        // 鑰屽叏灞忔娴嬪張瀛樺湪璇垽锛堣 isFullscreen 娉ㄩ噴锛夛紝涓よ€呭彔鍔犵洿鎺ュ鑷粹€滃叏灞忎笉鏄剧ず鈥濄€?        autoHideFullscreen: false,
+        // v4.1：默认关闭“全屏自动隐藏”。旧版默认 true 会让全屏必然不显示，
+        // 而全屏检测又存在误判（见 isFullscreen 注释），两者叠加直接导致“全屏不显示”。
+        autoHideFullscreen: false,
         touchMode: true,
         replayOnEpisodeChange: true,
         adaptiveFontSize: true,
-        immersiveFade: 0, // 0=甯搁┗鏄剧ず锛?0 琛ㄧず鍒囬泦闈欓粯 N 绉掑悗娣″埌鍗婇€忔槑
+        immersiveFade: 0, // 0=常驻显示；>0 表示切集静默 N 秒后淡到半透明
         hotkeyToggle: 'Alt+E',
         hotkeySettings: 'Alt+S',
         perSite: true,
-        preset: '', // '' = 鏈鐢ㄩ璁撅紱鎵嬪姩璋冩暣鍚庡彉 'custom'
-        uprightDigits: true, // 绔栨帓鏃舵暟瀛?瀛楁瘝閫愬瓧鐩寸珛锛沠alse 鍒欐暣浣撴棆杞?0掳妯汉
-        episodeFontSize: 0, // 闆嗘暟瀛楀彿(px)锛? = 鑷姩鍙栧墽鍚嶇殑 70%
-        columnGap: 8, // 涓ゅ垪涔嬮棿鐨勯澶栭棿璺?px)銆傜珫鎺掍笅 line-height 鍗冲垪瀹斤紝鐢ㄥ畠鎷夊紑鍒楅棿璺?        // v6.8.0锛氬垪鏁版ā寮忋€俛uto=鎸夊彲鐢ㄩ珮搴﹁嚜鍔ㄦ姌鍒楋紙鏃ц涓猴級锛?/2/3=鍥哄畾鍒楁暟锛岃秴闀垮墽鍚嶆寜鍒楁暟鍧囧垎
+        preset: '', // '' = 未套用预设；手动调整后变 'custom'
+        uprightDigits: true, // 竖排时数字/字母逐字直立；false 则整体旋转90°横躺
+        episodeFontSize: 0, // 集数字号(px)，0 = 自动取剧名的 70%
+        columnGap: 8, // 两列之间的额外间距(px)。竖排下 line-height 即列宽，用它拉开列间距
+        // v6.8.0：列数模式。auto=按可用高度自动折列（旧行为）；1/2/3=固定列数，超长剧名按列数均分
         columns: 'auto',
-        // v6.0锛氳缃叆鍙ｆ敼涓哄ご鍍忔寜閽€傚ご鍍忓浘鐗囧湴鍧€鐣欑┖鏃剁敤鍐呯疆 SVG 澶村儚锛?        // 榛樿浠呭湪鍏ㄥ睆鏄剧ず锛岄伩鍏嶆櫘閫氶〉闈笂澶氬嚭涓€涓偓娴悆銆?        avatarUrl: '',
+        // v6.0：设置入口改为头像按钮。头像图片地址留空时用内置 SVG 头像；
+        // 默认仅在全屏显示，避免普通页面上多出一个悬浮球。
+        avatarUrl: '',
         avatarFullscreenOnly: true,
-        // v6.6锛氬彧鎯冲湪鐪熸鍏ㄥ睆鐪嬪墽鏃剁湅鍒板墽鍚?闆嗘暟锛岀獥鍙?缃戦〉娴忚鏃朵笉鎯宠鎸＄潃锛屽彲寮€鍚椤广€?        // 涓?autoHideFullscreen 浜掓枼锛堝悓鏃跺紑鍚瓑浜庡摢閮戒笉鏄剧ず锛夛紝鍕鹃€変竴涓細鑷姩鍙栨秷鍙︿竴涓€?        fullscreenOnly: false,
+        // v6.6：只想在真正全屏看剧时看到剧名/集数，窗口/网页浏览时不想被挡着，可开启此项。
+        // 与 autoHideFullscreen 互斥（同时开启等于哪都不显示），勾选一个会自动取消另一个。
+        fullscreenOnly: false,
     };
 
-    // ============ 瀛樺偍灞傦紙v6.5锛?============
-    // 鏃х増鍏ㄩ儴鍐欓〉闈?localStorage锛屾湁涓や釜鍧戯細
-    //   1) 娴忚鍣ㄣ€屽叧闂椂娓呴櫎 Cookie 鍙婄綉绔欐暟鎹€嶃€佺珯鐐硅嚜韬竻鐞嗐€侀殣绉佺獥鍙ｇ瓑锛岄兘浼氭妸閰嶇疆涓€璧锋姽鎺夛紝
-    //      琛ㄧ幇灏辨槸銆岄潰鏉块噷鐐逛繚瀛樻病闂锛岄噸鍚祻瑙堝櫒鍚庡洖鍒伴粯璁ゃ€嶏紱
-    //   2) 銆屾寜绔欓厤缃€嶅叧鎺夋椂锛岀珯鐐归敭涓庡叏灞€閿悓鍚嶏紙閮芥槸 episode_title_global锛夛紝saveConfig 鍏堝啓鍏ュ畬鏁撮厤缃€?    //      绱ф帴鐫€鍙堢敤鍙惈 3 涓叏灞€椤圭殑瀵硅薄瑕嗙洊鍚屼竴涓敭锛岄厤缃綋鍦哄氨娌′簡銆?    // 鐜板湪锛氫紭鍏堝啓娌圭尨鑷韩瀛樺偍锛圙M_setValue锛屽瓨鍦ㄦ墿灞曢噷锛屼笉闅忛〉闈㈡暟鎹娓咃級锛屽悓鏃跺弻鍐?localStorage 鍏滃簳锛?    //       鍏ㄥ眬椤逛笌绔欑偣閰嶇疆鍚勭敤鐙珛閿紝浜掍笉瑕嗙洊锛涢娆¤繍琛岃嚜鍔ㄨ縼绉绘棫鏁版嵁銆?    const KV_GLOBAL = 'ets.global';        // 鍙瓨 perSite / avatarUrl / avatarFullscreenOnly
-    const KV_SITE = 'ets.site.';           // 姣忕珯涓€浠藉畬鏁撮厤缃?    const KV_ALL = 'ets.site.__all__';     // 鍏抽棴銆屾寜绔欓厤缃€嶆椂鐨勭粺涓€閰嶇疆
+    // ============ 存储层（v6.5） ============
+    // 旧版全部写页面 localStorage，有两个坑：
+    //   1) 浏览器「关闭时清除 Cookie 及网站数据」、站点自身清理、隐私窗口等，都会把配置一起抹掉，
+    //      表现就是「面板里点保存没问题，重启浏览器后回到默认」；
+    //   2) 「按站配置」关掉时，站点键与全局键同名（都是 episode_title_global），saveConfig 先写入完整配置、
+    //      紧接着又用只含 3 个全局项的对象覆盖同一个键，配置当场就没了。
+    // 现在：优先写油猴自身存储（GM_setValue，存在扩展里，不随页面数据被清），同时双写 localStorage 兜底；
+    //       全局项与站点配置各用独立键，互不覆盖；首次运行自动迁移旧数据。
+    const KV_GLOBAL = 'ets.global';        // 只存 perSite / avatarUrl / avatarFullscreenOnly
+    const KV_SITE = 'ets.site.';           // 每站一份完整配置
+    const KV_ALL = 'ets.site.__all__';     // 关闭「按站配置」时的统一配置
     const KV_PANEL_POS = 'ets.panelPos';
     const LS_PREFIX = 'episode_title_kv_';
 
@@ -345,7 +267,8 @@
         return { perSite: cfg.perSite, avatarUrl: cfg.avatarUrl, avatarFullscreenOnly: cfg.avatarFullscreenOnly };
     }
 
-    // 鏃х増 localStorage 鏁版嵁涓€娆℃€ф惉杩涙柊瀛樺偍锛涘叾瀹冪珯鐐圭殑鏃ч厤缃湪鍚勭珯棣栨璁块棶鏃跺悇鑷縼绉?    function migrateLegacyStore() {
+    // 旧版 localStorage 数据一次性搬进新存储；其它站点的旧配置在各站首次访问时各自迁移
+    function migrateLegacyStore() {
         if (rawGet('ets.migrated') === '1') return;
         try {
             const legacyGlobal = parseStored(localStorage.getItem('episode_title_global'));
@@ -371,7 +294,10 @@
         const stored = parseStored(rawGet(siteStoreKey(globalStored.perSite)));
         const merged = Object.assign({}, DEFAULTS, globalStored, stored);
 
-        // 涓€娆℃€ц縼绉伙細鑰佺増鏈紙<=4.0锛夋妸 autoHideFullscreen 榛樿瀛樻垚浜?true锛?        // 杩欎簺鐢ㄦ埛鐨?localStorage 閲屽凡缁忓啓姝讳簡 true锛屽厜鏀?DEFAULTS 鏄棤鏁堢殑銆?        // 鍙縼绉讳竴娆★紝杩佺Щ鍚庣敤鎴锋墜鍔ㄥ嬀閫夌殑鈥滃叏灞忚嚜鍔ㄩ殣钘忊€濅粛浼氳灏婇噸銆?        if (!merged.fsVisibleMigrated) {
+        // 一次性迁移：老版本（<=4.0）把 autoHideFullscreen 默认存成了 true，
+        // 这些用户的 localStorage 里已经写死了 true，光改 DEFAULTS 是无效的。
+        // 只迁移一次，迁移后用户手动勾选的“全屏自动隐藏”仍会被尊重。
+        if (!merged.fsVisibleMigrated) {
             merged.autoHideFullscreen = false;
             merged.fsVisibleMigrated = true;
             merged._needsSave = true;
@@ -383,26 +309,32 @@
 
     function saveConfig() {
         const full = Object.assign({}, config);
-        delete full._needsSave; // 鍐呴儴鏍囪锛屼笉钀界洏
-        // 瀹屾暣閰嶇疆鍐欑珯鐐归敭锛堟垨缁熶竴閿級锛涘叏灞€椤瑰崟鐙竴涓敭锛屾案杩滃彧鏀句笁椤癸紝涓嶄細鍐嶈鐩栧畬鏁撮厤缃?        const okSite = rawSet(siteStoreKey(full.perSite), JSON.stringify(full));
+        delete full._needsSave; // 内部标记，不落盘
+        // 完整配置写站点键（或统一键）；全局项单独一个键，永远只放三项，不会再覆盖完整配置
+        const okSite = rawSet(siteStoreKey(full.perSite), JSON.stringify(full));
         const okGlobal = rawSet(KV_GLOBAL, JSON.stringify(pickGlobal(full)));
         return okSite && okGlobal;
     }
 
-    // ============ 鐜鍒ゆ柇 ============
+    // ============ 环境判断 ============
     function isIqiyi() {
         return /(^|\.)iqiyi\.com$/.test(location.hostname);
     }
 
-    // 鍘熺敓鍏ㄥ睆鍏冪礌锛堝甫鍚勬祻瑙堝櫒鏃у墠缂€锛夈€傝繖鏄敮涓€ 100% 鍙潬鐨勫叏灞忎俊鍙枫€?    function getNativeFullscreenElement() {
+    // 原生全屏元素（带各浏览器旧前缀）。这是唯一 100% 可靠的全屏信号。
+    function getNativeFullscreenElement() {
         return document.fullscreenElement ||
             document.webkitFullscreenElement ||
             document.mozFullScreenElement ||
             document.msFullscreenElement || null;
     }
 
-    // v4.1 鍏抽敭淇 1锛氫慨姝ｅ叏灞忚鍒ゃ€?    // 鏃у疄鐜伴噷鐨?document.querySelector('.iqp-player-fullscreen, .player-fullscreen, .iqp-fullscreen, .fullscreen')
-    // 鏄€屽叏绔欎换鎰忓厓绱犮€嶅尮閰?鈥斺€?鎾斁鍣ㄦ帶鍒舵潯涓婄殑鈥滃叏灞忔寜閽€濇湰韬氨甯稿勾甯﹁繖绫?class锛?    // 浜庢槸鏍规湰娌″叏灞忎篃浼氳鍒ゆ垚鍏ㄥ睆锛岄厤鍚?autoHideFullscreen 榛樿 true 鐩存帴姘镐箙闅愯棌銆?    // 鐜板湪鍙湪鐪熸鐨勬牴瀹瑰櫒 / 鎾斁鍣ㄥ鍣ㄤ笂鎸夊畬鏁?class token 鍖归厤锛屼笉鍐嶆壂鍏ㄧ珯鎸夐挳銆?    const FS_CLASS_RE = /(^|[\s_-])(fullscreen|fullscreened|full-screen|is-fullscreen|isfullscreen|player-full-screen|fullplayer|full-player|fullscreen-wrap|fullscreen-mode)([\s_-]|$)/i;
+    // v4.1 关键修复 1：修正全屏误判。
+    // 旧实现里的 document.querySelector('.iqp-player-fullscreen, .player-fullscreen, .iqp-fullscreen, .fullscreen')
+    // 是「全站任意元素」匹配 —— 播放器控制条上的“全屏按钮”本身就常年带这类 class，
+    // 于是根本没全屏也会被判成全屏，配合 autoHideFullscreen 默认 true 直接永久隐藏。
+    // 现在只在真正的根容器 / 播放器容器上按完整 class token 匹配，不再扫全站按钮。
+    const FS_CLASS_RE = /(^|[\s_-])(fullscreen|fullscreened|full-screen|is-fullscreen|isfullscreen|player-full-screen|fullplayer|full-player|fullscreen-wrap|fullscreen-mode)([\s_-]|$)/i;
 
     function hasFsClass(el) {
         if (!el || !el.getAttribute) return false;
@@ -413,14 +345,15 @@
         if (getNativeFullscreenElement()) return true;
         if (document.webkitIsFullScreen === true || document.msFullscreenElement) return true;
 
-        // v6.0 閫氱敤绔欏厹搴曪細浼叏灞忓彧鐪?<video> 鑷繁鎵€鍦ㄧ殑鎾斁鍣ㄥ鍣紝
-        // 渚濇棫涓嶆壂鍏ㄧ珯鎸夐挳锛屼笉浼氶噸鐜?v4.1 閭ｇ鈥滄帶鍒舵潯涓婄殑鍏ㄥ睆鎸夐挳鎶婂叏绔欏垽鎴愬叏灞忊€濈殑璇垽銆?        const vid = document.querySelector('video');
+        // v6.0 通用站兜底：伪全屏只看 <video> 自己所在的播放器容器，
+        // 依旧不扫全站按钮，不会重现 v4.1 那种“控制条上的全屏按钮把全站判成全屏”的误判。
+        const vid = document.querySelector('video');
         if (vid && vid.closest) {
             const box = vid.closest('[class*="player" i],[id*="player" i],[class*="video" i]');
             if (box && box !== document.body && box !== document.documentElement && hasFsClass(box)) return true;
         }
 
-        // 浼叏灞忥紙CSS 鍏ㄥ睆 / 缃戦〉鍏ㄥ睆锛夛細鍙湅鏍瑰鍣ㄥ拰鎾斁鍣ㄥ鍣紝涓嶇湅鎸夐挳
+        // 伪全屏（CSS 全屏 / 网页全屏）：只看根容器和播放器容器，不看按钮
         const roots = [
             document.documentElement,
             document.body,
@@ -438,18 +371,24 @@
         return roots.some(hasFsClass);
     }
 
-    // v4.1 鍏抽敭淇 2锛歰verlay 蹇呴』寰呭湪鍏ㄥ睆鍏冪礌瀛愭爲閲屻€?    // 鍘熺敓鍏ㄥ睆鏃舵祻瑙堝櫒鎶?fullscreenElement 鎻愬崌鍒?top layer锛宒ocument.body 鐨勫叾瀹冨瓙鑺傜偣
-    // 鍏ㄩ儴鐣欏湪涓嬪眰 鈥斺€?鏃犺 z-index 寮€澶氬ぇ锛堝摢鎬?2147483647锛夐兘涓嶅彲瑙併€?    // 鏃х増閭ｅ彞鈥滅‘淇濆缁堟寕鍦?body 涓嬶紝瑙勯伩 transform 鍖呭惈鍧椻€濇濂芥妸鍏冪礌閽夋鍦ㄩ敊璇殑鍦版柟锛?    // 杩欐墠鏄埍濂囪壓鍏ㄥ睆涓嶆樉绀虹殑鏍规湰鍘熷洜銆?    // 杩欎簺鏍囩鏄浛鎹㈠厓绱?/ 绌哄唴瀹瑰厓绱狅紝寰€閲屽瀛愯妭鐐逛笉浼氭覆鏌擄紝闇€瑕佸洖閬裤€?    const NO_CHILD_RENDER_TAGS = new Set([
+    // v4.1 关键修复 2：overlay 必须待在全屏元素子树里。
+    // 原生全屏时浏览器把 fullscreenElement 提升到 top layer，document.body 的其它子节点
+    // 全部留在下层 —— 无论 z-index 开多大（哪怕 2147483647）都不可见。
+    // 旧版那句“确保始终挂在 body 下，规避 transform 包含块”正好把元素钉死在错误的地方，
+    // 这才是爱奇艺全屏不显示的根本原因。
+    // 这些标签是替换元素 / 空内容元素，往里塞子节点不会渲染，需要回避。
+    const NO_CHILD_RENDER_TAGS = new Set([
         'VIDEO', 'AUDIO', 'CANVAS', 'IMG', 'IFRAME', 'OBJECT', 'EMBED',
         'INPUT', 'BR', 'HR', 'SOURCE', 'TRACK', 'AREA', 'COL', 'META', 'LINK',
     ]);
 
     function getOverlayHost() {
         const fsEl = getNativeFullscreenElement();
-        // 鍏ㄥ睆鐨勬槸 <html> 鎴?<body> 鏃讹紝鎸?body 灏辩瓑浠蜂笖鏇村畨鍏?        if (!fsEl || fsEl === document.documentElement || fsEl === document.body) {
+        // 全屏的是 <html> 或 <body> 时，挂 body 就等价且更安全
+        if (!fsEl || fsEl === document.documentElement || fsEl === document.body) {
             return document.body;
         }
-        // 鏋佸皯鏁扮珯鐐圭洿鎺ュ <video> 鍏ㄥ睆锛屽叾鍐呴儴鏃犳硶鎵胯浇 overlay锛岄€€鍥?body
+        // 极少数站点直接对 <video> 全屏，其内部无法承载 overlay，退回 body
         if (NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) return document.body;
         return fsEl;
     }
@@ -458,15 +397,16 @@
     let contentChangedAt = Date.now();
     let lastFaded = false;
 
-    // 娌夋蹈娣″嚭鍒ゅ畾锛氬墽鍚?闆嗘暟鍙樺寲浼氶噸缃鏃讹紝闈欓粯瓒呰繃闃堝€兼墠娣″嚭
+    // 沉浸淡出判定：剧名/集数变化会重置计时，静默超过阈值才淡出
     function shouldFadeNow() {
         const sec = Number(config.immersiveFade) || 0;
         if (sec <= 0) return false;
         return (Date.now() - contentChangedAt) > sec * 1000;
     }
 
-    // 鎶婃爣棰?/ 榻胯疆 / 璁剧疆闈㈡澘缁熶竴鎼埌褰撳墠 overlay 瀹夸富涓嬶紱
-    // 鎾斁鍣ㄩ噸寤?DOM 瀵艰嚧鑺傜偣琚憳鎺夋椂涔熻兘鑷姩鎺ュ洖鍘汇€?    function mountOverlays() {
+    // 把标题 / 齿轮 / 设置面板统一搬到当前 overlay 宿主下；
+    // 播放器重建 DOM 导致节点被摘掉时也能自动接回去。
+    function mountOverlays() {
         const host = getOverlayHost();
         if (!host) return;
         [titleEl, gearEl, panelEl].forEach(el => {
@@ -476,12 +416,14 @@
         });
     }
 
-    // ============ 绔栨帓鏍囬 ============
+    // ============ 竖排标题 ============
     let titleEl = null;
     let animationPlayed = false;
-    let lastFsState = null; // 涓婁竴娆″垽瀹氬嚭鐨勫叏灞忕姸鎬侊紝鐢ㄤ簬閬垮厤鏃犺皳閲嶇粯
+    let lastFsState = null; // 上一次判定出的全屏状态，用于避免无谓重绘
 
-    // v6.6锛氬彲瑙佹€ч泦涓竴澶勮绠楋紙鏍峰紡涓庡叆鍦哄姩鐢诲叡鐢級銆?    // 鍚﹀垯銆屼粎鍏ㄥ睆鏄剧ず銆嶅湪绐楀彛妯″紡棣栧抚浼氳鍏ュ満鍔ㄧ敾寮鸿娣″叆涓€娆★紝闂竴涓嬪氨娑堝け銆?    function isTitleVisibleNow(fs) {
+    // v6.6：可见性集中一处计算（样式与入场动画共用）。
+    // 否则「仅全屏显示」在窗口模式首帧会被入场动画强行淡入一次，闪一下就消失。
+    function isTitleVisibleNow(fs) {
         const isFS = typeof fs === 'boolean' ? fs : isFullscreen();
         return !!config.enabled && overlayHasText
             && !(isFS && config.autoHideFullscreen)
@@ -493,7 +435,7 @@
         titleEl = document.createElement('div');
         titleEl.id = 'episode-vertical-title';
         document.body.appendChild(titleEl);
-        updateTitle();      // 鍏堢‘瀹氬唴瀹癸紝鍐嶅喅瀹氭樉涓嶆樉绀猴紝閬垮厤绌烘闂竴涓嬪啀娑堝け
+        updateTitle();      // 先确定内容，再决定显不显示，避免空框闪一下再消失
         applyTitleStyle();
         if (config.animation && !animationPlayed && isTitleVisibleNow()) {
             playEntranceAnimation();
@@ -511,21 +453,33 @@
         const isFS = isFullscreen();
         lastFsState = isFS;
 
-        // v4.1 鍏抽敭淇 3锛氬彲瑙佹€т竴娆＄畻娓咃紝鐩存帴鍐欒繘 cssText銆?        // 鏃у疄鐜版槸 cssText 閲屽厛鍐?opacity:0锛屽啀闈犱袱灞?requestAnimationFrame 琛ユ垚 1锛?        // 鑰岀埍濂囪壓姣?800ms 灏遍噸鏂版墽琛屼竴娆?applyTitleStyle锛屾祻瑙堝櫒鍚庡彴鑺傛祦 / rAF 鏈Е鍙戞椂
-        // 鍏冪礌灏遍暱鏈熷仠鍦?opacity:0锛岃〃鐜板悓鏍锋槸鈥滃叏灞忎笉鏄剧ず鈥濄€?        // v4.2锛歰verlayHasText 涓?false锛堝墽鍚嶅拰闆嗘暟閮芥病璇嗗埆鍑烘潵锛夋椂鏁村潡闅愯棌锛?        // 鑰屼笉鏄暀涓€涓彧鏈夎儗鏅病鏈夊瓧鐨勭┖妗嗘寕鐫€銆?        const visible = isTitleVisibleNow(isFS);
-        // 鍏ㄥ睆鏃剁粷涓嶅悶鎺夌偣鍑伙紝鍚﹀垯浼氱洊浣忔挱鏀惧櫒鎺у埗鏉?        const interactive = !!visible && !isFS && config.touchMode;
+        // v4.1 关键修复 3：可见性一次算清，直接写进 cssText。
+        // 旧实现是 cssText 里先写 opacity:0，再靠两层 requestAnimationFrame 补成 1；
+        // 而爱奇艺每 800ms 就重新执行一次 applyTitleStyle，浏览器后台节流 / rAF 未触发时
+        // 元素就长期停在 opacity:0，表现同样是“全屏不显示”。
+        // v4.2：overlayHasText 为 false（剧名和集数都没识别出来）时整块隐藏，
+        // 而不是留一个只有背景没有字的空框挂着。
+        const visible = isTitleVisibleNow(isFS);
+        // 全屏时绝不吞掉点击，否则会盖住播放器控制条
+        const interactive = !!visible && !isFS && config.touchMode;
 
-        // v4.4 瀛楀彿鑷€傚簲锛氬皬灞忔寜瑙嗗彛绛夋瘮缂╁皬锛涚珫鎺掑啀鎸夋渶闀胯棰勪及楂樺害浜屾鏀剁缉锛?        // 閬垮厤鎵嬫満涓?36px 绔栨帓椤舵弧鏁村睆銆佹垨闀垮墽鍚嶆孩鍑哄埌灞忓箷澶栫湅涓嶈銆?        // v4.9锛氭娊鎴?computeTitleFontSize锛岄泦鏁板彟绠椾竴妗ｅ瓧鍙?        const isVertical = config.layout === 'vertical';
+        // v4.4 字号自适应：小屏按视口等比缩小；竖排再按最长行预估高度二次收缩，
+        // 避免手机上 36px 竖排顶满整屏、或长剧名溢出到屏幕外看不见。
+        // v4.9：抽成 computeTitleFontSize，集数另算一档字号
+        const isVertical = config.layout === 'vertical';
         const fs = computeTitleFontSize(isVertical);
         currentTitleFs = fs;
         applyEpisodeFontSize();
 
-        // v6.7.6锛氱珫鎺?max-height 闅忓瀭鐩翠綅缃敹绱э紝閬垮厤 offsetY>60 鏃舵枃瀛楀ぇ骞呮孩鍑鸿鍙ｏ紝
-        // 鍙鐗囨鍛堢幇涓恒€屾í灞忓鍒楀€掑啓銆嶃€備笌 computeTitleFontSize 鐨?avail 璁＄畻淇濇寔涓€鑷淬€?        // v6.7.7锛氬厑璁?offsetY 0鈥?00锛涜创椤?璐村簳鏃朵粛淇濈暀鏈€灏忛珮搴︼紝閬垮厤鏂囧瓧瀹屽叏娑堝け銆?        const oyForMax = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
+        // v6.7.6：竖排 max-height 随垂直位置收紧，避免 offsetY>60 时文字大幅溢出视口，
+        // 可见片段呈现为「横屏多列倒写」。与 computeTitleFontSize 的 avail 计算保持一致。
+        // v6.7.7：允许 offsetY 0–100；贴顶/贴底时仍保留最小高度，避免文字完全消失。
+        const oyForMax = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
         const maxHvh = isVertical
             ? Math.max(12, Math.min(90, 2 * Math.min(oyForMax, 100 - oyForMax) || 12))
             : 100;
-        // v6.8.0锛氬浐瀹氬垪鏁帮紙鍗曞垪/鍙屽垪/涓夊垪锛夋椂涓嶅啀闈?max-height 鎴柇锛屾敼鐢卞瓧鍙蜂及绠椾繚璇佹濂?N 鍒?        const maxHeightCSS = isVertical
+        // v6.8.0：固定列数（单列/双列/三列）时不再靠 max-height 截断，改由字号估算保证正好 N 列
+        const maxHeightCSS = isVertical
             ? ((columnCountResolved() && !titleWrapFallback) ? 'none' : `calc(${maxHvh}vh - 20px)`)
             : 'none';
 
@@ -546,14 +500,18 @@
         const safeTop = 'env(safe-area-inset-top, 0px)';
         const safeBottom = 'env(safe-area-inset-bottom, 0px)';
 
-        // 妯帓锛氭寜浣嶇疆锛堝乏/涓?鍙筹級瀵归綈锛涜创搴曟椂鏀圭敤 bottom 閿氬畾銆?        // v6.7.7锛氱櫨鍒嗘瘮 0鈥?00 + 鍍忕礌鍋忕Щ offsetYPx锛堟鏁颁笅绉伙級銆?        // v6.7.8锛氭按骞冲儚绱犲亸绉?offsetXPx锛堟鏁板彸绉伙級銆?        // v6.7.9锛氭í鎺掓敮鎸侀潬杈癸紙left/right锛夛紝涓嶅啀鍙兘灞呬腑銆?        const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
+        // 横排：按位置（左/中/右）对齐；贴底时改用 bottom 锚定。
+        // v6.7.7：百分比 0–100 + 像素偏移 offsetYPx（正数下移）。
+        // v6.7.8：水平像素偏移 offsetXPx（正数右移）。
+        // v6.7.9：横排支持靠边（left/right），不再只能居中。
+        const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
         const oyPx = Number(config.offsetYPx) || 0;
         const oxPx = Number(config.offsetXPx) || 0;
         const pos = config.position === 'right' ? 'right'
             : config.position === 'center' ? 'center' : 'left';
         let extraCSS = '';
         if (config.layout === 'horizontal') {
-            // v6.8.2锛氭í鎺掍竴寰嬫姌琛岋紝涓嶅啀鍑虹幇鐪佺暐鍙凤紙鍗曞垪涔熺収鏍锋崲琛岋級
+            // v6.8.2：横排一律折行，不再出现省略号（单列也照样换行）
             const nearBottom = oy >= 78;
             let hAlign;
             if (pos === 'left') {
@@ -594,7 +552,9 @@
 
         const baseZ = isFS ? 2147483647 : 99998;
 
-        // 绔栨帓锛氬乏/鍙宠创杈癸紝灞呬腑鍒欐按骞冲眳涓紱楂樹綅缃敤 bottom 閿氬畾銆?        // v6.7.8锛氱珫鎺掍篃鍚?offsetXPx銆?        let sidePin;
+        // 竖排：左/右贴边，居中则水平居中；高位置用 bottom 锚定。
+        // v6.7.8：竖排也吃 offsetXPx。
+        let sidePin;
         if (isVertical) {
             const nearBottom = oy >= 85;
             if (pos === 'center') {
@@ -669,7 +629,7 @@
             pointer-events: ${interactive ? 'auto' : 'none'};
             z-index: ${baseZ} !important;
             letter-spacing: ${isVertical ? 6 : 2}px;
-            white-space: ${isVertical ? ((columnCountResolved() && !titleWrapFallback) ? 'pre' : 'pre-wrap') : 'pre-wrap'}; /* 鍥哄畾鍒楁暟鐢?pre锛涘洖閫€鏃跺厑璁歌嚜鍔ㄦ姌鍒?*/
+            white-space: ${isVertical ? ((columnCountResolved() && !titleWrapFallback) ? 'pre' : 'pre-wrap') : 'pre-wrap'}; /* 固定列数用 pre；回退时允许自动折列 */
             text-shadow: ${theme.textShadow} !important;
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
             transition: opacity 0.3s ease, transform 0.3s ease;
@@ -680,10 +640,13 @@
             ${extraCSS}
         `;
 
-        // 鍏ㄥ睆鏃?overlay 蹇呴』寰呭湪 fullscreenElement 鍐呴儴锛坱op layer锛夛紝
-        // 閫€鍑哄叏灞忓啀鑷姩鎼洖 body 鈥斺€?鏃х増閽夋鍦?body 鏄湰娆?bug 鐨勬牴鍥犮€?        mountOverlays();
+        // 全屏时 overlay 必须待在 fullscreenElement 内部（top layer），
+        // 退出全屏再自动搬回 body —— 旧版钉死在 body 是本次 bug 的根因。
+        mountOverlays();
 
-        // transform / filter 绁栧厛浼氳 position:fixed 澶辨晥锛涚埍濂囪壓鎾斁鍣ㄥ鍣ㄤ竴鑸共鍑€锛?        // 杩欓噷鍙仛鍏滃簳锛氬彂鐜板涓诲甫 transform 鏃舵敼鐢?absolute 璐村涓诲畾浣嶃€?        const host = titleEl.parentElement;
+        // transform / filter 祖先会让 position:fixed 失效；爱奇艺播放器容器一般干净，
+        // 这里只做兜底：发现宿主带 transform 时改用 absolute 贴宿主定位。
+        const host = titleEl.parentElement;
         const hostHasTransform = host && host !== document.body &&
             host !== document.documentElement &&
             /matrix|translate|rotate|scale/i.test(getComputedStyle(host).transform || 'none');
@@ -696,7 +659,8 @@
 
     function playEntranceAnimation() {
         if (!titleEl) return;
-        // 鐬椂鏍囪锛氭棦鏂逛究澶栭儴鏍峰紡閽╁瓙锛屼篃璁╄嚜鍔ㄥ寲娴嬭瘯鑳界ǔ瀹氭柇瑷€鍔ㄧ敾纭疄閲嶆挱杩?        titleEl.dataset.epFlash = '1';
+        // 瞬时标记：既方便外部样式钩子，也让自动化测试能稳定断言动画确实重播过
+        titleEl.dataset.epFlash = '1';
         setTimeout(() => { if (titleEl) delete titleEl.dataset.epFlash; }, 700);
         titleEl.style.transition = 'none';
         titleEl.style.opacity = '0';
@@ -705,7 +669,7 @@
         const slide = posAnim === 'right' ? '20px' : posAnim === 'left' ? '-20px' : '0px';
         const oyAnim = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
         const nearBottomAnim = oyAnim >= 85;
-        // 鏍规嵁鏈€缁堝畾浣嶈繕鍘熷姩鐢荤粨鏉熸椂鐨?transform锛岄伩鍏嶆妸璐磋竟/灞呬腑浣嶇疆鎷夊亸
+        // 根据最终定位还原动画结束时的 transform，避免把贴边/居中位置拉偏
         let endTransform = 'none';
         if (config.layout === 'vertical') {
             if (posAnim === 'center') {
@@ -714,7 +678,7 @@
                 endTransform = nearBottomAnim ? 'none' : 'translateY(-50%)';
             }
         } else {
-            // 妯帓锛氬眳涓墠鏈?translateX(-50%)锛岄潬杈逛负 none
+            // 横排：居中才有 translateX(-50%)，靠边为 none
             endTransform = posAnim === 'center' ? 'translateX(-50%)' : 'none';
         }
         const startExtra = posAnim === 'center'
@@ -732,12 +696,15 @@
         });
     }
 
-    // ============ 鍓ч泦淇℃伅璇嗗埆锛坴4.6锛氭寜鐪熷疄 DOM 閲嶅啓锛?============
-    // v4.6 鐢ㄦ棤澶存祻瑙堝櫒鎶撲簡鐖卞鑹虹湡瀹炴挱鏀鹃〉锛岀粨璁烘帹缈讳簡杩囧幓鍑犺疆鐨勫亣璁撅細
-    //   1) 鐖卞鑹虹被鍚嶆槸 CSS Module 鍝堝笇锛坵ebHead_title__Sm9Li / superAlbumEpisodes_contentWrapper__WnANS锛夛紝
-    //      涔嬪墠鍐欑殑 .widget-title-line h1 涔嬬被鏍规湰涓嶅瓨鍦紝class 瀛愪覆閫夋嫨鍣ㄨ繕鍥犲ぇ灏忓啓鍏ㄩ儴澶遍厤锛?    //   2) 闆嗘暟涓嶅彧鍦?document.title锛屾挱鏀惧櫒涓婃柟 .webHead_title 閲屽啓鐫€銆屽鏃ョ殑鏄熸槦 绗?鏈?绱犱汉澶鈥︺€嶏紝
-    //      杩欎竴澶勬洿鏂版渶鍙婃椂锛屼笖缁艰壓鏄€屾湡銆嶄笉鏄€岄泦銆嶏紱
-    //   3) 鏈熸暟鍙兘鏄?8 浣嶆棩鏈熷彿锛堢20240303鏈燂級锛屾棫姝ｅ垯 \d{1,4} 鐩存帴澶遍厤 鈫?杩欏氨鏄€岃瘑鍒笉鍒伴泦鏁般€嶇殑涓诲洜锛?    //   4) 椤甸潰涓婃湁鐑悳姒?1-6銆佺孩鍖呭€掕鏃?00/29/58 杩欑被銆岀湅鐫€鍍忛€夐泦銆嶇殑鏁板瓧鍒楄〃锛屽繀椤婚伩寮€銆?    const SITE_TITLE_SELECTORS = {
+    // ============ 剧集信息识别（v4.6：按真实 DOM 重写） ============
+    // v4.6 用无头浏览器抓了爱奇艺真实播放页，结论推翻了过去几轮的假设：
+    //   1) 爱奇艺类名是 CSS Module 哈希（webHead_title__Sm9Li / superAlbumEpisodes_contentWrapper__WnANS），
+    //      之前写的 .widget-title-line h1 之类根本不存在，class 子串选择器还因大小写全部失配；
+    //   2) 集数不只在 document.title，播放器上方 .webHead_title 里写着「夏日的星星 第2期 素人夫妻…」，
+    //      这一处更新最及时，且综艺是「期」不是「集」；
+    //   3) 期数可能是 8 位日期号（第20240303期），旧正则 \d{1,4} 直接失配 → 这就是「识别不到集数」的主因；
+    //   4) 页面上有热搜榜 1-6、红包倒计时 00/29/58 这类「看着像选集」的数字列表，必须避开。
+    const SITE_TITLE_SELECTORS = {
         iqiyi: [
             '[class*="webHead_title" i]', '[class*="webLongHead" i]',
             '[class*="videoListItem_title" i]', '[class*="main-title" i]',
@@ -755,7 +722,7 @@
             '[class*="title" i] h1', 'h1',
         ],
         mgtv: ['[class*="info-title" i] h1', '[class*="title" i] h1', 'h1'],
-        // YouTube锛氭爣棰樺湪 ytd-watch-metadata 鐨?yt-formatted-string 閲岋紝h1 閫夋嫨鍣?alone 瀹规槗鍛戒腑渚ф爮/鎺ㄨ崘
+        // YouTube：标题在 ytd-watch-metadata 的 yt-formatted-string 里，h1 选择器 alone 容易命中侧栏/推荐
         youtube: [
             'h1.ytd-watch-metadata yt-formatted-string',
             'ytd-watch-metadata h1 yt-formatted-string',
@@ -766,19 +733,23 @@
             'h1 yt-formatted-string',
             'h1',
         ],
-        // OnDemandChina锛氱湡瀹炲墽鍚嶅湪 FullScreen__Episode__title / EpisodeDetail__title锛堛€屽墽鍚?- 绗琋闆嗐€嶏級锛?        // 椤甸潰鍙︽湁鏃犻殰纰?h1銆岃鐪嬪墽闆嗐€嶅拰閿欒鐨?JSON-LD name=銆岀N闆嗐€嶏紝閫氱敤閫夋嫨鍣ㄤ細鍏堝懡涓崰浣嶆枃妗堝鑷村彧鍓╅泦鏁般€?        ondemandchina: [
+        // OnDemandChina：真实剧名在 FullScreen__Episode__title / EpisodeDetail__title（「剧名 - 第N集」），
+        // 页面另有无障碍 h1「观看剧集」和错误的 JSON-LD name=「第N集」，通用选择器会先命中占位文案导致只剩集数。
+        ondemandchina: [
             'h1.FullScreen__Episode__title', 'h2.EpisodeDetail__title',
             '[class*="FullScreen__Episode__title" i]', '[class*="EpisodeDetail__title" i]',
             '[class*="Episode__title" i]', '[class*="ProgramDetail" i] h1', '[class*="ProgramDetail" i] h2',
             '[class*="titleAndMeta" i] h1', '[class*="titleAndMeta" i] h2',
             'h1:not(.screen-reader-text)', 'h2:not(.screen-reader-text)',
         ],
-        // v6.0 鍏ㄧ珯閫氱敤锛氭湭鐭ョ珯鐐规病鏈変笓灞為€夋嫨鍣紝鐢ㄤ竴缁勨€滄挱鏀鹃〉甯歌鈥濈殑瀹芥硾閫夋嫨鍣ㄥ厹搴曘€?        // 璇激鐢?isJunkSource / cleanTitle 鐨勫櫔闊宠繃婊ゆ敹浣忥紱瀹屽叏璇嗗埆涓嶅埌灏辨暣鍧楅殣钘忥紝涓嶇暀绌烘銆?        generic: [
-            // MacCMS / 娴疯灪绛夊父瑙佹挱鏀鹃〉鏍囬
+        // v6.0 全站通用：未知站点没有专属选择器，用一组“播放页常见”的宽泛选择器兜底。
+        // 误伤由 isJunkSource / cleanTitle 的噪音过滤收住；完全识别不到就整块隐藏，不留空框。
+        generic: [
+            // MacCMS / 海螺等常见播放页标题
             '.MacPlayer .title', '#play_title', '.player-title-bar', '.hl-player-title',
             '.hl-ma-title', '.myui-player__title', '.stui-player__title',
             '[class*="player__title" i]', '[class*="player-title" i]',
-            // 閫氱敤
+            // 通用
             '[itemprop="name"]', '[class*="video-title" i]', '[class*="videotitle" i]',
             '[class*="media-title" i]', '[class*="movie-title" i]',
             '[class*="ProgramDetail" i] h2', '.ProgramDetail__titleAndMeta h2',
@@ -799,41 +770,50 @@
         return 'generic';
     }
 
-    // 绔欑偣鍚嶅熬宸?/ 娈靛唴鍣煶 / 鏁存鍏冧俊鎭?    const SITE_TAIL_RE = /[-鈥攟_]\s*[^-鈥攟_]{0,28}(鐖卞鑹簗iqiyi|鑵捐瑙嗛|v\.qq|浼橀叿|youku|鍝斿摡鍝斿摡|bilibili|bili|鑺掓灉\s*TV|mgtv|鎼滅嫄瑙嗛|涔愯|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC褰辫|鐖卞９甯唡iyf\.tv|鍞愪汉琛楀奖闄trvod|chinatownfilm|szctv)[^-鈥攟_]{0,24}$/i;
-    const NOISE_WORDS = /(鍦ㄧ嚎瑙傜湅|鍏ㄧ綉涓婄嚎|鐑挱涓瓅瀹屾暣鐗坾楂樻竻鐗?|瓒呮竻|钃濆厜|鐙挱|鐙|鍏嶈垂瑙傜湅|棰勫憡鐗?|鑺辩诞|鐗囪姳|4K|HDR|VIP|浼氬憳|Anime-Complete|HDOfficial|VersionWatch\s*Online|Watch\s*Online|Full\s*Episode)/gi;
-    const NOISE_SEG_EXACT = /^(鐖卞鑹簗iqiyi|鑵捐瑙嗛|v\.qq|浼橀叿|youku|鍝斿摡鍝斿摡|bilibili|bili|鑺掓灉\s*tv|mgtv|鎼滅嫄瑙嗛|涔愯|youtube|netflix|ondemandchina|鐖卞９甯唡鍞愪汉琛楀奖闄trvod|szctv|鍦ㄧ嚎瑙傜湅|鍦ㄧ嚎鎾斁|鍏ㄩ泦|瀹屾暣鐗坾楂樻竻鐗?|瓒呮竻|钃濆厜|鐙挱|鐙|鍏嶈垂瑙傜湅|鍏嶈垂鍦ㄧ嚎瑙傜湅|鎵嬫満瑙傜湅|鐢佃鍓鐢佃杩炵画鍓缃戠粶鍓鍓у満|鍔ㄦ极|缁艰壓|缁艰壓鑺傜洰|缁艰壓鍓у満|绾綍鐗噟鐢靛奖|棰勫憡|鑺辩诞|鐗囪姳|4k|hdr|vip|浼氬憳|楂樻竻瀹屾暣鐗堣棰戝湪绾胯鐪媩瀹屾暣鐗堣棰戝湪绾胯鐪媩楂樻竻姝ｇ増瑙嗛鍦ㄧ嚎瑙傜湅|楂樻竻鍏嶈垂鍦ㄧ嚎瑙傜湅)$/i;
-    const NOISE_SEG_SUB = /(鍦ㄧ嚎瑙傜湅|鍦ㄧ嚎鎾斁|瀹屾暣鐗坾楂樻竻瀹屾暣鐗坾楂樻竻姝ｇ増|楂樻竻鍏嶈垂|楂樻竻|瓒呮竻|钃濆厜|鐙挱|鐙|鍏嶈垂瑙傜湅|鍏嶈垂鍦ㄧ嚎瑙傜湅|鎵嬫満瑙傜湅|鐢佃鍓鐢佃杩炵画鍓缁艰壓(鑺傜洰)?|鍔ㄦ极|绾綍鐗噟鑺辩诞|棰勫憡|鐗囪姳|鍓у満|鍏ㄩ泦|濂楄|瑙嗛鍦ㄧ嚎瑙傜湅)$/i;
+    // 站点名尾巴 / 段内噪音 / 整段元信息
+    const SITE_TAIL_RE = /[-—|_]\s*[^-—|_]{0,28}(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*TV|mgtv|搜狐视频|乐视|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC影视|爱壹帆|iyf\.tv|唐人街影院|trvod|chinatownfilm|szctv)[^-—|_]{0,24}$/i;
+    const NOISE_WORDS = /(在线观看|全网上线|热播中|完整版|高清版?|超清|蓝光|独播|独家|免费观看|预告片?|花絮|片花|4K|HDR|VIP|会员|Anime-Complete|HDOfficial|VersionWatch\s*Online|Watch\s*Online|Full\s*Episode)/gi;
+    const NOISE_SEG_EXACT = /^(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|youtube|netflix|ondemandchina|爱壹帆|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看)$/i;
+    const NOISE_SEG_SUB = /(在线观看|在线播放|完整版|高清完整版|高清正版|高清免费|高清|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|综艺(节目)?|动漫|纪录片|花絮|预告|片花|剧场|全集|套装|视频在线观看)$/i;
 
     function isNoiseSeg(s) {
         return NOISE_SEG_EXACT.test(s) || NOISE_SEG_SUB.test(s);
     }
 
-    // 鎾斁鏃堕暱灏惧反锛堢媯椋欑1闆?2绉?/ 榛戜簹褰?鍒嗛挓 / 鑵捐銆岀01闆?5:18銆嶏級
-    const RUNTIME_TAIL_RE = /(?:\d+\s*(?:鍒嗛挓|绉掗挓|绉抾灏忔椂)|\d{1,2}:\d{2}(?::\d{2})?)\s*$/;
+    // 播放时长尾巴（狂飙第1集12秒 / 黑亚当5分钟 / 腾讯「第01集15:18」）
+    const RUNTIME_TAIL_RE = /(?:\d+\s*(?:分钟|秒钟|秒|小时)|\d{1,2}:\d{2}(?::\d{2})?)\s*$/;
 
     function cleanTitle(raw) {
         const original = String(raw || '').replace(/\s+/g, ' ').trim();
         if (!original) return '';
-        const flat = original.replace(/[銆娿€媇/g, '');
-        // 闆嗘暟鍙兘鍦ㄤ腑娈碉紙澶忔棩鐨勬槦鏄?绗?鏈?绱犱汉澶鈥︼級锛屼篃鍙兘鍦ㄥ紑澶达紙绗?闆嗐€婇粦浜氬綋銆嬶級銆?        // 鍙栥€岄泦鏁颁袱渚ф洿骞插噣鐨勯偅涓€娈点€嶏細浼樺厛闆嗘暟涔嬪墠锛屼负绌哄垯鍙栭泦鏁颁箣鍚庛€?        // 鏃у啓娉曟槸 split 涔嬪悗鏃犺剳鍙栫涓€娈碉紝閬囧埌銆岀1闆嗐€婇粦浜氬綋銆嬨€嶄細寰楀埌绌轰覆锛?        // 鍐嶅洖閫€鏁存锛岀粨鏋滄妸銆岀1闆嗐€嶅張褰撴垚鍓у悕鏄剧ず鍑烘潵銆?        // 鍏堝墺灏鹃儴鏃堕暱锛岄伩鍏嶃€岀01闆?5:18銆嶅共鎵伴泦鏁板垏鍒?        const noRuntime = flat.replace(RUNTIME_TAIL_RE, '').trim() || flat;
-        const parts = noRuntime.split(/绗琝s*\d{1,8}\s*[闆嗚瘽鏈熺珷]/);
+        const flat = original.replace(/[《》]/g, '');
+        // 集数可能在中段（夏日的星星 第2期 素人夫妻…），也可能在开头（第1集《黑亚当》）。
+        // 取「集数两侧更干净的那一段」：优先集数之前，为空则取集数之后。
+        // 旧写法是 split 之后无脑取第一段，遇到「第1集《黑亚当》」会得到空串，
+        // 再回退整段，结果把「第1集」又当成剧名显示出来。
+        // 先剥尾部时长，避免「第01集15:18」干扰集数切分
+        const noRuntime = flat.replace(RUNTIME_TAIL_RE, '').trim() || flat;
+        const parts = noRuntime.split(/第\s*\d{1,8}\s*[集话期章]/);
         let base = parts.length > 1
             ? (parts[0].trim() || parts.slice(1).join('').trim() || noRuntime)
             : noRuntime;
-        // 鑵捐甯歌銆岄噸鐢熷瘑鐮乢01_鐢佃鍓鈥︺€嶏細鍘绘帀绾暟瀛楅泦鏁版
-        base = base.replace(/(?:^|[_\-鈥攟\s])0*\d{1,3}(?=[_\-鈥攟\s]|$)/g, ' ').replace(/\s+/g, ' ').trim() || base;
+        // 腾讯常见「重生密码_01_电视剧_…」：去掉纯数字集数段
+        base = base.replace(/(?:^|[_\-—|\s])0*\d{1,3}(?=[_\-—|\s]|$)/g, ' ').replace(/\s+/g, ' ').trim() || base;
         base = base.replace(SITE_TAIL_RE, '');
-        // 绔欑偣鍝佺墝灏惧反锛圷ouTube / 鐖卞９甯?/ OnDemandChina / 鍞愪汉琛椻€︼級
-        base = base.replace(/\s*[-鈥攟_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|鐖卞９甯唡鍞愪汉琛楀奖闄iyf\.tv)\s*$/i, '').trim();
-        // 銆屽墽鍚?28-鍏嶈垂鍦ㄧ嚎瑙傜湅銆嶄腑闂寸殑瑁搁泦鏁版锛坕yf / 閮ㄥ垎 MacCMS 鏍囬锛?        base = base.replace(/(?:^|[-鈥攟_\s])0*\d{1,3}(?=[-鈥攟_\s](?:鍏嶈垂|鍦ㄧ嚎|楂樻竻|姝ｇ墖|鍏ㄩ泦|鏇存柊|$))/g, ' ').replace(/\s+/g, ' ').trim() || base;
-        // 鏍囬甯歌銆屽墽鍚?绫诲瀷璇?绗琋闆嗐€嶏紝鍒囨帀闆嗘暟鍚庣被鍨嬭瘝浼氱矘鍦ㄥ墽鍚嶅熬宸翠笂
-        base = base.replace(/(鐢佃杩炵画鍓鐢佃鍓缃戠粶鍓缁艰壓(鑺傜洰)?|鍔ㄦ极|鍔ㄧ敾鐗?|绾綍鐗噟鐢靛奖|鐭墽)$/,'').trim() || base;
-        // 鍘绘帀鏍囬閲屽凡鍙瘑鍒殑鑻辨枃闆嗘暟鏍囪锛岄伩鍏嶄笌闆嗘暟鍒楅噸澶?        base = base.replace(/\bS\s*\d{1,2}\s*[Eex]\s*\d{1,3}\b/ig, ' ')
+        // 站点品牌尾巴（YouTube / 爱壹帆 / OnDemandChina / 唐人街…）
+        base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|唐人街影院|iyf\.tv)\s*$/i, '').trim();
+        // 「剧名-28-免费在线观看」中间的裸集数段（iyf / 部分 MacCMS 标题）
+        base = base.replace(/(?:^|[-—|_\s])0*\d{1,3}(?=[-—|_\s](?:免费|在线|高清|正片|全集|更新|$))/g, ' ').replace(/\s+/g, ' ').trim() || base;
+        // 标题常见「剧名+类型词+第N集」，切掉集数后类型词会粘在剧名尾巴上
+        base = base.replace(/(电视连续剧|电视剧|网络剧|综艺(节目)?|动漫|动画片?|纪录片|电影|短剧)$/,'').trim() || base;
+        // 去掉标题里已可识别的英文集数标记，避免与集数列重复
+        base = base.replace(/\bS\s*\d{1,2}\s*[Eex]\s*\d{1,3}\b/ig, ' ')
                    .replace(/\b(?:Episodes?|Ep)\.?\s*\d{1,4}\b/ig, ' ')
                    .replace(/\s+/g, ' ').trim() || base;
-        const segs = base.split(/[-鈥攟_]/).map(s => s.trim()).filter(Boolean);
+        const segs = base.split(/[-—|_]/).map(s => s.trim()).filter(Boolean);
         while (segs.length > 1 && isNoiseSeg(segs[segs.length - 1])) segs.pop();
-        // B绔欒嫳鏂囪矾寰勩€屼腑鏂囧悕-Anime-Complete series-鈥︺€嶏細浼樺厛淇濈暀涓枃娈?        if (segs.length > 1) {
+        // B站英文路径「中文名-Anime-Complete series-…」：优先保留中文段
+        if (segs.length > 1) {
             const zh = segs.find(s => /[\u4e00-\u9fff]{2,}/.test(s));
             if (zh && segs.some(s => /anime|complete|official|version|watch|online|series|hd/i.test(s))) {
                 segs.length = 0;
@@ -852,11 +832,14 @@
         return '';
     }
 
-    // 绔欑偣绾у厹搴曟爣棰橈細鎾斁椤佃繕娌℃覆鏌撳嚭鐗囧悕鏃讹紝document.title 浼氭槸銆岀埍濂囪壓-鍦ㄧ嚎瑙嗛缃戠珯-娴烽噺姝ｇ増鈥︺€?    // 杩欑闂ㄦ埛鏍囬锛岀粷涓嶈兘褰撳墽鍚嶆樉绀猴紙鐪熷疄绔埌绔窇鍑烘潵杩囪繖涓瑧璇濓級銆?    // 鍙垪闂ㄦ埛寮忓厹搴曟爣棰樼殑鐗瑰緛璇嶏紝瀹佺獎鍕垮锛氭甯哥墖鍚嶉噷鍑虹幇鐨勨€滃湪绾胯鐪嬧€濈瓑涓嶈兘璇垽
-    const GENERIC_TITLE_RE = /(鍦ㄧ嚎瑙嗛缃戠珯|娴烽噺姝ｇ増|瀹樼綉棣栭〉|鍏嶈垂鍦ㄧ嚎瑙傜湅瑙嗛|棰嗗厛鐨勮棰戝钩鍙皘寮瑰箷瑙嗛缃戠珯|濂藉墽鐪嬩笉瀹寍銇ゃ儹 骞叉澂)/;
-    // 鎾斁椤垫棤闅滅/楠ㄦ灦鍗犱綅锛岀粷涓嶈兘褰撳墽鍚嶏紙ODC 鐨?h1.screen-reader-text銆岃鐪嬪墽闆嗐€嶆槸鍏稿瀷锛?    const PLACEHOLDER_TITLE_RE = /^(瑙傜湅鍓ч泦|瑙傜湅褰辩墖|瑙傜湅瑙嗛|鎾斁椤祙鍓ч泦璇︽儏|褰辩墖璇︽儏|瑙嗛璇︽儏|Watch\s*(Episode|Movie|Now|Video)?|Episode\s*Detail|Loading\.?\.?\.?)$/i;
-    const BARE_SITE_NAMES = new Set(['鐖卞鑹?, 'iqiyi', '鑵捐瑙嗛', 'v.qq', '浼橀叿', 'youku', '鎼滅嫄瑙嗛',
-        '鍝斿摡鍝斿摡', 'bilibili', 'bili', '鑺掓灉tv', 'mgtv', 'netflix', 'youtube', 'ondemandchina', 'odc褰辫', 'odc']);
+    // 站点级兜底标题：播放页还没渲染出片名时，document.title 会是「爱奇艺-在线视频网站-海量正版…」
+    // 这种门户标题，绝不能当剧名显示（真实端到端跑出来过这个笑话）。
+    // 只列门户式兜底标题的特征词，宁窄勿宽：正常片名里出现的“在线观看”等不能误判
+    const GENERIC_TITLE_RE = /(在线视频网站|海量正版|官网首页|免费在线观看视频|领先的视频平台|弹幕视频网站|好剧看不完|つロ 干杯)/;
+    // 播放页无障碍/骨架占位，绝不能当剧名（ODC 的 h1.screen-reader-text「观看剧集」是典型）
+    const PLACEHOLDER_TITLE_RE = /^(观看剧集|观看影片|观看视频|播放页|剧集详情|影片详情|视频详情|Watch\s*(Episode|Movie|Now|Video)?|Episode\s*Detail|Loading\.?\.?\.?)$/i;
+    const BARE_SITE_NAMES = new Set(['爱奇艺', 'iqiyi', '腾讯视频', 'v.qq', '优酷', 'youku', '搜狐视频',
+        '哔哩哔哩', 'bilibili', 'bili', '芒果tv', 'mgtv', 'netflix', 'youtube', 'ondemandchina', 'odc影视', 'odc']);
 
     function isJunkSource(text) {
         const t = String(text || '').replace(/\s+/g, ' ').trim();
@@ -870,10 +853,10 @@
     }
 
     function isPureEpisodeLike(txt) {
-        return /^(绗琝s*\d{1,8}\s*[闆嗚瘽鏈焆|P?\d{1,4})$/i.test(String(txt || '').trim());
+        return /^(第\s*\d{1,8}\s*[集话期]|P?\d{1,4})$/i.test(String(txt || '').trim());
     }
 
-    // 鎾斁鍣ㄦ爣棰樺尯鍘熸枃锛堝墽鍚嶅拰闆嗘暟甯稿父鍐欏湪鍚屼竴琛岋級
+    // 播放器标题区原文（剧名和集数常常写在同一行）
     function readHeadTexts() {
         const sels = SITE_TITLE_SELECTORS[pickSiteKey()] || [];
         const out = [];
@@ -881,7 +864,8 @@
             let nodes = [];
             try { nodes = Array.from(document.querySelectorAll(sel)).slice(0, 6); } catch (e) { continue; }
             for (const el of nodes) {
-                // 璺宠繃鏃犻殰纰?瑙嗚闅愯棌鍗犱綅锛岄伩鍏?ODC銆岃鐪嬪墽闆嗐€嶄箣绫绘姠鍗犲墽鍚?                try {
+                // 跳过无障碍/视觉隐藏占位，避免 ODC「观看剧集」之类抢占剧名
+                try {
                     const cls = String(el.className || '');
                     if (/screen-reader|sr-only|visually-hidden|aria-hidden/i.test(cls)) continue;
                     if (el.getAttribute('aria-hidden') === 'true') continue;
@@ -898,7 +882,9 @@
         return out;
     }
 
-    // v6.0 閫氱敤绔欏厹搴曪細缁撴瀯鍖栨暟鎹紙JSON-LD锛夐噷甯稿甫 name / headline / episodeNumber锛?    // 姣旈〉闈㈡爣棰樺共鍑€锛屾爣棰樺尯璇嗗埆涓嶅埌鏃剁敤瀹冭ˉ銆傛繁搴︿笌鏁伴噺閮藉仛闄愬埗锛岄伩鍏嶅湪澶х珯涓婃壂澶鑴氭湰銆?    // updateTitle 姣?2 绉掕窇涓€娆★紝JSON-LD 娌″繀瑕佸弽澶嶈В鏋愶細8 绉掑唴澶嶇敤涓婃缁撴灉
+    // v6.0 通用站兜底：结构化数据（JSON-LD）里常带 name / headline / episodeNumber，
+    // 比页面标题干净，标题区识别不到时用它补。深度与数量都做限制，避免在大站上扫太多脚本。
+    // updateTitle 每 2 秒跑一次，JSON-LD 没必要反复解析：8 秒内复用上次结果
     const ldCache = { at: 0, info: { name: '', episode: '' } };
 
     function readJsonLdInfo() {
@@ -929,8 +915,9 @@
             walk(data, 0);
             for (const n of nodes) {
                 const nm = String(n.name || n.headline || '').replace(/\s+/g, ' ').trim();
-                // ODC 绛夌珯 JSON-LD 鐨?name 甯歌鍐欐垚銆岀1闆嗐€嶏紝涓嶈兘褰撳墽鍚?                if (!out.name && nm.length >= 2 && nm.length <= 60 && !isJunkSource(nm) && !isPureEpisodeLike(nm)) out.name = nm;
-                // partOfSeries.name 鎵嶆槸鐪熸鍓у悕
+                // ODC 等站 JSON-LD 的 name 常被写成「第1集」，不能当剧名
+                if (!out.name && nm.length >= 2 && nm.length <= 60 && !isJunkSource(nm) && !isPureEpisodeLike(nm)) out.name = nm;
+                // partOfSeries.name 才是真正剧名
                 try {
                     const series = n.partOfSeries;
                     const sn = series && String(series.name || '').replace(/\s+/g, ' ').trim();
@@ -941,7 +928,7 @@
                 const no = n.episodeNumber;
                 if (!out.episode && no !== undefined && no !== null && /^\d{1,4}$/.test(String(no).trim())) {
                     const num = parseInt(String(no).trim(), 10);
-                    if (num >= 1 && num <= 800) out.episode = `绗?{num}闆哷;
+                    if (num >= 1 && num <= 800) out.episode = `第${num}集`;
                 }
             }
             if (out.name && out.episode) break;
@@ -951,7 +938,8 @@
         return out;
     }
 
-    // 閫夐泦瀹瑰櫒锛欳SS Module 涓嬪ぇ灏忓啓娣风敤锛坰uperAlbumEpisodes / videolist_xxx锛夛紝涓€寰嬪姞 i 蹇界暐澶у皬鍐?    const EPISODE_BOX_SEL = '[class*="episode" i],[class*="anthology" i],[class*="videolist" i],[class*="video-list" i],' +
+    // 选集容器：CSS Module 下大小写混用（superAlbumEpisodes / videolist_xxx），一律加 i 忽略大小写
+    const EPISODE_BOX_SEL = '[class*="episode" i],[class*="anthology" i],[class*="videolist" i],[class*="video-list" i],' +
         '[class*="album" i],[class*="series" i],[class*="catalog" i],[class*="select-list" i],' +
         '[class*="chooselist" i],[class*="choose-list" i],[class*="cap-list" i],[class*="ep-list" i]';
     const ACTIVE_TOKENS = new Set(['active', 'selected', 'current', 'cur', 'playing', 'checked',
@@ -963,51 +951,56 @@
         if (el.dataset && (el.dataset.active || el.dataset.current)) return true;
         return String(el.getAttribute('class') || '').split(/\s+/).some(tk => {
             const low = tk.toLowerCase();
-            // 鏃㈣璁ょ簿纭?token锛坰elected锛夛紝涔熻璁?CSS Module 褰㈠紡锛坱abMenu_selected__-BAEY銆乸layingIcon_bar__aIMgO锛?            return ACTIVE_TOKENS.has(low) || /(^|[_\-\s])(active|selected|current|playing|checked)([_\-\s]|$)/.test(low);
+            // 既要认精确 token（selected），也要认 CSS Module 形式（tabMenu_selected__-BAEY、playingIcon_bar__aIMgO）
+            return ACTIVE_TOKENS.has(low) || /(^|[_\-\s])(active|selected|current|playing|checked)([_\-\s]|$)/.test(low);
         });
     }
 
-    // 缁熶竴鐨勯泦鏁版彁鍙栥€俿trict=true 鐢ㄤ簬閫夐泦鍒楄〃椤硅繖绫烩€滄贩鍚堟枃鏈€濓紝鍙鏄庣‘鏍煎紡锛?    // 鐪熷疄绔欑偣韪╄繃鍧戯細缁艰壓閫夐泦椤瑰啓鎴愩€?1-17绗?鏈熲€︺€嶏紝闈炰弗鏍兼ā寮忎細鍏堟妸鏃ユ湡 11-17 閲岀殑
-    // 11 鐚滄垚鈥滅11鏈熲€濓紝鎶婃纭粨鏋滃帇鎺夈€?    function extractEpisode(text, unitHint, strict) {
+    // 统一的集数提取。strict=true 用于选集列表项这类“混合文本”，只认明确格式；
+    // 真实站点踩过坑：综艺选集项写成「11-17第2期…」，非严格模式会先把日期 11-17 里的
+    // 11 猜成“第11期”，把正确结果压掉。
+    function extractEpisode(text, unitHint, strict) {
         let t = String(text || '').replace(/\s+/g, ' ').trim();
         if (!t || t.length > 140) return '';
-        // 鑵捐鎾斁鍣ㄦ爣棰樺父瑙併€岄噸鐢熷瘑鐮?绗?1闆?5:18銆嶏紝鍏堝幓鎺夊熬閮ㄦ椂闀垮啀鍖归厤
+        // 腾讯播放器标题常见「重生密码 第01集15:18」，先去掉尾部时长再匹配
         t = t.replace(RUNTIME_TAIL_RE, '').trim() || t;
-        let m = t.match(/绗琝s*(\d{1,8})\s*([闆嗚瘽鏈熺珷])/);
-        if (m) return `绗?{m[1]}${m[2]}`;
-        // iyf / 閮ㄥ垎绔欐爣棰橈細銆屽墽鍚?28-鍏嶈垂鍦ㄧ嚎瑙傜湅銆嶆垨銆屽墽鍚?28銆?        m = t.match(/(?:^|[-鈥攟_\s])0*(\d{1,3})(?=[-鈥攟_\s](?:鍏嶈垂|鍦ㄧ嚎|楂樻竻|姝ｇ墖|鍏ㄩ泦|鏇存柊|鐖卞９甯唡$))/);
+        let m = t.match(/第\s*(\d{1,8})\s*([集话期章])/);
+        if (m) return `第${m[1]}${m[2]}`;
+        // iyf / 部分站标题：「剧名-28-免费在线观看」或「剧名 28」
+        m = t.match(/(?:^|[-—|_\s])0*(\d{1,3})(?=[-—|_\s](?:免费|在线|高清|正片|全集|更新|爱壹帆|$))/);
         if (m) {
             const n = parseInt(m[1], 10);
-            if (n >= 1 && n <= 800) return `绗?{n}${unitHint || '闆?}`;
+            if (n >= 1 && n <= 800) return `第${n}${unitHint || '集'}`;
         }
-        m = t.match(/绗琝s*(\d{1,8})(?![\d])/);
-        if (m) return `绗?{m[1]}${unitHint || '闆?}`;
-        // 鑻辨枃绔欏父瑙侊細Episode 12 / Ep. 3 / EP 07 / S01E05 / S1E2
+        m = t.match(/第\s*(\d{1,8})(?![\d])/);
+        if (m) return `第${m[1]}${unitHint || '集'}`;
+        // 英文站常见：Episode 12 / Ep. 3 / EP 07 / S01E05 / S1E2
         m = t.match(/\b(?:Episode|Episodes?)\s*[.#:\-]?\s*(\d{1,4})\b/i);
         if (m) {
             const n = parseInt(m[1], 10);
-            if (n >= 1 && n <= 800) return `绗?{n}${unitHint || '闆?}`;
+            if (n >= 1 && n <= 800) return `第${n}${unitHint || '集'}`;
         }
         m = t.match(/\bEp\.?\s*(\d{1,4})\b/i);
         if (m) {
             const n = parseInt(m[1], 10);
-            if (n >= 1 && n <= 800) return `绗?{n}${unitHint || '闆?}`;
+            if (n >= 1 && n <= 800) return `第${n}${unitHint || '集'}`;
         }
         m = t.match(/\bS\s*(\d{1,2})\s*[Eex]\s*(\d{1,3})\b/i);
         if (m) {
             const n = parseInt(m[2], 10);
-            if (n >= 1 && n <= 800) return `绗?{n}${unitHint || '闆?}`;
+            if (n >= 1 && n <= 800) return `第${n}${unitHint || '集'}`;
         }
         if (/^\d{1,4}$/.test(t)) {
             const n = parseInt(t, 10);
-            return (n >= 1 && n <= 800) ? `绗?{n}${unitHint || '闆?}` : '';
+            return (n >= 1 && n <= 800) ? `第${n}${unitHint || '集'}` : '';
         }
-        // 浠ヤ笅鏄€滀粠鏁磋鏍囬閲屾壘瑁哥紪鍙封€濓紙濡?銆婄媯椋欍€?1_鐢佃鍓э級锛屽彧鐢ㄤ簬鏍囬/鏂囨。鏍囬锛?        // 閫夐泦椤逛竴寰嬩笉璧帮紝閬垮厤鎶婃棩鏈熴€佸勾浠姐€佽瘎鍒嗛噷鐨勬暟瀛楀綋闆嗘暟
+        // 以下是“从整行标题里找裸编号”（如 《狂飙》01_电视剧），只用于标题/文档标题，
+        // 选集项一律不走，避免把日期、年份、评分里的数字当集数
         if (strict) return '';
-        m = t.match(/(?:^|[\s銆?锛夈€慭-_])(\d{1,3})(?=$|[\s_\-鈥攟銆婏紙(銆慮)/);
+        m = t.match(/(?:^|[\s》)）】\-_])(\d{1,3})(?=$|[\s_\-—|《（(】])/);
         if (m) {
             const n = parseInt(m[1], 10);
-            if (n >= 1 && n <= 300) return `绗?{n}${unitHint || '闆?}`;
+            if (n >= 1 && n <= 300) return `第${n}${unitHint || '集'}`;
         }
         m = t.match(/\bP\s*(\d{1,4})\b/i);
         if (m) return `P${m[1]}`;
@@ -1015,15 +1008,18 @@
     }
 
     function unitHintOf(text) {
-        const m = String(text || '').match(/绗琝s*\d{1,8}\s*([闆嗚瘽鏈焆)/);
+        const m = String(text || '').match(/第\s*\d{1,8}\s*([集话期])/);
         return m ? m[1] : '';
     }
 
-    // 閫夐泦鍒楄〃閲岀殑鈥滃綋鍓嶉泦鈥濄€傞€変腑鎬佸繀椤诲敮涓€鎵嶅彲淇★細鐪熷疄鐖卞鑹烘瘡涓€夐泦椤归兘鎸傜潃
-    // tvg-playing-icon 杩欑被瑁呴グ鑺傜偣锛屽椤瑰懡涓鏄庡畠涓嶆槸鈥滄鍦ㄦ挱鏀锯€濇爣璁帮紝姝ゆ椂瀹佸彲涓嶈锛?    // 鎶婂垽鏂缁欐挱鏀惧櫒鏍囬鍖哄拰 document.title銆?    function readDomEpisode(unitHint) {
+    // 选集列表里的“当前集”。选中态必须唯一才可信：真实爱奇艺每个选集项都挂着
+    // tvg-playing-icon 这类装饰节点，多项命中说明它不是“正在播放”标记，此时宁可不认，
+    // 把判断让给播放器标题区和 document.title。
+    function readDomEpisode(unitHint) {
         const all = Array.from(document.querySelectorAll(EPISODE_BOX_SEL));
-        // 鍙椤跺眰瀹瑰櫒锛氬惁鍒欏垪琛ㄩ噷姣忎釜 a/span锛坈lass 閮藉甫 videoListItem_锛変篃浼氭垚涓衡€滃鍣ㄢ€濓紝
-        // 鍚勮嚜鍐呴儴鎭板ソ鍙湁涓€涓€変腑鑺傜偣锛屼笂闈㈢殑鍞竴鎬у垽鏂氨琚灦绌轰簡鈥斺€旂湡瀹炵珯鐐规鏄繖鏍风炕杞︾殑銆?        const boxes = all.filter(el => !all.some(o => o !== el && o.contains(el))).slice(0, 6);
+        // 只认顶层容器：否则列表里每个 a/span（class 都带 videoListItem_）也会成为“容器”，
+        // 各自内部恰好只有一个选中节点，上面的唯一性判断就被架空了——真实站点正是这样翻车的。
+        const boxes = all.filter(el => !all.some(o => o !== el && o.contains(el))).slice(0, 6);
         for (const box of boxes) {
             const hits = [];
             const cand = Array.from(box.querySelectorAll('[class],[aria-current]')).slice(0, 400);
@@ -1041,30 +1037,30 @@
         return '';
     }
 
-    // MacCMS 鎾斁椤?URL锛?play/105860-2-18.html 鎴?/vodplay/xxx-1-18.html锛屾湯娈?nid 鍗抽泦搴忓彿
-    // OnDemandChina锛?zh-Hans/watch/slug/ep-12 鎴?/movie-1
+    // MacCMS 播放页 URL：/play/105860-2-18.html 或 /vodplay/xxx-1-18.html，末段 nid 即集序号
+    // OnDemandChina：/zh-Hans/watch/slug/ep-12 或 /movie-1
     function episodeFromUrl() {
         try {
             const path = location.pathname || '';
             let m = path.match(/\/(?:vod)?play\/[\w-]*?(\d+)[-_](\d+)[-_](\d+)(?:\.html)?/i);
             if (m) {
                 const n = parseInt(m[3], 10);
-                if (n >= 1 && n <= 2000) return `绗?{n}闆哷;
+                if (n >= 1 && n <= 2000) return `第${n}集`;
             }
             m = path.match(/\/(?:ep|episode|e)[-_]?(\d{1,4})(?:\/|$|\?)/i);
             if (m) {
                 const n = parseInt(m[1], 10);
-                if (n >= 1 && n <= 2000) return `绗?{n}闆哷;
+                if (n >= 1 && n <= 2000) return `第${n}集`;
             }
             m = path.match(/\/movie[-_]?(\d{1,3})(?:\/|$|\?)/i);
             if (m) {
                 const n = parseInt(m[1], 10);
-                if (n >= 1 && n <= 50) return `绗?{n}闆哷;
+                if (n >= 1 && n <= 50) return `第${n}集`;
             }
             m = location.search.match(/[?&](?:nid|ep|episode|n)=(\d{1,4})\b/i);
             if (m) {
                 const n = parseInt(m[1], 10);
-                if (n >= 1 && n <= 2000) return `绗?{n}闆哷;
+                if (n >= 1 && n <= 2000) return `第${n}集`;
             }
         } catch (e) {}
         return '';
@@ -1076,13 +1072,15 @@
         const page = document.title || '';
         const heads = readHeadTexts();
         const joined = heads.join(' ');
-        const unit = unitHintOf(page) || unitHintOf(joined) || '闆?;
-        // 鍏滃簳鏍囬閲屾病鏈夐泦鏁帮紝unit 鐚滀笉鍑烘潵灏辩敤榛樿鈥滈泦鈥濓紝涓嶅奖鍝嶅悗缁檷绾?
-        // 鍓у悕锛氭挱鏀惧櫒鏍囬鍖?> document.title銆備絾鏍囬鍖哄父甯告槸銆屽墽鍚?绗?鏈?鏈泦鍓爣棰樸€嶏紝
-        // 鑻ュ壇鏍囬鍓嶆病鏈夐泦鏁板彲鍒囷紙head 鏈覆鏌撴湡鍙凤級锛宒ocument.title 瑙ｆ瀽鍑虹殑鏇寸煭鍓у悕
-        // 涓旀濂芥槸瀹冪殑鍓嶇紑鏃讹紝璇存槑鏍囬鍖鸿鍓爣棰樻薄鏌擄紝鍙栨洿骞插噣鐨勯偅涓€?        const pageOk = !isJunkSource(page);
-        const fromPage = pageOk ? cleanTitle(page.split(/绗琝s*\d{1,8}\s*[闆嗚瘽鏈熺珷]/)[0] || page) : '';
-        const ld = readJsonLdInfo(); // v6.0 閫氱敤绔欑粨鏋勫寲鏁版嵁鍏滃簳
+        const unit = unitHintOf(page) || unitHintOf(joined) || '集';
+        // 兜底标题里没有集数，unit 猜不出来就用默认“集”，不影响后续降级
+
+        // 剧名：播放器标题区 > document.title。但标题区常常是「剧名 第2期 本集副标题」，
+        // 若副标题前没有集数可切（head 未渲染期号），document.title 解析出的更短剧名
+        // 且正好是它的前缀时，说明标题区被副标题污染，取更干净的那个。
+        const pageOk = !isJunkSource(page);
+        const fromPage = pageOk ? cleanTitle(page.split(/第\s*\d{1,8}\s*[集话期章]/)[0] || page) : '';
+        const ld = readJsonLdInfo(); // v6.0 通用站结构化数据兜底
 
         let title = '';
         for (const h of heads) {
@@ -1094,39 +1092,46 @@
             if (c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c)) title = c;
         }
         if (!title && fromPage.length >= 2 && !isPureEpisodeLike(fromPage) && !PLACEHOLDER_TITLE_RE.test(fromPage)) title = fromPage;
-        // 鏍囬鍖鸿鍓爣棰?鍗犱綅姹℃煋鏃讹紝document.title 瑙ｆ瀽鍑虹殑鏇寸煭鍓у悕鏇村共鍑€
+        // 标题区被副标题/占位污染时，document.title 解析出的更短剧名更干净
         if (title && fromPage.length >= 2 && fromPage.length < title.length && title.indexOf(fromPage) === 0) {
             title = fromPage;
         }
-        // ODC 绛夛細head 鍛戒腑銆岃鐪嬪墽闆嗐€嶇被鍗犱綅鏃讹紝寮哄埗鍥為€€鍒?document.title 瑙ｆ瀽
+        // ODC 等：head 命中「观看剧集」类占位时，强制回退到 document.title 解析
         if (title && PLACEHOLDER_TITLE_RE.test(title) && fromPage.length >= 2) title = fromPage;
 
-        // 闆嗘暟锛氶€夐泦鈥滄鍦ㄦ挱鏀锯€濋」 > 鎾斁鍣ㄦ爣棰樺尯 > JSON-LD > document.title銆?        // 閫夐泦楂樹寒/playing 鍥炬爣鏄挱鏀惧櫒杩愯鏃跺啓涓婂幓鐨勶紝鍒囬泦鏃舵渶鍙潬锛?        // 鏍囬鍖哄拰 document.title 閮藉彲鑳芥槸鏈嶅姟绔覆鏌撶殑鍒濆鍊硷紝浼氭粸鍚庛€?        let episode = readDomEpisode(unit);
+        // 集数：选集“正在播放”项 > 播放器标题区 > JSON-LD > document.title。
+        // 选集高亮/playing 图标是播放器运行时写上去的，切集时最可靠；
+        // 标题区和 document.title 都可能是服务端渲染的初始值，会滞后。
+        let episode = readDomEpisode(unit);
         if (!episode) {
-            // 鏍囬鍖哄悓鏍锋寜涓ユ牸妯″紡锛氬畠甯稿甫鐫€銆?3鍒嗛挓銆嶈繖绫绘椂闀挎暟瀛楋紝涓嶈兘鐬庣寽瑁哥紪鍙?            for (const h of heads) {
+            // 标题区同样按严格模式：它常带着「33分钟」这类时长数字，不能瞎猜裸编号
+            for (const h of heads) {
                 const e = extractEpisode(h, unit, true);
                 if (e) { episode = e; break; }
             }
         }
         if (!episode && ld.episode) episode = ld.episode;
-        // 鍙湁 document.title 鍏佽闈炰弗鏍硷紙銆婄媯椋欍€?1_鐢佃鍓?杩欑瑁哥紪鍙锋牸寮忓彧鍑虹幇鍦ㄦ爣棰橀噷锛?        if (!episode && pageOk) episode = extractEpisode(page, unit);
-        // MacCMS / 绗笁鏂圭珯锛歎RL 閲岀殑闆嗗簭鍙峰線寰€姣旀爣棰樻洿鍑?        if (!episode) episode = episodeFromUrl();
+        // 只有 document.title 允许非严格（《狂飙》01_电视剧 这种裸编号格式只出现在标题里）
+        if (!episode && pageOk) episode = extractEpisode(page, unit);
+        // MacCMS / 第三方站：URL 里的集序号往往比标题更准
+        if (!episode) episode = episodeFromUrl();
 
         return { title, episode };
     }
 
     let lastRenderedText = null;
-    let overlayHasText = true;      // 鍒濆涓?true锛氶甯у厛鎸夆€滄湁鍐呭鈥濇覆鏌擄紝璇嗗埆涓嶅埌鍐嶇敱 updateTitle 鏀舵帀
+    let overlayHasText = true;      // 初始为 true：首帧先按“有内容”渲染，识别不到再由 updateTitle 收掉
     let detectState = { title: '', episode: '', source: '' };
 
-    // 璇嗗埆鐘舵€佸洖鏄撅細鐖卞鑹烘敼鐗堝鑷撮€夋嫨鍣ㄥけ閰嶆椂锛岀敤鎴峰湪闈㈡澘涓婅兘鐩存帴鐪嬪埌鈥滄湭璇嗗埆鍒扳€濓紝
-    // 鑰屼笉鏄鐫€涓€涓┖鐧芥鐚滄槸鑴氭湰鍧忎簡杩樻槸缃戠珯鍙樹簡銆?    function refreshDetectState() {
+    // 识别状态回显：爱奇艺改版导致选择器失配时，用户在面板上能直接看到“未识别到”，
+    // 而不是对着一个空白框猜是脚本坏了还是网站变了。
+    function refreshDetectState() {
         if (!panelEl) return;
         const box = panelEl.querySelector('#ets-detectState');
         if (!box) return;
-        const t = detectState.title || '鏈瘑鍒?;
-        const e = detectState.episode || '鏈瘑鍒?;
-        box.textContent = `璇嗗埆缁撴灉 鈫?鍓у悕锛?{t}銆€闆嗘暟锛?{e}`;
+        const t = detectState.title || '未识别';
+        const e = detectState.episode || '未识别';
+        box.textContent = `识别结果 → 剧名：${t}　集数：${e}`;
         box.style.color = (detectState.title && detectState.episode) ? '' : themeWarnColor();
     }
 
@@ -1135,10 +1140,10 @@
         return (THEMES[config.theme] && config.theme === 'minimal') ? '#c62828' : theme.accent;
     }
 
-    // 鍓у悕涓庨泦鏁板悇鑷嫭绔嬪瓧鍙凤細闆嗘暟榛樿鑷姩鍙栧墽鍚嶇殑 70%锛屼篃鍙墜鍔ㄦ寚瀹氾紙浠嶈窡闅忓睆骞曠缉鏀撅級
+    // 剧名与集数各自独立字号：集数默认自动取剧名的 70%，也可手动指定（仍跟随屏幕缩放）
     let currentTitleFs = 0;
 
-    // v6.8.0锛氬垪鏁版帶鍒躲€俛uto=浜ょ粰 max-height 鑷姩鎶樺垪锛堟棫琛屼负锛夛紱1/2/3=鍥哄畾鍒楁暟
+    // v6.8.0：列数控制。auto=交给 max-height 自动折列（旧行为）；1/2/3=固定列数
     function columnCountResolved() {
         const v = String(config.columns == null ? 'auto' : config.columns);
         if (v === 'auto' || v === '') return 0;
@@ -1146,17 +1151,18 @@
         return n >= 1 && n <= 4 ? n : 0;
     }
 
-    // 鎶婃暣娈垫枃瀛楁寜鐩爣鍒楁暟鍧囧垎锛岀敤鎹㈣寮哄埗鍒嗗垪锛堢珫鎺?vertical-rl 涓?\n 鍗虫崲鍒楋級
+    // 把整段文字按目标列数均分，用换行强制分列（竖排 vertical-rl 下 \n 即换列）
     function splitTextIntoColumns(text, cols) {
         const flat = String(text || '').replace(/\s*\n\s*/g, '').trim();
         if (!flat || cols <= 1) return flat;
-        const chars = Array.from(flat); // 閫愬瓧鍒囷紝閬垮厤 emoji / 缁勫悎瀛楃琚媶鍧?        const per = Math.ceil(chars.length / cols);
+        const chars = Array.from(flat); // 逐字切，避免 emoji / 组合字符被拆坏
+        const per = Math.ceil(chars.length / cols);
         const out = [];
         for (let i = 0; i < chars.length; i += per) out.push(chars.slice(i, i + per).join(''));
         return out.join('\n');
     }
 
-    // v6.8.2锛氱珫鎺掑浐瀹氬垪鏁版斁涓嶄笅鏃讹紝鑷姩閫€鍥炪€屾姌鍒椼€嶆樉绀猴紝閬垮厤涓€鍒楅暱鍒板睆骞曞
+    // v6.8.2：竖排固定列数放不下时，自动退回「折列」显示，避免一列长到屏幕外
     let titleWrapFallback = false;
 
     function computeTitleFontSize(isVertical) {
@@ -1167,20 +1173,23 @@
         let fs = Math.max(14, Math.round(config.fontSize * viewportScale));
         if (isVertical) {
             const raw = String(titleEl.textContent || '');
-            // v6.7.6锛氬彲鐢ㄩ珮搴﹂殢鍨傜洿浣嶇疆鏀剁揣銆俹ffsetY 鍋忕涓嚎鏃讹紝涓婁笅鍙敤绌洪棿涓嶅绉帮紝
-            // 浠嶆寜 90vh 浼扮畻浼氬鑷存姌鍒楀悗鏂囧瓧婧㈠嚭瑙嗗彛锛屽彲瑙侀儴鍒嗗儚銆屾í灞忓鍒楀€掑啓銆嶃€?            // v6.7.7锛氭敮鎸?0鈥?00锛岃创杈规椂浠嶇粰鏈€灏忓彲鐢ㄩ珮搴︺€?            const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
+            // v6.7.6：可用高度随垂直位置收紧。offsetY 偏离中线时，上下可用空间不对称，
+            // 仍按 90vh 估算会导致折列后文字溢出视口，可见部分像「横屏多列倒写」。
+            // v6.7.7：支持 0–100，贴边时仍给最小可用高度。
+            const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
             const maxHRatio = Math.max(0.12, Math.min(0.9, 2 * Math.min(oy, 100 - oy) / 100 || 0.12));
             const avail = window.innerHeight * maxHRatio - 44;
             const fixedCols = columnCountResolved();
             if (fixedCols) {
-                // v6.8.0锛氬浐瀹氬垪鏁版椂鎸夈€屾渶楂橀偅涓€鍒椼€嶇殑瀛楁暟涓庢€诲鍙嶆帹瀛楀彿锛屼繚璇佹濂?N 鍒椾笉鎶樿
+                // v6.8.0：固定列数时按「最高那一列」的字数与总宽反推字号，保证正好 N 列不折行
                 const gapFixed = Math.max(0, Number(config.columnGap) || 0);
                 const flatLen = raw.replace(/\s+/g, '').length || 1;
                 const perCol = Math.ceil(flatLen / fixedCols);
                 const maxByH = Math.floor(avail / perCol) - gapFixed;
                 const maxByW = Math.floor((window.innerWidth * 0.78) / fixedCols) - gapFixed;
-                // v6.8.2锛氬厛鎸夊彲鐢ㄩ珮搴︽敹缂╁瓧鍙凤紱鍘嬪埌 12px 杩樻斁涓嶄笅锛堣秴闀垮墽鍚嶆尋鎴?1 鍒椾細瓒呭嚭灞忓箷锛夛紝
-                // 灏遍€€鍥炶嚜鍔ㄦ姌鍒楋紝瀹佸彲澶氫竴鍒椾篃涓嶈鏂囧瓧璺戝埌灞忓箷澶栥€?                const minFs = Math.max(16, Math.round(fs * 0.7));
+                // v6.8.2：先按可用高度收缩字号；压到 12px 还放不下（超长剧名挤成 1 列会超出屏幕），
+                // 就退回自动折列，宁可多一列也不让文字跑到屏幕外。
+                const minFs = Math.max(16, Math.round(fs * 0.7));
                 if (maxByH >= minFs) {
                     fs = Math.min(fs, maxByH, maxByW);
                 } else if (maxByH >= 12) {
@@ -1198,7 +1207,10 @@
                     }
                 }
             } else if (config.compactEp !== false) {
-                // v6.7.1 鍚堝苟鏄剧ず锛氫紭鍏堣闀垮墽鍚嶆姌鎴愬鍒楋紝鑰屼笉鏄妸瀛楀彿鍘嬪埌寰堝皬銆?                // 姣忓垪鍙绾?perCol 涓瓧锛堝垪瀹?= 瀛楀彿 + 鍒楅棿璺濓級锛屾渶澶氶摵 3 鍒椾笖鎬诲涓嶈秴杩?78vw锛?                // 鍙湁杩?3 鍒楅兘鏀句笉涓嬫椂鎵嶆寜骞虫柟鏍规瘮渚嬫敹缂╀竴娆★紝鏈€灏?16px銆?                const len = raw.replace(/\s+/g, '').length;
+                // v6.7.1 合并显示：优先让长剧名折成多列，而不是把字号压到很小。
+                // 每列可容纳 perCol 个字（列宽 = 字号 + 列间距），最多铺 3 列且总宽不超过 78vw；
+                // 只有连 3 列都放不下时才按平方根比例收缩一次，最小 16px。
+                const len = raw.replace(/\s+/g, '').length;
                 if (len > 0) {
                     const gap = Math.max(0, Number(config.columnGap) || 0);
                     const perCol = Math.max(1, Math.floor(avail / (fs + gap)));
@@ -1214,7 +1226,9 @@
                 if (longest * (fs + 6) > avail) fs = Math.max(14, Math.floor(avail / longest - 6));
             }
         } else {
-            // v6.8.1锛氭í鎺掍笉鍐嶉潬鐪佺暐鍙锋敹鍦恒€傝嚜鍔?鍙屽垪/涓夊垪閮芥寜銆屾瘡琛屽彲鏀惧灏戝瓧銆嶄及琛屾暟锛?            // 瀛楀お澶氬氨鎶樿骞舵妸瀛楀彿鏀跺埌鑳芥斁涓嬩负姝紱鍙湁銆屽崟鍒椼€嶆墠淇濇寔鍗曡+鐪佺暐鍙枫€?            const fixedColsX = columnCountResolved();
+            // v6.8.1：横排不再靠省略号收场。自动/双列/三列都按「每行可放多少字」估行数，
+            // 字太多就折行并把字号收到能放下为止；只有「单列」才保持单行+省略号。
+            const fixedColsX = columnCountResolved();
             {
                 const rawX = String(titleEl.textContent || '');
                 const flatLenX = rawX.replace(/\s+/g, '').length || 1;
@@ -1235,49 +1249,54 @@
     function computeEpisodeFontSize(fs) {
         const manual = Number(config.episodeFontSize) || 0;
         if (manual > 0) {
-            // 鎵嬪姩鍊煎悓鏍锋寜褰撳墠缂╂斁姣斾緥鎶樼畻锛屽皬灞忎笂涓嶄細姣斿墽鍚嶈繕澶?            const ratio = fs / Math.max(1, config.fontSize || 1);
+            // 手动值同样按当前缩放比例折算，小屏上不会比剧名还大
+            const ratio = fs / Math.max(1, config.fontSize || 1);
             return Math.max(10, Math.round(manual * ratio));
         }
         return Math.max(12, Math.round(fs * 0.7));
     }
 
-    // v6.7.1锛氶泦鏁颁竴寰嬪綊涓€涓虹函鏁板瓧銆傜1闆?/ EP01 / S01E02 / 01 -> 1 / 1 / 2 / 1锛?    // 娌℃湁浠讳綍闃挎媺浼暟瀛楁椂锛堝銆屼笂銆嶃€屼笅銆嶃€岄鍛娿€嶏級鍘熸牱杩斿洖锛屼笉纭€犳暟瀛椼€?    function episodeNumberText(ep) {
+    // v6.7.1：集数一律归一为纯数字。第1集 / EP01 / S01E02 / 01 -> 1 / 1 / 2 / 1；
+    // 没有任何阿拉伯数字时（如「上」「下」「预告」）原样返回，不硬造数字。
+    function episodeNumberText(ep) {
         const raw = String(ep || '').trim();
         if (!raw) return '';
         const digits = raw.match(/\d+/g);
         if (digits && digits.length) {
-            // 鍙栨渶鍚庝竴缁勬暟瀛楋細S01E02 鍙?02銆丒P01 鍙?01銆佺1闆?鍙?1
+            // 取最后一组数字：S01E02 取 02、EP01 取 01、第1集 取 1
             return digits[digits.length - 1].replace(/^0+(?=\d)/, '');
         }
-        const cn = { 涓€: '1', 浜? '2', 涓? '3', 鍥? '4', 浜? '5', 鍏? '6', 涓? '7', 鍏? '8', 涔? '9', 鍗? '10' };
-        const plain = raw.replace(/^绗琝s*/, '').replace(/\s*(闆唡璇潀鏈焲绔?\s*$/, '').trim();
+        const cn = { 一: '1', 二: '2', 三: '3', 四: '4', 五: '5', 六: '6', 七: '7', 八: '8', 九: '9', 十: '10' };
+        const plain = raw.replace(/^第\s*/, '').replace(/\s*(集|话|期|章)\s*$/, '').trim();
         return cn[plain] || plain;
     }
 
-    // 鏈€缁堟樉绀虹殑鏂囨湰锛氬悎骞舵ā寮忔槸銆屽墽鍚?鏁板瓧銆嶏紙绾㈡棩绗竴闆?鈫?绾㈡棩1锛夛紝鍚﹀垯浠嶆槸銆屽墽鍚?闆嗘暟銆?    function displayText(title, episode) {
+    // 最终显示的文本：合并模式是「剧名+数字」（红日第一集 → 红日1），否则仍是「剧名 集数」
+    function displayText(title, episode) {
         const t = config.displayMode !== 'episode' && title ? String(title).trim() : '';
         const e = config.displayMode !== 'title' && episode ? String(episode).trim() : '';
         if (config.compactEp !== false) {
             const num = episodeNumberText(e);
             if (t && num) {
-                // v6.7.1锛氬墽鍚嶆湯灏惧凡缁忔槸鍚屼竴涓泦鍙凤紙銆岀孩鏃?銆?銆?銆嶏級灏变笉鍐嶈拷鍔狅紝閬垮厤 绾㈡棩11
+                // v6.7.1：剧名末尾已经是同一个集号（「红日1」+「1」）就不再追加，避免 红日11
                 const tail = t.match(/(\d+)\s*$/);
                 if (tail && tail[1].replace(/^0+(?=\d)/, '') === num) return t;
                 return t + num;
             }
             return t || num || '';
         }
-        // 妯帓鐢ㄧ┖鏍艰繛鎺ワ紝閬垮厤涓?nowrap 鍐茬獊瀵艰嚧绗簩琛屼笉鍙
-        return [t, e].filter(Boolean).join(config.layout === 'horizontal' ? ' 路 ' : '\n');
+        // 横排用空格连接，避免与 nowrap 冲突导致第二行不可见
+        return [t, e].filter(Boolean).join(config.layout === 'horizontal' ? ' · ' : '\n');
     }
 
-    // 娓叉煋锛氬悎骞舵ā寮忎笅鏁村潡鍙湁涓€涓?span锛堝崟鍒楋紱瓒呴暱鍓у悕鐢?max-height 鑷姩鎶樻垚澶氬垪锛夛紱
-    // 鍏抽棴鍚堝苟鍒欎繚鐣欐棫琛屼负锛氬墽鍚?span + 鎹㈣ + 闆嗘暟 span锛屽悇鐢ㄥ悇鐨勫瓧鍙枫€?    function renderTitleParts(title, episode) {
+    // 渲染：合并模式下整块只有一个 span（单列；超长剧名由 max-height 自动折成多列）；
+    // 关闭合并则保留旧行为：剧名 span + 换行 + 集数 span，各用各的字号。
+    function renderTitleParts(title, episode) {
         if (!titleEl) return;
         while (titleEl.firstChild) titleEl.removeChild(titleEl.firstChild);
         if (config.compactEp !== false) {
             const text = displayText(title, episode);
-            // v6.8.0锛氬浐瀹氬垪鏁版椂鎸夊垪鏁板潎鍒嗭紱鍗曞垪浼氭妸澶氫綑鎹㈣鍘绘帀
+            // v6.8.0：固定列数时按列数均分；单列会把多余换行去掉
             const colsFixed = columnCountResolved();
             const outText = colsFixed ? splitTextIntoColumns(text, colsFixed) : text;
             if (outText) {
@@ -1297,11 +1316,13 @@
             t.textContent = title;
             titleEl.appendChild(t);
         }
-        // 绔栨帓鐢ㄦ崲琛屽垎涓ゅ垪锛涙í鎺掑崟琛岋紝鐢ㄩ棿闅旂锛岄伩鍏?nowrap 鎶婇泦鏁拌鎺?        if (showTitle && showEp) {
-            // v6.8.0锛氱珫鎺掑崟鍒楁椂涓嶅彟璧蜂竴鍒楋紝鐢ㄤ竴涓┖鏍兼帴鍦ㄥ墽鍚嶅悗闈?            // v6.8.1锛氭í鎺掑弻鍒?涓夊垪鏀圭敤鎹㈣鍒嗛殧锛堟姌琛屾樉绀猴級锛屽叾浣欎粛鐢ㄩ棿闅旂
+        // 竖排用换行分两列；横排单行，用间隔符，避免 nowrap 把集数裁掉
+        if (showTitle && showEp) {
+            // v6.8.0：竖排单列时不另起一列，用一个空格接在剧名后面
+            // v6.8.1：横排双列/三列改用换行分隔（折行显示），其余仍用间隔符
             const colsNow = columnCountResolved();
             const sep = config.layout === 'horizontal'
-                ? (colsNow >= 2 ? '\n' : ' 路 ')
+                ? (colsNow >= 2 ? '\n' : ' · ')
                 : (colsNow === 1 ? ' ' : '\n');
             titleEl.appendChild(document.createTextNode(sep));
         }
@@ -1324,7 +1345,7 @@
         if (!titleEl) return;
         const { title, episode } = getEpisodeInfo();
 
-        // 闄嶇骇閾撅細涓や釜閮芥湁 鈫?鍓у悕+闆嗘暟锛涘彧鏈変竴涓?鈫?鍙樉绀洪偅涓€涓紱閮芥病鏈?鈫?鏁村潡闅愯棌
+        // 降级链：两个都有 → 剧名+集数；只有一个 → 只显示那一个；都没有 → 整块隐藏
         const parts = [];
         if (config.displayMode !== 'episode' && title) parts.push(title);
         if (config.displayMode !== 'title' && episode) parts.push(episode);
@@ -1335,7 +1356,8 @@
 
         const nowHasText = !!text.trim();
         if (nowHasText !== overlayHasText) {
-            overlayHasText = nowHasText;   // 绌烘闂鍦ㄨ繖閲屾敹鎺夛紙闅愯棌 / 鎭㈠閮借蛋鏍峰紡锛?            applyTitleStyle();
+            overlayHasText = nowHasText;   // 空框问题在这里收掉（隐藏 / 恢复都走样式）
+            applyTitleStyle();
         }
         if (!nowHasText) {
             refreshDetectState();
@@ -1344,31 +1366,33 @@
 
         if (text === lastRenderedText && titleEl.textContent === text) {
             refreshDetectState();
-            return; // 鏂囨湰娌″彉灏变笉閲嶆帓
+            return; // 文本没变就不重排
         }
         const hadRealText = !!(lastRenderedText && lastRenderedText.trim());
         lastRenderedText = text;
         renderTitleParts(title, episode);
-        contentChangedAt = Date.now(); // 娌夋蹈娣″嚭閲嶆柊璁℃椂
-        // 鍙湪鈥滃師鏈凡鏈夊唴瀹?鈫?鎹㈡垚鏂板唴瀹光€濇椂閲嶆挱锛岄伩鍏嶉娆¤瘑鍒嚭鏉ヤ篃闂竴涓?        if (hadRealText && nowHasText && config.replayOnEpisodeChange) playEntranceAnimation();
+        contentChangedAt = Date.now(); // 沉浸淡出重新计时
+        // 只在“原本已有内容 → 换成新内容”时重播，避免首次识别出来也闪一下
+        if (hadRealText && nowHasText && config.replayOnEpisodeChange) playEntranceAnimation();
         refreshDetectState();
     }
 
-    // ============ 鍏ㄥ睆妫€娴?============
+    // ============ 全屏检测 ============
     function checkFullscreen() {
         mountOverlays();
         applyTitleStyle();
-        applyAvatarStyle();   // v6.0锛氬ご鍍忔寜閽粯璁ゅ彧璺熼殢鍏ㄥ睆鏄鹃殣
+        applyAvatarStyle();   // v6.0：头像按钮默认只跟随全屏显隐
         updateTitle();
-        // v6.6锛氱獥鍙ｆā寮忚闅愯棌銆佽繘鍏ㄥ睆鎵嶉娆￠湶闈㈡椂锛屾妸鍏ュ満鍔ㄧ敾琛ヤ笂锛堝彧鎾竴娆★級
+        // v6.6：窗口模式被隐藏、进全屏才首次露面时，把入场动画补上（只播一次）
         if (config.animation && !animationPlayed && isTitleVisibleNow()) {
             playEntranceAnimation();
             animationPlayed = true;
         }
     }
 
-    // 杞婚噺鏍″噯锛氬彧鍦ㄣ€屽涓诲彉浜?/ 鍏ㄥ睆鐘舵€佸彉浜?/ 鑺傜偣琚挱鏀惧櫒閲嶅缓鎽樻帀銆嶆椂鎵嶉噸缁橈紝
-    // 閬垮厤楂橀閲嶅啓 cssText 閫犳垚闂儊銆?    function syncOverlay(force) {
+    // 轻量校准：只在「宿主变了 / 全屏状态变了 / 节点被播放器重建摘掉」时才重绘，
+    // 避免高频重写 cssText 造成闪烁。
+    function syncOverlay(force) {
         if (!titleEl) return;
         const host = getOverlayHost();
         const fsChanged = isFullscreen() !== lastFsState;
@@ -1379,9 +1403,10 @@
 
     ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange']
         .forEach(evt => document.addEventListener(evt, checkFullscreen));
-    // 閮ㄥ垎绔欑偣杩涘叆/閫€鍑轰吉鍏ㄥ睆鍙Е鍙?fullscreenerror 鎴栦笉瑙﹀彂浜嬩欢锛岄潬涓嬮潰鐨勮疆璇㈠厹搴?    window.addEventListener('resize', () => syncOverlay(true));
+    // 部分站点进入/退出伪全屏只触发 fullscreenerror 或不触发事件，靠下面的轮询兜底
+    window.addEventListener('resize', () => syncOverlay(true));
 
-    // ============ 鐖卞鑹轰吉鍏ㄥ睆鐩戝惉 ============
+    // ============ 爱奇艺伪全屏监听 ============
     const IQIYI_FS_SELECTORS = [
         '.iqp-player', '.iqp-player-container', '#flashbox',
         '#player', '.player-container', '.playBox-area', '.player-wrap',
@@ -1411,13 +1436,14 @@
         };
 
         bindTargets();
-        // 鐖卞鑹烘槸 SPA锛屾挱鏀惧櫒瀹瑰櫒鍙兘鏅氫簬鑴氭湰鍒濆鍖栨墠鍑虹幇锛岃ˉ缁戝嚑娆?        let retries = 0;
+        // 爱奇艺是 SPA，播放器容器可能晚于脚本初始化才出现，补绑几次
+        let retries = 0;
         const bindTimer = setInterval(() => {
             if (bindTargets() > 0 || ++retries > 30) clearInterval(bindTimer);
         }, 1000);
     }
 
-    // ============ 璁剧疆闈㈡澘 ============
+    // ============ 设置面板 ============
     let panelEl = null;
     let waitingForKey = null;
 
@@ -1444,7 +1470,7 @@
                 display: none;
                 box-sizing: border-box;
                 overflow: hidden;
-                /* 闃叉琚〉闈?transform/婊氬姩瀹瑰櫒瑁佸垏 */
+                /* 防止被页面 transform/滚动容器裁切 */
                 -webkit-transform: translateZ(0);
                 transform: translateZ(0);
             }
@@ -1612,7 +1638,9 @@
         `;
     }
 
-    // 鎵嬪姩璋冭繃浠讳綍涓€椤癸紝灏遍€€鍑衡€滈璁炬€佲€濓紝鎸夐挳涓嶅啀楂樹寒銆?    // 澶村儚鐩稿叧鎺т欢涓嶅睘浜庤鎰熼璁撅紝甯?data-nonpreset 鐨勬帶浠舵敼鍔ㄤ笉瑙﹀彂閫€鍑洪璁俱€?    function markCustomPreset(e) {
+    // 手动调过任何一项，就退出“预设态”，按钮不再高亮。
+    // 头像相关控件不属于观感预设，带 data-nonpreset 的控件改动不触发退出预设。
+    function markCustomPreset(e) {
         if (e && e.target && e.target.closest && e.target.closest('[data-nonpreset]')) return;
         if (config.preset === 'custom') return;
         config.preset = 'custom';
@@ -1632,14 +1660,16 @@
         const p = PRESETS[key];
         if (!p) return;
         Object.assign(config, p.cfg);
-        config.columns = 'auto'; // v6.8.0锛氬鐢ㄩ璁惧悗鍥炲埌鑷姩鎶樺垪锛岄伩鍏嶆畫鐣欏浐瀹氬垪鏁?        config.preset = key;
+        config.columns = 'auto'; // v6.8.0：套用预设后回到自动折列，避免残留固定列数
+        config.preset = key;
         saveConfig();
         applyTitleStyle();
         updateTitle();
-        createPanel();            // 閲嶅缓闈㈡澘锛岃鎵€鏈夋粦鏉?涓嬫媺鍚屾鍒版柊鍊?        panelEl.style.display = 'block';
+        createPanel();            // 重建面板，让所有滑杆/下拉同步到新值
+        panelEl.style.display = 'block';
     }
 
-    // 闈㈡澘 HTML 鐢ㄦā鏉夸覆鎷艰锛岀敤鎴峰彲鎺х殑瀛楃涓诧紙澶村儚鍦板潃銆佽嚜瀹氫箟鏂囧瓧锛夊繀椤诲厛杞箟
+    // 面板 HTML 用模板串拼装，用户可控的字符串（头像地址、自定义文字）必须先转义
     function escapeAttr(v) {
         return String(v == null ? '' : v)
             .replace(/&/g, '&amp;')
@@ -1648,8 +1678,9 @@
             .replace(/>/g, '&gt;');
     }
 
-    // 闈㈡澘鏄鹃殣锛氬垵濮?display 鏉ヨ嚜鏍峰紡琛紙none锛夛紝鍙湅鍐呰仈 style 浼氬垽閿欙紝
-    // 棣栨鐐瑰嚮澶村儚/蹇嵎閿椂缁熶竴鎸夎绠楁牱寮忓垽鏂紝閬垮厤鈥滅偣涓€涓嬫病鍙嶅簲銆佽鐐逛袱涓嬧€濄€?    function isPanelVisible() {
+    // 面板显隐：初始 display 来自样式表（none），只看内联 style 会判错，
+    // 首次点击头像/快捷键时统一按计算样式判断，避免“点一下没反应、要点两下”。
+    function isPanelVisible() {
         if (!panelEl) return false;
         if (panelEl.style.display === 'block') return true;
         if (panelEl.style.display === 'none') return false;
@@ -1662,11 +1693,12 @@
 
     function clampPanelIntoView() {
         if (!panelEl) return;
-        // 鍏堟樉绀哄啀閲忓昂瀵革紱鎵嬫満涓婃浘淇濆瓨鐨勬闈㈠潗鏍囧父鏁村潡椋炲嚭灞忓锛岃〃鐜颁负銆岃缃彍鍗曚笉鏄剧ず銆?        const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+        // 先显示再量尺寸；手机上曾保存的桌面坐标常整块飞出屏外，表现为「设置菜单不显示」
+        const vw = window.innerWidth || document.documentElement.clientWidth || 360;
         const vh = window.innerHeight || document.documentElement.clientHeight || 640;
         const isNarrow = vw <= 480;
         if (isNarrow) {
-            // 灏忓睆寮哄埗宸﹀彸璐磋竟灞呬腑锛岄伩鍏?left 璁板繂鍊兼妸闈㈡澘鎺ㄥ埌灞忓
+            // 小屏强制左右贴边居中，避免 left 记忆值把面板推到屏外
             panelEl.style.left = '12px';
             panelEl.style.right = '12px';
             panelEl.style.width = 'auto';
@@ -1683,7 +1715,7 @@
         const h = rect.height || 360;
         let left = rect.left;
         let top = rect.top;
-        // 鍑犱箮涓嶅彲瑙侊紙瀹介珮杩囧皬鎴栧畬鍏ㄥ湪灞忓锛夋椂閲嶇疆鍒板彸涓婇粯璁や綅
+        // 几乎不可见（宽高过小或完全在屏外）时重置到右上默认位
         if (w < 40 || h < 40 || left > vw - 40 || top > vh - 40 || left + w < 40 || top + h < 40) {
             left = Math.max(8, vw - w - 20);
             top = 80;
@@ -1698,9 +1730,9 @@
     function setPanelVisible(show) {
         if (!panelEl) return;
         if (show) {
-            mountOverlays(); // 鍏ㄥ睆鏃舵妸闈㈡澘涓€璧峰甫杩?top layer
+            mountOverlays(); // 全屏时把面板一起带进 top layer
             panelEl.style.display = 'block';
-            // 涓嬩竴甯у啀閲忥紝纭繚甯冨眬瀹屾垚锛堝挨鍏舵槸鎵嬫満绔?max-height / 瀹夊叏鍖猴級
+            // 下一帧再量，确保布局完成（尤其是手机端 max-height / 安全区）
             requestAnimationFrame(() => {
                 try { clampPanelIntoView(); } catch (e) {}
             });
@@ -1717,127 +1749,128 @@
         panelEl.id = 'episode-title-settings-panel';
         panelEl.innerHTML = `
             <div class="ets-header">
-                <span>馃摵 鏄剧ず璁剧疆</span>
-                <span class="ets-close">鉁?/span>
+                <span>📺 显示设置</span>
+                <span class="ets-close">✕</span>
             </div>
             <div class="ets-body">
-                <div class="ets-divider">涓€閿璁?/div>
+                <div class="ets-divider">一键预设</div>
                 <div class="ets-row">
-                    <button id="ets-preset-pc" class="ets-half-btn">鐢佃剳</button>
-                    <button id="ets-preset-mobile" class="ets-half-btn">鎵嬫満</button>
-                    <button id="ets-preset-minimal" class="ets-half-btn">鏋佺畝</button>
+                    <button id="ets-preset-pc" class="ets-half-btn">电脑</button>
+                    <button id="ets-preset-mobile" class="ets-half-btn">手机</button>
+                    <button id="ets-preset-minimal" class="ets-half-btn">极简</button>
                 </div>
-                <label><input type="checkbox" id="ets-enabled"> 鍚敤鏄剧ず</label>
-                <label><input type="checkbox" id="ets-perSite"> 鎸夌綉绔欑嫭绔嬮厤缃?/label>
+                <label><input type="checkbox" id="ets-enabled"> 启用显示</label>
+                <label><input type="checkbox" id="ets-perSite"> 按网站独立配置</label>
 
-                <label>浣嶇疆</label>
+                <label>位置</label>
                 <select id="ets-position">
-                    <option value="left">宸︿晶</option>
-                    <option value="center">灞呬腑</option>
-                    <option value="right">鍙充晶</option>
+                    <option value="left">左侧</option>
+                    <option value="center">居中</option>
+                    <option value="right">右侧</option>
                 </select>
 
-                <label>鎺掑垪鏂瑰悜</label>
+                <label>排列方向</label>
                 <select id="ets-layout">
-                    <option value="vertical">绔栨帓</option>
-                    <option value="horizontal">妯帓</option>
+                    <option value="vertical">竖排</option>
+                    <option value="horizontal">横排</option>
                 </select>
 
-                <label>鏄剧ず鍐呭</label>
+                <label>显示内容</label>
                 <select id="ets-displayMode">
-                    <option value="both">鍓у悕 + 闆嗘暟</option>
-                    <option value="title">浠呭墽鍚?/option>
-                    <option value="episode">浠呴泦鏁?/option>
+                    <option value="both">剧名 + 集数</option>
+                    <option value="title">仅剧名</option>
+                    <option value="episode">仅集数</option>
                 </select>
-                <label><input type="checkbox" id="ets-compactEp"> 鍓у悕+闆嗘暟鍚堝苟鏄剧ず锛堢孩鏃?锛涢暱鍓у悕鑷姩鍒嗗垪锛?/label>
+                <label><input type="checkbox" id="ets-compactEp"> 剧名+集数合并显示（红日1；长剧名自动分列）</label>
 
-                <label>涓婚</label>
+                <label>主题</label>
                 <select id="ets-theme">
                     ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
                 </select>
 
-                <label>瀛椾綋澶у皬: <span id="ets-fontSize-val">${config.fontSize}</span>px</label>
+                <label>字体大小: <span id="ets-fontSize-val">${config.fontSize}</span>px</label>
                 <input type="range" id="ets-fontSize" min="16" max="80" value="${config.fontSize}">
 
-                <label>瀛椾綋绮楃粏</label>
+                <label>字体粗细</label>
                 <select id="ets-fontWeight">
-                    <option value="400">鏅€?/option>
-                    <option value="700">绮椾綋</option>
-                    <option value="900">鐗圭矖</option>
+                    <option value="400">普通</option>
+                    <option value="700">粗体</option>
+                    <option value="900">特粗</option>
                 </select>
 
-                <label>鏂囧瓧棰滆壊</label>
+                <label>文字颜色</label>
                 <input type="color" id="ets-color" value="${config.color}">
 
-                <label>鑳屾櫙閫忔槑搴? <span id="ets-bgOpacity-val">${config.bgOpacity}</span></label>
+                <label>背景透明度: <span id="ets-bgOpacity-val">${config.bgOpacity}</span></label>
                 <input type="range" id="ets-bgOpacity" min="0" max="1" step="0.05" value="${config.bgOpacity}">
 
-                <label>鍒楅棿璺? <span id="ets-colGap-val">${config.columnGap}</span>px</label>
+                <label>列间距: <span id="ets-colGap-val">${config.columnGap}</span>px</label>
                 <input type="range" id="ets-colGap" min="0" max="40" step="2" value="${config.columnGap}">
-                <label>鍒楁暟</label>
+                <label>列数</label>
                 <select id="ets-columns">
-                    <option value="auto">鑷姩锛堟斁涓嶄笅灏辨姌琛岋紝绔栨帓鑷姩鍒嗗垪锛?/option>
-                    <option value="1">鍗曞垪锛堟í鎺掍笉鍒嗗垪锛岃秴闀胯嚜鍔ㄦ姌琛岋級</option>
-                    <option value="2">鍙屽垪锛堟í鎺掓姌鎴?2 琛岋級</option>
-                    <option value="3">涓夊垪锛堟í鎺掓姌鎴?3 琛岋級</option>
+                    <option value="auto">自动（放不下就折行，竖排自动分列）</option>
+                    <option value="1">单列（横排不分列，超长自动折行）</option>
+                    <option value="2">双列（横排折成 2 行）</option>
+                    <option value="3">三列（横排折成 3 行）</option>
                 </select>
-                <label>闆嗘暟瀛楀彿: <span id="ets-epSize-val">${config.episodeFontSize || '鑷姩'}</span>${config.episodeFontSize ? 'px' : '锛?=鑷姩鈮堝墽鍚?0%锛?}</label>
+                <label>集数字号: <span id="ets-epSize-val">${config.episodeFontSize || '自动'}</span>${config.episodeFontSize ? 'px' : '（0=自动≈剧名70%）'}</label>
                 <input type="range" id="ets-epSize" min="0" max="60" step="2" value="${config.episodeFontSize}">
-                <label>鍨傜洿浣嶇疆: <span id="ets-offsetY-val">${config.offsetY}</span>%</label>
+                <label>垂直位置: <span id="ets-offsetY-val">${config.offsetY}</span>%</label>
                 <input type="range" id="ets-offsetY" min="0" max="100" value="${config.offsetY}">
-                <label>鍨傜洿鍋忕Щ: <span id="ets-offsetYPx-val">${config.offsetYPx || 0}</span>px锛堟鏁颁笅绉伙級</label>
+                <label>垂直偏移: <span id="ets-offsetYPx-val">${config.offsetYPx || 0}</span>px（正数下移）</label>
                 <input type="range" id="ets-offsetYPx" min="-120" max="120" step="2" value="${config.offsetYPx || 0}">
-                <label>姘村钩鍋忕Щ: <span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px锛堟鏁板彸绉伙級</label>
+                <label>水平偏移: <span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px（正数右移）</label>
                 <input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}">
 
-                <label>鑷畾涔夋枃瀛楋紙鐣欑┖鑷姩璇嗗埆锛?/label>
-                <input type="text" id="ets-customText" placeholder="瑕嗙洊鑷姩璇嗗埆" value="${escapeAttr(config.customText)}">
+                <label>自定义文字（留空自动识别）</label>
+                <input type="text" id="ets-customText" placeholder="覆盖自动识别" value="${escapeAttr(config.customText)}">
 
-                <label class="ets-divider">蹇嵎閿?/label>
-                <label>鍒囨崲鏄剧ず: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">淇敼</button></label>
-                <label>鎵撳紑璁剧疆: <span id="ets-hotkeySettings" class="ets-kbd">${config.hotkeySettings}</span> <button id="ets-setSettingsKey" class="ets-mini-btn">淇敼</button></label>
+                <label class="ets-divider">快捷键</label>
+                <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
+                <label>打开设置: <span id="ets-hotkeySettings" class="ets-kbd">${config.hotkeySettings}</span> <button id="ets-setSettingsKey" class="ets-mini-btn">修改</button></label>
 
-                <label class="ets-divider">璁剧疆澶村儚</label>
-                <label>澶村儚鍥剧墖鍦板潃锛堢暀绌?= 鍐呯疆澶村儚锛?/label>
+                <label class="ets-divider">设置头像</label>
+                <label>头像图片地址（留空 = 内置头像）</label>
                 <img class="ets-avatar-preview" id="ets-avatarPreview" alt="">
-                <input type="text" id="ets-avatarUrl" data-nonpreset placeholder="https://鈥?鍥剧墖鍦板潃" value="${escapeAttr(config.avatarUrl)}">
+                <input type="text" id="ets-avatarUrl" data-nonpreset placeholder="https://… 图片地址" value="${escapeAttr(config.avatarUrl)}">
                 <div class="ets-row">
-                    <button id="ets-avatarUpload" class="ets-half-btn">涓婁紶鍥剧墖</button>
-                    <button id="ets-avatarClear" class="ets-half-btn">娓呴櫎澶村儚</button>
+                    <button id="ets-avatarUpload" class="ets-half-btn">上传图片</button>
+                    <button id="ets-avatarClear" class="ets-half-btn">清除头像</button>
                 </div>
                 <input type="file" id="ets-avatarFile" data-nonpreset accept="image/*" style="display:none">
-                <label data-nonpreset><input type="checkbox" id="ets-avatarFsOnly"> 澶村儚浠呭湪鍏ㄥ睆鏄剧ず</label>
-                <div class="ets-hint">澶村儚鎸夐挳鍗宠缃叆鍙ｏ紝鐐瑰畠鎵撳紑鏈潰鏉匡紱澶村儚琚殣钘忔椂鎸夊揩鎹烽敭 ${config.hotkeySettings} 鍙墦寮€鏈潰鏉裤€?/div>
+                <label data-nonpreset><input type="checkbox" id="ets-avatarFsOnly"> 头像仅在全屏显示</label>
+                <div class="ets-hint">头像按钮即设置入口，点它打开本面板；头像被隐藏时按快捷键 ${config.hotkeySettings} 可打开本面板。</div>
 
-                <label class="ets-divider">鍏朵粬</label>
-                <label><input type="checkbox" id="ets-animation"> 鍚敤鍏ュ満鍔ㄧ敾</label>
-                <label><input type="checkbox" id="ets-autoHideFullscreen"> 鍏ㄥ睆鏃堕殣钘忔爣棰橈紙榛樿鍏抽棴 = 鍏ㄥ睆涔熸樉绀猴級</label>
-                <label><input type="checkbox" id="ets-fullscreenOnly"> 浠呭叏灞忔椂鏄剧ず鏍囬锛堢獥鍙ｆā寮忛殣钘忥級</label>
-                <label><input type="checkbox" id="ets-touchMode"> 鍚敤瑙︽懜鎵嬪娍</label>
-                <label><input type="checkbox" id="ets-uprightDigits"> 鏁板瓧绔栫珛鏄剧ず锛堜笉妯汉锛?/label>
-                <label><input type="checkbox" id="ets-replayAnim"> 鍒囬泦鏃堕噸鎾叆鍦哄姩鐢?/label>
-                <label><input type="checkbox" id="ets-adaptive"> 灏忓睆鑷姩缂╁皬瀛楀彿</label>
-                <label>娌夋蹈娣″嚭: <span id="ets-immersiveFade-val">${config.immersiveFade}</span>s锛?=甯告樉锛?/label>
+                <label class="ets-divider">其他</label>
+                <label><input type="checkbox" id="ets-animation"> 启用入场动画</label>
+                <label><input type="checkbox" id="ets-autoHideFullscreen"> 全屏时隐藏标题（默认关闭 = 全屏也显示）</label>
+                <label><input type="checkbox" id="ets-fullscreenOnly"> 仅全屏时显示标题（窗口模式隐藏）</label>
+                <label><input type="checkbox" id="ets-touchMode"> 启用触摸手势</label>
+                <label><input type="checkbox" id="ets-uprightDigits"> 数字竖立显示（不横躺）</label>
+                <label><input type="checkbox" id="ets-replayAnim"> 切集时重播入场动画</label>
+                <label><input type="checkbox" id="ets-adaptive"> 小屏自动缩小字号</label>
+                <label>沉浸淡出: <span id="ets-immersiveFade-val">${config.immersiveFade}</span>s（0=常显）</label>
                 <input type="range" id="ets-immersiveFade" min="0" max="60" step="5" value="${config.immersiveFade}">
 
-                <label class="ets-divider">淇濆瓨</label>
-                <button id="ets-save">淇濆瓨璁剧疆</button>
-                <div class="ets-hint">璋冩暣鍚庣珛鍗崇敓鏁堬紱鐐光€滀繚瀛樿缃€濅細鍐欏叆娌圭尨瀛樺偍锛堝苟鍙屽啓 localStorage 鍏滃簳锛夈€?/div>
+                <label class="ets-divider">保存</label>
+                <button id="ets-save">保存设置</button>
+                <div class="ets-hint">调整后立即生效；点“保存设置”会写入油猴存储（并双写 localStorage 兜底）。</div>
 
-                <label class="ets-divider">瀵煎叆/瀵煎嚭</label>
+                <label class="ets-divider">导入/导出</label>
                 <div class="ets-row">
-                    <button id="ets-export" class="ets-half-btn">瀵煎嚭閰嶇疆</button>
-                    <button id="ets-import" class="ets-half-btn">瀵煎叆閰嶇疆</button>
+                    <button id="ets-export" class="ets-half-btn">导出配置</button>
+                    <button id="ets-import" class="ets-half-btn">导入配置</button>
                 </div>
                 <input type="file" id="ets-fileInput" accept=".json" style="display:none">
 
-                <button id="ets-reset">閲嶇疆榛樿</button>
-                <div id="ets-detectState" class="ets-site-info">璇嗗埆缁撴灉 鈫?鍓у悕锛氣€斻€€闆嗘暟锛氣€?/div>
-                <div class="ets-site-info">褰撳墠绔欑偣: ${location.hostname}銆€瀛樺偍: ${gmStoreReady() ? '娌圭尨瀛樺偍' : 'localStorage'}</div>
+                <button id="ets-reset">重置默认</button>
+                <div id="ets-detectState" class="ets-site-info">识别结果 → 剧名：—　集数：—</div>
+                <div class="ets-site-info">当前站点: ${location.hostname}　存储: ${gmStoreReady() ? '油猴存储' : 'localStorage'}</div>
             </div>
         `;
 
-        // 绉婚櫎鏃ф牱寮?        const oldStyle = document.getElementById('episode-title-panel-style');
+        // 移除旧样式
+        const oldStyle = document.getElementById('episode-title-panel-style');
         if (oldStyle) oldStyle.remove();
 
         const panelStyle = document.createElement('style');
@@ -1848,8 +1881,10 @@
 
         bindPanelEvents();
         enablePanelDrag();
-        applyPanelPos();      // 鎭㈠涓婃鎷栧姩浣嶇疆锛屽苟澶瑰洖褰撳墠瑙嗗彛鍐?        refreshPresetButtons();
-        refreshDetectState(); // 闈㈡澘涓€鎵撳紑灏辨槸鏈€鏂拌瘑鍒姸鎬?    }
+        applyPanelPos();      // 恢复上次拖动位置，并夹回当前视口内
+        refreshPresetButtons();
+        refreshDetectState(); // 面板一打开就是最新识别状态
+    }
 
     function bindPanelEvents() {
         panelEl.querySelector('.ets-close').onclick = () => { setPanelVisible(false); };
@@ -1888,7 +1923,8 @@
             applyTitleStyle();
             const wasVisible = isPanelVisible();
             createPanel();
-            mountOverlays(); // 閲嶅缓鍚庣殑闈㈡澘瑕佹惉鍥炲綋鍓嶅叏灞忓涓?            if (wasVisible) panelEl.style.display = 'block';
+            mountOverlays(); // 重建后的面板要搬回当前全屏宿主
+            if (wasVisible) panelEl.style.display = 'block';
         };
 
         const fsEl = panelEl.querySelector('#ets-fontSize');
@@ -1932,7 +1968,7 @@
         const epValEl = panelEl.querySelector('#ets-epSize-val');
         epEl.oninput = () => {
             config.episodeFontSize = parseInt(epEl.value, 10);
-            epValEl.textContent = config.episodeFontSize || '鑷姩';
+            epValEl.textContent = config.episodeFontSize || '自动';
             saveConfig();
             applyEpisodeFontSize();
         };
@@ -1976,7 +2012,8 @@
         fsHideEl.checked = config.autoHideFullscreen;
         fsOnlyEl.checked = config.fullscreenOnly === true;
 
-        // v6.6锛氫袱椤逛簰鏂?鈥斺€?閮藉紑灏辩瓑浜庣獥鍙ｅ拰鍏ㄥ睆閮戒笉鏄剧ず锛堟案涔呴殣韬級锛屽嬀涓€涓嚜鍔ㄥ叧鍙︿竴涓?        fsHideEl.onchange = () => {
+        // v6.6：两项互斥 —— 都开就等于窗口和全屏都不显示（永久隐身），勾一个自动关另一个
+        fsHideEl.onchange = () => {
             config.autoHideFullscreen = fsHideEl.checked;
             if (config.autoHideFullscreen) {
                 config.fullscreenOnly = false;
@@ -2002,7 +2039,7 @@
         panelEl.querySelector('#ets-preset-pc').onclick = () => applyPreset('pc');
         panelEl.querySelector('#ets-preset-mobile').onclick = () => applyPreset('mobile');
         panelEl.querySelector('#ets-preset-minimal').onclick = () => applyPreset('minimal');
-        // 浠讳綍婊戞潌/寮€鍏?涓嬫媺琚墜鍔ㄦ敼鍔紝鍗宠涓鸿嚜瀹氫箟閰嶇疆
+        // 任何滑杆/开关/下拉被手动改动，即视为自定义配置
         panelEl.addEventListener('input', markCustomPreset);
         panelEl.addEventListener('change', markCustomPreset);
 
@@ -2038,16 +2075,16 @@
             applyTitleStyle();
         };
 
-        // v6.0 淇濆瓨閫夐」锛氭樉寮忚惤鐩?+ 绔嬪嵆閲嶇粯 + 杞绘彁绀猴紝閬垮厤鐢ㄦ埛涓嶇‘瀹氭湁娌℃湁瀛樹笂
+        // v6.0 保存选项：显式落盘 + 立即重绘 + 轻提示，避免用户不确定有没有存上
         panelEl.querySelector('#ets-save').onclick = () => {
             const ok = saveConfig();
             applyTitleStyle();
             applyAvatarStyle();
             updateTitle();
-            showToast(ok ? '璁剧疆宸蹭繚瀛橈紙閲嶅惎娴忚鍣ㄥ悗渚濈劧鐢熸晥锛? : '淇濆瓨澶辫触锛氭祻瑙堝櫒鎴栨墿灞曟嫆缁濆啓鍏ュ瓨鍌?);
+            showToast(ok ? '设置已保存（重启浏览器后依然生效）' : '保存失败：浏览器或扩展拒绝写入存储');
         };
 
-        // v6.0 璁剧疆澶村儚
+        // v6.0 设置头像
         const avUrlEl = panelEl.querySelector('#ets-avatarUrl');
         if (avUrlEl) {
             avUrlEl.onchange = () => {
@@ -2057,7 +2094,7 @@
                 saveConfig();
                 applyAvatarStyle();
                 refreshAvatarPreview();
-                showToast(v ? '澶村儚鍦板潃宸叉洿鏂? : '宸叉仮澶嶅唴缃ご鍍?);
+                showToast(v ? '头像地址已更新' : '已恢复内置头像');
             };
         }
 
@@ -2078,7 +2115,8 @@
             avFileEl.onchange = (e) => {
                 const file = e.target.files && e.target.files[0];
                 if (!file) return;
-                // dataURL 瑕佽繘 localStorage锛屽厛鍘嬫垚 128脳128 鍐嶅瓨锛岄伩鍏嶅ぇ鍥炬拺鐖嗛厤棰?                const reader = new FileReader();
+                // dataURL 要进 localStorage，先压成 128×128 再存，避免大图撑爆配额
+                const reader = new FileReader();
                 reader.onload = (ev) => {
                     const dataUrl = String(ev.target.result || '');
                     const img = new Image();
@@ -2093,7 +2131,7 @@
                             ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
                             config.avatarUrl = canvas.toDataURL('image/jpeg', 0.85);
                         } catch (err) {
-                            config.avatarUrl = dataUrl; // canvas 涓嶅彲鐢ㄦ椂閫€鍥炲師鍥?dataURL
+                            config.avatarUrl = dataUrl; // canvas 不可用时退回原图 dataURL
                         }
                         saveConfig();
                         applyAvatarStyle();
@@ -2102,9 +2140,9 @@
                             if (u) u.value = config.avatarUrl;
                         }
                         refreshAvatarPreview();
-                        showToast('澶村儚宸叉洿鏂?);
+                        showToast('头像已更新');
                     };
-                    img.onerror = () => showToast('鍥剧墖璇诲彇澶辫触');
+                    img.onerror = () => showToast('图片读取失败');
                     img.src = dataUrl;
                 };
                 reader.readAsDataURL(file);
@@ -2120,7 +2158,7 @@
                 applyAvatarStyle();
                 if (avUrlEl) avUrlEl.value = '';
                 refreshAvatarPreview();
-                showToast('宸叉仮澶嶅唴缃ご鍍?);
+                showToast('已恢复内置头像');
             };
         }
 
@@ -2128,11 +2166,11 @@
 
         panelEl.querySelector('#ets-setToggleKey').onclick = () => {
             waitingForKey = 'toggle';
-            panelEl.querySelector('#ets-hotkeyToggle').textContent = '鎸変笅缁勫悎閿?..';
+            panelEl.querySelector('#ets-hotkeyToggle').textContent = '按下组合键...';
         };
         panelEl.querySelector('#ets-setSettingsKey').onclick = () => {
             waitingForKey = 'settings';
-            panelEl.querySelector('#ets-hotkeySettings').textContent = '鎸変笅缁勫悎閿?..';
+            panelEl.querySelector('#ets-hotkeySettings').textContent = '按下组合键...';
         };
 
         panelEl.querySelector('#ets-export').onclick = () => {
@@ -2159,14 +2197,14 @@
                     saveConfig();
                     location.reload();
                 } catch (err) {
-                    alert('閰嶇疆鏂囦欢鏃犳晥锛?);
+                    alert('配置文件无效！');
                 }
             };
             reader.readAsText(file);
         };
 
         panelEl.querySelector('#ets-reset').onclick = () => {
-            if (confirm('纭閲嶇疆涓洪粯璁ら厤缃紵')) {
+            if (confirm('确认重置为默认配置？')) {
                 config = Object.assign({}, DEFAULTS);
                 saveConfig();
                 location.reload();
@@ -2174,15 +2212,18 @@
         };
     }
 
-    // 闈㈡澘鎷栨嫿锛堥紶鏍?+ 瑙︽懜锛? 浣嶇疆璁板繂锛堝悓鏍疯蛋 GM 瀛樺偍锛岄伩鍏嶈娓呯悊绔欑偣鏁版嵁甯﹁蛋锛?    function savePanelPos(x, y) {
+    // 面板拖拽（鼠标 + 触摸）+ 位置记忆（同样走 GM 存储，避免被清理站点数据带走）
+    function savePanelPos(x, y) {
         rawSet(KV_PANEL_POS, JSON.stringify({ x: Math.round(x), y: Math.round(y) }));
     }
 
-    // 绐楀彛鍙兘姣斾笂娆℃洿灏忥紝鎭㈠鏃跺す鍥炲彲瑙嗚寖鍥达紝閬垮厤闈㈡澘琚尓鍑哄睆澶栨壘涓嶅洖鏉?    function applyPanelPos() {
+    // 窗口可能比上次更小，恢复时夹回可视范围，避免面板被挪出屏外找不回来
+    function applyPanelPos() {
         if (!panelEl) return;
         const vw = window.innerWidth || 360;
         const vh = window.innerHeight || 640;
-        // 鎵嬫満绔笉鎭㈠妗岄潰鍧愭爣锛岀粺涓€璧?clamp 鐨勫眳涓创杈圭瓥鐣ワ紝閬垮厤銆屾墦寮€浜嗕絾鐪嬩笉瑙併€?        if (vw <= 480) {
+        // 手机端不恢复桌面坐标，统一走 clamp 的居中贴边策略，避免「打开了但看不见」
+        if (vw <= 480) {
             panelEl.style.left = '12px';
             panelEl.style.right = '12px';
             panelEl.style.top = '8px';
@@ -2234,9 +2275,11 @@
         header.addEventListener('touchend', end);
     }
 
-    // 蹇嵎閿崟鑾?    document.addEventListener('keydown', (e) => {
+    // 快捷键捕获
+    document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-            if (waitingForKey) { // Esc 鍙栨秷褰曞叆锛屾妸鏂囨杩樺師鎴愬師蹇嵎閿?                const which = waitingForKey;
+            if (waitingForKey) { // Esc 取消录入，把文案还原成原快捷键
+                const which = waitingForKey;
                 const span = panelEl && panelEl.querySelector(which === 'toggle' ? '#ets-hotkeyToggle' : '#ets-hotkeySettings');
                 if (span) span.textContent = which === 'toggle' ? config.hotkeyToggle : config.hotkeySettings;
                 waitingForKey = null;
@@ -2293,12 +2336,13 @@
         }
     });
 
-    // ============ 璁剧疆澶村儚鎸夐挳锛坴6.0 鍙栦唬榻胯疆锛?============
-    // 澶村儚鍥剧墖锛氱敤鎴峰～鐨?http(s) / data:image 鍦板潃浼樺厛锛岀暀绌烘垨闈炴硶鏃剁敤鍐呯疆 SVG 澶村儚銆?    const AVATAR_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+    // ============ 设置头像按钮（v6.0 取代齿轮） ============
+    // 头像图片：用户填的 http(s) / data:image 地址优先，留空或非法时用内置 SVG 头像。
+    const AVATAR_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
         '<circle cx="32" cy="32" r="32" fill="#1a1a1a"/>' +
         '<text x="32" y="42" text-anchor="middle" font-size="34" font-weight="700" ' +
-        'fill="#f0f0f0" font-family="system-ui,-apple-system,sans-serif">鍓?/text>' +
+        'fill="#f0f0f0" font-family="system-ui,-apple-system,sans-serif">剧</text>' +
         '</svg>'
     );
 
@@ -2319,7 +2363,7 @@
         if (img) img.src = resolveAvatarSrc();
     }
 
-    // 澶村儚鎸夐挳鐨勬樉闅愶細榛樿鍙窡鍏ㄥ睆锛涘叧鎺夆€滀粎鍏ㄥ睆鏄剧ず鈥濆悗甯搁┗
+    // 头像按钮的显隐：默认只跟全屏；关掉“仅全屏显示”后常驻
     function applyAvatarStyle() {
         if (!gearEl) return;
         const show = config.avatarFullscreenOnly === false ? true : isFullscreen();
@@ -2350,7 +2394,7 @@
         const btn = document.createElement('div');
         gearEl = btn;
         btn.id = 'episode-title-gear';
-        btn.title = '鏄剧ず璁剧疆锛堢偣鍑绘墦寮€锛?;
+        btn.title = '显示设置（点击打开）';
         btn.style.cssText = `
             position: fixed;
             top: 12px;
@@ -2384,7 +2428,7 @@
         applyAvatarStyle();
     }
 
-    // ============ 鏍囬瑙︽懜鎵嬪娍 ============
+    // ============ 标题触摸手势 ============
     function bindTitleTouch() {
         if (!config.touchMode) return;
         let startX = 0, startY = 0, startT = 0;
@@ -2402,14 +2446,16 @@
             const dy = t.clientY - startY;
             const dt = Date.now() - startT;
 
-            // 宸︿晶杈圭紭鍙虫粦锛氬垏鎹㈡樉绀?            if (startX < 40 && dx > 60 && Math.abs(dy) < 40 && dt < 400) {
+            // 左侧边缘右滑：切换显示
+            if (startX < 40 && dx > 60 && Math.abs(dy) < 40 && dt < 400) {
                 config.enabled = !config.enabled;
                 saveConfig();
                 applyTitleStyle();
             }
         }, { passive: true });
 
-        // 鍙屽嚮鏍囬闅愯棌锛坧ointer-events 缁熶竴鐢?applyTitleStyle 璁＄畻锛岄伩鍏嶈 cssText 瑕嗙洊锛?        let lastTap = 0;
+        // 双击标题隐藏（pointer-events 统一由 applyTitleStyle 计算，避免被 cssText 覆盖）
+        let lastTap = 0;
         titleEl.addEventListener('touchend', () => {
             const now = Date.now();
             if (now - lastTap < 300) {
@@ -2421,8 +2467,10 @@
         });
     }
 
-    // ============ 娌圭尨鑿滃崟锛堟墜鏈虹涓诲叆鍙ｏ級 ============
-    // 鎵嬫満涓婂揩鎹烽敭涓嶅彲鐢ㄣ€佸ご鍍忛粯璁や粎鍏ㄥ睆鏄剧ず锛岀敤鎴峰父鎵句笉鍒拌缃叆鍙ｃ€?    // 閫氳繃 Tampermonkey / Violentmonkey 鐨勮剼鏈彍鍗曟毚闇插父鐢ㄦ搷浣溿€?    let menuIds = [];
+    // ============ 油猴菜单（手机端主入口） ============
+    // 手机上快捷键不可用、头像默认仅全屏显示，用户常找不到设置入口。
+    // 通过 Tampermonkey / Violentmonkey 的脚本菜单暴露常用操作。
+    let menuIds = [];
     function refreshMenuCommands() {
         try {
             if (typeof GM_unregisterMenuCommand === 'function') {
@@ -2439,30 +2487,32 @@
             } catch (e) {}
         };
 
-        add('馃摵 鎵撳紑璁剧疆闈㈡澘', () => {
+        add('📺 打开设置面板', () => {
             if (!started) { try { start(); } catch (e) {} }
-            // 鍗充娇 start 鍥?iframe/寮傚父鏈窇瀹岋紝涔熻鑳藉崟鐙媺璧烽潰鏉匡紙鎵嬫満绔富鍏ュ彛锛?            try {
+            // 即使 start 因 iframe/异常未跑完，也要能单独拉起面板（手机端主入口）
+            try {
                 if (!panelEl) createPanel();
                 setPanelVisible(true);
-                showToast('宸叉墦寮€璁剧疆');
+                showToast('已打开设置');
             } catch (err) {
-                try { showToast('鎵撳紑璁剧疆澶辫触锛岃鍒锋柊椤甸潰閲嶈瘯'); } catch (e) {}
+                try { showToast('打开设置失败，请刷新页面重试'); } catch (e) {}
             }
         });
 
-        add(config.enabled ? '鈴?鍏抽棴鍓ч泦鏄剧ず' : '鈻讹笍 寮€鍚墽闆嗘樉绀?, () => {
+        add(config.enabled ? '⏸ 关闭剧集显示' : '▶️ 开启剧集显示', () => {
             config.enabled = !config.enabled;
             saveConfig();
             applyTitleStyle();
-            showToast(config.enabled ? '宸插紑鍚樉绀? : '宸插叧闂樉绀?);
+            showToast(config.enabled ? '已开启显示' : '已关闭显示');
             refreshMenuCommands();
         });
 
-        add('馃摫 搴旂敤鎵嬫満棰勮', () => {
+        add('📱 应用手机预设', () => {
             if (typeof applyPreset === 'function') {
                 applyPreset('mobile');
             } else {
-                // 鍏滃簳锛氱洿鎺ュ啓鍏ユ墜鏈洪璁惧弬鏁?                Object.assign(config, {
+                // 兜底：直接写入手机预设参数
+                Object.assign(config, {
                     layout: 'vertical', offsetY: 44, fontSize: 26, fontWeight: 700,
                     bgOpacity: 0.35, adaptiveFontSize: true, immersiveFade: 10,
                     episodeFontSize: 0, columnGap: 4, preset: 'mobile',
@@ -2471,29 +2521,30 @@
                 applyTitleStyle();
                 if (panelEl) createPanel();
             }
-            showToast('宸插簲鐢ㄦ墜鏈洪璁?);
+            showToast('已应用手机预设');
             refreshMenuCommands();
         });
 
-        add(config.avatarFullscreenOnly !== false ? '馃憗 澶村儚鏀逛负甯搁┗鏄剧ず' : '馃憗 澶村儚浠呭叏灞忔樉绀?, () => {
+        add(config.avatarFullscreenOnly !== false ? '👁 头像改为常驻显示' : '👁 头像仅全屏显示', () => {
             config.avatarFullscreenOnly = !(config.avatarFullscreenOnly !== false);
             saveConfig();
             applyAvatarStyle();
-            showToast(config.avatarFullscreenOnly ? '澶村儚浠呭叏灞忔樉绀? : '澶村儚甯搁┗鏄剧ず');
+            showToast(config.avatarFullscreenOnly ? '头像仅全屏显示' : '头像常驻显示');
             refreshMenuCommands();
         });
 
-        add(config.touchMode ? '鉁?鍏抽棴瑙︽懜鎵嬪娍' : '鉁?寮€鍚Е鎽告墜鍔?, () => {
+        add(config.touchMode ? '✋ 关闭触摸手势' : '✋ 开启触摸手势', () => {
             config.touchMode = !config.touchMode;
             saveConfig();
-            showToast(config.touchMode ? '瑙︽懜鎵嬪娍宸插紑' : '瑙︽懜鎵嬪娍宸插叧');
+            showToast(config.touchMode ? '触摸手势已开' : '触摸手势已关');
             refreshMenuCommands();
         });
     }
 
-    // ============ 鍒濆鍖?============
+    // ============ 初始化 ============
     function init() {
-        if (config._needsSave) saveConfig(); // 鍐欏叆涓€娆℃€ц縼绉荤粨鏋?
+        if (config._needsSave) saveConfig(); // 写入一次性迁移结果
+
         createTitleElement();
         createPanel();
         createGearButton();
@@ -2503,30 +2554,33 @@
 
         if (isIqiyi()) watchIqiyiFullscreen();
 
-        // 瑙傚療 head锛歋PA 鍙兘鏁翠綋鏇挎崲 <title>锛屽彧鐩棫鑺傜偣浼氭紡鏇存柊
+        // 观察 head：SPA 可能整体替换 <title>，只盯旧节点会漏更新
         const observer = new MutationObserver(updateTitle);
         if (document.head) {
             observer.observe(document.head, { subtree: true, childList: true, characterData: true });
         }
 
         setInterval(updateTitle, 2000);
-        // 鍏ㄥ睆 / 浼叏灞忓厹搴曟牎鍑嗭細浜嬩欢涓㈠け銆佹挱鏀惧櫒閲嶅缓瀹瑰櫒銆乮frame 鎶㈢劍鐐规椂閮借兘鑷剤
+        // 全屏 / 伪全屏兜底校准：事件丢失、播放器重建容器、iframe 抢焦点时都能自愈
         setInterval(() => syncOverlay(false), 1000);
     }
 
-    // ============ 鍚姩闂搁棬锛氬叏绔欐敞鍏ワ紝浣嗗彧鍦ㄧ湡鐨勬湁瑙嗛鐨勯〉闈㈠惎鐢?============
-    // v6.0 鏀规垚 @match *://*/* 鍚庯紝缁濆ぇ澶氭暟椤甸潰娌℃湁浠讳綍鎾斁鍣ㄣ€?    // 鍏堢瓑 <video>锛堟垨宸茬煡绔欑偣鐨勬挱鏀惧櫒瀹瑰櫒锛夊嚭鐜帮紝鍐嶅垵濮嬪寲鏁村 DOM锛?    // 鏅€氱綉椤典笂涓嶆寕鎮诞鐞冦€佷笉璺戝畾鏃跺櫒锛岄伩鍏嶅奖鍝嶆棤鍏抽〉闈€?    let started = false;
+    // ============ 启动闸门：全站注入，但只在真的有视频的页面启用 ============
+    // v6.0 改成 @match *://*/* 后，绝大多数页面没有任何播放器。
+    // 先等 <video>（或已知站点的播放器容器）出现，再初始化整套 DOM，
+    // 普通网页上不挂悬浮球、不跑定时器，避免影响无关页面。
+    let started = false;
     let gateObserver = null;
     let gateTimer = null;
 
     function pageHasVideo() {
         try {
             if (document.querySelector('video')) return true;
-            // 宸茬煡绔欑偣鐨勬挱鏀惧櫒瀹瑰櫒锛?video> 鍙兘鏄偣鍑绘挱鏀惧悗鎵嶆敞鍏ョ殑
+            // 已知站点的播放器容器：<video> 可能是点击播放后才注入的
             if (isIqiyi() && document.querySelector('.iqp-player, .iqp-player-container, #flashbox, #player')) return true;
             if (/v\.qq\.com|youku\.com|bilibili\.com|mgtv\.com|youtube\.com|netflix\.com/.test(location.hostname) &&
                 document.querySelector('.txp_player, .h5player, .bpx-player-container, #bilibili-player, .mgtv-player, #movie_player')) return true;
-            // MacCMS / 娴疯灪 / 甯歌绗笁鏂规挱鏀鹃〉
+            // MacCMS / 海螺 / 常见第三方播放页
             if (document.querySelector('.MacPlayer, #player-con, #playleft, .dplayer, .jwplayer, .artplayer, .plyr, .video-js, #m-player, .player-box, .hl-player-wrap')) return true;
         } catch (e) {}
         return false;
@@ -2541,7 +2595,7 @@
     }
 
     function watchForVideo() {
-        // 鎾斁鍣?iframe 閲屾病鏈夊墽鍚嶄俊鎭紝涓斾細閲嶅娉ㄥ叆锛岀洿鎺ヤ笉鍦ㄦ鏋跺唴宸ヤ綔
+        // 播放器 iframe 里没有剧名信息，且会重复注入，直接不在框架内工作
         if (window.top !== window.self) return;
         if (pageHasVideo()) { start(); return; }
 
@@ -2559,8 +2613,10 @@
             gateObserver.observe(document.documentElement, { childList: true, subtree: true });
         } catch (e) {}
 
-        // 鍏滃簳杞锛歋PA 鎹㈤〉銆佽棰戞櫄娉ㄥ叆銆乷bserver 婕忔姤鏃朵篃鑳界瓑鍒般€?        // 90 绉掕繕娌″嚭鐜拌棰戯紙澶氬崐鏄櫘閫氱綉椤碉級锛屽嵏鎺?observer銆佽疆璇㈤檷鍒?5 绉掞紝
-        // 鍏ㄧ珯娉ㄥ叆涔熶笉鑷充簬缁欐棤鍏抽〉闈㈡寔缁鍔犺礋鎷呫€?        gateTimer = setInterval(() => {
+        // 兜底轮询：SPA 换页、视频晚注入、observer 漏报时也能等到。
+        // 90 秒还没出现视频（多半是普通网页），卸掉 observer、轮询降到 5 秒，
+        // 全站注入也不至于给无关页面持续增加负担。
+        gateTimer = setInterval(() => {
             if (started) return;
             if (Date.now() - gateStartAt > 90000) {
                 if (gateObserver) {
@@ -2583,6 +2639,6 @@
         watchForVideo();
     }
 
-    // 鑴氭湰涓€鍔犺浇灏辨寕娌圭尨鑿滃崟锛堜笉蹇呯瓑 video锛夛紝鏂逛究鎵嬫満绔殢鏃舵墦寮€璁剧疆
+    // 脚本一加载就挂油猴菜单（不必等 video），方便手机端随时打开设置
     try { refreshMenuCommands(); } catch (e) {}
 })();

@@ -1,9 +1,10 @@
 // ==UserScript==
-// @name         鍦ㄧ嚎瑙嗛瀛楀箷澶栨寕璋冭妭
+// @name         在线视频字幕外挂调节
 // @namespace    local.edge-userscripts/video-subtitle-adjust
 // @version      1.3.7
-// @description  璋冭妭椤甸潰鍐呰棰戝瓧骞曪紙瀛楀彿/棰滆壊/鎻忚竟/鑳屾櫙/浣嶇疆/閫忔槑搴︼級锛涗粎鍦ㄦ湁 video 鐨勯〉闈㈠惎鐢紱鎺掗櫎鎼滅储/绀句氦/閭/缃戦摱/鐧诲綍绛夋晱鎰熺珯銆?// @author       Jackson Smith
-// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E瀛?3C%2Ftext%3E%3C%2Fsvg%3E
+// @description  调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
+// @author       Jackson Smith
+// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
 // @match        *://*/*
 // @noframes
 // @grant        GM_getValue
@@ -14,7 +15,7 @@
 // @run-at       document-body
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js
-// ---------- 鎼滅储 / 闂ㄦ埛锛堥潪瑙嗛锛?----------
+// ---------- 搜索 / 门户（非视频） ----------
 // @exclude      *://*.google.com/*
 // @exclude      *://google.com/*
 // @exclude      *://*.baidu.com/*
@@ -24,7 +25,7 @@
 // @exclude      *://*.so.com/*
 // @exclude      *://*.yahoo.com/*
 // @exclude      *://*.duckduckgo.com/*
-// ---------- 鐧诲綍 / 璐﹀彿 ----------
+// ---------- 登录 / 账号 ----------
 // @exclude      *://accounts.google.com/*
 // @exclude      *://login.microsoftonline.com/*
 // @exclude      *://login.live.com/*
@@ -40,7 +41,7 @@
 // @exclude      *://*.twitter.com/*
 // @exclude      *://x.com/*
 // @exclude      *://*.linkedin.com/*
-// ---------- 鏀粯 / 缃戦摱 ----------
+// ---------- 支付 / 网银 ----------
 // @exclude      *://*.alipay.com/*
 // @exclude      *://*.alipay.net/*
 // @exclude      *://*.tenpay.com/*
@@ -61,7 +62,7 @@
 // @exclude      *://*.cmbc.com.cn/*
 // @exclude      *://*.cebbank.com/*
 // @exclude      *://*.psbc.com/*
-// ---------- 閭 / 鍔炲叕 ----------
+// ---------- 邮箱 / 办公 ----------
 // @exclude      *://mail.google.com/*
 // @exclude      *://*.gmail.com/*
 // @exclude      *://*.outlook.com/*
@@ -77,7 +78,7 @@
 // @exclude      *://*.feishu.cn/*
 // @exclude      *://*.larksuite.com/*
 // @exclude      *://*.dingtalk.com/*
-// ---------- 寮€鍙?/ 鏂囨。 / 鍏朵粬鏁忔劅 ----------
+// ---------- 开发 / 文档 / 其他敏感 ----------
 // @exclude      *://*.github.com/*
 // @exclude      *://github.com/*
 // @exclude      *://*.gitlab.com/*
@@ -105,21 +106,27 @@
 // ==/UserScript==
 
 /*
- * ========== 鏀瑰姩璁板綍 ==========
- * v1.0.0  鍒濈増锛氬瓧鍙?棰滆壊/鎻忚竟/鑳屾櫙/鍨傜洿浣嶇疆/閫忔槑搴︼紱闈㈡澘+蹇嵎閿紱瑕嗙洊 video::cue 涓庡父瑙佸瓧骞?DOM
- * v1.1.0  涓绘祦绔欏疄娴嬩慨澶嶏細B绔?bpx/bili-subtitle-x銆乊ouTube caption-window 琛屽唴鏍峰紡銆佺埍濂囪壓 iqp-subtitle銆? *         浼橀叿 subtitle-container銆佽吘璁?瑗跨摐/閫氱敤鎾斁鍣紱鍘绘帀鏄撹浼ゆ寜閽殑瀹芥硾閫夋嫨鍣紱鍏ㄥ睆/SPA 瀹氭椂鍥炲埛
- * v1.2.0  鏂板銆屼粎鍏ㄥ睆鏃跺惎鐢ㄣ€嶏細寮€鍚悗鍙湪缃戦〉鍏ㄥ睆/鍘熺敓鍏ㄥ睆鏃跺簲鐢ㄥ瓧骞曟牱寮? * v1.3.0  鏀剁揣鏉冮檺锛氭墿澶?@exclude锛堟悳绱?绀句氦/閭/缃戦摱/鍔炲叕/鐧诲綍锛夛紝杩愯鏃舵棤 video 涓嶆敞鍏ワ紝鐧诲綍璺緞鐭矾
- * v1.3.1  淇鐖卞鑹哄瓧骞曚笉鏄剧ず锛氭枃鏈牱寮忎笌鍑犱綍瀹氫綅鍒嗙锛屼笉鍐嶅鏁存５ iqp-subtitle 瀛愭爲缁熶竴璁?bottom/opacity
- *         锛堢埗瀛愬眰鍋忕Щ鍙犲姞銆侀€愯閫忔槑搴﹁寮哄埗涓?1 瀵艰嚧澶氳閲嶅彔浜掔浉閬尅锛夛紱鏀逛负鍙鏈€澶栧眰瀛楀箷灞傛寜 px 绮剧‘鏂藉姞锛? *         骞舵帓闄ゆ帶鍒舵爮鎸夐挳/瀛楀箷鑿滃崟/璁剧疆闈㈡澘绛?UI锛涘叏灞忔椂闈㈡澘涓庢偓娴寜閽Щ鍏ュ叏灞忓鍣紝閬垮厤鍘熺敓鍏ㄥ睆涓嬩笉鏄剧ず
- * v1.3.2  闈㈡澘椤堕儴鏂板寮€鍚姸鎬佸窘鏍囷紙寮€/鍏?+ 浠呭叏灞忔彁绀猴紝闅忓嬀閫夋涓?Alt+V 瀹炴椂鍒锋柊锛夛紱
- *         鎮诞鍏ュ彛鏀瑰埌鍙充笂瑙掞紙璺濋《 20px锛夊苟鎹㈡垚姗欌啋绮夆啋绱笎鍙樺浘鏍囷紱闈㈡澘鏀逛负璐村彸涓婅灞曞紑锛涘瓧鍙蜂笂闄?48 鈫?70
- * v1.3.3  瀛楀彿涓婇檺 70 鈫?100锛堥潰鏉挎粦鍧椾笌鏍峰紡鐢熸垚涓ゅ鍚屾澶圭揣锛夛紝浠ョ敤鎴风矘璐寸殑 1.3.2 鍏ㄦ枃涓哄熀鍑嗗悎鍏ワ紝鏈垹鏀瑰叾瀹冮€昏緫
- * v1.3.4  鎮诞鍥炬爣鍐嶄笅绉?20px锛坱op 20 鈫?40锛夛紝闈㈡澘璺熼殢绉诲埌 92px锛涘悗鍔犵殑鐘舵€佹樉绀哄苟鍏ュ師鏈夈€屽惎鐢ㄦ牱寮忚鐩栥€嶈缃锛? *         浣滀负琛屽唴鐘舵€?pill锛屼笉鍐嶅崟鐙崰涓€鏉★紝鍏跺畠璁剧疆椤归『搴忎笉鍙? * v1.3.5  鏂板銆屾湰鍦板鎸傚瓧骞曘€嶏細闈㈡澘閲岄€夋湰鍦?.srt/.vtt/.ass/.ssa 鍗冲彔鍔犳樉绀猴紝鏍峰紡涓庣珯鐐瑰瓧骞曞悓涓€鍙ｅ緞
- *         锛堝瓧鍙?棰滆壊/鎻忚竟/鑳屾櫙/浣嶇疆/閫忔槑搴﹀叏閮ㄥ鐢級锛岃嚜鍔ㄨ瘑鍒?UTF-8 涓?GBK锛涘彲涓€閿竻闄わ紝鍒囬泦/鍏ㄥ睆璺熼殢
- * v1.3.6  闈㈡澘鏂板銆屽湪绾垮瓧骞曘€嶏細鎸夐〉闈㈡爣棰樿瘑鍒綋鍓嶅墽鍚?闆嗘暟锛屼竴閿墦寮€瀛楀箷搴撀稴ubHD路OpenSubtitles 鎼滅储椤碉紱
- *         鏀寔绮樿创瀛楀箷鐩撮摼锛?srt/.vtt/.ass锛屾垨 .zip/.gz 鑷姩瑙ｅ寘锛夎法绔欐媺鍙栧苟鐩存帴鎸傝浇锛岄渶 GM_xmlhttpRequest
- * v1.3.7  鎺ュ叆 OpenSubtitles 瀹樻柟 API锛氶潰鏉垮唴濉?API Key锛堝彧瀛樻湰鏈猴紝涓嶅啓杩涜剼鏈級锛屾悳绱㈠悗鍒楀嚭鍙€夊瓧骞曟潯鐩紝
- *         鐐广€屼笅杞姐€嶇洿鎺ユ媺鍙栨寕杞斤紱璇锋眰鍥哄畾甯﹁嚜瀹氫箟 User-Agent锛堢己 UA 浼氳 Kong 鎷︽垚 403 blocked锛? * ==============================
+ * ========== 改动记录 ==========
+ * v1.0.0  初版：字号/颜色/描边/背景/垂直位置/透明度；面板+快捷键；覆盖 video::cue 与常见字幕 DOM
+ * v1.1.0  主流站实测修复：B站 bpx/bili-subtitle-x、YouTube caption-window 行内样式、爱奇艺 iqp-subtitle、
+ *         优酷 subtitle-container、腾讯/西瓜/通用播放器；去掉易误伤按钮的宽泛选择器；全屏/SPA 定时回刷
+ * v1.2.0  新增「仅全屏时启用」：开启后只在网页全屏/原生全屏时应用字幕样式
+ * v1.3.0  收紧权限：扩大 @exclude（搜索/社交/邮箱/网银/办公/登录），运行时无 video 不注入，登录路径短路
+ * v1.3.1  修复爱奇艺字幕不显示：文本样式与几何定位分离，不再对整棵 iqp-subtitle 子树统一设 bottom/opacity
+ *         （父子层偏移叠加、逐行透明度被强制为 1 导致多行重叠互相遮挡）；改为只对最外层字幕层按 px 精确施加，
+ *         并排除控制栏按钮/字幕菜单/设置面板等 UI；全屏时面板与悬浮按钮移入全屏容器，避免原生全屏下不显示
+ * v1.3.2  面板顶部新增开启状态徽标（开/关 + 仅全屏提示，随勾选框与 Alt+V 实时刷新）；
+ *         悬浮入口改到右上角（距顶 20px）并换成橙→粉→紫渐变图标；面板改为贴右上角展开；字号上限 48 → 70
+ * v1.3.3  字号上限 70 → 100（面板滑块与样式生成两处同步夹紧），以用户粘贴的 1.3.2 全文为基准合入，未删改其它逻辑
+ * v1.3.4  悬浮图标再下移 20px（top 20 → 40），面板跟随移到 92px；后加的状态显示并入原有「启用样式覆盖」设置行，
+ *         作为行内状态 pill，不再单独占一条，其它设置项顺序不变
+ * v1.3.5  新增「本地外挂字幕」：面板里选本地 .srt/.vtt/.ass/.ssa 即叠加显示，样式与站点字幕同一口径
+ *         （字号/颜色/描边/背景/位置/透明度全部复用），自动识别 UTF-8 与 GBK；可一键清除，切集/全屏跟随
+ * v1.3.6  面板新增「在线字幕」：按页面标题识别当前剧名/集数，一键打开字幕库·SubHD·OpenSubtitles 搜索页；
+ *         支持粘贴字幕直链（.srt/.vtt/.ass，或 .zip/.gz 自动解包）跨站拉取并直接挂载，需 GM_xmlhttpRequest
+ * v1.3.7  接入 OpenSubtitles 官方 API：面板内填 API Key（只存本机，不写进脚本），搜索后列出可选字幕条目，
+ *         点「下载」直接拉取挂载；请求固定带自定义 User-Agent（缺 UA 会被 Kong 拦成 403 blocked）
+ * ==============================
  */
 
 (function () {
@@ -127,7 +134,7 @@
 
     if (window.top !== window.self) return;
 
-    // 鐧诲綍 / 鏀粯璺緞杩愯鏃剁煭璺紙@exclude 鏃犳硶瑕嗙洊鐨勫姩鎬佽矾鐢憋級
+    // 登录 / 支付路径运行时短路（@exclude 无法覆盖的动态路由）
     function isSensitivePath() {
         const p = (location.pathname + location.search).toLowerCase();
         return /\/(login|signin|signup|passport|oauth|authorize|checkout|payment|pay\b|cashier|wallet|2fa|mfa|captcha|reset[-_]?password)/.test(p);
@@ -145,18 +152,22 @@
         fontWeight: 600,
         color: '#ffffff',
         strokeColor: '#000000',
-        strokeWidth: 1.5,      // px 鎻忚竟寮哄害锛坱ext-shadow 灞傛暟锛?        bgColor: '#000000',
+        strokeWidth: 1.5,      // px 描边强度（text-shadow 层数）
+        bgColor: '#000000',
         bgOpacity: 0.45,
-        bottom: 12,            // % 璺濆簳閮?        opacity: 1,
+        bottom: 12,            // % 距底部
+        opacity: 1,
         letterSpacing: 0,
         lineHeight: 1.35,
         maxWidth: 90,          // %
-        fullscreenOnly: false, // 浠呭叏灞忔椂搴旂敤瀛楀箷鏍峰紡
+        fullscreenOnly: false, // 仅全屏时应用字幕样式
         fabVisible: true,
         hotkeyPanel: 'Alt+C',
         hotkeyToggle: 'Alt+V',
-        subQuery: '',          // 涓婃鎼滅储鐢ㄧ殑鍓у悕锛涚暀绌哄垯姣忔鎸夐〉闈㈡爣棰樿嚜鍔ㄨ瘑鍒?        searchSite: 'zimuku',  // zimuku / subhd / opensubtitles
-        osApiKey: '',          // OpenSubtitles API Key锛氬彧瀛樻湰鏈猴紙GM/鏈湴瀛樺偍锛夛紝涓嶅啓杩涜剼鏈?    };
+        subQuery: '',          // 上次搜索用的剧名；留空则每次按页面标题自动识别
+        searchSite: 'zimuku',  // zimuku / subhd / opensubtitles
+        osApiKey: '',          // OpenSubtitles API Key：只存本机（GM/本地存储），不写进脚本
+    };
 
     let config = loadConfig();
     let panelEl = null;
@@ -192,10 +203,11 @@
 
     function isFullscreen() {
         if (document.fullscreenElement || document.webkitFullscreenElement) return true;
-        // 閮ㄥ垎绔欍€岀綉椤靛叏灞忋€嶏紙浼叏灞忥級
+        // 部分站「网页全屏」（伪全屏）
         const cls = (document.documentElement.className + ' ' + (document.body && document.body.className || '')).toLowerCase();
         if (/player-full|is-fullscreen|bpx-player-full|web-fullscreen|page-fullscreen|full-mode/.test(cls)) return true;
-        // 鎾斁鍣ㄥ鍣ㄥ崰婊¤鍙?        const v = document.querySelector('video');
+        // 播放器容器占满视口
+        const v = document.querySelector('video');
         if (v) {
             const r = v.getBoundingClientRect();
             if (r.width >= window.innerWidth * 0.95 && r.height >= window.innerHeight * 0.9) return true;
@@ -203,7 +215,7 @@
         return false;
     }
 
-    /** 鎶婇潰鏉块厤缃姌绠楁垚涓€缁勬牱寮忓€硷細绔欑偣瀛楀箷涓庢湰鍦板鎸傚瓧骞曞叡鐢ㄥ悓涓€濂楀彛寰?*/
+    /** 把面板配置折算成一组样式值：站点字幕与本地外挂字幕共用同一套口径 */
     function styleVars() {
         const fs = Math.max(10, Math.min(100, Number(config.fontSize) || 22));
         const fw = config.fontWeight || 600;
@@ -231,11 +243,12 @@
         return { fs, fw, color, bg, bottom, op, ls, lh, maxW, textShadow };
     }
 
-    /** 鐢熸垚鍚屾椂瑕嗙洊 ::cue 涓庡父瑙佹挱鏀惧櫒瀛楀箷鑺傜偣鐨?CSS锛堝垎绔欑偣锛岄伩鍏嶈浼ゆ帶浠讹級 */
+    /** 生成同时覆盖 ::cue 与常见播放器字幕节点的 CSS（分站点，避免误伤控件） */
     function buildCSS() {
         const { fs, fw, color, textShadow, bg, bottom, op, ls, lh, maxW } = styleVars();
 
-        // 鏈湴澶栨寕瀛楀箷瑕嗙洊灞傦細鐙珛浜庣珯鐐瑰瓧骞曪紝鏍峰紡涓庢湰鑴氭湰鍚屼竴鍙ｅ緞锛涘叧闂牱寮忚鐩栨椂涔熶繚鐣欏彲璇?        const localSub = `
+        // 本地外挂字幕覆盖层：独立于站点字幕，样式与本脚本同一口径；关闭样式覆盖时也保留可读
+        const localSub = `
 #vsa-local-sub {
     position: fixed; z-index: 2147483644; pointer-events: none; display: none;
 }
@@ -273,7 +286,8 @@
     letter-spacing: ${ls}px !important;
 `.trim();
 
-        // 鏂囨湰鎺掔増锛堜笉鍚?opacity锛氶€愯閫忔槑搴︾敱鎾斁鍣ㄨ嚜宸辨帶鍒讹紝寮哄埗瑕嗙洊浼氳澶氳鍚屾椂鏄剧ず/浜掔浉閬尅锛?        const textTypo = `
+        // 文本排版（不含 opacity：逐行透明度由播放器自己控制，强制覆盖会让多行同时显示/互相遮挡）
+        const textTypo = `
     font-size: ${fs}px !important;
     font-weight: ${fw} !important;
     color: ${color} !important;
@@ -288,7 +302,8 @@
     padding: 2px 8px !important;
 `.trim();
 
-        // 鈥斺€?鍘熺敓 WebVTT 鈥斺€?        const nativeCue = `
+        // —— 原生 WebVTT ——
+        const nativeCue = `
 video::cue {
     ${textProps}
     background: ${bg} !important;
@@ -302,8 +317,9 @@ video::-webkit-media-text-track-container {
 }
 `.trim();
 
-        // 鈥斺€?Bilibili锛?024鈥?026 bpx + bili-subtitle-x锛夆€斺€?        const bilibili = `
-/* B绔欏瓧骞曞鍣ㄤ綅缃?*/
+        // —— Bilibili（2024–2026 bpx + bili-subtitle-x）——
+        const bilibili = `
+/* B站字幕容器位置 */
 .bpx-player-subtitle-wrap,
 .bpx-player-subtitle-area,
 .bpx-player-subtitle-panel,
@@ -315,7 +331,7 @@ video::-webkit-media-text-track-container {
     transform: translateX(-50%) !important;
     width: auto !important;
 }
-/* B绔欏瓧骞曟枃瀛?*/
+/* B站字幕文字 */
 .bpx-player-subtitle-panel-text,
 .bpx-player-subtitle-panel-text span,
 .bilibili-player-video-subtitle span,
@@ -327,7 +343,8 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 `.trim();
 
-        // 鈥斺€?YouTube锛堥渶鍘嬭繃琛屽唴 style锛夆€斺€?        const youtube = `
+        // —— YouTube（需压过行内 style）——
+        const youtube = `
 .html5-video-player .ytp-caption-window-container {
     pointer-events: none !important;
 }
@@ -346,8 +363,11 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 `.trim();
 
-        // 鈥斺€?鐖卞鑹?鈥斺€?        // 瀹氫綅涓庢暣浣撻€忔槑搴︾敱 tuneIqiyi() 鎸夈€屾渶澶栧眰瀛楀箷灞傘€嶇敤鍐呰仈鏍峰紡鏂藉姞锛氭棫鍐欐硶瀵规暣妫?iqp-subtitle
-        // 瀛愭爲缁熶竴璁?bottom/opacity锛岀埗瀛愬眰鍋忕Щ浼氬彔鍔犮€侀€愯 opacity 琚己鍒朵负 1 瀵艰嚧澶氳鍙犲湪涓€璧蜂簰鐩?        // 閬尅锛堣〃鐜颁负瀛楀箷鐪嬩笉瑙?涓嶆樉绀猴級锛岃繕浼氳浼ゆ帶鍒舵爮閲岀殑瀛楀箷鎸夐挳銆傝繖閲屽彧鍋氭枃鏈帓鐗堬紝涓斿彧鍛戒腑鏂囨湰鑺傜偣銆?        const iqGuard = ':not(button):not([class*="btn"]):not([class*="menu"]):not([class*="panel"]):not([class*="setting"])';
+        // —— 爱奇艺 ——
+        // 定位与整体透明度由 tuneIqiyi() 按「最外层字幕层」用内联样式施加：旧写法对整棵 iqp-subtitle
+        // 子树统一设 bottom/opacity，父子层偏移会叠加、逐行 opacity 被强制为 1 导致多行叠在一起互相
+        // 遮挡（表现为字幕看不见/不显示），还会误伤控制栏里的字幕按钮。这里只做文本排版，且只命中文本节点。
+        const iqGuard = ':not(button):not([class*="btn"]):not([class*="menu"]):not([class*="panel"]):not([class*="setting"])';
         const iqiyi = `
 [data-vsa-iq],
 [data-vsa-iq] span,
@@ -370,8 +390,9 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 `.trim();
 
-        // 鈥斺€?浼橀叿 / 鑵捐 / 鑺掓灉 / 瑗跨摐 鈥斺€?        const cnVideo = `
-/* 浼橀叿 */
+        // —— 优酷 / 腾讯 / 芒果 / 西瓜 ——
+        const cnVideo = `
+/* 优酷 */
 .subtitle-container,
 .subtitle-container span,
 .youku-subtitle,
@@ -383,7 +404,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 .subtitle-container span,
 .youku-subtitle span { ${boxBg} }
 
-/* 鑵捐瑙嗛锛堝父瑙?txp / tp-锛?*/
+/* 腾讯视频（常见 txp / tp-） */
 .txp-subtitles,
 .txp-subtitles-container,
 .txp-subtitles span,
@@ -394,14 +415,14 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 .txp-subtitles span { ${boxBg} }
 
-/* 鑺掓灉 */
+/* 芒果 */
 .mgtv-student-player .subtitle,
 [class*="mgtv"][class*="subtitle"] span {
     ${textProps}
     ${boxBg}
 }
 
-/* 瑗跨摐 / xgplayer */
+/* 西瓜 / xgplayer */
 .xgplayer-subtitle,
 .xgplayer-subtitle span,
 .xgplayer-texttrack,
@@ -414,7 +435,8 @@ span.bili-subtitle-x-subtitle-panel-text,
 .xgplayer-texttrack span { ${boxBg} }
 `.trim();
 
-        // 鈥斺€?閫氱敤寮€婧愭挱鏀惧櫒锛堟敹绐勶紝涓嶇敤 [class*=subtitle] 鎵叏绔欙級鈥斺€?        const players = `
+        // —— 通用开源播放器（收窄，不用 [class*=subtitle] 扫全站）——
+        const players = `
 .dplayer-subtitle,
 .dplayer-subtitle span,
 .vjs-text-track-display,
@@ -455,7 +477,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         return `rgba(${r},${g},${b},${a})`;
     }
 
-    // ---------- 鐖卞鑹哄瓧骞曞眰绮剧粏閫傞厤 ----------
+    // ---------- 爱奇艺字幕层精细适配 ----------
     const IQ_UI_RE = /(btn|button|menu|setting|switch|select|slider|icon|logo|tip|popup|list|control)/i;
 
     function iqiyiCandidates(selector) {
@@ -467,11 +489,11 @@ span.bili-subtitle-x-subtitle-panel-text,
             if (el.closest('button, a[href], [role="button"], [class*="btn"], [class*="menu"], [class*="setting"]')) return;
             out.push(el);
         });
-        // 鍙繚鐣欐渶澶栧眰锛氱埗瀛愬眰鍚勮涓€娆?bottom 浼氳浣嶇疆鍙犲姞鍋忕Щ
+        // 只保留最外层：父子层各设一次 bottom 会让位置叠加偏移
         return out.filter((el) => !out.some((o) => o !== el && o.contains(el)));
     }
 
-    /** 鐖卞鑹哄瓧骞曞眰锛氫紭鍏?iqp-subtitle锛屾壘涓嶅埌鍐嶉€€鍥炲悕瀛楀惈 subtitle 鐨勫厓绱狅紙閮芥帓闄ゆ帶鍒舵爮/鑿滃崟/璁剧疆绛?UI锛?*/
+    /** 爱奇艺字幕层：优先 iqp-subtitle，找不到再退回名字含 subtitle 的元素（都排除控制栏/菜单/设置等 UI） */
     function findIqiyiLayer() {
         if (!/(^|\.)iqiyi\.com$/i.test(location.hostname)) return null;
         const list = iqiyiCandidates('[class*="iqp-subtitle"]');
@@ -486,16 +508,18 @@ span.bili-subtitle-x-subtitle-panel-text,
         });
     }
 
-    /** 鍙粰銆屽瓧骞曟枃鏈眰銆嶅畾浣嶏紙px锛夛紱閾烘弧鎾斁鍣ㄧ殑閬僵灞備笉鍔紱閫忔槑搴﹀彧鍦ㄧ敤鎴疯皟浣庢椂鎵嶆柦鍔狅紝淇濈暀鎾斁鍣ㄨ嚜韬殑閫愯娣″叆娣″嚭 */
+    /** 只给「字幕文本层」定位（px）；铺满播放器的遮罩层不动；透明度只在用户调低时才施加，保留播放器自身的逐行淡入淡出 */
     function tuneIqiyi() {
         const layer = findIqiyiLayer();
         if (!layer) return;
         const cs = getComputedStyle(layer);
-        if (cs.position !== 'absolute' && cs.position !== 'fixed') return; // 闈炲畾浣嶅眰涓嶇‖鏀癸紝浜ょ粰 CSS 鎺掔増
+        if (cs.position !== 'absolute' && cs.position !== 'fixed') return; // 非定位层不硬改，交给 CSS 排版
         const host = layer.offsetParent || layer.parentElement || document.body;
         const hostH = Math.round(host.getBoundingClientRect().height) || window.innerHeight;
         const layerH = layer.getBoundingClientRect().height || parseFloat(cs.height) || 0;
-        if (layerH > hostH * 0.5) return; // 鍏ㄥ睆閬僵灞傦細涓嶇洿鎺ュ畾浣嶏紝浜ょ粰鍏跺唴閮ㄦ枃鏈厓绱?        // 鎹㈠眰锛堝垏闆?杩涘嚭鍏ㄥ睆閲嶅缓 DOM锛夋椂娓呮帀鏃у眰娈嬬暀鐨勫唴鑱旀牱寮?        document.querySelectorAll('[data-vsa-iq]').forEach((el) => {
+        if (layerH > hostH * 0.5) return; // 全屏遮罩层：不直接定位，交给其内部文本元素
+        // 换层（切集/进出全屏重建 DOM）时清掉旧层残留的内联样式
+        document.querySelectorAll('[data-vsa-iq]').forEach((el) => {
             if (el === layer) return;
             el.removeAttribute('data-vsa-iq');
             ['bottom', 'top', 'max-width', 'opacity'].forEach((p) => el.style.removeProperty(p));
@@ -511,7 +535,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         if (cs.top !== 'auto') layer.style.setProperty('top', 'auto', 'important');
     }
 
-    /** 鍘熺敓鍏ㄥ睆鏃堕潰鏉?鎮诞鎸夐挳/toast 蹇呴』鍦ㄥ叏灞忓鍣ㄥ唴鎵嶅彲瑙侊紙video 鍏冪礌涓嶆覆鏌撳瓙鑺傜偣锛岃烦杩囷級 */
+    /** 原生全屏时面板/悬浮按钮/toast 必须在全屏容器内才可见（video 元素不渲染子节点，跳过） */
     function syncToFullscreen() {
         const root = document.fullscreenElement || document.webkitFullscreenElement;
         const host = (root && root.tagName !== 'VIDEO') ? root : document.documentElement;
@@ -531,11 +555,12 @@ span.bili-subtitle-x-subtitle-panel-text,
             }
         }
         styleEl.textContent = buildCSS();
-        // 鐖卞鑹猴細瀛楀箷灞傚畾浣?閫忔槑搴︾敤鍐呰仈鏍峰紡绮剧‘鏂藉姞锛涘叧闂垨闈炲叏灞忔椂娓呮帀锛岄伩鍏嶆畫鐣欒鐩?        try {
+        // 爱奇艺：字幕层定位/透明度用内联样式精确施加；关闭或非全屏时清掉，避免残留覆盖
+        try {
             if (config.enabled && !(config.fullscreenOnly && !isFullscreen())) tuneIqiyi();
             else clearIqiyi();
         } catch (e) { /* ignore */ }
-        // 鍚屾鏀?video 涓?textTracks 鐨?mode锛堢‘淇濇樉绀猴級
+        // 同步改 video 上 textTracks 的 mode（确保显示）
         document.querySelectorAll('video').forEach((v) => {
             try {
                 const tracks = v.textTracks;
@@ -548,8 +573,9 @@ span.bili-subtitle-x-subtitle-panel-text,
                 }
             } catch (e) { /* ignore */ }
         });
-        // 鎾斁鍣ㄩ噸缁樺彲鑳芥惉璧版敞鍏ョ殑鎸夐挳/闈㈡澘锛氬厹搴曢噸寤猴紝骞惰窡闅忓叏灞忓鍣?        try { ensureFab(); syncToFullscreen(); } catch (e) { /* ignore */ }
-        // 鏈湴澶栨寕瀛楀箷瑕嗙洊灞傝窡闅忚棰戜綅缃紙鍒囬泦 / 杩涘嚭鍏ㄥ睆 / resize 閮戒細璧拌繖閲岋級
+        // 播放器重绘可能搬走注入的按钮/面板：兜底重建，并跟随全屏容器
+        try { ensureFab(); syncToFullscreen(); } catch (e) { /* ignore */ }
+        // 本地外挂字幕覆盖层跟随视频位置（切集 / 进出全屏 / resize 都会走这里）
         try { repositionLocal(); } catch (e) { /* ignore */ }
     }
 
@@ -575,11 +601,12 @@ span.bili-subtitle-x-subtitle-panel-text,
         window.addEventListener('resize', () => {
             if (config.fullscreenOnly) setTimeout(applyStyle, 120);
         });
-        // SPA 鍒囬泦 / 绔欑偣閲嶇粯瀛楀箷灞傛椂鍥炲埛
+        // SPA 切集 / 站点重绘字幕层时回刷
         setInterval(() => {
             if (hasVideo() || isKnownPlayerPage()) applyStyle();
         }, 4000);
-        // YouTube 绛変細缁欏瓧骞曞啓琛屽唴 font-size锛岃疆璇㈣交閲忕籂姝?        setInterval(() => {
+        // YouTube 等会给字幕写行内 font-size，轮询轻量纠正
+        setInterval(() => {
             if (!config.enabled) return;
             document.querySelectorAll('.ytp-caption-segment, .bpx-player-subtitle-panel-text, span.bili-subtitle-x-subtitle-panel-text').forEach((el) => {
                 try {
@@ -594,37 +621,38 @@ span.bili-subtitle-x-subtitle-panel-text,
         return /youtube\.com|bilibili\.com|iqiyi\.com|youku\.com|v\.qq\.com|mgtv\.com|ixigua\.com|pptv\.com/.test(h);
     }
 
-    // ---------- 鍦ㄧ嚎瀛楀箷 ----------
-    // 瀛楀箷绔欐病鏈夊叕寮€鏃犻棬妲?API锛岃法绔欐悳绱㈤〉鍙兘鐢辨祻瑙堝櫒鎵撳紑锛涜剼鏈礋璐ｃ€岃瘑鍒墽鍚?鈫?鎵撳紑鎼滅储 鈫?鐩撮摼鎷夊彇骞舵寕杞姐€?    const SUB_SITES = {
-        zimuku: { name: '瀛楀箷搴?, url: (q) => 'https://www.zimuku.org/search?q=' + encodeURIComponent(q) },
+    // ---------- 在线字幕 ----------
+    // 字幕站没有公开无门槛 API，跨站搜索页只能由浏览器打开；脚本负责「识别剧名 → 打开搜索 → 直链拉取并挂载」
+    const SUB_SITES = {
+        zimuku: { name: '字幕库', url: (q) => 'https://www.zimuku.org/search?q=' + encodeURIComponent(q) },
         subhd: { name: 'SubHD', url: (q) => 'https://subhd.tv/search/' + encodeURIComponent(q) },
         opensubtitles: { name: 'OpenSubtitles', url: (q) => 'https://www.opensubtitles.com/zh-CN/search?q=' + encodeURIComponent(q) },
     };
 
-    /** 浠庨〉闈㈡爣棰樼寽褰撳墠鍓у悕涓庨泦鏁帮細銆婄媯椋欍€嬬03闆?/ S01E03 / EP03 */
+    /** 从页面标题猜当前剧名与集数：《狂飙》第03集 / S01E03 / EP03 */
     function detectEpisodeQuery() {
         const title = (document.title || '').trim();
-        const book = title.match(/銆?[^銆媇{1,40})銆?);
+        const book = title.match(/《([^》]{1,40})》/);
         let name = book ? book[1].trim() : '';
         if (!name) {
-            const parts = title.split(/\s*[-_|锝淽\s*/).filter((s) => s && s.length > 1);
+            const parts = title.split(/\s*[-_|｜]\s*/).filter((s) => s && s.length > 1);
             name = parts.length ? parts.slice().sort((a, b) => b.length - a.length)[0] : title;
         }
-        name = name.replace(/[銆娿€媇/g, '')
-            .replace(/\s*(鍦ㄧ嚎瑙傜湅|鍏ㄩ泦|楂樻竻|鍏嶈垂|瀹屾暣鐗坾绗琝s*\d+\s*[闆嗚瘽瑭辨湡]).*$/, '')
+        name = name.replace(/[《》]/g, '')
+            .replace(/\s*(在线观看|全集|高清|免费|完整版|第\s*\d+\s*[集话話期]).*$/, '')
             .trim();
-        const m = title.match(/绗琝s*(\d+)\s*[闆嗚瘽瑭辨湡]/)
+        const m = title.match(/第\s*(\d+)\s*[集话話期]/)
             || title.match(/S\d{1,2}E(\d{1,3})/i)
             || title.match(/\bE(?:P)?\s*(\d{1,4})\b/i);
         return { name, ep: m ? m[1] : '' };
     }
 
-    /** 浠?zip 閲屽彇浣撶Н鏈€澶х殑瀛楀箷鏂囦欢锛堟鐗囧瓧骞曢€氬父鏈€澶э紝鍙伩寮€璇存槑/骞垮憡 txt锛?*/
+    /** 从 zip 里取体积最大的字幕文件（正片字幕通常最大，可避开说明/广告 txt） */
     async function unzipSubtitle(buf) {
         const u8 = new Uint8Array(buf);
         if (!(u8[0] === 0x50 && u8[1] === 0x4b)) return null;
         const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-        // 浠庡熬閮ㄥ線鍓嶆壘 EOCD锛屽吋瀹瑰帇缂╁寘娉ㄩ噴瀛楁
+        // 从尾部往前找 EOCD，兼容压缩包注释字段
         let eocd = -1;
         for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) {
             if (u8[i] === 0x50 && u8[i + 1] === 0x4b && u8[i + 2] === 0x05 && u8[i + 3] === 0x06) { eocd = i; break; }
@@ -653,20 +681,20 @@ span.bili-subtitle-x-subtitle-panel-text,
         const start = lh + 30 + dv.getUint16(lh + 26, true) + dv.getUint16(lh + 28, true);
         const data = u8.subarray(start, start + hit.compSize);
         if (hit.method === 0) return { name: hit.name, buffer: data };
-        if (hit.method !== 8) return null; // 鍙鐞?store / deflate锛屽叾瀹冨帇缂╃畻娉曚笉鏀寔
+        if (hit.method !== 8) return null; // 只处理 store / deflate，其它压缩算法不支持
         const plain = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
         const out = new Uint8Array(await new Response(plain).arrayBuffer());
         return { name: hit.name, buffer: out };
     }
 
-    /** 鐩撮摼鎷夊彇锛氱函鏂囨湰 / gzip / zip 閮借兘澶勭悊锛屾垚鍔熷悗鐩存帴鎸傝浇鍒板綋鍓嶈棰?*/
+    /** 直链拉取：纯文本 / gzip / zip 都能处理，成功后直接挂载到当前视频 */
     function fetchSubtitleFromUrl(url, hintName, done) {
         if (typeof GM_xmlhttpRequest !== 'function') {
-            toast('褰撳墠绠＄悊鍣ㄦ湭寮€鏀捐法绔欒姹傦紝璇锋敼鐢ㄣ€屾湰鍦板鎸傚瓧骞曘€嶉€夋枃浠?);
+            toast('当前管理器未开放跨站请求，请改用「本地外挂字幕」选文件');
             if (done) done();
             return;
         }
-        toast('姝ｅ湪鑾峰彇瀛楀箷鈥?);
+        toast('正在获取字幕…');
         GM_xmlhttpRequest({
             method: 'GET',
             url,
@@ -674,13 +702,13 @@ span.bili-subtitle-x-subtitle-panel-text,
             timeout: 20000,
             onload: async (res) => {
                 try {
-                    if (res.status >= 400) { toast('涓嬭浇澶辫触锛欻TTP ' + res.status); return; }
+                    if (res.status >= 400) { toast('下载失败：HTTP ' + res.status); return; }
                     let data = res.response;
-                    let name = hintName || decodeURIComponent((url.split('/').pop() || '鍦ㄧ嚎瀛楀箷').split('?')[0]);
+                    let name = hintName || decodeURIComponent((url.split('/').pop() || '在线字幕').split('?')[0]);
                     const u8 = new Uint8Array(data);
                     if (u8[0] === 0x50 && u8[1] === 0x4b) {
                         const z = await unzipSubtitle(data);
-                        if (!z) { toast('鍘嬬缉鍖呴噷娌℃壘鍒板瓧骞曟枃浠?); return; }
+                        if (!z) { toast('压缩包里没找到字幕文件'); return; }
                         data = z.buffer;
                         name = (z.name.split('/').pop() || name);
                     } else if (u8[0] === 0x1f && u8[1] === 0x8b) {
@@ -688,31 +716,31 @@ span.bili-subtitle-x-subtitle-panel-text,
                         data = await new Response(plain).arrayBuffer();
                     }
                     const cues = parseSubtitle(decodeSubtitleBuffer(data));
-                    if (!cues.length) { toast('娌¤В鏋愬埌瀛楀箷鏉＄洰'); return; }
+                    if (!cues.length) { toast('没解析到字幕条目'); return; }
                     setLocalCues(cues, name);
-                    toast('宸插姞杞?' + cues.length + ' 鏉″瓧骞?);
+                    toast('已加载 ' + cues.length + ' 条字幕');
                 } catch (e) {
-                    toast('瀛楀箷瑙ｆ瀽澶辫触');
+                    toast('字幕解析失败');
                 } finally {
                     if (done) done();
                 }
             },
-            onerror: () => { toast('涓嬭浇澶辫触锛氱綉缁滄垨绔欑偣闄愬埗'); if (done) done(); },
-            ontimeout: () => { toast('涓嬭浇瓒呮椂'); if (done) done(); },
+            onerror: () => { toast('下载失败：网络或站点限制'); if (done) done(); },
+            ontimeout: () => { toast('下载超时'); if (done) done(); },
         });
     }
 
-    // ---------- OpenSubtitles 瀹樻柟 API ----------
+    // ---------- OpenSubtitles 官方 API ----------
     const OS_API = 'https://api.opensubtitles.com/api/v1';
     const OS_UA = 'SubtitleAdjust v1.3.7';
 
     function osReady() {
-        if (typeof GM_xmlhttpRequest !== 'function') { toast('褰撳墠绠＄悊鍣ㄦ湭寮€鏀捐法绔欒姹?); return false; }
-        if (!String(config.osApiKey || '').trim()) { toast('鍏堝湪闈㈡澘閲屽～ OpenSubtitles API Key'); return false; }
+        if (typeof GM_xmlhttpRequest !== 'function') { toast('当前管理器未开放跨站请求'); return false; }
+        if (!String(config.osApiKey || '').trim()) { toast('先在面板里填 OpenSubtitles API Key'); return false; }
         return true;
     }
 
-    /** 缁熶竴璧?GM_xmlhttpRequest锛氬繀椤诲甫 Api-Key锛屼笖蹇呴』甯﹁嚜瀹氫箟 User-Agent锛堢己 UA 浼氳 Kong 鎷︽垚 403 blocked锛?*/
+    /** 统一走 GM_xmlhttpRequest：必须带 Api-Key，且必须带自定义 User-Agent（缺 UA 会被 Kong 拦成 403 blocked） */
     function osRequest(method, path, body, onOk, onFail) {
         GM_xmlhttpRequest({
             method,
@@ -732,14 +760,14 @@ span.bili-subtitle-x-subtitle-panel-text,
                 const msg = (json && json.message) || ('HTTP ' + res.status);
                 onFail(msg, res, json);
             },
-            onerror: () => onFail('缃戠粶閿欒鎴栬绔欑偣鎷︽埅'),
-            ontimeout: () => onFail('璇锋眰瓒呮椂'),
+            onerror: () => onFail('网络错误或被站点拦截'),
+            ontimeout: () => onFail('请求超时'),
         });
     }
 
     function osSearch(panel, query) {
         if (!osReady()) return;
-        toast('姝ｅ湪鎼滅储 OpenSubtitles鈥?);
+        toast('正在搜索 OpenSubtitles…');
         const q = '/subtitles?query=' + encodeURIComponent(query)
             + '&languages=zh-cn,zh-tw,en&order_by=download_count&order_direction=desc&limit=12';
         osRequest('GET', q, null, (json) => {
@@ -750,18 +778,18 @@ span.bili-subtitle-x-subtitle-panel-text,
                 if (!f.file_id) return;
                 rows.push({
                     fileId: f.file_id,
-                    name: f.file_name || '(鏈懡鍚?',
+                    name: f.file_name || '(未命名)',
                     lang: a.language || '',
                     dl: a.download_count || 0,
                     release: a.release || (a.feature_details && a.feature_details.title) || '',
                 });
             });
             renderOsList(panel, rows);
-            toast(rows.length ? '鎵惧埌 ' + rows.length + ' 鏉″瓧骞? : '娌℃湁鎼滃埌瀛楀箷');
-        }, (msg) => toast('鎼滅储澶辫触锛? + msg));
+            toast(rows.length ? '找到 ' + rows.length + ' 条字幕' : '没有搜到字幕');
+        }, (msg) => toast('搜索失败：' + msg));
     }
 
-    /** 鍙覆鏌撴枃鏈敤 textContent锛岄伩鍏嶆枃浠跺悕閲岀殑灏栨嫭鍙疯褰?HTML 瑙ｆ瀽 */
+    /** 只渲染文本用 textContent，避免文件名里的尖括号被当 HTML 解析 */
     function renderOsList(panel, rows) {
         if (!panel || !panel.isConnected) return;
         const box = panel.querySelector('#vsa-oslist');
@@ -779,17 +807,17 @@ span.bili-subtitle-x-subtitle-panel-text,
             label.title = r.release;
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.textContent = '涓嬭浇';
+            btn.textContent = '下载';
             btn.onclick = () => {
                 btn.disabled = true;
-                btn.textContent = '鈥?;
-                osDownload(panel, r, () => { btn.disabled = false; btn.textContent = '涓嬭浇'; });
+                btn.textContent = '…';
+                osDownload(panel, r, () => { btn.disabled = false; btn.textContent = '下载'; });
             };
             line.appendChild(label);
             line.appendChild(btn);
             const meta = document.createElement('span');
             meta.className = 'vsa-osmeta';
-            meta.textContent = r.lang + ' 路 ' + r.dl + ' 娆′笅杞? + (r.release ? ' 路 ' + r.release : '');
+            meta.textContent = r.lang + ' · ' + r.dl + ' 次下载' + (r.release ? ' · ' + r.release : '');
             item.appendChild(line);
             item.appendChild(meta);
             box.appendChild(item);
@@ -797,27 +825,27 @@ span.bili-subtitle-x-subtitle-panel-text,
     }
 
     function osDownload(panel, row, done) {
-        toast('鐢宠涓嬭浇閾炬帴鈥?);
+        toast('申请下载链接…');
         osRequest('POST', '/download', { file_id: row.fileId }, (json) => {
             const link = json.link || (json.data && json.data.link);
-            if (!link) { toast('娌℃嬁鍒颁笅杞藉湴鍧€'); if (done) done(); return; }
+            if (!link) { toast('没拿到下载地址'); if (done) done(); return; }
             const remain = json.remaining;
             fetchSubtitleFromUrl(link, row.name, () => {
-                if (typeof remain === 'number') toast('宸插姞杞斤紝浠婃棩鍓╀綑 ' + remain + ' 娆?);
+                if (typeof remain === 'number') toast('已加载，今日剩余 ' + remain + ' 次');
                 if (done) done();
             });
-        }, (msg) => { toast('涓嬭浇澶辫触锛? + msg); if (done) done(); });
+        }, (msg) => { toast('下载失败：' + msg); if (done) done(); });
     }
 
-    // ---------- 鏈湴澶栨寕瀛楀箷 ----------
-    // 瀛楀箷鐢辫剼鏈嚜宸辨覆鏌擄紝涓嶅啓杩?<track>锛屽洜姝や笉鍙楃珯鐐瑰瓧骞曞紑鍏炽€丏RM 闄愬埗
+    // ---------- 本地外挂字幕 ----------
+    // 字幕由脚本自己渲染，不写进 <track>，因此不受站点字幕开关、DRM 限制
     let localCues = [];   // [{ s, e, t }]
     let localName = '';
     let localEl = null;
     let localRaf = 0;
     let localKey = '';
 
-    /** 浼樺厛 UTF-8锛涘嚭鐜版浛鎹㈠瓧绗﹁鏄庡鏄?GBK/GB18030 瀛楀箷锛屽啀鍥為€€涓€娆?*/
+    /** 优先 UTF-8；出现替换字符说明多是 GBK/GB18030 字幕，再回退一次 */
     function decodeSubtitleBuffer(buf) {
         let txt = '';
         try {
@@ -829,19 +857,20 @@ span.bili-subtitle-x-subtitle-panel-text,
         return (txt || '').replace(/^\uFEFF/, '');
     }
 
-    /** 00:00:01,000 / 00:00:01.000 / 0:00:01.00 鈫?绉?*/
+    /** 00:00:01,000 / 00:00:01.000 / 0:00:01.00 → 秒 */
     function parseCueTime(v) {
         const m = String(v || '').trim().match(/^(\d+):(\d{1,2}):(\d{1,2})[.,](\d{1,3})$/);
         if (!m) return NaN;
         return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + Number('0.' + m[4]);
     }
 
-    /** 瑙ｆ瀽 SRT / WebVTT / ASS(SSA) 鈫?[{s,e,t}]锛屾寜寮€濮嬫椂闂存帓搴?*/
+    /** 解析 SRT / WebVTT / ASS(SSA) → [{s,e,t}]，按开始时间排序 */
     function parseSubtitle(text) {
         const src = String(text || '').replace(/\r\n?/g, '\n');
         const cues = [];
         if (/\[Events\]/i.test(src) && /^Dialogue:/mi.test(src)) {
-            // 鈥斺€?ASS / SSA 鈥斺€?            let idx = { start: 1, end: 2, text: 9 };
+            // —— ASS / SSA ——
+            let idx = { start: 1, end: 2, text: 9 };
             const fmt = src.match(/^Format:\s*(.+)$/mi);
             if (fmt) {
                 const names = fmt[1].split(',').map((s) => s.trim().toLowerCase());
@@ -866,7 +895,8 @@ span.bili-subtitle-x-subtitle-panel-text,
                 cues.push({ s, e, t: body });
             });
         } else {
-            // 鈥斺€?SRT / WebVTT锛堟寜绌鸿鍒嗗潡锛屽潡鍐呮壘 --> 琛岋級鈥斺€?            src.split(/\n{2,}/).forEach((block) => {
+            // —— SRT / WebVTT（按空行分块，块内找 --> 行）——
+            src.split(/\n{2,}/).forEach((block) => {
                 const lines = block.split('\n').filter((l) => l.trim() !== '');
                 if (!lines.length) return;
                 const ti = lines.findIndex((l) => l.indexOf('-->') >= 0);
@@ -895,7 +925,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         localKey = '';
     }
 
-    /** 瑕嗙洊灞傚榻愯棰戠敾闈紱鍘熺敓鍏ㄥ睆鏃舵寕杩涘叏灞忓鍣紝鍚﹀垯閭ｅ眰涓嶄細娓叉煋 */
+    /** 覆盖层对齐视频画面；原生全屏时挂进全屏容器，否则那层不会渲染 */
     function ensureLocalLayer(video) {
         const root = document.fullscreenElement || document.webkitFullscreenElement;
         const host = (root && root.tagName !== 'VIDEO') ? root : document.body;
@@ -977,23 +1007,23 @@ span.bili-subtitle-x-subtitle-panel-text,
         if (localRaf) { cancelAnimationFrame(localRaf); localRaf = 0; }
         if (localEl) { localEl.remove(); localEl = null; }
         refreshPanelSubstatus();
-        toast('宸叉竻闄ゆ湰鍦板瓧骞?);
+        toast('已清除本地字幕');
     }
 
     function refreshPanelSubstatus() {
         if (!panelEl || !panelEl.isConnected) return;
         const el = panelEl.querySelector('#vsa-substat');
         if (!el) return;
-        el.textContent = localCues.length ? localName + ' 路 ' + localCues.length + ' 鏉? : '鏈姞杞?;
+        el.textContent = localCues.length ? localName + ' · ' + localCues.length + ' 条' : '未加载';
     }
 
-    // ---------- 闈㈡澘 ----------
+    // ---------- 面板 ----------
     function statusText() {
-        if (!config.enabled) return '宸插叧闂?;
-        return config.fullscreenOnly ? '宸插紑鍚?路 浠呭叏灞? : '宸插紑鍚?;
+        if (!config.enabled) return '已关闭';
+        return config.fullscreenOnly ? '已开启 · 仅全屏' : '已开启';
     }
 
-    /** 闈㈡澘椤堕儴鐘舵€佸窘鏍囬殢閰嶇疆瀹炴椂鍒锋柊锛堝嬀閫夋銆丄lt+V銆佹仮澶嶉粯璁ら兘浼氳蛋鍒拌繖閲岋級 */
+    /** 面板顶部状态徽标随配置实时刷新（勾选框、Alt+V、恢复默认都会走到这里） */
     function refreshPanelStatus() {
         if (!panelEl || !panelEl.isConnected) return;
         const box = panelEl.querySelector('#vsa-status');
@@ -1012,86 +1042,86 @@ span.bili-subtitle-x-subtitle-panel-text,
         panelEl.id = PANEL_ID;
         panelEl.innerHTML = `
             <div class="vsa-hd">
-                <span>瀛楀箷璋冭妭</span>
-                <button type="button" class="vsa-close" title="鍏抽棴">脳</button>
+                <span>字幕调节</span>
+                <button type="button" class="vsa-close" title="关闭">×</button>
             </div>
             <div class="vsa-bd">
-                <label class="vsa-row${config.enabled ? '' : ' is-off'}" id="vsa-status"><input type="checkbox" id="vsa-enabled"> 鍚敤鏍峰紡瑕嗙洊<span class="vsa-pill vsa-status-text">${statusText()}</span></label>
-                <label><input type="checkbox" id="vsa-fullscreenOnly"> 浠呭叏灞忔椂鍚敤</label>
+                <label class="vsa-row${config.enabled ? '' : ' is-off'}" id="vsa-status"><input type="checkbox" id="vsa-enabled"> 启用样式覆盖<span class="vsa-pill vsa-status-text">${statusText()}</span></label>
+                <label><input type="checkbox" id="vsa-fullscreenOnly"> 仅全屏时启用</label>
 
-                <label>瀛楀彿 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
+                <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                 <input type="range" id="vsa-fontSize" min="12" max="100" step="1" value="${config.fontSize}">
 
-                <label>璺濆簳閮?<span id="vsa-bottom-val">${config.bottom}</span>%</label>
+                <label>距底部 <span id="vsa-bottom-val">${config.bottom}</span>%</label>
                 <input type="range" id="vsa-bottom" min="0" max="35" step="1" value="${config.bottom}">
 
-                <label>閫忔槑搴?<span id="vsa-opacity-val">${config.opacity}</span></label>
+                <label>透明度 <span id="vsa-opacity-val">${config.opacity}</span></label>
                 <input type="range" id="vsa-opacity" min="0.3" max="1" step="0.05" value="${config.opacity}">
 
-                <label>鏂囧瓧棰滆壊</label>
+                <label>文字颜色</label>
                 <input type="color" id="vsa-color" value="${config.color}">
 
-                <label>鎻忚竟棰滆壊</label>
+                <label>描边颜色</label>
                 <input type="color" id="vsa-strokeColor" value="${config.strokeColor}">
 
-                <label>鎻忚竟绮楃粏 <span id="vsa-strokeWidth-val">${config.strokeWidth}</span></label>
+                <label>描边粗细 <span id="vsa-strokeWidth-val">${config.strokeWidth}</span></label>
                 <input type="range" id="vsa-strokeWidth" min="0" max="4" step="0.5" value="${config.strokeWidth}">
 
-                <label>鑳屾櫙鑹?/label>
+                <label>背景色</label>
                 <input type="color" id="vsa-bgColor" value="${config.bgColor}">
 
-                <label>鑳屾櫙閫忔槑搴?<span id="vsa-bgOpacity-val">${config.bgOpacity}</span></label>
+                <label>背景透明度 <span id="vsa-bgOpacity-val">${config.bgOpacity}</span></label>
                 <input type="range" id="vsa-bgOpacity" min="0" max="0.9" step="0.05" value="${config.bgOpacity}">
 
-                <label>鏈€澶у搴?<span id="vsa-maxWidth-val">${config.maxWidth}</span>%</label>
+                <label>最大宽度 <span id="vsa-maxWidth-val">${config.maxWidth}</span>%</label>
                 <input type="range" id="vsa-maxWidth" min="40" max="100" step="2" value="${config.maxWidth}">
 
-                <label>瀛楅噸</label>
+                <label>字重</label>
                 <select id="vsa-fontWeight">
-                    <option value="400">甯歌</option>
-                    <option value="600">涓瓑</option>
-                    <option value="700">绮椾綋</option>
-                    <option value="900">鐗圭矖</option>
+                    <option value="400">常规</option>
+                    <option value="600">中等</option>
+                    <option value="700">粗体</option>
+                    <option value="900">特粗</option>
                 </select>
 
-                <div class="vsa-sep">鍦ㄧ嚎瀛楀箷</div>
-                <label>鍏抽敭璇?<span id="vsa-querystat"></span></label>
-                <input type="text" id="vsa-subquery" placeholder="鍓у悕锛屽彲鑷淇敼">
+                <div class="vsa-sep">在线字幕</div>
+                <label>关键词 <span id="vsa-querystat"></span></label>
+                <input type="text" id="vsa-subquery" placeholder="剧名，可自行修改">
                 <select id="vsa-subsite">
-                    <option value="zimuku">瀛楀箷搴?/option>
+                    <option value="zimuku">字幕库</option>
                     <option value="subhd">SubHD</option>
                     <option value="opensubtitles">OpenSubtitles</option>
                 </select>
                 <div class="vsa-actions">
-                    <button type="button" id="vsa-subopen">鎵撳紑瀛楀箷绔欐悳绱?/button>
+                    <button type="button" id="vsa-subopen">打开字幕站搜索</button>
                 </div>
-                <label>瀛楀箷鐩撮摼</label>
-                <input type="text" id="vsa-suburl" placeholder="绮樿创 .srt / .ass / .zip 鍦板潃">
+                <label>字幕直链</label>
+                <input type="text" id="vsa-suburl" placeholder="粘贴 .srt / .ass / .zip 地址">
                 <div class="vsa-actions">
-                    <button type="button" id="vsa-subfetch">鑾峰彇鐩撮摼瀛楀箷</button>
+                    <button type="button" id="vsa-subfetch">获取直链字幕</button>
                 </div>
 
                 <div class="vsa-sep">OpenSubtitles API</div>
                 <label>API Key <span id="vsa-osstat"></span></label>
-                <input type="text" id="vsa-oskey" placeholder="绮樿创 API Key锛屽彧瀛樻湰鏈?>
+                <input type="text" id="vsa-oskey" placeholder="粘贴 API Key，只存本机">
                 <div class="vsa-actions">
-                    <button type="button" id="vsa-ossearch">鎼滅储瀛楀箷鍒楄〃</button>
+                    <button type="button" id="vsa-ossearch">搜索字幕列表</button>
                 </div>
                 <div id="vsa-oslist"></div>
 
-                <div class="vsa-sep">鏈湴澶栨寕瀛楀箷</div>
-                <label>瀛楀箷鏂囦欢 <span id="vsa-substat">鏈姞杞?/span></label>
+                <div class="vsa-sep">本地外挂字幕</div>
+                <label>字幕文件 <span id="vsa-substat">未加载</span></label>
                 <input type="file" id="vsa-subfile" accept=".srt,.vtt,.ass,.ssa,.txt">
                 <div class="vsa-actions">
-                    <button type="button" id="vsa-subclear">娓呴櫎鏈湴瀛楀箷</button>
+                    <button type="button" id="vsa-subclear">清除本地字幕</button>
                 </div>
 
                 <div class="vsa-actions">
-                    <button type="button" id="vsa-reset">鎭㈠榛樿</button>
-                    <button type="button" id="vsa-save">淇濆瓨</button>
+                    <button type="button" id="vsa-reset">恢复默认</button>
+                    <button type="button" id="vsa-save">保存</button>
                 </div>
-                <p class="vsa-hint">蹇嵎閿細${config.hotkeyPanel} 闈㈡澘 路 ${config.hotkeyToggle} 寮€鍏虫牱寮?br>
-                宸查€傞厤锛欱绔?/ YouTube / 鐖卞鑹?/ 浼橀叿 / 鑵捐 / 鑺掓灉 / 瑗跨摐鍙?DPlayer路Video.js 绛夈€?br>纭瓧骞曘€丏RM/canvas 缁樺埗瀛楀箷鏃犳硶璋冭妭銆?/p>
+                <p class="vsa-hint">快捷键：${config.hotkeyPanel} 面板 · ${config.hotkeyToggle} 开关样式<br>
+                已适配：B站 / YouTube / 爱奇艺 / 优酷 / 腾讯 / 芒果 / 西瓜及 DPlayer·Video.js 等。<br>硬字幕、DRM/canvas 绘制字幕无法调节。</p>
             </div>
         `;
         document.documentElement.appendChild(panelEl);
@@ -1099,7 +1129,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         const st = document.createElement('style');
         st.textContent = `
 #${PANEL_ID} {
-    /* 璐村彸涓婅锛氫笌鎮诞鍏ュ彛鍚屼晶锛屾寜閽笅娌跨害 86px锛岄潰鏉夸粠 92px 澶勫悜涓嬪睍寮€ */
+    /* 贴右上角：与悬浮入口同侧，按钮下沿约 86px，面板从 92px 处向下展开 */
     position: fixed; z-index: 2147483646; right: 16px; top: 92px;
     width: min(320px, calc(100vw - 24px));
     max-height: min(78vh, calc(100vh - 108px)); overflow: auto;
@@ -1117,7 +1147,7 @@ span.bili-subtitle-x-subtitle-panel-text,
     border: 0; background: transparent; color: #aaa; font-size: 20px; cursor: pointer; line-height: 1;
 }
 #${PANEL_ID} .vsa-bd { padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 6px; }
-/* 鐘舵€佹樉绀哄苟鍏ャ€屽惎鐢ㄦ牱寮忚鐩栥€嶈繖涓€璁剧疆琛岋紝浣滀负琛屽唴 pill锛屼笉鍐嶅崟鐙崰涓€鏉?*/
+/* 状态显示并入「启用样式覆盖」这一设置行，作为行内 pill，不再单独占一条 */
 #${PANEL_ID} .vsa-row { justify-content: flex-start; }
 #${PANEL_ID} .vsa-row.is-off { color: #9aa8bb; }
 #${PANEL_ID} .vsa-pill {
@@ -1190,7 +1220,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         panelEl.querySelector('#vsa-fontWeight').value = String(config.fontWeight || 600);
         refreshPanelStatus();
 
-        // 鏈湴澶栨寕瀛楀箷锛氶€夋枃浠?鈫?瑙ｇ爜锛圲TF-8/GBK锛夆啋 瑙ｆ瀽 鈫?鍙犲姞鍒板綋鍓嶈棰?        // 鍦ㄧ嚎瀛楀箷锛氳嚜鍔ㄨ瘑鍒墽鍚?鈫?鎵撳紑瀛楀箷绔欐悳绱?/ 鐩撮摼鎷夊彇
+        // 本地外挂字幕：选文件 → 解码（UTF-8/GBK）→ 解析 → 叠加到当前视频
+        // 在线字幕：自动识别剧名 → 打开字幕站搜索 / 直链拉取
         const subQuery = panelEl.querySelector('#vsa-subquery');
         const subSite = panelEl.querySelector('#vsa-subsite');
         if (subQuery && subSite) {
@@ -1198,14 +1229,14 @@ span.bili-subtitle-x-subtitle-panel-text,
             subQuery.value = config.subQuery || det.name || '';
             subSite.value = SUB_SITES[config.searchSite] ? config.searchSite : 'zimuku';
             const qstat = panelEl.querySelector('#vsa-querystat');
-            if (qstat && det.ep) qstat.textContent = '鏍囬閲岃瘑鍒埌绗?' + det.ep + ' 闆?;
+            if (qstat && det.ep) qstat.textContent = '标题里识别到第 ' + det.ep + ' 集';
             subQuery.onchange = () => { config.subQuery = subQuery.value.trim(); saveConfig(); };
             subSite.onchange = () => { config.searchSite = subSite.value; saveConfig(); };
             const subOpen = panelEl.querySelector('#vsa-subopen');
             if (subOpen) {
                 subOpen.onclick = () => {
                     const q = (subQuery.value || '').trim();
-                    if (!q) { toast('鍏堝～鍓у悕'); return; }
+                    if (!q) { toast('先填剧名'); return; }
                     const site = SUB_SITES[subSite.value] || SUB_SITES.zimuku;
                     window.open(site.url(q), '_blank', 'noopener');
                 };
@@ -1214,18 +1245,19 @@ span.bili-subtitle-x-subtitle-panel-text,
             if (subFetch) {
                 subFetch.onclick = () => {
                     const u = (panelEl.querySelector('#vsa-suburl').value || '').trim();
-                    if (!/^https?:\/\//i.test(u)) { toast('璇峰～ http(s) 鐩撮摼'); return; }
+                    if (!/^https?:\/\//i.test(u)) { toast('请填 http(s) 直链'); return; }
                     fetchSubtitleFromUrl(u);
                 };
             }
         }
 
-        // OpenSubtitles锛欿ey 鍙瓨鏈満锛屾悳绱?鈫?鍒楄〃 鈫?鐐归€変笅杞?        const osKey = panelEl.querySelector('#vsa-oskey');
+        // OpenSubtitles：Key 只存本机，搜索 → 列表 → 点选下载
+        const osKey = panelEl.querySelector('#vsa-oskey');
         if (osKey) {
             osKey.value = String(config.osApiKey || '');
             const osStat = () => {
                 const s = panelEl.querySelector('#vsa-osstat');
-                if (s) s.textContent = config.osApiKey ? '宸蹭繚瀛? : '鏈～';
+                if (s) s.textContent = config.osApiKey ? '已保存' : '未填';
             };
             osStat();
             osKey.onchange = () => {
@@ -1238,7 +1270,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         if (osSearchBtn) {
             osSearchBtn.onclick = () => {
                 const q = (panelEl.querySelector('#vsa-subquery').value || '').trim();
-                if (!q) { toast('鍏堝～鍓у悕'); return; }
+                if (!q) { toast('先填剧名'); return; }
                 osSearch(panelEl, q);
             };
         }
@@ -1252,14 +1284,14 @@ span.bili-subtitle-x-subtitle-panel-text,
                 reader.onload = () => {
                     try {
                         const cues = parseSubtitle(decodeSubtitleBuffer(reader.result));
-                        if (!cues.length) { toast('娌¤В鏋愬埌瀛楀箷鏉＄洰'); return; }
+                        if (!cues.length) { toast('没解析到字幕条目'); return; }
                         setLocalCues(cues, f.name);
-                        toast('宸插姞杞?' + cues.length + ' 鏉″瓧骞?);
+                        toast('已加载 ' + cues.length + ' 条字幕');
                     } catch (err) {
-                        toast('瀛楀箷瑙ｆ瀽澶辫触');
+                        toast('字幕解析失败');
                     }
                 };
-                reader.onerror = () => toast('璇诲彇鏂囦欢澶辫触');
+                reader.onerror = () => toast('读取文件失败');
                 reader.readAsArrayBuffer(f);
             };
         }
@@ -1306,7 +1338,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         };
         panelEl.querySelector('#vsa-save').onclick = () => {
             saveConfig();
-            toast('宸蹭繚瀛?);
+            toast('已保存');
         };
         panelEl.querySelector('#vsa-reset').onclick = () => {
             config = Object.assign({}, DEFAULTS);
@@ -1315,7 +1347,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             panelEl = null;
             applyStyle();
             openPanel();
-            toast('宸叉仮澶嶉粯璁?);
+            toast('已恢复默认');
         };
     }
 
@@ -1339,9 +1371,9 @@ span.bili-subtitle-x-subtitle-panel-text,
         fabEl = document.createElement('button');
         fabEl.id = FAB_ID;
         fabEl.type = 'button';
-        fabEl.title = '瀛楀箷璋冭妭锛圓lt+C锛?;
-        fabEl.textContent = '瀛?;
-        // 鍙充笂瑙掋€佽窛椤?40px锛涙鈫掔矇鈫掔传娓愬彉搴?+ 鐧芥弿杈?+ 鍚岃壊鍏夋檿锛屾瘮鍘熸潵鐨勭伆搴曟洿閱掔洰
+        fabEl.title = '字幕调节（Alt+C）';
+        fabEl.textContent = '字';
+        // 右上角、距顶 40px；橙→粉→紫渐变底 + 白描边 + 同色光晕，比原来的灰底更醒目
         fabEl.style.cssText = [
             'position:fixed', 'right:14px', 'top:40px', 'z-index:2147483647',
             'width:46px', 'height:46px', 'padding:0', 'border-radius:50%',
@@ -1388,7 +1420,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             saveConfig();
             applyStyle();
             refreshPanelStatus();
-            toast(config.enabled ? '瀛楀箷鏍峰紡宸插紑鍚? : '瀛楀箷鏍峰紡宸插叧闂?);
+            toast(config.enabled ? '字幕样式已开启' : '字幕样式已关闭');
         }
     }
 
@@ -1398,8 +1430,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         ensureFab();
         document.addEventListener('keydown', onKey, true);
         if (typeof GM_registerMenuCommand === 'function') {
-            GM_registerMenuCommand('鎵撳紑瀛楀箷璋冭妭闈㈡澘', () => openPanel());
-            GM_registerMenuCommand('寮€鍏冲瓧骞曟牱寮?, () => {
+            GM_registerMenuCommand('打开字幕调节面板', () => openPanel());
+            GM_registerMenuCommand('开关字幕样式', () => {
                 config.enabled = !config.enabled;
                 saveConfig();
                 applyStyle();
@@ -1409,7 +1441,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         setTimeout(applyStyle, 3000);
     }
 
-    // 鏃?video 鐨勯〉闈笉娉ㄥ叆锛涘凡鐭ヨ棰戠珯鎴栫◢鍚庡嚭鐜?video 鍐嶅惎鐢?    function tryBoot() {
+    // 无 video 的页面不注入；已知视频站或稍后出现 video 再启用
+    function tryBoot() {
         if (isSensitivePath()) return;
         if (hasVideo() || isKnownPlayerPage()) {
             bootWhenVideo();
@@ -1423,7 +1456,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         let tries = 0;
         const t = setInterval(() => {
             tries += 1;
-            if (tryBoot() || tries > 15) clearInterval(t); // 绾?15s 鍐呯瓑鍒?video
+            if (tryBoot() || tries > 15) clearInterval(t); // 约 15s 内等到 video
         }, 1000);
     }
 

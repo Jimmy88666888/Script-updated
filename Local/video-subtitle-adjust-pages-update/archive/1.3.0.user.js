@@ -1,9 +1,10 @@
 // ==UserScript==
-// @name         鍦ㄧ嚎瑙嗛瀛楀箷澶栨寕璋冭妭
+// @name         在线视频字幕外挂调节
 // @namespace    local.edge-userscripts/video-subtitle-adjust
 // @version      1.3.0
-// @description  璋冭妭椤甸潰鍐呰棰戝瓧骞曪紙瀛楀彿/棰滆壊/鎻忚竟/鑳屾櫙/浣嶇疆/閫忔槑搴︼級锛涗粎鍦ㄦ湁 video 鐨勯〉闈㈠惎鐢紱鎺掗櫎鎼滅储/绀句氦/閭/缃戦摱/鐧诲綍绛夋晱鎰熺珯銆?// @author       Jackson Smith
-// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E瀛?3C%2Ftext%3E%3C%2Fsvg%3E
+// @description  调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
+// @author       Jackson Smith
+// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
 // @match        *://*/*
 // @noframes
 // @grant        GM_getValue
@@ -12,7 +13,7 @@
 // @run-at       document-body
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js
-// ---------- 鎼滅储 / 闂ㄦ埛锛堥潪瑙嗛锛?----------
+// ---------- 搜索 / 门户（非视频） ----------
 // @exclude      *://*.google.com/*
 // @exclude      *://google.com/*
 // @exclude      *://*.baidu.com/*
@@ -22,7 +23,7 @@
 // @exclude      *://*.so.com/*
 // @exclude      *://*.yahoo.com/*
 // @exclude      *://*.duckduckgo.com/*
-// ---------- 鐧诲綍 / 璐﹀彿 ----------
+// ---------- 登录 / 账号 ----------
 // @exclude      *://accounts.google.com/*
 // @exclude      *://login.microsoftonline.com/*
 // @exclude      *://login.live.com/*
@@ -38,7 +39,7 @@
 // @exclude      *://*.twitter.com/*
 // @exclude      *://x.com/*
 // @exclude      *://*.linkedin.com/*
-// ---------- 鏀粯 / 缃戦摱 ----------
+// ---------- 支付 / 网银 ----------
 // @exclude      *://*.alipay.com/*
 // @exclude      *://*.alipay.net/*
 // @exclude      *://*.tenpay.com/*
@@ -59,7 +60,7 @@
 // @exclude      *://*.cmbc.com.cn/*
 // @exclude      *://*.cebbank.com/*
 // @exclude      *://*.psbc.com/*
-// ---------- 閭 / 鍔炲叕 ----------
+// ---------- 邮箱 / 办公 ----------
 // @exclude      *://mail.google.com/*
 // @exclude      *://*.gmail.com/*
 // @exclude      *://*.outlook.com/*
@@ -75,7 +76,7 @@
 // @exclude      *://*.feishu.cn/*
 // @exclude      *://*.larksuite.com/*
 // @exclude      *://*.dingtalk.com/*
-// ---------- 寮€鍙?/ 鏂囨。 / 鍏朵粬鏁忔劅 ----------
+// ---------- 开发 / 文档 / 其他敏感 ----------
 // @exclude      *://*.github.com/*
 // @exclude      *://github.com/*
 // @exclude      *://*.gitlab.com/*
@@ -103,10 +104,12 @@
 // ==/UserScript==
 
 /*
- * ========== 鏀瑰姩璁板綍 ==========
- * v1.0.0  鍒濈増锛氬瓧鍙?棰滆壊/鎻忚竟/鑳屾櫙/鍨傜洿浣嶇疆/閫忔槑搴︼紱闈㈡澘+蹇嵎閿紱瑕嗙洊 video::cue 涓庡父瑙佸瓧骞?DOM
- * v1.1.0  涓绘祦绔欏疄娴嬩慨澶嶏細B绔?bpx/bili-subtitle-x銆乊ouTube caption-window 琛屽唴鏍峰紡銆佺埍濂囪壓 iqp-subtitle銆? *         浼橀叿 subtitle-container銆佽吘璁?瑗跨摐/閫氱敤鎾斁鍣紱鍘绘帀鏄撹浼ゆ寜閽殑瀹芥硾閫夋嫨鍣紱鍏ㄥ睆/SPA 瀹氭椂鍥炲埛
- * v1.2.0  鏂板銆屼粎鍏ㄥ睆鏃跺惎鐢ㄣ€嶏細寮€鍚悗鍙湪缃戦〉鍏ㄥ睆/鍘熺敓鍏ㄥ睆鏃跺簲鐢ㄥ瓧骞曟牱寮? * v1.3.0  鏀剁揣鏉冮檺锛氭墿澶?@exclude锛堟悳绱?绀句氦/閭/缃戦摱/鍔炲叕/鐧诲綍锛夛紝杩愯鏃舵棤 video 涓嶆敞鍏ワ紝鐧诲綍璺緞鐭矾
+ * ========== 改动记录 ==========
+ * v1.0.0  初版：字号/颜色/描边/背景/垂直位置/透明度；面板+快捷键；覆盖 video::cue 与常见字幕 DOM
+ * v1.1.0  主流站实测修复：B站 bpx/bili-subtitle-x、YouTube caption-window 行内样式、爱奇艺 iqp-subtitle、
+ *         优酷 subtitle-container、腾讯/西瓜/通用播放器；去掉易误伤按钮的宽泛选择器；全屏/SPA 定时回刷
+ * v1.2.0  新增「仅全屏时启用」：开启后只在网页全屏/原生全屏时应用字幕样式
+ * v1.3.0  收紧权限：扩大 @exclude（搜索/社交/邮箱/网银/办公/登录），运行时无 video 不注入，登录路径短路
  * ==============================
  */
 
@@ -115,7 +118,7 @@
 
     if (window.top !== window.self) return;
 
-    // 鐧诲綍 / 鏀粯璺緞杩愯鏃剁煭璺紙@exclude 鏃犳硶瑕嗙洊鐨勫姩鎬佽矾鐢憋級
+    // 登录 / 支付路径运行时短路（@exclude 无法覆盖的动态路由）
     function isSensitivePath() {
         const p = (location.pathname + location.search).toLowerCase();
         return /\/(login|signin|signup|passport|oauth|authorize|checkout|payment|pay\b|cashier|wallet|2fa|mfa|captcha|reset[-_]?password)/.test(p);
@@ -133,13 +136,15 @@
         fontWeight: 600,
         color: '#ffffff',
         strokeColor: '#000000',
-        strokeWidth: 1.5,      // px 鎻忚竟寮哄害锛坱ext-shadow 灞傛暟锛?        bgColor: '#000000',
+        strokeWidth: 1.5,      // px 描边强度（text-shadow 层数）
+        bgColor: '#000000',
         bgOpacity: 0.45,
-        bottom: 12,            // % 璺濆簳閮?        opacity: 1,
+        bottom: 12,            // % 距底部
+        opacity: 1,
         letterSpacing: 0,
         lineHeight: 1.35,
         maxWidth: 90,          // %
-        fullscreenOnly: false, // 浠呭叏灞忔椂搴旂敤瀛楀箷鏍峰紡
+        fullscreenOnly: false, // 仅全屏时应用字幕样式
         fabVisible: true,
         hotkeyPanel: 'Alt+C',
         hotkeyToggle: 'Alt+V',
@@ -179,10 +184,11 @@
 
     function isFullscreen() {
         if (document.fullscreenElement || document.webkitFullscreenElement) return true;
-        // 閮ㄥ垎绔欍€岀綉椤靛叏灞忋€嶏紙浼叏灞忥級
+        // 部分站「网页全屏」（伪全屏）
         const cls = (document.documentElement.className + ' ' + (document.body && document.body.className || '')).toLowerCase();
         if (/player-full|is-fullscreen|bpx-player-full|web-fullscreen|page-fullscreen|full-mode/.test(cls)) return true;
-        // 鎾斁鍣ㄥ鍣ㄥ崰婊¤鍙?        const v = document.querySelector('video');
+        // 播放器容器占满视口
+        const v = document.querySelector('video');
         if (v) {
             const r = v.getBoundingClientRect();
             if (r.width >= window.innerWidth * 0.95 && r.height >= window.innerHeight * 0.9) return true;
@@ -190,7 +196,7 @@
         return false;
     }
 
-    /** 鐢熸垚鍚屾椂瑕嗙洊 ::cue 涓庡父瑙佹挱鏀惧櫒瀛楀箷鑺傜偣鐨?CSS锛堝垎绔欑偣锛岄伩鍏嶈浼ゆ帶浠讹級 */
+    /** 生成同时覆盖 ::cue 与常见播放器字幕节点的 CSS（分站点，避免误伤控件） */
     function buildCSS() {
         if (!config.enabled) {
             return `/* vsa disabled */`;
@@ -239,7 +245,8 @@
     padding: 2px 8px !important;
 `.trim();
 
-        // 鈥斺€?鍘熺敓 WebVTT 鈥斺€?        const nativeCue = `
+        // —— 原生 WebVTT ——
+        const nativeCue = `
 video::cue {
     ${textProps}
     background: ${bg} !important;
@@ -253,8 +260,9 @@ video::-webkit-media-text-track-container {
 }
 `.trim();
 
-        // 鈥斺€?Bilibili锛?024鈥?026 bpx + bili-subtitle-x锛夆€斺€?        const bilibili = `
-/* B绔欏瓧骞曞鍣ㄤ綅缃?*/
+        // —— Bilibili（2024–2026 bpx + bili-subtitle-x）——
+        const bilibili = `
+/* B站字幕容器位置 */
 .bpx-player-subtitle-wrap,
 .bpx-player-subtitle-area,
 .bpx-player-subtitle-panel,
@@ -266,7 +274,7 @@ video::-webkit-media-text-track-container {
     transform: translateX(-50%) !important;
     width: auto !important;
 }
-/* B绔欏瓧骞曟枃瀛?*/
+/* B站字幕文字 */
 .bpx-player-subtitle-panel-text,
 .bpx-player-subtitle-panel-text span,
 .bilibili-player-video-subtitle span,
@@ -278,7 +286,8 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 `.trim();
 
-        // 鈥斺€?YouTube锛堥渶鍘嬭繃琛屽唴 style锛夆€斺€?        const youtube = `
+        // —— YouTube（需压过行内 style）——
+        const youtube = `
 .html5-video-player .ytp-caption-window-container {
     pointer-events: none !important;
 }
@@ -297,8 +306,9 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 `.trim();
 
-        // 鈥斺€?鐖卞鑹?/ 浼橀叿 / 鑵捐 / 鑺掓灉 / 瑗跨摐 鈥斺€?        const cnVideo = `
-/* 鐖卞鑹?*/
+        // —— 爱奇艺 / 优酷 / 腾讯 / 芒果 / 西瓜 ——
+        const cnVideo = `
+/* 爱奇艺 */
 .iqp-subtitle,
 .iqp-subtitle span,
 [class*="iqp-subtitle"] {
@@ -308,7 +318,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 .iqp-subtitle span { ${boxBg} }
 
-/* 浼橀叿 */
+/* 优酷 */
 .subtitle-container,
 .subtitle-container span,
 .youku-subtitle,
@@ -320,7 +330,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 .subtitle-container span,
 .youku-subtitle span { ${boxBg} }
 
-/* 鑵捐瑙嗛锛堝父瑙?txp / tp-锛?*/
+/* 腾讯视频（常见 txp / tp-） */
 .txp-subtitles,
 .txp-subtitles-container,
 .txp-subtitles span,
@@ -331,14 +341,14 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 .txp-subtitles span { ${boxBg} }
 
-/* 鑺掓灉 */
+/* 芒果 */
 .mgtv-student-player .subtitle,
 [class*="mgtv"][class*="subtitle"] span {
     ${textProps}
     ${boxBg}
 }
 
-/* 瑗跨摐 / xgplayer */
+/* 西瓜 / xgplayer */
 .xgplayer-subtitle,
 .xgplayer-subtitle span,
 .xgplayer-texttrack,
@@ -351,7 +361,8 @@ span.bili-subtitle-x-subtitle-panel-text,
 .xgplayer-texttrack span { ${boxBg} }
 `.trim();
 
-        // 鈥斺€?閫氱敤寮€婧愭挱鏀惧櫒锛堟敹绐勶紝涓嶇敤 [class*=subtitle] 鎵叏绔欙級鈥斺€?        const players = `
+        // —— 通用开源播放器（收窄，不用 [class*=subtitle] 扫全站）——
+        const players = `
 .dplayer-subtitle,
 .dplayer-subtitle span,
 .vjs-text-track-display,
@@ -402,7 +413,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             }
         }
         styleEl.textContent = buildCSS();
-        // 鍚屾鏀?video 涓?textTracks 鐨?mode锛堢‘淇濇樉绀猴級
+        // 同步改 video 上 textTracks 的 mode（确保显示）
         document.querySelectorAll('video').forEach((v) => {
             try {
                 const tracks = v.textTracks;
@@ -439,11 +450,12 @@ span.bili-subtitle-x-subtitle-panel-text,
         window.addEventListener('resize', () => {
             if (config.fullscreenOnly) setTimeout(applyStyle, 120);
         });
-        // SPA 鍒囬泦 / 绔欑偣閲嶇粯瀛楀箷灞傛椂鍥炲埛
+        // SPA 切集 / 站点重绘字幕层时回刷
         setInterval(() => {
             if (hasVideo() || isKnownPlayerPage()) applyStyle();
         }, 4000);
-        // YouTube 绛変細缁欏瓧骞曞啓琛屽唴 font-size锛岃疆璇㈣交閲忕籂姝?        setInterval(() => {
+        // YouTube 等会给字幕写行内 font-size，轮询轻量纠正
+        setInterval(() => {
             if (!config.enabled) return;
             document.querySelectorAll('.ytp-caption-segment, .bpx-player-subtitle-panel-text, span.bili-subtitle-x-subtitle-panel-text').forEach((el) => {
                 try {
@@ -458,7 +470,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         return /youtube\.com|bilibili\.com|iqiyi\.com|youku\.com|v\.qq\.com|mgtv\.com|ixigua\.com|pptv\.com/.test(h);
     }
 
-    // ---------- 闈㈡澘 ----------
+    // ---------- 面板 ----------
     function openPanel() {
         if (panelEl && panelEl.isConnected) {
             panelEl.style.display = panelEl.style.display === 'none' ? 'block' : 'none';
@@ -468,54 +480,54 @@ span.bili-subtitle-x-subtitle-panel-text,
         panelEl.id = PANEL_ID;
         panelEl.innerHTML = `
             <div class="vsa-hd">
-                <span>瀛楀箷璋冭妭</span>
-                <button type="button" class="vsa-close" title="鍏抽棴">脳</button>
+                <span>字幕调节</span>
+                <button type="button" class="vsa-close" title="关闭">×</button>
             </div>
             <div class="vsa-bd">
-                <label><input type="checkbox" id="vsa-enabled"> 鍚敤鏍峰紡瑕嗙洊</label>
-                <label><input type="checkbox" id="vsa-fullscreenOnly"> 浠呭叏灞忔椂鍚敤</label>
+                <label><input type="checkbox" id="vsa-enabled"> 启用样式覆盖</label>
+                <label><input type="checkbox" id="vsa-fullscreenOnly"> 仅全屏时启用</label>
 
-                <label>瀛楀彿 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
+                <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                 <input type="range" id="vsa-fontSize" min="12" max="48" step="1" value="${config.fontSize}">
 
-                <label>璺濆簳閮?<span id="vsa-bottom-val">${config.bottom}</span>%</label>
+                <label>距底部 <span id="vsa-bottom-val">${config.bottom}</span>%</label>
                 <input type="range" id="vsa-bottom" min="0" max="35" step="1" value="${config.bottom}">
 
-                <label>閫忔槑搴?<span id="vsa-opacity-val">${config.opacity}</span></label>
+                <label>透明度 <span id="vsa-opacity-val">${config.opacity}</span></label>
                 <input type="range" id="vsa-opacity" min="0.3" max="1" step="0.05" value="${config.opacity}">
 
-                <label>鏂囧瓧棰滆壊</label>
+                <label>文字颜色</label>
                 <input type="color" id="vsa-color" value="${config.color}">
 
-                <label>鎻忚竟棰滆壊</label>
+                <label>描边颜色</label>
                 <input type="color" id="vsa-strokeColor" value="${config.strokeColor}">
 
-                <label>鎻忚竟绮楃粏 <span id="vsa-strokeWidth-val">${config.strokeWidth}</span></label>
+                <label>描边粗细 <span id="vsa-strokeWidth-val">${config.strokeWidth}</span></label>
                 <input type="range" id="vsa-strokeWidth" min="0" max="4" step="0.5" value="${config.strokeWidth}">
 
-                <label>鑳屾櫙鑹?/label>
+                <label>背景色</label>
                 <input type="color" id="vsa-bgColor" value="${config.bgColor}">
 
-                <label>鑳屾櫙閫忔槑搴?<span id="vsa-bgOpacity-val">${config.bgOpacity}</span></label>
+                <label>背景透明度 <span id="vsa-bgOpacity-val">${config.bgOpacity}</span></label>
                 <input type="range" id="vsa-bgOpacity" min="0" max="0.9" step="0.05" value="${config.bgOpacity}">
 
-                <label>鏈€澶у搴?<span id="vsa-maxWidth-val">${config.maxWidth}</span>%</label>
+                <label>最大宽度 <span id="vsa-maxWidth-val">${config.maxWidth}</span>%</label>
                 <input type="range" id="vsa-maxWidth" min="40" max="100" step="2" value="${config.maxWidth}">
 
-                <label>瀛楅噸</label>
+                <label>字重</label>
                 <select id="vsa-fontWeight">
-                    <option value="400">甯歌</option>
-                    <option value="600">涓瓑</option>
-                    <option value="700">绮椾綋</option>
-                    <option value="900">鐗圭矖</option>
+                    <option value="400">常规</option>
+                    <option value="600">中等</option>
+                    <option value="700">粗体</option>
+                    <option value="900">特粗</option>
                 </select>
 
                 <div class="vsa-actions">
-                    <button type="button" id="vsa-reset">鎭㈠榛樿</button>
-                    <button type="button" id="vsa-save">淇濆瓨</button>
+                    <button type="button" id="vsa-reset">恢复默认</button>
+                    <button type="button" id="vsa-save">保存</button>
                 </div>
-                <p class="vsa-hint">蹇嵎閿細${config.hotkeyPanel} 闈㈡澘 路 ${config.hotkeyToggle} 寮€鍏虫牱寮?br>
-                宸查€傞厤锛欱绔?/ YouTube / 鐖卞鑹?/ 浼橀叿 / 鑵捐 / 鑺掓灉 / 瑗跨摐鍙?DPlayer路Video.js 绛夈€?br>纭瓧骞曘€丏RM/canvas 缁樺埗瀛楀箷鏃犳硶璋冭妭銆?/p>
+                <p class="vsa-hint">快捷键：${config.hotkeyPanel} 面板 · ${config.hotkeyToggle} 开关样式<br>
+                已适配：B站 / YouTube / 爱奇艺 / 优酷 / 腾讯 / 芒果 / 西瓜及 DPlayer·Video.js 等。<br>硬字幕、DRM/canvas 绘制字幕无法调节。</p>
             </div>
         `;
         document.documentElement.appendChild(panelEl);
@@ -595,7 +607,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         };
         panelEl.querySelector('#vsa-save').onclick = () => {
             saveConfig();
-            toast('宸蹭繚瀛?);
+            toast('已保存');
         };
         panelEl.querySelector('#vsa-reset').onclick = () => {
             config = Object.assign({}, DEFAULTS);
@@ -604,7 +616,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             panelEl = null;
             applyStyle();
             openPanel();
-            toast('宸叉仮澶嶉粯璁?);
+            toast('已恢复默认');
         };
     }
 
@@ -628,8 +640,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         fabEl = document.createElement('button');
         fabEl.id = FAB_ID;
         fabEl.type = 'button';
-        fabEl.title = '瀛楀箷璋冭妭';
-        fabEl.textContent = '瀛?;
+        fabEl.title = '字幕调节';
+        fabEl.textContent = '字';
         fabEl.style.cssText = [
             'position:fixed', 'right:14px', 'bottom:14px', 'z-index:2147483645',
             'width:42px', 'height:42px', 'border-radius:50%', 'border:0',
@@ -664,7 +676,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             config.enabled = !config.enabled;
             saveConfig();
             applyStyle();
-            toast(config.enabled ? '瀛楀箷鏍峰紡宸插紑鍚? : '瀛楀箷鏍峰紡宸插叧闂?);
+            toast(config.enabled ? '字幕样式已开启' : '字幕样式已关闭');
         }
     }
 
@@ -674,8 +686,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         ensureFab();
         document.addEventListener('keydown', onKey, true);
         if (typeof GM_registerMenuCommand === 'function') {
-            GM_registerMenuCommand('鎵撳紑瀛楀箷璋冭妭闈㈡澘', () => openPanel());
-            GM_registerMenuCommand('寮€鍏冲瓧骞曟牱寮?, () => {
+            GM_registerMenuCommand('打开字幕调节面板', () => openPanel());
+            GM_registerMenuCommand('开关字幕样式', () => {
                 config.enabled = !config.enabled;
                 saveConfig();
                 applyStyle();
@@ -685,7 +697,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         setTimeout(applyStyle, 3000);
     }
 
-    // 鏃?video 鐨勯〉闈笉娉ㄥ叆锛涘凡鐭ヨ棰戠珯鎴栫◢鍚庡嚭鐜?video 鍐嶅惎鐢?    function tryBoot() {
+    // 无 video 的页面不注入；已知视频站或稍后出现 video 再启用
+    function tryBoot() {
         if (isSensitivePath()) return;
         if (hasVideo() || isKnownPlayerPage()) {
             bootWhenVideo();
@@ -699,7 +712,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         let tries = 0;
         const t = setInterval(() => {
             tries += 1;
-            if (tryBoot() || tries > 15) clearInterval(t); // 绾?15s 鍐呯瓑鍒?video
+            if (tryBoot() || tries > 15) clearInterval(t); // 约 15s 内等到 video
         }, 1000);
     }
 
