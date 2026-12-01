@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.7
-// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.7.2 修手机端设置面板不显示（打开时强制夹回视口、小屏全宽适配、头像入口缺面板时自动创建）、修横排贴底/左右定位冲突导致错位与裁切；v6.7.3 优化 OnDemandChina：专属标题选择器、跳过「观看剧集」无障碍占位、URL /ep-N 取集数、避免 JSON-LD 把「第N集」当剧名；v6.7.4 排除主流非视频站与敏感登录页（搜索/社交/邮箱/网银/办公等 @exclude + 运行时登录路径短路）；v6.7.6 修复竖排垂直位置>60%时因 max-height/字号仍按全屏估算导致折列文字溢出视口、可见部分呈横屏多列倒写的问题（max-height 与字号可用高度随 offsetY 收紧）；v6.7.7 垂直位置支持 0–100% 贴顶/贴底，新增垂直像素偏移滑杆（offsetYPx），高位置（≥85%）改用 bottom 锚定避免半截不可见；v6.7.8 横排新增水平偏移（offsetXPx，正数右移），竖排贴边也可左右微调；v6.7.9 位置增加「居中」，横排可靠边（左/右）或居中，竖排同样支持三向定位；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下时自动增列，不再限制 3 列
+// @version      6.8.8
+// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.7.2 修手机端设置面板不显示（打开时强制夹回视口、小屏全宽适配、头像入口缺面板时自动创建）、修横排贴底/左右定位冲突导致错位与裁切；v6.7.3 优化 OnDemandChina：专属标题选择器、跳过「观看剧集」无障碍占位、URL /ep-N 取集数、避免 JSON-LD 把「第N集」当剧名；v6.7.4 排除主流非视频站与敏感登录页（搜索/社交/邮箱/网银/办公等 @exclude + 运行时登录路径短路）；v6.7.6 修复竖排垂直位置>60%时因 max-height/字号仍按全屏估算导致折列文字溢出视口、可见部分呈横屏多列倒写的问题（max-height 与字号可用高度随 offsetY 收紧）；v6.7.7 垂直位置支持 0–100% 贴顶/贴底，新增垂直像素偏移滑杆（offsetYPx），高位置（≥85%）改用 bottom 锚定避免半截不可见；v6.7.8 横排新增水平偏移（offsetXPx，正数右移），竖排贴边也可左右微调；v6.7.9 位置增加「居中」，横排可靠边（左/右）或居中，竖排同样支持三向定位；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下时自动增列，不再限制 3 列；v6.8.8 针对 Bilibili/YouTube 营销向长标题提取剧名+集数（如【标签】林海雪狐 03 | 描述 → 林海雪狐　03）
 
 
 
@@ -75,6 +75,9 @@
 
 /*
  * ========== 改动记录（近期） ==========
+ * v6.8.8  Bilibili / YouTube 营销向长标题 → 只保留剧名+集数：
+ *         例【2026最新爆款谍战剧】林海雪狐 03 | 妹妹险遭… → 林海雪狐　03
+ *         B站优先 mediaTitle / __INITIAL_STATE__；分P 识别；YouTube 含移动端标题选择器
  * v6.8.6  横排靠左/靠右收窄最大宽度（min(36vw,340px)），减少遮挡底部字幕；居中为 min(72vw,560px)
  * v6.8.5  集数以 01/02 两位显示；与剧名之间空一个全角字位（　）
  * v6.8.4  垂直位置 12%–88% 放宽单列高度（约 88vh），优先单列，放不下才折多列；贴顶/贴底仍收紧
@@ -795,18 +798,24 @@
         youku: ['[class*="title-doc" i] h1', '[class*="video-title" i] h1', '[class*="title" i] h1', 'h1'],
         bilibili: [
             '[class*="mediaTitle" i]', '[class*="mediainfo_mediaTitle" i]',
-            '.mediainfo_mediaTitle', '.video-title', '.v-title', '.tit',
-            '[class*="title" i] h1', 'h1',
+            '.mediainfo_mediaTitle', '.media-title',
+            '#viewbox_report h1', '.video-title', '.v-title', '.tit',
+            '[class*="video-title" i]', '[class*="title" i] h1', 'h1',
         ],
         mgtv: ['[class*="info-title" i] h1', '[class*="title" i] h1', 'h1'],
-        // YouTube：标题在 ytd-watch-metadata 的 yt-formatted-string 里，h1 选择器 alone 容易命中侧栏/推荐
+        // YouTube：桌面 ytd-watch-metadata；移动端 slim-video-information-title
         youtube: [
             'h1.ytd-watch-metadata yt-formatted-string',
             'ytd-watch-metadata h1 yt-formatted-string',
             '#title h1 yt-formatted-string',
+            'ytd-watch-metadata h1',
             'h1.ytd-video-primary-info-renderer',
             'yt-formatted-string.ytd-watch-metadata',
             '#above-the-fold #title h1',
+            '#title h1',
+            'h1.slim-video-information-title',
+            '.slim-video-information-title',
+            '[class*="slim-video-information-title" i]',
             'h1 yt-formatted-string',
             'h1',
         ],
@@ -1143,8 +1152,262 @@
         return '';
     }
 
+
+    // ============ Bilibili / YouTube 作品视频名特殊处理（v6.8.8） ============
+    // 目标：侧边只显示「剧名 + 集数」，去掉营销前缀、长描述、站点尾巴。
+    // 例：【2026最新爆款谍战剧】林海雪狐 03 | 妹妹险遭…  →  林海雪狐　03
+
+    function extractWorkTitleAndEpisode(raw) {
+        let t = String(raw || '').replace(/\s+/g, ' ').trim();
+        if (!t) return { title: '', episode: '' };
+
+        // 去掉站点尾巴
+        t = t.replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
+        t = t.replace(/\s*[_\-—|]\s*(哔哩哔哩|bilibili|Bilibili)(?:[_\-—|\s].*)?$/i, '').trim();
+
+        // 去掉首部【】营销标签（可多层）
+        let guard = 0;
+        while (guard++ < 4) {
+            const bracket = t.match(/^【[^】]{1,40}】\s*/);
+            if (!bracket) break;
+            t = t.slice(bracket[0].length).trim();
+        }
+        t = t.replace(/^\[[^\]]{1,40}\]\s*/, '').trim();
+
+        // 1) 剧名 03 | 描述
+        let m = t.match(/^(.{2,40}?)\s*[\-—_]?\s*0*(\d{1,3})\s*[|｜／/]\s+/);
+        if (m) {
+            const title = m[1].replace(/[\s\-—_]+$/, '').trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800) {
+                return { title, episode: '第' + n + '集' };
+            }
+        }
+
+        // 2) 剧名第03集 / 剧名 第3期
+        m = t.match(/^(.{2,40}?)\s*第\s*0*(\d{1,4})\s*([集话期章])/);
+        if (m) {
+            const title = m[1].replace(/[\s\-—_]+$/, '').trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800) {
+                return { title, episode: '第' + n + m[3] };
+            }
+        }
+
+        // 3) 剧名 EP03 / Ep.3 / E03
+        m = t.match(/^(.{2,40}?)\s*\b(?:EP|Ep|E)\.?\s*0*(\d{1,3})\b/i);
+        if (m) {
+            const title = m[1].replace(/[\s\-—_]+$/, '').trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800) {
+                return { title, episode: '第' + n + '集' };
+            }
+        }
+
+        // 4) 剧名 S01E03
+        m = t.match(/^(.{2,40}?)\s*\bS\s*\d{1,2}\s*[Eex]\s*0*(\d{1,3})\b/i);
+        if (m) {
+            const title = m[1].replace(/[\s\-—_]+$/, '').trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800) {
+                return { title, episode: '第' + n + '集' };
+            }
+        }
+
+        // 5) 剧名 03（后跟描述或结束；排除年份）
+        m = t.match(/^(.{2,40}?)\s+[\-—_]?\s*0*(\d{1,3})(?=\s|[|｜，,。！!：:]|$)/);
+        if (m) {
+            const title = m[1].replace(/[\s\-—_]+$/, '').trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 200 && !(n >= 1900 && n <= 2099)) {
+                return { title, episode: '第' + n + '集' };
+            }
+        }
+
+        // 6) 截断 | 后描述，再 clean
+        let base = t.split(/[|｜]/)[0].trim();
+        if (base.length > 36) {
+            const cut = base.search(/[，,。！!：:]/);
+            if (cut > 4) base = base.slice(0, cut).trim();
+        }
+        base = base.replace(/\s*0*\d{1,3}\s*$/, '').trim() || base;
+        base = cleanTitle(base) || base;
+        let episode = extractEpisode(t, '集', false) || '';
+        if (base.length >= 2 && base.length <= 40) {
+            return { title: base, episode };
+        }
+        const c = cleanTitle(t);
+        return { title: c, episode: episode || extractEpisode(t, '集', false) || '' };
+    }
+
+    function getBilibiliSpecialInfo() {
+        let title = '';
+        let episode = '';
+        try {
+            const st = (typeof window !== 'undefined') ? (window.__INITIAL_STATE__ || null) : null;
+            if (st) {
+                const mi = st.mediaInfo || st.media_info || null;
+                if (mi && mi.title) {
+                    const x = cleanTitle(String(mi.title));
+                    if (x.length >= 2) title = x;
+                }
+                const epInfo = st.epInfo || st.ep_info || null;
+                if (epInfo) {
+                    const n = epInfo.title || epInfo.index || epInfo.i || '';
+                    const num = String(n).replace(/[^\d]/g, '');
+                    if (num) {
+                        const unit = /期/.test(String(epInfo.title || '')) ? '期' : '集';
+                        episode = '第' + parseInt(num, 10) + unit;
+                    }
+                }
+                const vd = st.videoData || st.video_data || null;
+                if (vd && vd.title && !title) {
+                    const parsed = extractWorkTitleAndEpisode(String(vd.title));
+                    if (parsed.title) {
+                        title = parsed.title;
+                        if (parsed.episode) episode = parsed.episode;
+                    } else {
+                        const x = cleanTitle(String(vd.title));
+                        if (x.length >= 2) title = x;
+                    }
+                }
+                if (vd && Array.isArray(vd.pages) && vd.pages.length > 1 && !episode) {
+                    let p = 1;
+                    try {
+                        const pm = (location.search || '').match(/[?&]p=(\d+)/i);
+                        if (pm) p = Math.max(1, parseInt(pm[1], 10) || 1);
+                    } catch (e) {}
+                    episode = '第' + p + '集';
+                }
+            }
+        } catch (e) {}
+
+        if (!title) {
+            const mediaSels = [
+                '[class*="mediaTitle" i]', '[class*="mediainfo_mediaTitle" i]',
+                '.mediainfo_mediaTitle', '.media-title',
+            ];
+            for (const sel of mediaSels) {
+                try {
+                    const el = document.querySelector(sel);
+                    if (!el) continue;
+                    const parsed = extractWorkTitleAndEpisode(String(el.textContent || '').replace(/\s+/g, ' ').trim());
+                    if (parsed.title && parsed.title.length <= 40 && !isPureEpisodeLike(parsed.title) && !isJunkSource(parsed.title)) {
+                        title = parsed.title;
+                        if (parsed.episode && !episode) episode = parsed.episode;
+                        break;
+                    }
+                } catch (e) {}
+            }
+        }
+        if (!title) {
+            const vSels = ['#viewbox_report h1', '.video-title', '.v-title', 'h1'];
+            for (const sel of vSels) {
+                try {
+                    const el = document.querySelector(sel);
+                    if (!el) continue;
+                    const parsed = extractWorkTitleAndEpisode(String(el.textContent || '').replace(/\s+/g, ' ').trim());
+                    if (parsed.title && parsed.title.length <= 40 && !isPureEpisodeLike(parsed.title) && !isJunkSource(parsed.title)) {
+                        title = parsed.title;
+                        if (parsed.episode && !episode) episode = parsed.episode;
+                        break;
+                    }
+                } catch (e) {}
+            }
+        }
+
+        if (!episode) {
+            try {
+                const active = document.querySelector(
+                    '.video-section-list .on, .video-section-list .active, ' +
+                    '[class*="multipage" i] .on, [class*="multi-page" i] .on, ' +
+                    '[class*="page-list" i] .on, [class*="page-list" i] .active, ' +
+                    'li.on[data-page], a.on[data-page]'
+                );
+                if (active) {
+                    const txt = String(active.textContent || '').replace(/\s+/g, ' ').trim();
+                    let mm = txt.match(/P\s*(\d{1,3})/i) || txt.match(/^(\d{1,3})\s*[、.\s]/) || txt.match(/第\s*(\d{1,3})\s*[集P]/);
+                    if (mm) {
+                        const n = parseInt(mm[1], 10);
+                        if (n >= 1 && n <= 500) episode = '第' + n + '集';
+                    }
+                }
+            } catch (e) {}
+        }
+        if (!episode) {
+            try {
+                const pm = (location.search || '').match(/[?&]p=(\d+)/i);
+                if (pm) {
+                    const n = parseInt(pm[1], 10);
+                    if (n >= 1 && n <= 500) episode = '第' + n + '集';
+                }
+            } catch (e) {}
+        }
+
+        return { title, episode };
+    }
+
+    function getYoutubeSpecialInfo() {
+        let raw = '';
+        const sels = [
+            'h1.ytd-watch-metadata yt-formatted-string',
+            'ytd-watch-metadata h1 yt-formatted-string',
+            '#title h1 yt-formatted-string',
+            'ytd-watch-metadata h1',
+            '#above-the-fold #title h1',
+            '#title h1',
+            // 移动端 m.youtube.com
+            'h1.slim-video-information-title',
+            '.slim-video-information-title',
+            'h2.slim-video-information-title',
+            '[class*="slim-video-information-title" i]',
+            'h1',
+        ];
+        for (const sel of sels) {
+            try {
+                const el = document.querySelector(sel);
+                if (!el) continue;
+                const t = String(el.textContent || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+                if (t.length >= 2 && t.length <= 200 && !isJunkSource(t)) {
+                    raw = t;
+                    break;
+                }
+            } catch (e) {}
+        }
+        if (!raw) {
+            let page = String(document.title || '').replace(/\s+/g, ' ').trim();
+            page = page.replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
+            if (!isJunkSource(page)) raw = page;
+        }
+
+        const parsed = extractWorkTitleAndEpisode(raw);
+        return { title: parsed.title || '', episode: parsed.episode || '' };
+    }
+
     function getEpisodeInfo() {
         if (config.customText) return { title: config.customText, episode: '' };
+
+        // v6.8.8：仅 B站 / YouTube 走作品名精简逻辑
+        const siteKey = pickSiteKey();
+        if (siteKey === 'bilibili') {
+            const sp = getBilibiliSpecialInfo();
+            if (sp.title) {
+                if (!sp.episode) {
+                    const unit = unitHintOf(document.title) || '集';
+                    sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
+                }
+                return sp;
+            }
+        } else if (siteKey === 'youtube') {
+            const sp = getYoutubeSpecialInfo();
+            if (sp.title) {
+                if (!sp.episode) {
+                    const unit = unitHintOf(document.title) || '集';
+                    sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
+                }
+                return sp;
+            }
+        }
 
         const page = document.title || '';
         const heads = readHeadTexts();
