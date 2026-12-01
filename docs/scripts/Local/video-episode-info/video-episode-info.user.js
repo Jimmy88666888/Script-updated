@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.13
+// @version      6.8.15
 // @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列
 
 
@@ -75,6 +75,8 @@
 
 /*
  * ========== 改动记录（近期） ==========
+ * v6.8.15  通用站也启用营销长标题精简 + 设置头像默认常驻；竖排稳定逻辑本就全局生效
+ * v6.8.14  修复 B站/YouTube 英文标题竖排抖动：位置/字号滞后稳定、样式指纹跳过无变化重绘、拉丁字母固定列宽
  * v6.8.13  【2026最新电视剧】资本女王42 | … #中国电视剧 → 资本女王　42（正文「剧名+集数」优先于泛化#标签）
  * v6.8.12  修复 YouTube 点设置/油猴菜单打不开面板：统一 openSettingsPanel，面板被摘除时自动重建并强制挂到顶层
  * v6.8.11  YouTube/B站设置入口：头像默认常驻（不再仅全屏）；打开面板时强制挂到顶层并夹回视口，避免被播放器盖住
@@ -315,13 +317,11 @@
             merged.fsVisibleMigrated = true;
             merged._needsSave = true;
         }
-        // v6.8.11：YouTube / B站默认常驻设置头像（用户若已手动改过 avatarFsMigrated 则尊重）
+        // v6.8.15：全站默认常驻设置头像（一次性迁移；用户之后可在面板改回「仅全屏」）
         try {
-            const h = (location.hostname || '').toLowerCase();
-            const isYtBili = /(^|\.)youtube\.com$|(^|\.)youtu\.be$|bilibili\.com/.test(h);
-            if (isYtBili && !merged.avatarFsMigratedYt) {
+            if (!merged.avatarFsMigratedAll) {
                 merged.avatarFullscreenOnly = false;
-                merged.avatarFsMigratedYt = true;
+                merged.avatarFsMigratedAll = true;
                 merged._needsSave = true;
             }
         } catch (e) {}
@@ -499,7 +499,6 @@
         const oyPx = Number(config.offsetYPx) || 0;
         let top;
         if (oy >= 85) {
-            // 贴底锚定：bottom = (100-oy)% + safeBottom - offsetYPx
             const bottomOffset = vh * (100 - oy) / 100 - oyPx;
             top = vh - bottomOffset - height;
         } else {
@@ -513,21 +512,16 @@
             if (top < margin) top = margin;
         }
 
-        // position:absolute 时 top 相对 offsetParent，需要把视口坐标换算过去
-        let baseTop = 0;
-        if (getComputedStyle(titleEl).position === 'absolute') {
-            const op = titleEl.offsetParent;
-            if (op) baseTop = op.getBoundingClientRect().top + (op.clientTop || 0);
+        // v6.8.14：位置滞后，像素级抖动不写回（英文竖排测高易晃）
+        top = Math.round(top);
+        if (stableTitleTop != null && Math.abs(top - stableTitleTop) < 3) {
+            top = stableTitleTop;
+        } else {
+            stableTitleTop = top;
         }
-        titleEl.style.setProperty('top', `${Math.round(top - baseTop)}px`, 'important');
-        titleEl.style.setProperty('bottom', 'auto', 'important');
-        // 入场动画进行中交给动画自己收尾，否则会把 0.5s 的滑动直接掐断
-        if (titleEl.dataset.epFlash !== '1') {
-            titleEl.style.setProperty('transform',
-                config.position === 'center' ? 'translateX(-50%)' : 'none', 'important');
-            // 位置由 top 直接决定，禁止 transform 过渡再把整块拉回去
-            titleEl.style.setProperty('transition', 'opacity 0.3s ease', 'important');
-        }
+        titleEl.style.top = top + 'px';
+        titleEl.style.bottom = 'auto';
+        titleEl.style.transform = 'none';
         titleEl.dataset.epTopClamped = '1';
     }
 
@@ -566,6 +560,29 @@
         const faded = shouldFadeNow();
         lastFaded = faded;
         const paintOpacity = !visible ? 0 : (faded ? 0.28 : 1);
+
+        // v6.8.14：样式指纹，无实质变化时不重写 cssText（避免英文竖排闪/抖）
+        const textLen = Array.from(String(titleEl.textContent || '').replace(/\s+/g, '')).length;
+        const latinMode = isMostlyLatinTitle(titleEl.textContent || '');
+        const styleKey = [
+            visible ? 1 : 0, paintOpacity, isFS ? 1 : 0, isVertical ? 1 : 0,
+            fs, textLen, fixedColsForCss || 0, titleWrapFallback ? 1 : 0,
+            config.position, config.theme, config.color, config.fontWeight,
+            config.offsetY, config.offsetYPx, config.offsetXPx, config.bgOpacity,
+            latinMode ? 1 : 0, config.orientation || '',
+        ].join('|');
+        if (styleKey === stableStyleKey && titleEl.dataset.epTopClamped === '1' && !latinMode) {
+            // 仍做一次位置夹紧（滞后内部会吞掉小抖动）
+            if (isVertical) clampVerticalTitleTop(fs);
+            return;
+        }
+        // 拉丁标题模式切换时重置稳定点，允许一次到位
+        if (latinMode !== lastLatinMode) {
+            stableTitleTop = null;
+            stableTitleFs = 0;
+            lastLatinMode = latinMode;
+        }
+        stableStyleKey = styleKey;
 
         const isGradient = config.theme !== 'default' && config.theme !== 'minimal';
         let bgStyle;
@@ -713,11 +730,12 @@
                 : (pos === 'left' ? '0 12px 12px 0' : '12px 0 0 12px')} !important;
             pointer-events: ${interactive ? 'auto' : 'none'};
             z-index: ${baseZ} !important;
-            letter-spacing: ${isVertical ? 6 : 2}px;
+            letter-spacing: ${isVertical ? (latinMode ? 4 : 6) : 2}px;
+            ${isVertical && latinMode ? `min-width: ${fs + 10}px;` : ''}
             white-space: ${isVertical ? (verticalAutoWrap ? 'pre-wrap' : 'pre') : 'pre-wrap'}; /* 自动/单列允许自动折列；固定多列用 pre */
             text-shadow: ${theme.textShadow} !important;
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-            transition: opacity 0.3s ease, transform 0.3s ease;
+            transition: opacity 0.3s ease; /* v6.8.14：去掉 transform 过渡，避免竖排顶位置动画抖 */
             display: ${visible ? 'block' : 'none'};
             opacity: ${paintOpacity};
             max-height: ${maxHeightCSS};
@@ -1476,7 +1494,7 @@
     function getEpisodeInfo() {
         if (config.customText) return { title: config.customText, episode: '' };
 
-        // v6.8.10：仅 B站 / YouTube 走作品名精简逻辑
+        // v6.8.15：B站 / YouTube 专用源；其它站在通用路径末尾同样精简营销长标题
         const siteKey = pickSiteKey();
         if (siteKey === 'bilibili') {
             const sp = getBilibiliSpecialInfo();
@@ -1545,6 +1563,29 @@
         // MacCMS / 第三方站：URL 里的集序号往往比标题更准
         if (!episode) episode = episodeFromUrl();
 
+        // v6.8.15：通用站也做营销长标题精简（与 YT/B站同一套 extractWorkTitleAndEpisode）
+        // 仅当标题偏长或带【】《》# 等营销特征时启用，避免误伤干净短剧名
+        try {
+            const rawForWork = (title && title.length >= 8) ? title : (pageOk ? page : title);
+            const looksMarket = !!(rawForWork && (
+                rawForWork.length > 18 ||
+                /【[^】]{1,40}】/.test(rawForWork) ||
+                /《[^》]{1,20}》/.test(rawForWork) ||
+                /#\s*[一-鿿A-Za-z]{2,}/.test(rawForWork) ||
+                /\|\s*.{8,}/.test(rawForWork)
+            ));
+            if (looksMarket && typeof extractWorkTitleAndEpisode === 'function') {
+                const parsed = extractWorkTitleAndEpisode(rawForWork);
+                if (parsed && parsed.title && parsed.title.length >= 2) {
+                    // 精简后明显更短才采用，防止把正常长剧名截断
+                    if (!title || parsed.title.length <= title.length) {
+                        title = parsed.title;
+                    }
+                    if (parsed.episode && !episode) episode = parsed.episode;
+                }
+            }
+        } catch (e) {}
+
         return { title, episode };
     }
 
@@ -1593,9 +1634,25 @@
 
     // v6.8.2：竖排固定列数放不下时，自动退回「折列」显示，避免一列长到屏幕外
     let titleWrapFallback = false;
+    // v6.8.14：稳定竖排定位/字号，避免英文标题每帧微抖
+    let stableTitleFs = 0;
+    let stableTitleTop = null;
+    let stableStyleKey = '';
+    let stableWrapFallback = false;
+    let lastLatinMode = false;
+
+    function isMostlyLatinTitle(s) {
+        const t = String(s || '').replace(/\s+/g, '');
+        if (!t) return false;
+        const latin = (t.match(/[A-Za-z0-9]/g) || []).length;
+        const cjk = (t.match(/[\u4e00-\u9fff]/g) || []).length;
+        return latin >= 3 && latin > cjk;
+    }
 
     function computeTitleFontSize(isVertical) {
-        titleWrapFallback = false;
+        // 不每帧清零 wrap 状态：英文长标题在临界高度上会在 1/2 列间来回跳
+        // titleWrapFallback 仅在字符数明显变短时复位
+        const prevWrap = titleWrapFallback;
         const viewportScale = config.adaptiveFontSize
             ? Math.min(1, window.innerWidth / 1200, window.innerHeight / 720)
             : 1;
@@ -1672,6 +1729,19 @@
                 const minFxX = Math.max(14, Math.round(fs * 0.7));
                 fs = Math.max(minFxX, Math.min(fs, byWX, byHX));
             }
+        }
+
+        // v6.8.14：wrap 与字号滞后，避免英文在临界点来回切换
+        if (titleWrapFallback) stableWrapFallback = true;
+        if (stableWrapFallback && !titleWrapFallback) {
+            const lenNow = Array.from(String((titleEl && titleEl.textContent) || '').replace(/\s+/g, '')).length;
+            if (lenNow > 8) titleWrapFallback = true;
+            else stableWrapFallback = false;
+        }
+        if (typeof stableTitleFs === 'number' && stableTitleFs > 0 && Math.abs(fs - stableTitleFs) < 2) {
+            fs = stableTitleFs;
+        } else {
+            stableTitleFs = fs;
         }
         return fs;
     }
@@ -1807,6 +1877,13 @@
         }
         const hadRealText = !!(lastRenderedText && lastRenderedText.trim());
         lastRenderedText = text;
+        // 文案变化时允许重新定位/字号（否则滞后会粘住旧高度）
+        stableTitleTop = null;
+        stableStyleKey = '';
+        if (Array.from(String(text).replace(/\s+/g, '')).length <= 8) {
+            stableWrapFallback = false;
+            titleWrapFallback = false;
+        }
         renderTitleParts(title, episode);
         contentChangedAt = Date.now(); // 沉浸淡出重新计时
         // 只在“原本已有内容 → 换成新内容”时重播，避免首次识别出来也闪一下
