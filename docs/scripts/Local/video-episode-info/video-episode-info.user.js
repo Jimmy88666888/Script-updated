@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.18
+// @version      6.8.19
 // @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列
 
 
@@ -75,6 +75,7 @@
 
 /*
  * ========== 改动记录（近期） ==========
+ * v6.8.19  面板「页面悬浮」项改为「隐藏页面设置悬浮按钮」：勾选即隐藏右上角悬浮设置入口（Alt+S / 油猴菜单仍可打开）
  * v6.8.18  带符号剧名的单列优先排版：显示层去掉首尾装饰符号、合并 ——/……；竖排按真实字格估列高，
  *          剧名与集数用 WJ 绑定不拆列；长拉丁/符号串到顶也折行，仍遵循「单列先整体上移，距顶 20px 才折多列」
  * v6.8.17  页面悬浮设置按钮可拖动定位；面板增加「锁定悬浮位置」开关
@@ -2481,7 +2482,7 @@
                     <button id="ets-avatarClear" class="ets-half-btn">清除头像</button>
                 </div>
                 <input type="file" id="ets-avatarFile" data-nonpreset accept="image/*" style="display:none">
-                <label data-nonpreset><input type="checkbox" id="ets-showFloatSettings"> 显示页面悬浮设置按钮</label>
+                <label data-nonpreset><input type="checkbox" id="ets-hideFloatSettings"> 隐藏页面设置悬浮按钮</label>
                 <label data-nonpreset><input type="checkbox" id="ets-floatLocked"> 锁定悬浮设置位置（解锁后可拖动）</label>
                 <div class="ets-row" data-nonpreset style="margin-top:4px">
                     <button id="ets-floatResetPos" class="ets-half-btn">重置悬浮位置</button>
@@ -2757,14 +2758,15 @@
             };
         }
 
-        const floatEl = panelEl.querySelector('#ets-showFloatSettings');
+        const floatEl = panelEl.querySelector('#ets-hideFloatSettings');
         if (floatEl) {
-            floatEl.checked = config.showFloatingSettings !== false;
+            // v6.8.19：勾选 = 隐藏；配置键沿用 showFloatingSettings，旧存档不用迁移
+            floatEl.checked = config.showFloatingSettings === false;
             floatEl.onchange = () => {
-                config.showFloatingSettings = floatEl.checked;
+                config.showFloatingSettings = !floatEl.checked;
                 saveConfig();
                 applyAvatarStyle();
-                try { showToast(floatEl.checked ? '已开启页面悬浮设置' : '已关闭悬浮，可用 Alt+S 或油猴菜单打开设置'); } catch (e) {}
+                try { showToast(config.showFloatingSettings ? '已显示页面悬浮设置' : '已隐藏页面悬浮设置，可用 Alt+S 或油猴菜单打开设置'); } catch (e) {}
             };
         }
         const floatLockEl = panelEl.querySelector('#ets-floatLocked');
