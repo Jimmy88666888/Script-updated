@@ -71,9 +71,6 @@
 // @exclude      *://*.lastpass.com/*
 // @exclude      *://*.bitwarden.com/*
 // @exclude      *://*.dashlane.com/*
-// @exclude      *://*.dashlane.com/*
-// @exclude      *://*.opensubtitles.com/*
-
 // ==/UserScript==
 
 /*
