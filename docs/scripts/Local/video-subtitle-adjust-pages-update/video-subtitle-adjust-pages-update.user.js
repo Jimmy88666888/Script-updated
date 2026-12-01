@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.14
+// @version      1.3.17
 // @description  调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -148,6 +148,11 @@
  *         无黑边时勾选会提示「去黑边不生效」，裁切中切到无黑边视频也会自动还原
  * v1.3.11 「启用样式覆盖」这行加显式状态文字：开启显示「（开）」、关闭显示「（关）」，
  *         勾选框、Alt+V 快捷键、恢复默认都会同步刷新（旁边原有的状态 pill 保留）
+ * v1.3.17 YouTube 实测强化：
+ *         [选择器] 补充 .ytp-caption-window / .caption-window span，容器强制居中（left:50% + translateX）
+ *         [行内样式] 轮询从「只删 font-size」升级为对 segment 强制写回字号/字重/颜色/描边/背景/透明度/行高
+ *                   （YouTube 会持续重写 inline，纯 CSS !important 在部分场景会输）
+ *         [间隔] 纠正间隔 1500ms → 1200ms，响应更快且仍轻量
  * ==============================
  */
 
@@ -398,23 +403,30 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 `.trim();
 
-        // —— YouTube（需压过行内 style）——
+        // —— YouTube（需压过行内 style；2024–2026 仍以 .ytp-caption-segment 为主，modern-caption 同构）——
         const youtube = `
 .html5-video-player .ytp-caption-window-container {
     pointer-events: none !important;
 }
 .html5-video-player .ytp-caption-window-bottom,
+.html5-video-player .ytp-caption-window,
 .html5-video-player .caption-window {
     bottom: ${subBottom} !important;
     margin-bottom: 0 !important;
     max-width: ${maxW}% !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: auto !important;
 }
 .html5-video-player .ytp-caption-segment,
 .html5-video-player .caption-visual-line,
 .html5-video-player .captions-text,
-.html5-video-player .captions-text span {
+.html5-video-player .captions-text span,
+.html5-video-player .caption-window span {
     ${textProps}
     ${boxBg}
+    white-space: pre-wrap !important;
 }
 `.trim();
 
@@ -770,15 +782,33 @@ span.bili-subtitle-x-subtitle-panel-text,
         setInterval(() => {
             if (hasVideo() || isKnownPlayerPage()) applyStyle();
         }, 4000);
-        // YouTube 等会给字幕写行内 font-size，轮询轻量纠正
+        // YouTube 会持续给 .ytp-caption-segment 写行内 font-size/color/background，纯 CSS !important 偶发输；
+        // 轮询强制写回本脚本口径（B站仅清 font-size 即可）
         setInterval(() => {
-            if (!config.enabled) return;
-            document.querySelectorAll('.ytp-caption-segment, .bpx-player-subtitle-panel-text, span.bili-subtitle-x-subtitle-panel-text').forEach((el) => {
+            if (!config.enabled || (config.fullscreenOnly && !isFullscreen())) return;
+            const { fs, fw, color, textShadow, bg, op, lh } = styleVars();
+            document.querySelectorAll('.ytp-caption-segment, .caption-visual-line, .captions-text span').forEach((el) => {
+                try {
+                    const s = el.style;
+                    if (!s) return;
+                    s.setProperty('font-size', fs + 'px', 'important');
+                    s.setProperty('font-weight', String(fw), 'important');
+                    s.setProperty('color', color, 'important');
+                    s.setProperty('text-shadow', textShadow, 'important');
+                    s.setProperty('background', bg, 'important');
+                    s.setProperty('opacity', String(op), 'important');
+                    s.setProperty('line-height', String(lh), 'important');
+                    s.setProperty('border-radius', '4px', 'important');
+                    s.setProperty('padding', '2px 8px', 'important');
+                } catch (e) { /* ignore */ }
+            });
+            // B站等只清行内字号，避免误伤其它属性
+            document.querySelectorAll('.bpx-player-subtitle-panel-text, span.bili-subtitle-x-subtitle-panel-text').forEach((el) => {
                 try {
                     if (el.style && el.style.fontSize) el.style.removeProperty('font-size');
                 } catch (e) { /* ignore */ }
             });
-        }, 1500);
+        }, 1200);
     }
 
     function isKnownPlayerPage() {
@@ -990,7 +1020,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 
     // ---------- OpenSubtitles 官方 API ----------
     const OS_API = 'https://api.opensubtitles.com/api/v1';
-    const OS_UA = 'SubtitleAdjust v1.3.7';
+    const OS_UA = 'SubtitleAdjust v1.3.17';
 
     function osReady() {
         if (typeof GM_xmlhttpRequest !== 'function') { toast('当前管理器未开放跨站请求'); return false; }
