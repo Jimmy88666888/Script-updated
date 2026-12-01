@@ -385,13 +385,22 @@ function Get-ScriptBaseStem {
 
 # 从文件名判断变体：电脑版返回空，手机版返回 -mobile。
 # 中文命名的副本（如 视频剧集信息显示手机版.user）没有 -mobile 后缀，也按关键字认出来。
+# 收件箱里的手机版常常带版本号（video-episode-info-mobile-6.8.19.user.js），必须先剥掉
+# 版本尾巴再判变体；否则会被当成电脑版落到 <脚本名>.user.js，把电脑主文件顶掉
+# （2026-12-01 事故根因：手机版内容覆盖了 Local/video-episode-info/video-episode-info.user.js）。
 function Get-ScriptVariant {
     param([string]$Leaf, [string]$Stem)
     if (-not $Stem) { return '' }
+    $core = Get-ScriptBaseStem $Stem
     if ($Stem -match '(?i)-mobile$') { return '-mobile' }
+    if ($core -ne $Stem -and $core -match '(?i)-mobile$' -and $core -ne $Leaf) { return '-mobile' }
     if ($Stem -match '手机版|手机端') { return '-mobile' }
-    if ($Leaf -and $Stem.StartsWith($Leaf, [System.StringComparison]::OrdinalIgnoreCase)) {
-        if (($Stem.Substring($Leaf.Length)) -match '(?i)^-mobile$') { return '-mobile' }
+    if ($Leaf) {
+        foreach ($s in @($Stem, $core)) {
+            if ($s.StartsWith($Leaf, [System.StringComparison]::OrdinalIgnoreCase)) {
+                if (($s.Substring($Leaf.Length)) -match '(?i)^-mobile$') { return '-mobile' }
+            }
+        }
     }
     return ''
 }
@@ -424,9 +433,15 @@ function Resolve-ScriptPath {
     }
 
     $base = Get-ScriptBaseStem $stem
+    $variant = Get-ScriptVariant -Leaf $base -Stem $stem
     foreach ($root in @('Local', 'Author')) {
         $dir = Join-Path $RepoPath (Join-Path $root $base)
         if (-not (Test-Path -LiteralPath $dir)) { continue }
+        # 手机版有自己的主文件：命中变体就回变体文件，别把内容塞进电脑版主文件
+        if ($variant) {
+            $varFile = Join-Path $dir ($base + $variant + '.user.js')
+            if (Test-Path -LiteralPath $varFile) { return $varFile }
+        }
         # 同名目录里已有脚本文件：这是同一脚本的又一个版本，并进这个目录
         $existing = @(Get-ChildItem -LiteralPath $dir -Filter '*.user.js' -File -ErrorAction SilentlyContinue)
         if ($existing.Count -gt 0) {
