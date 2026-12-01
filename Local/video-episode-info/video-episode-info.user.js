@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.8
-// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下时自动增列，不再限制 3 列；v6.8.8 针对 Bilibili/YouTube 营销向长标题提取剧名+集数（如【标签】林海雪狐 03 | 描述 → 林海雪狐　03）
+// @version      6.8.12
+// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列
 
 
 
@@ -75,9 +75,10 @@
 
 /*
  * ========== 改动记录（近期） ==========
- * v6.8.8  Bilibili / YouTube 营销向长标题 → 只保留剧名+集数：
- *         例【2026最新爆款谍战剧】林海雪狐 03 | 妹妹险遭… → 林海雪狐　03
- *         B站优先 mediaTitle / __INITIAL_STATE__；分P 识别；YouTube 含移动端标题选择器
+ * v6.8.12  修复 YouTube 点设置/油猴菜单打不开面板：统一 openSettingsPanel，面板被摘除时自动重建并强制挂到顶层
+ * v6.8.11  YouTube/B站设置入口：头像默认常驻（不再仅全屏）；打开面板时强制挂到顶层并夹回视口，避免被播放器盖住
+ * v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；【犯罪動作電影】… #亡命之徒 → 亡命之徒
+ *          【】仅为类型词时不采用；#标签带数字续作优先；《书名》优先
  * v6.8.6  横排靠左/靠右收窄最大宽度（min(36vw,340px)），减少遮挡底部字幕；居中为 min(72vw,560px)
  * v6.8.5  集数以 01/02 两位显示；与剧名之间空一个全角字位（　）
  * v6.8.4  垂直位置 12%–88% 放宽单列高度（约 88vh），优先单列，放不下才折多列；贴顶/贴底仍收紧
@@ -313,6 +314,16 @@
             merged.fsVisibleMigrated = true;
             merged._needsSave = true;
         }
+        // v6.8.11：YouTube / B站默认常驻设置头像（用户若已手动改过 avatarFsMigrated 则尊重）
+        try {
+            const h = (location.hostname || '').toLowerCase();
+            const isYtBili = /(^|\.)youtube\.com$|(^|\.)youtu\.be$|bilibili\.com/.test(h);
+            if (isYtBili && !merged.avatarFsMigratedYt) {
+                merged.avatarFullscreenOnly = false;
+                merged.avatarFsMigratedYt = true;
+                merged._needsSave = true;
+            }
+        } catch (e) {}
         return merged;
     }
 
@@ -803,7 +814,6 @@
             '[class*="video-title" i]', '[class*="title" i] h1', 'h1',
         ],
         mgtv: ['[class*="info-title" i] h1', '[class*="title" i] h1', 'h1'],
-        // YouTube：桌面 ytd-watch-metadata；移动端 slim-video-information-title
         youtube: [
             'h1.ytd-watch-metadata yt-formatted-string',
             'ytd-watch-metadata h1 yt-formatted-string',
@@ -886,10 +896,8 @@
         // 腾讯常见「重生密码_01_电视剧_…」：去掉纯数字集数段
         base = base.replace(/(?:^|[_\-—|\s])0*\d{1,3}(?=[_\-—|\s]|$)/g, ' ').replace(/\s+/g, ' ').trim() || base;
         base = base.replace(SITE_TAIL_RE, '');
-        // 站点品牌尾巴（YouTube / B站 / 爱壹帆 / OnDemandChina / 唐人街…）
-        base = base.replace(/\s*[_\-—|]\s*(哔哩哔哩|bilibili|Bilibili|BILI)(?:[_\-—|\s].*)?$/i, '').trim();
+        // 站点品牌尾巴（YouTube / 爱壹帆 / OnDemandChina / 唐人街…）
         base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|唐人街影院|iyf\.tv)\s*$/i, '').trim();
-        base = base.replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
         // 「剧名-28-免费在线观看」中间的裸集数段（iyf / 部分 MacCMS 标题）
         base = base.replace(/(?:^|[-—|_\s])0*\d{1,3}(?=[-—|_\s](?:免费|在线|高清|正片|全集|更新|$))/g, ' ').replace(/\s+/g, ' ').trim() || base;
         // 标题常见「剧名+类型词+第N集」，切掉集数后类型词会粘在剧名尾巴上
@@ -1155,92 +1163,180 @@
     }
 
 
-    
-    // ============ Bilibili / YouTube 作品视频名特殊处理（v6.8.8） ============
-    // 目标：侧边只显示「剧名 + 集数」，去掉营销前缀、长描述、站点尾巴。
-    // 例：【2026最新爆款谍战剧】林海雪狐 03 | 妹妹险遭…  →  林海雪狐　03
+    // ============ Bilibili / YouTube 作品视频名特殊处理（v6.8.10） ============
+    function stripSiteTails(t) {
+        t = String(t || '').replace(/\s+/g, ' ').trim();
+        t = t.replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
+        t = t.replace(/\s*[_\-—|]\s*(哔哩哔哩|bilibili|Bilibili|iQIYI|爱奇艺|悬疑社|中国电影频道|CHINA\s*MOVIE|华剧精选)(?:[_\-—|\s].*)?$/i, '').trim();
+        t = t.replace(/【[^】]*(频道|CHINA|MOVIE|官方|studio|精选)[^】]*】\s*$/i, '').trim();
+        return t;
+    }
+
+    const GENRE_OR_MARKETING = /^(最新|爆款|热播|必看|推荐|高清|超清|蓝光|免费|在线|独家|独播|正片|完整版|全集|合集|预告|花絮|片花|剧情|战争|动作|動作|爱情|悬疑|喜剧|恐怖|科幻|纪录片|电影|電影|大片|电视剧|网剧|综艺|动漫|短剧|案|犯罪|枪战|槍戰|犯罪动作|犯罪動作|犯罪动作电影|犯罪動作電影|动作电影|動作電影|动作大片|動作大片|最新动作大片|最新動作大片|华语电影|華語電影)$/i;
+
+    function isGenreOrMarketing(s) {
+        const t = String(s || '').trim();
+        if (!t) return true;
+        if (GENRE_OR_MARKETING.test(t)) return true;
+        if (/^(最新|爆款|热播)?(犯罪|动作|動作|爱情|悬疑|喜剧|战争|科幻|枪战|槍戰)*(电影|電影|大片|电视剧|网剧)?$/i.test(t) && t.length <= 12) return true;
+        if (/(电影|電影|大片|电视剧|动作|動作|犯罪)/.test(t) && !/\d/.test(t) && t.length <= 10 && !/[的之与和]/.test(t)) {
+            const stripped = t.replace(/最新|爆款|热播|犯罪|动作|動作|爱情|悬疑|喜剧|战争|枪战|槍戰|电影|電影|大片|电视剧|华语|華語/g, '');
+            if (!stripped || stripped.length <= 1) return true;
+        }
+        return false;
+    }
+
+    function titleFromBrackets(seg) {
+        const s = String(seg || '').trim();
+        if (!s) return '';
+        const parts = s.split(/[|｜／/、,，]|\s+/).map(x => x.trim()).filter(Boolean);
+        let best = '';
+        for (const p of parts) {
+            if (isGenreOrMarketing(p)) continue;
+            if (/^[\d\s.]+$/.test(p)) continue;
+            if (p.length < 2 || p.length > 20) continue;
+            if (!/[\u4e00-\u9fffA-Za-z]/.test(p)) continue;
+            if (/最新|爆款|热播|必看|全集|在线观看|高清|推荐/.test(p) && p.length > 8) continue;
+            if (/[\u4e00-\u9fff].*\d/.test(p) || /\d.*[\u4e00-\u9fff]/.test(p)) return p;
+            if (/^[\u4e00-\u9fffA-Za-z0-9·•\s]{2,12}$/.test(p) && /[\u4e00-\u9fff]{2,}/.test(p)) {
+                if (!best || p.length <= best.length) best = p;
+            } else if (!best) best = p;
+        }
+        if (best && isGenreOrMarketing(best)) return '';
+        return best;
+    }
+
+    function titleFromHashtags(raw) {
+        const tags = String(raw || '').match(/#\s*([\u4e00-\u9fffA-Za-z0-9·•]{2,16})/g) || [];
+        const badTag = /^(刘德华|劉德華|吴彦祖|吳彥祖|吴京|吳京|甄子丹|安志杰|安志傑|movie|电影|電影|大片|华语电影|華語電影|华语|華語|预告|花絮|合集|正片|高清|解说|剪辑|枪战|槍戰|犯罪|动作|動作)$/i;
+        let best = '';
+        let bestScore = -1;
+        for (const tag of tags) {
+            const p = tag.replace(/^#\s*/, '').trim();
+            if (badTag.test(p)) continue;
+            if (isGenreOrMarketing(p)) continue;
+            if (!/^[\u4e00-\u9fffA-Za-z0-9·•]{2,12}$/.test(p)) continue;
+            if (!/[\u4e00-\u9fff]/.test(p)) continue;
+            // 评分：带数字续作（戰狼4）优先，其次更长中文
+            let score = p.length;
+            if (/\d/.test(p)) score += 20;
+            if (/^[\u4e00-\u9fff]{2,8}\d{0,2}$/.test(p)) score += 5;
+            if (score > bestScore) { bestScore = score; best = p; }
+        }
+        return best;
+    }
 
     function extractWorkTitleAndEpisode(raw) {
-        let t = String(raw || '').replace(/\s+/g, ' ').trim();
+        let t = stripSiteTails(raw);
         if (!t) return { title: '', episode: '' };
 
-        // 去掉站点尾巴
-        t = t.replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
-        t = t.replace(/\s*[_\-—|]\s*(哔哩哔哩|bilibili|Bilibili)(?:[_\-—|\s].*)?$/i, '').trim();
-
-        // 去掉首部【】营销标签（可多层）
-        let guard = 0;
-        while (guard++ < 4) {
-            const bracket = t.match(/^【[^】]{1,40}】\s*/);
-            if (!bracket) break;
-            t = t.slice(bracket[0].length).trim();
+        let bookTitle = '';
+        const book = t.match(/《([^》]{2,20})》/);
+        if (book) {
+            const inner = book[1].trim();
+            if (inner && !isGenreOrMarketing(inner) && !/最新|爆款|热播|全集/.test(inner)) bookTitle = inner;
         }
-        t = t.replace(/^\[[^\]]{1,40}\]\s*/, '').trim();
 
-        // 1) 剧名 03 | 描述
-        let m = t.match(/^(.{2,40}?)\s*[\-—_]?\s*0*(\d{1,3})\s*[|｜／/]\s+/);
+        let bracketTitle = '';
+        const allBrackets = t.match(/【[^】]{1,40}】/g) || [];
+        for (const b of allBrackets) {
+            const cand = titleFromBrackets(b.slice(1, -1));
+            if (cand && !isGenreOrMarketing(cand)) { bracketTitle = cand; break; }
+        }
+
+        const hashTitle = titleFromHashtags(t);
+
+        let body = t
+            .replace(/《[^》]{1,20}》/g, ' ')
+            .replace(/【[^】]{0,40}】/g, ' ')
+            .replace(/\[[^\]]{0,40}\]/g, ' ')
+            .replace(/#\s*[\u4e00-\u9fffA-Za-z0-9·•]{1,16}/g, ' ');
+        try { body = body.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' '); } catch (e) {}
+        body = body.replace(/\s+/g, ' ').trim();
+
+        let episode = '';
+        let epM = body.match(/(?:^|[\s|｜])第\s*0*(\d{1,4})\s*([集话期章])/);
+        if (epM) episode = '第' + parseInt(epM[1], 10) + epM[2];
+        if (!episode) {
+            epM = body.match(/(?:^|[\s|｜\-—_])(?:EP|Ep|E)\.?\s*0*(\d{1,3})\b/i);
+            if (epM) episode = '第' + parseInt(epM[1], 10) + '集';
+        }
+        if (!episode) {
+            epM = body.match(/\bS\s*\d{1,2}\s*[Eex]\s*0*(\d{1,3})\b/i);
+            if (epM) episode = '第' + parseInt(epM[1], 10) + '集';
+        }
+
+        if (bookTitle) return { title: bookTitle, episode };
+        if (bracketTitle) return { title: bracketTitle, episode };
+        // 【】仅为类型时，尽早用 #标签（戰狼4 / 亡命之徒）
+        if (hashTitle) return { title: hashTitle, episode };
+
+        let m = body.match(/^(.{2,24}?)\s*[\-—_]?\s*0*(\d{1,3})\s*[|｜／/]\s*/);
         if (m) {
-            const title = m[1].replace(/[\s\-—_]+$/, '').trim();
+            const title = m[1].replace(/[\s\-—_]+$/g, '').trim();
             const n = parseInt(m[2], 10);
-            if (title.length >= 2 && n >= 1 && n <= 800) {
-                return { title, episode: '第' + n + '集' };
+            if (title.length >= 2 && n >= 1 && n <= 800 && !isGenreOrMarketing(title) && !/打响|以血|瓜分|全球/.test(title)) {
+                return { title, episode: episode || ('第' + n + '集') };
             }
         }
-
-        // 2) 剧名第03集 / 剧名 第3期
-        m = t.match(/^(.{2,40}?)\s*第\s*0*(\d{1,4})\s*([集话期章])/);
+        m = body.match(/^(.{2,24}?)\s*第\s*0*(\d{1,4})\s*([集话期章])/);
         if (m) {
-            const title = m[1].replace(/[\s\-—_]+$/, '').trim();
+            const title = m[1].replace(/[\s\-—_]+$/g, '').trim();
             const n = parseInt(m[2], 10);
-            if (title.length >= 2 && n >= 1 && n <= 800) {
+            if (title.length >= 2 && n >= 1 && n <= 800 && !isGenreOrMarketing(title)) {
                 return { title, episode: '第' + n + m[3] };
             }
         }
-
-        // 3) 剧名 EP03 / Ep.3 / E03
-        m = t.match(/^(.{2,40}?)\s*\b(?:EP|Ep|E)\.?\s*0*(\d{1,3})\b/i);
+        m = body.match(/^(.{2,40}?)\s+\bS\s*\d{1,2}\s*[Eex]\s*0*(\d{1,3})\b/i);
         if (m) {
-            const title = m[1].replace(/[\s\-—_]+$/, '').trim();
+            const title = m[1].replace(/[\s\-—_|]+$/g, '').trim();
             const n = parseInt(m[2], 10);
-            if (title.length >= 2 && n >= 1 && n <= 800) {
-                return { title, episode: '第' + n + '集' };
+            if (title.length >= 2 && n >= 1 && n <= 800) return { title, episode: episode || ('第' + n + '集') };
+        }
+        m = body.match(/^([\u4e00-\u9fffA-Za-z0-9·•]{2,16})\s+0*(\d{1,3})(?=\s|[|｜，,。！!：:？?]|$)/);
+        if (m) {
+            const title = m[1].trim();
+            const n = parseInt(m[2], 10);
+            if (n >= 1 && n <= 200 && !(n >= 1900 && n <= 2099) && !isGenreOrMarketing(title) && !/打响|瓜分|全球/.test(title)) {
+                return { title, episode: episode || ('第' + n + '集') };
             }
         }
 
-        // 4) 剧名 S01E03
-        m = t.match(/^(.{2,40}?)\s*\bS\s*\d{1,2}\s*[Eex]\s*0*(\d{1,3})\b/i);
-        if (m) {
-            const title = m[1].replace(/[\s\-—_]+$/, '').trim();
-            const n = parseInt(m[2], 10);
-            if (title.length >= 2 && n >= 1 && n <= 800) {
-                return { title, episode: '第' + n + '集' };
-            }
+        let base = body.split(/[|｜]/)[0].trim();
+        base = base.split(/[？?！!]/)[0].trim();
+        base = base.replace(/\s*(剧情|战争|动作|動作|爱情|悬疑|喜剧|恐怖|科幻|纪录片|电影|電影|大片)(\s+|$)/g, ' ').replace(/\s+/g, ' ').trim();
+        if (/化身|卧底|臥底|深入|揭开|揭開|讲述|一場|一场|引爆|联手|聯手|反击|反擊/.test(base)) {
+            const cn = base.match(/[\u4e00-\u9fff]{2,8}/g) || [];
+            const pick = cn.find(x => !isGenreOrMarketing(x) && !/化身|卧底|臥底|深入|揭开|揭開|刘德|劉德|吴彦|吳彦|吴京|吳京|甄子|安志|幕后|幕後|毒枭|毒梟|毒窟|交易|帝国|帝國|人性|黑暗|恐怖|份子|致命|危机|危機|特種|特种|战车|戰車|直升|防线|防線|生死|决战|決戰/.test(x));
+            if (pick) return { title: pick, episode };
+            if (hashTitle) return { title: hashTitle, episode };
         }
-
-        // 5) 剧名 03（后跟描述或结束；排除年份）
-        m = t.match(/^(.{2,40}?)\s+[\-—_]?\s*0*(\d{1,3})(?=\s|[|｜，,。！!：:]|$)/);
-        if (m) {
-            const title = m[1].replace(/[\s\-—_]+$/, '').trim();
-            const n = parseInt(m[2], 10);
-            if (title.length >= 2 && n >= 1 && n <= 200 && !(n >= 1900 && n <= 2099)) {
-                return { title, episode: '第' + n + '集' };
+        if (base.length > 16) {
+            const head = base.match(/^[\u4e00-\u9fffA-Za-z0-9·•]{2,12}/);
+            if (head && !isGenreOrMarketing(head[0]) && !/最新|爆款|打响|以血|守护|瓜分/.test(head[0])) {
+                base = head[0];
+            } else {
+                const cn = base.match(/[\u4e00-\u9fff]{2,12}/g) || [];
+                const pick = cn.find(x => !isGenreOrMarketing(x) && !/最新|爆款|热播|全球|一夜|瓜分|打响|中国|抗日|第一枪|血肉|守护|东北|山河|剧情|战争/.test(x));
+                if (pick) base = pick;
             }
-        }
-
-        // 6) 截断 | 后描述，再 clean
-        let base = t.split(/[|｜]/)[0].trim();
-        if (base.length > 36) {
-            const cut = base.search(/[，,。！!：:]/);
-            if (cut > 4) base = base.slice(0, cut).trim();
         }
         base = base.replace(/\s*0*\d{1,3}\s*$/, '').trim() || base;
-        base = cleanTitle(base) || base;
-        let episode = extractEpisode(t, '集', false) || '';
-        if (base.length >= 2 && base.length <= 40) {
+        if (base.length >= 2 && base.length <= 16 && !isGenreOrMarketing(base)) {
             return { title: base, episode };
         }
-        const c = cleanTitle(t);
-        return { title: c, episode: episode || extractEpisode(t, '集', false) || '' };
+        if (hashTitle) return { title: hashTitle, episode };
+
+        const c = cleanTitle(stripSiteTails(raw));
+        if (c && c.length > 16) {
+            const b2 = String(raw || '').match(/《([^》]{2,20})》/);
+            if (b2 && !isGenreOrMarketing(b2[1])) return { title: b2[1].trim(), episode: episode || extractEpisode(raw, '集', false) || '' };
+            const h2 = titleFromHashtags(raw);
+            if (h2) return { title: h2, episode: episode || extractEpisode(raw, '集', false) || '' };
+            const head = c.match(/^[\u4e00-\u9fffA-Za-z0-9·•]{2,12}/);
+            if (head && !isGenreOrMarketing(head[0])) return { title: head[0], episode: episode || extractEpisode(raw, '集', false) || '' };
+        }
+        return { title: (c && !isGenreOrMarketing(c) ? c : (hashTitle || '')), episode: episode || extractEpisode(raw, '集', false) || '' };
     }
 
     function getBilibiliSpecialInfo() {
@@ -1269,9 +1365,6 @@
                     if (parsed.title) {
                         title = parsed.title;
                         if (parsed.episode) episode = parsed.episode;
-                    } else {
-                        const x = cleanTitle(String(vd.title));
-                        if (x.length >= 2) title = x;
                     }
                 }
                 if (vd && Array.isArray(vd.pages) && vd.pages.length > 1 && !episode) {
@@ -1284,18 +1377,18 @@
                 }
             }
         } catch (e) {}
-
         if (!title) {
-            const mediaSels = [
+            const sels = [
                 '[class*="mediaTitle" i]', '[class*="mediainfo_mediaTitle" i]',
                 '.mediainfo_mediaTitle', '.media-title',
+                '#viewbox_report h1', '.video-title', '.v-title', 'h1',
             ];
-            for (const sel of mediaSels) {
+            for (const sel of sels) {
                 try {
                     const el = document.querySelector(sel);
                     if (!el) continue;
                     const parsed = extractWorkTitleAndEpisode(String(el.textContent || '').replace(/\s+/g, ' ').trim());
-                    if (parsed.title && parsed.title.length <= 40 && !isPureEpisodeLike(parsed.title) && !isJunkSource(parsed.title)) {
+                    if (parsed.title && parsed.title.length <= 24 && !isPureEpisodeLike(parsed.title) && !isJunkSource(parsed.title)) {
                         title = parsed.title;
                         if (parsed.episode && !episode) episode = parsed.episode;
                         break;
@@ -1303,33 +1396,16 @@
                 } catch (e) {}
             }
         }
-        if (!title) {
-            const vSels = ['#viewbox_report h1', '.video-title', '.v-title', 'h1'];
-            for (const sel of vSels) {
-                try {
-                    const el = document.querySelector(sel);
-                    if (!el) continue;
-                    const parsed = extractWorkTitleAndEpisode(String(el.textContent || '').replace(/\s+/g, ' ').trim());
-                    if (parsed.title && parsed.title.length <= 40 && !isPureEpisodeLike(parsed.title) && !isJunkSource(parsed.title)) {
-                        title = parsed.title;
-                        if (parsed.episode && !episode) episode = parsed.episode;
-                        break;
-                    }
-                } catch (e) {}
-            }
-        }
-
         if (!episode) {
             try {
                 const active = document.querySelector(
                     '.video-section-list .on, .video-section-list .active, ' +
                     '[class*="multipage" i] .on, [class*="multi-page" i] .on, ' +
-                    '[class*="page-list" i] .on, [class*="page-list" i] .active, ' +
-                    'li.on[data-page], a.on[data-page]'
+                    '[class*="page-list" i] .on, [class*="page-list" i] .active'
                 );
                 if (active) {
                     const txt = String(active.textContent || '').replace(/\s+/g, ' ').trim();
-                    let mm = txt.match(/P\s*(\d{1,3})/i) || txt.match(/^(\d{1,3})\s*[、.\s]/) || txt.match(/第\s*(\d{1,3})\s*[集P]/);
+                    const mm = txt.match(/P\s*(\d{1,3})/i) || txt.match(/^(\d{1,3})\s*[、.\s]/) || txt.match(/第\s*(\d{1,3})\s*[集P]/);
                     if (mm) {
                         const n = parseInt(mm[1], 10);
                         if (n >= 1 && n <= 500) episode = '第' + n + '集';
@@ -1346,7 +1422,6 @@
                 }
             } catch (e) {}
         }
-
         return { title, episode };
     }
 
@@ -1359,22 +1434,18 @@
             'ytd-watch-metadata h1',
             '#above-the-fold #title h1',
             '#title h1',
-            // 移动端 m.youtube.com
             'h1.slim-video-information-title',
             '.slim-video-information-title',
-            'h2.slim-video-information-title',
             '[class*="slim-video-information-title" i]',
+            'h1 yt-formatted-string',
             'h1',
         ];
         for (const sel of sels) {
             try {
                 const el = document.querySelector(sel);
                 if (!el) continue;
-                const t = String(el.textContent || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
-                if (t.length >= 2 && t.length <= 200 && !isJunkSource(t)) {
-                    raw = t;
-                    break;
-                }
+                const x = String(el.textContent || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+                if (x.length >= 2 && x.length <= 240 && !isJunkSource(x)) { raw = x; break; }
             } catch (e) {}
         }
         if (!raw) {
@@ -1382,15 +1453,13 @@
             page = page.replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
             if (!isJunkSource(page)) raw = page;
         }
-
-        const parsed = extractWorkTitleAndEpisode(raw);
-        return { title: parsed.title || '', episode: parsed.episode || '' };
+        return extractWorkTitleAndEpisode(raw);
     }
 
     function getEpisodeInfo() {
         if (config.customText) return { title: config.customText, episode: '' };
 
-        // v6.8.8：仅 B站 / YouTube 走作品名精简逻辑
+        // v6.8.10：仅 B站 / YouTube 走作品名精简逻辑
         const siteKey = pickSiteKey();
         if (siteKey === 'bilibili') {
             const sp = getBilibiliSpecialInfo();
@@ -2078,17 +2147,90 @@
         panelEl.style.right = 'auto';
     }
 
+
+    // v6.8.12：统一、抗干扰的打开设置入口（YouTube 会摘 DOM / 盖 z-index）
+    function openSettingsPanel(forceShow) {
+        try {
+            if (!started) {
+                try { start(); } catch (e) {}
+            }
+            // 节点被页面摘掉时必须重建
+            if (!panelEl || !panelEl.isConnected) {
+                try { createPanel(); } catch (e1) {
+                    try { showToast('创建设置面板失败: ' + (e1 && e1.message)); } catch (e2) {}
+                    return false;
+                }
+            }
+            const show = forceShow !== false;
+            if (show) {
+                // 尽量挂到 html，规避 player 容器 overflow/transform
+                let host = document.documentElement || document.body;
+                try {
+                    const fs = getNativeFullscreenElement && getNativeFullscreenElement();
+                    if (fs && fs !== document.documentElement && fs !== document.body &&
+                        !(typeof NO_CHILD_RENDER_TAGS !== 'undefined' && NO_CHILD_RENDER_TAGS.has(fs.tagName))) {
+                        host = fs;
+                    }
+                } catch (e) {}
+                try { host.appendChild(panelEl); } catch (e) {
+                    try { document.body.appendChild(panelEl); } catch (e2) {}
+                }
+                panelEl.style.cssText = [
+                    'position:fixed',
+                    'display:block',
+                    'visibility:visible',
+                    'opacity:1',
+                    'z-index:2147483647',
+                    'pointer-events:auto',
+                    'top:80px',
+                    'right:20px',
+                    'left:auto',
+                    'width:280px',
+                    'max-width:calc(100vw - 24px)',
+                    'max-height:calc(100vh - 24px)',
+                    'background:rgba(20,20,20,0.96)',
+                    'color:#eee',
+                    'border:1px solid rgba(255,255,255,0.15)',
+                    'border-radius:12px',
+                    'box-shadow:0 8px 32px rgba(0,0,0,0.5)',
+                    'font-size:13px',
+                    'font-family:"Microsoft YaHei",sans-serif',
+                    'box-sizing:border-box',
+                    'overflow:hidden',
+                    'transform:translateZ(0)',
+                ].map(s => s + ' !important').join(';');
+                if (gearEl) {
+                    try {
+                        (document.documentElement || document.body).appendChild(gearEl);
+                    } catch (e) {}
+                    gearEl.style.setProperty('display', 'flex', 'important');
+                    gearEl.style.setProperty('z-index', '2147483646', 'important');
+                    gearEl.style.setProperty('position', 'fixed', 'important');
+                    gearEl.style.setProperty('top', '12px', 'important');
+                    gearEl.style.setProperty('right', '12px', 'important');
+                }
+                requestAnimationFrame(() => {
+                    try { clampPanelIntoView(); } catch (e) {}
+                    setTimeout(() => { try { clampPanelIntoView(); } catch (e) {} }, 100);
+                });
+            } else {
+                setPanelVisible(false);
+            }
+            return true;
+        } catch (err) {
+            try { console.warn('[ets] openSettingsPanel', err); } catch (e) {}
+            try { showToast('打开设置失败，请刷新后重试'); } catch (e) {}
+            return false;
+        }
+    }
+
     function setPanelVisible(show) {
         if (!panelEl) return;
         if (show) {
-            mountOverlays(); // 全屏时把面板一起带进 top layer
-            panelEl.style.display = 'block';
-            // 下一帧再量，确保布局完成（尤其是手机端 max-height / 安全区）
-            requestAnimationFrame(() => {
-                try { clampPanelIntoView(); } catch (e) {}
-            });
+            openSettingsPanel(true);
         } else {
             panelEl.style.display = 'none';
+            try { applyAvatarStyle(); } catch (e) {}
         }
     }
 
@@ -2693,8 +2835,8 @@
         }
         if (matchCombo(setParts)) {
             e.preventDefault();
-            if (!panelEl) return;
-            setPanelVisible(!isPanelVisible());
+            if (isPanelVisible()) setPanelVisible(false);
+            else openSettingsPanel(true);
         }
     });
 
@@ -2782,11 +2924,23 @@
         btn.appendChild(img);
         btn.onmouseenter = () => btn.style.transform = 'scale(1.08)';
         btn.onmouseleave = () => btn.style.transform = 'scale(1)';
-        btn.onclick = () => {
-            if (!panelEl) createPanel();
-            setPanelVisible(!isPanelVisible());
+        const openPanel = (e) => {
+            try { if (e) { e.preventDefault(); e.stopPropagation(); } } catch (err) {}
+            try {
+                if (isPanelVisible()) setPanelVisible(false);
+                else openSettingsPanel(true);
+            } catch (err) {
+                try { showToast('打开设置失败，请用油猴菜单或 Alt+S'); } catch (e2) {}
+            }
         };
-        document.body.appendChild(btn);
+        btn.addEventListener('click', openPanel, true);
+        btn.addEventListener('mousedown', (e) => { try { e.stopPropagation(); } catch (err) {} }, true);
+        // 挂到 html，减少被 YouTube #player 容器裁剪的概率
+        try {
+            (document.documentElement || document.body).appendChild(btn);
+        } catch (e) {
+            document.body.appendChild(btn);
+        }
         applyAvatarStyle();
     }
 
@@ -2850,15 +3004,8 @@
         };
 
         add('📺 打开设置面板', () => {
-            if (!started) { try { start(); } catch (e) {} }
-            // 即使 start 因 iframe/异常未跑完，也要能单独拉起面板（手机端主入口）
-            try {
-                if (!panelEl) createPanel();
-                setPanelVisible(true);
-                showToast('已打开设置');
-            } catch (err) {
-                try { showToast('打开设置失败，请刷新页面重试'); } catch (e) {}
-            }
+            const ok = openSettingsPanel(true);
+            try { showToast(ok ? '已打开设置' : '打开设置失败，请刷新页面重试'); } catch (e) {}
         });
 
         add(config.enabled ? '⏸ 关闭剧集显示' : '▶️ 开启剧集显示', () => {
@@ -2907,12 +3054,13 @@
     function init() {
         if (config._needsSave) saveConfig(); // 写入一次性迁移结果
 
-        createTitleElement();
-        createPanel();
-        createGearButton();
-        bindTitleTouch();
-        mountOverlays();
-        refreshMenuCommands();
+        // 面板/头像优先创建，避免标题识别异常导致设置入口永远出不来
+        try { createPanel(); } catch (e) { try { console.warn('[ets] createPanel', e); } catch (e2) {} }
+        try { createGearButton(); } catch (e) { try { console.warn('[ets] createGear', e); } catch (e2) {} }
+        try { createTitleElement(); } catch (e) { try { console.warn('[ets] createTitle', e); } catch (e2) {} }
+        try { bindTitleTouch(); } catch (e) {}
+        try { mountOverlays(); } catch (e) {}
+        try { refreshMenuCommands(); } catch (e) {}
 
         if (isIqiyi()) watchIqiyiFullscreen();
 
