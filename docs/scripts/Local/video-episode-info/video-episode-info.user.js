@@ -2,7 +2,7 @@
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
 // @version      6.8.19
-// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列
+// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.7.2 修手机端设置面板不显示（打开时强制夹回视口、小屏全宽适配、头像入口缺面板时自动创建）、修横排贴底/左右定位冲突导致错位与裁切；v6.7.3 优化 OnDemandChina：专属标题选择器、跳过「观看剧集」无障碍占位、URL /ep-N 取集数、避免 JSON-LD 把「第N集」当剧名；v6.7.4 排除主流非视频站与敏感登录页（搜索/社交/邮箱/网银/办公等 @exclude + 运行时登录路径短路）；v6.7.6 修复竖排垂直位置>60%时因 max-height/字号仍按全屏估算导致折列文字溢出视口、可见部分呈横屏多列倒写的问题（max-height 与字号可用高度随 offsetY 收紧）；v6.7.7 垂直位置支持 0–100% 贴顶/贴底，新增垂直像素偏移滑杆（offsetYPx），高位置（≥85%）改用 bottom 锚定避免半截不可见；v6.7.8 横排新增水平偏移（offsetXPx，正数右移），竖排贴边也可左右微调；v6.7.9 位置增加「居中」，横排可靠边（左/右）或居中，竖排同样支持三向定位；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列
 
 
 
@@ -81,8 +81,7 @@
  * v6.8.17  页面悬浮设置按钮可拖动定位；面板增加「锁定悬浮位置」开关
  * v6.8.16  面板新增「页面悬浮设置按钮」开关：可关闭右上角悬浮头像，仍可用 Alt+S / 油猴菜单打开设置
  * v6.8.15  通用站也启用营销长标题精简 + 设置头像默认常驻；竖排稳定逻辑本就全局生效
- * v6.8.14  修复 B站/YouTube 英文标题竖排抖动：位置/字号滞后稳定、样式指纹跳过无变化重绘、拉丁字母固定列宽
- * v6.8.13  【2026最新电视剧】资本女王42 | … #中国电视剧 → 资本女王　42（正文「剧名+集数」优先于泛化#标签）
+ * v6.8.13  【2026最新电视剧】资本女王42 | … → 资本女王　42
  * v6.8.12  修复 YouTube 点设置/油猴菜单打不开面板：统一 openSettingsPanel，面板被摘除时自动重建并强制挂到顶层
  * v6.8.11  YouTube/B站设置入口：头像默认常驻（不再仅全屏）；打开面板时强制挂到顶层并夹回视口，避免被播放器盖住
  * v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；【犯罪動作電影】… #亡命之徒 → 亡命之徒
@@ -616,7 +615,6 @@
         lastFaded = faded;
         const paintOpacity = !visible ? 0 : (faded ? 0.28 : 1);
 
-        // v6.8.14：样式指纹，无实质变化时不重写 cssText（避免英文竖排闪/抖）
         const textLen = verticalCellCount(titleEl.textContent || '');
         const latinMode = isMostlyLatinTitle(titleEl.textContent || '');
         const styleKey = [
@@ -627,11 +625,9 @@
             latinMode ? 1 : 0, config.orientation || '',
         ].join('|');
         if (styleKey === stableStyleKey && titleEl.dataset.epTopClamped === '1' && !latinMode) {
-            // 仍做一次位置夹紧（滞后内部会吞掉小抖动）
             if (isVertical) clampVerticalTitleTop(fs);
             return;
         }
-        // 拉丁标题模式切换时重置稳定点，允许一次到位
         if (latinMode !== lastLatinMode) {
             stableTitleTop = null;
             stableTitleFs = 0;
@@ -791,7 +787,7 @@
             ${isVertical ? 'overflow-wrap: anywhere; word-break: normal; line-break: normal;' : ''} /* v6.8.18：长拉丁/符号串到顶也折行，不越过 20px 上沿 */
             text-shadow: ${theme.textShadow} !important;
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-            transition: opacity 0.3s ease; /* v6.8.14：去掉 transform 过渡，避免竖排顶位置动画抖 */
+            transition: opacity 0.3s ease;
             display: ${visible ? 'block' : 'none'};
             opacity: ${paintOpacity};
             max-height: ${maxHeightCSS};
@@ -1690,7 +1686,6 @@
 
     // v6.8.2：竖排固定列数放不下时，自动退回「折列」显示，避免一列长到屏幕外
     let titleWrapFallback = false;
-    // v6.8.14：稳定竖排定位/字号，避免英文标题每帧微抖
     let stableTitleFs = 0;
     let stableTitleTop = null;
     let stableStyleKey = '';
@@ -1706,8 +1701,6 @@
     }
 
     function computeTitleFontSize(isVertical) {
-        // 不每帧清零 wrap 状态：英文长标题在临界高度上会在 1/2 列间来回跳
-        // titleWrapFallback 仅在字符数明显变短时复位
         const prevWrap = titleWrapFallback;
         const viewportScale = config.adaptiveFontSize
             ? Math.min(1, window.innerWidth / 1200, window.innerHeight / 720)
@@ -1934,7 +1927,6 @@
         }
         const hadRealText = !!(lastRenderedText && lastRenderedText.trim());
         lastRenderedText = text;
-        // 文案变化时允许重新定位/字号（否则滞后会粘住旧高度）
         stableTitleTop = null;
         stableStyleKey = '';
         if (Array.from(String(text).replace(/\s+/g, '')).length <= 8) {

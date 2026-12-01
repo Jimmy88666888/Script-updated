@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.20
+// @version      1.3.21
 // @description  调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -165,6 +165,8 @@
  * v1.3.20 面板新增「页面悬浮」设置：
  *         [显示] 可开关页面悬浮按钮（关闭后仍可用快捷键 / 管理器菜单打开面板）
  *         [锁定] 可锁定悬浮按钮位置，锁定后不可拖动；解锁后恢复拖动并记住位置
+ * v1.3.21 面板「页面悬浮」新增「隐藏页面设置悬浮按钮」：勾选即隐藏页面悬浮入口，快捷键 / 管理器菜单仍可打开面板；
+ *         手机版抽屉开合不再把已隐藏的悬浮按钮强制显示回来
  * ==============================
  */
 
@@ -1495,7 +1497,7 @@ span.bili-subtitle-x-subtitle-panel-text,
                 <label class="vsa-row${config.enabled ? '' : ' is-off'}" id="vsa-status"><input type="checkbox" id="vsa-enabled"> 启用样式覆盖<span id="vsa-onoff" class="vsa-onoff">${config.enabled ? '（开）' : '（关）'}</span><span class="vsa-pill vsa-status-text">${statusText()}</span></label>
                 <label><input type="checkbox" id="vsa-fullscreenOnly"> 仅全屏时启用</label>
                 <label><input type="checkbox" id="vsa-cropbars"> 去上下黑边·裁切铺满（宽银幕优先，4:3 也会生效）</label>
-                <label><input type="checkbox" id="vsa-fabvisible"> 显示页面悬浮按钮</label>
+                <label><input type="checkbox" id="vsa-fabhidden"> 隐藏页面设置悬浮按钮</label>
                 <label><input type="checkbox" id="vsa-fablocked"> 锁定悬浮按钮位置（锁定后不可拖动）</label>
 
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
@@ -1828,11 +1830,12 @@ span.bili-subtitle-x-subtitle-panel-text,
                 }
             };
         }
-        const fabVis = panelEl.querySelector('#vsa-fabvisible');
+        const fabVis = panelEl.querySelector('#vsa-fabhidden');
         if (fabVis) {
-            fabVis.checked = !!config.fabVisible;
+            // v1.3.21：勾选 = 隐藏；配置键沿用 fabVisible，旧存档不用迁移
+            fabVis.checked = config.fabVisible === false;
             fabVis.onchange = (e) => {
-                config.fabVisible = e.target.checked;
+                config.fabVisible = !e.target.checked;
                 saveConfig();
                 ensureFab();
                 toast(config.fabVisible ? '已显示页面悬浮按钮' : '已隐藏页面悬浮按钮（仍可用 Alt+C 或菜单打开面板）');
