@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust-mobile
-// @version      1.3.19
+// @version      1.3.20
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件；调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -162,6 +162,9 @@
  *         [定位] 新版真正控制 bottom 的是 .bpx-player-subtitle-panel-position，已补全并覆盖 data-screen=web/full
  *         [文字] 强制样式覆盖 panel-text / bili-subtitle-x，与 YouTube 同级轮询写回
  *         [防回弹] 轮询同步写回定位层 bottom，避免站点 inline 把字幕顶回原位
+ * v1.3.20 面板新增「页面悬浮」设置：
+ *         [显示] 可开关页面悬浮按钮（关闭后仍可用菜单打开面板）
+ *         [锁定] 可锁定悬浮按钮位置，锁定后不可拖动；解锁后恢复拖动并记住位置
  * ==============================
  */
 
@@ -205,7 +208,8 @@
         lineHeight: 1.35,
         maxWidth: 90,          // %
         fullscreenOnly: false, // 仅全屏时应用字幕样式
-        fabVisible: true,
+        fabVisible: true,      // 是否显示页面悬浮入口按钮
+        fabLocked: false,      // 锁定悬浮按钮位置，锁定后不可拖动
         hotkeyPanel: 'Alt+C',
         hotkeyToggle: 'Alt+V',
         subQuery: '',          // 上次搜索用的剧名；面板优先用当前页面标题识别
@@ -1118,7 +1122,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 
     // ---------- OpenSubtitles 官方 API ----------
     const OS_API = 'https://api.opensubtitles.com/api/v1';
-    const OS_UA = 'SubtitleAdjust v1.3.19';
+    const OS_UA = 'SubtitleAdjust v1.3.20';
 
     function osReady() {
         if (typeof GM_xmlhttpRequest !== 'function') { toast('当前管理器未开放跨站请求'); return false; }
@@ -1560,6 +1564,8 @@ span.bili-subtitle-x-subtitle-panel-text,
                 <label class="vsa-row${config.enabled ? '' : ' is-off'}" id="vsa-status"><input type="checkbox" id="vsa-enabled"> 启用样式覆盖<span id="vsa-onoff" class="vsa-onoff">${config.enabled ? '（开）' : '（关）'}</span><span class="vsa-pill vsa-status-text">${statusText()}</span></label>
                 <label><input type="checkbox" id="vsa-fullscreenOnly"> 仅全屏时启用</label>
                 <label><input type="checkbox" id="vsa-cropbars"> 去上下黑边·裁切铺满（宽银幕优先，4:3 也会生效）</label>
+                <label><input type="checkbox" id="vsa-fabvisible"> 显示页面悬浮按钮</label>
+                <label><input type="checkbox" id="vsa-fablocked"> 锁定悬浮按钮位置（锁定后不可拖动）</label>
 
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                 <input type="range" id="vsa-fontSize" min="12" max="100" step="1" value="${config.fontSize}">
@@ -1896,6 +1902,26 @@ span.bili-subtitle-x-subtitle-panel-text,
                 }
             };
         }
+        const fabVis = panelEl.querySelector('#vsa-fabvisible');
+        if (fabVis) {
+            fabVis.checked = !!config.fabVisible;
+            fabVis.onchange = (e) => {
+                config.fabVisible = e.target.checked;
+                saveConfig();
+                ensureFab();
+                toast(config.fabVisible ? '已显示页面悬浮按钮' : '已隐藏页面悬浮按钮（仍可用菜单打开面板）');
+            };
+        }
+        const fabLock = panelEl.querySelector('#vsa-fablocked');
+        if (fabLock) {
+            fabLock.checked = !!config.fabLocked;
+            fabLock.onchange = (e) => {
+                config.fabLocked = e.target.checked;
+                saveConfig();
+                syncFabChrome();
+                toast(config.fabLocked ? '悬浮按钮位置已锁定' : '悬浮按钮已解锁，可拖动调整位置');
+            };
+        }
         panelEl.querySelector('#vsa-color').oninput = (e) => { config.color = e.target.value; applyStyle(); };
         panelEl.querySelector('#vsa-strokeColor').oninput = (e) => { config.strokeColor = e.target.value; applyStyle(); };
         panelEl.querySelector('#vsa-bgColor').oninput = (e) => { config.bgColor = e.target.value; applyStyle(); };
@@ -1933,13 +1959,35 @@ span.bili-subtitle-x-subtitle-panel-text,
         t._tm = setTimeout(() => { t.style.opacity = '0'; }, 1200);
     }
 
+    function removeFab() {
+        if (fabEl) {
+            try { fabEl.remove(); } catch (e) { /* ignore */ }
+            fabEl = null;
+        }
+    }
+
+    function syncFabChrome() {
+        if (!fabEl || !fabEl.isConnected) return;
+        const locked = !!config.fabLocked;
+        fabEl.title = locked
+            ? '字幕调节（位置已锁定，面板内可解锁）'
+            : '字幕调节（可拖动，面板内可锁定）';
+        fabEl.style.cursor = locked ? 'pointer' : 'grab';
+        fabEl.style.opacity = locked ? '0.92' : '1';
+    }
+
     function ensureFab() {
-        if (!config.fabVisible) return;
-        if (fabEl && fabEl.isConnected) return;
+        if (!config.fabVisible) {
+            removeFab();
+            return;
+        }
+        if (fabEl && fabEl.isConnected) {
+            syncFabChrome();
+            return;
+        }
         fabEl = document.createElement('button');
         fabEl.id = FAB_ID;
         fabEl.type = 'button';
-        fabEl.title = '字幕调节（Alt+C）';
         fabEl.textContent = '字';
         // 电脑版贴右侧垂直居中；手机版放大到 56px 并停在下半屏，避开系统手势条
         fabEl.style.cssText = [
@@ -1965,6 +2013,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             fabEl.style.top = Math.round(top) + 'px';
             fabEl.style.right = 'auto';
         }
+        syncFabChrome();
         fabEl.onmouseenter = () => {
             fabEl.style.transform = 'scale(1.08)';
             fabEl.style.boxShadow = '0 8px 24px rgba(255,61,127,.65),0 0 0 6px rgba(255,138,31,.25)';
@@ -1973,7 +2022,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             fabEl.style.transform = 'scale(1)';
             fabEl.style.boxShadow = '0 6px 18px rgba(255,61,127,.5),0 0 0 4px rgba(255,138,31,.18)';
         };
-        // 悬浮按钮可拖动（右上角常压住站点顶部栏），松手后记住位置
+        // 悬浮按钮可拖动；锁定后 pointerdown 直接忽略拖动逻辑
         let dragging = false;
         let dragged = false;
         let grabX = 0;
@@ -1982,6 +2031,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         let startY = 0;
         fabEl.addEventListener('pointerdown', (e) => {
             if (e.button !== 0) return;
+            if (config.fabLocked) return; // 锁定：不进入拖动，仅响应点击打开面板
             dragging = true;
             dragged = false;
             startX = e.clientX;
@@ -1993,7 +2043,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             e.preventDefault();
         });
         fabEl.addEventListener('pointermove', (e) => {
-            if (!dragging) return;
+            if (!dragging || config.fabLocked) return;
             // 触摸设备的 PointerEvent 里 movementX/Y 常为 0，用起点的绝对位移判断更可靠
             if (Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) > 3) dragged = true;
             const size = FAB_SIZE;
@@ -2007,7 +2057,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             if (!dragging) return;
             dragging = false;
             try { fabEl.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-            if (dragged) {
+            if (dragged && !config.fabLocked) {
                 const r = fabEl.getBoundingClientRect();
                 config.fabPos = { left: Math.round(r.left), top: Math.round(r.top) };
                 saveConfig();

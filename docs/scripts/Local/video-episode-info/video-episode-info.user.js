@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.15
-// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列
+// @version      6.8.18
+// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.7.2 修手机端设置面板不显示（打开时强制夹回视口、小屏全宽适配、头像入口缺面板时自动创建）、修横排贴底/左右定位冲突导致错位与裁切；v6.7.3 优化 OnDemandChina：专属标题选择器、跳过「观看剧集」无障碍占位、URL /ep-N 取集数、避免 JSON-LD 把「第N集」当剧名；v6.7.4 排除主流非视频站与敏感登录页（搜索/社交/邮箱/网银/办公等 @exclude + 运行时登录路径短路）；v6.7.6 修复竖排垂直位置>60%时因 max-height/字号仍按全屏估算导致折列文字溢出视口、可见部分呈横屏多列倒写的问题（max-height 与字号可用高度随 offsetY 收紧）；v6.7.7 垂直位置支持 0–100% 贴顶/贴底，新增垂直像素偏移滑杆（offsetYPx），高位置（≥85%）改用 bottom 锚定避免半截不可见；v6.7.8 横排新增水平偏移（offsetXPx，正数右移），竖排贴边也可左右微调；v6.7.9 位置增加「居中」，横排可靠边（左/右）或居中，竖排同样支持三向定位；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列
 
 
 
@@ -71,13 +71,19 @@
 // @exclude      *://*.lastpass.com/*
 // @exclude      *://*.bitwarden.com/*
 // @exclude      *://*.dashlane.com/*
+// @exclude      *://*.dashlane.com/*
+// @exclude      *://*.opensubtitles.com/*
+
 // ==/UserScript==
 
 /*
  * ========== 改动记录（近期） ==========
+ * v6.8.18  带符号剧名的单列优先排版：显示层去掉首尾装饰符号、合并 ——/……；竖排按真实字格估列高，
+ *          剧名与集数用 WJ 绑定不拆列；长拉丁/符号串到顶也折行，仍遵循「单列先整体上移，距顶 20px 才折多列」
+ * v6.8.17  页面悬浮设置按钮可拖动定位；面板增加「锁定悬浮位置」开关
+ * v6.8.16  面板新增「页面悬浮设置按钮」开关：可关闭右上角悬浮头像，仍可用 Alt+S / 油猴菜单打开设置
  * v6.8.15  通用站也启用营销长标题精简 + 设置头像默认常驻；竖排稳定逻辑本就全局生效
- * v6.8.14  修复 B站/YouTube 英文标题竖排抖动：位置/字号滞后稳定、样式指纹跳过无变化重绘、拉丁字母固定列宽
- * v6.8.13  【2026最新电视剧】资本女王42 | … #中国电视剧 → 资本女王　42（正文「剧名+集数」优先于泛化#标签）
+ * v6.8.13  【2026最新电视剧】资本女王42 | … → 资本女王　42
  * v6.8.12  修复 YouTube 点设置/油猴菜单打不开面板：统一 openSettingsPanel，面板被摘除时自动重建并强制挂到顶层
  * v6.8.11  YouTube/B站设置入口：头像默认常驻（不再仅全屏）；打开面板时强制挂到顶层并夹回视口，避免被播放器盖住
  * v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；【犯罪動作電影】… #亡命之徒 → 亡命之徒
@@ -228,6 +234,8 @@
         // 默认仅在全屏显示，避免普通页面上多出一个悬浮球。
         avatarUrl: '',
         avatarFullscreenOnly: true,
+        showFloatingSettings: true, // 页面右上角悬浮设置按钮
+        floatingSettingsLocked: true, // 锁定悬浮按钮位置（解锁后可拖动）
         // v6.6：只想在真正全屏看剧时看到剧名/集数，窗口/网页浏览时不想被挡着，可开启此项。
         // 与 autoHideFullscreen 互斥（同时开启等于哪都不显示），勾选一个会自动取消另一个。
         fullscreenOnly: false,
@@ -279,7 +287,7 @@
     }
 
     function pickGlobal(cfg) {
-        return { perSite: cfg.perSite, avatarUrl: cfg.avatarUrl, avatarFullscreenOnly: cfg.avatarFullscreenOnly };
+        return { perSite: cfg.perSite, avatarUrl: cfg.avatarUrl, avatarFullscreenOnly: cfg.avatarFullscreenOnly, showFloatingSettings: cfg.showFloatingSettings !== false, floatingSettingsLocked: cfg.floatingSettingsLocked !== false };
     }
 
     // 旧版 localStorage 数据一次性搬进新存储；其它站点的旧配置在各站首次访问时各自迁移
@@ -470,6 +478,54 @@
         return THEMES[config.theme] || THEMES.default;
     }
 
+    // ============ v6.8.18：带符号剧名的单列优先排版 ============
+    // 竖排的列高单位是「字格」：中文/全角符号各 1 格；直立模式（默认）拉丁与数字也 1 格，
+    // 横躺模式约 0.58 格；emoji 双格，其余半角符号 0.6 格。
+    // 旧代码按 code point 计数，带符号的长标题（Spider-Man、S01E01、《…》）会被多算，
+    // 没到 20px 限制就提前折列。clamp 与字号估算统一改走这里，保证同一把尺。
+    function verticalCellCount(text) {
+        const s = String(text == null ? '' : text).replace(/[\s\u200b-\u200f\u2060\ufeff]+/g, '');
+        if (!s) return 0;
+        const upright = config.uprightDigits !== false;
+        let cells = 0;
+        for (const ch of Array.from(s)) {
+            const cp = ch.codePointAt(0) || 0;
+            if (cp >= 0x2e80 && cp <= 0x9fff) cells += 1;          // 中文
+            else if (cp >= 0xf900 && cp <= 0xfaff) cells += 1;       // 兼容汉字
+            else if (cp >= 0xff00 && cp <= 0xffef) cells += 1;       // 全角符号 / 全角字母
+            else if (cp >= 0x3000 && cp <= 0x303f) cells += 1;       // 中文标点
+            else if (cp >= 0x2010 && cp <= 0x2027) cells += 1;       // — – … 等
+            else if (cp >= 0x2030 && cp <= 0x205e) cells += 1;       // ‰ ※ 等
+            else if (cp >= 0x1f000) cells += 2;                       // emoji
+            else if (cp >= 0x2600 && cp <= 0x27bf) cells += 1.2;     // ☀ ✔ 等杂项符号
+            else if (/[A-Za-z0-9]/.test(ch)) cells += upright ? 1 : 0.58;
+            else cells += 0.6;
+        }
+        return Math.max(0, Math.ceil(cells));
+    }
+
+    // 竖排沿列轴的步进：中文/全角 6px 字距，拉丁标题压到 4px（与 applyTitleStyle 的 letter-spacing 对齐）
+    function verticalStep(fs, text) {
+        return Math.max(1, Math.round(fs) + (isMostlyLatinTitle(text) ? 4 : 6));
+    }
+
+    // 显示层符号规整：只处理首尾装饰与重复符号，名称里的 · :《》 原样保留。
+    // 尾部的「｜ | · …」会把集数挤到下一列甚至单独占一列，先在这里去掉。
+    function tidyTitleSymbols(t) {
+        let s = String(t == null ? '' : t)
+            .replace(/[\u200b-\u200f\u2060\ufeff]/g, '')
+            .replace(/[ \t\r\n]+/g, ' ')   // 只压半角空白，保留全角空格字格
+            .trim();
+        s = s.replace(/^[\s#*~_|｜/\\,，、;；:：·•．.。\-—–―]+/, '')
+            .replace(/[\s#*~_|｜/\\,，、;；:：·•．.。\-—–―]+$/, '');
+        s = s.replace(/([—–―])\1+/g, '$1')
+            .replace(/…{2,}/g, '…')
+            .replace(/\.{3,}/g, '…')
+            .replace(/([·•])\s*\1+/g, '$1')
+            .replace(/\s+([,，、;；:：])/g, '$1');
+        return s.trim();
+    }
+
     // v6.8.7：竖排按实际字数估算高度并夹紧。
     // 不依赖 getBoundingClientRect：刚写入 writing-mode 时它可能还返回横排尺寸，
     // 会把 17 字短标题误判成 7 列。竖排每字沿列轴步进 = 字号 + 固定 6px 字距。
@@ -481,8 +537,8 @@
         if (!vh) return;
         const margin = 20;
         const padY = 40; // padding: 20px 8px
-        const step = Math.max(1, fs + 6); // 竖排 letter-spacing: 6px
-        const chars = Array.from(String(titleEl.textContent || '').replace(/\s+/g, '')).length;
+        const step = verticalStep(fs, titleEl.textContent || ''); // 竖排步进：中文 6px 字距、拉丁 4px
+        const chars = verticalCellCount(titleEl.textContent || '');
         if (!chars) return;
 
         const fixedCols = columnCountResolved();
@@ -561,8 +617,7 @@
         lastFaded = faded;
         const paintOpacity = !visible ? 0 : (faded ? 0.28 : 1);
 
-        // v6.8.14：样式指纹，无实质变化时不重写 cssText（避免英文竖排闪/抖）
-        const textLen = Array.from(String(titleEl.textContent || '').replace(/\s+/g, '')).length;
+        const textLen = verticalCellCount(titleEl.textContent || '');
         const latinMode = isMostlyLatinTitle(titleEl.textContent || '');
         const styleKey = [
             visible ? 1 : 0, paintOpacity, isFS ? 1 : 0, isVertical ? 1 : 0,
@@ -572,11 +627,9 @@
             latinMode ? 1 : 0, config.orientation || '',
         ].join('|');
         if (styleKey === stableStyleKey && titleEl.dataset.epTopClamped === '1' && !latinMode) {
-            // 仍做一次位置夹紧（滞后内部会吞掉小抖动）
             if (isVertical) clampVerticalTitleTop(fs);
             return;
         }
-        // 拉丁标题模式切换时重置稳定点，允许一次到位
         if (latinMode !== lastLatinMode) {
             stableTitleTop = null;
             stableTitleFs = 0;
@@ -733,9 +786,10 @@
             letter-spacing: ${isVertical ? (latinMode ? 4 : 6) : 2}px;
             ${isVertical && latinMode ? `min-width: ${fs + 10}px;` : ''}
             white-space: ${isVertical ? (verticalAutoWrap ? 'pre-wrap' : 'pre') : 'pre-wrap'}; /* 自动/单列允许自动折列；固定多列用 pre */
+            ${isVertical ? 'overflow-wrap: anywhere; word-break: normal; line-break: normal;' : ''} /* v6.8.18：长拉丁/符号串到顶也折行，不越过 20px 上沿 */
             text-shadow: ${theme.textShadow} !important;
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-            transition: opacity 0.3s ease; /* v6.8.14：去掉 transform 过渡，避免竖排顶位置动画抖 */
+            transition: opacity 0.3s ease;
             display: ${visible ? 'block' : 'none'};
             opacity: ${paintOpacity};
             max-height: ${maxHeightCSS};
@@ -1634,7 +1688,6 @@
 
     // v6.8.2：竖排固定列数放不下时，自动退回「折列」显示，避免一列长到屏幕外
     let titleWrapFallback = false;
-    // v6.8.14：稳定竖排定位/字号，避免英文标题每帧微抖
     let stableTitleFs = 0;
     let stableTitleTop = null;
     let stableStyleKey = '';
@@ -1650,8 +1703,6 @@
     }
 
     function computeTitleFontSize(isVertical) {
-        // 不每帧清零 wrap 状态：英文长标题在临界高度上会在 1/2 列间来回跳
-        // titleWrapFallback 仅在字符数明显变短时复位
         const prevWrap = titleWrapFallback;
         const viewportScale = config.adaptiveFontSize
             ? Math.min(1, window.innerWidth / 1200, window.innerHeight / 720)
@@ -1666,7 +1717,7 @@
             if (fixedCols >= 2) {
                 // v6.8.0：固定列数时按「最高那一列」的字数与总宽反推字号，保证正好 N 列不折行
                 const gapFixed = Math.max(0, Number(config.columnGap) || 0);
-                const flatLen = raw.replace(/\s+/g, '').length || 1;
+                const flatLen = Math.max(1, verticalCellCount(raw));
                 const perCol = Math.ceil(flatLen / fixedCols);
                 const maxByH = Math.floor(avail / perCol) - gapFixed;
                 const maxByW = Math.floor((window.innerWidth * 0.78 - 16) / fixedCols) - gapFixed;
@@ -1681,7 +1732,7 @@
                     titleWrapFallback = true;
                     const gap2 = Math.max(0, Number(config.columnGap) || 0);
                     const len2 = flatLen;
-                    const perCol2 = Math.max(1, Math.floor(avail / (fs + 6)));
+                    const perCol2 = Math.max(1, Math.floor(avail / verticalStep(fs, raw)));
                     const widthCols2 = Math.max(1, Math.floor((window.innerWidth * 0.78 - 16) / (fs + gap2)));
                     const need2 = Math.ceil(len2 / perCol2);
                     if (need2 > widthCols2) {
@@ -1693,10 +1744,10 @@
                 // v6.8.7：固定单列也走自动折列估算，长剧名不再为了塞进一列把字号压小。
                 // 每列可容纳 perCol 个字（沿列轴步进 = 字号 + 固定 6px 字距），
                 // 列宽 = 字号 + 列间距；总宽最多铺满 78vw，屏宽内放不下才缩字号一次。
-                const len = raw.replace(/\s+/g, '').length;
+                const len = verticalCellCount(raw);
                 if (len > 0) {
                     const gap = Math.max(0, Number(config.columnGap) || 0);
-                    const perCol = Math.max(1, Math.floor(avail / (fs + 6)));
+                    const perCol = Math.max(1, Math.floor(avail / verticalStep(fs, raw)));
                     const widthCols = Math.max(1, Math.floor((window.innerWidth * 0.78 - 16) / (fs + gap)));
                     const need = Math.ceil(len / perCol);
                     if (need > widthCols) {
@@ -1705,8 +1756,9 @@
                     }
                 }
             } else {
-                const longest = raw.split('\n').reduce((m, line) => Math.max(m, line.trim().length), 0) || 1;
-                if (longest * (fs + 6) > avail) fs = Math.max(14, Math.floor(avail / longest - 6));
+                const longest = Math.max(1, raw.split('\n').reduce((m, line) => Math.max(m, verticalCellCount(line)), 0));
+                const stepNow = verticalStep(fs, raw);
+                if (longest * stepNow > avail) fs = Math.max(14, Math.floor(avail / longest - (stepNow - fs)));
             }
         } else {
             // v6.8.1：横排不再靠省略号收场。自动/双列/三列都按「每行可放多少字」估行数，
@@ -1778,7 +1830,7 @@
 
     // 最终显示的文本：合并模式是「剧名 + 空字位 + 两位集数」（红日第一集 → 红日　01）
     function displayText(title, episode) {
-        const t = config.displayMode !== 'episode' && title ? String(title).trim() : '';
+        const t = config.displayMode !== 'episode' && title ? tidyTitleSymbols(title) : '';
         const e = config.displayMode !== 'title' && episode ? String(episode).trim() : '';
         if (config.compactEp !== false) {
             const num = episodeNumberText(e);
@@ -1788,7 +1840,7 @@
                 const norm = (s) => String(s).replace(/^0+(?=\d)/, '');
                 if (tail && norm(tail[1]) === norm(num)) return t;
                 // v6.8.5：剧名与集数之间空一个字位（全角空格，竖排/横排都占一格）
-                return t + '　' + num;
+                return t + '　\u2060' + num; // v6.8.18：WJ 绑定，装满一条再折列，集数不单独跳列
             }
             return t || num || '';
         }
@@ -1820,7 +1872,7 @@
         if (showTitle) {
             const t = document.createElement('span');
             t.className = 'evt-title';
-            t.textContent = title;
+            t.textContent = tidyTitleSymbols(title);
             titleEl.appendChild(t);
         }
         // 竖排用换行分两列；横排单行，用间隔符，避免 nowrap 把集数裁掉
@@ -1877,7 +1929,6 @@
         }
         const hadRealText = !!(lastRenderedText && lastRenderedText.trim());
         lastRenderedText = text;
-        // 文案变化时允许重新定位/字号（否则滞后会粘住旧高度）
         stableTitleTop = null;
         stableStyleKey = '';
         if (Array.from(String(text).replace(/\s+/g, '')).length <= 8) {
@@ -2425,6 +2476,11 @@
                     <button id="ets-avatarClear" class="ets-half-btn">清除头像</button>
                 </div>
                 <input type="file" id="ets-avatarFile" data-nonpreset accept="image/*" style="display:none">
+                <label data-nonpreset><input type="checkbox" id="ets-showFloatSettings"> 显示页面悬浮设置按钮</label>
+                <label data-nonpreset><input type="checkbox" id="ets-floatLocked"> 锁定悬浮设置位置（解锁后可拖动）</label>
+                <div class="ets-row" data-nonpreset style="margin-top:4px">
+                    <button id="ets-floatResetPos" class="ets-half-btn">重置悬浮位置</button>
+                </div>
                 <label data-nonpreset><input type="checkbox" id="ets-avatarFsOnly"> 头像仅在全屏显示</label>
                 <div class="ets-hint">头像按钮即设置入口，点它打开本面板；头像被隐藏时按快捷键 ${config.hotkeySettings} 可打开本面板。</div>
 
@@ -2696,6 +2752,34 @@
             };
         }
 
+        const floatEl = panelEl.querySelector('#ets-showFloatSettings');
+        if (floatEl) {
+            floatEl.checked = config.showFloatingSettings !== false;
+            floatEl.onchange = () => {
+                config.showFloatingSettings = floatEl.checked;
+                saveConfig();
+                applyAvatarStyle();
+                try { showToast(floatEl.checked ? '已开启页面悬浮设置' : '已关闭悬浮，可用 Alt+S 或油猴菜单打开设置'); } catch (e) {}
+            };
+        }
+        const floatLockEl = panelEl.querySelector('#ets-floatLocked');
+        if (floatLockEl) {
+            floatLockEl.checked = config.floatingSettingsLocked !== false;
+            floatLockEl.onchange = () => {
+                config.floatingSettingsLocked = floatLockEl.checked;
+                saveConfig();
+                applyAvatarStyle();
+                try { showToast(floatLockEl.checked ? '悬浮位置已锁定' : '已解锁，可拖动悬浮按钮'); } catch (e) {}
+            };
+        }
+        const floatResetBtn = panelEl.querySelector('#ets-floatResetPos');
+        if (floatResetBtn) {
+            floatResetBtn.onclick = () => {
+                try { rawSet(KV_GEAR_POS, ''); } catch (e) {}
+                try { applyGearPosition(); } catch (e) {}
+                try { showToast('已重置到右上角'); } catch (e) {}
+            };
+        }
         const avFsEl = panelEl.querySelector('#ets-avatarFsOnly');
         if (avFsEl) {
             avFsEl.checked = config.avatarFullscreenOnly !== false;
@@ -2961,9 +3045,141 @@
         if (img) img.src = resolveAvatarSrc();
     }
 
+
+    const KV_GEAR_POS = 'ets.gearPos';
+
+    function loadGearPos() {
+        try {
+            const pos = JSON.parse(rawGet(KV_GEAR_POS) || 'null');
+            if (pos && typeof pos.x === 'number' && typeof pos.y === 'number') return pos;
+        } catch (e) {}
+        return null;
+    }
+
+    function saveGearPos(x, y) {
+        rawSet(KV_GEAR_POS, JSON.stringify({ x: Math.round(x), y: Math.round(y) }));
+    }
+
+    function applyGearPosition() {
+        if (!gearEl) return;
+        const pos = loadGearPos();
+        const vw = window.innerWidth || 360;
+        const vh = window.innerHeight || 640;
+        const size = 40;
+        if (pos) {
+            const left = Math.max(4, Math.min(vw - size - 4, pos.x));
+            const top = Math.max(4, Math.min(vh - size - 4, pos.y));
+            gearEl.style.left = left + 'px';
+            gearEl.style.top = top + 'px';
+            gearEl.style.right = 'auto';
+            gearEl.style.bottom = 'auto';
+        } else {
+            gearEl.style.top = '12px';
+            gearEl.style.right = '12px';
+            gearEl.style.left = 'auto';
+            gearEl.style.bottom = 'auto';
+        }
+        const locked = config.floatingSettingsLocked !== false;
+        gearEl.style.cursor = locked ? 'pointer' : 'move';
+        gearEl.title = locked
+            ? '显示设置（已锁定位置，点击打开）'
+            : '显示设置（可拖动；面板中可锁定位置）';
+    }
+
+    function enableGearDrag() {
+        if (!gearEl || gearEl.dataset.etsDragBound === '1') return;
+        gearEl.dataset.etsDragBound = '1';
+        let dragging = false;
+        let moved = false;
+        let sx = 0, sy = 0, ox = 0, oy = 0;
+
+        const onDown = (clientX, clientY) => {
+            if (config.floatingSettingsLocked !== false) return false;
+            if (config.showFloatingSettings === false) return false;
+            dragging = true;
+            moved = false;
+            const rect = gearEl.getBoundingClientRect();
+            sx = clientX;
+            sy = clientY;
+            ox = rect.left;
+            oy = rect.top;
+            gearEl.style.transition = 'none';
+            return true;
+        };
+        const onMove = (clientX, clientY) => {
+            if (!dragging) return;
+            const dx = clientX - sx;
+            const dy = clientY - sy;
+            if (!moved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) moved = true;
+            if (!moved) return;
+            const vw = window.innerWidth || 360;
+            const vh = window.innerHeight || 640;
+            const size = gearEl.offsetWidth || 40;
+            let left = ox + dx;
+            let top = oy + dy;
+            left = Math.max(4, Math.min(vw - size - 4, left));
+            top = Math.max(4, Math.min(vh - size - 4, top));
+            gearEl.style.left = left + 'px';
+            gearEl.style.top = top + 'px';
+            gearEl.style.right = 'auto';
+            gearEl.style.bottom = 'auto';
+        };
+        const onUp = () => {
+            if (!dragging) return;
+            dragging = false;
+            gearEl.style.transition = 'transform 0.2s ease';
+            if (moved) {
+                const rect = gearEl.getBoundingClientRect();
+                saveGearPos(rect.left, rect.top);
+                try { showToast('悬浮位置已保存'); } catch (e) {}
+            }
+            // 若发生过拖动，短暂标记，避免 mouseup 后的 click 误开面板
+            if (moved) {
+                gearEl.dataset.etsJustDragged = '1';
+                setTimeout(() => { if (gearEl) delete gearEl.dataset.etsJustDragged; }, 280);
+            }
+        };
+
+        gearEl.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            if (onDown(e.clientX, e.clientY)) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, true);
+        document.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY), true);
+        document.addEventListener('mouseup', onUp, true);
+
+        gearEl.addEventListener('touchstart', (e) => {
+            const t = e.touches[0];
+            if (!t) return;
+            if (onDown(t.clientX, t.clientY)) {
+                // 不 preventDefault，避免影响滚动；真正拖动时在 touchmove 里处理
+            }
+        }, { passive: true, capture: true });
+        document.addEventListener('touchmove', (e) => {
+            if (!dragging) return;
+            const t = e.touches[0];
+            if (!t) return;
+            onMove(t.clientX, t.clientY);
+            if (moved && e.cancelable) e.preventDefault();
+        }, { passive: false, capture: true });
+        document.addEventListener('touchend', onUp, true);
+        document.addEventListener('touchcancel', onUp, true);
+
+        window.addEventListener('resize', () => {
+            try { applyGearPosition(); } catch (e) {}
+        });
+    }
+
     // 头像按钮的显隐：默认只跟全屏；关掉“仅全屏显示”后常驻
     function applyAvatarStyle() {
         if (!gearEl) return;
+        // v6.8.16：总开关关闭则完全隐藏悬浮按钮
+        if (config.showFloatingSettings === false) {
+            gearEl.style.display = 'none';
+            return;
+        }
         const show = config.avatarFullscreenOnly === false ? true : isFullscreen();
         gearEl.style.display = show ? 'flex' : 'none';
         const img = gearEl.querySelector('img');
@@ -2971,6 +3187,7 @@
             const src = resolveAvatarSrc();
             if (img.getAttribute('src') !== src) img.src = src;
         }
+        try { applyGearPosition(); } catch (e) {}
     }
 
     let toastTimer = null;
@@ -3020,6 +3237,8 @@
         btn.onmouseleave = () => btn.style.transform = 'scale(1)';
         const openPanel = (e) => {
             try { if (e) { e.preventDefault(); e.stopPropagation(); } } catch (err) {}
+            // 刚拖完松手触发的 click 不打开面板
+            if (gearEl && gearEl.dataset.etsJustDragged === '1') return;
             try {
                 if (isPanelVisible()) setPanelVisible(false);
                 else openSettingsPanel(true);
@@ -3035,6 +3254,7 @@
         } catch (e) {
             document.body.appendChild(btn);
         }
+        try { enableGearDrag(); } catch (e) {}
         applyAvatarStyle();
     }
 
