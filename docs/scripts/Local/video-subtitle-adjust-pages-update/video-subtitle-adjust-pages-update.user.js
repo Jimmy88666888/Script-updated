@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.17
+// @version      1.3.18
 // @description  调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -153,6 +153,11 @@
  *         [行内样式] 轮询从「只删 font-size」升级为对 segment 强制写回字号/字重/颜色/描边/背景/透明度/行高
  *                   （YouTube 会持续重写 inline，纯 CSS !important 在部分场景会输）
  *         [间隔] 纠正间隔 1500ms → 1200ms，响应更快且仍轻量
+ * v1.3.18 去上下黑边重点优化：
+ *         [检测] naturalBar → analyzeBars：精确区分 letterbox（上下）/ pillarbox（左右），按源比例与容器比例计算
+ *         [应用] cover 后强制 object-position:center，并在 video 未铺满时补 width/height:100%；已生效时仍反复写回防站点覆盖
+ *         [还原] 完整恢复 object-fit / object-position / 我们加过的宽高
+ *         [体验] 面板文案与 toast 区分「已去除上下黑边」与「已去除左右黑边」
  * ==============================
  */
 
@@ -184,7 +189,7 @@
         bgOpacity: 0.45,
         bottom: 12,            // % 距底部
         letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
-        cropBars: false,       // 电影黑边：裁切铺满（object-fit: cover），以丢掉左右两侧换取画面填满屏幕
+        cropBars: false,       // 去上下黑边：宽银幕 letterbox 时 cover 铺满（裁左右）；4:3 pillarbox 时裁上下
         opacity: 1,
         letterSpacing: 0,
         lineHeight: 1.35,
@@ -205,7 +210,7 @@
     let fabEl = null;
     let styleEl = null;
     let styleCss = '';
-    let cropState = null; // { video, prev }：去黑边时被改成 object-fit:cover 的视频，用来还原
+    let cropState = null; // { video, prevFit, prevPos, prevW, prevH }：去黑边时改过的视频与原始样式，用来还原
     let panelStyleEl = null;
     let observed = false;
 
@@ -601,33 +606,54 @@ span.bili-subtitle-x-subtitle-panel-text,
     }
 
     /**
-     * 判断画面是否真的有黑边：当前必须是 contain/scale-down，cover/fill/none 一律返回 0。
-     * 同时看左右（4:3 等窄画面）和上下（2.35 等宽画面），返回较大的一侧黑边宽度/高度；
-     * 只有黑边 >=6px 才生效。竖屏不裁，避免为了铺满横向屏幕裁掉大半画面。
-     * 自己裁切后 video 已被改成 cover，此时用 cropState.prev 还原原始 fit 再判断，避免反复抖动。
+     * 分析黑边：优先识别上下黑边（letterbox，电影 2.35:1 等），其次左右黑边（pillarbox，4:3）。
+     * 返回 { barX, barY, letterbox, pillarbox, maxBar }；无有效黑边或竖屏时 maxBar=0。
+     * 自己已裁切时用 cropState.prev 还原原始 fit 再算，避免抖动。
      */
-    function naturalBar(videoEl) {
-        if (!videoEl) return 0;
+    function analyzeBars(videoEl) {
+        const empty = { barX: 0, barY: 0, letterbox: false, pillarbox: false, maxBar: 0 };
+        if (!videoEl) return empty;
         const vw = Number(videoEl.videoWidth) || 0;
         const vh = Number(videoEl.videoHeight) || 0;
         const vr = videoEl.getBoundingClientRect();
-        if (!vw || !vh || !vr.height || !vr.width) return 0;
+        if (!vw || !vh || !vr.height || !vr.width) return empty;
+        // 竖屏不自动裁：铺满横向会砍掉大半画面
+        if (vw < vh) return empty;
+
         let fit = 'contain';
         try {
             const raw = (cropState && cropState.video === videoEl)
-                ? (cropState.prev || 'contain')
+                ? (cropState.prevFit || 'contain')
                 : (getComputedStyle(videoEl).objectFit || 'contain');
             fit = String(raw).toLowerCase();
         } catch (e) { /* ignore */ }
-        if (fit === 'cover' || fit === 'fill' || fit === 'none') return 0;
-        // 按 contain 算实际画面尺寸：4:3 左右留黑，2.35:1 上下留黑
-        const picW = Math.min(vr.width, vr.height * (vw / vh));
-        const picH = picW * (vh / vw);
-        const barX = Math.round((vr.width - picW) / 2);
-        const barY = Math.round((vr.height - picH) / 2);
-        if (vw < vh) return 0; // 竖屏：铺满横向屏幕会裁掉大半，不自动裁
-        const bar = Math.max(barX, barY);
-        return bar >= 6 ? bar : 0;
+        if (fit === 'cover' || fit === 'fill' || fit === 'none') return empty;
+
+        // 按 contain 推算实际画面在元素内的尺寸
+        const srcRatio = vw / vh;
+        const boxRatio = vr.width / vr.height;
+        let picW, picH;
+        if (srcRatio > boxRatio) {
+            // 源更宽 → 上下留黑（letterbox）
+            picW = vr.width;
+            picH = vr.width / srcRatio;
+        } else {
+            // 源更窄 → 左右留黑（pillarbox）
+            picH = vr.height;
+            picW = vr.height * srcRatio;
+        }
+        const barX = Math.max(0, Math.round((vr.width - picW) / 2));
+        const barY = Math.max(0, Math.round((vr.height - picH) / 2));
+        // 阈值：小余量忽略，避免 16:9 精确匹配时的浮点误差
+        const letterbox = barY >= 6;
+        const pillarbox = barX >= 6;
+        const maxBar = Math.max(letterbox ? barY : 0, pillarbox ? barX : 0);
+        return { barX, barY, letterbox, pillarbox, maxBar };
+    }
+
+    /** 兼容旧调用：返回最大有效黑边 px */
+    function naturalBar(videoEl) {
+        return analyzeBars(videoEl).maxBar;
     }
 
     function letterboxBottom(hostEl, videoEl) {
@@ -676,29 +702,60 @@ span.bili-subtitle-x-subtitle-panel-text,
         });
     }
 
-    /** 去掉电影上下黑边：把视频改成 object-fit:cover（铺满元素框，代价是左右两侧被裁掉） */
+    /**
+     * 去掉上下黑边（letterbox）：把 video 改为 object-fit:cover 铺满播放器。
+     * 宽银幕（2.35:1 等）会裁左右；窄画面（4:3）会裁上下。竖屏不处理。
+     * 同时强制 object-position / 尺寸，防止站点 CSS 把画面重新缩回黑边状态。
+     */
     function restoreCrop() {
         if (!cropState) return;
-        const { video, prev } = cropState;
+        const { video, prevFit, prevPos, prevW, prevH } = cropState;
         cropState = null;
-        if (video && video.isConnected) {
-            try {
-                if (prev) video.style.setProperty('object-fit', prev);
-                else video.style.removeProperty('object-fit');
-            } catch (e) { /* ignore */ }
-        }
+        if (!video || !video.isConnected) return;
+        try {
+            if (prevFit) video.style.setProperty('object-fit', prevFit);
+            else video.style.removeProperty('object-fit');
+            if (prevPos) video.style.setProperty('object-position', prevPos);
+            else video.style.removeProperty('object-position');
+            // 只清我们自己加过的宽高，避免破坏站点原本的尺寸控制
+            if (prevW === '') video.style.removeProperty('width');
+            if (prevH === '') video.style.removeProperty('height');
+        } catch (e) { /* ignore */ }
     }
 
     function applyCrop() {
         const active = config.enabled && config.cropBars && !(config.fullscreenOnly && !isFullscreen());
         const video = pickVideo();
         if (!active || !video) { restoreCrop(); return; }
-        if (naturalBar(video) < 6) { restoreCrop(); return; } // 本来就没黑边，不动画面比例
-        if (cropState && cropState.video === video) return;
-        restoreCrop();
-        const prev = video.style.objectFit || '';
-        video.style.setProperty('object-fit', 'cover', 'important');
-        cropState = { video, prev };
+
+        const bars = analyzeBars(video);
+        // 优先服务「去上下黑边」：有 letterbox 就裁；仅有左右黑边时也裁（4:3 铺满）
+        if (bars.maxBar < 6) { restoreCrop(); return; }
+
+        // 已在同一 video 上生效：仍强制写回样式，防止站点在切清晰度/全屏后覆盖
+        const already = cropState && cropState.video === video;
+        if (!already) {
+            restoreCrop();
+            cropState = {
+                video,
+                prevFit: video.style.objectFit || '',
+                prevPos: video.style.objectPosition || '',
+                prevW: video.style.width || '',
+                prevH: video.style.height || '',
+            };
+        }
+        try {
+            video.style.setProperty('object-fit', 'cover', 'important');
+            video.style.setProperty('object-position', 'center center', 'important');
+            // 确保 video 元素本身铺满其容器（部分播放器 video 默认不是 100%）
+            const cs = getComputedStyle(video);
+            if (cs.width === 'auto' || parseFloat(cs.width) < 8) {
+                video.style.setProperty('width', '100%', 'important');
+            }
+            if (cs.height === 'auto' || parseFloat(cs.height) < 8) {
+                video.style.setProperty('height', '100%', 'important');
+            }
+        } catch (e) { /* ignore */ }
     }
 
     function applyStyle() {
@@ -1020,7 +1077,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 
     // ---------- OpenSubtitles 官方 API ----------
     const OS_API = 'https://api.opensubtitles.com/api/v1';
-    const OS_UA = 'SubtitleAdjust v1.3.17';
+    const OS_UA = 'SubtitleAdjust v1.3.18';
 
     function osReady() {
         if (typeof GM_xmlhttpRequest !== 'function') { toast('当前管理器未开放跨站请求'); return false; }
@@ -1398,7 +1455,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             <div class="vsa-bd">
                 <label class="vsa-row${config.enabled ? '' : ' is-off'}" id="vsa-status"><input type="checkbox" id="vsa-enabled"> 启用样式覆盖<span id="vsa-onoff" class="vsa-onoff">${config.enabled ? '（开）' : '（关）'}</span><span class="vsa-pill vsa-status-text">${statusText()}</span></label>
                 <label><input type="checkbox" id="vsa-fullscreenOnly"> 仅全屏时启用</label>
-                <label><input type="checkbox" id="vsa-cropbars"> 去黑边·裁切铺满（4:3 等有黑边时生效）</label>
+                <label><input type="checkbox" id="vsa-cropbars"> 去上下黑边·裁切铺满（宽银幕优先，4:3 也会生效）</label>
 
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                 <input type="range" id="vsa-fontSize" min="12" max="100" step="1" value="${config.fontSize}">
@@ -1714,8 +1771,20 @@ span.bili-subtitle-x-subtitle-panel-text,
             cropBox.onchange = (e) => {
                 config.cropBars = e.target.checked;
                 applyStyle();
-                const bar = config.cropBars ? naturalBar(pickVideo()) : 0;
-                toast(!config.cropBars ? '已还原原始画面比例（黑边回来）' : (bar > 0 ? '已裁切黑边：画面铺满全屏，边缘部分会被裁掉' : '当前页面没有黑边，去黑边不生效'));
+                if (!config.cropBars) {
+                    toast('已还原原始画面比例（黑边回来）');
+                    return;
+                }
+                const bars = analyzeBars(pickVideo());
+                if (bars.maxBar < 6) {
+                    toast('当前没有可去除的黑边，去黑边不生效');
+                } else if (bars.letterbox) {
+                    toast('已去除上下黑边：画面铺满，左右两侧会被裁掉');
+                } else if (bars.pillarbox) {
+                    toast('已去除左右黑边：画面铺满，上下两侧会被裁掉');
+                } else {
+                    toast('已裁切黑边：画面铺满全屏');
+                }
             };
         }
         panelEl.querySelector('#vsa-color').oninput = (e) => { config.color = e.target.value; applyStyle(); };
