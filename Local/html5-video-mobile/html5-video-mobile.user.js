@@ -6,8 +6,8 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video-mobile
-// @version      72.13
-// @description  集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探） 排除社交信息流与短视频站点（Facebook/Instagram/微博/知乎/CSDN/Reddit/小红书/Pinterest/抖音/快手/TikTok 等）。
+// @version      72.14
+// @description  集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频与音乐站点（Facebook/Instagram/微博/知乎/CSDN/Reddit/小红书/Pinterest/抖音/快手/TikTok、YouTube Shorts、X/Twitter、YouTube Music/Spotify/Apple Music/网易云/QQ音乐 等）。
 // @description:zh-CN 集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探）
 // @description:zh-TW 集多家之長的手機瀏覽器觸摸手勢插件（已合併畫中畫增強）
 // @description:en    A mobile browser touch gesture plugin that combines the strengths of many. (PiP enhanced, sensitive pages restricted)
@@ -105,6 +105,24 @@
 // @exclude      *://*.ixigua.com/*
 // @exclude      *://*.weishi.qq.com/*
 // @exclude      *://*.haokan.baidu.com/*
+// @exclude      *://*.youtube.com/shorts*
+// @exclude      *://music.youtube.com/*
+// @exclude      *://*.x.com/*
+// @exclude      *://*.twitter.com/*
+// @exclude      *://*.spotify.com/*
+// @exclude      *://music.apple.com/*
+// @exclude      *://*.soundcloud.com/*
+// @exclude      *://*.tidal.com/*
+// @exclude      *://*.deezer.com/*
+// @exclude      *://music.amazon.com/*
+// @exclude      *://*.pandora.com/*
+// @exclude      *://*.mixcloud.com/*
+// @exclude      *://*.audiomack.com/*
+// @exclude      *://music.163.com/*
+// @exclude      *://y.qq.com/*
+// @exclude      *://*.kugou.com/*
+// @exclude      *://*.kuwo.cn/*
+// @exclude      *://music.migu.cn/*
 // @exclude      *://*.google.com/recaptcha/*
 // @exclude      *://*.recaptcha.net/*
 // @exclude      *://*.gstatic.com/recaptcha/*
