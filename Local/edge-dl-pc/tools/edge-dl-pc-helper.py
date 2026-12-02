@@ -42,7 +42,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 APP_NAME = "EdgeDL-PC"
 IS_WIN = os.name == "nt"
 
@@ -81,6 +81,7 @@ DEFAULT_CONFIG = {
     },
     "mdm": {"enabled": True, "exe": "", "cli": "", "use_app": True},
     "idm": {"enabled": True, "exe": ""},
+    "bitcomet": {"enabled": True, "exe": ""},
     "video": {
         # auto | ytdlp | mdm
         "engine": "auto",
@@ -279,6 +280,31 @@ def discover(force: bool = False) -> dict:
                 idm_exe = c
                 break
     d["idm"] = {"available": bool(idm_exe) and CFG["idm"].get("enabled", True), "exe": idm_exe}
+
+    # BitComet：先看配置，再看卸载注册表，最后扫常见安装目录
+    bitcomet_exe = (CFG["bitcomet"].get("exe") or "").strip()
+    if not bitcomet_exe:
+        for vals in _registry_lookup(["BitComet"]):
+            icon = (vals.get("DisplayIcon") or "").strip().strip('"')
+            loc = (vals.get("InstallLocation") or "").strip()
+            if icon.lower().endswith(".exe") and Path(icon).exists():
+                bitcomet_exe = icon
+            elif loc:
+                cand = Path(loc) / "BitComet.exe"
+                if cand.exists():
+                    bitcomet_exe = str(cand)
+            if bitcomet_exe:
+                break
+    if not bitcomet_exe:
+        for c in (r"C:\Program Files\BitComet\BitComet.exe",
+                  r"C:\Program Files (x86)\BitComet\BitComet.exe"):
+            if Path(c).exists():
+                bitcomet_exe = c
+                break
+    d["bitcomet"] = {
+        "available": bool(bitcomet_exe and Path(bitcomet_exe).exists()) and CFG["bitcomet"].get("enabled", True),
+        "exe": bitcomet_exe,
+    }
 
     d["aria2"] = {
         "available": bool(aria["enabled"] and CFG["aria2"].get("enabled", True)),
@@ -710,8 +736,8 @@ def spawn_gui(args: list) -> str:
 
 def do_download(body: dict) -> dict:
     url = (body.get("url") or "").strip()
-    if not re.match(r"^https?://", url, re.I):
-        raise ValueError("只支持 http/https 直链")
+    if not re.match(r"^(?:https?://|magnet:\?)", url, re.I):
+        raise ValueError("只支持 http/https 直链或 magnet 磁力链接")
     backend = (body.get("backend") or "").lower()
     filename = _safe(body.get("filename", ""), "")
     referer = (body.get("referer") or body.get("pageUrl") or "").strip()
@@ -750,6 +776,16 @@ def do_download(body: dict) -> dict:
         if err:
             raise RuntimeError(f"IDM 启动失败: {err}")
         return {"ok": True, "backend": "idm", "message": "已交给 IDM"}
+
+    if backend == "bitcomet":
+        d = discover()
+        if not d["bitcomet"]["available"]:
+            raise RuntimeError("未找到 BitComet（BitComet.exe）")
+        # BitComet 注册表/安装目录的 .torrent、magnet 打开命令就是 BitComet.exe /url "%1"
+        err = spawn_gui([d["bitcomet"]["exe"], "/url", url])
+        if err:
+            raise RuntimeError(f"BitComet 启动失败: {err}")
+        return {"ok": True, "backend": "bitcomet", "message": "已交给 BitComet"}
 
     if backend == "browser":
         return {"ok": True, "backend": "browser", "message": "请用浏览器原生下载", "url": url}
@@ -1015,11 +1051,13 @@ class Handler(BaseHTTPRequestHandler):
             base.update({
                 "backends": {
                     "mdm": d["mdm"]["available"], "idm": d["idm"]["available"],
+                    "bitcomet": d["bitcomet"]["available"],
                     "aria2": d["aria2"]["available"], "ytdlp": d["ytdlp"]["available"],
                     "mdm_cli": bool(d["mdm"]["cli"]), "ffmpeg": d["ffmpeg"]["available"],
                     "player": list(d["player"]["players"].keys()),
                 },
                 "paths": {"mdm": d["mdm"]["exe"], "idm": d["idm"]["exe"],
+                          "bitcomet": d["bitcomet"]["exe"],
                           "ytdlp": d["ytdlp"]["exe"], "download_dir": d["download_dir"]},
                 "needs_token": True,
             })
@@ -1136,6 +1174,7 @@ def main() -> int:
     log(f"下载目录: {d['download_dir']}")
     log("后端: " + ", ".join(f"{k}={'✓' if v else '✗'}" for k, v in {
         "MDM": d["mdm"]["available"], "MDM-CLI": bool(d["mdm"]["cli"]), "IDM": d["idm"]["available"],
+        "BitComet": d["bitcomet"]["available"],
         "aria2": d["aria2"]["available"], "yt-dlp": d["ytdlp"]["available"],
         "ffmpeg": d["ffmpeg"]["available"], "player": bool(d["player"]["available"])}.items()))
     log(f"配置/日志: {CONFIG_DIR}")
