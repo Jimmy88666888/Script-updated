@@ -1296,7 +1296,7 @@
     "file": "Local/CloudLink-Desktop/CloudLink-Desktop.user.js",
     "platform": "pc",
     "name": "CloudLink Desktop",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "author": "Jackson Smith",
     "license": "MIT",
     "namespace": "github.com/Jimmy88666888/CloudLink-Desktop",

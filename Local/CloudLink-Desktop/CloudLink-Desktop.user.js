@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name              CloudLink Desktop
 // @namespace         github.com/Jimmy88666888/CloudLink-Desktop
-// @version           1.0.3
+// @version           1.0.4
 // @description       国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。
 // @description:zh-CN 国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。
 // @author       Jackson Smith
@@ -85,6 +85,25 @@
 // @exclude      *://*.lastpass.com/*
 // @exclude      *://*.bitwarden.com/*
 // @exclude      *://*.dashlane.com/*
+// @exclude      *://*.google.com/recaptcha/*
+// @exclude      *://*.recaptcha.net/*
+// @exclude      *://*.gstatic.com/recaptcha/*
+// @exclude      *://*.google.com/sorry/*
+// @exclude      *://challenges.cloudflare.com/*
+// @exclude      *://*/cdn-cgi/challenge-platform/*
+// @exclude      *://*.hcaptcha.com/*
+// @exclude      *://*.arkoselabs.com/*
+// @exclude      *://*.funcaptcha.com/*
+// @exclude      *://*.geetest.com/*
+// @exclude      *://*.yidun.com/*
+// @exclude      *://*.dun.163.com/*
+// @exclude      *://*.awswaf.com/*
+// @exclude      *://*.token.awswaf.com/*
+// @exclude      *://t.captcha.qq.com/*
+// @exclude      *://captcha.gtimg.com/*
+// @exclude      *://wappass.baidu.com/static/captcha/*
+// @exclude      *://*.bing.com/turing/*
+// @exclude      *://*.bing.com/challenge/*
 // ==/UserScript==
 
 (function () {
