@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         EdgeDL
 // @namespace    local.edge-userscripts/edge-dl
-// @version      2.3.9-local-float-toggle
-// @description  让 Android Edge 支持调用外部下载器接管下载任务（标题/图片/VLC/YTDLnis + 敏感页排除 + 复制链接）+ 图片悬浮下载。本地修复版：可开关悬浮按钮，避免包裹搜索结果/favicon等小图标；2.3.9 排除 Markdown 脚本已覆盖的社交/博客站点。
+// @version      2.4.1-fab
+// @description  让 Android Edge 支持调用外部下载器接管下载任务（1DM/1DM+/ADM/ABDM/FDM/BitComet/YTDLnis + 标题/图片/VLC + 敏感页排除 + 复制链接）+ 图片悬浮下载。2.4.0：新增 BitComet（磁力直开、HTTP 分享兜底），修复 Location 拦截死代码、intent 特殊字符、fallback、误判与文件名后缀等问题。2.4.1：新增可拖动、可锁定的设置悬浮按钮，点击直接打开脚本控制面板。
 // @icon         data:image/png;base64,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
 // @author       Jackson Smith
 // @match        *://*/*
@@ -275,7 +275,8 @@ const INLINE_ICONS = {
 (function () {
     'use strict';
 
-    const DOWNLOADERS={IDM: 'idm.internet.download.manager',IDM_PLUS: 'idm.internet.download.manager.plus',ADM: 'com.dv.adm',ABDM: 'com.abdownloadmanager',FDM: 'org.freedownloadmanager.fdm',YTDLNIS: 'com.deniscerri.ytdl',};
+    const DOWNLOADERS={IDM: 'idm.internet.download.manager',IDM_PLUS: 'idm.internet.download.manager.plus',ADM: 'com.dv.adm',ABDM: 'com.abdownloadmanager',FDM: 'org.freedownloadmanager.fdm',BITCOMET: 'com.bitcomet.android',YTDLNIS: 'com.deniscerri.ytdl',};
+    const DOWNLOADER_LABELS = { IDM: '1DM', IDM_PLUS: '1DM+', ADM: 'ADM', ABDM: 'ABDM', FDM: 'FDM', BITCOMET: 'BitComet', YTDLNIS: 'YTDLnis', EDGE: 'Edge' };
     // 默认下载器
     const DEFAULT_DOWNLOADER_KEY = 'edgedl-default-downloader';
     // 悬浮下载按钮开关（默认开启）
@@ -369,7 +370,7 @@ const INLINE_ICONS = {
         try {
             const path = new URL(url).pathname.toLowerCase();
             // 视频 / 音频
-            let m = path.match(/\.(m3u8|mp4|webm|mkv|mov|flv|m4v|ts|m4s|mp3|m4a|aac)(?:$|\?)/i);
+            let m = path.match(/\.(m3u8|mp4|webm|mkv|mov|flv|m4v|ts|m4s|mp3|m4a|aac|flac|wav|ogg|opus)(?:$|\?)/i);
             if (m) {
                 return m[1].toLowerCase() === 'm3u8' ? 'mp4' : m[1].toLowerCase();
             }
@@ -378,6 +379,12 @@ const INLINE_ICONS = {
             if (m) {
                 const e = m[1].toLowerCase();
                 return e === 'jpeg' ? 'jpg' : e;
+            }
+            // 真正的下载文件：不能一律按 mp4 处理，否则 APK/ZIP/PDF 会被改名成 .mp4
+            m = path.match(/\.(apk|apks|xapk|apkm|ipa|obb|aab|zip|rar|7z|tar|gz|tgz|bz2|xz|iso|jar|pdf|epub|mobi|azw3|djvu|docx?|xlsx?|pptx?|exe|msi|dmg|torrent|bin|txt|json|xml|csv|srt|vtt)(?:$|\?)/i);
+            if (m) {
+                const e = m[1].toLowerCase();
+                return e === 'apks' || e === 'xapk' || e === 'apkm' ? 'apk' : e;
             }
             // 从 query 里猜（很多 CDN 用 format=jpg / fm=webp）
             const u = new URL(url);
@@ -408,8 +415,11 @@ const INLINE_ICONS = {
             .trim()
             .slice(0, 80); // 避免过长
         if (!name) name = 'media';
+        // 标题本身已带扩展名（例如 <a download="my app.apk"> 或页面标题就是 xxx.zip）时保留，
+        // 不能因为 URL 没有后缀就一律补成 .mp4。
+        if (/\.[a-z0-9]{2,5}$/i.test(name))
+            return name;
         const ext = guessExtension(url);
-        // 已有扩展名则不重复添加
         if (!new RegExp('\\.' + ext + '$', 'i').test(name)) {
             name += '.' + ext;
         }
@@ -435,6 +445,7 @@ const INLINE_ICONS = {
         ABDM: getIconUrl('icon_abdm', `${FALLBACK_ICON_BASE}/abdm.svg`),
         FDM: getIconUrl('icon_fdm', `${FALLBACK_ICON_BASE}/fdm.svg`),
         // YTDLnis 无官方资源图标，使用内嵌 SVG（下载箭头 + 播放感）
+        BITCOMET: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#0b7a3b"/><path d="M6.5 5.5h6.2a4.1 4.1 0 0 1 0 8.2H6.5z" fill="#fff"/><path d="M6.5 12.2h6.9a4.2 4.2 0 0 1 0 8.4H6.5z" fill="#d1fae5"/><path d="M10 3v18" stroke="#0b7a3b" stroke-width="1.2"/></svg>'),
         YTDLNIS: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="5" fill="#1a73e8"/><path d="M12 5v9m0 0l-3.5-3.5M12 14l3.5-3.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 18h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'),
         EDGE: getIconUrl('icon_edge', `${FALLBACK_ICON_BASE}/edge.svg`),
     };
@@ -448,7 +459,7 @@ const INLINE_ICONS = {
         picker.id = 'edgedl-picker';
         picker.classList.add('initializing');
         const shadow = picker.attachShadow({ mode: 'open' });
-        shadow.innerHTML = `<div class="edgedl-bg"></div><div class="edgedl-card"><h3>选择下载器</h3><div class="edgedl-version-tag">EdgeDL v${getEdgeDLVersion()}</div><div class="edgedl-options"><button data-pkg="${DOWNLOADERS.IDM}"><img src="${downloaderIcons.IDM}" />1DM </button><button data-pkg="${DOWNLOADERS.IDM_PLUS}"><img src="${downloaderIcons.IDM_PLUS}" />1DM+ </button><button data-pkg="${DOWNLOADERS.ADM}"><img src="${downloaderIcons.ADM}" />ADM </button><button data-pkg="${DOWNLOADERS.ABDM}"><img src="${downloaderIcons.ABDM}" />ABDM </button><button data-pkg="${DOWNLOADERS.FDM}"><img src="${downloaderIcons.FDM}" />FDM </button><button data-pkg="${DOWNLOADERS.YTDLNIS}"><img src="${downloaderIcons.YTDLNIS}" />YTDLnis </button><button data-pkg="edge"><img src="${downloaderIcons.EDGE}" />Edge </button></div><label style="margin-top:12px;display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="edgedl-set-default" />设为默认下载器 </label></div>`;
+        shadow.innerHTML = `<div class="edgedl-bg"></div><div class="edgedl-card"><h3>选择下载器</h3><div class="edgedl-version-tag">EdgeDL v${getEdgeDLVersion()}</div><div class="edgedl-options"><button data-pkg="${DOWNLOADERS.IDM}"><img src="${downloaderIcons.IDM}" />1DM </button><button data-pkg="${DOWNLOADERS.IDM_PLUS}"><img src="${downloaderIcons.IDM_PLUS}" />1DM+ </button><button data-pkg="${DOWNLOADERS.ADM}"><img src="${downloaderIcons.ADM}" />ADM </button><button data-pkg="${DOWNLOADERS.ABDM}"><img src="${downloaderIcons.ABDM}" />ABDM </button><button data-pkg="${DOWNLOADERS.FDM}"><img src="${downloaderIcons.FDM}" />FDM </button><button data-pkg="${DOWNLOADERS.BITCOMET}"><img src="${downloaderIcons.BITCOMET}" />BitComet </button><button data-pkg="${DOWNLOADERS.YTDLNIS}"><img src="${downloaderIcons.YTDLNIS}" />YTDLnis </button><button data-pkg="edge"><img src="${downloaderIcons.EDGE}" />Edge </button></div><label style="margin-top:12px;display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="edgedl-set-default" />设为默认下载器 </label></div>`;
         document.documentElement.appendChild(picker);
         const layoutPicker = () => {
             const vvp = window.visualViewport;
@@ -530,32 +541,70 @@ const INLINE_ICONS = {
         shadow.querySelector('.edgedl-bg')?.addEventListener('click', () => gotoClose());
     }
 
+    function isMagnetUrl(value) {
+        const text = String(value || '').trim();
+        return /^magnet:\?/i.test(text) && /(?:[?&]xt=urn:bt(?:ih|mh):)/i.test(text);
+    }
+
+    // Android Intent.parseUri 以第一个 # 切分 URI 与 Intent 字段，字段内以 ; 分隔；
+    // 因此 URL 里原有的 # / ; 必须先编码，其余字符走 encodeURI（已有 %XX 会被编码成 %25，Android 解码一次刚好还原）。
+    function encodeIntentData(raw) {
+        return encodeURI(String(raw || '')).replace(/#/g, '%23').replace(/;/g, '%3B');
+    }
+
+    function sanitizeMagnetFilename(url) {
+        let dn = '';
+        try {
+            const q = String(url).slice(String(url).indexOf('?') + 1);
+            dn = new URLSearchParams(q).get('dn') || '';
+        } catch (_) { }
+        let name = (dn || 'magnet').replace(/[\\/:*?"<>|\u0000-\u001F]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80) || 'magnet';
+        if (!/\.torrent$/i.test(name)) name += '.torrent';
+        return name;
+    }
+
+    function buildBitCometIntent(url, filename) {
+        const PKG = DOWNLOADERS.BITCOMET;
+        const COMP = 'com.bitcomet.android/com.bitcomet.android.MainActivity';
+        if (isMagnetUrl(url)) {
+            // BitComet 的 magnet 过滤器是 VIEW + scheme=magnet；数据必须写成 intent:?xt=...#Intent;scheme=magnet
+            // 写成 intent:// 会被 Android 拼成 magnet://?xt=...，匹配不到。
+            const query = encodeIntentData(String(url).replace(/^magnet:\?/i, ''));
+            return `intent:?${query}#Intent;scheme=magnet;package=${PKG};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=${encodeURIComponent('https://www.bitcomet.com/en/android')};end`;
+        }
+        // BitComet 清单里没有 http/https 的 VIEW，只有 SEND(text/plain)。
+        // 用显式 component 直达 MainActivity，绕过浏览器补 BROWSABLE 后与 DEFAULT-only 过滤器不匹配的问题。
+        let intent = `intent:#Intent;action=android.intent.action.SEND;type=text/plain;package=${PKG};component=${COMP};category=android.intent.category.DEFAULT;`;
+        if (filename) intent += `S.android.intent.extra.TITLE=${encodeURIComponent(filename)};`;
+        intent += `S.android.intent.extra.TEXT=${encodeURIComponent(url)};S.browser_fallback_url=${encodeURIComponent(url)};end`;
+        return intent;
+    }
+
     function buildIntentUrl(url, packageName, filename) {
-        const scheme = url.startsWith('https') ? 'https' : 'http';
-        const path = url.replace(/^https?:\/\//, '');
+        if (packageName === DOWNLOADERS.BITCOMET)
+            return buildBitCometIntent(url, filename);
+        const scheme = /^https:/i.test(url) ? 'https' : 'http';
+        const path = encodeIntentData(url.replace(/^https?:\/\//i, ''));
         let intent = `intent://${path}#Intent;scheme=${scheme};package=${packageName};type=*/*;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE`;
         // 把干净文件名通过 extra 传给下载器，避免中文标题乱码
         if (filename) {
             const encoded = encodeURIComponent(filename);
-            // 1DM / 1DM+
             if (packageName.includes('idm.internet.download.manager')) {
                 intent += `;S.idm.extra.FILENAME=${encoded}`;
             }
-            // ADM
             else if (packageName === 'com.dv.adm') {
                 intent += `;S.com.android.extra.filename=${encoded}`;
             }
-            // ABDM / FDM 等也尝试通用 key
             else {
                 intent += `;S.android.intent.extra.TITLE=${encoded}`;
                 intent += `;S.filename=${encoded}`;
             }
         }
+        // 所有普通 VIEW intent 都带上浏览器兜底：没装下载器时不会静默失败
+        intent += `;S.browser_fallback_url=${encodeURIComponent(url)}`;
         // YTDLnis：用 video/* + BROWSABLE 匹配其 Manifest；SEND 在 Edge 上常误跳 Play 商店
         if (packageName === 'com.deniscerri.ytdl') {
-            const s = url.startsWith('https') ? 'https' : 'http';
-            const p = url.replace(/^https?:\/\//, '');
-            return `intent://${p}#Intent;scheme=${s};type=video/*;package=${packageName};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;category=android.intent.category.DEFAULT;end`;
+            return `intent://${path}#Intent;scheme=${scheme};type=video/*;package=${packageName};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;category=android.intent.category.DEFAULT;S.browser_fallback_url=${encodeURIComponent(url)};end`;
         }
         intent += ';end';
         return intent;
@@ -655,15 +704,17 @@ const INLINE_ICONS = {
     }
 
     async function openDownload(url, downloader, filename) {
-        const launcherKey = Object.keys(DOWNLOADERS)
+        const launcherKey = DOWNLOADERS[downloader] ? downloader : Object.keys(DOWNLOADERS)
             .find((key) => DOWNLOADERS[key] === downloader);
         if (launcherKey) {
             const name = filename || sanitizeFilename(extractMediaTitle(), url);
-            showToast(`${launcherKey} 正在唤起`);
+            showToast(`${DOWNLOADER_LABELS[launcherKey] || launcherKey} 正在唤起`);
             openDownloader(url, launcherKey, name);
             return;
         }
         showToast('Edge 内置下载');
+        // 交还浏览器时让 Navigation 守卫放过这一次，否则会再次弹选择器形成死循环
+        bypassNavigationUntil = Date.now() + 2500;
         setTimeout(() => {
             window.location.href = url;
         }, 0);
@@ -672,6 +723,10 @@ const INLINE_ICONS = {
     async function requestDownload(url, filename) {
         if (!url)
             return;
+        // 磁力链接只可能是 BitComet 的任务，不受默认下载器影响
+        if (isMagnetUrl(url)) {
+            return openDownload(url, DOWNLOADERS.BITCOMET, filename || sanitizeMagnetFilename(url));
+        }
         // 统一生成一次干净文件名，后续复用
         const finalName = filename || sanitizeFilename(extractMediaTitle(), url);
         const dl = await GM_getValue(DEFAULT_DOWNLOADER_KEY);
@@ -724,6 +779,12 @@ const INLINE_ICONS = {
         // 种子文件
         '.torrent',
     ];
+    // 这些后缀本身是页面/资源，默认不接管；只有带下载参数、下载路径或 <a download> 时才接管
+    const PAGE_EXTENSIONS = new Set([
+        '.html', '.htm', '.xml', '.json', '.js', '.mjs', '.cjs', '.ts', '.jsx', '.tsx', '.vue',
+        '.css', '.scss', '.less', '.sass', '.map', '.txt', '.md', '.markdown', '.yaml', '.yml',
+        '.toml', '.ini', '.conf', '.svg', '.ico', '.woff', '.woff2', '.ttf', '.otf', '.eot',
+    ]);
     // 下载链接特征匹配
     const KEYWORDS=['/down/', '/download/', '/downloads/', '/dl/', '/fetch/','/files/', '/file/', '/attach/', '/attachment/','/repo/', '/backup/', '/upload/','/releases/download/', '/binary/', '/pkg/',
     // 软件商店/客户端常用下载路径（仅收录下载专属、普通导航页极少出现的片段）
@@ -789,10 +850,10 @@ const INLINE_ICONS = {
         /\/apps\/\d+\/binding(?:[?#].*)?$/i,
     ];
     // 下载链接检测
-    function isDownloadLink(url) {
+    function isDownloadLink(url, force = false) {
         if (url?.includes('sourceforge.net/projects/') && url.includes('/files/'))
             return false;
-        if (!url || !url.startsWith('http'))
+        if (!url || !/^https?:\/\//i.test(url))
             return false;
         const lowerUrl = url.toLowerCase();
         // 排除非下载页面 & 敏感路径
@@ -812,16 +873,19 @@ const INLINE_ICONS = {
         // 下载跳转页匹配
         if (REDIRECT_DOWNLOAD_PAGES.some(pattern => pattern.test(lowerUrl)))
             return true;
-        // 后缀匹配
+        // 后缀匹配；页面/资源类后缀必须有明确下载信号（或 <a download>）才接管
+        let path = '';
         try {
-            const path = new URL(url).pathname.toLowerCase();
-            if (EXTENSIONS.some(ext => path.endsWith(ext)))
-                return true;
+            path = new URL(url).pathname.toLowerCase();
         }
         catch {
-            const path = lowerUrl.split('?')[0].split('#')[0];
-            if (EXTENSIONS.some(ext => path.endsWith(ext)))
-                return true;
+            path = lowerUrl.split('?')[0].split('#')[0];
+        }
+        const ext = EXTENSIONS.find(e => path.endsWith(e));
+        if (ext) {
+            if (!force && PAGE_EXTENSIONS.has(ext) && !KEYWORDS.some(kw => lowerUrl.includes(kw)))
+                return false;
+            return true;
         }
         // 关键字匹配
         return KEYWORDS.some(kw => lowerUrl.includes(kw));
@@ -841,6 +905,7 @@ const INLINE_ICONS = {
     let interceptEnabled = false;
     let interceptStateReady = false;
     let bridgeAttached = false;
+    let bypassNavigationUntil = 0;
     const SCRIPT_NAVIGATION_USER_GESTURE_WINDOW_MS = 1500;
     let lastUserGestureAt = 0;
     function getPageWindow() {
@@ -882,6 +947,10 @@ const INLINE_ICONS = {
             return false;
         if (options?.requireUserGesture && !hasRecentUserGesture())
             return false;
+        if (isMagnetUrl(input)) {
+            void requestDownload(String(input).trim());
+            return true;
+        }
         const url = normalizeUrl(input);
         if (!url || !isDownloadLink(url))
             return false;
@@ -944,6 +1013,7 @@ const INLINE_ICONS = {
         const downloadTrigger = target?.closest?.('[class*="download" i], [id*="download" i], [dt-eid*="download" i]');
         const link = target?.closest?.('a, [onclick], [data-ng-href], [data-href], [data-url], [data-gokey]');
         let url = '';
+        const downloadAttr = link?.getAttribute('download') || '';
         if (link) {
             url = link.getAttribute('href')
                 || link.getAttribute('data-ng-href')
@@ -953,6 +1023,19 @@ const INLINE_ICONS = {
                 || link.getAttribute('data-originalurl')
                 || link.href
                 || '';
+        }
+        if (isMagnetUrl(url)) {
+            if (!interceptStateReady)
+                return;
+            if (!interceptEnabled) {
+                showToast('已跳过接管', { type: 'info', duration: 1500 });
+                return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+            void requestDownload(url);
+            return;
         }
         if (isInvalidNavigationUrl(url)) {
             const onclick = link
@@ -970,7 +1053,8 @@ const INLINE_ICONS = {
         else {
             url = normalizeUrl(url);
         }
-        if (!url || !isDownloadLink(url))
+        const forceDownload = !!downloadAttr || !!link?.hasAttribute?.('download');
+        if (!url || (!isDownloadLink(url, forceDownload) && !(forceDownload && /^https?:\/\//i.test(url))))
             return;
         if (!interceptStateReady)
             return;
@@ -983,7 +1067,8 @@ const INLINE_ICONS = {
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
-        void requestDownload(url);
+        const name = downloadAttr ? sanitizeFilename(downloadAttr, url) : '';
+        void requestDownload(url, name || undefined);
     }
     // 接管页面脚本触发的下载跳转
     function attachPageBridgeInterceptor() {
@@ -991,6 +1076,15 @@ const INLINE_ICONS = {
             return;
         bridgeAttached = true;
         attachClickInterceptor();
+        // 先同步乐观开启，避免页面脚本在 GM 异步返回前就触发下载而漏接管；随后再用存储值纠正
+        try {
+            const list = GM_getValue(KEY, []);
+            const host = getControlledHostname();
+            interceptEnabled = !(Array.isArray(list) && list.map(x => String(x).toLowerCase()).includes(host));
+        } catch (_) {
+            interceptEnabled = true;
+        }
+        interceptStateReady = true;
         void isSiteIntercepted().then((value) => {
             interceptEnabled = !value;
             interceptStateReady = true;
@@ -1039,6 +1133,25 @@ const INLINE_ICONS = {
                             return;
                         originalHrefSet.call(this, value);
                     }
+                });
+            }
+        }
+        catch { }
+        // Chromium/Edge 的 Location 成员是 [LegacyUnforgeable]，上面的 prototype 改写是死代码；
+        // 用 Navigation API 真正接住 location.href / assign / replace 触发的跨文档下载。
+        try {
+            const nav = pageWindow.navigation;
+            if (nav && typeof nav.addEventListener === 'function') {
+                nav.addEventListener('navigate', (event) => {
+                    if (!event.cancelable || event.destination?.sameDocument)
+                        return;
+                    if (Date.now() < bypassNavigationUntil)
+                        return;
+                    const target = event.destination?.url || '';
+                    if (!target)
+                        return;
+                    if (tryInterceptNavigation(target))
+                        event.preventDefault();
                 });
             }
         }
@@ -1356,50 +1469,13 @@ const INLINE_ICONS = {
             const added = await toggleSiteIntercept();
             showToast(added ? '已禁止接管本站' : '已允许接管本站', { type: 'info', duration: 1500 });
         });
-        // 检测本页媒体（视频 + 图片）并接管下载
+// 检测本页媒体（视频 + 图片）并接管下载（实现见 actionDetectAndDownload）
         GM_registerMenuCommand('检测本页媒体并接管', () => {
-            if (isSensitivePage()) {
-                showToast('当前为敏感页面（登录/支付/购物等），已禁止媒体嗅探', { type: 'info', duration: 2500 });
-                return;
-            }
-            const found = detectPageMedia();
-            if (!found.length) {
-                showToast('未检测到可接管的媒体链接', { type: 'info', duration: 1500 });
-                return;
-            }
-            // 优先级：m3u8 > mp4 等视频 > 高分图片
-            const target = found.find((u) => /\.m3u8/i.test(u))
-                || found.find((u) => isVideoUrl(u))
-                || found[0];
-            const title = extractMediaTitle();
-            const filename = sanitizeFilename(title, target);
-            const isImg = isImageUrl(target) && !isVideoUrl(target);
-            showToast(`检测到 ${found.length} 个媒体源，正在接管${isImg ? '图片' : '视频'}${title ? '：' + title.slice(0, 18) : ''}`, { type: 'info', duration: 1800 });
-            void requestDownload(target, filename);
+            actionDetectAndDownload();
         });
-        // 检测本页媒体并用 VLC 播放（优先视频流）
+// 检测本页媒体并用 VLC 播放（实现见 actionDetectVLC）
         GM_registerMenuCommand('检测本页媒体并用 VLC 播放', () => {
-            if (isSensitivePage()) {
-                showToast('当前为敏感页面（登录/支付/购物等），已禁止媒体嗅探', { type: 'info', duration: 2500 });
-                return;
-            }
-            const found = detectPageMedia();
-            // 只取视频类链接，图片交给下载器更合适
-            const videos = found.filter(u => isVideoUrl(u) || /\.m3u8/i.test(u));
-            if (!videos.length) {
-                // 没有视频时，若只有图片也提示
-                if (found.length) {
-                    showToast('本页只有图片，请用「检测本页媒体并接管」下载', { type: 'info', duration: 2200 });
-                } else {
-                    showToast('未检测到可播放的视频链接', { type: 'info', duration: 1500 });
-                }
-                return;
-            }
-            // 优先 m3u8（流媒体），否则第一个视频
-            const target = videos.find(u => /\.m3u8/i.test(u)) || videos[0];
-            const title = extractMediaTitle();
-            showToast(`正在用 VLC 播放${title ? '：' + title.slice(0, 18) : ''}`, { type: 'info', duration: 1800 });
-            openInVLC(target);
+            actionDetectVLC();
         });
         // 提取本页链接并用 YTDLnis 下载（适合 YouTube / Bilibili / TikTok 等页面级链接）
         GM_registerMenuCommand('提取本页链接并用 YTDLnis 下载', () => {
@@ -1409,34 +1485,25 @@ const INLINE_ICONS = {
         GM_registerMenuCommand('复制视频链接', () => {
             copyVideoLink();
         });
-        // 悬浮下载按钮开关
-        GM_registerMenuCommand('切换悬浮下载按钮', async () => {
-            const cur = await GM_getValue(FLOAT_BUTTONS_KEY, true);
+// 悬浮下载按钮开关（实现见 toggleFloatButtons）
+        GM_registerMenuCommand('切换悬浮下载按钮', () => {
+            void toggleFloatButtons();
+        });
+        // 打开页面内设置面板（与悬浮设置按钮同一入口）
+        GM_registerMenuCommand('打开插件设置面板', () => {
+            void showSettingsPanel();
+        });
+        // 显示 / 隐藏悬浮设置按钮
+        GM_registerMenuCommand('显示/隐藏悬浮设置按钮', async () => {
+            const cur = await GM_getValue(FAB_ENABLED_KEY, true);
             const next = !cur;
-            await GM_setValue(FLOAT_BUTTONS_KEY, next);
-            if (!next) {
-                // 立即移除页面上已存在的悬浮按钮并还原被包裹的图片
-                try {
-                    document.querySelectorAll('.edgedl-float-btn').forEach(el => el.remove());
-                    document.querySelectorAll('.edgedl-media-wrap').forEach(wrap => {
-                        const img = wrap.querySelector('img');
-                        if (img) {
-                            img.dataset.edgedlBtn = '';
-                            wrap.replaceWith(img);
-                        } else {
-                            wrap.remove();
-                        }
-                    });
-                    // 清掉标记，方便再次开启后重新扫描
-                    document.querySelectorAll('img[data-edgedl-btn], video[data-edgedl-btn]').forEach(el => {
-                        el.dataset.edgedlBtn = '';
-                    });
-                } catch (e) {
-                    console.warn('[EdgeDL] 移除悬浮按钮失败', e);
-                }
-                showToast('已关闭悬浮下载按钮', { type: 'info', duration: 1800 });
+            await GM_setValue(FAB_ENABLED_KEY, next);
+            if (next) {
+                await initSettingsFab();
+                showToast('已显示悬浮设置按钮', { type: 'info', duration: 1600 });
             } else {
-                showToast('已开启悬浮下载按钮，请刷新页面生效', { type: 'info', duration: 2200 });
+                document.getElementById(FAB_ELEM_ID)?.remove();
+                showToast('已隐藏悬浮设置按钮', { type: 'info', duration: 1600 });
             }
         });
         menuRegistered = true;
@@ -1466,16 +1533,17 @@ const INLINE_ICONS = {
         const PKG = 'com.deniscerri.ytdl';
         const COMP = 'com.deniscerri.ytdl/com.deniscerri.ytdl.receiver.ShareActivity';
         const encoded = encodeURIComponent(pageUrl);
-        const scheme = pageUrl.startsWith('https') ? 'https' : 'http';
-        const path = pageUrl.replace(/^https?:\/\//, '');
+        const scheme = /^https:/i.test(pageUrl) ? 'https' : 'http';
+        const path = encodeIntentData(pageUrl.replace(/^https?:\/\//i, ''));
+        const fb = `;S.browser_fallback_url=${encodeURIComponent(pageUrl)}`;
         // YTDLnis Manifest：http(s) + video/*|audio/* 带 BROWSABLE，比纯 SEND 更容易被浏览器放行
         return [
             // 关键：VIEW + video/* + package（匹配 BROWSABLE 过滤器，减少误跳商店）
-            `intent://${path}#Intent;scheme=${scheme};type=video/*;package=${PKG};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;category=android.intent.category.DEFAULT;end`,
+            `intent://${path}#Intent;scheme=${scheme};type=video/*;package=${PKG};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;category=android.intent.category.DEFAULT${fb};end`,
             // VIEW + video/* + 显式 component
-            `intent://${path}#Intent;scheme=${scheme};type=video/*;package=${PKG};component=${COMP};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;category=android.intent.category.DEFAULT;end`,
+            `intent://${path}#Intent;scheme=${scheme};type=video/*;package=${PKG};component=${COMP};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;category=android.intent.category.DEFAULT${fb};end`,
             // 已知域名（YouTube 等）纯 VIEW
-            `intent://${path}#Intent;scheme=${scheme};package=${PKG};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`,
+            `intent://${path}#Intent;scheme=${scheme};package=${PKG};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE${fb};end`,
             // SEND（官方 Tasker 方式；部分浏览器可能拒收）
             `intent:#Intent;action=android.intent.action.SEND;type=text/plain;package=${PKG};component=${COMP};S.android.intent.extra.TEXT=${encoded};end`,
         ];
@@ -1632,9 +1700,16 @@ const INLINE_ICONS = {
             return false;
         };
         document.addEventListener('click', e => {
-            const target = e.target;
-            if (target?.closest?.('div')?.textContent?.includes('下载 APK 文件'))
-                takeover(e);
+            if (!e || e.defaultPrevented)
+                return;
+            let el = e.target;
+            while (el && el !== document.documentElement) {
+                if ((el.textContent || '').includes('下载 APK 文件')) {
+                    takeover(e);
+                    return;
+                }
+                el = el.parentElement;
+            }
         }, true);
     }
 
@@ -2085,6 +2160,385 @@ const INLINE_ICONS = {
         console.log(`[EdgeDL] 悬浮下载按钮已启用 (${isMobile ? '手机' : '桌面'}; videoFloat=${enableVideoFloat}; host=${host}) [local-icon-fix]`);
     }
 
+/* =====================================================================
+     * 悬浮设置按钮（可移动 / 可锁定）+ 页面内设置面板
+     * - 位置与锁定状态存 GM 存储，刷新后保持
+     * - 单击打开设置面板；长按约 0.6 秒切换锁定；未锁定时可拖动，松手保存位置
+     * - 面板动作与 Tampermonkey 菜单命令一致，复用同一批实现
+     * ===================================================================== */
+    const FAB_POS_KEY = 'edgedl-settings-fab-pos';
+    const FAB_LOCK_KEY = 'edgedl-settings-fab-locked';
+    const FAB_ENABLED_KEY = 'edgedl-settings-fab-enabled';
+    const FAB_ELEM_ID = 'edgedl-settings-fab';
+    const PANEL_ELEM_ID = 'edgedl-settings-panel';
+    const FAB_SIZE = 52;
+
+    /** 检测本页媒体（视频 + 图片）并接管下载（菜单与设置面板共用） */
+    function actionDetectAndDownload() {
+        if (isSensitivePage()) {
+            showToast('当前为敏感页面（登录/支付/购物等），已禁止媒体嗅探', { type: 'info', duration: 2500 });
+            return;
+        }
+        const found = detectPageMedia();
+        if (!found.length) {
+            showToast('未检测到可接管的媒体链接', { type: 'info', duration: 1500 });
+            return;
+        }
+        const target = found.find((u) => /\.m3u8/i.test(u))
+            || found.find((u) => isVideoUrl(u))
+            || found[0];
+        const title = extractMediaTitle();
+        const filename = sanitizeFilename(title, target);
+        const isImg = isImageUrl(target) && !isVideoUrl(target);
+        showToast('检测到 ' + found.length + ' 个媒体源，正在接管' + (isImg ? '图片' : '视频') + (title ? '：' + title.slice(0, 18) : ''), { type: 'info', duration: 1800 });
+        void requestDownload(target, filename);
+    }
+
+    /** 检测本页媒体并用 VLC 播放（菜单与设置面板共用） */
+    function actionDetectVLC() {
+        if (isSensitivePage()) {
+            showToast('当前为敏感页面（登录/支付/购物等），已禁止媒体嗅探', { type: 'info', duration: 2500 });
+            return;
+        }
+        const found = detectPageMedia();
+        const videos = found.filter((u) => isVideoUrl(u) || /\.m3u8/i.test(u));
+        if (!videos.length) {
+            if (found.length) {
+                showToast('本页只有图片，请用「检测本页媒体并接管」下载', { type: 'info', duration: 2200 });
+            } else {
+                showToast('未检测到可播放的视频链接', { type: 'info', duration: 1500 });
+            }
+            return;
+        }
+        const target = videos.find((u) => /\.m3u8/i.test(u)) || videos[0];
+        const title = extractMediaTitle();
+        showToast('正在用 VLC 播放' + (title ? '：' + title.slice(0, 18) : ''), { type: 'info', duration: 1800 });
+        openInVLC(target);
+    }
+
+    /** 开关图片/视频悬浮下载按钮（菜单与设置面板共用） */
+    async function toggleFloatButtons() {
+        const cur = await GM_getValue(FLOAT_BUTTONS_KEY, true);
+        const next = !cur;
+        await GM_setValue(FLOAT_BUTTONS_KEY, next);
+        if (!next) {
+            try {
+                document.querySelectorAll('.edgedl-float-btn').forEach((el) => el.remove());
+                document.querySelectorAll('.edgedl-media-wrap').forEach((wrap) => {
+                    const img = wrap.querySelector('img');
+                    if (img) {
+                        img.removeAttribute('data-edgedl-btn');
+                        wrap.replaceWith(img);
+                    } else {
+                        wrap.remove();
+                    }
+                });
+                document.querySelectorAll('img[data-edgedl-btn], video[data-edgedl-btn]').forEach((el) => {
+                    el.removeAttribute('data-edgedl-btn');
+                });
+            } catch (e) {
+                console.warn('[EdgeDL] 移除悬浮按钮失败', e);
+            }
+            showToast('已关闭悬浮下载按钮', { type: 'info', duration: 1800 });
+        } else {
+            showToast('已开启悬浮下载按钮，请刷新页面生效', { type: 'info', duration: 2200 });
+        }
+        return next;
+    }
+
+    async function getFabLocked() {
+        return !!(await GM_getValue(FAB_LOCK_KEY, false));
+    }
+
+    function applyFabLockVisual(btn, locked) {
+        btn.dataset.locked = locked ? '1' : '0';
+        btn.style.cursor = locked ? 'default' : 'move';
+        const badge = btn.querySelector('.edgedl-fab-lock');
+        if (badge) badge.style.display = locked ? 'flex' : 'none';
+    }
+
+    async function setFabLocked(locked, silent) {
+        const next = !!locked;
+        await GM_setValue(FAB_LOCK_KEY, next);
+        const btn = document.getElementById(FAB_ELEM_ID);
+        if (btn) applyFabLockVisual(btn, next);
+        if (!silent) {
+            showToast(next ? '设置按钮已锁定位置' : '设置按钮已解锁，可拖动', { type: 'info', duration: 1600 });
+        }
+        return next;
+    }
+
+    function clampFabPos(pos) {
+        const maxLeft = Math.max(4, window.innerWidth - FAB_SIZE - 4);
+        const maxTop = Math.max(4, window.innerHeight - FAB_SIZE - 4);
+        const left = Number.isFinite(pos && pos.left) ? pos.left : maxLeft;
+        const top = Number.isFinite(pos && pos.top) ? pos.top : Math.round(window.innerHeight * 0.62);
+        return {
+            left: Math.min(Math.max(4, left), maxLeft),
+            top: Math.min(Math.max(4, top), maxTop),
+        };
+    }
+
+    function applyFabPos(btn, pos) {
+        const p = clampFabPos(pos);
+        btn.style.left = p.left + 'px';
+        btn.style.top = p.top + 'px';
+        return p;
+    }
+
+    /** 拖动 / 长按锁定 / 短按开面板 */
+    function bindFabDrag(btn) {
+        let startX = 0;
+        let startY = 0;
+        let baseLeft = 0;
+        let baseTop = 0;
+        let pressed = false;
+        let moved = false;
+        let longPressed = false;
+        let timer = null;
+
+        const clearTimer = () => {
+            if (timer) {
+                clearTimeout(timer);
+                timer = null;
+            }
+        };
+
+        btn.addEventListener('pointerdown', (e) => {
+            if (typeof e.button === 'number' && e.button !== 0) return;
+            pressed = true;
+            moved = false;
+            longPressed = false;
+            startX = e.clientX;
+            startY = e.clientY;
+            baseLeft = parseFloat(btn.style.left) || 0;
+            baseTop = parseFloat(btn.style.top) || 0;
+            try { btn.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+            clearTimer();
+            timer = setTimeout(async () => {
+                longPressed = true;
+                const cur = await getFabLocked();
+                await setFabLocked(!cur);
+                try { if (navigator.vibrate) navigator.vibrate(20); } catch (_) { /* ignore */ }
+            }, 600);
+            e.preventDefault();
+        });
+
+        btn.addEventListener('pointermove', (e) => {
+            if (!pressed) return;
+            if (btn.dataset.locked === '1') return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            if (!moved && Math.abs(dx) + Math.abs(dy) > 6) {
+                moved = true;
+                clearTimer();
+            }
+            if (moved) applyFabPos(btn, { left: baseLeft + dx, top: baseTop + dy });
+        });
+
+        btn.addEventListener('pointerup', async (e) => {
+            if (!pressed) return;
+            const wasMoved = moved;
+            const wasLong = longPressed;
+            pressed = false;
+            clearTimer();
+            try { btn.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+            if (wasLong) return;
+            if (wasMoved) {
+                await GM_setValue(FAB_POS_KEY, {
+                    left: parseFloat(btn.style.left) || 0,
+                    top: parseFloat(btn.style.top) || 0,
+                });
+                return;
+            }
+            void showSettingsPanel();
+        });
+
+        btn.addEventListener('pointercancel', () => {
+            pressed = false;
+            clearTimer();
+        });
+
+        // 长按不弹系统菜单
+        btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+
+    /** 创建悬浮设置按钮（可在设置里隐藏，隐藏后用菜单命令恢复） */
+    async function initSettingsFab() {
+        if (!document.body) return;
+        const enabled = await GM_getValue(FAB_ENABLED_KEY, true);
+        if (!enabled) return;
+        document.getElementById(FAB_ELEM_ID)?.remove();
+
+        const btn = document.createElement('button');
+        btn.id = FAB_ELEM_ID;
+        btn.type = 'button';
+        btn.setAttribute('aria-label', 'EdgeDL 设置');
+        btn.style.cssText = [
+            'position:fixed',
+            'z-index:2147483645',
+            'width:' + FAB_SIZE + 'px',
+            'height:' + FAB_SIZE + 'px',
+            'padding:0',
+            'border:none',
+            'border-radius:50%',
+            'display:flex',
+            'align-items:center',
+            'justify-content:center',
+            'background:rgba(32,33,36,.86)',
+            'color:#fff',
+            'box-shadow:0 3px 10px rgba(0,0,0,.35)',
+            'touch-action:none',
+            'user-select:none',
+            '-webkit-user-select:none',
+            '-webkit-tap-highlight-color:transparent',
+        ].join(';');
+        btn.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="pointer-events:none;opacity:.95">'
+            + '<path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61'
+            + 'l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41'
+            + 'h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87'
+            + 'C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58'
+            + 'c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54'
+            + 'c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96'
+            + 'c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6'
+            + 's1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>'
+            + '<span class="edgedl-fab-lock" style="position:absolute;right:-2px;bottom:-2px;display:none;align-items:center;justify-content:center;'
+            + 'width:18px;height:18px;border-radius:50%;background:#fff;color:#111;font-size:11px;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.35)">🔒</span>';
+
+        const savedPos = await GM_getValue(FAB_POS_KEY, null);
+        const pos = applyFabPos(btn, savedPos || { left: window.innerWidth - FAB_SIZE - 12, top: Math.round(window.innerHeight * 0.62) });
+        const locked = await getFabLocked();
+        applyFabLockVisual(btn, locked);
+
+        document.body.appendChild(btn);
+        bindFabDrag(btn);
+
+        window.addEventListener('resize', () => {
+            const cur = {
+                left: parseFloat(btn.style.left) || pos.left,
+                top: parseFloat(btn.style.top) || pos.top,
+            };
+            applyFabPos(btn, cur);
+        });
+
+        console.log('[EdgeDL] 悬浮设置按钮已启用（locked=' + locked + '）');
+    }
+
+    function closeSettingsPanel() {
+        document.getElementById(PANEL_ELEM_ID)?.remove();
+    }
+
+    /** 页面内设置面板：动作与 Tampermonkey 菜单命令一一对应 */
+    async function showSettingsPanel() {
+        closeSettingsPanel();
+        if (!document.body) return;
+
+        const locked = await getFabLocked();
+        const floatOn = await GM_getValue(FLOAT_BUTTONS_KEY, true);
+
+        const host = document.createElement('div');
+        host.id = PANEL_ELEM_ID;
+        host.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:flex;align-items:flex-end;justify-content:center;'
+            + 'background:rgba(0,0,0,.45);font-family:system-ui,sans-serif;';
+        host.addEventListener('click', (e) => {
+            if (e.target === host) closeSettingsPanel();
+        });
+
+        const card = document.createElement('div');
+        card.style.cssText = 'width:min(94vw,420px);max-height:82vh;overflow:auto;background:#fff;color:#1f2328;'
+            + 'border-radius:16px 16px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px));'
+            + 'box-sizing:border-box;box-shadow:0 -8px 32px rgba(0,0,0,.3);';
+
+        const header = document.createElement('div');
+        header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;';
+        const title = document.createElement('div');
+        title.style.cssText = 'font-size:16px;font-weight:600;';
+        title.textContent = 'EdgeDL 设置';
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.textContent = '✕';
+        closeBtn.style.cssText = 'border:none;background:transparent;font-size:18px;line-height:1;color:#6b7280;padding:4px 8px;cursor:pointer;';
+        closeBtn.addEventListener('click', closeSettingsPanel);
+        header.appendChild(title);
+        header.appendChild(closeBtn);
+        card.appendChild(header);
+
+        const rowStyle = 'display:block;width:100%;text-align:left;border:1px solid #e5e7eb;background:#f9fafb;color:#111827;'
+            + 'border-radius:10px;padding:12px 14px;margin-bottom:8px;font-size:14px;line-height:1.35;cursor:pointer;'
+            + '-webkit-tap-highlight-color:transparent;';
+
+        const addRow = (label, hint, onClick) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.style.cssText = rowStyle;
+            const labelEl = document.createElement('div');
+            labelEl.textContent = label;
+            b.appendChild(labelEl);
+            if (hint) {
+                const hintEl = document.createElement('div');
+                hintEl.style.cssText = 'font-size:12px;color:#6b7280;margin-top:2px;';
+                hintEl.textContent = hint;
+                b.appendChild(hintEl);
+            }
+            b.addEventListener('click', onClick);
+            card.appendChild(b);
+            return b;
+        };
+
+        addRow('更改默认下载器', '', () => {
+            closeSettingsPanel();
+            void showDownloadPicker(() => { });
+        });
+        addRow('切换本站接管状态', '控制当前站点是否由 EdgeDL 接管下载', async () => {
+            const added = await toggleSiteIntercept();
+            closeSettingsPanel();
+            showToast(added ? '已禁止接管本站' : '已允许接管本站', { type: 'info', duration: 1500 });
+        });
+        addRow('检测本页媒体并接管', '嗅探视频与图片后交给下载器', () => {
+            closeSettingsPanel();
+            actionDetectAndDownload();
+        });
+        addRow('检测本页媒体并用 VLC 播放', '只取视频流（含 m3u8）', () => {
+            closeSettingsPanel();
+            actionDetectVLC();
+        });
+        addRow('提取本页链接并用 YTDLnis 下载', '适合 YouTube / Bilibili / TikTok 等页面', () => {
+            closeSettingsPanel();
+            openInYTDLnis(location.href);
+        });
+        addRow('复制视频链接', '复制检测到的视频地址到剪贴板', () => {
+            closeSettingsPanel();
+            copyVideoLink();
+        });
+        addRow('悬浮下载按钮：' + (floatOn ? '已开启' : '已关闭'), '点击切换（图片 / 视频角标），开启后需刷新页面生效', () => {
+            void toggleFloatButtons();
+            closeSettingsPanel();
+        });
+
+        const lockRow = addRow(locked ? '🔒 设置按钮已锁定' : '🔓 设置按钮可拖动', '长按按钮 0.6 秒也可切换；锁定后不会误拖', async () => {
+            const next = await setFabLocked(!(await getFabLocked()), false);
+            const labelEl = lockRow.firstElementChild;
+            if (labelEl) labelEl.textContent = next ? '🔒 设置按钮已锁定' : '🔓 设置按钮可拖动';
+        });
+
+        addRow('隐藏悬浮设置按钮', '之后可用 Tampermonkey 菜单「显示悬浮设置按钮」恢复', () => {
+            void (async () => {
+                await GM_setValue(FAB_ENABLED_KEY, false);
+                document.getElementById(FAB_ELEM_ID)?.remove();
+                closeSettingsPanel();
+                showToast('已隐藏悬浮设置按钮，可从 Tampermonkey 菜单恢复', { type: 'info', duration: 2200 });
+            })();
+        });
+
+        const foot = document.createElement('div');
+        foot.style.cssText = 'margin-top:10px;font-size:12px;color:#9ca3af;text-align:center;';
+        foot.textContent = 'EdgeDL 2.4.1-fab · 与 Tampermonkey 菜单命令一致';
+        card.appendChild(foot);
+
+        host.appendChild(card);
+        document.body.appendChild(host);
+    }
+
     // 初始化下载接管
     function init() {
         attachPageBridgeInterceptor();
@@ -2097,6 +2551,12 @@ const INLINE_ICONS = {
                 if (p && typeof p.catch === 'function') p.catch(e => console.warn('[EdgeDL] 悬浮按钮初始化失败', e));
             } catch (e) {
                 console.warn('[EdgeDL] 悬浮按钮初始化失败', e);
+            }
+            try {
+                const fab = initSettingsFab();
+                if (fab && typeof fab.catch === 'function') fab.catch(e => console.warn('[EdgeDL] 悬浮设置按钮初始化失败', e));
+            } catch (e) {
+                console.warn('[EdgeDL] 悬浮设置按钮初始化失败', e);
             }
         }, 600);
     }

@@ -1439,7 +1439,7 @@
     "platform": "mobile",
     "platform_override": "mobile",
     "name": "EdgeDL 手机版",
-    "version": "2.3.9-local-float-toggle",
+    "version": "2.4.1-fab",
     "author": "Jackson Smith",
     "license": "Apache-2.0",
     "namespace": "local.edge-userscripts/edge-dl",
