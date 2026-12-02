@@ -33,6 +33,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import winreg
@@ -535,45 +536,71 @@ def _safe(name: str, fallback: str) -> str:
     return n or fallback
 
 
-def run_hidden_process(job_id: str, args: list, parse=None) -> None:
-    """后台跑一个进程，持续把输出喂给 parse 更新任务状态。"""
+def run_hidden_process(job_id: str, args: list, parse=None, retry_args: list | None = None) -> None:
+    """后台跑一个进程，持续把输出喂给 parse 更新任务状态。
+
+    某些站点用 --cookies-from-browser 会因为 Edge 正在运行而读不到 Cookie DB。
+    当首轮只因 Cookie 失败时，自动用 retry_args（通常是不带 Cookie 的同一命令）
+    再跑一次，避免整个视频任务直接失败。
+    """
+    def run_once(cmd: list) -> tuple[int, list[str]]:
+        p = _popen(cmd)
+        tail: list[str] = []
+        for line in p.stdout or []:
+            line = line.rstrip("\r\n")
+            if not line:
+                continue
+            tail.append(line)
+            if len(tail) > 40:
+                tail.pop(0)
+            if parse:
+                try:
+                    parse(job_id, line)
+                except Exception:
+                    pass
+        try:
+            code = p.wait(timeout=30)
+        except Exception:
+            p.kill()
+            raise
+        return code, tail
+
     def worker():
         try:
-            p = _popen(args)
-        except FileNotFoundError as e:
-            job_update(job_id, state="error", message=f"找不到程序: {e.filename or e}")
-            return
-        except Exception as e:
-            job_update(job_id, state="error", message=f"启动失败: {e}")
-            return
-        tail = []
-        try:
-            for line in p.stdout or []:
-                line = line.rstrip("\r\n")
-                if not line:
-                    continue
-                tail.append(line)
-                if len(tail) > 40:
-                    tail.pop(0)
-                if parse:
+            try:
+                code, tail = run_once(args)
+            except FileNotFoundError as e:
+                job_update(job_id, state="error", message=f"找不到程序: {e.filename or e}")
+                return
+            except Exception as e:
+                job_update(job_id, state="error", message=f"启动失败: {e}")
+                return
+
+            if code != 0 and retry_args:
+                blob = "\n".join(tail).lower()
+                cookie_failed = ("cookie" in blob and
+                                 ("could not copy" in blob or "cookie database" in blob or "cookies" in blob))
+                if cookie_failed:
+                    job_update(job_id, state="downloading", percent=None, speed=None, eta=None,
+                               message="浏览器 Cookie 读取失败，改用无 Cookie 重试")
+                    log(f"[job {job_id}] Cookie 读取失败，无 Cookie 重试")
                     try:
-                        parse(job_id, line)
-                    except Exception:
-                        pass
-            code = p.wait(timeout=30)
+                        code, tail = run_once(retry_args)
+                    except Exception as e:
+                        job_update(job_id, state="error", message=f"无 Cookie 重试失败: {e}")
+                        return
+
+            if code == 0:
+                with JOBS_LOCK:
+                    j = dict(JOBS.get(job_id) or {})
+                job_update(job_id, state="done", message=j.get("path") or "完成",
+                           percent=100 if j.get("percent") is None else j.get("percent"))
+            else:
+                err = next((l for l in reversed(tail) if "ERROR" in l.upper()), tail[-1] if tail else f"退出码 {code}")
+                job_update(job_id, state="error", message=err[:200])
+            log(f"[job {job_id}] 结束 code={code}")
         except Exception as e:
-            p.kill()
-            job_update(job_id, state="error", message=f"进程异常: {e}")
-            return
-        if code == 0:
-            with JOBS_LOCK:
-                j = dict(JOBS.get(job_id) or {})
-            job_update(job_id, state="done", message=j.get("path") or "完成",
-                       percent=100 if j.get("percent") is None else j.get("percent"))
-        else:
-            err = next((l for l in reversed(tail) if "ERROR" in l.upper()), tail[-1] if tail else f"退出码 {code}")
-            job_update(job_id, state="error", message=err[:200])
-        log(f"[job {job_id}] 结束 code={code}")
+            job_update(job_id, state="error", message=f"任务异常: {e}")
 
     threading.Thread(target=worker, daemon=True).start()
 
@@ -670,7 +697,15 @@ def mdm_json_parse(job_id: str, line: str) -> None:
         job_update(job_id, **upd)
 
 
-def yt_dlp_args(url: str, title: str, quality: str, outdir: str) -> list:
+def _is_loopback_url(url: str) -> bool:
+    try:
+        host = (urlparse(url).hostname or "").strip().lower()
+        return host in ("localhost", "127.0.0.1", "::1") or host.endswith(".localhost")
+    except Exception:
+        return False
+
+
+def yt_dlp_args(url: str, title: str, quality: str, outdir: str, use_cookies: bool = True) -> list:
     d = discover()
     exe = d["ytdlp"]["exe"] or "yt-dlp"
     q = (quality or CFG["video"].get("quality") or "best").lower()
@@ -688,7 +723,7 @@ def yt_dlp_args(url: str, title: str, quality: str, outdir: str) -> list:
         args += ["--ffmpeg-location", str(Path(ff).parent)]
     args += ["--paths", outdir, "-o", "%(title).80B.%(ext)s", "--newline", "--no-color"]
     cfb = (CFG["video"].get("cookies_from_browser") or "").strip()
-    if cfb:
+    if cfb and use_cookies and not _is_loopback_url(url):
         args += ["--cookies-from-browser", cfb]
     if re.search(r"(bilibili|youtube|twitter|x\.com|tiktok|instagram)", urlparse(url).hostname or "", re.I):
         args += ["--referer", url]
@@ -730,6 +765,32 @@ def idm_args(url: str, filename: str, outdir: str) -> list:
         args += ["/f", filename]
     args += ["/n"]
     return args
+
+
+def bitcomet_args(url: str, outdir: str, referer: str = "") -> list:
+    """BitComet 2.x 的命令行：--url / 本地 .torrent + --output。
+
+    旧写法 "/url" 只是把 BitComet 拉起来，不会静默加任务，实测任务列表为空。
+    """
+    exe = discover()["bitcomet"]["exe"]
+    if url.lower().startswith("magnet:"):
+        return [exe, "--url", url, "--silent"]
+    # HTTP 的 .torrent 先取回本地，再按“打开种子”的方式添加，避免被当成普通
+    # HTTP 文件任务；只有确实是种子时才走这条路径。
+    if re.search(r"\.torrent(?:[?#]|$)", url, re.I):
+        try:
+            req = Request(url, headers={"User-Agent": "Mozilla/5.0 EdgeDL-PC"})
+            if referer:
+                req.add_header("Referer", referer)
+            data = urlopen(req, timeout=15).read()
+            if 0 < len(data) <= 32 * 1024 * 1024 and data[:1] == b"d" and b"4:info" in data:
+                fd, p = tempfile.mkstemp(prefix="edgedl-", suffix=".torrent")
+                os.close(fd)
+                Path(p).write_bytes(data)
+                return [exe, p, "--output", outdir, "--silent"]
+        except Exception as e:
+            log(f"BitComet 下载种子失败，回退 --url: {e}")
+    return [exe, "--url", url, "--silent"]
 
 
 def spawn_gui(args: list) -> str:
@@ -795,8 +856,7 @@ def do_download(body: dict) -> dict:
         d = discover()
         if not d["bitcomet"]["available"]:
             raise RuntimeError("未找到 BitComet（BitComet.exe）")
-        # BitComet 注册表/安装目录的 .torrent、magnet 打开命令就是 BitComet.exe /url "%1"
-        err = spawn_gui([d["bitcomet"]["exe"], "/url", url])
+        err = spawn_gui(bitcomet_args(url, outdir, referer))
         if err:
             raise RuntimeError(f"BitComet 启动失败: {err}")
         return {"ok": True, "backend": "bitcomet", "message": "已交给 BitComet"}
@@ -824,7 +884,10 @@ def do_video(body: dict) -> dict:
 
     if engine in ("auto", "ytdlp") and d["ytdlp"]["available"]:
         j = job_new("yt-dlp", title, page)
-        run_hidden_process(j["id"], yt_dlp_args(page, title, quality, outdir), parse=yt_dlp_parse)
+        cfb = (CFG["video"].get("cookies_from_browser") or "").strip()
+        args = yt_dlp_args(page, title, quality, outdir, use_cookies=bool(cfb))
+        retry = yt_dlp_args(page, title, quality, outdir, use_cookies=False) if cfb and not _is_loopback_url(page) else None
+        run_hidden_process(j["id"], args, parse=yt_dlp_parse, retry_args=retry)
         return {"ok": True, "backend": "yt-dlp", "job": j["id"], "message": f"yt-dlp 开始解析（{quality}）"}
 
     if engine in ("auto", "mdm") and d["mdm"]["cli"]:
