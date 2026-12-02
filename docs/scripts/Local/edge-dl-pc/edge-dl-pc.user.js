@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
 // @namespace    local.edgedl-pc
-// @version      1.2.1-potplayer
+// @version      1.2.2-fab
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/edge-dl-pc.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/edge-dl-pc.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/icon.svg
-// @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。1.2.1：新增“嗅探视频链接 → PotPlayer 播放”，并支持 DAUM 目录安装的 PotPlayer。
+// @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。1.2.2：新增可拖动、可锁定的设置悬浮按钮，点击直接打开脚本控制面板。
 // @author       Jackson Smith
 // @match        *://*/*
 // @grant        GM_registerMenuCommand
@@ -126,7 +126,7 @@
      * 0. 常量与配置
      * ===================================================================== */
 
-    const VER = '1.2.1-potplayer';
+    const VER = '1.2.2-fab';
 
     // 本地助手默认地址（可用菜单命令修改）
     const HELPER_KEY = 'edgedlpc-helper-base';
@@ -139,6 +139,8 @@
     const SITE_MODE_KEY = 'edgedlpc-site-mode';             // 1.1 起：{ host: 'on' | 'off' }
     const AUTO_PANEL_KEY = 'edgedlpc-auto-panel';
     const PAIR_CODE_KEY = 'edgedlpc-pair-code';
+    const FAB_POS_KEY = 'edgedlpc-fab-pos';
+    const FAB_LOCK_KEY = 'edgedlpc-fab-lock';
 
     // PC 端可用的下载后端
     const BACKENDS = [
@@ -626,6 +628,40 @@
             '.edgedlpc-ver{position:absolute;top:12px;right:14px;font:600 9.5px ui-monospace,Consolas,monospace;color:#9a9a9e;}',
             '@keyframes edpc-fade{from{opacity:0}to{opacity:1}}',
             '@keyframes edpc-up{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}',
+            '.edgedlpc-fab{position:fixed;right:18px;bottom:96px;width:52px;height:52px;border-radius:50%;z-index:2147483644;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;background:linear-gradient(135deg,#2563eb 0%,#06b6d4 55%,#22c55e 100%);border:2px solid rgba(255,255,255,.92);box-shadow:0 0 0 4px rgba(37,99,235,.22),0 10px 28px rgba(0,0,0,.42);transition:box-shadow .18s ease,transform .18s ease;}',
+            '.edgedlpc-fab:hover{box-shadow:0 0 0 5px rgba(37,99,235,.28),0 12px 32px rgba(0,0,0,.48);transform:scale(1.04);}',
+            '.edgedlpc-fab.dragging{cursor:grabbing;transform:scale(1.06);}',
+            '.edgedlpc-fab.locked{cursor:pointer;}',
+            '.edgedlpc-fab svg.edpc-fab-main{width:30px;height:30px;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25));}',
+            '.edgedlpc-fab-lock{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#111827;border:1.5px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.4);}',
+            '.edgedlpc-fab-lock svg{width:10px;height:10px;pointer-events:none;}',
+            '.edgedlpc-fab.locked .edgedlpc-fab-lock{background:#f59e0b;border-color:#fff7ed;}',
+            '.edgedlpc-settings-card{width:min(468px,94vw)!important;max-height:86vh;overflow:auto;padding:0!important;background:#18181b!important;color:#f4f4f5!important;border-radius:18px!important;box-shadow:0 24px 60px rgba(0,0,0,.55)!important;}',
+            '.edgedlpc-settings-head{display:flex;align-items:center;gap:11px;padding:17px 18px 13px;background:linear-gradient(135deg,rgba(37,99,235,.28),rgba(6,182,212,.18));border-bottom:1px solid rgba(255,255,255,.09);}',
+            '.edgedlpc-settings-mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#06b6d4 55%,#22c55e);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 14px rgba(6,182,212,.32);}',
+            '.edgedlpc-settings-mark svg{width:24px;height:24px;}',
+            '.edgedlpc-settings-title{font-size:15px;font-weight:700;line-height:1.2;}',
+            '.edgedlpc-settings-title small{display:block;font:500 10.5px/1.4 ui-monospace,Consolas,monospace;color:#a1a1aa;margin-top:3px;}',
+            '.edgedlpc-settings-close{margin-left:auto;background:none;border:none;color:#d4d4d8;font-size:21px;line-height:1;cursor:pointer;padding:3px 6px;border-radius:7px;}',
+            '.edgedlpc-settings-close:hover{background:rgba(255,255,255,.1);}',
+            '.edgedlpc-settings-body{padding:4px 18px 18px;}',
+            '.edgedlpc-settings-section{padding:12px 0 2px;border-bottom:1px solid rgba(255,255,255,.08);}',
+            '.edgedlpc-settings-section:last-child{border-bottom:none;}',
+            '.edgedlpc-settings-section h5{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#93c5fd;}',
+            '.edgedlpc-setting{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0;font-size:12.5px;line-height:1.45;}',
+            '.edgedlpc-setting .lbl b{display:block;font-weight:600;color:#f4f4f5;}',
+            '.edgedlpc-setting .lbl i{display:block;font-style:normal;font-size:11px;color:#8b8b95;margin-top:1px;}',
+            '.edgedlpc-setting select,.edgedlpc-setting input[type="text"]{max-width:210px;background:#27272a;color:#f4f4f5;border:1px solid #3f3f46;border-radius:8px;padding:7px 9px;font:12.5px inherit;outline:none;}',
+            '.edgedlpc-setting select:focus,.edgedlpc-setting input[type="text"]:focus{border-color:#38bdf8;box-shadow:0 0 0 2px rgba(56,189,248,.2);}',
+            '.edgedlpc-setting input[type="checkbox"]{width:17px;height:17px;accent-color:#22c55e;cursor:pointer;flex:none;}',
+            '.edgedlpc-settings-status{font-size:11.5px;line-height:1.55;color:#a1a1aa;word-break:break-all;padding:5px 0 2px;}',
+            '.edgedlpc-settings-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}',
+            '.edgedlpc-sbtn{border:1px solid #3f3f46;background:#27272a;color:#f4f4f5;border-radius:9px;padding:8px 11px;font:600 12px inherit;cursor:pointer;}',
+            '.edgedlpc-sbtn:hover{background:#323238;border-color:#52525b;}',
+            '.edgedlpc-sbtn.primary{background:linear-gradient(135deg,#2563eb,#0891b2);border-color:transparent;}',
+            '.edgedlpc-sbtn.primary:hover{filter:brightness(1.08);}',
+            '.edgedlpc-settings-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px 16px;background:rgba(255,255,255,.03);}',
+            '.edgedlpc-settings-foot span{font-size:11px;color:#71717a;}',
             '.edgedlpc-float{position:fixed;width:26px;height:26px;border-radius:50%;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:2147483640;box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto;-webkit-user-select:none;user-select:none;}',
             '#edgedlpc-panel{position:fixed;right:16px;bottom:16px;z-index:2147483645;width:322px;max-height:52vh;overflow:auto;background:rgba(24,24,26,.95);color:#fff;border-radius:14px;padding:11px 12px 8px;font:12.5px/1.5 system-ui,-apple-system,"Microsoft YaHei",sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.4);backdrop-filter:blur(12px);}',
             '#edgedlpc-panel h4{margin:0 0 8px;font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;}',
@@ -778,6 +814,286 @@
         if (panelEl) panelEl.remove();
         panelEl = null;
     }
+
+    /* =====================================================================
+     * 6.1 可移动 / 可锁定的设置悬浮按钮
+     * ===================================================================== */
+
+    let fabEl = null;
+    let fabDrag = null;
+    let settingsEl = null;
+
+    const FAB_MAIN_ICON = '<svg class="edpc-fab-main" viewBox="0 0 24 24" aria-hidden="true">' +
+        '<path d="M4 6.5h6M14 6.5h6M4 12h9M17 12h3M4 17.5h3M11 17.5h9" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/>' +
+        '<circle cx="12" cy="6.5" r="2.2" fill="#fff"/>' +
+        '<circle cx="15.5" cy="12" r="2.2" fill="#fff"/>' +
+        '<circle cx="9" cy="17.5" r="2.2" fill="#fff"/>' +
+        '</svg>';
+
+    function fabLocked() { return !!store(FAB_LOCK_KEY, false); }
+
+    function fabLockIcon(locked) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round">' +
+            '<rect x="5" y="10" width="14" height="10" rx="2"/>' +
+            (locked ? '<path d="M8 10V7a4 4 0 0 1 8 0v3"/>' : '<path d="M8 10V7a4 4 0 0 1 7-4"/>') +
+            '</svg>';
+    }
+
+    function updateFabLock() {
+        if (!fabEl) return;
+        const locked = fabLocked();
+        fabEl.classList.toggle('locked', locked);
+        const badge = fabEl.querySelector('.edgedlpc-fab-lock');
+        if (badge) {
+            badge.innerHTML = fabLockIcon(locked);
+            badge.title = locked ? '已锁定位置，点击解锁' : '当前位置未锁定，点击锁定';
+        }
+        fabEl.title = locked
+            ? 'EdgeDL 设置（位置已锁定；右键解锁）'
+            : 'EdgeDL 设置（可拖动；右键锁定位置）';
+    }
+
+    function applyFabPos() {
+        if (!fabEl) return;
+        const size = 56;
+        const margin = 6;
+        let pos = store(FAB_POS_KEY, null);
+        let x, y;
+        if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
+            x = pos.x; y = pos.y;
+        } else {
+            x = innerWidth - size - 18;
+            y = innerHeight - size - 96;
+        }
+        x = Math.max(margin, Math.min(innerWidth - size - margin, x));
+        y = Math.max(margin, Math.min(innerHeight - size - margin, y));
+        fabEl.style.left = x + 'px';
+        fabEl.style.top = y + 'px';
+        fabEl.style.right = 'auto';
+        fabEl.style.bottom = 'auto';
+        return { x, y };
+    }
+
+    function setFabLocked(next) {
+        save(FAB_LOCK_KEY, !!next);
+        updateFabLock();
+        toast(next ? '悬浮按钮位置已锁定' : '悬浮按钮已解锁，可拖动', 'ok', 1800);
+    }
+
+    function toggleFabLock() {
+        setFabLocked(!fabLocked());
+    }
+
+    function closeSettings() {
+        if (!settingsEl) return;
+        settingsEl.remove();
+        settingsEl = null;
+    }
+
+    function openSettingsPanel() {
+        injectStyle();
+        if (settingsEl) { closeSettings(); return; }
+        if (window.top !== window.self) return;
+
+        const def = store(DEFAULT_BACKEND_KEY, '');
+        const helper = helperBase();
+        const siteOn = siteInterceptOn();
+        const floatOn = floatEnabled();
+        const autoOn = !!store(AUTO_PANEL_KEY, true);
+        const esc = s => String(s).replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const icon = FAB_MAIN_ICON.replace('edpc-fab-main', 'edpc-settings-mark-svg');
+
+        settingsEl = document.createElement('div');
+        settingsEl.className = 'edgedlpc-mask';
+        settingsEl.innerHTML =
+            '<div class="edgedlpc-card edgedlpc-settings-card" style="position:relative">' +
+            '<div class="edgedlpc-settings-head">' +
+            '<div class="edgedlpc-settings-mark">' + icon + '</div>' +
+            '<div class="edgedlpc-settings-title">EdgeDL-PC 控制面板<small>v' + esc(VER) + ' · 下载接管 / 媒体嗅探 / 设置</small></div>' +
+            '<button class="edgedlpc-settings-close" title="关闭">×</button>' +
+            '</div>' +
+            '<div class="edgedlpc-settings-body">' +
+            '<div class="edgedlpc-settings-section">' +
+            '<h5>下载与接管</h5>' +
+            '<div class="edgedlpc-setting"><div class="lbl"><b>默认下载方式</b><i>不改时每次询问</i></div>' +
+            '<select id="edpc-set-backend"><option value="">每次询问</option>' +
+            BACKENDS.map(b => '<option value="' + b.key + '"' + (def === b.key ? ' selected' : '') + '>' + esc(b.short) + '（' + esc(b.name) + '）</option>').join('') +
+            '</select></div>' +
+            '<div class="edgedlpc-setting"><div class="lbl"><b>本站点击接管</b><i>关闭后只做主动嗅探</i></div>' +
+            '<input id="edpc-set-site" type="checkbox"' + (siteOn ? ' checked' : '') + '></div>' +
+            '<div class="edgedlpc-setting"><div class="lbl"><b>图片/视频悬浮下载按钮</b><i>悬停大图或视频时显示</i></div>' +
+            '<input id="edpc-set-float" type="checkbox"' + (floatOn ? ' checked' : '') + '></div>' +
+            '<div class="edgedlpc-setting"><div class="lbl"><b>下载后自动打开任务面板</b><i>提交任务后展示进度</i></div>' +
+            '<input id="edpc-set-auto" type="checkbox"' + (autoOn ? ' checked' : '') + '></div>' +
+            '</div>' +
+            '<div class="edgedlpc-settings-section">' +
+            '<h5>本地助手</h5>' +
+            '<div class="edgedlpc-setting"><div class="lbl"><b>助手地址</b><i>仅允许本机地址</i></div>' +
+            '<input id="edpc-set-helper" type="text" value="' + esc(helper) + '" spellcheck="false"></div>' +
+            '<div class="edgedlpc-settings-status" id="edpc-set-status">正在检查助手状态…</div>' +
+            '<div class="edgedlpc-settings-actions">' +
+            '<button class="edgedlpc-sbtn" data-act="status">检查助手状态</button>' +
+            '<button class="edgedlpc-sbtn" data-act="pair">重新配对</button>' +
+            '<button class="edgedlpc-sbtn" data-act="tasks">下载任务面板</button>' +
+            '</div>' +
+            '</div>' +
+            '</div>' +
+            '<div class="edgedlpc-settings-foot">' +
+            '<span>拖动按钮可移动；右键或小锁可锁定位置</span>' +
+            '<div style="display:flex;gap:8px"><button class="edgedlpc-sbtn" data-act="close">关闭</button>' +
+            '<button class="edgedlpc-sbtn primary" data-act="save">保存设置</button></div>' +
+            '</div></div>';
+        document.documentElement.appendChild(settingsEl);
+
+        const card = settingsEl.querySelector('.edgedlpc-settings-card');
+        const status = card.querySelector('#edpc-set-status');
+        const onKey = (e) => { if (e.key === 'Escape') done(); };
+        const done = () => {
+            document.removeEventListener('keydown', onKey, true);
+            closeSettings();
+        };
+        document.addEventListener('keydown', onKey, true);
+        settingsEl.addEventListener('click', (e) => { if (e.target === settingsEl) done(); });
+        card.querySelector('.edgedlpc-settings-close').addEventListener('click', done);
+
+        // 打开即刷新助手状态；不阻塞面板出现
+        helperStatus().then(h => {
+            if (!settingsEl) return;
+            if (!h) { status.textContent = '助手未响应：' + helper; return; }
+            const b = h.backends || {};
+            const marks = ['MDM' + (b.mdm ? '✓' : '✗'), 'IDM' + (b.idm ? '✓' : '✗'),
+                'BitComet' + (b.bitcomet ? '✓' : '✗'), 'aria2' + (b.aria2 ? '✓' : '✗'),
+                'yt-dlp' + (b.ytdlp ? '✓' : '✗'), '播放器:' + ((b.player || []).join('/') || '无')];
+            status.textContent = '助手 v' + (h.version || '?') + ' 在线 · ' + marks.join('  ');
+        }).catch(() => {
+            if (settingsEl) status.textContent = '助手未响应：' + helper;
+        });
+
+        card.addEventListener('click', async (e) => {
+            const btn = e.target.closest('[data-act]');
+            if (!btn) return;
+            const act = btn.dataset.act;
+            if (act === 'close') { done(); return; }
+            if (act === 'tasks') { done(); openPanel(); return; }
+            if (act === 'status') { await menuSelfTest(); return; }
+            if (act === 'pair') {
+                done();
+                save(TOKEN_KEY, '');
+                token = '';
+                handshakeTried = true;
+                const ok = await pairWithCode();
+                if (!ok) toast('配对未完成：助手需在线并允许当前站点', 'error', 4000);
+                return;
+            }
+            if (act === 'save') {
+                const sel = card.querySelector('#edpc-set-backend').value;
+                if (sel) save(DEFAULT_BACKEND_KEY, sel); else drop(DEFAULT_BACKEND_KEY);
+
+                const wantSite = !!card.querySelector('#edpc-set-site').checked;
+                if (wantSite !== siteInterceptOn()) {
+                    siteModes()[controlledHost()] = wantSite ? 'on' : 'off';
+                    save(SITE_MODE_KEY, siteModes());
+                }
+
+                const wantFloat = !!card.querySelector('#edpc-set-float').checked;
+                save(FLOAT_KEY, wantFloat);
+                if (!wantFloat) hideFloat();
+                save(AUTO_PANEL_KEY, !!card.querySelector('#edpc-set-auto').checked);
+
+                const hv = card.querySelector('#edpc-set-helper').value.trim().replace(/\/+$/, '');
+                if (hv && hv !== helperBase()) {
+                    if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(hv)) {
+                        toast('助手地址只允许 http(s)://127.0.0.1 或 http(s)://localhost', 'error', 4200);
+                        return;
+                    }
+                    save(HELPER_KEY, hv);
+                    drop(TOKEN_KEY);
+                    token = '';
+                    toast('设置已保存；助手地址变更需刷新页面生效', 'ok', 3600);
+                } else {
+                    toast('设置已保存', 'ok', 1800);
+                }
+            }
+        });
+    }
+
+    function attachFab() {
+        if (window.top !== window.self || fabEl) return;
+        injectStyle();
+        const el = document.createElement('div');
+        el.id = 'edgedlpc-fab';
+        el.className = 'edgedlpc-fab';
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', '打开 EdgeDL-PC 控制面板');
+        el.innerHTML = FAB_MAIN_ICON + '<span class="edgedlpc-fab-lock"></span>';
+        (document.body || document.documentElement).appendChild(el);
+        fabEl = el;
+        applyFabPos();
+        updateFabLock();
+
+        const badge = el.querySelector('.edgedlpc-fab-lock');
+        badge.addEventListener('pointerdown', (e) => e.stopPropagation());
+        badge.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleFabLock();
+        });
+
+        el.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleFabLock();
+        });
+
+        el.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 || e.target.closest('.edgedlpc-fab-lock') || fabLocked()) return;
+            const r = el.getBoundingClientRect();
+            fabDrag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: r.left, y: r.top, moved: false };
+            el.classList.add('dragging');
+            try { el.setPointerCapture(e.pointerId); } catch (_) { }
+            e.preventDefault();
+        });
+
+        el.addEventListener('pointermove', (e) => {
+            if (!fabDrag || e.pointerId !== fabDrag.id) return;
+            const dx = e.clientX - fabDrag.sx;
+            const dy = e.clientY - fabDrag.sy;
+            if (Math.abs(dx) + Math.abs(dy) > 3) fabDrag.moved = true;
+            if (!fabDrag.moved) return;
+            const size = 56, margin = 6;
+            const x = Math.max(margin, Math.min(innerWidth - size - margin, fabDrag.x + dx));
+            const y = Math.max(margin, Math.min(innerHeight - size - margin, fabDrag.y + dy));
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            el.style.right = 'auto';
+            el.style.bottom = 'auto';
+        });
+
+        const endDrag = (e) => {
+            if (!fabDrag || (e && e.pointerId !== fabDrag.id)) return;
+            const moved = fabDrag.moved;
+            fabDrag = null;
+            el.classList.remove('dragging');
+            try { el.releasePointerCapture(e.pointerId); } catch (_) { }
+            if (moved) {
+                const r = el.getBoundingClientRect();
+                save(FAB_POS_KEY, { x: Math.round(r.left), y: Math.round(r.top) });
+                el.dataset.dragged = '1';
+                setTimeout(() => { try { delete el.dataset.dragged; } catch (_) { } }, 350);
+            }
+        };
+        el.addEventListener('pointerup', endDrag);
+        el.addEventListener('pointercancel', endDrag);
+
+        el.addEventListener('click', (e) => {
+            if (e.target.closest('.edgedlpc-fab-lock')) return;
+            if (el.dataset.dragged === '1') return;
+            openSettingsPanel();
+        });
+
+        window.addEventListener('resize', () => { if (fabEl) applyFabPos(); }, true);
+    }
+
 
     /* =====================================================================
      * 7. 动作：下载 / 视频解析 / 播放 / 复制
@@ -936,7 +1252,7 @@
         if (e.defaultPrevented) return;
         const t = e.target;
         if (!t || !t.closest) return;
-        if (t.closest('.edgedlpc-float, #edgedlpc-panel, .edgedlpc-mask, .edgedlpc-toast')) return;
+        if (t.closest('.edgedlpc-float, #edgedlpc-panel, #edgedlpc-fab, .edgedlpc-mask, .edgedlpc-toast')) return;
 
         const link = t.closest('a, [onclick], [data-ng-href], [data-href], [data-url], [data-gokey]');
         if (!link) return;
@@ -1422,6 +1738,8 @@
             toast(next ? '已开启悬浮下载按钮（鼠标悬停大图/视频生效）' : '已关闭悬浮下载按钮', 'info', 2400);
         });
         GM_registerMenuCommand('下载任务面板', () => (panelEl ? closePanel() : openPanel()));
+        GM_registerMenuCommand('打开 EdgeDL 控制面板（设置）', () => openSettingsPanel());
+        GM_registerMenuCommand('锁定 / 解锁设置悬浮按钮位置', () => toggleFabLock());
         GM_registerMenuCommand('与本地助手配对 / 重连', async () => {
             save(TOKEN_KEY, '');
             token = '';
@@ -1461,6 +1779,7 @@
         document.addEventListener('click', handleClick, true);
         attachNavigationGuard();
         attachFloatLayer();
+        attachFab();
         registerMenu();
         bindShortcuts();
         // 预热握手，让第一次下载不用等；失败时静默
