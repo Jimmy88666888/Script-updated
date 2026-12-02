@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>油猴黑名单 · 一键复制</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 20px 60px; font: 14px/1.6 "Microsoft YaHei", system-ui, sans-serif;
+         background: #f5f6f8; color: #1c1f24; }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p.lead { margin: 0 0 22px; color: #5b6472; }
+  section { background: #fff; border: 1px solid #e2e5ea; border-radius: 12px; padding: 18px; margin-bottom: 20px; }
+  h2 { font-size: 15px; margin: 0 0 4px; }
+  .meta { color: #5b6472; font-size: 12.5px; margin: 0 0 12px; }
+  textarea { width: 100%; height: 260px; resize: vertical; padding: 10px 12px; border: 1px solid #d5d9e0;
+             border-radius: 8px; font: 12.5px/1.65 Consolas, "Cascadia Mono", monospace; white-space: pre;
+             overflow: auto; background: #fbfcfd; color: #1c1f24; }
+  .bar { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  button { border: 0; border-radius: 8px; padding: 9px 16px; font-size: 13.5px; cursor: pointer;
+           background: #1f6feb; color: #fff; }
+  button:hover { background: #1a5fd0; }
+  button.ghost { background: #eef1f6; color: #1c1f24; }
+  .ok { color: #1a7f43; font-size: 13px; }
+  code { background: #eef1f6; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  ul { margin: 8px 0 0; padding-left: 20px; color: #3d4552; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>油猴黑名单 · 一键复制</h1>
+  <p class="lead">两个输入框里的内容就是完整清单，点按钮复制（已带换行），直接粘到 Tampermonkey 黑名单里即可。</p>
+
+  <section>
+    <h2>① URL 通配版 · 228 条</h2>
+    <p class="meta">粘到支持 <code>*://</code> 通配的黑名单框；也可直接追加到脚本头当 <code>@exclude</code>。</p>
+    <textarea id="ta-url" readonly spellcheck="false">*://account.live.com/*
+*://login.live.com/*
+*://signup.live.com/*
+*://account.microsoft.com/*
+*://login.microsoftonline.com/*
+*://login.microsoft.com/*
+*://login.windows.net/*
+*://mysignins.microsoft.com/*
+*://passwordreset.microsoftonline.com/*
+*://account.activedirectory.windowsazure.com/*
+*://account.windowsazure.com/*
+*://portal.azure.com/*
+*://teams.microsoft.com/*
+*://outlook.live.com/*
+*://*.microsoft365.com/*
+*://*.office.com/*
+*://*.sharepoint.com/*
+*://onedrive.live.com/*
+*://accounts.google.com/*
+*://account.google.com/*
+*://myaccount.google.com/*
+*://gds.google.com/*
+*://accounts.youtube.com/*
+*://mail.google.com/*
+*://drive.google.com/*
+*://console.cloud.google.com/*
+*://appleid.apple.com/*
+*://id.apple.com/*
+*://account.apple.com/*
+*://iforgot.apple.com/*
+*://*.icloud.com/*
+*://appstoreconnect.apple.com/*
+*://*.facebook.com/login/*
+*://*.facebook.com/checkpoint/*
+*://*.facebook.com/recover/*
+*://*.facebook.com/settings/*
+*://*.instagram.com/accounts/*
+*://*.threads.net/login/*
+*://*.x.com/i/flow/login*
+*://*.x.com/settings/*
+*://*.twitter.com/i/flow/login*
+*://*.twitter.com/settings/*
+*://*.linkedin.com/login*
+*://*.linkedin.com/uas/login*
+*://*.linkedin.com/checkpoint/*
+*://*.reddit.com/login*
+*://*.reddit.com/account/*
+*://*.tiktok.com/login*
+*://*.tiktok.com/passport/*
+*://*.twitch.tv/login*
+*://passport.twitch.tv/*
+*://*.discord.com/login*
+*://*.discord.com/register*
+*://web.telegram.org/*
+*://web.whatsapp.com/*
+*://*.tumblr.com/login*
+*://*.pinterest.com/login*
+*://access.line.me/*
+*://signin.ebay.com/*
+*://*.ebay.com/signin*
+*://*.amazon.com/ap/*
+*://*.amazon.co.uk/ap/*
+*://*.amazon.de/ap/*
+*://*.amazon.co.jp/ap/*
+*://*.amazon.ca/ap/*
+*://*.amazon.com.au/ap/*
+*://*.netflix.com/login*
+*://*.netflix.com/account/*
+*://accounts.spotify.com/*
+*://*.disneyplus.com/login*
+*://*.primevideo.com/ap/*
+*://*.hulu.com/login*
+*://*.slack.com/signin*
+*://*.zoom.us/signin*
+*://*.webex.com/*
+*://*.box.com/login*
+*://*.dropbox.com/login*
+*://*.asana.com/login*
+*://*.trello.com/login*
+*://*.atlassian.net/*
+*://*.notion.so/*
+*://*.dingtalk.com/*
+*://*.feishu.cn/*
+*://*.larksuite.com/*
+*://*.office365.com/*
+*://github.com/login*
+*://github.com/session*
+*://github.com/settings/*
+*://*.gitlab.com/users/sign_in*
+*://*.bitbucket.org/account/signin*
+*://*.workday.com/*
+*://signin.aws.amazon.com/*
+*://console.aws.amazon.com/*
+*://dash.cloudflare.com/*
+*://*.digitalocean.com/account/*
+*://app.netlify.com/*
+*://vercel.com/login*
+*://*.mongodb.com/account/*
+*://*.heroku.com/login*
+*://*.cloudflare.com/login*
+*://*.okta.com/*
+*://*.oktapreview.com/*
+*://*.auth0.com/*
+*://*.onelogin.com/*
+*://*.duosecurity.com/*
+*://*.pingidentity.com/*
+*://*.jumpcloud.com/*
+*://*.1password.com/*
+*://*.bitwarden.com/*
+*://*.lastpass.com/*
+*://*.dashlane.com/*
+*://*.keepersecurity.com/*
+*://*.paypal.com/*
+*://*.stripe.com/*
+*://*.wise.com/*
+*://*.transferwise.com/*
+*://*.revolut.com/*
+*://*.chase.com/*
+*://*.bankofamerica.com/*
+*://*.wellsfargo.com/*
+*://*.citi.com/*
+*://*.citibank.com/*
+*://*.hsbc.com/*
+*://*.hsbc.co.uk/*
+*://*.barclays.co.uk/*
+*://*.americanexpress.com/*
+*://*.capitalone.com/*
+*://*.discover.com/*
+*://*.santander.com/*
+*://*.deutsche-bank.de/*
+*://*.dbs.com/*
+*://*.95516.com/*
+*://*.abchina.com/*
+*://*.alipay.com/*
+*://*.alipay.net/*
+*://*.bankcomm.com/*
+*://*.boc.cn/*
+*://*.ccb.com/*
+*://*.cebbank.com/*
+*://*.citicbank.com/*
+*://*.cmbc.com.cn/*
+*://*.cmbchina.com/*
+*://*.icbc.com.cn/*
+*://*.psbc.com/*
+*://*.spdb.com.cn/*
+*://*.tenpay.com/*
+*://*.unionpay.com/*
+*://checkout.stripe.com/*
+*://pay.weixin.qq.com/*
+*://*.coinbase.com/*
+*://*.binance.com/*
+*://*.kraken.com/*
+*://*.okx.com/*
+*://*.bybit.com/*
+*://*.metamask.io/*
+*://*.equifax.com/*
+*://*.experian.com/*
+*://*.transunion.com/*
+*://*.geico.com/*
+*://*.statefarm.com/*
+*://*.allstate.com/*
+*://*.booking.com/*
+*://*.airbnb.com/*
+*://*.marriott.com/*
+*://*.hilton.com/*
+*://*.delta.com/*
+*://*.united.com/*
+*://*.fedex.com/*
+*://*.ups.com/*
+*://*.usps.com/*
+*://*.verizon.com/*
+*://*.att.com/*
+*://*.t-mobile.com/*
+*://*.gov.cn/*
+*://*.irs.gov/*
+*://*.ssa.gov/*
+*://*.uscis.gov/*
+*://*.login.gov/*
+*://*.id.me/*
+*://*.gov.uk/*
+*://*.canada.ca/en/revenue-agency/*
+*://*.gov.au/*
+*://*.gov.sg/*
+*://*.gov.hk/*
+*://*.gmail.com/*
+*://*.mail.163.com/*
+*://*.126.com/*
+*://*.yeah.net/*
+*://*.mail.qq.com/*
+*://*.mail.sina.com.cn/*
+*://*.outlook.com/*
+*://*.proton.me/*
+*://*.zoho.com/mail/*
+*://account.xiaomi.com/*
+*://login.taobao.com/*
+*://passport.baidu.com/*
+*://passport.jd.com/*
+*://login.sina.com.cn/*
+*://passport.weibo.com/*
+*://passport.weibo.cn/*
+*://passport.bilibili.com/*
+*://*.zhihu.com/signin*
+*://*.xiaohongshu.com/login*
+*://*.douban.com/accounts/*
+*://*.csdn.net/login*
+*://*.douyin.com/passport/*
+*://wx.qq.com/*
+*://web.wechat.com/*
+*://*.qq.com/login*
+*://*.arkoselabs.com/*
+*://*.awswaf.com/*
+*://*.bing.com/challenge/*
+*://*.bing.com/turing/*
+*://*.dun.163.com/*
+*://*.funcaptcha.com/*
+*://*.geetest.com/*
+*://*.google.com/recaptcha/*
+*://*.gstatic.com/recaptcha/*
+*://*.hcaptcha.com/*
+*://*.recaptcha.net/*
+*://*.token.awswaf.com/*
+*://*.yidun.com/*
+*://*/cdn-cgi/challenge-platform/*
+*://captcha.gtimg.com/*
+*://challenges.cloudflare.com/*
+*://t.captcha.qq.com/*
+*://wappass.baidu.com/static/captcha/*
+*://*.google.com/sorry/*</textarea>
+    <div class="bar">
+      <button data-target="ta-url">复制 URL 版（228 条）</button>
+      <button class="ghost" data-target="ta-url">全选</button>
+      <span class="ok" id="ok-url"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>② 纯域名版 · 195 条</h2>
+    <p class="meta">只用于只认域名的「用户域名黑名单」框，按整域拦截，不支持路径。</p>
+    <textarea id="ta-dom" readonly spellcheck="false">account.live.com
+login.live.com
+signup.live.com
+account.microsoft.com
+login.microsoftonline.com
+login.microsoft.com
+login.windows.net
+mysignins.microsoft.com
+passwordreset.microsoftonline.com
+account.activedirectory.windowsazure.com
+account.windowsazure.com
+portal.azure.com
+teams.microsoft.com
+outlook.live.com
+*.microsoft365.com
+*.office.com
+*.sharepoint.com
+onedrive.live.com
+accounts.youtube.com
+appleid.apple.com
+id.apple.com
+account.apple.com
+iforgot.apple.com
+*.icloud.com
+appstoreconnect.apple.com
+*.facebook.com
+*.instagram.com
+*.threads.net
+*.x.com
+*.twitter.com
+*.linkedin.com
+*.reddit.com
+*.tiktok.com
+*.twitch.tv
+*.discord.com
+web.telegram.org
+web.whatsapp.com
+*.tumblr.com
+*.pinterest.com
+access.line.me
+*.ebay.com
+*.amazon.com
+*.amazon.co.uk
+*.amazon.de
+*.amazon.co.jp
+*.amazon.ca
+*.amazon.com.au
+*.netflix.com
+accounts.spotify.com
+*.disneyplus.com
+*.primevideo.com
+*.hulu.com
+*.slack.com
+*.zoom.us
+*.webex.com
+*.box.com
+*.dropbox.com
+*.asana.com
+*.trello.com
+*.atlassian.net
+*.notion.so
+*.dingtalk.com
+*.feishu.cn
+*.larksuite.com
+*.office365.com
+github.com
+*.gitlab.com
+*.bitbucket.org
+*.workday.com
+*.digitalocean.com
+app.netlify.com
+vercel.com
+*.mongodb.com
+*.heroku.com
+*.cloudflare.com
+*.okta.com
+*.oktapreview.com
+*.auth0.com
+*.onelogin.com
+*.duosecurity.com
+*.pingidentity.com
+*.jumpcloud.com
+*.1password.com
+*.bitwarden.com
+*.lastpass.com
+*.dashlane.com
+*.keepersecurity.com
+*.paypal.com
+*.stripe.com
+*.wise.com
+*.transferwise.com
+*.revolut.com
+*.chase.com
+*.bankofamerica.com
+*.wellsfargo.com
+*.citi.com
+*.citibank.com
+*.hsbc.com
+*.hsbc.co.uk
+*.barclays.co.uk
+*.americanexpress.com
+*.capitalone.com
+*.discover.com
+*.santander.com
+*.deutsche-bank.de
+*.dbs.com
+*.95516.com
+*.abchina.com
+*.alipay.com
+*.alipay.net
+*.bankcomm.com
+*.boc.cn
+*.ccb.com
+*.cebbank.com
+*.citicbank.com
+*.cmbc.com.cn
+*.cmbchina.com
+*.icbc.com.cn
+*.psbc.com
+*.spdb.com.cn
+*.tenpay.com
+*.unionpay.com
+*.coinbase.com
+*.binance.com
+*.kraken.com
+*.okx.com
+*.bybit.com
+*.metamask.io
+*.equifax.com
+*.experian.com
+*.transunion.com
+*.geico.com
+*.statefarm.com
+*.allstate.com
+*.booking.com
+*.airbnb.com
+*.marriott.com
+*.hilton.com
+*.delta.com
+*.united.com
+*.fedex.com
+*.ups.com
+*.usps.com
+*.verizon.com
+*.att.com
+*.t-mobile.com
+*.gov.cn
+*.irs.gov
+*.ssa.gov
+*.uscis.gov
+*.login.gov
+*.id.me
+*.gov.uk
+*.canada.ca
+*.gov.au
+*.gov.sg
+*.gov.hk
+*.gmail.com
+*.mail.163.com
+*.126.com
+*.yeah.net
+*.mail.qq.com
+*.mail.sina.com.cn
+*.outlook.com
+*.proton.me
+*.zoho.com
+account.xiaomi.com
+login.taobao.com
+passport.baidu.com
+passport.jd.com
+login.sina.com.cn
+passport.weibo.com
+passport.weibo.cn
+passport.bilibili.com
+*.zhihu.com
+*.xiaohongshu.com
+*.douban.com
+*.csdn.net
+*.douyin.com
+web.wechat.com
+*.qq.com
+*.arkoselabs.com
+*.awswaf.com
+*.bing.com
+*.dun.163.com
+*.funcaptcha.com
+*.geetest.com
+*.google.com
+*.gstatic.com
+*.hcaptcha.com
+*.recaptcha.net
+*.token.awswaf.com
+*.yidun.com
+captcha.gtimg.com
+wappass.baidu.com</textarea>
+    <div class="bar">
+      <button data-target="ta-dom">复制域名版（195 条）</button>
+      <button class="ghost" data-target="ta-dom">全选</button>
+      <span class="ok" id="ok-dom"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>粘贴后怎么确认没被压成一行</h2>
+    <ul>
+      <li>URL 版：最后一行应是 <code>*://*.google.com/sorry/*</code>，行数 228。</li>
+      <li>域名版：最后一行应是 <code>wappass.baidu.com</code>，行数 195。</li>
+      <li>如果框里还是一整段，说明该输入框只接受单行，需要逐条添加，或改用另一个黑名单入口。</li>
+    </ul>
+  </section>
+</div>
+<script>
+document.querySelectorAll('button[data-target]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var ta = document.getElementById(b.dataset.target);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+    var ok = b.dataset.target === 'ta-url' ? 'ok-url' : 'ok-dom';
+    var done = function (msg) { document.getElementById(ok).textContent = msg; };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(ta.value).then(function () {
+        done('已复制 ' + ta.value.split('\n').length + ' 行');
+      }, function () {
+        document.execCommand('copy') ? done('已复制') : done('请手动 Ctrl+C');
+      });
+    } else {
+      document.execCommand('copy') ? done('已复制') : done('请手动 Ctrl+C');
+    }
+  });
+});
+</script>
+</body>
+</html>

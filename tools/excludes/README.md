@@ -7,9 +7,6 @@
 | 文件 | 作用 |
 | --- | --- |
 | `common-excludes.txt` | 基线清单，按分组带注释；每行就是可直接粘贴的 `@match` 规则（`*://...`） |
-| `userscript-blacklist.txt` | 油猴全局黑名单（推荐版 101 条）：人机验证、登录账号、支付钱包、网银、邮箱、办公协作、政务、密码管理器 |
-| `userscript-blacklist-extra.txt` | 黑名单可选组（19 条）：社交信息流 + 短视频整站；会让「网页转 Markdown」在这些站点失效，按需追加 |
-| `userscript-blacklist.md` | 黑名单分组说明、与 `@exclude` 的分工、冲突自检结论与局限 |
 | `../apply-excludes.mjs` | 把清单里缺的规则补进目标脚本，并按需升 patch 版本 |
 
 ## 用法
