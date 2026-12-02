@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
 // @namespace    local.edgedl-pc
-// @version      1.1.3-pc
+// @version      1.2.0-pc
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/edge-dl-pc.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/edge-dl-pc.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/icon.svg
@@ -126,7 +126,7 @@
      * 0. 常量与配置
      * ===================================================================== */
 
-    const VER = '1.1.0-pc';
+    const VER = '1.2.0-pc';
 
     // 本地助手默认地址（可用菜单命令修改）
     const HELPER_KEY = 'edgedlpc-helper-base';
@@ -146,6 +146,7 @@
         { key: 'mdm-cli', name: 'MDM CLI（16 线程直下）', short: 'MDM·快', hint: '不弹窗，静默多线程' },
         { key: 'idm', name: 'Internet Download Manager', short: 'IDM', hint: '交给 IDM 接管' },
         { key: 'aria2', name: 'aria2（本机 RPC）', short: 'aria2', hint: '分片下载，走你的守护器' },
+        { key: 'bitcomet', name: 'BitComet', short: 'BitComet', hint: 'HTTP / 种子 / 磁力交给 BitComet' },
         { key: 'browser', name: '浏览器原生下载', short: 'Edge', hint: '不接管，交还浏览器' },
         { key: 'copy', name: '只复制直链', short: '复制', hint: '写入剪贴板，手动处理' },
     ];
@@ -155,6 +156,7 @@
         'mdm-cli': svgIcon('#1d4ed8', '<path d="M12 4v10m0 0l-4-4m4 4l4-4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M4 15v3h16v-3" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/>'),
         idm: svgIcon('#f97316', '<path d="M7 17V9l5 5 5-5v8" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'),
         aria2: svgIcon('#059669', '<circle cx="12" cy="12" r="6.5" stroke="#fff" stroke-width="2" fill="none"/><path d="M12 8v5m0 0l-2.4-2.4M12 13l2.4-2.4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/>'),
+        bitcomet: svgIcon('#0b7a3b', '<path d="M6.5 5.5h6.2a4.1 4.1 0 0 1 0 8.2H6.5z" fill="#fff"/><path d="M6.5 12.2h6.9a4.2 4.2 0 0 1 0 8.4H6.5z" fill="#d1fae5"/><path d="M10 3v18" stroke="#0b7a3b" stroke-width="1.2"/>'),
         browser: svgIcon('#0891b2', '<path d="M12 5v9m0 0l-3.4-3.4M12 14l3.4-3.4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M6 18h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'),
         copy: svgIcon('#64748b', '<rect x="8" y="8" width="10" height="11" rx="2" stroke="#fff" stroke-width="2" fill="none"/><path d="M6 15V6a2 2 0 0 1 2-2h7" stroke="#fff" stroke-width="2" fill="none"/>'),
         video: svgIcon('#dc2626', '<polygon points="9 6 18 12 9 18 9 6" fill="#fff"/>'),
@@ -389,7 +391,7 @@
     function guessExtension(url) {
         try {
             const path = new URL(url).pathname.toLowerCase();
-            let m = path.match(/\.(m3u8|mp4|webm|mkv|mov|flv|m4v|mp3|m4a|aac|opus|flac|zip|rar|7z|pdf|epub|apk|exe|iso|png|jpe?g|gif|webp|avif|svg|docx?|xlsx?|pptx?)(?:$)/i);
+            let m = path.match(/\.(m3u8|mp4|webm|mkv|mov|flv|m4v|mp3|m4a|aac|opus|flac|zip|rar|7z|pdf|epub|apk|exe|iso|torrent|png|jpe?g|gif|webp|avif|svg|docx?|xlsx?|pptx?)(?:$)/i);
             if (m) {
                 const e = m[1];
                 if (e === 'm3u8') return 'mp4';
@@ -413,6 +415,8 @@
         }
         name = name.replace(/[\\/:*?"<>|\u0000-\u001F]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 100);
         if (!name) name = 'media';
+        // download="xxx.apk" / 页面标题已经带后缀时保留，不能因为 URL 没有后缀就补成 .bin
+        if (/\.[a-z0-9]{1,5}$/i.test(name)) return name;
         let ext = guessExtension(url);
         if (ext === 'bin' && fallbackExt) ext = fallbackExt;
         try {
@@ -485,6 +489,21 @@
             }
             return false;
         } catch (_) { return false; }
+    }
+
+    function isMagnetUrl(value) {
+        const text = String(value || '').trim();
+        return /^magnet:\?/i.test(text) && /(?:[?&]xt=urn:bt(?:ih|mh):)/i.test(text);
+    }
+
+    function magnetFilename(url) {
+        let dn = '';
+        try {
+            dn = new URLSearchParams(String(url).slice(String(url).indexOf('?') + 1)).get('dn') || '';
+        } catch (_) { }
+        let name = (dn || 'magnet').replace(/[\\/:*?"<>|\u0000-\u001F]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80) || 'magnet';
+        if (!/\.torrent$/i.test(name)) name += '.torrent';
+        return name;
     }
 
     function isDownloadLink(url) {
@@ -766,8 +785,8 @@
 
     let suppressUntil = 0;
 
-    async function sendDownload(url, filename, forcePick) {
-        const backend = forcePick ? null : store(DEFAULT_BACKEND_KEY, '');
+    async function sendDownload(url, filename, forcePick, preferred) {
+        const backend = preferred || (forcePick ? null : store(DEFAULT_BACKEND_KEY, ''));
         const use = backend || await pickBackend(url, false);
         if (!use) { toast('已取消，未交给任何下载器', 'info', 1400); return; }
         if (use === 'browser') {
@@ -860,7 +879,8 @@
     function requestDownload(url, filename) {
         if (!url) return;
         if (Date.now() < suppressUntil) return;
-        void sendDownload(url, filename || sanitizeFilename('', url), false);
+        const magnet = isMagnetUrl(url);
+        void sendDownload(url, filename || (magnet ? magnetFilename(url) : sanitizeFilename('', url)), false, magnet ? 'bitcomet' : '');
     }
 
     function extractUrlFromOnclick(onclick) {
@@ -872,6 +892,7 @@
     function linkTargetUrl(link) {
         let url = link.getAttribute('href') || link.getAttribute('data-ng-href')
             || link.getAttribute('data-href') || link.getAttribute('data-url') || '';
+        if (isMagnetUrl(url)) return String(url).trim();
         if (!url) {
             const gk = link.getAttribute('data-gokey');
             if (gk) {
@@ -902,7 +923,9 @@
         const link = t.closest('a, [onclick], [data-ng-href], [data-href], [data-url], [data-gokey]');
         if (!link) return;
         const url = linkTargetUrl(link);
-        if (!url || !isDownloadLink(url)) return;
+        const magnet = isMagnetUrl(url);
+        const dlName = link.getAttribute('download') || '';
+        if (!url || (!isDownloadLink(url) && !magnet && !dlName)) return;
 
         // 媒体站上点开视频/音频文件是"播放"诉求，不是下载
         if (isMediaFileUrl(url) && MEDIA_HOST_RE.test(controlledHost())) {
@@ -917,8 +940,7 @@
 
         e.preventDefault();
         e.stopPropagation();
-        const dlName = link.getAttribute('download') || '';
-        requestDownload(url, sanitizeFilename(dlName, url));
+        requestDownload(url, magnet ? magnetFilename(url) : sanitizeFilename(dlName, url));
     }
 
     // 仅守卫"用户刚点过、且是同页跳转到文件"的场景；不碰 open / a.click / iframe
@@ -928,6 +950,11 @@
             if (Date.now() < suppressUntil) return false;
             if (Date.now() - lastGesture > 2000) return false;      // 没有紧邻的用户手势，不动
             if (window.top !== window.self) return false;           // 只在顶层生效
+            if (isMagnetUrl(target)) {
+                if (!siteInterceptOn()) return false;
+                requestDownload(String(target).trim());
+                return true;
+            }
             const url = normalizeUrl(target);
             if (!url) return false;
             if (!siteInterceptOn()) return false;
@@ -936,6 +963,20 @@
             requestDownload(url);
             return true;
         };
+        // Chromium 的 Location 成员是 [LegacyUnforgeable]，prototype 改写无效；
+        // 用 Navigation API 接管 location.href / assign / replace 的跨文档跳转。
+        try {
+            const nav = w && w.navigation;
+            if (nav && typeof nav.addEventListener === 'function') {
+                nav.addEventListener('navigate', (event) => {
+                    if (!event.cancelable || event.destination?.sameDocument) return;
+                    if (Date.now() < suppressUntil) return;
+                    const target = event.destination?.url || '';
+                    if (!target) return;
+                    if (guarded(target)) event.preventDefault();
+                });
+            }
+        } catch (_) { }
         if (!w || !w.Location || !w.Location.prototype) return;
         ['assign', 'replace'].forEach(m => {
             try {
@@ -1304,8 +1345,8 @@
             return;
         }
         const b = h.backends || {};
-        const line = ['MDM' + (b.mdm ? '✓' : '✗'), 'IDM' + (b.idm ? '✓' : '✗'), 'aria2' + (b.aria2 ? '✓' : '✗'),
-        'yt-dlp' + (b.ytdlp ? '✓' : '✗'), 'ffmpeg' + (b.ffmpeg ? '✓' : '✗'),
+        const line = ['MDM' + (b.mdm ? '✓' : '✗'), 'IDM' + (b.idm ? '✓' : '✗'), 'BitComet' + (b.bitcomet ? '✓' : '✗'),
+        'aria2' + (b.aria2 ? '✓' : '✗'), 'yt-dlp' + (b.ytdlp ? '✓' : '✗'), 'ffmpeg' + (b.ffmpeg ? '✓' : '✗'),
             '播放器:' + ((b.player || []).join('/') || '无')].join('  ');
         const ok = await handshake(true);
         toast('助手 v' + (h.version || '?') + ' 在线 · 令牌' + (ok ? '已获取' : '被拒（把本站加入助手 allow_origins）') + ' · ' + line,
