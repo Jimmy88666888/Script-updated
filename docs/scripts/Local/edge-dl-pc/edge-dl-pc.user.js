@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
 // @namespace    local.edgedl-pc
-// @version      1.2.0-pc
+// @version      1.2.1-potplayer
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/edge-dl-pc.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/edge-dl-pc.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/icon.svg
-// @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。由安卓版 EdgeDL 改写为 PC 版。1.1 起改为低侵入：不改写宿主 API、不重排页面 DOM，视频/音乐站点默认只嗅探不劫持点击。1.1.3：排除 Markdown 脚本已覆盖的社交/博客站点，避免两个脚本在同一页面抢悬浮按钮。
+// @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。1.2.1：新增“嗅探视频链接 → PotPlayer 播放”，并支持 DAUM 目录安装的 PotPlayer。
 // @author       Jackson Smith
 // @match        *://*/*
 // @grant        GM_registerMenuCommand
@@ -126,7 +126,7 @@
      * 0. 常量与配置
      * ===================================================================== */
 
-    const VER = '1.2.0-pc';
+    const VER = '1.2.1-potplayer';
 
     // 本地助手默认地址（可用菜单命令修改）
     const HELPER_KEY = 'edgedlpc-helper-base';
@@ -843,6 +843,24 @@
         } catch (e) { failNotice(e); }
     }
 
+    async function sniffVideoToPotPlayer() {
+        if (isSensitivePage()) {
+            toast('当前是登录/支付等敏感页面，已禁止媒体嗅探', 'error', 3200);
+            return;
+        }
+        const m = collectMedia();
+        // HLS 优先；其次 MP4/WebM 等可直接播放的直链；最后才是其他候选
+        const target = m.videos.find(u => /\.m3u8(?:[?#]|$)/i.test(u))
+            || m.videos.find(u => /\.(?:mp4|webm|mov|m4v)(?:[?#]|$)/i.test(u))
+            || m.videos[0] || '';
+        if (!target) {
+            toast('本页没有嗅探到视频直链', 'error', 2600);
+            return;
+        }
+        toast('已嗅探到视频，正在推送到 PotPlayer', 'info', 1600);
+        await playMedia(target, extractMediaTitle(), 'potplayer');
+    }
+
     function copyText(text, label) {
         const ok = setClipboard(text);
         toast(ok ? ('已复制' + (label || '') + '：' + (text.length > 46 ? text.slice(0, 44) + '…' : text)) : '复制失败', ok ? 'ok' : 'error', 2400);
@@ -1385,6 +1403,7 @@
             if (!t) { toast('本页没有可直接播放的媒体流', 'error', 2200); return; }
             playMedia(t, extractMediaTitle(), '');
         });
+        GM_registerMenuCommand('嗅探视频链接 → PotPlayer 播放', () => sniffVideoToPotPlayer());
         GM_registerMenuCommand('复制本页最佳媒体直链（Alt+Shift+C）', () => copyBestLink());
         GM_registerMenuCommand('更改默认下载方式', async () => {
             drop(DEFAULT_BACKEND_KEY);
