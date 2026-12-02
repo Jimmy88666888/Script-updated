@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
 // @namespace    local.edgedl-pc
-// @version      1.2.3-fabfix
+// @version      1.2.4-fabfix
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/edge-dl-pc.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/edge-dl-pc.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/icon.svg
@@ -117,6 +117,25 @@
 // @exclude      *://*.csdn.net/*
 // @exclude      *://zhihu.com/*
 // @exclude      *://*.zhihu.com/*
+// @exclude      *://*.google.com/recaptcha/*
+// @exclude      *://*.recaptcha.net/*
+// @exclude      *://*.gstatic.com/recaptcha/*
+// @exclude      *://*.google.com/sorry/*
+// @exclude      *://challenges.cloudflare.com/*
+// @exclude      *://*/cdn-cgi/challenge-platform/*
+// @exclude      *://*.hcaptcha.com/*
+// @exclude      *://*.arkoselabs.com/*
+// @exclude      *://*.funcaptcha.com/*
+// @exclude      *://*.geetest.com/*
+// @exclude      *://*.yidun.com/*
+// @exclude      *://*.dun.163.com/*
+// @exclude      *://*.awswaf.com/*
+// @exclude      *://*.token.awswaf.com/*
+// @exclude      *://t.captcha.qq.com/*
+// @exclude      *://captcha.gtimg.com/*
+// @exclude      *://wappass.baidu.com/static/captcha/*
+// @exclude      *://*.bing.com/turing/*
+// @exclude      *://*.bing.com/challenge/*
 // ==/UserScript==
 
 (function () {

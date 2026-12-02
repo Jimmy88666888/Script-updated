@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name              CloudLink Mobile
 // @namespace         github.com/Jimmy88666888/CloudLink-Mobile
-// @version           1.0.2
+// @version           1.0.3
 // @description       国际网盘手机直链助手：Google Drive / OneDrive / Dropbox。复制直链、1DM+、ytdlnis 格式，分享页一键复制。
 // @description:zh-CN 国际网盘手机直链助手：Google Drive / OneDrive / Dropbox。复制直链、1DM+、ytdlnis 格式，分享页一键复制。
 // @author       Jackson Smith
@@ -78,6 +78,25 @@
 // @exclude      *://*.lastpass.com/*
 // @exclude      *://*.bitwarden.com/*
 // @exclude      *://*.dashlane.com/*
+// @exclude      *://*.google.com/recaptcha/*
+// @exclude      *://*.recaptcha.net/*
+// @exclude      *://*.gstatic.com/recaptcha/*
+// @exclude      *://*.google.com/sorry/*
+// @exclude      *://challenges.cloudflare.com/*
+// @exclude      *://*/cdn-cgi/challenge-platform/*
+// @exclude      *://*.hcaptcha.com/*
+// @exclude      *://*.arkoselabs.com/*
+// @exclude      *://*.funcaptcha.com/*
+// @exclude      *://*.geetest.com/*
+// @exclude      *://*.yidun.com/*
+// @exclude      *://*.dun.163.com/*
+// @exclude      *://*.awswaf.com/*
+// @exclude      *://*.token.awswaf.com/*
+// @exclude      *://t.captcha.qq.com/*
+// @exclude      *://captcha.gtimg.com/*
+// @exclude      *://wappass.baidu.com/static/captcha/*
+// @exclude      *://*.bing.com/turing/*
+// @exclude      *://*.bing.com/challenge/*
 // ==/UserScript==
 
 (function () {

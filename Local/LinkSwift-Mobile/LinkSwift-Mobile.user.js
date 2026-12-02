@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name              LinkSwift 手机版
 // @namespace         github.com/Jimmy88666888/LinkSwift-Mobile
-// @version           1.1.4-mobile
+// @version           1.1.5-mobile
 // @updateURL         https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-Mobile/LinkSwift-Mobile.user.js
 // @downloadURL       https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-Mobile/LinkSwift-Mobile.user.js
 // @author       Jackson Smith
@@ -149,6 +149,25 @@
 // @exclude      *://*.lastpass.com/*
 // @exclude      *://*.bitwarden.com/*
 // @exclude      *://*.dashlane.com/*
+// @exclude      *://*.google.com/recaptcha/*
+// @exclude      *://*.recaptcha.net/*
+// @exclude      *://*.gstatic.com/recaptcha/*
+// @exclude      *://*.google.com/sorry/*
+// @exclude      *://challenges.cloudflare.com/*
+// @exclude      *://*/cdn-cgi/challenge-platform/*
+// @exclude      *://*.hcaptcha.com/*
+// @exclude      *://*.arkoselabs.com/*
+// @exclude      *://*.funcaptcha.com/*
+// @exclude      *://*.geetest.com/*
+// @exclude      *://*.yidun.com/*
+// @exclude      *://*.dun.163.com/*
+// @exclude      *://*.awswaf.com/*
+// @exclude      *://*.token.awswaf.com/*
+// @exclude      *://t.captcha.qq.com/*
+// @exclude      *://captcha.gtimg.com/*
+// @exclude      *://wappass.baidu.com/static/captcha/*
+// @exclude      *://*.bing.com/turing/*
+// @exclude      *://*.bing.com/challenge/*
 // ==/UserScript==
 
 /* ==== 本地化内嵌依赖（开始） ==== */

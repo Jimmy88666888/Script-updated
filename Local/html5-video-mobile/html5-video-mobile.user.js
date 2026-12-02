@@ -6,7 +6,7 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video-mobile
-// @version      72.12
+// @version      72.13
 // @description  集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探） 排除社交信息流与短视频站点（Facebook/Instagram/微博/知乎/CSDN/Reddit/小红书/Pinterest/抖音/快手/TikTok 等）。
 // @description:zh-CN 集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探）
 // @description:zh-TW 集多家之長的手機瀏覽器觸摸手勢插件（已合併畫中畫增強）
@@ -105,6 +105,25 @@
 // @exclude      *://*.ixigua.com/*
 // @exclude      *://*.weishi.qq.com/*
 // @exclude      *://*.haokan.baidu.com/*
+// @exclude      *://*.google.com/recaptcha/*
+// @exclude      *://*.recaptcha.net/*
+// @exclude      *://*.gstatic.com/recaptcha/*
+// @exclude      *://*.google.com/sorry/*
+// @exclude      *://challenges.cloudflare.com/*
+// @exclude      *://*/cdn-cgi/challenge-platform/*
+// @exclude      *://*.hcaptcha.com/*
+// @exclude      *://*.arkoselabs.com/*
+// @exclude      *://*.funcaptcha.com/*
+// @exclude      *://*.geetest.com/*
+// @exclude      *://*.yidun.com/*
+// @exclude      *://*.dun.163.com/*
+// @exclude      *://*.awswaf.com/*
+// @exclude      *://*.token.awswaf.com/*
+// @exclude      *://t.captcha.qq.com/*
+// @exclude      *://captcha.gtimg.com/*
+// @exclude      *://wappass.baidu.com/static/captcha/*
+// @exclude      *://*.bing.com/turing/*
+// @exclude      *://*.bing.com/challenge/*
 // ==/UserScript==
 
 (function() {
