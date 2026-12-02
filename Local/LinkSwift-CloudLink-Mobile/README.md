@@ -1,6 +1,8 @@
-# LinkSwift CloudLink 手机版
+# 云链直链助手 手机版
 
-国内八网盘 + 国际三盘的**手机**直链获取脚本。由 [LinkSwift 手机版](../LinkSwift-Mobile/LinkSwift-Mobile.user.js) 与 [CloudLink Mobile](../CloudLink-Mobile/CloudLink-Mobile.user.js) 合并而来。
+**Download the Android version from the cloud storage** → 见下方「安装」。
+
+国内八网盘 + 国际三盘的**手机**直链获取脚本。由本仓库原 LinkSwift 手机版与 CloudLink 手机版合并而来，两者已归档到各自目录的 `archive/`。
 
 ## 功能
 
@@ -67,8 +69,7 @@ CloudLink 侧同时清掉了这些残留：
 
 ## 致谢
 
-- [hmjz100 / LinkSwift](https://github.com/hmjz100/LinkSwift)（AGPL-3.0-or-later）
-- 上游思路：油小猴「网盘直链下载助手」
+- [hmjz100 / LinkSwift](https://github.com/hmjz100/LinkSwift)：上游代码来源，AGPL-3.0-or-later 要求保留署名与许可
 - CloudLink 部分为本仓库自研
 
 ## 许可

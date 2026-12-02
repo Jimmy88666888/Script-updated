@@ -1,15 +1,17 @@
 // ==UserScript==
-// @name              LinkSwift CloudLink 手机版
+// @name              云链直链助手 手机版
+// @name:en           CloudLink Direct Link (Mobile)
 // @namespace         github.com/Jimmy88666888/LinkSwift-CloudLink-Mobile
 // @version           1.2.0-merged
 // @updateURL         https://jimmy88666888.github.io/Script-updated/scripts/Local/LinkSwift-CloudLink-Mobile/LinkSwift-CloudLink-Mobile.user.js
 // @downloadURL       https://jimmy88666888.github.io/Script-updated/scripts/Local/LinkSwift-CloudLink-Mobile/LinkSwift-CloudLink-Mobile.user.js
 // @author            Jackson Smith
-// @icon              data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImdvbGRHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIwJSIgeTI9IjEwMCUiPjxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiNGRkY1OUQ7c3RvcC1vcGFjaXR5OjEiLz48c3RvcCBvZmZzZXQ9IjUwJSIgc3R5bGU9InN0b3AtY29sb3I6I0ZGRDcwMDtzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I0ZCQzAyRDtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYuNCwgLTIpIHNjYWxlKDAuOSkiPjxwYXRoIGQ9Ik0xMDMuNiAxMDcuNGMzLjUtMi4yIDguOS02LjEgMTMuOC0xMi41czcuMy0xMi41IDguNS0xNi41Yy41LTEuNyAyLjItNy41IDIuMi0xNC43IDAtMTAuMS0zLjMtMjUuMS0xNS40LTM2LjgtMTQuNS0xNC0zMi4xLTE0LjMtMzUuNy0xNC4zLTggMC0xNS43IDEuOS0yMi42IDUuMkM0NCAyMyAzNS43IDMxLjQgMzAuOCA0MS43Yy0xLjMgMi44LTQgNC43LTcuMSA1LTQgLjMtNy41IDQuNC04LjkgOS42LS41IDEuOS0xLjYgMy41LTMuMSA0LjdDNC40IDY2LjggMCA3NS43IDAgODVjMCA2LjggMi4zIDEzLjEgNi4xIDE4LjIgNS41IDcuNCAxNC4yIDEyLjIgMjQgMTIuMmg0Ny4xYzQuNCAwIDExLS41IDE4LjMtMy41IDMuMi0xLjQgNS45LTMgOC4xLTQuNXoiIGZpbGw9IiNBMDk5RjAiLz48cGF0aCBkPSJNMTE5LjggNjQuM2MuMS0xNy4xLTEwLjQtMjgtMTIuNS0zMC4xQzk1IDIyLjEgNzkuOSAyMS44IDc2LjkgMjEuOGMtMTcuNiAwLTMzLjMgMTAuNS0zOS45IDI2LjctLjYgMS4zLTEuOCAyLjMtMy40IDIuM2gtLjRjLTUuOCAwLTEwLjYgNC44LTEwLjYgMTAuN3YuNWMwIDEuNC0uOCAyLjYtMS45IDMuM0MxMy40IDY5IDguOCA3Ni44IDguOCA4NWMwIDEyLjIgOS45IDIyLjMgMjIuMiAyMi4zaDQ1LjJjMy42LS4xIDE3LjYtLjkgMjkuNi0xMiAyLjktMi44IDEzLjktMTMuNyAxNC0zMXoiIGZpbGw9IiM1NzRBQjgiLz48cGF0aCBkPSJNMTEwLjggNTcuNGwuMiAzLjNjMCAxLjMtMS4xIDIuNC0yLjMgMi40LTEuMyAwLTIuMy0xLjEtMi4zLTIuNGwtLjEtMi44di0uM2MwLTEuMi45LTIuMiAyLjEtMi4zaC4zYy43IDAgMS4zLjMgMS43LjctLjIuMS4zLjUuNCAxLjR6bS0zLjMtMTAuM2MwIDEuMi0xIDIuMy0yLjIgMi4zaC0uMWMtLjggMC0xLjYtLjUtMi0xLjItNC42LTguMy0xMy4zLTEzLjUtMjIuOC0xMy41LTEuMiAwLTIuMy0xLTIuMy0yLjJ2LS4xYzAtMS4yIDEtMi4zIDIuMi0yLjNoLjFhMzAuMzcgMzAuMzcgMCAwIDEgMTUuOCA0LjRjNC42IDIuOCA4LjQgNi44IDExLjEgMTEuNS4xLjMuMi43LjIgMS4xek04OC4zIDczLjhMNzMuNSA5My4yYy0xLjUgMS45LTMuNSAzLjEtNS43IDMuNWgtLjJjLS40LjEtLjguMS0xLjIuMS0uNiAwLTEuMS0uMS0xLjYtLjItMi4yLS40LTQuMi0xLjctNS42LTMuNUw0NC4zIDczLjljLTItMi42LTIuNS01LjQtMS40LTcuNy4xLS4xLjEtLjIuMi0uMiAxLjItMiAzLjUtMy4yIDYuNC0zLjJoNi42di01LjdjMC02LjggNC43LTEyIDEwLjktMTIgNC44IDAgOC41IDIuNiAxMC4zIDcuMi41IDEuMy0uMiAyLjctMS41IDMuMnMtMi44LS4xLTMuMy0xLjRjLTEuMS0yLjctMi45LTQtNS41LTQtMy41IDAtNiAzLTYgN3Y4LjFjMCAuNS0uMiAxLS42IDEuNC0uNi43LTEuNyAxLjEtMi42IDEuMWgtOC40Yy0xLjMgMC0yIC40LTIuMS43LS4yLjQgMCAxLjMuOSAyLjRMNjMuMSA5MGMuOSAxLjIgMi4xIDEuOCAzLjMgMS44czIuMy0uNiAzLjEtMS43bDE0LjgtMTkuM2MuOS0xLjEgMS4xLTIgLjktMi40LS4yLS4zLS45LS43LTIuMS0uN2gtNy42Yy0uOSAwLTEuNy0uNS0yLjEtMS4yLS4zLS40LS40LS44LS40LTEuMyAwLTEuNCAxLjEtMi41IDIuNS0yLjVoNy42YzMuMSAwIDUuNSAxLjMgNi42IDMuNWwuMy43Yy43IDIuMS4xIDQuNi0xLjcgNi45eiIgZmlsbD0iI2ZmZiIvPjwvZz48Zz48cGF0aCBkPSJNMCAxMDAgUTY0IDExNSAxMjggMTAwIEwxMjggMTI4IEwwIDEyOCBaIiBmaWxsPSIjRDMyRjJGIi8+PHBhdGggZD0iTTAgMTAwIFE2NCAxMTUgMTI4IDEwMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2dvbGRHcmFkaWVudCkiIHN0cm9rZS13aWR0aD0iMiIvPjx0ZXh0IHg9IjY0IiB5PSIxMjEiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksIC1hcHBsZS1zeXN0ZW0sIHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI5MDAiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9InVybCgjZ29sZEdyYWRpZW50KSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgc3R5bGU9InRleHQtc2hhZG93OiAwcHggMXB4IDJweCByZ2JhKDAsMCwwLDAuMyk7Ij7liIYg5LiNIOi1t+OAgOe6ryDpnaAg54ixPC90ZXh0PjwvZz48L3N2Zz4=
-// @description       [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis / 直链格式｜开源・自用・去广
-// @description:zh-CN [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis / 直链格式｜开源・自用・去广
-// @description:zh-TW [手機合併版] 國內八網盤（百度/阿里/移動/天翼/迅雷/夸克/UC/123）+ 國際三盤（Google Drive / OneDrive / SharePoint / Dropbox）直鏈獲取，一鍵複製 1DM+ / ytdlnis / 直鏈格式｜開源・自用・除廣
-// @description:zh-HK [手機合併版] 國內八網盤（百度/阿里/移動/天翼/迅雷/夸克/UC/123）+ 國際三盤（Google Drive / OneDrive / SharePoint / Dropbox）直鏈獲取，一鍵複製 1DM+ / ytdlnis / 直鏈格式｜開源・自用・除廣
+// @icon              data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzOEJERjgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyNTYzRUIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjMwIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0iI2ZmZiI+PGNpcmNsZSBjeD0iNTIiIGN5PSI1MiIgcj0iMTgiLz48Y2lyY2xlIGN4PSI3NCIgY3k9IjQ2IiByPSIxNCIvPjxjaXJjbGUgY3g9Ijg4IiBjeT0iNTgiIHI9IjE2Ii8+PHJlY3QgeD0iNDAiIHk9IjUyIiB3aWR0aD0iNTIiIGhlaWdodD0iMjAiIHJ4PSIxMCIvPjwvZz48ZyBzdHJva2U9IiMyNTYzRUIiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIj48cGF0aCBkPSJNNjQgNTh2MzQiLz48cGF0aCBkPSJNNTIgODBsMTIgMTIgMTItMTIiLz48L2c+PC9zdmc+
+// @description         [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis 格式｜自用版
+// @description:zh-CN   [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis 格式｜自用版
+// @description:en   Download the Android version from the cloud storage. Multi-cloud direct link helper: Baidu / Aliyun / 139 / 189 / Xunlei / Quark / UC / 123 + Google Drive / OneDrive / SharePoint / Dropbox.
+// @description:zh-TW   [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis 格式｜自用版
+// @description:zh-HK   [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis 格式｜自用版
 // @copyright         © 2022 hmjz100
 // @license           AGPL-3.0-or-later
 // @source            https://github.com/Jimmy88666888/Script-updated/tree/main/LinkSwift-CloudLink-Mobile/
@@ -744,14 +746,10 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 /* ==== 本地化内嵌依赖（结束） ==== */
 /**
  * @name LinkSwift
- * @template （改）网盘直链下载助手
- * @author 油小猴
+ * @description  国内八网盘 + Google Drive / OneDrive / SharePoint / Dropbox 直链获取（手机版）
  * @author hmjz100
- * @namespace github.com/hmjz100
- * @description  一个基于 JavaScript 盘的文件下载地址获取工具  支持 百度网盘/阿里云盘/中国移动云盘/天翼云盘/迅雷云盘/夸克网盘/UC网盘/123云盘 八大网盘  代码改自 “网盘直链下载助手”，作者油小猴
  * @version 1.2.0-merged
  * @license AGPL-3.0-or-later
- * @see {@link https://github.com/hmjz100/LinkSwift/ Github 仓库}
  */
 (function linkSwift($) {
 	// 严格模式，确保代码安全执行，不越界
@@ -759,10 +757,10 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 	// unsafeWindow 检测，适用于 Via 这类无 unsafeWindow 的浏览器
 	if (typeof (unsafeWindow) === "undefined") window.unsafeWindow = window;
 	// 重复执行检测，适用于部分浏览器；出自 “Via 轻插件”，作者谷花泰
-	let key = encodeURIComponent("LinkSwift:主代码"); if (window[key]) return; window[key] = true;
+	let key = encodeURIComponent("CloudLink:主代码"); if (window[key]) return; window[key] = true;
 
 	// 全局参数
-	let mount = idontknow("LinkSwift");
+	let mount = idontknow("CloudLink");
 	let info = {
 		author: GM_info.script?.author,
 		name: GM_info.script?.name,
@@ -801,7 +799,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 	/**
 	 * SweetAlert2 的 Toast 指示框基础配置
-	 * @author 油小猴
 	 * @author hmjz100
 	 * @description 创建一个全局通用的 Toast 指示框实例，支持自动关闭、鼠标悬停暂停、右上角弹出等特性。
 	 *
@@ -826,7 +823,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 	/**
 	 * 消息提示工具类
-	 * @author 油小猴
 	 * @description 提供统一的提示信息展示方法，基于 SweetAlert2 的 Toast 实现；
 	 * 包含 success / error / warning / info / question 等类型。
 	 */
@@ -850,7 +846,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 	/**
 	 * 基础配置集合
-	 * @author 油小猴
 	 * @author hmjz100
 	 */
 	let config = {
@@ -861,7 +856,7 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 				account: "https://pic.rmb.bdstatic.com/bjh/8b9e14345b3cdf96aedac2f3971adcb02681.png"
 			},
 			dom: {
-				footer: `o(≧▽≦)o 十分感谢您的支持！【手机专用版】来给此项目一个 <a href="https://github.com/hmjz100/LinkSwift" target="_blank" class="pl-a" data-no-instant="1"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-star"></use></svg>Star</a> 吧~`,
+				footer: `【手机专用版】复制链接给 1DM+ / ytdlnis 即可离线下载。`,
 				button: {
 					mobile: {
 						title: "手机下载",
@@ -1041,13 +1036,11 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 	/**
 	 * 基础工具集合
-	 * @author 油小猴
 	 * @author hmjz100
 	 */
 	let base = {
 		/**
 		 * 注册 GreaseMonkey-Compatible-Manager 扩展菜单命令
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 包含 "设置"、"美化"、"更新" 和 "调试" 四个功能入口
 		 */
@@ -1068,7 +1061,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 判断 JavaScript 对象类型
-		 * @author 油小猴
 		 * @description 通过 Object.prototype.toString 精确识别对象类型
 		 * @param {*} obj - 待检测对象
 		 * @returns {String} 类型名称（全小写），如：array/number/null/date 等
@@ -1082,7 +1074,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 获取 GreaseMonkey-Compatible-Manager 存储的值
-		 * @author 油小猴
 		 * @param {String} name - 存储键名
 		 * @returns {*} 存储的值
 		 */
@@ -1092,7 +1083,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 设置 GreaseMonkey-Compatible-Manager 存储的值
-		 * @author 油小猴
 		 * @param {String|Array} path - 存储键名或路径数组
 		 * @param {*} value - 要存储的值
 		 */
@@ -1115,7 +1105,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 删除 GreaseMonkey-Compatible-Manager 存储的值
-		 * @author 油小猴
 		 * @param {String|Array} key - 单个键名
 		 */
 		delValue(key) {
@@ -1125,7 +1114,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 		/**
 		 * 从 localStorage 获取存储值
 		 * @description 自动解析 JSON 格式内容
-		 * @author 油小猴
 		 * @param {String} key - 存储键名
 		 * @returns {*} 存储的原始值或解析后的对象
 		 */
@@ -1139,7 +1127,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 设置 localStorage 存储值
-		 * @author 油小猴
 		 * @description 自动 `JSON.stringify` `对象` `数组` 类型的数据
 		 * @param {String} key - 存储键名
 		 * @param {*} value - 要存储的值
@@ -1153,7 +1140,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 删除 localStorage 存储值
-		 * @author 油小猴
 		 * @description 没什么特别的
 		 * @param {String} key - 存储键名
 		 */
@@ -1163,7 +1149,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 剪贴板写入
-		 * @author 油小猴
 		 * @param {String} text - 要复制的文本内容
 		 */
 		setClipboard(text) {
@@ -1172,7 +1157,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * Base64-URI 编码处理
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 自动执行 URI 兼容性编码转换
 		 * @param {String} str - 待编码的字符串
@@ -1185,7 +1169,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * Base64-URI 解码处理
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 自动执行 URI 兼容性解码转换
 		 * @param {String} str - Base64 编码字符串
@@ -1215,7 +1198,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 获取文件扩展名并转为大写
-		 * @author 油小猴
 		 * @param {String} name - 完整文件名
 		 * @returns {String} 大写的文件扩展名（如 `TXT`）
 		 */
@@ -1304,7 +1286,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 文件列表排序
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 按中文拼音顺序对文件数组进行排序
 		 * @param {Array} arr - 包含文件对象的数组
@@ -1322,7 +1303,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 文件名安全处理
-		 * @author 油小猴
 		 * @description 替换非法字符为下划线
 		 * @param {String} name - 原始文件名
 		 * @returns {String} 修正后的安全文件名
@@ -1370,7 +1350,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 生成 cURL 下载命令
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 根据终端类型生成对应 curl 命令，支持断点续传，自动处理文件名特殊字符
 		 * @param {String} link - 下载链接
@@ -1386,7 +1365,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 生成 Aria2 下载命令
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 将链接转换为 Aria2 格式命令，自动处理文件名特殊字符
 		 * @param {String} link - 下载链接
@@ -1466,7 +1444,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 生成 BC 协议下载链接
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 将链接转换为 BC 协议格式，自动处理 URL 编码
 		 * @param {String} link - 下载链接
@@ -1544,7 +1521,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 发送链接到 Aria2 下载器
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description Aria2 下载必备
 		 * @param {String} link - 下载链接
@@ -1686,7 +1662,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * Blob 文件下载
-		 * @author 油小猴
 		 * @description 通过创建临时链接实现文件下载
 		 * @param {Blob} blob - 要下载的 Blob 对象
 		 * @param {String} filename - 下载时提示保存的文件名
@@ -1719,7 +1694,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 发送 POST 请求
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 一般用于请求 API，支持智能格式化数据、智能编码请求数据
 		 * @param {String} url - 请求地址
@@ -1783,7 +1757,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 发送 GET 请求
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 一般用于请求 API，支持智能格式化数据
 		 * @param {String} url - 请求地址
@@ -1898,7 +1871,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 获取最终重定向
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 使用 GET、Head，智能追踪 HTTP 30x 重定向，返回最终访问地址
 		 * @param {String} url - 初始请求地址
@@ -2215,7 +2187,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 重置请求相关数据
-		 * @author 油小猴
 		 * @description 中止所有进行中的请求，清除进度记录和定时器
 		 */
 		_resetAllData() {
@@ -2228,7 +2199,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 重置请求相关数据
-		 * @author 油小猴
 		 * @description 中止指定的进行中的请求，清除进度记录和定时器
 		 */
 		_resetData(i) {
@@ -2237,7 +2207,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 将对象转换为 URL 编码字符串
-		 * @author 油小猴
 		 * @description 递归处理嵌套数组，自动进行 URI 编码
 		 * @param {Object} obj - 待转换的键值对对象
 		 * @returns {String} URL 编码格式字符串（如`key1=value1&key2=value2`）
@@ -2261,7 +2230,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 动态注入样式表
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 支持 `样式标签` `外链CSS` 注入，提供精准的 DOM 定位和插入位置控制
 		 * @param {String} id - 样式元素 ID
@@ -2523,7 +2491,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 延时执行
-		 * @author 油小猴
 		 * @description 仅可于 `async` 函数中执行，否则无法倒计时。
 		 * @param {Number} time - 等待时间（毫秒）
 		 * @returns {Promise<void>} 延时完成的 `Promise`
@@ -2557,7 +2524,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 提取版本号主版本
-		 * @author 油小猴
 		 * @param {String} version - 完整版本号（如 `1.2.3`）
 		 * @returns {String|null} 主版本号（如 `1`）或 `null`（格式错误时）
 		 */
@@ -2568,7 +2534,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 查找 React 组件实例
-		 * @author 油小猴
 		 * @description 支持 Fiber 架构遍历，可指定向上查找层级
 		 * @param {HTMLElement} dom - 起始 DOM 元素
 		 * @param {Number} [traverseUp=0] - 向上遍历层级
@@ -2688,7 +2653,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 初始化默认配置
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 创建基础配置、主题设置等存储项（仅当不存在时）
 		 */
@@ -2852,10 +2816,8 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 显示设置界面
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 构建包含 RPC 配置、终端类型等设置项的交互界面
-		 * @see {@link https://www.youxiaohou.com/zh-cn/motrix.html#使用指南 RPC 配置说明}、 {@link https://www.youxiaohou.com/zh-cn/curl.html cURL 使用教程}
 		 */
 		showSetting(event) {
 			let setting = $(`<div>
@@ -2882,7 +2844,7 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 					${Object.keys(temp.terminalType).map(i => `<option value="${i}" ${base.getValue("setting_curl_terminal") === i ? "selected" : ""}>${temp.terminalType[i]}</option>`).join("")}
 					</select>
 				</label>
-				<div class="curl" style="display:flex;justify-content:flex-end;"><a href="https://www.youxiaohou.com/zh-cn/curl.html" target="_blank" class="pl-a" data-no-instant="1"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-link"></use></svg> cURL使用教程</a>，适用于 cURL 下载👆</div>
+				<div class="curl" style="display:flex;justify-content:flex-end;">curl 使用说明，适用于 cURL 下载👆</div>
 				<div class="other" style="display:flex;justify-content:center;margin-top:20px"><button type="button" class="pl-button-mini swal2-deny swal2-styled listener-unregister listener-tip" data-title="仅会清除已存储的百度令牌，其余设置项目无影响，仍会保留"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-x-mark"/></svg><span>熄灭已经点亮的按钮*</span></button></div>
 			</div>`);
 			Swal.fire({
@@ -2979,7 +2941,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 		 * 显示 Aria2 服务设置界面
 		 * @author hmjz100
 		 * @description 包含 RPC 配置的交互界面
-		 * @see {@link https://www.youxiaohou.com/zh-cn/motrix.html#使用指南 RPC 配置说明}
 		 */
 		showAria2Setting(event) {
 			let AriaList = base.getValue("setting_aria2_rpc");
@@ -2987,7 +2948,7 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 				return `<option value="${index}"${item.default ? " selected" : ""}>${item.domain ? item.domain : ""}:${item.port ? item.port : ""}${item.path ? item.path : ""}</option>`;
 			}).join("");
 			let AriaSelected = AriaList.find(i => i.default);
-			let Aria2Setting = `<div style="text-align:center;"><a href="https://www.youxiaohou.com/zh-cn/motrix.html#使用指南" target="_blank" class="pl-a" data-no-instant="1"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-link"></use></svg> RPC配置说明</a>，适用于 Aria2 推送下载</div>
+			let Aria2Setting = `<div style="text-align:center;">Motrix RPC 配置说明，适用于 Aria2 推送下载</div>
 				<label class="pl-setting-item">
 					<div>默认配置</div>
 					<div>
@@ -3300,8 +3261,8 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 						<div>俏也不争春，只把春来报。待到山花烂漫时，她在丛中笑。</div>
 					</blockquote>
 				</div>
-				<div class="block">(ﾉ◕ヮ◕)ﾉ 遇到 Bug 要记得去 <a class="pl-a" href="https://github.com/hmjz100/LinkSwift/issues" target="_blank">Github 议题</a> 向我报告哦~</div>
-				<div class="block">(o゜▽゜)o☆ 觉得好用？来一同完善本项目吧~ 欢迎提交<a class="pl-a" href="https://github.com/hmjz100/LinkSwift/pulls" target="_blank">拉取请求</a>为本项目做贡献~</div>
+				<div class="block">(ﾉ◕ヮ◕)ﾉ 遇到 Bug 要记得去 <a class="pl-a" href="https://github.com/Jimmy88666888/Script-updated/issues" target="_blank">Github 议题</a> 向我报告哦~</div>
+				<div class="block">(o゜▽゜)o☆ 觉得好用？来一同完善本项目吧~ 欢迎提交<a class="pl-a" href="https://github.com/Jimmy88666888/Script-updated/pulls" target="_blank">拉取请求</a>为本项目做贡献~</div>
 				<div class="block">
 					<name>V1.2.0</name>
 					<div>
@@ -3431,7 +3392,7 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 					<div>
 					<div>1、修复移动云盘下载错误；</div>
 					<div>2、优化代码，更好的错误识别；</div>
-					<div>3、去除了油小猴云服务。</div>
+					<div>3、去除了在线云服务。</div>
 					</div>
 				</div>
 				<div class="block">
@@ -3459,7 +3420,7 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 					<div>1、若网盘不支持在分享中下载，将仅显示保存网盘按钮；</div>
 					<div>2、优化下载界面，支持选择 Iframe 或 Blob 的方式来下载文件，增加按钮的提示文本；</div>
 					<div>3、优化 CSS 样式，统一了 SweetAlert2 按钮样式，同时适配了 Dark Reader 插件，界面更协调；</div>
-					<div>4、支持修改油小猴网站主题色；</div>
+					<div>4、支持修改官方站点主题色；</div>
 					<div>5、原有主题相关设置现已移动至助手美化页面中。</div>
 					</div>
 				</div>
@@ -3539,7 +3500,7 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 					<name>V1.0.8.1</name>
 					<div>
 					<div>1、修复因重复绑定按钮而导致 RPC 下载会发送多条下载请求的Bug；</div>
-					<div>2、选择不使用油小猴服务器时，“用ghproxy连接Github仓库”更换为“用jsdelivr连接Github仓库”；</div>
+					<div>2、选择不使用在线服务器时，“用ghproxy连接Github仓库”更换为“用jsdelivr连接Github仓库”；</div>
 					<div>3、跟进官方V6.1.4版本，修复移动网盘无法获取链接，支持阿里云盘新域名alipan.com。</div>
 					</div>
 				</div>
@@ -3599,7 +3560,7 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 					<name>V1.0.7.3</name>
 					<div>
 					<div>1、如果出现网络请求错误时支持自动重新请求；</div>
-					<div>2、可选择是否使用油小猴服务器。</div>
+					<div>2、可选择是否使用在线服务器。</div>
 					</div>
 				</div>
 				<div class="block">
@@ -3683,7 +3644,7 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 					<div>1、新增百度云盘API 下载支持复制链接；</div>
 					<div>2、为了照顾手机浏览器用户，增大项目之间间隙，新增隐藏IDM提示选项，可在助手设置中启用；</div>
 					<div>3、修改CSS，界面会出现更多的主题色；</div>
-					<div>4、支持在油小猴官网查看暗号；</div>
+					<div>4、支持在官方站点查看暗号；</div>
 					<div>5、修复部分语法错误。</div>
 					</div>
 				</div>
@@ -3829,7 +3790,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 		/**
 		 * 创建浮动指示框
 		 * @description 一个究极好用的指示框，支持监听元素悬停事件动态改变位置，亦能显示文件名与大小
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @fires .listener-tip - 鼠标移动事件触发指示框定位
 		 * @see {@link temp.color} 使用全局主题色渲染文件大小信息
@@ -3940,7 +3900,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 创建加载状态弹窗
-		 * @author 油小猴
 		 * @description 生成包含旋转动画的加载容器
 		 */
 		createLoading() {
@@ -3949,7 +3908,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 创建用于下载的隐藏 iframe
-		 * @author 油小猴
 		 * @description 该方法会创建一个隐藏的 iframe 元素，并将其插入到指定的挂载点中，用于后续的下载操作。
 		 * iframe 的 src 设置为 "javascript:;" 以避免加载额外资源，提升性能。
 		 */
@@ -3960,7 +3918,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 创建用于下载页面的 HTML
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @param {Array} configs - 用于配置生成 HTML 的参数
 		 * @returns {String} 生成的 HTML 内容
@@ -4059,7 +4016,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 获取镜像列表
-		 * @author 油小猴
 		 * @description 根据原始链接和镜像域名列表生成多个镜像链接，支持多线程下载。
 		 * 每个镜像地址会根据 thread 参数生成多个重复链接（通过添加 `&` 符号区分）。
 		 * @param {String} link - 原始下载链接
@@ -4093,7 +4049,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 添加页面元素监听
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 详见代码
 		 */
@@ -4223,13 +4178,7 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 					target.html(originalHtml);
 				}
 			});
-			$doc.on("click", ".listener-rpc-task.youxiaohou", function () {
-				let rpc = base.getValue("setting_aria2_rpc").find(i => i.default);
-				let isHttps = rpc.domain.startsWith("https://");
-				let url = `${isHttps ? "https" : "http"}://d.youxiaohou.com/?rpc=${base.encodeBase(JSON.stringify({ domain: rpc.domain, port: rpc.port }))}#${rpc.token}`;
-				GM_openInTab(url, { active: true, insert: true, setParent: true });
-			});
-			$doc.on("click", ".listener-rpc-task.ariang", function () {
+						$doc.on("click", ".listener-rpc-task.ariang", function () {
 				let rpc = base.getValue("setting_aria2_rpc").find(i => i.default);
 				let isHttps = rpc.domain.startsWith("https://");
 				let url = `${isHttps ? "https" : "http"}://ariang.mayswind.net/latest/#!/settings/rpc/set?protocol=${isHttps ? "wss" : "ws"}&host=${rpc.domain.replace(/^(https?:\/\/)/, "")}&port=${rpc.port}&interface=${rpc.path.replace(/^\//, "")}&secret=${rpc.token}`;
@@ -4389,7 +4338,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 
 		/**
 		 * 创建基础样式
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 为组件添加默认的公共样式，包括浅色和深色模式适配样式。
 		 */
@@ -4581,7 +4529,6 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 
 		/**
 		 * 初始化引导弹窗
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 显示初始化对话框，引导用户进行配置或跳过流程。
 		 * 支持输入特定数字触发彩蛋，并自动注入默认设置点亮功能。
@@ -4597,9 +4544,7 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 						或者继续输入一些神秘的 <span class="listener-tip" data-title="乙烯一克，一克一克一克……锕！<br/>　　　　　　▃▃▆█▇▄▖<br/>　　　　▟◤▖　　　　◥█▎<br/>　　◢◤　　▐　　　　　▐▉<br/>　▗◤　　▂　　▗▖　　　▕█▎<br/>　◤　▗▅▖◥▄　▀◣　　　　█▊<br/>▐　▕▎◥▖◣◤　　　　　◢██<br/>█◣　◥▅█▀　　　　　▐██◤<br/>▐█▙▂　　　　　　◢██◤<br/>　◥██◣　　　　◢▄◤<br/>　　　▀██▅▇▀" style="font-style:italic;color:#412300;background-color:#d0b164">“恶臭数字”</span><br/>解锁隐藏（大嘘）彩蛋
 					</p>
 					<p>
-						如果您喜欢这个脚本的话<br/>
-						请支持原版作者 <a class="listener-tip pl-a" target="_blank" href="https://www.youxiaohou.com" data-title='${config.base.service.account ? `的微信公众号……<br/><img style="width:250px" src="${config.base.service.account}">` : ""}'><svg class="pl-icon"><use xlink:href="#pl-icon-si-tampermonkey"></use></svg> 油小猴</a><br/>
-						并给此改版点个 <a class="listener-tip pl-a" target="_blank" href="https://github.com/hmjz100/LinkSwift/" data-title="来看看此项目的 Github 页面吧~"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-star"></use></svg> Star</a>？
+如需反馈问题或建议，欢迎到本项目仓库提 Issue～
 					</p>
 					<p>脚本不仅能精简网盘界面<br/>点亮后还能修改多个网盘的主题色哦！</p>
 				</div><style>.pl-init-content p{margin:10px 0!important}</style>`,
@@ -4678,7 +4623,6 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 
 		/**
 		 * 显示主对话框
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 使用 SweetAlert2 显示一个自定义样式的对话框，用于展示信息或操作提示。
 		 * @param {String} title - 对话框标题
@@ -4784,7 +4728,6 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 
 		/**
 		 * 状态工厂
-		 * @author 油小猴
 		 * @author hmjz100
 		 * @description 接受被监听的 DOM 元素的状态，根据状态确定元素是谁
 		 * @param {Event} event - 元素状态
@@ -4806,7 +4749,6 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 
 	/**
 	 * 百度网盘
-	 * @author 油小猴
 	 * @author hmjz100
 	 */
 	let $baidu = {
@@ -5205,7 +5147,7 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 					<div class="__yunguanjiaTips radio-tips" style="display:block;">
 						用电脑下载并登录最新百度网盘客户端，即自动完成添加。
 						<a href="//pan.baidu.com/download" target="_blank">下载百度网盘客户端</a>
-						<br/>由 <a href="https://github.com/hmjz100/LinkSwift/" target="_blank">LinkSwift</a> 修复该选项
+						<br/>已适配该选项
 					</div>
 				</div>`);
 			}, true)
@@ -5865,7 +5807,7 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 					"fSds3K4w43rw37tOqlQmTa2kDwaczK4U", // 小度智能词典笔专业版
 					"TFwtw8uwHxpdkvVqVKdIlx1XqXUnr1zG", // 印象笔记
 					"9dgBV9yesuBVOXaxls7aVHbLBLqU8yyg", // WPS文档
-					"l9DdBOG4RYroMscmzK5OChdaGelgd92M", // 小猴云印PC版
+					"l9DdBOG4RYroMscmzK5OChdaGelgd92M", // 网盘云打印 PC 版
 					"Kyr013gHQBf2immy3fQt1jZ3nZVpiGAm", // 简单打印
 					"iYCeC9g08h5vuP9UqvPHKKSVrKFXGa1v", // Alist
 					"omiOnr2tYnN9vSyDErcVFWpPU2mZA7YO", // OpenList
@@ -5975,7 +5917,6 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 
 	/**
 	 * 阿里云盘
-	 * @author 油小猴
 	 * @author hmjz100
 	 */
 	let $aliyun = {
@@ -6364,7 +6305,6 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 
 	/**
 	 * 中国移动云盘 / 和彩云
-	 * @author 油小猴
 	 * @author hmjz100
 	 */
 	let $mcloud = {
@@ -6818,7 +6758,6 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 
 	/**
 	 * 天翼云盘
-	 * @author 油小猴
 	 * @author hmjz100
 	 */
 	let $tcloud = {
@@ -7170,7 +7109,6 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 
 	/**
 	 * 迅雷云盘
-	 * @author 油小猴
 	 * @author hmjz100
 	 */
 	let $xunlei = {
@@ -7516,7 +7454,6 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 
 	/**
 	 * 夸克网盘
-	 * @author 油小猴
 	 * @author hmjz100
 	 */
 	let $quark = {
@@ -7946,7 +7883,6 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 
 	/**
 	 * UC网盘
-	 * @author 油小猴
 	 * @author hmjz100
 	 */
 	let $uc = {
@@ -8336,7 +8272,6 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 
 	/**
 	 * 123云盘
-	 * @author 油小猴
 	 * @author hmjz100
 	 */
 	let $123pan = {
@@ -9177,11 +9112,14 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 		async init() {
 			/**
 			 * 控制台输出
-			 * @author 油小猴
 			 * @author hmjz100
 			 * @description 来自【网盘智能识别助手】，有改动
 			 */
-			base.console.log(`%c %c LinkSwift\n一个基于 JavaScript 的网盘文件下载地址获取工具\n仓库：https://github.com/hmjz100/LinkSwift\n版本：${info.version}\n领域：${(window.self !== window.top ? "[iframe] " : "") + (document.title ? (document.title + " (" + location.origin + location.pathname + ")") : location.href)}`, `background:url(${info.icon}) center center no-repeat;background-size:12px;padding:3px`, `padding:2px`);
+			base.console.log(`%c %c 云链直链助手
+多网盘直链获取（手机版）
+仓库：https://github.com/Jimmy88666888/Script-updated
+版本：${info.version}
+领域：${(window.self !== window.top ? "[iframe] " : "") + (document.title ? document.title.slice(0, 40) : "")}`, `background:url(${info.icon}) center center no-repeat;background-size:12px;padding:3px`, `padding:2px`);
 			// 创建挂载点
 			let mountElem = $(`<${mount} class="${mount}" />`);
 			temp.mount = mountElem;
