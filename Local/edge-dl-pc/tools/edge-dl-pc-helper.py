@@ -336,11 +336,25 @@ def discover(force: bool = False) -> dict:
     ):
         p = _which(*names)
         players[key] = p
+    # PotPlayer 常见官方安装目录（DAUM 子目录）不在 PATH 里
+    for vals in _registry_lookup(["PotPlayer"]):
+        icon = (vals.get("DisplayIcon") or "").strip().strip('"')
+        loc = (vals.get("InstallLocation") or "").strip()
+        if icon.lower().endswith(".exe") and Path(icon).exists():
+            players["potplayer"] = players["potplayer"] or icon
+        elif loc:
+            for name in ("PotPlayerMini64.exe", "PotPlayerMini.exe"):
+                cand = Path(loc) / name
+                if cand.exists():
+                    players["potplayer"] = players["potplayer"] or str(cand)
+                    break
     for c in (r"C:\Program Files\VideoLAN\VLC\vlc.exe",
               r"C:\Program Files\mpv\mpv.exe",
               str(appdata_local() / "mpv" / "mpv.exe"),
               r"C:\Program Files\PotPlayer\potplayermini64.exe",
-              r"C:\Program Files (x86)\PotPlayer\PotPlayerMini64.exe"):
+              r"C:\Program Files (x86)\PotPlayer\PotPlayerMini64.exe",
+              r"C:\Program Files\DAUM\PotPlayer\PotPlayerMini64.exe",
+              r"C:\Program Files (x86)\DAUM\PotPlayer\PotPlayerMini64.exe"):
         if Path(c).exists():
             low = c.lower()
             if "vlc" in low:
