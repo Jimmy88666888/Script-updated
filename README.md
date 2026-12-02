@@ -32,7 +32,7 @@ Author/                    # 第三方脚本收录（24 个，多数为电脑版
   …
 docs/index.html            # GitHub Pages 安装页
 tools/sync.mjs             # 上游同步器
-updates.json               # 机器可读清单（49 条：37 个脚本 × 电脑/手机）
+updates.json               # 机器可读清单（50 条：37 个脚本 × 电脑/手机）
 .github/workflows/sync.yml # 每日上游同步（03:17 UTC）
 auto-push.ps1              # 本地变动自动提交推送（含旧版归档与收件箱摄取）
 LICENSE
@@ -61,7 +61,7 @@ LICENSE
 | [HTML5视频播放工具（增强合并版）](Local/html5-video-player-merged/html5-video-player-merged.user.js) | 2.2.8-merged | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/html5-video-player-merged/html5-video-player-merged.user.js ) | `Local/html5-video-player-merged/` |
 | [LinkSwift 手机版](Local/LinkSwift-Mobile/LinkSwift-Mobile.user.js) | 1.1.4-mobile | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-Mobile/LinkSwift-Mobile.user.js ) | `Local/LinkSwift-Mobile/` |
 | [Markdown](Local/universal-post-to-markdown/universal-post-to-markdown.user.js) | 3.0.8 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/universal-post-to-markdown/universal-post-to-markdown.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-post-to-markdown/universal-post-to-markdown-mobile.user.js ) | `Local/universal-post-to-markdown/` |
-| [视频剧集信息显示](Local/video-episode-info/video-episode-info.user.js) | 6.8.25 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info.user.js ) | `Local/video-episode-info/` |
+| [视频剧集信息显示](Local/video-episode-info/video-episode-info.user.js) | 6.8.25 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js ) | `Local/video-episode-info/` |
 | [视频剧集信息显示](Local/video-episode-info-mobile/video-episode-info-mobile.user.js) | 6.8.25 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info-mobile/video-episode-info-mobile.user.js ) | `Local/video-episode-info-mobile/` |
 | [视频全屏显示时间（全站通用增强版）](Local/video-fullscreen-clock/video-fullscreen-clock.user.js) | 0.6.12 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-fullscreen-clock/video-fullscreen-clock.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js ) | `Local/video-fullscreen-clock/` |
 | [在线视频字幕外挂调节（手机版）](Local/video-subtitle-adjust-mobile/video-subtitle-adjust-mobile.user.js) | 1.3.23 | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust-mobile/video-subtitle-adjust-mobile.user.js ) | `Local/video-subtitle-adjust-mobile/` |
