@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.19
-// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列
+// @version      6.8.25
+// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列；v6.8.20 酷播 kubb.tv/m.kubb.tv 专属识别；两位集数 01 等合为单字格显示；v6.8.21 滑杆锁定防误触；YT营销标题优先#作品名；v6.8.23 YT标题通盘校对；v6.8.24 YT潜行/Sneak、ep02、第N期；v6.8.25 《》整段、不为人知的故事、鸿门宴
 
 
 
@@ -75,6 +75,11 @@
 
 /*
  * ========== 改动记录（近期） ==========
+ * v6.8.25  《书名》整段保留；行首/【】「不为人知的故事 EP01」；鴻門宴（下）优先于竖线后描述句
+ * v6.8.24  YT补强：潜行/Sneak 01；第五名發家 ep02；【江峰視界…第550期】节目期号
+ * v6.8.21  手机设置滑杆右侧锁定防误触；YouTube 营销长标题优先取 #作品名（如生死金三角），过滤古天乐等明星名误取
+ * v6.8.20  酷播 kubb.tv / m.kubb.tv 专属适配（.player-title / 标题「剧名-01-免费…-酷播」）；
+ *          合并模式下两位集数（01/02…）整体压缩为 1 个汉字字位（竖排字格与横排宽度均按 1 格计）
  * v6.8.19  面板「页面悬浮」项改为「隐藏页面设置悬浮按钮」：勾选即隐藏右上角悬浮设置入口（Alt+S / 油猴菜单仍可打开）
  * v6.8.18  带符号剧名的单列优先排版：显示层去掉首尾装饰符号、合并 ——/……；竖排按真实字格估列高，
  *          剧名与集数用 WJ 绑定不拆列；长拉丁/符号串到顶也折行，仍遵循「单列先整体上移，距顶 20px 才折多列」
@@ -483,8 +488,16 @@
     // 旧代码按 code point 计数，带符号的长标题（Spider-Man、S01E01、《…》）会被多算，
     // 没到 20px 限制就提前折列。clamp 与字号估算统一改走这里，保证同一把尺。
     function verticalCellCount(text) {
-        const s = String(text == null ? '' : text).replace(/[\s\u200b-\u200f\u2060\ufeff]+/g, '');
+        // v6.8.20：合并模式下尾部两位集数（01/12…）整体按 1 字格计，与显示层压缩一致
+        let s = String(text == null ? '' : text).replace(/[\s\u200b-\u200f\u2060\ufeff]+/g, '');
         if (!s) return 0;
+        // 剥离尾部「全角空格 + 纯数字集数」再单独加 1 格，避免 01 按两个数字格累加
+        let epCells = 0;
+        const epTail = s.match(/　(\d{1,4})$/);
+        if (epTail && config.compactEp !== false) {
+            s = s.slice(0, -epTail[0].length);
+            epCells = 1;
+        }
         const upright = config.uprightDigits !== false;
         let cells = 0;
         for (const ch of Array.from(s)) {
@@ -500,7 +513,7 @@
             else if (/[A-Za-z0-9]/.test(ch)) cells += upright ? 1 : 0.58;
             else cells += 0.6;
         }
-        return Math.max(0, Math.ceil(cells));
+        return Math.max(0, Math.ceil(cells + epCells));
     }
 
     // 竖排沿列轴的步进：中文/全角 6px 字距，拉丁标题压到 4px（与 applyTitleStyle 的 letter-spacing 对齐）
@@ -913,6 +926,13 @@
             '[class*="titleAndMeta" i] h1', '[class*="titleAndMeta" i] h2',
             'h1:not(.screen-reader-text)', 'h2:not(.screen-reader-text)',
         ],
+        // 酷播 kubb.tv / m.kubb.tv：播放器标题区 .player-title / .player-title-bar（「多喜一家人01」），
+        // document.title 形如「多喜一家人-01-免费在线观看-酷播」
+        kubb: [
+            '.player-title', '.player-title-bar',
+            '[class*="player-title" i]', '[class*="player-title-bar" i]',
+            '.title-text', '[class*="video-title" i]', 'h1',
+        ],
         // v6.0 全站通用：未知站点没有专属选择器，用一组“播放页常见”的宽泛选择器兜底。
         // 误伤由 isJunkSource / cleanTitle 的噪音过滤收住；完全识别不到就整块隐藏，不留空框。
         generic: [
@@ -938,13 +958,14 @@
         if (/mgtv\.com/.test(h)) return 'mgtv';
         if (/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(h)) return 'youtube';
         if (/ondemandchina\.com$/i.test(h)) return 'ondemandchina';
+        if (/(^|\.)kubb\.tv$/i.test(h)) return 'kubb';
         return 'generic';
     }
 
     // 站点名尾巴 / 段内噪音 / 整段元信息
-    const SITE_TAIL_RE = /[-—|_]\s*[^-—|_]{0,28}(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*TV|mgtv|搜狐视频|乐视|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC影视|爱壹帆|iyf\.tv|唐人街影院|trvod|chinatownfilm|szctv)[^-—|_]{0,24}$/i;
+    const SITE_TAIL_RE = /[-—|_]\s*[^-—|_]{0,28}(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*TV|mgtv|搜狐视频|乐视|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC影视|爱壹帆|iyf\.tv|酷播|kubb\.tv|唐人街影院|trvod|chinatownfilm|szctv)[^-—|_]{0,24}$/i;
     const NOISE_WORDS = /(在线观看|全网上线|热播中|完整版|高清版?|超清|蓝光|独播|独家|免费观看|预告片?|花絮|片花|4K|HDR|VIP|会员|Anime-Complete|HDOfficial|VersionWatch\s*Online|Watch\s*Online|Full\s*Episode)/gi;
-    const NOISE_SEG_EXACT = /^(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|youtube|netflix|ondemandchina|爱壹帆|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看)$/i;
+    const NOISE_SEG_EXACT = /^(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|youtube|netflix|ondemandchina|爱壹帆|酷播|kubb|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看)$/i;
     const NOISE_SEG_SUB = /(在线观看|在线播放|完整版|高清完整版|高清正版|高清免费|高清|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|综艺(节目)?|动漫|纪录片|花絮|预告|片花|剧场|全集|套装|视频在线观看)$/i;
 
     function isNoiseSeg(s) {
@@ -971,10 +992,12 @@
         // 腾讯常见「重生密码_01_电视剧_…」：去掉纯数字集数段
         base = base.replace(/(?:^|[_\-—|\s])0*\d{1,3}(?=[_\-—|\s]|$)/g, ' ').replace(/\s+/g, ' ').trim() || base;
         base = base.replace(SITE_TAIL_RE, '');
-        // 站点品牌尾巴（YouTube / 爱壹帆 / OnDemandChina / 唐人街…）
-        base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|唐人街影院|iyf\.tv)\s*$/i, '').trim();
-        // 「剧名-28-免费在线观看」中间的裸集数段（iyf / 部分 MacCMS 标题）
-        base = base.replace(/(?:^|[-—|_\s])0*\d{1,3}(?=[-—|_\s](?:免费|在线|高清|正片|全集|更新|$))/g, ' ').replace(/\s+/g, ' ').trim() || base;
+        // 站点品牌尾巴（YouTube / 爱壹帆 / 酷播 / OnDemandChina / 唐人街…）
+        base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|酷播|唐人街影院|iyf\.tv|kubb\.tv)\s*$/i, '').trim();
+        // 「剧名-28-免费在线观看」中间的裸集数段（iyf / kubb / 部分 MacCMS 标题）
+        base = base.replace(/(?:^|[-—|_\s])0*\d{1,3}(?=[-—|_\s](?:免费|在线|高清|正片|全集|更新|酷播|$))/g, ' ').replace(/\s+/g, ' ').trim() || base;
+        // 酷播播放器标题「多喜一家人01」：中文剧名后紧贴两位集数
+        base = base.replace(/([\u4e00-\u9fff]{2,})0*(\d{1,3})\s*$/, '$1');
         // 标题常见「剧名+类型词+第N集」，切掉集数后类型词会粘在剧名尾巴上
         base = base.replace(/(电视连续剧|电视剧|网络剧|综艺(节目)?|动漫|动画片?|纪录片|电影|短剧)$/,'').trim() || base;
         // 去掉标题里已可识别的英文集数标记，避免与集数列重复
@@ -1010,7 +1033,8 @@
     // 播放页无障碍/骨架占位，绝不能当剧名（ODC 的 h1.screen-reader-text「观看剧集」是典型）
     const PLACEHOLDER_TITLE_RE = /^(观看剧集|观看影片|观看视频|播放页|剧集详情|影片详情|视频详情|Watch\s*(Episode|Movie|Now|Video)?|Episode\s*Detail|Loading\.?\.?\.?)$/i;
     const BARE_SITE_NAMES = new Set(['爱奇艺', 'iqiyi', '腾讯视频', 'v.qq', '优酷', 'youku', '搜狐视频',
-        '哔哩哔哩', 'bilibili', 'bili', '芒果tv', 'mgtv', 'netflix', 'youtube', 'ondemandchina', 'odc影视', 'odc']);
+        '哔哩哔哩', 'bilibili', 'bili', '芒果tv', 'mgtv', 'netflix', 'youtube', 'ondemandchina', 'odc影视', 'odc',
+        '酷播', 'kubb', 'kubb.tv']);
 
     function isJunkSource(text) {
         const t = String(text || '').replace(/\s+/g, ' ').trim();
@@ -1137,8 +1161,14 @@
         t = t.replace(RUNTIME_TAIL_RE, '').trim() || t;
         let m = t.match(/第\s*(\d{1,8})\s*([集话期章])/);
         if (m) return `第${m[1]}${m[2]}`;
-        // iyf / 部分站标题：「剧名-28-免费在线观看」或「剧名 28」
-        m = t.match(/(?:^|[-—|_\s])0*(\d{1,3})(?=[-—|_\s](?:免费|在线|高清|正片|全集|更新|爱壹帆|$))/);
+        // iyf / kubb / 部分站标题：「剧名-28-免费在线观看」或「剧名 28」
+        m = t.match(/(?:^|[-—|_\s])0*(\d{1,3})(?=[-—|_\s](?:免费|在线|高清|正片|全集|更新|爱壹帆|酷播|$))/);
+        if (m) {
+            const n = parseInt(m[1], 10);
+            if (n >= 1 && n <= 800) return `第${n}${unitHint || '集'}`;
+        }
+        // 酷播播放器标题「多喜一家人01」：中文剧名后紧贴两位/三位集数
+        m = t.match(/[\u4e00-\u9fff]{2,}0*(\d{1,3})\s*$/);
         if (m) {
             const n = parseInt(m[1], 10);
             if (n >= 1 && n <= 800) return `第${n}${unitHint || '集'}`;
@@ -1283,7 +1313,8 @@
 
     function titleFromHashtags(raw) {
         const tags = String(raw || '').match(/#\s*([\u4e00-\u9fffA-Za-z0-9·•]{2,16})/g) || [];
-        const badTag = /^(刘德华|劉德華|刘亦菲|劉亦菲|杨洋|楊洋|吴彦祖|吳彥祖|吴京|吳京|甄子丹|安志杰|安志傑|movie|drama|电影|電影|大片|电视剧|電視劇|中国电视剧|中國電視劇|华语电影|華語電影|华语|華語|预告|花絮|合集|正片|高清|解说|剪辑|枪战|槍戰|犯罪|动作|動作)$/i;
+        // 明星/类型标签不当片名；作品名标签（生死金三角、战狼2）优先
+        const badTag = /^(古天乐|古天樂|张柏芝|張柏芝|刘德华|劉德華|刘亦菲|劉亦菲|杨洋|楊洋|吴彦祖|吳彥祖|吴京|吳京|甄子丹|安志杰|安志傑|谢霆锋|謝霆鋒|梁朝伟|梁朝偉|周润发|周潤發|周星驰|周星馳|成龙|成龍|李连杰|李連杰|黄晓明|黃曉明|赵薇|趙薇|范冰冰|章子怡|巩俐|鞏俐|周迅|汤唯|湯唯|彭于晏|胡歌|霍建华|霍建華|林心如|林志玲|王力宏|周杰伦|周杰倫|邓超|鄧超|孙俪|孫儷|赵丽颖|趙麗穎|杨幂|楊冪|迪丽热巴|迪麗熱巴|杨紫|楊紫|肖战|肖戰|王一博|易烊千玺|易烊千璽|约翰拉达尔斯基|約翰拉達爾斯基|拉达尔斯基|拉達爾斯基|movie|drama|电影|電影|大片|电视剧|電視劇|中国电视剧|中國電視劇|华语电影|華語電影|香港动作电影|香港動作電影|华语|華語|香港|预告|花絮|合集|正片|高清|解说|解說|剪辑|剪輯|枪战|槍戰|犯罪|动作|動作|反恐|特战|特戰)$/i;
         let best = '';
         let bestScore = -1;
         for (const tag of tags) {
@@ -1292,18 +1323,229 @@
             if (isGenreOrMarketing(p)) continue;
             if (!/^[\u4e00-\u9fffA-Za-z0-9·•]{2,12}$/.test(p)) continue;
             if (!/[\u4e00-\u9fff]/.test(p)) continue;
-            // 评分：带数字续作（戰狼4）优先，其次更长中文
+            // 评分：带数字续作（戰狼4）优先；片名感词加分；纯人名已在 badTag 过滤
             let score = p.length;
             if (/\d/.test(p)) score += 20;
             if (/^[\u4e00-\u9fff]{2,8}\d{0,2}$/.test(p)) score += 5;
+            if (/(金三角|战狼|戰狼|行动|行動|风云|風雲|风声|風聲|无间道|無間道|毒战|毒戰|寒战|寒戰|红海|紅海|流浪地球|狂飙|狂飆|繁花|长相思|長相思)/.test(p)) score += 25;
             if (score > bestScore) { bestScore = score; best = p; }
         }
         return best;
     }
 
+
+    // v6.8.25：YT 再修
+    // - 《书名》整段保留（含冒号副标，如《赵云传：遥遥云汉》）
+    // - 行首「剧名 ▶EP01」/「【剧名 English】EP01」（不为人知的故事）
+    // - 「鴻門宴（下）| 一席之間…」优先取首段剧名，不取竖线后描述句
+    function extractYtMarketTitle(raw) {
+        let t = String(raw || '').replace(/\s+/g, ' ').trim();
+        if (!t || t.length < 4) return null;
+
+        t = t.replace(/\s*[#＃]\s*4K\b/ig, ' ')
+             .replace(/\s*(粵語中字|粤语中字|中英雙字|中英双字|中字|简中|繁中)\s*/g, ' ')
+             .replace(/\s+/g, ' ').trim();
+
+        let episode = '';
+        const setEp = (n, unit) => {
+            const x = parseInt(n, 10);
+            if (x >= 1 && x <= 9999) episode = '第' + x + (unit || '集');
+        };
+
+        let epM = t.match(/第\s*0*(\d{1,4})\s*([集话期章])/);
+        if (epM) episode = '第' + parseInt(epM[1], 10) + epM[2];
+        if (!episode) {
+            epM = t.match(/(?:▶\s*)?(?:EP|Ep|E)\s*[.#:\-]?\s*0*(\d{1,3})\b/i)
+                || t.match(/\bep\s*0*(\d{1,3})\b/i);
+            if (epM) setEp(epM[1]);
+        }
+        // 01/20 先于「| 前裸数字」
+        if (!episode) {
+            epM = t.match(/(?:^|[|\s｜#＃])0*(\d{1,3})\s*[\/／]\s*\d{1,3}\b/);
+            if (epM) setEp(epM[1]);
+        }
+        if (!episode) {
+            epM = t.match(/(?:^|[\s\/|｜])(?:ep|e)\s*0*(\d{1,3})(?=\s*[▶|]|\s|$)/i)
+                || t.match(/[A-Za-z]\s*ep\s*0*(\d{1,3})\b/i)
+                || t.match(/(?<![\/／\d])\b0*(\d{1,3})\s*(?=[▶✨⭐️]|[|｜])/);
+            if (epM) setEp(epM[1]);
+        }
+        if (!episode) {
+            epM = t.match(/[》】]\s*0*(\d{1,3})(?=\D|$)/);
+            if (epM) setEp(epM[1]);
+        }
+
+        const junkPrefix = /^(香港|台湾|台灣)?(警匪|动作|動作|爱情|悬疑|喜剧|犯罪|谍战|諜戰)?(电视剧|電視劇|电影|電影|剧)?(線上看|线上看|在线看|在線看|免费看|免費看)?$/;
+        const isJunkName = (s) => {
+            const x = String(s || '').trim();
+            if (!x || isGenreOrMarketing(x)) return true;
+            if (junkPrefix.test(x)) return true;
+            // 站点/频道营销前缀（香港警匪電視劇線上看）
+            if (/(線上|线上|在线|在線|免费看|免費看|電視劇|电视剧|电影|電影).{0,4}(看|播)/.test(x)) return true;
+            if (/(線上看|线上看|在线观看|在線觀看|免费在线|免費在線|電視劇線上|电视剧线上|警匪電視劇|警匪电视剧)/.test(x)) return true;
+            if (/^(ENGSUB|MULTI\s*SUB|HARD\s*SUB|4K|HD|FHD|YOUKU|Mini\s*Drama)$/i.test(x)) return true;
+            if (/[，,。！!？?]/.test(x)) return true;
+            if (x.length > 14 && /的|了|在|与|和|如何|之間|之间/.test(x)) return true;
+            if (/(警匪|動作|动作|最新|热播|熱播).*(劇|剧|電影|电影)/.test(x) && x.length >= 8) return true;
+            return false;
+        };
+        // 演员名常见 2–3 字，单独出现时不作为剧名（有更长片名时）
+        const likelyPerson = (s) => /^[\u4e00-\u9fff]{2,3}$/.test(s) && /[余金黄轩乐晨译伟华强丽颖幂凯洋芝乐]/.test(s);
+
+        // 0) 《书名》整段（含：副标）
+        let m = t.match(/《\s*([^》]{2,40}?)\s*》/);
+        if (m) {
+            let title = m[1].replace(/\s+/g, ' ').trim();
+            // 去掉书名里夹的纯英文副标尾（可选保留中文）
+            const cnOnly = title.match(/^([\u4e00-\u9fff：:·•\-—\d]{2,30})/);
+            if (cnOnly) title = cnOnly[1].replace(/[：:]+$/g, '').trim();
+            if (!episode) {
+                const em = t.match(/》\s*0*(\d{1,3})\b/);
+                if (em) setEp(em[1]);
+            }
+            if (title.length >= 2 && !isJunkName(title)) return { title, episode };
+        }
+
+        // 0b) 【节目名…第N期】
+        m = t.match(/【\s*([\u4e00-\u9fff]{2,12})[^\】]{0,24}第\s*0*(\d{1,4})\s*([集话期章])\s*】/);
+        if (m) {
+            const title = m[1].trim();
+            if (!isJunkName(title)) {
+                return { title, episode: episode || ('第' + parseInt(m[2], 10) + m[3]) };
+            }
+        }
+
+        // 1) 【中文名 English】后紧跟 EP01 / 01
+        // 【不为人知的故事 The Story Untold】EP01
+        m = t.match(/【\s*([\u4e00-\u9fff]{2,20})(?:\s+[A-Za-z][^】]*)?】\s*(?:▶\s*)?(?:EP|Ep|E)?\s*0*(\d{1,3})\b/i);
+        if (m) {
+            const title = m[1].trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800 && !isJunkName(title)) {
+                return { title, episode: episode || ('第' + n + '集') };
+            }
+        }
+        m = t.match(/【\s*([\u4e00-\u9fff]{2,20})(?:\s+[A-Za-z][^】]*)?】/);
+        if (m) {
+            const title = m[1].trim();
+            if (title.length >= 2 && !isJunkName(title) && !isGenreOrMarketing(title) && !/最新|爆款|热播|超好看|电视剧|電視劇|军旅|谍战|諜戰|首播|犯罪|悬疑/.test(title)) {
+                return { title, episode };
+            }
+        }
+
+        // 2) 行首：剧名 ▶EP01 / 剧名 EP01 The English
+        // 不为人知的故事 ▶EP01 The Story Untold |
+        m = t.match(/^[\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}🔥⭐️]*([\u4e00-\u9fff]{2,20})\s*[▶►]?\s*(?:EP|Ep|E)\s*0*(\d{1,3})\b/iu);
+        if (m) {
+            const title = m[1].trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800 && !isJunkName(title)) {
+                return { title, episode: episode || ('第' + n + '集') };
+            }
+        }
+
+        // 3) 】后：中文名 + 可选 /英文 + 集数
+        m = t.match(/】\s*([\u4e00-\u9fff]{2,16})(?:\s*[\/／]\s*[A-Za-z][A-Za-z0-9\s:\-]{0,28})?(?:\s+(?:The\s+)?[A-Za-z][A-Za-z0-9:\s]{0,36})?\s+0*(\d{1,3})(?=\D|$)/);
+        if (m) {
+            const title = m[1].trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800 && !isJunkName(title)) {
+                return { title, episode: episode || ('第' + n + '集') };
+            }
+        }
+        m = t.match(/】\s*([\u4e00-\u9fff]{2,16})(?:\s*[\/／]\s*[A-Za-z][A-Za-z0-9\s:\-]{0,28})?(?:\s+(?:The\s+)?[A-Za-z][A-Za-z0-9:\s]{0,36})?(?=\s*[|｜／/\s0-9]|$)/);
+        if (m) {
+            const title = m[1].trim();
+            if (title.length >= 2 && !isJunkName(title)) return { title, episode };
+        }
+
+        // 4) 行首中文 + 英文 + epNN
+        m = t.match(/^([\u4e00-\u9fff]{2,16})\s+(?:[A-Za-z][A-Za-z0-9\s:\-]{0,40}?)?\s*(?:ep|e)\s*0*(\d{1,3})\b/i);
+        if (m) {
+            const title = m[1].trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800 && !isJunkName(title)) {
+                return { title, episode: episode || ('第' + n + '集') };
+            }
+        }
+
+        // 5) 竖线分段：优先首段「鴻門宴（下）」，跳过描述句
+        const pipeParts = t.split(/[|｜]/).map(s => s.trim()).filter(Boolean);
+        if (pipeParts.length >= 1) {
+            const trySeg = (seg) => {
+                let s = seg.replace(/#[\u4e00-\u9fffA-Za-z0-9·•]{1,16}/g, ' ').replace(/\s+/g, ' ').trim();
+                // 鴻門宴（下）/ 鸿门宴(下)
+                let sm = s.match(/^([\u4e00-\u9fff]{2,12})\s*[（(]?[上中下][)）]?/);
+                if (sm && !isJunkName(sm[1])) {
+                    const full = s.match(/^([\u4e00-\u9fff]{2,12}\s*[（(][上中下][)）])/);
+                    return (full ? full[1] : sm[1]).replace(/\s+/g, '');
+                }
+                sm = s.match(/^([\u4e00-\u9fff]{2,12})(?:\s*[\/／]\s*[A-Za-z][A-Za-z0-9\s:\-]{0,20})?(?:\s+0*\d{1,3}(?:\s*[\/／]\s*\d{1,3})?)?/);
+                if (sm && !isJunkName(sm[1]) && !likelyPerson(sm[1])) return sm[1].trim();
+                return '';
+            };
+            // 先试第一段（剧名常在最前）
+            let title = trySeg(pipeParts[0]);
+            if (title) {
+                if (!episode && pipeParts.length > 1) {
+                    const em = pipeParts.slice(1).join(' ').match(/\b0*(\d{1,3})\s*[\/／]\s*\d{1,3}\b/)
+                        || pipeParts.slice(1).join(' ').match(/(?:EP|Ep|E)\s*0*(\d{1,3})\b/i);
+                    if (em) setEp(em[1]);
+                }
+                return { title, episode };
+            }
+            for (let i = 1; i < pipeParts.length; i++) {
+                title = trySeg(pipeParts[i]);
+                if (title) {
+                    if (!episode) {
+                        const em = pipeParts[i].match(/\b0*(\d{1,3})\s*[\/／]\s*\d{1,3}\b/) || pipeParts[i].match(/\b0*(\d{1,3})\b/);
+                        if (em) setEp(em[1]);
+                    }
+                    return { title, episode };
+                }
+            }
+        }
+
+        // 6) 【English 中文名】兜底
+        const brackets = t.match(/【([^】]{2,50})】/g) || [];
+        for (const b of brackets) {
+            const inner = b.slice(1, -1).trim();
+            if (isGenreOrMarketing(inner)) continue;
+            const cn = inner.match(/[\u4e00-\u9fff]{2,20}/g) || [];
+            const cnPick = cn.find(x => !isJunkName(x) && !likelyPerson(x) && !/最新|爆款|热播|超好看|电视剧|電視劇|军旅剧|谍战|諜戰|年代|首播|犯罪|悬疑/.test(x));
+            if (cnPick) {
+                if (!episode) {
+                    const after = t.slice(t.indexOf(b) + b.length);
+                    const em = after.match(/(?:▶\s*)?(?:EP|Ep|E|ep)\s*[.#:\-]?\s*0*(\d{1,3})\b/i)
+                        || after.match(/^\s*0*(\d{1,3})\b/);
+                    if (em) setEp(em[1]);
+                }
+                return { title: cnPick, episode };
+            }
+        }
+
+        // 7) 行末 | 好六26
+        m = t.match(/[|｜]\s*([\u4e00-\u9fff]{2,12})0*(\d{1,3})\s*$/);
+        if (m) {
+            const title = m[1].trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800 && !isJunkName(title)) {
+                return { title, episode: episode || ('第' + n + '集') };
+            }
+        }
+
+        return null;
+    }
+
     function extractWorkTitleAndEpisode(raw) {
         let t = stripSiteTails(raw);
         if (!t) return { title: '', episode: '' };
+
+        // YouTube/解说频道营销长标题：先走专用规则
+        try {
+            const yt = extractYtMarketTitle(t);
+            if (yt && yt.title && yt.title.length >= 2) return yt;
+        } catch (e) {}
 
         let bookTitle = '';
         const book = t.match(/《([^》]{2,20})》/);
@@ -1396,19 +1638,24 @@
         let base = body.split(/[|｜]/)[0].trim();
         base = base.split(/[？?！!]/)[0].trim();
         base = base.replace(/\s*(剧情|战争|动作|動作|爱情|悬疑|喜剧|恐怖|科幻|纪录片|电影|電影|大片)(\s+|$)/g, ' ').replace(/\s+/g, ' ').trim();
-        if (/化身|卧底|臥底|深入|揭开|揭開|讲述|一場|一场|引爆|联手|聯手|反击|反擊/.test(base)) {
-            const cn = base.match(/[\u4e00-\u9fff]{2,8}/g) || [];
-            const pick = cn.find(x => !isGenreOrMarketing(x) && !/化身|卧底|臥底|深入|揭开|揭開|刘德|劉德|吴彦|吳彦|吴京|吳京|甄子|安志|幕后|幕後|毒枭|毒梟|毒窟|交易|帝国|帝國|人性|黑暗|恐怖|份子|致命|危机|危機|特種|特种|战车|戰車|直升|防线|防線|生死|决战|決戰/.test(x));
-            if (pick) return { title: pick, episode };
+        if (/化身|卧底|臥底|深入|揭开|揭開|讲述|講述|一場|一场|引爆|联手|聯手|反击|反擊|曝光|火拼|對決|对决|震撼上演/.test(base)) {
+            // 营销长文案：优先用 #作品名 标签，避免取到开头明星名（古天乐、张柏芝…）
             if (hashTitle) return { title: hashTitle, episode };
+            const personRe = /古天乐|古天樂|张柏芝|張柏芝|刘德华|劉德華|刘亦菲|劉亦菲|杨洋|楊洋|吴彦祖|吳彥祖|吴京|吳京|甄子丹|安志杰|安志傑|谢霆锋|謝霆鋒|梁朝伟|梁朝偉|周润发|周潤發|周星驰|周星馳|成龙|成龍|李连杰|李連杰|黄晓明|黃曉明|赵薇|趙薇|范冰冰|章子怡|巩俐|鞏俐|周迅|汤唯|湯唯|彭于晏|胡歌|霍建华|霍建華|林心如|林志玲|王力宏|周杰伦|周杰倫|邓超|鄧超|孙俪|孫儷|赵丽颖|趙麗穎|杨幂|楊冪|迪丽热巴|迪麗熱巴|杨紫|楊紫|肖战|肖戰|王一博|易烊千玺|易烊千璽|约翰拉达尔斯基|約翰拉達爾斯基|拉达尔斯基|拉達爾斯基/;
+            const cn = base.match(/[\u4e00-\u9fff]{2,8}/g) || [];
+            const pick = cn.find(x => !isGenreOrMarketing(x) && !personRe.test(x) && !/化身|卧底|臥底|深入|揭开|揭開|刘德|劉德|吴彦|吳彦|吴京|吳京|甄子|安志|幕后|幕後|毒枭|毒梟|毒窟|交易|帝国|帝國|人性|黑暗|恐怖|份子|致命|危机|危機|特種|特种|战车|戰車|直升|防线|防線|决战|決戰|联手|聯手|曝光|火拼/.test(x));
+            if (pick) return { title: pick, episode };
         }
         if (base.length > 16) {
+            // 长营销文：有可靠 #片名 时直接用，避免 head 截到明星名
+            if (hashTitle) return { title: hashTitle, episode };
+            const personRe = /古天乐|古天樂|张柏芝|張柏芝|刘德华|劉德華|刘亦菲|劉亦菲|杨洋|楊洋|吴彦祖|吳彥祖|吴京|吳京|甄子丹|安志杰|安志傑|谢霆锋|謝霆鋒|梁朝伟|梁朝偉|周润发|周潤發|周星驰|周星馳|成龙|成龍|李连杰|李連杰|黄晓明|黃曉明|赵薇|趙薇|范冰冰|章子怡|巩俐|鞏俐|周迅|汤唯|湯唯|彭于晏|胡歌|霍建华|霍建華|林心如|林志玲|王力宏|周杰伦|周杰倫|邓超|鄧超|孙俪|孫儷|赵丽颖|趙麗穎|杨幂|楊冪|迪丽热巴|迪麗熱巴|杨紫|楊紫|肖战|肖戰|王一博|易烊千玺|易烊千璽|约翰拉达尔斯基|約翰拉達爾斯基|拉达尔斯基|拉達爾斯基/;
             const head = base.match(/^[\u4e00-\u9fffA-Za-z0-9·•]{2,12}/);
-            if (head && !isGenreOrMarketing(head[0]) && !/最新|爆款|打响|以血|守护|瓜分/.test(head[0])) {
+            if (head && !isGenreOrMarketing(head[0]) && !personRe.test(head[0]) && !/最新|爆款|打响|以血|守护|瓜分/.test(head[0])) {
                 base = head[0];
             } else {
                 const cn = base.match(/[\u4e00-\u9fff]{2,12}/g) || [];
-                const pick = cn.find(x => !isGenreOrMarketing(x) && !/最新|爆款|热播|全球|一夜|瓜分|打响|中国|抗日|第一枪|血肉|守护|东北|山河|剧情|战争/.test(x));
+                const pick = cn.find(x => !isGenreOrMarketing(x) && !personRe.test(x) && !/最新|爆款|热播|全球|一夜|瓜分|打响|中国|抗日|第一枪|血肉|守护|东北|山河|剧情|战争/.test(x));
                 if (pick) base = pick;
             }
         }
@@ -1855,6 +2102,7 @@
 
     // 渲染：合并模式下整块只有一个 span（单列；超长剧名由 max-height 自动折成多列）；
     // 关闭合并则保留旧行为：剧名 span + 换行 + 集数 span，各用各的字号。
+    // v6.8.20：合并模式下两位集数用 .evt-ep-digits 包住，CSS 压成 1 个汉字字位。
     function renderTitleParts(title, episode) {
         if (!titleEl) return;
         while (titleEl.firstChild) titleEl.removeChild(titleEl.firstChild);
@@ -1866,7 +2114,33 @@
             if (outText) {
                 const span = document.createElement('span');
                 span.className = 'evt-title';
-                span.textContent = outText;
+                // 尾部「　\u2060 + 数字」拆出，数字单独占 1em 字位
+                const m = outText.match(/^(.*?)　\u2060(\d{1,4})$/);
+                if (m) {
+                    if (m[1]) span.appendChild(document.createTextNode(m[1]));
+                    span.appendChild(document.createTextNode('　\u2060'));
+                    const epSpan = document.createElement('span');
+                    epSpan.className = 'evt-ep-digits';
+                    epSpan.textContent = m[2];
+                    // 两位（及三位）集数整体压成约 1 个汉字字位：固定宽 1em + 负字距
+                    const isVert = config.layout === 'vertical';
+                    epSpan.style.cssText = [
+                        'display:inline-block',
+                        'width:1.05em',
+                        'max-width:1.05em',
+                        'box-sizing:border-box',
+                        'text-align:center',
+                        'white-space:nowrap',
+                        'letter-spacing:-0.08em',
+                        'padding-right:0.08em',
+                        'vertical-align:baseline',
+                        isVert ? 'text-orientation:upright' : '',
+                        isVert ? 'writing-mode:horizontal-tb' : '',
+                    ].filter(Boolean).join(';');
+                    span.appendChild(epSpan);
+                } else {
+                    span.textContent = outText;
+                }
                 titleEl.appendChild(span);
             }
             applyEpisodeFontSize();

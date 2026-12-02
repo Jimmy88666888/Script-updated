@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust-mobile
-// @version      1.3.21
+// @version      1.3.23
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件；调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -167,6 +167,14 @@
  *         [锁定] 可锁定悬浮按钮位置，锁定后不可拖动；解锁后恢复拖动并记住位置
  * v1.3.21 面板「页面悬浮」新增「隐藏页面设置悬浮按钮」：勾选即隐藏页面悬浮入口，快捷键 / 管理器菜单仍可打开面板；
  *         手机版抽屉开合不再把已隐藏的悬浮按钮强制显示回来
+ * v1.3.22  适配 Tubi / OnDemandChina / 酷播(kubb.tv) 等非主流站，并加强通用字幕选择器：
+ *         [Tubi] #captionsComponent 及常见 caption 容器
+ *         [通用] .caption / [class*="subtitle-text"] / jwplayer / mediaelement 等常见节点
+ *         [站点] isKnownPlayerPage 增加 tubitv.com、ondemandchina.com、kubb.tv / m.kubb.tv
+ * v1.3.23  去黑边强化（四周）：
+ *         [检测] 内圈 object-fit 黑边 + 外圈相对播放器宿主空隙一并识别；阈值 6→4px
+ *         [应用] 强制 width/height/min-* 100%、宿主 overflow:hidden；object-fit 被压时 transform:scale 兜底
+ *         [还原] 完整恢复 transform / min-width / min-height / 宿主 overflow
  * ==============================
  */
 
@@ -204,7 +212,7 @@
         bgOpacity: 0.45,
         bottom: 12,            // % 距底部
         letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
-        cropBars: false,       // 去上下黑边：宽银幕 letterbox 时 cover 铺满（裁左右）；4:3 pillarbox 时裁上下
+        cropBars: false,       // 去四周黑边：letterbox 裁左右、pillarbox 裁上下，外圈空隙一并压掉
         opacity: 1,
         letterSpacing: 0,
         lineHeight: 1.35,
@@ -219,6 +227,7 @@
         autoSearch: true,      // 打开面板时自动搜索在线字幕；同剧同站只搜一次
         osApiKey: '',          // OpenSubtitles API Key：只存本机（GM/本地存储），不写进脚本
         fabPos: null,          // 悬浮按钮拖动后的位置 { left, top }；null 用默认右上角
+        rangeLocks: {},        // 滑块锁定 { fontSize:true, maxWidth:true, ... }，防误触
     };
 
     let config = loadConfig();
@@ -541,6 +550,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 
         // —— 通用开源播放器（收窄，不用 [class*=subtitle] 扫全站）——
         const players = `
+/* 通用开源 / 常见播放器 */
 .dplayer-subtitle,
 .dplayer-subtitle span,
 .vjs-text-track-display,
@@ -565,6 +575,46 @@ span.bili-subtitle-x-subtitle-panel-text,
 .plyr__caption {
     ${boxBg}
 }
+
+/* Tubi */
+#captionsComponent,
+#captionsComponent span,
+[id*="captionsComponent"] span,
+.captions-component,
+.captions-component span {
+    bottom: ${subBottom} !important;
+    max-width: ${maxW}% !important;
+    ${textProps}
+}
+#captionsComponent span,
+.captions-component span { ${boxBg} }
+
+/* 通用字幕节点（非主流站 / Angular 等）——收窄到文本层，避免误伤按钮 */
+.caption:not(button):not([class*="btn"]):not([class*="menu"]),
+.caption span,
+.caption.ng-star-inserted,
+[class*="subtitle-text"],
+[class*="subtitle-text"] span,
+[class*="sub-text"],
+[class*="cc-text"],
+.jw-text-track-cue,
+.mejs__captions-text,
+.mejs-captions-text,
+.fp-captions,
+.fp-captions span {
+    ${textProps}
+}
+.caption:not(button):not([class*="btn"]),
+[class*="subtitle-text"],
+.jw-text-track-cue,
+.mejs__captions-text,
+.fp-captions {
+    bottom: ${subBottom} !important;
+    max-width: ${maxW}% !important;
+}
+.caption span,
+[class*="subtitle-text"] span,
+.fp-captions span { ${boxBg} }
 `.trim();
 
         // localSub 必须始终在：1.3.8 漏拼这一块，导致开了「启用样式覆盖」后外挂字幕层没有定位/字体样式
@@ -638,12 +688,40 @@ span.bili-subtitle-x-subtitle-panel-text,
     }
 
     /**
-     * 分析黑边：优先识别上下黑边（letterbox，电影 2.35:1 等），其次左右黑边（pillarbox，4:3）。
-     * 返回 { barX, barY, letterbox, pillarbox, maxBar }；无有效黑边或竖屏时 maxBar=0。
-     * 自己已裁切时用 cropState.prevFit 还原原始 fit 再算，避免抖动。
+     * 找播放器宿主：优先带 player/video 语义的祖先，否则用 offsetParent，再退到直接父节点。
+     * 用来识别「video 元素四周相对容器」的外圈黑边（站点常把黑边做在容器上，而不是 object-fit）。
+     */
+    function findPlayerHost(videoEl) {
+        if (!videoEl) return null;
+        let el = videoEl.parentElement;
+        let best = el;
+        let steps = 0;
+        while (el && el !== document.body && el !== document.documentElement && steps < 8) {
+            const cls = String(el.className || '').toLowerCase();
+            const id = String(el.id || '').toLowerCase();
+            if (/player|video-wrap|video-box|media-box|player-container|player-wrapper|vjs-|html5-video|bpx-player|txp-|xgplayer|dplayer|artplayer/.test(cls + ' ' + id)) {
+                best = el;
+                break;
+            }
+            const r = el.getBoundingClientRect();
+            const vr = videoEl.getBoundingClientRect();
+            // 明显大于 video 的祖先更可能是黑边宿主
+            if (r.width > vr.width + 8 || r.height > vr.height + 8) best = el;
+            el = el.parentElement;
+            steps += 1;
+        }
+        return best || videoEl.parentElement;
+    }
+
+    /**
+     * 分析黑边（内圈 + 外圈）：
+     * 1) 内圈：video 元素内 object-fit:contain 造成的 letterbox / pillarbox
+     * 2) 外圈：video 元素相对播放器宿主未铺满时四周的空隙
+     * 返回 { barX, barY, letterbox, pillarbox, maxBar, outerX, outerY, scale }；
+     * 竖屏或已 cover/fill 时 maxBar=0。自己已裁切时用 cropState.prevFit 还原再算。
      */
     function analyzeBars(videoEl) {
-        const empty = { barX: 0, barY: 0, letterbox: false, pillarbox: false, maxBar: 0 };
+        const empty = { barX: 0, barY: 0, letterbox: false, pillarbox: false, maxBar: 0, outerX: 0, outerY: 0, scale: 1 };
         if (!videoEl) return empty;
         const vw = Number(videoEl.videoWidth) || 0;
         const vh = Number(videoEl.videoHeight) || 0;
@@ -659,11 +737,13 @@ span.bili-subtitle-x-subtitle-panel-text,
                 : (getComputedStyle(videoEl).objectFit || 'contain');
             fit = String(raw).toLowerCase();
         } catch (e) { /* ignore */ }
-        if (fit === 'cover' || fit === 'fill' || fit === 'none') return empty;
+        // 已在 cover/fill 且我们自己裁过 → 认为无黑边；站点自己 cover 也视为无黑边
+        if ((fit === 'cover' || fit === 'fill' || fit === 'none') && !(cropState && cropState.video === videoEl && config.cropBars)) {
+            return empty;
+        }
 
-        // 按 contain 推算实际画面在元素内的尺寸
         const srcRatio = vw / vh;
-        const boxRatio = vr.width / vr.height;
+        const boxRatio = vr.width / vr.height || 1;
         let picW, picH;
         if (srcRatio > boxRatio) {
             // 源更宽 → 上下留黑（letterbox）
@@ -674,13 +754,50 @@ span.bili-subtitle-x-subtitle-panel-text,
             picH = vr.height;
             picW = vr.height * srcRatio;
         }
-        const barX = Math.max(0, Math.round((vr.width - picW) / 2));
-        const barY = Math.max(0, Math.round((vr.height - picH) / 2));
+        let barX = Math.max(0, Math.round((vr.width - picW) / 2));
+        let barY = Math.max(0, Math.round((vr.height - picH) / 2));
+
+        // 外圈黑边：播放器宿主比 video 元素大（黑边在容器上）
+        let outerX = 0, outerY = 0;
+        try {
+            const host = findPlayerHost(videoEl);
+            if (host && host !== videoEl) {
+                const hr = host.getBoundingClientRect();
+                if (hr.width > 40 && hr.height > 40) {
+                    outerX = Math.max(0, Math.round((hr.width - vr.width) / 2));
+                    outerY = Math.max(0, Math.round((hr.height - vr.height) / 2));
+                    // 宿主更大时，按宿主尺寸重算内圈，避免只看到 video 自身比例
+                    const hostRatio = hr.width / hr.height;
+                    let hPicW, hPicH;
+                    if (srcRatio > hostRatio) {
+                        hPicW = hr.width;
+                        hPicH = hr.width / srcRatio;
+                    } else {
+                        hPicH = hr.height;
+                        hPicW = hr.height * srcRatio;
+                    }
+                    const hostBarX = Math.max(0, Math.round((hr.width - hPicW) / 2));
+                    const hostBarY = Math.max(0, Math.round((hr.height - hPicH) / 2));
+                    // 取更显著的一侧，兼顾「元素内黑边」与「相对宿主黑边」
+                    barX = Math.max(barX, hostBarX, outerX > 4 ? outerX : 0);
+                    barY = Math.max(barY, hostBarY, outerY > 4 ? outerY : 0);
+                }
+            }
+        } catch (e) { /* ignore */ }
+
         // 阈值：小余量忽略，避免 16:9 精确匹配时的浮点误差
-        const letterbox = barY >= 6;
-        const pillarbox = barX >= 6;
+        const letterbox = barY >= 4;
+        const pillarbox = barX >= 4;
         const maxBar = Math.max(letterbox ? barY : 0, pillarbox ? barX : 0);
-        return { barX, barY, letterbox, pillarbox, maxBar };
+        // 铺满所需缩放：按「较短一边顶满」估算，供 transform 兜底
+        let scale = 1;
+        if (maxBar > 0 && vr.width > 0 && vr.height > 0) {
+            const needW = vr.width / Math.max(1, picW);
+            const needH = vr.height / Math.max(1, picH);
+            scale = Math.max(needW, needH, 1);
+            if (scale > 1.01 && scale < 1.02) scale = 1; // 噪声
+        }
+        return { barX, barY, letterbox, pillarbox, maxBar, outerX, outerY, scale };
     }
 
     /** 兼容旧调用：返回最大有效黑边 px */
@@ -735,13 +852,14 @@ span.bili-subtitle-x-subtitle-panel-text,
     }
 
     /**
-     * 去掉上下黑边（letterbox）：把 video 改为 object-fit:cover 铺满播放器。
-     * 宽银幕（2.35:1 等）会裁左右；窄画面（4:3）会裁上下。竖屏不处理。
-     * 同时强制 object-position / 尺寸，防止站点 CSS 把画面重新缩回黑边状态。
+     * 去掉四周黑边：把 video 改为 object-fit:cover 铺满播放器。
+     * 宽银幕 letterbox 裁左右；4:3 pillarbox 裁上下；外圈空隙一并压掉。
+     * 同时强制 object-position / 宽高 / 宿主 overflow，防止站点 CSS 把画面缩回黑边。
+     * 若 object-fit 被站点压过，再用 transform:scale 做兜底放大。
      */
     function restoreCrop() {
         if (!cropState) return;
-        const { video, prevFit, prevPos, prevW, prevH } = cropState;
+        const { video, prevFit, prevPos, prevW, prevH, prevMinW, prevMinH, prevTransform, prevOverflow, host } = cropState;
         cropState = null;
         if (!video || !video.isConnected) return;
         try {
@@ -749,9 +867,17 @@ span.bili-subtitle-x-subtitle-panel-text,
             else video.style.removeProperty('object-fit');
             if (prevPos) video.style.setProperty('object-position', prevPos);
             else video.style.removeProperty('object-position');
-            // 只清我们自己加过的宽高，避免破坏站点原本的尺寸控制
+            // 只清我们自己加过的尺寸 / transform，避免破坏站点原本的尺寸控制
             if (prevW === '') video.style.removeProperty('width');
             if (prevH === '') video.style.removeProperty('height');
+            if (prevMinW === '') video.style.removeProperty('min-width');
+            if (prevMinH === '') video.style.removeProperty('min-height');
+            if (prevTransform === '') video.style.removeProperty('transform');
+            else if (prevTransform != null) video.style.setProperty('transform', prevTransform);
+            if (host && host.isConnected && prevOverflow != null) {
+                if (prevOverflow === '') host.style.removeProperty('overflow');
+                else host.style.setProperty('overflow', prevOverflow);
+            }
         } catch (e) { /* ignore */ }
     }
 
@@ -761,31 +887,50 @@ span.bili-subtitle-x-subtitle-panel-text,
         if (!active || !video) { restoreCrop(); return; }
 
         const bars = analyzeBars(video);
-        // 优先服务「去上下黑边」：有 letterbox 就裁；仅有左右黑边时也裁（4:3 铺满）
-        if (bars.maxBar < 6) { restoreCrop(); return; }
+        // 上下或左右任一方向有有效黑边就裁；阈值略降以覆盖细黑边
+        if (bars.maxBar < 4) { restoreCrop(); return; }
 
+        const host = findPlayerHost(video);
         // 已在同一 video 上生效：仍强制写回样式，防止站点在切清晰度/全屏后覆盖
         const already = cropState && cropState.video === video;
         if (!already) {
             restoreCrop();
+            let prevOverflow = '';
+            try { if (host) prevOverflow = host.style.overflow || ''; } catch (e) { /* ignore */ }
             cropState = {
                 video,
+                host: host || null,
                 prevFit: video.style.objectFit || '',
                 prevPos: video.style.objectPosition || '',
                 prevW: video.style.width || '',
                 prevH: video.style.height || '',
+                prevMinW: video.style.minWidth || '',
+                prevMinH: video.style.minHeight || '',
+                prevTransform: video.style.transform || '',
+                prevOverflow,
             };
         }
         try {
+            // 主路径：cover 铺满 + 居中
             video.style.setProperty('object-fit', 'cover', 'important');
             video.style.setProperty('object-position', 'center center', 'important');
-            // 确保 video 元素本身铺满其容器（部分播放器 video 默认不是 100%）
-            const cs = getComputedStyle(video);
-            if (cs.width === 'auto' || parseFloat(cs.width) < 8) {
-                video.style.setProperty('width', '100%', 'important');
+            // 强制 video 铺满自身盒模型（部分播放器默认 auto / 固定 px）
+            video.style.setProperty('width', '100%', 'important');
+            video.style.setProperty('height', '100%', 'important');
+            video.style.setProperty('min-width', '100%', 'important');
+            video.style.setProperty('min-height', '100%', 'important');
+            // 宿主裁切溢出，避免放大后露边
+            if (host && host !== video) {
+                try { host.style.setProperty('overflow', 'hidden', 'important'); } catch (e) { /* ignore */ }
             }
-            if (cs.height === 'auto' || parseFloat(cs.height) < 8) {
-                video.style.setProperty('height', '100%', 'important');
+            // 兜底：若仍有明显比例差，用 scale 放大到短边顶满（object-fit 被 !important 站点规则压过时）
+            // 只在 scale 明显大于 1 时写入，避免无黑边时抖动
+            if (bars.scale && bars.scale > 1.02) {
+                const s = Math.min(bars.scale, 2.5); // 上限防止极端比例炸屏
+                video.style.setProperty('transform', 'scale(' + s.toFixed(4) + ')', 'important');
+                video.style.setProperty('transform-origin', 'center center', 'important');
+            } else if (cropState && cropState.prevTransform === '') {
+                video.style.removeProperty('transform');
             }
         } catch (e) { /* ignore */ }
     }
@@ -898,6 +1043,11 @@ span.bili-subtitle-x-subtitle-panel-text,
                 'span.bili-subtitle-x-subtitle-panel-text, .bili-subtitle-x-subtitle-panel-text, ' +
                 '.bpx-player-subtitle-panel span'
             ).forEach(forceStyle);
+            // Tubi + 通用 caption 文本（非主流站常写行内样式）
+            document.querySelectorAll(
+                '#captionsComponent span, .captions-component span, ' +
+                '.caption span, [class*="subtitle-text"], [class*="subtitle-text"] span'
+            ).forEach(forceStyle);
             // B站定位层：防止站点用 inline bottom 把字幕顶回去（与 buildCSS 的 subBottom 保持一致）
             const v = pickVideo();
             const barPx = config.letterbox ? barHeight(v, v) : 0;
@@ -917,7 +1067,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 
     function isKnownPlayerPage() {
         const h = location.hostname;
-        return /youtube\.com|bilibili\.com|iqiyi\.com|youku\.com|v\.qq\.com|mgtv\.com|ixigua\.com|pptv\.com/.test(h);
+        return /youtube\.com|bilibili\.com|iqiyi\.com|youku\.com|v\.qq\.com|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv/.test(h);
     }
 
     // ---------- 在线字幕 ----------
@@ -1491,7 +1641,25 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 #vsa-settings-panel label { min-height: 38px; font-size: 15px; }
 #vsa-settings-panel input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: #3b82f6; }
-#vsa-settings-panel input[type="range"] { height: 34px; }
+#vsa-settings-panel input[type="range"] { height: 34px; flex: 1; min-width: 0; }
+#vsa-settings-panel .vsa-range-row {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+}
+#vsa-settings-panel .vsa-lock {
+    flex: none; width: 40px; height: 40px; padding: 0; margin: 0;
+    border: 1px solid rgba(255,255,255,.18); border-radius: 10px;
+    background: rgba(255,255,255,.06); color: #c8c8c8;
+    font-size: 18px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+}
+#vsa-settings-panel .vsa-lock.is-locked {
+    background: rgba(59,130,246,.22); border-color: rgba(59,130,246,.55);
+    color: #93c5fd;
+}
+#vsa-settings-panel .vsa-range-row input[type="range"]:disabled {
+    opacity: 0.45; pointer-events: none;
+}
 #vsa-settings-panel input[type="color"] { height: 44px; border-radius: 8px; }
 #vsa-settings-panel select { padding: 10px; font-size: 16px; }
 #vsa-settings-panel input[type="text"], #vsa-settings-panel input[type="password"] {
@@ -1565,19 +1733,28 @@ span.bili-subtitle-x-subtitle-panel-text,
             <div class="vsa-bd">
                 <label class="vsa-row${config.enabled ? '' : ' is-off'}" id="vsa-status"><input type="checkbox" id="vsa-enabled"> 启用样式覆盖<span id="vsa-onoff" class="vsa-onoff">${config.enabled ? '（开）' : '（关）'}</span><span class="vsa-pill vsa-status-text">${statusText()}</span></label>
                 <label><input type="checkbox" id="vsa-fullscreenOnly"> 仅全屏时启用</label>
-                <label><input type="checkbox" id="vsa-cropbars"> 去上下黑边·裁切铺满（宽银幕优先，4:3 也会生效）</label>
+                <label><input type="checkbox" id="vsa-cropbars"> 去四周黑边·裁切铺满（上下/左右黑边均生效，外圈空隙一并压掉）</label>
                 <label><input type="checkbox" id="vsa-fabhidden"> 隐藏页面设置悬浮按钮</label>
                 <label><input type="checkbox" id="vsa-fablocked"> 锁定悬浮按钮位置（锁定后不可拖动）</label>
 
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
-                <input type="range" id="vsa-fontSize" min="12" max="100" step="1" value="${config.fontSize}">
+                <div class="vsa-range-row">
+                    <input type="range" id="vsa-fontSize" min="12" max="100" step="1" value="${config.fontSize}">
+                    <button type="button" class="vsa-lock" data-lock="fontSize" title="锁定滑块防误触" aria-label="锁定字号">🔓</button>
+                </div>
 
                 <label>距底部 <span id="vsa-bottom-val">${config.bottom}</span>%</label>
-                <input type="range" id="vsa-bottom" min="0" max="35" step="1" value="${config.bottom}">
+                <div class="vsa-range-row">
+                    <input type="range" id="vsa-bottom" min="0" max="35" step="1" value="${config.bottom}">
+                    <button type="button" class="vsa-lock" data-lock="bottom" title="锁定滑块防误触" aria-label="锁定距底部">🔓</button>
+                </div>
                 <label><input type="checkbox" id="vsa-letterbox"> 字幕优先放进底部黑条</label>
 
                 <label>透明度 <span id="vsa-opacity-val">${config.opacity}</span></label>
-                <input type="range" id="vsa-opacity" min="0.3" max="1" step="0.05" value="${config.opacity}">
+                <div class="vsa-range-row">
+                    <input type="range" id="vsa-opacity" min="0.3" max="1" step="0.05" value="${config.opacity}">
+                    <button type="button" class="vsa-lock" data-lock="opacity" title="锁定滑块防误触" aria-label="锁定透明度">🔓</button>
+                </div>
 
                 <label>文字颜色</label>
                 <input type="color" id="vsa-color" value="${config.color}">
@@ -1586,16 +1763,25 @@ span.bili-subtitle-x-subtitle-panel-text,
                 <input type="color" id="vsa-strokeColor" value="${config.strokeColor}">
 
                 <label>描边粗细 <span id="vsa-strokeWidth-val">${config.strokeWidth}</span></label>
-                <input type="range" id="vsa-strokeWidth" min="0" max="4" step="0.5" value="${config.strokeWidth}">
+                <div class="vsa-range-row">
+                    <input type="range" id="vsa-strokeWidth" min="0" max="4" step="0.5" value="${config.strokeWidth}">
+                    <button type="button" class="vsa-lock" data-lock="strokeWidth" title="锁定滑块防误触" aria-label="锁定描边粗细">🔓</button>
+                </div>
 
                 <label>背景色</label>
                 <input type="color" id="vsa-bgColor" value="${config.bgColor}">
 
                 <label>背景透明度 <span id="vsa-bgOpacity-val">${config.bgOpacity}</span></label>
-                <input type="range" id="vsa-bgOpacity" min="0" max="0.9" step="0.05" value="${config.bgOpacity}">
+                <div class="vsa-range-row">
+                    <input type="range" id="vsa-bgOpacity" min="0" max="0.9" step="0.05" value="${config.bgOpacity}">
+                    <button type="button" class="vsa-lock" data-lock="bgOpacity" title="锁定滑块防误触" aria-label="锁定背景透明度">🔓</button>
+                </div>
 
                 <label>最大宽度 <span id="vsa-maxWidth-val">${config.maxWidth}</span>%</label>
-                <input type="range" id="vsa-maxWidth" min="40" max="100" step="2" value="${config.maxWidth}">
+                <div class="vsa-range-row">
+                    <input type="range" id="vsa-maxWidth" min="40" max="100" step="2" value="${config.maxWidth}">
+                    <button type="button" class="vsa-lock" data-lock="maxWidth" title="锁定滑块防误触" aria-label="锁定最大宽度">🔓</button>
+                </div>
 
                 <label>字重</label>
                 <select id="vsa-fontWeight">
@@ -1643,7 +1829,7 @@ span.bili-subtitle-x-subtitle-panel-text,
                     <button type="button" id="vsa-save">保存</button>
                 </div>
                 <p class="vsa-hint">${IS_MOBILE ? '手机操作：点悬浮按钮打开面板，拖动按钮可换位置。' : '快捷键：' + config.hotkeyPanel + ' 面板 · ' + config.hotkeyToggle + ' 开关样式'}<br>
-                已适配：B站 / YouTube / 爱奇艺 / 优酷 / 腾讯 / 芒果 / 西瓜及 DPlayer·Video.js 等。<br>硬字幕、DRM/canvas 绘制字幕无法调节。</p>
+                已适配：B站 / YouTube / 爱奇艺 / 优酷 / 腾讯 / 芒果 / 西瓜 / Tubi / OnDemandChina / 酷播及 DPlayer·Video.js 等。<br>硬字幕、DRM/canvas 绘制字幕无法调节。</p>
             </div>
         `;
         document.documentElement.appendChild(panelEl);
@@ -1695,6 +1881,18 @@ span.bili-subtitle-x-subtitle-panel-text,
 #${PANEL_ID} .is-off .vsa-pill::before { box-shadow: none; }
 #${PANEL_ID} label { display: flex; align-items: center; gap: 6px; color: #ddd; }
 #${PANEL_ID} input[type="range"] { width: 100%; }
+#${PANEL_ID} .vsa-range-row { display: flex; align-items: center; gap: 6px; width: 100%; }
+#${PANEL_ID} .vsa-range-row input[type="range"] { flex: 1; min-width: 0; width: auto; }
+#${PANEL_ID} .vsa-lock {
+    flex: none; width: 32px; height: 32px; padding: 0; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06);
+    color: #bbb; font-size: 15px; cursor: pointer; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+}
+#${PANEL_ID} .vsa-lock.is-locked {
+    background: rgba(59,130,246,.2); border-color: rgba(59,130,246,.5); color: #93c5fd;
+}
+#${PANEL_ID} .vsa-range-row input[type="range"]:disabled { opacity: 0.45; pointer-events: none; }
 #${PANEL_ID} input[type="color"] { width: 100%; height: 32px; border: 0; background: transparent; }
 #${PANEL_ID} select { width: 100%; padding: 6px; border-radius: 6px; border: 1px solid #444; background: #111; color: #eee; }
 #${PANEL_ID} .vsa-actions { display: flex; gap: 8px; margin-top: 8px; }
@@ -1843,14 +2041,32 @@ span.bili-subtitle-x-subtitle-panel-text,
         if (subClear) subClear.onclick = () => clearLocalSub();
         refreshPanelSubstatus();
 
+        if (!config.rangeLocks || typeof config.rangeLocks !== 'object') config.rangeLocks = {};
+        const syncRangeLock = (key) => {
+            const locked = !!(config.rangeLocks && config.rangeLocks[key]);
+            const range = panelEl.querySelector('#vsa-' + key);
+            const btn = panelEl.querySelector('.vsa-lock[data-lock="' + key + '"]');
+            if (range) {
+                range.disabled = locked;
+                range.setAttribute('aria-disabled', locked ? 'true' : 'false');
+            }
+            if (btn) {
+                btn.classList.toggle('is-locked', locked);
+                btn.textContent = locked ? '🔒' : '🔓';
+                btn.title = locked ? '已锁定，点按解锁' : '锁定滑块防误触';
+            }
+        };
         const bindRange = (id, key, parse = (v) => parseFloat(v)) => {
             const el = panelEl.querySelector('#' + id);
             const val = panelEl.querySelector('#' + id + '-val');
+            if (!el) return;
             el.oninput = () => {
+                if (config.rangeLocks && config.rangeLocks[key]) return; // 锁定时忽略
                 config[key] = parse(el.value);
                 if (val) val.textContent = config[key];
                 applyStyle();
             };
+            syncRangeLock(key);
         };
         bindRange('vsa-fontSize', 'fontSize', (v) => parseInt(v, 10));
         bindRange('vsa-bottom', 'bottom', (v) => parseInt(v, 10));
@@ -1858,6 +2074,19 @@ span.bili-subtitle-x-subtitle-panel-text,
         bindRange('vsa-strokeWidth', 'strokeWidth');
         bindRange('vsa-bgOpacity', 'bgOpacity');
         bindRange('vsa-maxWidth', 'maxWidth', (v) => parseInt(v, 10));
+        panelEl.querySelectorAll('.vsa-lock[data-lock]').forEach((btn) => {
+            btn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const key = btn.getAttribute('data-lock');
+                if (!key) return;
+                if (!config.rangeLocks || typeof config.rangeLocks !== 'object') config.rangeLocks = {};
+                config.rangeLocks[key] = !config.rangeLocks[key];
+                saveConfig();
+                syncRangeLock(key);
+                toast(config.rangeLocks[key] ? '已锁定，滑动无效' : '已解锁，可调节');
+            };
+        });
 
         panelEl.querySelector('#vsa-enabled').onchange = (e) => {
             config.enabled = e.target.checked;
@@ -1893,7 +2122,7 @@ span.bili-subtitle-x-subtitle-panel-text,
                     return;
                 }
                 const bars = analyzeBars(pickVideo());
-                if (bars.maxBar < 6) {
+                if (bars.maxBar < 4) {
                     toast('当前没有可去除的黑边，去黑边不生效');
                 } else if (bars.letterbox) {
                     toast('已去除上下黑边：画面铺满，左右两侧会被裁掉');
