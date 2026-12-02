@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.26
-// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.7.2 修手机端设置面板不显示（打开时强制夹回视口、小屏全宽适配、头像入口缺面板时自动创建）、修横排贴底/左右定位冲突导致错位与裁切；v6.7.3 优化 OnDemandChina：专属标题选择器、跳过「观看剧集」无障碍占位、URL /ep-N 取集数、避免 JSON-LD 把「第N集」当剧名；v6.7.4 排除主流非视频站与敏感登录页（搜索/社交/邮箱/网银/办公等 @exclude + 运行时登录路径短路）；v6.7.6 修复竖排垂直位置>60%时因 max-height/字号仍按全屏估算导致折列文字溢出视口、可见部分呈横屏多列倒写的问题（max-height 与字号可用高度随 offsetY 收紧）；v6.7.7 垂直位置支持 0–100% 贴顶/贴底，新增垂直像素偏移滑杆（offsetYPx），高位置（≥85%）改用 bottom 锚定避免半截不可见；v6.7.8 横排新增水平偏移（offsetXPx，正数右移），竖排贴边也可左右微调；v6.7.9 位置增加「居中」，横排可靠边（左/右）或居中，竖排同样支持三向定位；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列；v6.8.20 酷播 kubb.tv/m.kubb.tv 专属识别；两位集数 01 等合为单字格显示；v6.8.21 滑杆锁定防误触；YT营销标题优先#作品名；v6.8.23 YT标题通盘校对；v6.8.24 YT潜行/Sneak、ep02、第N期；v6.8.25 《》整段、不为人知的故事、鸿门宴
+// @version      6.8.28
+// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.7.2 修手机端设置面板不显示（打开时强制夹回视口、小屏全宽适配、头像入口缺面板时自动创建）、修横排贴底/左右定位冲突导致错位与裁切；v6.7.3 优化 OnDemandChina：专属标题选择器、跳过「观看剧集」无障碍占位、URL /ep-N 取集数、避免 JSON-LD 把「第N集」当剧名；v6.7.4 排除主流非视频站与敏感登录页（搜索/社交/邮箱/网银/办公等 @exclude + 运行时登录路径短路）；v6.7.6 修复竖排垂直位置>60%时因 max-height/字号仍按全屏估算导致折列文字溢出视口、可见部分呈横屏多列倒写的问题（max-height 与字号可用高度随 offsetY 收紧）；v6.7.7 垂直位置支持 0–100% 贴顶/贴底，新增垂直像素偏移滑杆（offsetYPx），高位置（≥85%）改用 bottom 锚定避免半截不可见；v6.7.8 横排新增水平偏移（offsetXPx，正数右移），竖排贴边也可左右微调；v6.7.9 位置增加「居中」，横排可靠边（左/右）或居中，竖排同样支持三向定位；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列；v6.8.20 酷播 kubb.tv/m.kubb.tv 专属识别；两位集数 01 等合为单字格显示；v6.8.21 滑杆锁定防误触；YT营销标题优先#作品名；v6.8.23 YT标题通盘校对；v6.8.24 YT潜行/Sneak、ep02、第N期；v6.8.25 《》整段、不为人知的故事、鸿门宴；v6.8.26 无剧名时显示完整第一句；v6.8.27 iq.com 国际站适配；v6.8.28 剧名集数更近；排除短视频社交站
 
 
 
@@ -71,29 +71,41 @@
 // @exclude      *://*.lastpass.com/*
 // @exclude      *://*.bitwarden.com/*
 // @exclude      *://*.dashlane.com/*
-// @exclude      *://*.google.com/recaptcha/*
-// @exclude      *://*.recaptcha.net/*
-// @exclude      *://*.gstatic.com/recaptcha/*
-// @exclude      *://*.google.com/sorry/*
-// @exclude      *://challenges.cloudflare.com/*
-// @exclude      *://*/cdn-cgi/challenge-platform/*
-// @exclude      *://*.hcaptcha.com/*
-// @exclude      *://*.arkoselabs.com/*
-// @exclude      *://*.funcaptcha.com/*
-// @exclude      *://*.geetest.com/*
-// @exclude      *://*.yidun.com/*
-// @exclude      *://*.dun.163.com/*
-// @exclude      *://*.awswaf.com/*
-// @exclude      *://*.token.awswaf.com/*
-// @exclude      *://t.captcha.qq.com/*
-// @exclude      *://captcha.gtimg.com/*
-// @exclude      *://wappass.baidu.com/static/captcha/*
-// @exclude      *://*.bing.com/turing/*
-// @exclude      *://*.bing.com/challenge/*
+// @exclude      *://*.facebook.com/*
+// @exclude      *://facebook.com/*
+// @exclude      *://*.fb.com/*
+// @exclude      *://*.instagram.com/*
+// @exclude      *://instagram.com/*
+// @exclude      *://*.reddit.com/*
+// @exclude      *://reddit.com/*
+// @exclude      *://*.redd.it/*
+// @exclude      *://*.tiktok.com/*
+// @exclude      *://tiktok.com/*
+// @exclude      *://*.douyin.com/*
+// @exclude      *://*.iesdouyin.com/*
+// @exclude      *://*.kuaishou.com/*
+// @exclude      *://*.kwai.com/*
+// @exclude      *://*.xiaohongshu.com/*
+// @exclude      *://*.xhslink.com/*
+// @exclude      *://*.snapchat.com/*
+// @exclude      *://*.threads.net/*
+// @exclude      *://*.pinterest.com/*
+// @exclude      *://*.pinimg.com/*
+// @exclude      *://*.tumblr.com/*
+// @exclude      *://*.vine.co/*
+// @exclude      *://*.vimeo.com/*
+// @exclude      *://twitter.com/*
+// @exclude      *://*.twitter.com/*
+// @exclude      *://x.com/*
+// @exclude      *://*.x.com/*
+// @exclude      *://*.twimg.com/*
 // ==/UserScript==
 
 /*
  * ========== 改动记录（近期） ==========
+ * v6.8.28  拉近剧名与集数间距；排除 FB/IG/Reddit/TikTok/抖音/快手/小红书/X 等短视频与社交站
+ * v6.8.27  爱奇艺国际站 iq.com 专属适配（.intl-play-title、URL -episode-N-、document.title Episode N）
+ * v6.8.26  无具体剧名时显示完整第一句（如「花41元从中国坐火车去蒙古国」），避免半截截断
  * v6.8.25  《书名》整段保留；行首/【】「不为人知的故事 EP01」；鴻門宴（下）优先于竖线后描述句
  * v6.8.24  YT补强：潜行/Sneak 01；第五名發家 ep02；【江峰視界…第550期】节目期号
  * v6.8.21  手机设置滑杆右侧锁定防误触；YouTube 营销长标题优先取 #作品名（如生死金三角），过滤古天乐等明星名误取
@@ -512,7 +524,7 @@
         if (!s) return 0;
         // 剥离尾部「全角空格 + 纯数字集数」再单独加 1 格，避免 01 按两个数字格累加
         let epCells = 0;
-        const epTail = s.match(/　(\d{1,4})$/);
+        const epTail = s.match(/[\u2009\u00a0　]?(\d{1,4})$/);
         if (epTail && config.compactEp !== false) {
             s = s.slice(0, -epTail[0].length);
             epCells = 1;
@@ -905,6 +917,15 @@
             '[class*="videoListItem_title" i]', '[class*="main-title" i]',
             '[class*="video-title" i]', '[class*="title" i] h1', 'h1',
         ],
+        // 爱奇艺国际站 iq.com：.intl-play-title（剧名+Episode N），document.title 含 Episode N – iQIYI | iQ.com
+        iq: [
+            '.intl-play-title', '[class*="intl-play-title" i]',
+            '[class*="play-title" i]', '[class*="PlayTitle" i]',
+            '[class*="episode-title" i]', '[class*="EpisodeTitle" i]',
+            '[class*="album-title" i]', '[class*="AlbumTitle" i]',
+            '[class*="video-title" i]', '[class*="main-title" i]',
+            '[class*="title" i] h1', 'h1',
+        ],
         qq: [
             '.player-play-title', '[class*="player-play-title" i]', '[class*="play-title" i]',
             '[class*="title_text" i]', '[class*="title-label" i] h2',
@@ -968,6 +989,7 @@
     function pickSiteKey() {
         const h = location.hostname;
         if (/iqiyi\.com/.test(h)) return 'iqiyi';
+        if (/(^|\.)iq\.com$/i.test(h)) return 'iq';
         if (/v\.qq\.com/.test(h)) return 'qq';
         if (/youku\.com/.test(h)) return 'youku';
         if (/bilibili\.com/.test(h)) return 'bilibili';
@@ -979,9 +1001,9 @@
     }
 
     // 站点名尾巴 / 段内噪音 / 整段元信息
-    const SITE_TAIL_RE = /[-—|_]\s*[^-—|_]{0,28}(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*TV|mgtv|搜狐视频|乐视|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC影视|爱壹帆|iyf\.tv|酷播|kubb\.tv|唐人街影院|trvod|chinatownfilm|szctv)[^-—|_]{0,24}$/i;
+    const SITE_TAIL_RE = /[-—|_]\s*[^-—|_]{0,28}(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*TV|mgtv|搜狐视频|乐视|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC影视|爱壹帆|iyf\.tv|酷播|kubb\.tv|唐人街影院|trvod|chinatownfilm|szctv|iQIYI|iQ\.com|iq\.com)[^-—|_]{0,24}$/i;
     const NOISE_WORDS = /(在线观看|全网上线|热播中|完整版|高清版?|超清|蓝光|独播|独家|免费观看|预告片?|花絮|片花|4K|HDR|VIP|会员|Anime-Complete|HDOfficial|VersionWatch\s*Online|Watch\s*Online|Full\s*Episode)/gi;
-    const NOISE_SEG_EXACT = /^(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|youtube|netflix|ondemandchina|爱壹帆|酷播|kubb|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看)$/i;
+    const NOISE_SEG_EXACT = /^(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|youtube|netflix|ondemandchina|爱壹帆|酷播|kubb|iq|iq.com|iqiyi|iQIYI|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看)$/i;
     const NOISE_SEG_SUB = /(在线观看|在线播放|完整版|高清完整版|高清正版|高清免费|高清|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|综艺(节目)?|动漫|纪录片|花絮|预告|片花|剧场|全集|套装|视频在线观看)$/i;
 
     function isNoiseSeg(s) {
@@ -1009,7 +1031,9 @@
         base = base.replace(/(?:^|[_\-—|\s])0*\d{1,3}(?=[_\-—|\s]|$)/g, ' ').replace(/\s+/g, ' ').trim() || base;
         base = base.replace(SITE_TAIL_RE, '');
         // 站点品牌尾巴（YouTube / 爱壹帆 / 酷播 / OnDemandChina / 唐人街…）
-        base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|酷播|唐人街影院|iyf\.tv|kubb\.tv)\s*$/i, '').trim();
+        base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|酷播|唐人街影院|iyf\.tv|kubb\.tv|iQIYI|iQ\.com|iq\.com)\s*$/i, '').trim();
+        base = base.replace(/\s*[-–—|]\s*iQIYI\s*[|｜]?\s*iQ\.com\s*$/i, '').trim();
+        base = base.replace(/^Watch\s+the\s+latest\s+/i, '').replace(/\s+online\s+with\s+.*$/i, '').trim() || base;
         // 「剧名-28-免费在线观看」中间的裸集数段（iyf / kubb / 部分 MacCMS 标题）
         base = base.replace(/(?:^|[-—|_\s])0*\d{1,3}(?=[-—|_\s](?:免费|在线|高清|正片|全集|更新|酷播|$))/g, ' ').replace(/\s+/g, ' ').trim() || base;
         // 酷播播放器标题「多喜一家人01」：中文剧名后紧贴两位集数
@@ -1050,7 +1074,7 @@
     const PLACEHOLDER_TITLE_RE = /^(观看剧集|观看影片|观看视频|播放页|剧集详情|影片详情|视频详情|Watch\s*(Episode|Movie|Now|Video)?|Episode\s*Detail|Loading\.?\.?\.?)$/i;
     const BARE_SITE_NAMES = new Set(['爱奇艺', 'iqiyi', '腾讯视频', 'v.qq', '优酷', 'youku', '搜狐视频',
         '哔哩哔哩', 'bilibili', 'bili', '芒果tv', 'mgtv', 'netflix', 'youtube', 'ondemandchina', 'odc影视', 'odc',
-        '酷播', 'kubb', 'kubb.tv']);
+        '酷播', 'kubb', 'kubb.tv', 'iq', 'iq.com', 'iqiyi', 'iqiyi.com']);
 
     function isJunkSource(text) {
         const t = String(text || '').replace(/\s+/g, ' ').trim();
@@ -1256,7 +1280,26 @@
 
     // MacCMS 播放页 URL：/play/105860-2-18.html 或 /vodplay/xxx-1-18.html，末段 nid 即集序号
     // OnDemandChina：/zh-Hans/watch/slug/ep-12 或 /movie-1
-    function episodeFromUrl() {
+        function episodeFromUrl() {
+        try {
+            const path = location.pathname || '';
+            // iq.com: /play/play-me-episode-1-1xo3f20oljg  /play/one-piece-episode-1000-xxx
+            let m = path.match(/-episode-(\d{1,4})(?:-|\/|$)/i);
+            if (m) {
+                const n = parseInt(m[1], 10);
+                if (n >= 1 && n <= 9999) return '第' + n + '集';
+            }
+            m = path.match(/[\/_-](?:ep|e)(\d{1,4})(?:[\/_-]|$)/i);
+            if (m) {
+                const n = parseInt(m[1], 10);
+                if (n >= 1 && n <= 9999) return '第' + n + '集';
+            }
+            m = path.match(/\/ep-?(\d{1,4})(?:\/|$)/i);
+            if (m) {
+                const n = parseInt(m[1], 10);
+                if (n >= 1 && n <= 9999) return '第' + n + '集';
+            }
+
         try {
             const path = location.pathname || '';
             let m = path.match(/\/(?:vod)?play\/[\w-]*?(\d+)[-_](\d+)[-_](\d+)(?:\.html)?/i);
@@ -1553,6 +1596,26 @@
         return null;
     }
 
+
+    // v6.8.26：找不到具体剧名时，取完整第一句（到逗号/句号前），避免「花41元从中国坐火车去蒙」被截断
+    function firstSentenceTitle(raw) {
+        let s = String(raw || '').replace(/\s+/g, ' ').trim();
+        if (!s) return '';
+        s = s.replace(/^[\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}🔥⭐️✨]+/u, '').trim();
+        // 去掉常见频道尾巴
+        s = s.replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
+        // 第一句：到 。！？； 或第一个逗号分句（若前段已够长）
+        let m = s.match(/^(.{4,40}?)[。！？!?；;]/);
+        if (m) return m[1].trim();
+        m = s.match(/^(.{6,36}?)[，,]/);
+        if (m && m[1].length >= 6) return m[1].trim();
+        // 竖线前
+        m = s.match(/^([^|｜]{6,40})/);
+        if (m) return m[1].trim();
+        if (s.length <= 40) return s;
+        return s.slice(0, 36).trim();
+    }
+
     function extractWorkTitleAndEpisode(raw) {
         let t = stripSiteTails(raw);
         if (!t) return { title: '', episode: '' };
@@ -1665,6 +1728,13 @@
         if (base.length > 16) {
             // 长营销文：有可靠 #片名 时直接用，避免 head 截到明星名
             if (hashTitle) return { title: hashTitle, episode };
+            // 描述性长标题（旅行/解说 vlog）：取完整第一句，勿截成 12 字半截
+            const descriptive = /从.{0,6}(坐|去|到|来|來)|怎么样|怎么样了|怎么样了|如何|真实生活|亲身体验|花\d+元|花费|带你|探访|探秘|实测|挑战/.test(base)
+                || (/[，,]/.test(base) && base.length > 20);
+            if (descriptive) {
+                const sent = firstSentenceTitle(base) || firstSentenceTitle(t) || firstSentenceTitle(raw);
+                if (sent && sent.length >= 4) return { title: sent, episode };
+            }
             const personRe = /古天乐|古天樂|张柏芝|張柏芝|刘德华|劉德華|刘亦菲|劉亦菲|杨洋|楊洋|吴彦祖|吳彥祖|吴京|吳京|甄子丹|安志杰|安志傑|谢霆锋|謝霆鋒|梁朝伟|梁朝偉|周润发|周潤發|周星驰|周星馳|成龙|成龍|李连杰|李連杰|黄晓明|黃曉明|赵薇|趙薇|范冰冰|章子怡|巩俐|鞏俐|周迅|汤唯|湯唯|彭于晏|胡歌|霍建华|霍建華|林心如|林志玲|王力宏|周杰伦|周杰倫|邓超|鄧超|孙俪|孫儷|赵丽颖|趙麗穎|杨幂|楊冪|迪丽热巴|迪麗熱巴|杨紫|楊紫|肖战|肖戰|王一博|易烊千玺|易烊千璽|约翰拉达尔斯基|約翰拉達爾斯基|拉达尔斯基|拉達爾斯基/;
             const head = base.match(/^[\u4e00-\u9fffA-Za-z0-9·•]{2,12}/);
             if (head && !isGenreOrMarketing(head[0]) && !personRe.test(head[0]) && !/最新|爆款|打响|以血|守护|瓜分/.test(head[0])) {
@@ -1677,9 +1747,20 @@
         }
         base = base.replace(/\s*0*\d{1,3}\s*$/, '').trim() || base;
         if (base.length >= 2 && base.length <= 16 && !isGenreOrMarketing(base)) {
+            // 原文很长却只剩短截断：改为第一句
+            const rawFlat = String(raw || '').replace(/\s+/g, ' ').trim();
+            if (rawFlat.length > 24 && base.length <= 12 && !/第\d|[Ee][Pp]\d|集/.test(rawFlat)) {
+                const sent = firstSentenceTitle(rawFlat);
+                if (sent && sent.length > base.length) return { title: sent, episode };
+            }
             return { title: base, episode };
         }
         if (hashTitle) return { title: hashTitle, episode };
+        // 仍无短剧名：描述类完整第一句
+        {
+            const sent = firstSentenceTitle(raw) || firstSentenceTitle(t);
+            if (sent && sent.length >= 4) return { title: sent, episode };
+        }
 
         const c = cleanTitle(stripSiteTails(raw));
         if (c && c.length > 16) {
@@ -1779,6 +1860,67 @@
         return { title, episode };
     }
 
+
+    function getIqSpecialInfo() {
+        // 爱奇艺国际站 www.iq.com
+        let raw = '';
+        const sels = [
+            '.intl-play-title', '[class*="intl-play-title" i]',
+            '[class*="play-title" i]', '[class*="PlayTitle" i]',
+            '[class*="episode-title" i]', '[class*="album-title" i]',
+            '[class*="video-title" i]', 'h1',
+        ];
+        for (const sel of sels) {
+            try {
+                const el = document.querySelector(sel);
+                if (!el) continue;
+                const x = String(el.textContent || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+                if (x.length >= 2 && x.length <= 200 && !isJunkSource(x)) { raw = x; break; }
+            } catch (e) {}
+        }
+        if (!raw) {
+            let page = String(document.title || '').replace(/\s+/g, ' ').trim();
+            // Watch the latest XXX Episode N online with English subtitle for free – iQIYI | iQ.com
+            page = page.replace(/\s*[-–—|]\s*iQIYI\s*[|｜]?\s*iQ\.com\s*$/i, '').trim();
+            page = page.replace(/\s*[-–—|]\s*iQ\.com\s*$/i, '').trim();
+            page = page.replace(/^Watch\s+the\s+latest\s+/i, '').trim();
+            page = page.replace(/\s+online\s+with\s+English\s+subtitle.*$/i, '').trim();
+            page = page.replace(/\s+online\s+with\s+.*subtitle.*$/i, '').trim();
+            page = page.replace(/\s+for\s+free\s*$/i, '').trim();
+            if (!isJunkSource(page)) raw = page;
+        }
+        let title = '';
+        let episode = '';
+        // 「剧名 more info Episode 1」或「剧名 Episode 1」
+        let m = raw.match(/^(.+?)\s+(?:more\s+info\s+)?Episode\s*0*(\d{1,4})\b/i);
+        if (m) {
+            title = m[1].replace(/\s*more\s+info\s*$/i, '').trim();
+            episode = '第' + parseInt(m[2], 10) + '集';
+        }
+        if (!title) {
+            m = raw.match(/^(.+?)\s+第\s*0*(\d{1,4})\s*([集话期章])/);
+            if (m) {
+                title = m[1].trim();
+                episode = '第' + parseInt(m[2], 10) + m[3];
+            }
+        }
+        if (!title) {
+            title = cleanTitle(raw);
+        }
+        // 去掉 Season N 尾巴可选保留在剧名；剥离 Episode
+        title = title.replace(/\s+Episode\s*\d+\s*$/i, '').trim();
+        title = title.replace(/\s*more\s+info\s*$/i, '').trim();
+        if (!episode) {
+            episode = episodeFromUrl() || '';
+            if (!episode) {
+                const em = raw.match(/\bEpisode\s*0*(\d{1,4})\b/i) || String(document.title || '').match(/\bEpisode\s*0*(\d{1,4})\b/i);
+                if (em) episode = '第' + parseInt(em[1], 10) + '集';
+            }
+        }
+        if (title.length < 2) title = '';
+        return { title, episode };
+    }
+
     function getYoutubeSpecialInfo() {
         let raw = '';
         const sels = [
@@ -1826,6 +1968,15 @@
             }
         } else if (siteKey === 'youtube') {
             const sp = getYoutubeSpecialInfo();
+            if (sp.title) {
+                if (!sp.episode) {
+                    const unit = unitHintOf(document.title) || '集';
+                    sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
+                }
+                return sp;
+            }
+        } else if (siteKey === 'iq') {
+            const sp = getIqSpecialInfo();
             if (sp.title) {
                 if (!sp.episode) {
                     const unit = unitHintOf(document.title) || '集';
@@ -2093,7 +2244,7 @@
         return mapped;
     }
 
-    // 最终显示的文本：合并模式是「剧名 + 空字位 + 两位集数」（红日第一集 → 红日　01）
+    // 最终显示的文本：合并模式是「剧名 + 空字位 + 两位集数」（红日第一集 → 红日 01）
     function displayText(title, episode) {
         const t = config.displayMode !== 'episode' && title ? tidyTitleSymbols(title) : '';
         const e = config.displayMode !== 'title' && episode ? String(episode).trim() : '';
@@ -2105,7 +2256,7 @@
                 const norm = (s) => String(s).replace(/^0+(?=\d)/, '');
                 if (tail && norm(tail[1]) === norm(num)) return t;
                 // v6.8.5：剧名与集数之间空一个字位（全角空格，竖排/横排都占一格）
-                return t + '　\u2060' + num; // v6.8.18：WJ 绑定，装满一条再折列，集数不单独跳列
+                return t + '\u2009\u2060' + num; // v6.8.28：半角细空格，拉近剧名与集数
             }
             return t || num || '';
         }
@@ -2127,10 +2278,10 @@
                 const span = document.createElement('span');
                 span.className = 'evt-title';
                 // 尾部「　\u2060 + 数字」拆出，数字单独占 1em 字位
-                const m = outText.match(/^(.*?)　\u2060(\d{1,4})$/);
+                const m = outText.match(/^(.*?)[\u2009\u00a0　]?\u2060(\d{1,4})$/);
                 if (m) {
                     if (m[1]) span.appendChild(document.createTextNode(m[1]));
-                    span.appendChild(document.createTextNode('　\u2060'));
+                    span.appendChild(document.createTextNode('\u2009\u2060'));
                     const epSpan = document.createElement('span');
                     epSpan.className = 'evt-ep-digits';
                     epSpan.textContent = m[2];
@@ -2143,7 +2294,7 @@
                         'box-sizing:border-box',
                         'text-align:center',
                         'white-space:nowrap',
-                        'letter-spacing:-0.08em',
+                        'letter-spacing:-0.08em;margin-inline-start:0.15em',
                         'padding-right:0.08em',
                         'vertical-align:baseline',
                         isVert ? 'text-orientation:upright' : '',
@@ -2743,7 +2894,7 @@
                     <option value="title">仅剧名</option>
                     <option value="episode">仅集数</option>
                 </select>
-                <label><input type="checkbox" id="ets-compactEp"> 剧名+集数合并显示（红日　01；长剧名自动分列）</label>
+                <label><input type="checkbox" id="ets-compactEp"> 剧名+集数合并显示（红日 01；长剧名自动分列）</label>
 
                 <label>主题</label>
                 <select id="ets-theme">
