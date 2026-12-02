@@ -1,0 +1,77 @@
+# 通用 @exclude 基线清单（Local 18 个脚本 90% 以上共有的规则）
+# 用法：复制对应行到脚本头部，或执行 node tools/apply-excludes.mjs <脚本路径>
+# 说明：这些是“所有脚本都该排除”的页面——支付/网银、登录/账号、邮箱、办公协作、政务、人机验证。
+# 新增规则请追加在对应分组下，并同步更新 tools/excludes/README.md。
+
+# ---- 支付与网银（20 条）----
+*://*.95516.com/*
+*://*.abchina.com/*
+*://*.alipay.com/*
+*://*.alipay.net/*
+*://*.bankcomm.com/*
+*://*.boc.cn/*
+*://*.ccb.com/*
+*://*.cebbank.com/*
+*://*.citicbank.com/*
+*://*.cmbc.com.cn/*
+*://*.cmbchina.com/*
+*://*.icbc.com.cn/*
+*://*.paypal.com/*
+*://*.psbc.com/*
+*://*.spdb.com.cn/*
+*://*.stripe.com/*
+*://*.tenpay.com/*
+*://*.unionpay.com/*
+*://checkout.stripe.com/*
+*://pay.weixin.qq.com/*
+
+# ---- 登录与账号（8 条）----
+*://account.xiaomi.com/*
+*://accounts.google.com/*
+*://id.apple.com/*
+*://login.live.com/*
+*://login.microsoftonline.com/*
+*://login.taobao.com/*
+*://passport.baidu.com/*
+*://passport.jd.com/*
+
+# ---- 邮箱（5 条）----
+*://*.gmail.com/*
+*://*.mail.163.com/*
+*://*.outlook.com/*
+*://mail.google.com/*
+*://outlook.live.com/*
+
+# ---- 办公协作（6 条）----
+*://*.dingtalk.com/*
+*://*.feishu.cn/*
+*://*.larksuite.com/*
+*://*.notion.so/*
+*://*.office.com/*
+*://*.office365.com/*
+
+# ---- 政务（1 条）----
+*://*.gov.cn/*
+
+# ---- 人机验证（18 条）----
+*://*.arkoselabs.com/*
+*://*.awswaf.com/*
+*://*.bing.com/challenge/*
+*://*.bing.com/turing/*
+*://*.dun.163.com/*
+*://*.funcaptcha.com/*
+*://*.geetest.com/*
+*://*.google.com/recaptcha/*
+*://*.gstatic.com/recaptcha/*
+*://*.hcaptcha.com/*
+*://*.recaptcha.net/*
+*://*.token.awswaf.com/*
+*://*.yidun.com/*
+*://*/cdn-cgi/challenge-platform/*
+*://captcha.gtimg.com/*
+*://challenges.cloudflare.com/*
+*://t.captcha.qq.com/*
+*://wappass.baidu.com/static/captcha/*
+
+# ---- 其他（1 条）----
+*://*.google.com/sorry/*
