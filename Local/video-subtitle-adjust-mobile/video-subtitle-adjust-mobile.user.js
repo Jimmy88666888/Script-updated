@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust-mobile
-// @version      1.3.23
+// @version      1.3.24
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件；调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -688,8 +688,7 @@ span.bili-subtitle-x-subtitle-panel-text,
     }
 
     /**
-     * 找播放器宿主：优先带 player/video 语义的祖先，否则用 offsetParent，再退到直接父节点。
-     * 用来识别「video 元素四周相对容器」的外圈黑边（站点常把黑边做在容器上，而不是 object-fit）。
+     * 找播放器宿主：优先带 player/video 语义的祖先。仅用于识别外圈黑边，不改宿主样式。
      */
     function findPlayerHost(videoEl) {
         if (!videoEl) return null;
@@ -705,12 +704,74 @@ span.bili-subtitle-x-subtitle-panel-text,
             }
             const r = el.getBoundingClientRect();
             const vr = videoEl.getBoundingClientRect();
-            // 明显大于 video 的祖先更可能是黑边宿主
             if (r.width > vr.width + 8 || r.height > vr.height + 8) best = el;
             el = el.parentElement;
             steps += 1;
         }
         return best || videoEl.parentElement;
+    }
+
+    /**
+     * 分析黑边：以 video 元素内 object-fit:contain 的 letterbox / pillarbox 为主。
+     * 外圈空隙只作参考，不单独驱动大幅缩放，避免裁切过度导致字幕被裁掉。
+     * 返回 { barX, barY, letterbox, pillarbox, maxBar }；竖屏或已 cover 时 maxBar=0。
+     */
+    function analyzeBars(videoEl) {
+        const empty = { barX: 0, barY: 0, letterbox: false, pillarbox: false, maxBar: 0 };
+        if (!videoEl) return empty;
+        const vw = Number(videoEl.videoWidth) || 0;
+        const vh = Number(videoEl.videoHeight) || 0;
+        const vr = videoEl.getBoundingClientRect();
+        if (!vw || !vh || !vr.height || !vr.width) return empty;
+        // 竖屏不自动裁：铺满横向会砍掉大半画面
+        if (vw < vh) return empty;
+
+        let fit = 'contain';
+        try {
+            const raw = (cropState && cropState.video === videoEl)
+                ? (cropState.prevFit || 'contain')
+                : (getComputedStyle(videoEl).objectFit || 'contain');
+            fit = String(raw).toLowerCase();
+        } catch (e) { /* ignore */ }
+        // 已是 cover/fill（站点自带或我们裁过且不再用 prevFit 重算时）视为无黑边
+        // 自己裁切时上面已改用 prevFit，仍可算出真实黑边以便保持 cover
+        if (fit === 'cover' || fit === 'fill' || fit === 'none') return empty;
+
+        const srcRatio = vw / vh;
+        const boxRatio = vr.width / vr.height || 1;
+        let picW, picH;
+        if (srcRatio > boxRatio) {
+            // 源更宽 → 上下留黑（letterbox）
+            picW = vr.width;
+            picH = vr.width / srcRatio;
+        } else {
+            // 源更窄 → 左右留黑（pillarbox）
+            picH = vr.height;
+            picW = vr.height * srcRatio;
+        }
+        let barX = Math.max(0, Math.round((vr.width - picW) / 2));
+        let barY = Math.max(0, Math.round((vr.height - picH) / 2));
+
+        // 外圈：宿主明显大于 video 时，把空隙折算进 bar（仅增强检测，不放大 scale）
+        try {
+            const host = findPlayerHost(videoEl);
+            if (host && host !== videoEl) {
+                const hr = host.getBoundingClientRect();
+                if (hr.width > 40 && hr.height > 40) {
+                    const outerX = Math.max(0, Math.round((hr.width - vr.width) / 2));
+                    const outerY = Math.max(0, Math.round((hr.height - vr.height) / 2));
+                    // 只把「真正空出一截」的外圈算进去，避免把控件栏/标题栏当成黑边
+                    if (outerY >= 8 && outerY < hr.height * 0.25) barY = Math.max(barY, outerY);
+                    if (outerX >= 8 && outerX < hr.width * 0.25) barX = Math.max(barX, outerX);
+                }
+            }
+        } catch (e) { /* ignore */ }
+
+        // 阈值恢复到 6px，减少误触发
+        const letterbox = barY >= 6;
+        const pillarbox = barX >= 6;
+        const maxBar = Math.max(letterbox ? barY : 0, pillarbox ? barX : 0);
+        return { barX, barY, letterbox, pillarbox, maxBar };
     }
 
     /**
@@ -841,25 +902,14 @@ span.bili-subtitle-x-subtitle-panel-text,
         if (cs.top !== 'auto') layer.style.setProperty('top', 'auto', 'important');
     }
 
-    /** 原生全屏时面板/悬浮按钮/toast 必须在全屏容器内才可见（video 元素不渲染子节点，跳过） */
-    function syncToFullscreen() {
-        const root = document.fullscreenElement || document.webkitFullscreenElement;
-        const host = (root && root.tagName !== 'VIDEO') ? root : document.documentElement;
-        [fabEl, panelEl, document.getElementById('vsa-toast')].forEach((el) => {
-            if (!el || !el.isConnected || el.parentElement === host) return;
-            try { host.appendChild(el); } catch (e) { /* ignore */ }
-        });
-    }
-
     /**
-     * 去掉四周黑边：把 video 改为 object-fit:cover 铺满播放器。
-     * 宽银幕 letterbox 裁左右；4:3 pillarbox 裁上下；外圈空隙一并压掉。
-     * 同时强制 object-position / 宽高 / 宿主 overflow，防止站点 CSS 把画面缩回黑边。
-     * 若 object-fit 被站点压过，再用 transform:scale 做兜底放大。
+     * 去掉黑边：仅用 object-fit:cover 铺满，居中裁切。
+     * 不写 transform:scale、不改宿主 overflow —— 这两项会把字幕层一起裁掉或放大过度。
+     * 宽银幕 letterbox 裁左右；4:3 pillarbox 裁上下。竖屏不处理。
      */
     function restoreCrop() {
         if (!cropState) return;
-        const { video, prevFit, prevPos, prevW, prevH, prevMinW, prevMinH, prevTransform, prevOverflow, host } = cropState;
+        const { video, prevFit, prevPos, prevW, prevH, prevMinW, prevMinH } = cropState;
         cropState = null;
         if (!video || !video.isConnected) return;
         try {
@@ -867,17 +917,13 @@ span.bili-subtitle-x-subtitle-panel-text,
             else video.style.removeProperty('object-fit');
             if (prevPos) video.style.setProperty('object-position', prevPos);
             else video.style.removeProperty('object-position');
-            // 只清我们自己加过的尺寸 / transform，避免破坏站点原本的尺寸控制
             if (prevW === '') video.style.removeProperty('width');
             if (prevH === '') video.style.removeProperty('height');
             if (prevMinW === '') video.style.removeProperty('min-width');
             if (prevMinH === '') video.style.removeProperty('min-height');
-            if (prevTransform === '') video.style.removeProperty('transform');
-            else if (prevTransform != null) video.style.setProperty('transform', prevTransform);
-            if (host && host.isConnected && prevOverflow != null) {
-                if (prevOverflow === '') host.style.removeProperty('overflow');
-                else host.style.setProperty('overflow', prevOverflow);
-            }
+            // 清除可能残留的 scale 兜底
+            video.style.removeProperty('transform');
+            video.style.removeProperty('transform-origin');
         } catch (e) { /* ignore */ }
     }
 
@@ -887,54 +933,42 @@ span.bili-subtitle-x-subtitle-panel-text,
         if (!active || !video) { restoreCrop(); return; }
 
         const bars = analyzeBars(video);
-        // 上下或左右任一方向有有效黑边就裁；阈值略降以覆盖细黑边
-        if (bars.maxBar < 4) { restoreCrop(); return; }
+        // 需有明显黑边才裁，避免比例接近时误 cover
+        if (bars.maxBar < 6) { restoreCrop(); return; }
 
-        const host = findPlayerHost(video);
-        // 已在同一 video 上生效：仍强制写回样式，防止站点在切清晰度/全屏后覆盖
         const already = cropState && cropState.video === video;
         if (!already) {
             restoreCrop();
-            let prevOverflow = '';
-            try { if (host) prevOverflow = host.style.overflow || ''; } catch (e) { /* ignore */ }
             cropState = {
                 video,
-                host: host || null,
                 prevFit: video.style.objectFit || '',
                 prevPos: video.style.objectPosition || '',
                 prevW: video.style.width || '',
                 prevH: video.style.height || '',
                 prevMinW: video.style.minWidth || '',
                 prevMinH: video.style.minHeight || '',
-                prevTransform: video.style.transform || '',
-                prevOverflow,
             };
         }
         try {
-            // 主路径：cover 铺满 + 居中
             video.style.setProperty('object-fit', 'cover', 'important');
             video.style.setProperty('object-position', 'center center', 'important');
-            // 强制 video 铺满自身盒模型（部分播放器默认 auto / 固定 px）
-            video.style.setProperty('width', '100%', 'important');
-            video.style.setProperty('height', '100%', 'important');
-            video.style.setProperty('min-width', '100%', 'important');
-            video.style.setProperty('min-height', '100%', 'important');
-            // 宿主裁切溢出，避免放大后露边
-            if (host && host !== video) {
-                try { host.style.setProperty('overflow', 'hidden', 'important'); } catch (e) { /* ignore */ }
+            // 仅在尺寸明显未铺满时补 100%，避免打乱站点布局与字幕层定位
+            const cs = getComputedStyle(video);
+            const w = parseFloat(cs.width) || 0;
+            const h = parseFloat(cs.height) || 0;
+            const parent = video.parentElement;
+            const pr = parent ? parent.getBoundingClientRect() : null;
+            if (cs.width === 'auto' || (pr && w > 0 && w < pr.width * 0.85)) {
+                video.style.setProperty('width', '100%', 'important');
             }
-            // 兜底：若仍有明显比例差，用 scale 放大到短边顶满（object-fit 被 !important 站点规则压过时）
-            // 只在 scale 明显大于 1 时写入，避免无黑边时抖动
-            if (bars.scale && bars.scale > 1.02) {
-                const s = Math.min(bars.scale, 2.5); // 上限防止极端比例炸屏
-                video.style.setProperty('transform', 'scale(' + s.toFixed(4) + ')', 'important');
-                video.style.setProperty('transform-origin', 'center center', 'important');
-            } else if (cropState && cropState.prevTransform === '') {
-                video.style.removeProperty('transform');
+            if (cs.height === 'auto' || (pr && h > 0 && h < pr.height * 0.85)) {
+                video.style.setProperty('height', '100%', 'important');
             }
+            // 不设置 host overflow:hidden，不设置 transform:scale —— 防止字幕被裁没
+            video.style.removeProperty('transform');
+            video.style.removeProperty('transform-origin');
         } catch (e) { /* ignore */ }
     }
-
     function applyStyle() {
         if (!styleEl) {
             styleEl = document.getElementById(STYLE_ID);
@@ -2122,7 +2156,7 @@ span.bili-subtitle-x-subtitle-panel-text,
                     return;
                 }
                 const bars = analyzeBars(pickVideo());
-                if (bars.maxBar < 4) {
+                if (bars.maxBar < 6) {
                     toast('当前没有可去除的黑边，去黑边不生效');
                 } else if (bars.letterbox) {
                     toast('已去除上下黑边：画面铺满，左右两侧会被裁掉');
