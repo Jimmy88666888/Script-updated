@@ -6,8 +6,8 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video-mobile
-// @version      72.10
-// @description  集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探）
+// @version      72.11
+// @description  集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探） 站点范围收紧：仅在视频与短视频站点启用。
 // @description:zh-CN 集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探）
 // @description:zh-TW 集多家之長的手機瀏覽器觸摸手勢插件（已合併畫中畫增強）
 // @description:en    A mobile browser touch gesture plugin that combines the strengths of many. (PiP enhanced, sensitive pages restricted)
@@ -16,8 +16,47 @@
 // @author       Jackson Smith
 // @license      MIT
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FF6699'/%3E%3Cstop offset='100%25' stop-color='%23FF3366'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='3' opacity='0.9'/%3E%3Cpolygon points='28,22 28,42 44,32' fill='white'/%3E%3Cpath d='M14 50 Q20 44 28 48' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' opacity='0.85'/%3E%3C/svg%3E
-// @match        http://*/*
-// @match        https://*/*
+// @match        *://*.youtube.com/*
+// @match        *://*.youtu.be/*
+// @match        *://*.bilibili.com/*
+// @match        *://*.b23.tv/*
+// @match        *://*.acfun.cn/*
+// @match        *://*.iqiyi.com/*
+// @match        *://*.youku.com/*
+// @match        *://*.v.qq.com/*
+// @match        *://*.mgtv.com/*
+// @match        *://*.tv.sohu.com/*
+// @match        *://*.le.com/*
+// @match        *://*.miguvideo.com/*
+// @match        *://*.pptv.com/*
+// @match        *://*.1905.com/*
+// @match        *://*.yangshipin.cn/*
+// @match        *://*.tv.cctv.com/*
+// @match        *://*.v.ifeng.com/*
+// @match        *://*.netflix.com/*
+// @match        *://*.twitch.tv/*
+// @match        *://*.vimeo.com/*
+// @match        *://*.dailymotion.com/*
+// @match        *://*.nicovideo.jp/*
+// @match        *://*.disneyplus.com/*
+// @match        *://*.primevideo.com/*
+// @match        *://*.max.com/*
+// @match        *://*.viki.com/*
+// @match        *://*.crunchyroll.com/*
+// @match        *://*.wetv.vip/*
+// @match        *://*.viu.com/*
+// @match        *://*.douyin.com/*
+// @match        *://*.iesdouyin.com/*
+// @match        *://*.tiktok.com/*
+// @match        *://*.kuaishou.com/*
+// @match        *://*.gifshow.com/*
+// @match        *://*.ixigua.com/*
+// @match        *://*.weishi.qq.com/*
+// @match        *://*.xiaohongshu.com/*
+// @match        *://*.haokan.baidu.com/*
+// @match        *://*.pearvideo.com/*
+// @match        *://*.huya.com/*
+// @match        *://*.douyu.com/*
 // @exclude      devtools://*
 // @exclude      chrome-extension://*
 // @exclude      *://*.alipay.com/*
