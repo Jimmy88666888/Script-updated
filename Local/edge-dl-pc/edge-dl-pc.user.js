@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
 // @namespace    local.edgedl-pc
-// @version      1.2.2-fab
+// @version      1.2.3-fabfix
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/edge-dl-pc.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/edge-dl-pc.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/icon.svg
-// @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。1.2.2：新增可拖动、可锁定的设置悬浮按钮，点击直接打开脚本控制面板。
+// @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。1.2.3：设置悬浮按钮与暗色控制面板；修复宿主页大字号样式导致设置按钮字被放大、溢出。
 // @author       Jackson Smith
 // @match        *://*/*
 // @grant        GM_registerMenuCommand
@@ -126,7 +126,7 @@
      * 0. 常量与配置
      * ===================================================================== */
 
-    const VER = '1.2.2-fab';
+    const VER = '1.2.3-fabfix';
 
     // 本地助手默认地址（可用菜单命令修改）
     const HELPER_KEY = 'edgedlpc-helper-base';
@@ -640,28 +640,29 @@
             '.edgedlpc-settings-head{display:flex;align-items:center;gap:11px;padding:17px 18px 13px;background:linear-gradient(135deg,rgba(37,99,235,.28),rgba(6,182,212,.18));border-bottom:1px solid rgba(255,255,255,.09);}',
             '.edgedlpc-settings-mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#06b6d4 55%,#22c55e);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 14px rgba(6,182,212,.32);}',
             '.edgedlpc-settings-mark svg{width:24px;height:24px;}',
-            '.edgedlpc-settings-title{font-size:15px;font-weight:700;line-height:1.2;}',
+            '.edgedlpc-settings-title{font-size:15px!important;font-weight:700!important;line-height:1.2!important;}',
             '.edgedlpc-settings-title small{display:block;font:500 10.5px/1.4 ui-monospace,Consolas,monospace;color:#a1a1aa;margin-top:3px;}',
-            '.edgedlpc-settings-close{margin-left:auto;background:none;border:none;color:#d4d4d8;font-size:21px;line-height:1;cursor:pointer;padding:3px 6px;border-radius:7px;}',
-            '.edgedlpc-settings-close:hover{background:rgba(255,255,255,.1);}',
+            '.edgedlpc-settings-close{margin-left:auto;background:none!important;border:none!important;color:#d4d4d8!important;font-size:21px!important;line-height:1!important;cursor:pointer;padding:3px 6px;border-radius:7px;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;display:inline-flex!important;align-items:center;justify-content:center!important;}',
+            '.edgedlpc-settings-close:hover{background:rgba(255,255,255,.1)!important;}',
             '.edgedlpc-settings-body{padding:4px 18px 18px;}',
             '.edgedlpc-settings-section{padding:12px 0 2px;border-bottom:1px solid rgba(255,255,255,.08);}',
             '.edgedlpc-settings-section:last-child{border-bottom:none;}',
-            '.edgedlpc-settings-section h5{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#93c5fd;}',
-            '.edgedlpc-setting{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0;font-size:12.5px;line-height:1.45;}',
-            '.edgedlpc-setting .lbl b{display:block;font-weight:600;color:#f4f4f5;}',
-            '.edgedlpc-setting .lbl i{display:block;font-style:normal;font-size:11px;color:#8b8b95;margin-top:1px;}',
-            '.edgedlpc-setting select,.edgedlpc-setting input[type="text"]{max-width:210px;background:#27272a;color:#f4f4f5;border:1px solid #3f3f46;border-radius:8px;padding:7px 9px;font:12.5px inherit;outline:none;}',
-            '.edgedlpc-setting select:focus,.edgedlpc-setting input[type="text"]:focus{border-color:#38bdf8;box-shadow:0 0 0 2px rgba(56,189,248,.2);}',
-            '.edgedlpc-setting input[type="checkbox"]{width:17px;height:17px;accent-color:#22c55e;cursor:pointer;flex:none;}',
-            '.edgedlpc-settings-status{font-size:11.5px;line-height:1.55;color:#a1a1aa;word-break:break-all;padding:5px 0 2px;}',
-            '.edgedlpc-settings-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}',
-            '.edgedlpc-sbtn{border:1px solid #3f3f46;background:#27272a;color:#f4f4f5;border-radius:9px;padding:8px 11px;font:600 12px inherit;cursor:pointer;}',
-            '.edgedlpc-sbtn:hover{background:#323238;border-color:#52525b;}',
-            '.edgedlpc-sbtn.primary{background:linear-gradient(135deg,#2563eb,#0891b2);border-color:transparent;}',
-            '.edgedlpc-sbtn.primary:hover{filter:brightness(1.08);}',
+            '.edgedlpc-settings-section h5{margin:0 0 6px;font-size:11px!important;font-weight:700!important;letter-spacing:.08em!important;text-transform:uppercase;color:#93c5fd!important;line-height:1.3!important;}',
+            '.edgedlpc-setting{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0;font-size:12.5px!important;line-height:1.45!important;}',
+            '.edgedlpc-setting .lbl{min-width:0;flex:1 1 auto;}',
+            '.edgedlpc-setting .lbl b{display:block;font-weight:600!important;color:#f4f4f5!important;font-size:12.5px!important;line-height:1.45!important;}',
+            '.edgedlpc-setting .lbl i{display:block;font-style:normal!important;font-size:11px!important;color:#8b8b95!important;margin-top:1px;line-height:1.45!important;}',
+            '.edgedlpc-setting select,.edgedlpc-setting input[type="text"]{max-width:210px;background:#27272a!important;color:#f4f4f5!important;border:1px solid #3f3f46!important;border-radius:8px!important;padding:7px 9px!important;font-size:12.5px!important;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif!important;font-weight:400!important;line-height:1.3!important;height:auto!important;min-height:0!important;outline:none;box-sizing:border-box!important;}',
+            '.edgedlpc-setting select:focus,.edgedlpc-setting input[type="text"]:focus{border-color:#38bdf8!important;box-shadow:0 0 0 2px rgba(56,189,248,.2)!important;}',
+            '.edgedlpc-setting input[type="checkbox"]{width:17px!important;height:17px!important;min-width:0!important;min-height:0!important;accent-color:#22c55e;cursor:pointer;flex:none;margin:0!important;}',
+            '.edgedlpc-settings-status{font-size:11.5px!important;line-height:1.55!important;color:#a1a1aa!important;word-break:break-all;padding:5px 0 2px;}',
+            '.edgedlpc-settings-actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important;margin-top:14px!important;align-items:center!important;}',
+            '#edgedlpc-settings .edgedlpc-sbtn{box-sizing:border-box!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;position:static!important;float:none!important;margin:0!important;padding:8px 11px!important;border:1px solid #3f3f46!important;background:#27272a!important;color:#f4f4f5!important;border-radius:9px!important;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif!important;font-size:12px!important;font-weight:600!important;font-style:normal!important;line-height:1.25!important;letter-spacing:0!important;text-align:center!important;text-indent:0!important;text-transform:none!important;text-decoration:none!important;white-space:nowrap!important;vertical-align:middle!important;cursor:pointer!important;-webkit-appearance:none!important;appearance:none!important;}',
+            '#edgedlpc-settings .edgedlpc-sbtn:hover{background:#323238!important;border-color:#52525b!important;}',
+            '#edgedlpc-settings .edgedlpc-sbtn.primary{background:linear-gradient(135deg,#2563eb,#0891b2)!important;border-color:transparent!important;}',
+            '#edgedlpc-settings .edgedlpc-sbtn.primary:hover{filter:brightness(1.08);}',
             '.edgedlpc-settings-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px 16px;background:rgba(255,255,255,.03);}',
-            '.edgedlpc-settings-foot span{font-size:11px;color:#71717a;}',
+            '.edgedlpc-settings-foot span{font-size:11px!important;color:#71717a!important;line-height:1.45!important;}',
             '.edgedlpc-float{position:fixed;width:26px;height:26px;border-radius:50%;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:2147483640;box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto;-webkit-user-select:none;user-select:none;}',
             '#edgedlpc-panel{position:fixed;right:16px;bottom:16px;z-index:2147483645;width:322px;max-height:52vh;overflow:auto;background:rgba(24,24,26,.95);color:#fff;border-radius:14px;padding:11px 12px 8px;font:12.5px/1.5 system-ui,-apple-system,"Microsoft YaHei",sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.4);backdrop-filter:blur(12px);}',
             '#edgedlpc-panel h4{margin:0 0 8px;font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;}',
@@ -904,6 +905,7 @@
         const icon = FAB_MAIN_ICON.replace('edpc-fab-main', 'edpc-settings-mark-svg');
 
         settingsEl = document.createElement('div');
+        settingsEl.id = 'edgedlpc-settings';
         settingsEl.className = 'edgedlpc-mask';
         settingsEl.innerHTML =
             '<div class="edgedlpc-card edgedlpc-settings-card" style="position:relative">' +
