@@ -6,8 +6,8 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video-mobile
-// @version      72.14
-// @description  集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频与音乐站点（Facebook/Instagram/微博/知乎/CSDN/Reddit/小红书/Pinterest/抖音/快手/TikTok、YouTube Shorts、X/Twitter、YouTube Music/Spotify/Apple Music/网易云/QQ音乐 等）。
+// @version      72.16
+// @description  集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:zh-CN 集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探）
 // @description:zh-TW 集多家之長的手機瀏覽器觸摸手勢插件（已合併畫中畫增強）
 // @description:en    A mobile browser touch gesture plugin that combines the strengths of many. (PiP enhanced, sensitive pages restricted)
@@ -142,6 +142,79 @@
 // @exclude      *://wappass.baidu.com/static/captcha/*
 // @exclude      *://*.bing.com/turing/*
 // @exclude      *://*.bing.com/challenge/*
+// @exclude      *://*.linkedin.com/*
+// @exclude      *://*.tumblr.com/*
+// @exclude      *://*.discord.com/*
+// @exclude      *://*.discordapp.com/*
+// @exclude      *://*.slack.com/*
+// @exclude      *://*.whatsapp.com/*
+// @exclude      *://web.whatsapp.com/*
+// @exclude      *://*.telegram.org/*
+// @exclude      *://web.telegram.org/*
+// @exclude      *://t.me/*
+// @exclude      *://*.v2ex.com/*
+// @exclude      *://*.juejin.cn/*
+// @exclude      *://*.segmentfault.com/*
+// @exclude      *://*.jianshu.com/*
+// @exclude      *://*.cnblogs.com/*
+// @exclude      *://*.oschina.net/*
+// @exclude      *://*.stackoverflow.com/*
+// @exclude      *://*.stackexchange.com/*
+// @exclude      *://*.quora.com/*
+// @exclude      *://*.medium.com/*
+// @exclude      *://*.sspai.com/*
+// @exclude      *://*.hupu.com/*
+// @exclude      *://*.ngabbs.com/*
+// @exclude      *://bbs.nga.cn/*
+// @exclude      *://*.huoshan.com/*
+// @exclude      *://*.pipix.com/*
+// @exclude      *://*.kwai.com/*
+// @exclude      *://*.snackvideo.com/*
+// @exclude      *://*.likee.video/*
+// @exclude      *://*.capcut.com/*
+// @exclude      *://*.jianying.com/*
+// @exclude      *://*.yanglian.com/*
+// @exclude      *://*.meipai.com/*
+// @exclude      *://*.miaopai.com/*
+// @exclude      *://*.pearvideo.com/*
+// @exclude      *://*.acfun.cn/*/bangumi*
+// @exclude      *://chat.openai.com/*
+// @exclude      *://*.chatgpt.com/*
+// @exclude      *://claude.ai/*
+// @exclude      *://*.gemini.google.com/*
+// @exclude      *://tongyi.aliyun.com/*
+// @exclude      *://yiyan.baidu.com/*
+// @exclude      *://*.xinghuo.xfyun.cn/*
+// @exclude      *://*.kimi.moonshot.cn/*
+// @exclude      *://*.doubao.com/*
+// @exclude      *://*.yuanbao.tencent.com/*
+// @exclude      *://*.docs.google.com/*
+// @exclude      *://*.sheets.google.com/*
+// @exclude      *://*.slides.google.com/*
+// @exclude      *://*.drive.google.com/*
+// @exclude      *://*.dropbox.com/*
+// @exclude      *://*.box.com/*
+// @exclude      *://*.evernote.com/*
+// @exclude      *://*.yinxiang.com/*
+// @exclude      *://*.wolai.com/*
+// @exclude      *://*.flowus.cn/*
+// @exclude      *://*.proton.me/*
+// @exclude      *://*.protonmail.com/*
+// @exclude      *://mail.yahoo.com/*
+// @exclude      *://*.chase.com/*
+// @exclude      *://*.bankofamerica.com/*
+// @exclude      *://*.wellsfargo.com/*
+// @exclude      *://*.capitalone.com/*
+// @exclude      *://pay.google.com/*
+// @exclude      *://*.apple.com/apple-pay*
+// @exclude      *://*.jd.com/*/login*
+// @exclude      *://*.amazon.*/ap/signin*
+// @exclude      *://*.amazon.*/checkout*
+// @exclude      *://*.ebay.com/signin*
+// @exclude      *://*.wikipedia.org/*
+// @exclude      *://*.wikimedia.org/*
+// @exclude      *://*.baike.baidu.com/*
+// @exclude      *://*.moegirl.org*
 // ==/UserScript==
 
 (function() {
@@ -482,8 +555,8 @@
 
     let sniffedUrl = ''; const mediaReg = /\.(m3u8|mpd|mp4|webm|flv)(\?|$)/i;
     // 敏感域名/路径：不挂钩 fetch/XHR，避免在登录/支付/银行页做网络嗅探
-    const SENSITIVE_HOST_RE = /alipay\.|tenpay\.|paypal\.|stripe\.|unionpay\.|icbc\.|ccb\.com|boc\.cn|abchina\.|cmbchina\.|bankcomm\.|spdb\.|accounts\.google|login\.microsoftonline|login\.live\.com|id\.apple\.com|passport\.|signin\.|checkout\.|pay\.weixin|wx\.tenpay/i;
-    const SENSITIVE_PATH_RE = /\/(login|log-in|signin|sign-in|signup|register|auth|oauth|sso|passport|account|checkout|cart|payment|pay|billing|wallet|password|2fa|mfa|otp)(?:\/|$|\?|#)/i;
+    const SENSITIVE_HOST_RE = /(?:alipay\.|tenpay\.|paypal\.|stripe\.|unionpay\.|icbc\.|ccb\.com|boc\.cn|abchina\.|cmbchina\.|bankcomm\.|spdb\.|cmbc\.|cebbank\.|psbc\.|accounts\.google|login\.microsoftonline|login\.live\.com|id\.apple\.com|passport\.|signin\.|checkout\.|pay\.weixin|facebook\.com|\.fb\.com|instagram\.com|threads\.net|reddit\.com|zhihu\.com|csdn\.net|xiaohongshu\.com|pinterest\.com|weibo\.com|tieba\.baidu\.com|douyin\.com|iesdouyin\.com|kuaishou\.com|gifshow\.com|tiktok\.com|ixigua\.com|weishi\.qq\.com|haokan\.baidu\.com|huoshan\.com|pipix\.com|kwai\.com|snackvideo\.com|likee\.video|x\.com$|twitter\.com|spotify\.com|soundcloud\.com|tidal\.com|deezer\.com|pandora\.com|mixcloud\.com|audiomack\.com|music\.youtube\.com|music\.apple\.com|music\.amazon\.com|music\.163\.com|y\.qq\.com|kugou\.com|kuwo\.cn|music\.migu\.cn|linkedin\.com|tumblr\.com|discord\.com|discordapp\.com|slack\.com|whatsapp\.com|telegram\.org|^t\.me$|v2ex\.com|juejin\.cn|segmentfault\.com|jianshu\.com|cnblogs\.com|oschina\.net|stackoverflow\.com|stackexchange\.com|quora\.com|medium\.com|sspai\.com|hupu\.com|ngabbs\.com|nga\.cn|chat\.openai\.com|chatgpt\.com|claude\.ai|gemini\.google\.com|tongyi\.aliyun\.com|yiyan\.baidu\.com|xinghuo\.xfyun\.cn|kimi\.moonshot\.cn|doubao\.com|yuanbao\.tencent\.com|docs\.google\.com|sheets\.google\.com|slides\.google\.com|drive\.google\.com|dropbox\.com|evernote\.com|yinxiang\.com|wolai\.com|flowus\.cn|notion\.so|yuque\.com|feishu\.cn|larksuite\.com|dingtalk\.com|office\.com|office365\.com|sharepoint\.com|onedrive\.com|gmail\.com|mail\.google\.com|outlook\.com|outlook\.live\.com|mail\.163\.com|mail\.126\.com|mail\.qq\.com|mail\.sina\.com\.cn|proton\.me|protonmail\.com|1password\.com|lastpass\.com|bitwarden\.com|dashlane\.com|recaptcha\.|hcaptcha\.com|geetest\.com|funcaptcha\.com|arkoselabs\.com|wikipedia\.org|wikimedia\.org|baike\.baidu\.com|gov\.cn$)/i;
+    const SENSITIVE_PATH_RE = /\/(?:login|log-in|signin|sign-in|signup|register|auth|oauth|sso|passport|account|checkout|cart|payment|pay|billing|wallet|password|2fa|mfa|otp|shorts)(?:\/|$|\?|#)/i;
     const isSensitivePage = () => {
         try {
             const host = (location.hostname || '').toLowerCase();
@@ -495,11 +568,47 @@
     };
     const sniff = (url) => { try { if (url && typeof url === 'string' && mediaReg.test(url) && url.startsWith('http')) sniffedUrl = url; } catch(e){} };
     
+    if (isSensitivePage()) return;
     const isSafeEnv = window.location.protocol.startsWith('http') && !isSensitivePage();
-    let oFetch; try { oFetch = window.fetch; } catch(e) {}
-    if (oFetch && isSafeEnv) { try { window.fetch = function(...args) { try { let u = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url ? args[0].url : ''); sniff(u); } catch(e){} return oFetch.apply(window, args); }; } catch(e) {} }
-    let oOpen; try { oOpen = XMLHttpRequest.prototype.open; } catch(e) {}
-    if (oOpen && isSafeEnv) { try { XMLHttpRequest.prototype.open = function(method, url, ...rest) { try { sniff(url); } catch(e){} return oOpen.call(this, method, url, ...rest); }; } catch(e) {} }
+    // 已知视频站：可主动注入；其它站仅在检测到真实 video 后才挂钩
+    const VIDEO_SITE_HOST_RE = /(?:youtube\.com|youtu\.be|bilibili\.com|b23\.tv|youku\.com|iqiyi\.com|v\.qq\.com|video\.qq\.com|mgtv\.com|pptv\.com|le\.com|sohu\.com|acfun\.cn|miguvideo\.com|ixigua\.com|douyu\.com|huya\.com|twitch\.tv|vimeo\.com|dailymotion\.com|nicovideo\.jp|netflix\.com|primevideo\.com|disneyplus\.com|hbo\.com|max\.com|hotstar\.com|iq\.com|wetv\.vip|tencentvideo\.com|fun\.tv|1905\.com|1905\.com\.cn|cctv\.com|mango\.com|yangkeduo\.com|pornhub\.com|xvideos\.com|xnxx\.com|xhamster\.com|missav\.|jable\.|hanime\.|nnyy\.|cupfox\.|dianying|ysgogo|libvio|ddys\.|zimuzu|agefans|yhdm|bangumi)/i;
+    const isKnownVideoSite = () => {
+        try { return VIDEO_SITE_HOST_RE.test((location.hostname || '').toLowerCase()); } catch (e) { return false; }
+    };
+    let __gtNetHooked = false;
+    let __gtGestureHooked = false;
+    let __gtFullyActivated = false;
+    const installNetworkHooks = () => {
+        if (__gtNetHooked || !isSafeEnv) return;
+        __gtNetHooked = true;
+        try {
+            let oFetch; try { oFetch = window.fetch; } catch(e) {}
+            if (oFetch) {
+                window.fetch = function(...args) {
+                    try {
+                        let u = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url ? args[0].url : '');
+                        sniff(u);
+                    } catch(e){}
+                    return oFetch.apply(window, args);
+                };
+            }
+        } catch(e) {}
+        try {
+            let oOpen; try { oOpen = XMLHttpRequest.prototype.open; } catch(e) {}
+            if (oOpen) {
+                XMLHttpRequest.prototype.open = function(method, url, ...rest) {
+                    try { sniff(url); } catch(e){}
+                    return oOpen.call(this, method, url, ...rest);
+                };
+            }
+        } catch(e) {}
+    };
+    const ensureActivated = (reason) => {
+        if (__gtFullyActivated) return;
+        __gtFullyActivated = true;
+        installNetworkHooks();
+        if (typeof installGestureHooks === 'function') installGestureHooks();
+    };
 
     const broadcastMsg = (msg) => { try { window.top.postMessage(msg, '*'); } catch(e){} try { document.querySelectorAll('iframe').forEach(f => { try { f.contentWindow.postMessage(msg, '*'); } catch(e){} }); } catch(e){} };
 
@@ -2500,6 +2609,8 @@
         if (video.clientWidth === 0 && video.clientHeight === 0 && video.videoWidth === 0) return;
         
         if (!video || video.dataset.gtCoreInit) return;
+        // 首次碰到真实 video 时激活全局挂钩（非视频站此前零注入）
+        try { ensureActivated('initVideoCore'); } catch (e) {}
         video.dataset.gtCoreInit = 'true';
 
         // 【按需加载】捕获到播放器组件后，才激活去广告模块
@@ -2745,14 +2856,25 @@
             }
         };
         
-        setInterval(scanAndInitCore, 1500);
-        
+        // 非视频站：探测期有限；激活后或已知视频站才长期扫描
+        let __gtScanTicks = 0;
+        const __gtScanTimer = setInterval(() => {
+            __gtScanTicks++;
+            scanAndInitCore();
+            if (!__gtFullyActivated && !isKnownVideoSite() && __gtScanTicks > 20) {
+                clearInterval(__gtScanTimer);
+            }
+        }, 1500);
+
         ['play', 'loadedmetadata'].forEach(evt => {
             document.addEventListener(evt, (e) => {
-                if (e.target && e.target.tagName === 'VIDEO') initVideoCore(e.target);
+                if (e.target && e.target.tagName === 'VIDEO') {
+                    try { ensureActivated('media-event'); } catch (err) {}
+                    initVideoCore(e.target);
+                }
             }, { capture: true, passive: true });
         });
-        
+
         scanAndInitCore();
     }
 
@@ -3205,34 +3327,83 @@
         isTouch = false; targetV = null; action = null;
     };
 
-    const pOpt = { passive: false, capture: true }; 
-    document.addEventListener('touchstart', onStart, pOpt); document.addEventListener('touchmove', onMove, pOpt); document.addEventListener('touchend', onEnd, pOpt); document.addEventListener('touchcancel', onEnd, pOpt);
-    
-    ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click', 'dblclick'].forEach(evt => {
-        document.addEventListener(evt, (e) => {
-            const isEx = isExcludedZone(e);
+    const installGestureHooks = () => {
+        if (__gtGestureHooked) return;
+        __gtGestureHooked = true;
+        const pOpt = { passive: false, capture: true };
+        document.addEventListener('touchstart', onStart, pOpt);
+        document.addEventListener('touchmove', onMove, pOpt);
+        document.addEventListener('touchend', onEnd, pOpt);
+        document.addEventListener('touchcancel', onEnd, pOpt);
 
-            if (evt === 'pointermove' && isTouch && action) {
-                if (action !== 'scroll') {
-                    if (e.cancelable) e.preventDefault();
-                    e.stopPropagation();
-                    e.stopImmediatePropagation();
+        ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click', 'dblclick'].forEach(evt => {
+            document.addEventListener(evt, (e) => {
+                const isEx = isExcludedZone(e);
+
+                if (evt === 'pointermove' && isTouch && action) {
+                    if (action !== 'scroll') {
+                        if (e.cancelable) e.preventDefault();
+                        e.stopPropagation();
+                        e.stopImmediatePropagation();
+                    }
+                    return;
                 }
-                return;
-            }
 
-            if (evt === 'dblclick' && !isEx && (nativeVideoEl || identify(e))) {
-                e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-                return;
-            }
+                if (evt === 'dblclick' && !isEx && (nativeVideoEl || identify(e))) {
+                    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+                    return;
+                }
 
-            if (Date.now() < blockGestureUntil) {
-                if (!isEx) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); }
-            } else if (evt === 'click') {
-                const isL = targetV && targetV.gtState && targetV.gtState.isScreenLocked && !isEx && ((!!getFS()) || (targetP && (e.composedPath().includes(targetP) || targetP.contains(e.target))));
-                if (activeSeekSide || isL) { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); if (isL && targetP && targetV) wakeUpUI(targetP, targetV); }
+                if (Date.now() < blockGestureUntil) {
+                    if (!isEx) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); }
+                } else if (evt === 'click') {
+                    const isL = targetV && targetV.gtState && targetV.gtState.isScreenLocked && !isEx && ((!!getFS()) || (targetP && (e.composedPath().includes(targetP) || targetP.contains(e.target))));
+                    if (activeSeekSide || isL) { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); if (isL && targetP && targetV) wakeUpUI(targetP, targetV); }
+                }
+            }, { capture: true, passive: false });
+        });
+    };
+
+    // 非视频页：不立刻挂全局触摸/网络；仅轻量探测 video
+    // 已知视频站：可立即激活手势与嗅探
+    if (isKnownVideoSite()) {
+        ensureActivated('known-video-site');
+    } else {
+        let __gtProbeTries = 0;
+        const __gtMaxProbe = 40; // ~20s
+        const __gtProbe = () => {
+            __gtProbeTries++;
+            const hasVideo = !!(document.querySelector && document.querySelector('video'));
+            if (hasVideo) {
+                ensureActivated('video-detected');
+                return true;
             }
-        }, { capture: true, passive: false });
-    });
+            if (__gtProbeTries >= __gtMaxProbe) {
+                // 确认无视频：停止探测，整页保持零注入状态
+                return true;
+            }
+            return false;
+        };
+        if (!__gtProbe()) {
+            const __gtProbeTimer = setInterval(() => {
+                if (__gtProbe()) clearInterval(__gtProbeTimer);
+            }, 500);
+            // DOM 变化时提前发现 video
+            try {
+                const mo = new MutationObserver(() => {
+                    if (document.querySelector('video')) {
+                        ensureActivated('video-mutation');
+                        try { mo.disconnect(); } catch(e) {}
+                        clearInterval(__gtProbeTimer);
+                    }
+                });
+                const startMo = () => {
+                    if (document.documentElement) mo.observe(document.documentElement, { childList: true, subtree: true });
+                };
+                if (document.documentElement) startMo();
+                else document.addEventListener('DOMContentLoaded', startMo, { once: true });
+            } catch (e) {}
+        }
+    }
 
 })();

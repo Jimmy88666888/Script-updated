@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.32
-// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列；v6.8.20 酷播 kubb.tv/m.kubb.tv 专属识别；两位集数 01 等合为单字格显示；v6.8.21 滑杆锁定防误触；YT营销标题优先#作品名；v6.8.23 YT标题通盘校对；v6.8.24 YT潜行/Sneak、ep02、第N期；v6.8.25 《》整段、不为人知的故事、鸿门宴；v6.8.26 无剧名时显示完整第一句；v6.8.27 iq.com 国际站适配；v6.8.28 剧名集数更近；排除短视频社交站；v6.8.29 修复脚本语法导致菜单消失；v6.8.30 非中文自动横排且不拆词；v6.8.31 超长词缩字号；中英混排横排；v6.8.32 韩日竖排；切换过渡加强
+// @version      6.8.36
+// @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列；v6.8.20 酷播 kubb.tv/m.kubb.tv 专属识别；两位集数 01 等合为单字格显示；v6.8.21 滑杆锁定防误触；YT营销标题优先#作品名；v6.8.23 YT标题通盘校对；v6.8.24 YT潜行/Sneak、ep02、第N期；v6.8.25 《》整段、不为人知的故事、鸿门宴；v6.8.26 无剧名时显示完整第一句；v6.8.27 iq.com 国际站适配；v6.8.28 剧名集数更近；排除短视频社交站；v6.8.29 修复脚本语法导致菜单消失；v6.8.30 非中文自动横排且不拆词；v6.8.31 超长词缩字号；中英混排横排；v6.8.32 韩日竖排；切换过渡加强；v6.8.33 修复切换后可能不显示；v6.8.34 竖排顶40底5；v6.8.35 顶35；自动横排下移15；YT CC；v6.8.36 加强非视频站排除
 
 
 
@@ -99,10 +99,151 @@
 // @exclude      *://x.com/*
 // @exclude      *://*.x.com/*
 // @exclude      *://*.twimg.com/*
+// @exclude      *://*.amazon.com/*
+// @exclude      *://*.amazon.co.jp/*
+// @exclude      *://*.amazon.co.uk/*
+// @exclude      *://*.amazon.de/*
+// @exclude      *://*.ebay.com/*
+// @exclude      *://*.ebay.co.uk/*
+// @exclude      *://*.etsy.com/*
+// @exclude      *://*.shopify.com/*
+// @exclude      *://*.aliexpress.com/*
+// @exclude      *://*.1688.com/*
+// @exclude      *://*.pinduoduo.com/*
+// @exclude      *://*.yangkeduo.com/*
+// @exclude      *://*.meituan.com/*
+// @exclude      *://*.dianping.com/*
+// @exclude      *://*.ele.me/*
+// @exclude      *://*.taobao.com/*
+// @exclude      *://*.tmall.com/*
+// @exclude      *://*.jd.com/*
+// @exclude      *://*.suning.com/*
+// @exclude      *://*.apple.com/*
+// @exclude      *://*.icloud.com/*
+// @exclude      *://*.microsoft.com/*
+// @exclude      *://*.office.com/*
+// @exclude      *://*.office365.com/*
+// @exclude      *://*.live.com/*
+// @exclude      *://*.google.com/*
+// @exclude      *://*.google.com.hk/*
+// @exclude      *://*.google.co.jp/*
+// @exclude      *://*.googleapis.com/*
+// @exclude      *://*.gstatic.com/*
+// @exclude      *://*.baidu.com/*
+// @exclude      *://*.bing.com/*
+// @exclude      *://*.duckduckgo.com/*
+// @exclude      *://*.yahoo.com/*
+// @exclude      *://*.wikipedia.org/*
+// @exclude      *://*.zhihu.com/*
+// @exclude      *://*.weibo.com/*
+// @exclude      *://*.weixin.qq.com/*
+// @exclude      *://*.qq.com/mail*
+// @exclude      *://mail.qq.com/*
+// @exclude      *://*.linkedin.com/*
+// @exclude      *://*.github.com/*
+// @exclude      *://*.github.io/*
+// @exclude      *://*.gitlab.com/*
+// @exclude      *://*.stackoverflow.com/*
+// @exclude      *://*.stackexchange.com/*
+// @exclude      *://*.medium.com/*
+// @exclude      *://*.quora.com/*
+// @exclude      *://*.discord.com/*
+// @exclude      *://*.discord.gg/*
+// @exclude      *://*.slack.com/*
+// @exclude      *://*.telegram.org/*
+// @exclude      *://*.whatsapp.com/*
+// @exclude      *://web.whatsapp.com/*
+// @exclude      *://*.zoom.us/*
+// @exclude      *://*.teams.microsoft.com/*
+// @exclude      *://*.webex.com/*
+// @exclude      *://*.dropbox.com/*
+// @exclude      *://*.box.com/*
+// @exclude      *://*.drive.google.com/*
+// @exclude      *://drive.google.com/*
+// @exclude      *://docs.google.com/*
+// @exclude      *://sheets.google.com/*
+// @exclude      *://slides.google.com/*
+// @exclude      *://*.figma.com/*
+// @exclude      *://*.canva.com/*
+// @exclude      *://*.adobe.com/*
+// @exclude      *://*.chatgpt.com/*
+// @exclude      *://chatgpt.com/*
+// @exclude      *://*.openai.com/*
+// @exclude      *://*.claude.ai/*
+// @exclude      *://claude.ai/*
+// @exclude      *://*.anthropic.com/*
+// @exclude      *://*.perplexity.ai/*
+// @exclude      *://*.copilot.microsoft.com/*
+// @exclude      *://*.bing.com/chat*
+// @exclude      *://*.x.ai/*
+// @exclude      *://*.grok.x.ai/*
+// @exclude      *://*.nytimes.com/*
+// @exclude      *://*.bbc.com/*
+// @exclude      *://*.bbc.co.uk/*
+// @exclude      *://*.cnn.com/*
+// @exclude      *://*.reuters.com/*
+// @exclude      *://*.bloomberg.com/*
+// @exclude      *://*.ft.com/*
+// @exclude      *://*.wsj.com/*
+// @exclude      *://*.theguardian.com/*
+// @exclude      *://*.xinhuanet.com/*
+// @exclude      *://*.people.com.cn/*
+// @exclude      *://*.cctv.com/*
+// @exclude      *://*.163.com/*
+// @exclude      *://*.sohu.com/*
+// @exclude      *://*.sina.com.cn/*
+// @exclude      *://*.ifeng.com/*
+// @exclude      *://*.toutiao.com/*
+// @exclude      *://*.jianshu.com/*
+// @exclude      *://*.csdn.net/*
+// @exclude      *://*.juejin.cn/*
+// @exclude      *://*.cnblogs.com/*
+// @exclude      *://*.segmentfault.com/*
+// @exclude      *://*.leetcode.com/*
+// @exclude      *://*.leetcode.cn/*
+// @exclude      *://*.codeforces.com/*
+// @exclude      *://*.atlassian.com/*
+// @exclude      *://*.jira.com/*
+// @exclude      *://*.salesforce.com/*
+// @exclude      *://*.service-now.com/*
+// @exclude      *://*.oracle.com/*
+// @exclude      *://*.sap.com/*
+// @exclude      *://*.cloud.tencent.com/*
+// @exclude      *://*.aliyun.com/*
+// @exclude      *://*.huaweicloud.com/*
+// @exclude      *://*.azure.com/*
+// @exclude      *://*.aws.amazon.com/*
+// @exclude      *://console.aws.amazon.com/*
+// @exclude      *://*.cloudflare.com/*
+// @exclude      *://*.vercel.com/*
+// @exclude      *://*.netlify.com/*
+// @exclude      *://*.booking.com/*
+// @exclude      *://*.airbnb.com/*
+// @exclude      *://*.tripadvisor.com/*
+// @exclude      *://*.ctrip.com/*
+// @exclude      *://*.trip.com/*
+// @exclude      *://*.qunar.com/*
+// @exclude      *://*.12306.cn/*
+// @exclude      *://*.spotify.com/*
+// @exclude      *://*.music.apple.com/*
+// @exclude      *://music.youtube.com/*
+// @exclude      *://*.soundcloud.com/*
+// @exclude      *://*.steamcommunity.com/*
+// @exclude      *://*.steampowered.com/*
+// @exclude      *://store.steampowered.com/*
+// @exclude      *://*.epicgames.com/*
+// @exclude      *://*.xbox.com/*
+// @exclude      *://*.playstation.com/*
+// @exclude      *://*.nintendo.com/*
+// @exclude      *://*.roblox.com/*
 // ==/UserScript==
 
 /*
  * ========== 改动记录（近期） ==========
+ * v6.8.36  加强非视频站排除（搜索/社交/电商/办公/新闻/AI/云等 @exclude + 运行时名单）
+ * v6.8.35  竖排顶距 35px；自动横排再下移 15px；YouTube 降低叠层避免挡官方 CC
+ * v6.8.34  竖排单列极限：顶 40px / 底 5px
+ * v6.8.33  修复竖横切换强制压透明度可能导致标题不显示；简化过渡动画
  * v6.8.32  韩/日等字符型标题保持竖排；仅拉丁单词型强制横排；加强竖横切换过渡
  * v6.8.31  超长单词触顶后缩字号尽量放全；中文夹英文单词也自动横排
  * v6.8.30  非中文标题自动横排；按完整单词换行/换列，禁止拆词
@@ -152,13 +293,15 @@
     function isSensitivePage() {
         try {
             const path = ((location.pathname || '') + ' ' + (location.hash || '')).toLowerCase();
-            const host = (location.hostname || '').toLowerCase();
-            // 明显非视频门户（双保险，防止用户去掉了某条 @exclude）
-            if (/(^|\.)(google|baidu|bing|duckduckgo|wikipedia|zhihu|weibo|twitter|facebook|instagram|linkedin|reddit|github|gitlab|notion|feishu|dingtalk|taobao|tmall|jd|alipay|paypal|stripe|amazonaws)\./.test(host)
-                || /^(google|baidu|bing|zhihu|weibo|github|taobao|jd)\./.test(host)) {
-                // 仍允许少数带播放器的例外站（目前无）；直接排除
-                return true;
-            }
+            const host = (location.hostname || '').toLowerCase().replace(/^www\./, '');
+            // 已知视频/流媒体站：永不因“门户名单”误杀（仍可因 login 路径拦截）
+            const isVideoHost = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|iq\.com|youku\.com|v\.qq\.com|qq\.com|mgtv\.com|sohu\.com|le\.com|netflix\.com|disney(plus)?\.com|hulu\.com|primevideo\.com|max\.com|hbomax\.com|twitch\.tv|niconico\.jp|nicovideo\.jp|vimeo\.com|dailymotion\.com|iyf\.tv|kubb\.tv|ondemandchina\.com|trvod\.|szctv\.|wetv\.vip|weverse\.io|spotify\.com)$/i.test(host)
+                || /(^|\.)(youtube|bilibili|iqiyi|youku|netflix|disney|hulu|twitch)\./i.test(host);
+            // 明显非视频站（搜索/社交/电商/办公/新闻/云/AI/游戏商店等）
+            const nonVideo = /(^|\.)(google|baidu|bing|duckduckgo|yahoo|wikipedia|zhihu|weibo|twitter|x\.com|facebook|instagram|linkedin|reddit|github|gitlab|stackoverflow|stackexchange|notion|feishu|larksuite|dingtalk|taobao|tmall|jd|pinduoduo|yangkeduo|aliexpress|amazon|ebay|etsy|shopify|alipay|paypal|stripe|apple|icloud|microsoft|office|office365|sharepoint|onedrive|dropbox|box\.com|figma|canva|adobe|chatgpt|openai|claude|anthropic|perplexity|copilot|nytimes|bbc|cnn|reuters|bloomberg|theguardian|wsj|xinhuanet|people\.com\.cn|cctv|toutiao|jianshu|csdn|juejin|cnblogs|segmentfault|leetcode|atlassian|salesforce|oracle|sap|aliyun|huaweicloud|azure|cloudflare|vercel|netlify|booking|airbnb|tripadvisor|ctrip|trip\.com|qunar|12306|steamcommunity|steampowered|epicgames|xbox|playstation|nintendo|roblox|meituan|dianping|ele\.me|discord|slack|telegram|whatsapp|zoom\.us|webex|aws\.amazon|amazonaws)\b/i.test(host);
+            if (nonVideo && !isVideoHost) return true;
+            // 纯搜索结果/文档/网盘路径（即使宿主含 video 子串）
+            if (/\/(search|s\?|webhp|maps|translate|mail|docs?|sheets|slides|drive|calendar)\b/i.test(path) && /google|baidu|bing|yahoo/.test(host)) return true;
             return /\/(login|log-in|signin|sign-in|sign_in|signup|sign-up|sign_up|register|passport|oauth|sso|auth(?:enticate)?|account\/login|accounts\/login|user\/login|users\/sign_in|session(?:s)?\/new|cas\/login|idp\/|password\/(reset|forgot)|forgot[-_]?password|reset[-_]?password|2fa|mfa|captcha|checkout|cashier|payment|wallet)(\b|\/|$|\?|#)/i.test(path)
                 || /[?#].*(login|signin|sign-in|oauth|sso|auth)=/i.test(location.href || '');
         } catch (e) {
@@ -573,30 +716,34 @@
         return s.trim();
     }
 
-    // v6.8.7：竖排按实际字数估算高度并夹紧。
-    // 不依赖 getBoundingClientRect：刚写入 writing-mode 时它可能还返回横排尺寸，
-    // 会把 17 字短标题误判成 7 列。竖排每字沿列轴步进 = 字号 + 固定 6px 字距。
-    // 规则：先保证整块不越过屏幕底端 20px；单列放不下就向上顶到 20px，
-    // 仍然放不下时由 CSS max-height 自动折列；折列后整块贴住 20px 顶部。
+    // v6.8.34：竖排单列极限 —— 顶 40px / 底 5px
+    const VERT_MARGIN_TOP = 35;
+    const VERT_MARGIN_BOTTOM = 5;
+
+    // 竖排按实际字数估算高度并夹紧。
+    // 规则：先保证整块不越过底端 VERT_MARGIN_BOTTOM；单列放不下就向上顶到 VERT_MARGIN_TOP，
+    // 仍然放不下时由 CSS max-height 自动折列；折列后整块贴住顶部边距。
     function clampVerticalTitleTop(fs) {
-        if (!titleEl || config.layout !== 'vertical') return;
+        if (!titleEl || effectiveLayout() !== 'vertical') return;
         const vh = window.innerHeight || document.documentElement.clientHeight || 0;
         if (!vh) return;
-        const margin = 20;
+        const marginTop = VERT_MARGIN_TOP;
+        const marginBottom = VERT_MARGIN_BOTTOM;
         const padY = 40; // padding: 20px 8px
-        const step = verticalStep(fs, titleEl.textContent || ''); // 竖排步进：中文 6px 字距、拉丁 4px
+        const step = verticalStep(fs, titleEl.textContent || '');
         const chars = verticalCellCount(titleEl.textContent || '');
         if (!chars) return;
 
         const fixedCols = columnCountResolved();
         const dynamicCols = !fixedCols || fixedCols === 1;
-        const perCol = Math.max(1, Math.floor((vh - margin * 2 - padY) / step));
+        const usable = Math.max(40, vh - marginTop - marginBottom - padY);
+        const perCol = Math.max(1, Math.floor(usable / step));
         const cols = dynamicCols ? Math.ceil(chars / perCol) : fixedCols;
         const linesInTallest = dynamicCols
             ? (cols > 1 ? perCol : chars)
             : Math.min(perCol, Math.ceil(chars / cols));
-        const height = Math.min(vh - margin * 2, linesInTallest * step + padY);
-        const stickTop = height >= vh - margin * 2 || (dynamicCols && cols > 1);
+        const height = Math.min(vh - marginTop - marginBottom, linesInTallest * step + padY);
+        const stickTop = height >= vh - marginTop - marginBottom || (dynamicCols && cols > 1);
 
         const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
         const oyPx = Number(config.offsetYPx) || 0;
@@ -608,11 +755,11 @@
             top = vh * oy / 100 + oyPx - height / 2;
         }
         if (stickTop) {
-            top = margin;
+            top = marginTop;
         } else {
-            const maxTop = Math.max(margin, vh - margin - height);
+            const maxTop = Math.max(marginTop, vh - marginBottom - height);
             if (top > maxTop) top = maxTop;
-            if (top < margin) top = margin;
+            if (top < marginTop) top = marginTop;
         }
 
         // v6.8.14：位置滞后，像素级抖动不写回（英文竖排测高易晃）
@@ -652,7 +799,7 @@
         currentTitleFs = fs;
         applyEpisodeFontSize();
 
-        // v6.8.7：竖排统一用「屏幕顶端 20px 到底端 20px」的完整高度。
+        // v6.8.34：竖排单列可用高度：顶端 40px ～ 底端 5px（max-height: 100vh-45px）。
         // 单列（含固定单列）超出后由 max-height 自动折列；多列固定布局仍按字号保证 N 列。
         const fixedColsForCss = columnCountResolved();
         const verticalAutoWrap = !fixedColsForCss || fixedColsForCss === 1 || titleWrapFallback;
@@ -684,19 +831,7 @@
             stableTitleTop = null;
             stableTitleFs = 0;
             lastLatinMode = latinMode;
-            // v6.8.32：竖↔横切换时先略淡出再到位，过渡更顺
-            try {
-                if (titleEl && titleEl.style) {
-                    titleEl.style.transition = 'opacity 0.25s ease';
-                    titleEl.style.opacity = '0.35';
-                    setTimeout(() => {
-                        try {
-                            if (!titleEl) return;
-                            titleEl.style.transition = 'opacity 0.55s ease, writing-mode 0.45s ease, letter-spacing 0.45s ease, padding 0.45s ease, max-width 0.45s ease, border-radius 0.45s ease';
-                        } catch (e) {}
-                    }, 50);
-                }
-            } catch (e) {}
+            // v6.8.33：仅重置稳定态，不做强制压透明度（避免异常时标题一直半透明/不显示）
         }
         stableStyleKey = styleKey;
 
@@ -740,10 +875,13 @@
                 right: auto !important;
                 transform: translateX(-50%) !important;`;
             }
+            // v6.8.35：自动横排（非中文/夹英文）时整体再下移 15px
+            const autoH = (config.layout === 'vertical' && !isVertical);
+            const oyPxH = oyPx + (autoH ? 15 : 0);
             const vAlign = nearBottom
                 ? `top: auto !important;
-                bottom: calc(${Math.max(0, 100 - oy)}% + ${safeBottom} + ${-oyPx}px) !important;`
-                : `top: calc(${oy}% + ${safeTop} + ${oyPx}px) !important;
+                bottom: calc(${Math.max(0, 100 - oy)}% + ${safeBottom} + ${-oyPxH}px) !important;`
+                : `top: calc(${oy}% + ${safeTop} + ${oyPxH}px) !important;
                 bottom: auto !important;`;
             // v6.8.6：靠左/靠右横排收窄最大宽度，避免横条伸到画面中部挡住字幕；居中仍可用较宽区域
             const hMaxW = (pos === 'left' || pos === 'right')
@@ -769,7 +907,11 @@
             `;
         }
 
-        const baseZ = isFS ? 2147483647 : 99998;
+        // v6.8.35：YouTube 降低叠层，避免盖住官方 CC（.ytp-caption-window-container）
+        const isYt = /youtube\.com$|youtu\.be$/i.test(location.hostname);
+        const baseZ = isYt
+            ? (isFS ? 90 : 45)
+            : (isFS ? 2147483647 : 99998);
 
         // 竖排：左/右贴边，居中则水平居中；高位置用 bottom 锚定。
         // v6.7.8：竖排也吃 offsetXPx。
@@ -854,7 +996,7 @@
             ${isVertical ? (latinMode ? 'overflow-wrap: break-word; word-break: keep-all; line-break: strict;' : 'overflow-wrap: anywhere; word-break: normal; line-break: normal;') : ''} /* v6.8.30：拉丁不拆词 */
             text-shadow: ${theme.textShadow} !important;
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-            transition: opacity 0.55s ease, writing-mode 0.45s ease, letter-spacing 0.45s ease, padding 0.45s ease, max-width 0.45s ease, border-radius 0.45s ease; /* v6.8.32：竖↔横切换更顺 */
+            transition: opacity 0.4s ease; /* v6.8.33：仅透明度过渡，避免 writing-mode 动画导致不显示 */
             display: ${visible ? 'block' : 'none'};
             opacity: ${paintOpacity};
             max-height: ${maxHeightCSS};
@@ -865,6 +1007,15 @@
         // 全屏时 overlay 必须待在 fullscreenElement 内部（top layer），
         // 退出全屏再自动搬回 body —— 旧版钉死在 body 是本次 bug 的根因。
         mountOverlays();
+        // YouTube 官方 CC：抬高字幕窗，避免被本脚本标题挡住（本脚本不做黑边裁切）
+        try {
+            if (isYt) {
+                document.querySelectorAll('.ytp-caption-window-container, .caption-window, .ytp-caption-window').forEach((el) => {
+                    el.style.setProperty('z-index', '100', 'important');
+                    el.style.setProperty('pointer-events', 'none', 'important');
+                });
+            }
+        } catch (e) {}
 
         // transform / filter 祖先会让 position:fixed 失效；爱奇艺播放器容器一般干净，
         // 这里只做兜底：发现宿主带 transform 时改用 absolute 贴宿主定位。
@@ -2203,9 +2354,8 @@
         let fs = Math.max(14, Math.round(config.fontSize * viewportScale));
         if (isVertical) {
             const raw = String(titleEl.textContent || '');
-            // v6.8.7：字号估算按「屏幕上下各留 20px + 标题上下 padding 各 20px」的
-            // 可用高度计算，和 max-height: calc(100vh - 40px) 完全对齐。
-            const avail = Math.max(80, window.innerHeight - 80);
+            // v6.8.34：字号估算与单列极限对齐（顶 40 + 底 5 + padding 40）
+            const avail = Math.max(80, window.innerHeight - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - 40);
             const fixedCols = columnCountResolved();
             if (fixedCols >= 2) {
                 // v6.8.0：固定列数时按「最高那一列」的字数与总宽反推字号，保证正好 N 列不折行

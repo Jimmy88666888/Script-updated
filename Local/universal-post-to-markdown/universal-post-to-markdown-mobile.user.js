@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Markdown
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.0.6
+// @version      3.0.11
 // @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮）
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
@@ -192,10 +192,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     else if (/(^|\.)csdn\.net$/i.test(host)) platform = "csdn";
     else if (/(^|\.)zhihu\.com$/i.test(host)) platform = "zhihu";
 
-    console.log("[UPMD] v3.0.2 boot", { host, platform, href: location.href, JSZip: typeof JSZip });
+    console.log("[UPMD] v3.0.11 boot", { host, platform, href: location.href, JSZip: typeof JSZip });
 
     GM_addStyle(`
-        .upmd-inline-btn, #upmd-fab {
+        .upmd-inline-btn, #upmd-fab { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+        #upmd-fab {
             display: inline-flex !important;
             align-items: center;
             justify-content: center;
@@ -316,15 +317,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     rebuildMenu();
     document.body.appendChild(menu);
 
-    // Always-visible FAB (works when inline inject fails on X/Threads mobile)
-    const fab = document.createElement("button");
-    fab.id = "upmd-fab";
-    fab.type = "button";
-    fab.title = "导出当前页帖子";
-    fab.textContent = "📄";
-    document.body.appendChild(fab);
+    // 不再使用页面右下角独立 FAB，只保留每条帖子头像旁的内联悬浮按钮
+    const fab = null; // 保留变量名，避免其它引用报错；菜单用 openMenuNear 居中兜底
 
-    // 悬浮按钮开关（默认开启，写入 GM 存储）
+    // 悬浮按钮开关（默认开启，写入 GM 存储；仅控制内联按钮）
     const FAB_KEY = "upmd_fab_visible";
     function isFabVisible() {
         try {
@@ -336,11 +332,20 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         try {
             if (typeof GM_setValue === "function") GM_setValue(FAB_KEY, !!on);
         } catch (_) {}
-        fab.style.display = on ? "" : "none";
+        applyFabVisibility(!!on);
         try { rebuildMenu(); } catch (_) {}
+        // 重新开启时补回页面内联悬浮按钮
+        if (on) {
+            try { injectAll(); } catch (_) {}
+        }
     }
-    function applyFabVisibility() {
-        fab.style.display = isFabVisible() ? "" : "none";
+    function applyFabVisibility(forced) {
+        const on = (typeof forced === "boolean") ? forced : isFabVisible();
+        // 仅控制帖子旁内联按钮；独立 FAB 已移除
+        document.querySelectorAll(".upmd-inline-btn").forEach(btn => {
+            if (on) btn.style.removeProperty("display");
+            else btn.style.setProperty("display", "none", "important");
+        });
     }
     applyFabVisibility();
     // 函数已就绪，刷新菜单文案（开启/关闭悬浮）
@@ -420,14 +425,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         return btn;
     }
 
-    fab.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        // Prefer visible post under center, else first post, else document
-        currentPostEl = findBestPost() || document.body;
-        currentData = null;
-        openMenuNear(fab);
-    });
+    // 独立 FAB 已移除；菜单通过帖子旁内联按钮或快捷键打开
+
 
     function findBestPost() {
         if (platform === "x") {
@@ -1081,6 +1080,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
 
     function injectAll() {
+        // 关闭悬浮时不再注入，并确保已有按钮保持隐藏
+        if (!isFabVisible()) {
+            try {
+                document.querySelectorAll(".upmd-inline-btn").forEach(btn => {
+                    btn.style.setProperty("display", "none", "important");
+                });
+            } catch (_) {}
+            return;
+        }
         try {
             if (platform === "x") injectX();
             else if (platform === "threads") injectThreads();

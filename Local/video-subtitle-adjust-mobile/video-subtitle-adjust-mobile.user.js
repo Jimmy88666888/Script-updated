@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust-mobile
-// @version      1.3.30
-// @description  手机/平板触摸优化版：底部抽屉面板、大号控件；调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有 video 的页面启用；排除搜索/社交/邮箱/网银/登录等敏感站。
+// @version      1.3.32
+// @description  手机/平板触摸优化版：底部抽屉面板、大号控件；调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有效视频页启用；排除搜索/社交/短视频/电商/新闻/办公/网银/AI 等非长视频站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
 // @match        *://*/*
@@ -132,16 +132,152 @@
 // @exclude      *://*.feishu.cn/*
 // @exclude      *://*.larksuite.com/*
 // @exclude      *://*.dingtalk.com/*
-// ---------- 开发 / 文档 / 其他敏感 ----------
+// ---------- 开发 / 文档 / 知识 ----------
 // @exclude      *://*.github.com/*
 // @exclude      *://github.com/*
 // @exclude      *://*.gitlab.com/*
 // @exclude      *://*.stackoverflow.com/*
 // @exclude      *://*.stackexchange.com/*
 // @exclude      *://*.wikipedia.org/*
+// @exclude      *://*.wikihow.com/*
+// @exclude      *://*.zhihu.com/*
+// @exclude      *://zhihu.com/*
+// @exclude      *://*.csdn.net/*
+// @exclude      *://*.juejin.cn/*
+// @exclude      *://*.jianshu.com/*
+// @exclude      *://*.segmentfault.com/*
+// @exclude      *://*.medium.com/*
+// @exclude      *://*.quora.com/*
+// ---------- 购物 / 电商 ----------
+// @exclude      *://*.taobao.com/*
+// @exclude      *://*.tmall.com/*
+// @exclude      *://*.jd.com/*
+// @exclude      *://*.jd.hk/*
+// @exclude      *://*.amazon.com/*
+// @exclude      *://*.amazon.cn/*
+// @exclude      *://*.amazon.co.jp/*
+// @exclude      *://*.amazon.co.uk/*
+// @exclude      *://*.ebay.com/*
+// @exclude      *://*.ebay.cn/*
+// @exclude      *://*.aliexpress.com/*
+// @exclude      *://*.alibaba.com/*
+// @exclude      *://*.1688.com/*
+// @exclude      *://*.pinduoduo.com/*
+// @exclude      *://*.yangkeduo.com/*
+// @exclude      *://*.suning.com/*
+// @exclude      *://*.douban.com/*
+// @exclude      *://*.smzdm.com/*
+// @exclude      *://*.dangdang.com/*
+// @exclude      *://*.apple.com/shop*
+// @exclude      *://*.apple.com.cn/shop*
+// ---------- 新闻 / 门户 / 资讯 ----------
+// @exclude      *://*.news.yahoo.com/*
+// @exclude      *://*.cnn.com/*
+// @exclude      *://*.bbc.com/*
+// @exclude      *://*.bbc.co.uk/*
+// @exclude      *://*.nytimes.com/*
+// @exclude      *://*.reuters.com/*
+// @exclude      *://*.bloomberg.com/*
+// @exclude      *://*.theguardian.com/*
+// @exclude      *://*.forbes.com/*
+// @exclude      *://*.wsj.com/*
+// @exclude      *://*.people.com.cn/*
+// @exclude      *://*.xinhuanet.com/*
+// @exclude      *://*.cctv.com/*
+// @exclude      *://*.china.com/*
+// @exclude      *://*.china.com.cn/*
+// @exclude      *://*.sina.com.cn/*
+// @exclude      *://*.sina.cn/*
+// @exclude      *://*.sohu.com/*
+// @exclude      *://*.qq.com/*
+// @exclude      *://*.163.com/*
+// @exclude      *://*.ifeng.com/*
+// @exclude      *://*.thepaper.cn/*
+// @exclude      *://*.jiemian.com/*
+// @exclude      *://*.caixin.com/*
+// @exclude      *://*.36kr.com/*
+// @exclude      *://*.huxiu.com/*
+// @exclude      *://news.google.com/*
+// ---------- 社交 / 社区 / 即时通讯 ----------
+// @exclude      *://*.weibo.com/*
+// @exclude      *://weibo.com/*
+// @exclude      *://*.weibo.cn/*
+// @exclude      *://*.discord.com/*
+// @exclude      *://*.discord.gg/*
+// @exclude      *://*.slack.com/*
+// @exclude      *://*.telegram.org/*
+// @exclude      *://*.t.me/*
+// @exclude      *://web.telegram.org/*
+// @exclude      *://*.whatsapp.com/*
+// @exclude      *://web.whatsapp.com/*
+// @exclude      *://*.messenger.com/*
+// @exclude      *://*.line.me/*
+// @exclude      *://*.teams.microsoft.com/*
+// @exclude      *://teams.microsoft.com/*
+// @exclude      *://*.webex.com/*
+// @exclude      *://*.zoom.us/*
+// @exclude      *://*.meetup.com/*
+// ---------- 地图 / 出行 / 本地 ----------
+// @exclude      *://*.maps.google.com/*
+// @exclude      *://maps.google.com/*
+// @exclude      *://*.google.com/maps*
+// @exclude      *://*.amap.com/*
+// @exclude      *://*.gaode.com/*
+// @exclude      *://*.map.baidu.com/*
+// @exclude      *://map.baidu.com/*
+// @exclude      *://*.mapbox.com/*
+// @exclude      *://*.openstreetmap.org/*
+// @exclude      *://*.ctrip.com/*
+// @exclude      *://*.trip.com/*
+// @exclude      *://*.qunar.com/*
+// @exclude      *://*.ly.com/*
+// @exclude      *://*.booking.com/*
+// @exclude      *://*.airbnb.com/*
+// @exclude      *://*.expedia.com/*
+// ---------- 云盘 / 网盘 / 存储 ----------
+// @exclude      *://*.dropbox.com/*
+// @exclude      *://*.box.com/*
+// @exclude      *://*.onedrive.live.com/*
+// @exclude      *://onedrive.live.com/*
+// @exclude      *://*.sharepoint.com/*
+// @exclude      *://*.pan.baidu.com/*
+// @exclude      *://pan.baidu.com/*
+// @exclude      *://*.aliyundrive.com/*
+// @exclude      *://*.alipan.com/*
+// @exclude      *://*.jianguoyun.com/*
+// @exclude      *://*.icloud.com/*
+// ---------- AI / 工具站 ----------
+// @exclude      *://*.openai.com/*
+// @exclude      *://chatgpt.com/*
+// @exclude      *://*.chatgpt.com/*
+// @exclude      *://*.claude.ai/*
+// @exclude      *://claude.ai/*
+// @exclude      *://*.anthropic.com/*
+// @exclude      *://*.gemini.google.com/*
+// @exclude      *://gemini.google.com/*
+// @exclude      *://*.bard.google.com/*
+// @exclude      *://*.perplexity.ai/*
+// @exclude      *://*.poe.com/*
+// @exclude      *://*.character.ai/*
+// @exclude      *://*.midjourney.com/*
+// @exclude      *://*.notion.ai/*
+// @exclude      *://*.canva.com/*
+// @exclude      *://*.figma.com/*
+// @exclude      *://*.adobe.com/*
+// @exclude      *://*.microsoft.com/*
+// @exclude      *://*.office.com/*
+// ---------- 应用商店 / 系统 ----------
+// @exclude      *://*.apps.apple.com/*
+// @exclude      *://apps.apple.com/*
+// @exclude      *://*.play.google.com/*
+// @exclude      *://play.google.com/*
+// @exclude      *://*.microsoft.com/store*
+// @exclude      *://*.appstore.com/*
+// ---------- 政府 / 教育登录 ----------
 // @exclude      *://*.gov.cn/*
 // @exclude      *://*.gov/*
 // @exclude      *://*.edu.cn/login*
+// ---------- 通用敏感路径 ----------
 // @exclude      *://*/login*
 // @exclude      *://*/signin*
 // @exclude      *://*/signup*
@@ -153,7 +289,7 @@
 // @exclude      *://*/mfa*
 // @exclude      *://*/captcha*
 // @exclude      *://*/pay/*
-// @exclude      *://*/payment/*
+// @exclude      *://*/payment*
 // @exclude      *://*/checkout*
 // @exclude      *://*/cashier*
 // @exclude      *://*/wallet*
@@ -161,6 +297,8 @@
 
 /*
  * ========== 改动记录 ==========
+ * v1.3.32  加强非视频站排除：扩充电商/新闻/社交IM/地图/网盘/AI/知识社区 @exclude；
+ *         运行时 isBlockedHost 黑名单 + 长视频站白名单；hasVideo 要求有效尺寸，忽略装饰小视频
  * v1.0.0  初版：字号/颜色/描边/背景/垂直位置/透明度；面板+快捷键；覆盖 video::cue 与常见字幕 DOM
  * v1.1.0  主流站实测修复：B站 bpx/bili-subtitle-x、YouTube caption-window 行内样式、爱奇艺 iqp-subtitle、
  *         优酷 subtitle-container、腾讯/西瓜/通用播放器；去掉易误伤按钮的宽泛选择器；全屏/SPA 定时回刷
@@ -235,12 +373,36 @@
 
     if (window.top !== window.self) return;
 
-    // 登录 / 支付路径运行时短路（@exclude 无法覆盖的动态路由）
+    // 非视频站 / 敏感路径：运行时再挡一层（@exclude 漏网或 SPA 动态路由）
     function isSensitivePath() {
         const p = (location.pathname + location.search).toLowerCase();
-        return /\/(login|signin|signup|passport|oauth|authorize|checkout|payment|pay\b|cashier|wallet|2fa|mfa|captcha|reset[-_]?password)/.test(p);
+        return /\/(login|signin|signup|register|passport|oauth|authorize|checkout|payment|pay\b|cashier|wallet|2fa|mfa|captcha|reset[-_]?password|cart\b|shoppingcart)/.test(p);
     }
-    if (isSensitivePath()) return;
+    /** 主机级黑名单：新闻/电商/社交/办公/AI 等，即使页面里有小 video 也不启动 */
+    function isBlockedHost() {
+        const h = (location.hostname || '').toLowerCase();
+        if (!h) return true;
+        // 明显视频站白名单：命中则不拦（避免误伤子域）
+        if (/(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|youku\.com|mgtv\.com|v\.qq\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|hulu\.com|max\.com|hbomax\.com|vimeo\.com|dailymotion\.com|youku\.tv)$/.test(h)) {
+            return false;
+        }
+        return (
+            /(^|\.)(google\.|baidu\.|bing\.|sogou\.|so\.com|duckduckgo\.|yahoo\.)/.test(h) ||
+            /(^|\.)(facebook\.|fb\.com|instagram\.|threads\.net|twitter\.|x\.com|linkedin\.|tiktok\.|douyin\.|kuaishou\.|kwai\.|reddit\.|snapchat\.|pinterest\.|tumblr\.|weibo\.|xiaohongshu\.|xhslink\.|likee\.)/.test(h) ||
+            /(^|\.)(taobao\.|tmall\.|jd\.com|jd\.hk|amazon\.|ebay\.|aliexpress\.|alibaba\.|1688\.|pinduoduo\.|yangkeduo\.|suning\.|smzdm\.)/.test(h) ||
+            /(^|\.)(github\.|gitlab\.|stackoverflow\.|stackexchange\.|wikipedia\.|zhihu\.|csdn\.net|juejin\.|jianshu\.|segmentfault\.|medium\.|quora\.)/.test(h) ||
+            /(^|\.)(sina\.com|sina\.cn|sohu\.com|163\.com|ifeng\.com|thepaper\.cn|jiemian\.|caixin\.|36kr\.|huxiu\.|people\.com\.cn|xinhuanet\.|cctv\.com)/.test(h) ||
+            /(^|\.)(qq\.com)$/.test(h) || // 腾讯主域资讯/社交；视频在 v.qq.com 已白名单
+            /(^|\.)(discord\.|slack\.|telegram\.|whatsapp\.|messenger\.|zoom\.us|webex\.|teams\.microsoft\.)/.test(h) ||
+            /(^|\.)(amap\.|gaode\.|map\.baidu|mapbox\.|openstreetmap\.|ctrip\.|trip\.com|qunar\.|booking\.|airbnb\.)/.test(h) ||
+            /(^|\.)(dropbox\.|box\.com|onedrive\.|pan\.baidu|aliyundrive\.|alipan\.|jianguoyun\.|icloud\.)/.test(h) ||
+            /(^|\.)(openai\.|chatgpt\.|claude\.ai|anthropic\.|perplexity\.|poe\.com|character\.ai|gemini\.google|canva\.|figma\.|adobe\.)/.test(h) ||
+            /(^|\.)(alipay\.|paypal\.|stripe\.|unionpay\.|tenpay\.)/.test(h) ||
+            /(^|\.)(office\.com|office365\.|sharepoint\.|notion\.so|feishu\.|larksuite\.|dingtalk\.)/.test(h) ||
+            /(^|\.)(gov\.cn|gov$)/.test(h)
+        );
+    }
+    if (isSensitivePath() || isBlockedHost()) return;
 
     const STORAGE_KEY = 'video_subtitle_adjust_cfg_v1';
     const STYLE_ID = 'vsa-subtitle-style';
@@ -314,7 +476,24 @@
     }
 
     function hasVideo() {
-        return !!document.querySelector('video');
+        // 忽略站点装饰用的小 video / 未显示节点，减少新闻/电商页误启动
+        try {
+            const list = document.querySelectorAll('video');
+            for (let i = 0; i < list.length; i++) {
+                const v = list[i];
+                if (v.muted && v.loop && (v.autoplay || v.hasAttribute('autoplay')) && !v.controls) {
+                    // 常见背景循环小片，仍可能较大；用尺寸再筛
+                }
+                let w = 0, h = 0;
+                try {
+                    const r = v.getBoundingClientRect();
+                    w = r.width; h = r.height;
+                } catch (e) { /* ignore */ }
+                if (w >= 200 && h >= 120) return true;
+                if ((Number(v.videoWidth) || 0) >= 320 && (Number(v.videoHeight) || 0) >= 180 && w >= 120) return true;
+            }
+        } catch (e) { /* ignore */ }
+        return false;
     }
 
     /**
@@ -501,10 +680,14 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 `.trim();
 
-        // —— YouTube（需压过行内 style；2024–2026 仍以 .ytp-caption-segment 为主，modern-caption 同构）——
+        // —— YouTube ——
+        // 只动文字样式 + 可选 bottom；不要改 left/width/transform。
+        // YT 用行内 width + margin/transform 定位窗口，强行 translateX(-50%)/width:auto 会把 CC 挤出画面（表现为「不显示」）。
         const youtube = `
 .html5-video-player .ytp-caption-window-container {
     pointer-events: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
 }
 .html5-video-player .ytp-caption-window-bottom,
 .html5-video-player .ytp-caption-window,
@@ -512,19 +695,21 @@ span.bili-subtitle-x-subtitle-panel-text,
     bottom: ${subBottom} !important;
     margin-bottom: 0 !important;
     max-width: ${maxW}% !important;
-    left: 50% !important;
-    right: auto !important;
-    transform: translateX(-50%) !important;
-    width: auto !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    /* 保留 YT 自己的 left / transform / width，避免字幕飞出可视区 */
 }
 .html5-video-player .ytp-caption-segment,
 .html5-video-player .caption-visual-line,
 .html5-video-player .captions-text,
 .html5-video-player .captions-text span,
-.html5-video-player .caption-window span {
-    ${textProps}
+.html5-video-player .caption-window span,
+.html5-video-player .ytp-caption-window span {
+    ${textTypo}
     ${boxBg}
     white-space: pre-wrap !important;
+    visibility: visible !important;
+    /* 不强制 opacity：留给 YT 逐行淡入，强制 1 易导致叠字或整段被站点回写藏掉 */
 }
 `.trim();
 
@@ -1121,8 +1306,24 @@ span.bili-subtitle-x-subtitle-panel-text,
                     s.setProperty('padding', '2px 8px', 'important');
                 } catch (e) { /* ignore */ }
             };
-            // YouTube
-            document.querySelectorAll('.ytp-caption-segment, .caption-visual-line, .captions-text span').forEach(forceStyle);
+            // YouTube：只强制字号/颜色/描边/背景，不动 opacity / transform / width（避免 CC 消失）
+            document.querySelectorAll(
+                '.ytp-caption-segment, .caption-visual-line, .captions-text span, .ytp-caption-window span'
+            ).forEach((el) => {
+                try {
+                    const s = el.style;
+                    if (!s) return;
+                    s.setProperty('font-size', fs + 'px', 'important');
+                    s.setProperty('font-weight', String(fw), 'important');
+                    s.setProperty('color', color, 'important');
+                    s.setProperty('text-shadow', textShadow, 'important');
+                    s.setProperty('background', bg, 'important');
+                    s.setProperty('line-height', String(lh), 'important');
+                    s.setProperty('border-radius', '4px', 'important');
+                    s.setProperty('padding', '2px 8px', 'important');
+                    s.setProperty('visibility', 'visible', 'important');
+                } catch (e) { /* ignore */ }
+            });
             // B站（含 bili-subtitle-x 与 panel-text）
             document.querySelectorAll(
                 '.bpx-player-subtitle-panel-text, .bpx-player-subtitle-panel-text span, ' +
