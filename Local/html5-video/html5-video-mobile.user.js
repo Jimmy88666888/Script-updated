@@ -6,7 +6,8 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
-// @version      72.16
+// @version      72.17
+// @changelog   2026-12-02 72.17 手机版并入 Local/html5-video 双端目录，脚本名与本地化名改为「HTML5视频播放工具（手机版）」；版本号升 1 触发客户端自动更新
 // @description  集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:zh-CN 集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探）
 // @description:zh-TW 集多家之長的手機瀏覽器觸摸手勢插件（已合併畫中畫增強）

@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name              CloudLink PC
 // @namespace         local.edge-userscripts/CloudLink
-// @version           1.0.4
+// @version           1.0.5
+// @changelog   2026-12-02 1.0.5 电脑版脚本改名为 CloudLink-PC（原 CloudLink-Desktop），@namespace 归一为 local.edge-userscripts/CloudLink；版本号升 1 触发客户端自动更新
 // @description       国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。
 // @description:zh-CN 国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。
 // @author       Jackson Smith
