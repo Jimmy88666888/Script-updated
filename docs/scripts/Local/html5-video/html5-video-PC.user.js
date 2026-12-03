@@ -1,4 +1,3 @@
-/* globals jQuery, $, Vue */
 // ==UserScript==
 // @name       HTML5视频播放工具（电脑版·增强合并）
 // @name:en    HTML5 Video Playing Tools (Desktop, Merged+)
@@ -213,6 +212,7 @@
 // @exclude      *://*.moegirl.org*
 
 // ==/UserScript==
+/* globals jQuery, $, Vue */
 /* 运行时二次排除：非视频主场景域名直接退出 */
 const __GT_SKIP_NON_VIDEO__ = (() => {
     try {

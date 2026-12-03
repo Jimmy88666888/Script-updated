@@ -219,8 +219,10 @@ function Archive-OldVersions {
 
         $parent = if ($dirRel) { Join-Path $RepoPath ($dirRel -replace '/', [System.IO.Path]::DirectorySeparatorChar) } else { $RepoPath }
         # 手机版的 stem 带 -mobile 后缀，和目录名比对时要先剥掉，否则会另建 <脚本名>-mobile/ 目录
-        $baseStem = $stem -replace '-mobile$', ''
-        $dirLeaf = if ($dirRel) { $dirRel -replace '^.*/', '' } else { '' }
+$baseStem = $stem -replace '-mobile$', ''
+            # 电脑版文件名带 -PC（如 edge-dl-PC），比对目录名时也要剥掉，否则会另建 <脚本名>/ 子目录
+            $baseStem = $baseStem -replace '-PC$', ''
+            $dirLeaf = if ($dirRel) { $dirRel -replace '^.*/', '' } else { '' }
         if ($dirRel -and ($dirLeaf -eq $baseStem -or $dirLeaf -eq $stem)) {
             # 新结构：脚本已在 Local/<脚本名>/ 或 Author/<脚本名>/ 下，旧版放进该目录的 archive/
             # 电脑版与手机版共用同目录时，用 -mobile 后缀区分同版本号
