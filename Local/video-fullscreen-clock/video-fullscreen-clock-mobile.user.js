@@ -1,11 +1,12 @@
 // ==UserScript==
 // @name         视频全屏显示时间（手机版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      0.6.15
+// @version      0.6.16
 // @changelog   0.6.12 设置面板增加字体、透明度、前景/背景/虚影色与自定义字体名
 // @changelog   0.6.13 样式面板细节修订，与电脑端对齐（2105→2033 行）
 // @changelog   2026-12-02 0.6.14 手机版脚本名加「（手机版）」，与电脑版同目录成对；版本号升 1 触发客户端自动更新
 // @changelog   2026-12-02 0.6.15 补全 0.6.12–0.6.13 历版改动说明
+// @changelog   2026-12-02 0.6.16 设置面板新增「备份配置 / 恢复配置」，导出并恢复 30 项已保存设置（多时区列表、字体、颜色、透明度、位置偏移、日期/星期/农历开关等）
 // @description  0.6.10 手机端取消窄屏精简格式，与桌面端统一使用完整通用样式（日期/星期/农历等由设置开关控制）
 // @description  0.6.9 更换时钟风格脚本图标；设置菜单新增「显示日期 / 显示星期 / 显示农历 / 隐藏时区名称」开关，可按需精简多时区显示内容（隐藏城市名后只保留时间、日期等实际内容）
 // @description  0.6.8 手机浏览器适配：设置面板改为手机全宽浮层、控件加大（输入框 16px 起，避免 iOS 聚焦放大整页）、标题栏可直接手指拖动并限制在屏内；新增半透明悬浮按钮作为手机端设置入口；底部多时区条避开安全区；网页时钟避开刘海并限制宽度；时间条字号在手机上封顶；识别 iOS 原生视频全屏
@@ -816,6 +817,9 @@
         <input id="vts-save" type="button" value="保存">
         <input id="vts-close" type="button" value="关闭">
         <input id="vts-reset" type="button" value="重置">
+        <input id="vts-backup" type="button" value="备份配置">
+        <input id="vts-restore" type="button" value="恢复配置">
+        <input id="vts-backup-input" type="file" accept=".json" style="display:none">
     </div>
     <div id="vts-tips">Tips：点击保存记住设置</div>`;
 
@@ -892,6 +896,9 @@
         settingBox.querySelector("#vts-close").addEventListener("click",vtsClose);
         settingBox.querySelector("#vts-close-btn").addEventListener("click",vtsClose);
         settingBox.querySelector("#vts-reset").addEventListener("click",vtsResetSetting);
+        settingBox.querySelector("#vts-backup").addEventListener("click",vtsExportBackup);
+        settingBox.querySelector("#vts-restore").addEventListener("click",function(){ settingBox.querySelector("#vts-backup-input").click(); });
+        settingBox.querySelector("#vts-backup-input").addEventListener("change",vtsImportBackupFile);
         initSetting();
         // 使设置窗口可拖动:
         // dragElement(document.getElementById("vt-setting"));
@@ -1210,6 +1217,71 @@
             settingBox.querySelector("#vts-tips").innerText = textTips1;
         }
     }
+    // ============ 备份 / 恢复（0.6.16） ============
+    // 面板此前只能逐项手动抄；这里把用户真实保存的 30 项配置整体导出成 JSON，
+    // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
+    var BACKUP_SCRIPT = "video-fullscreen-clock";
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","bottom_bar","show_weather","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css"];
+
+    function vtsBackupEnvelope(kind, data) {
+        var ver = "";
+        try { ver = (typeof GM_info === "object" && GM_info.script && GM_info.script.version) || ""; } catch (e) {}
+        return {
+            __backup: true,
+            script: BACKUP_SCRIPT,
+            version: ver,
+            kind: kind,
+            exportedAt: new Date().toISOString(),
+            data: data
+        };
+    }
+
+    function vtsDownloadJson(obj, name) {
+        var blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+    }
+
+    function vtsExportBackup() {
+        var data = {};
+        var n = 0;
+        BACKUP_KEYS.forEach(function (k) {
+            var v = GM_getValue(k);
+            if (v !== undefined && v !== null && v !== "") { data[k] = v; n++; }
+        });
+        if (!n) { alert("还没有保存过任何设置，先点「保存」再备份"); return; }
+        vtsDownloadJson(vtsBackupEnvelope("full", data), "fullscreen-clock-backup-" + Date.now() + ".json");
+        alert("已导出 " + n + " 项设置，换设备后可点「恢复配置」导入");
+    }
+
+    function vtsImportBackupFile(e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+            try {
+                var obj = JSON.parse(ev.target.result);
+                var data = (obj && obj.__backup && obj.data) ? obj.data : obj;
+                if (!data || typeof data !== "object") throw new Error("bad");
+                var n = 0;
+                BACKUP_KEYS.forEach(function (k) {
+                    if (Object.prototype.hasOwnProperty.call(data, k)) { GM_setValue(k, data[k]); n++; }
+                });
+                if (!n) throw new Error("empty");
+                alert("已恢复 " + n + " 项设置，页面将刷新生效");
+                location.reload();
+            } catch (err) {
+                alert("备份文件无效");
+            }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+    }
+
     // 取消按钮
     function vtsClose() {
         // 样式和面板都在 shadowRoot 内，随宿主节点一起移除即可

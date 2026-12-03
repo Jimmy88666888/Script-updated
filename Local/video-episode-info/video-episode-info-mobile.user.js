@@ -1,11 +1,12 @@
 // ==UserScript==
 // @name         视频剧集信息显示（手机版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.38
+// @version      6.8.39
 // @changelog   6.8.34 竖排布局上下边距可调（VERT_MARGIN_TOP / VERT_MARGIN_BOTTOM）
 // @changelog   6.8.36 增加非视频页判定与自适应高度（autoH / oyPxH / nonVideo）
 // @changelog   2026-12-02 6.8.37 手机版脚本名加「（手机版）」，与电脑版同目录成对；版本号升 1 触发客户端自动更新
 // @changelog   2026-12-02 6.8.38 补全 6.8.34–6.8.36 历版改动说明
+// @changelog   2026-12-02 6.8.39 新增「备份全部配置 / 恢复备份」（按 ets.* 存储键整体导出导入，含所有站点配置与面板位置）；「导出配置」改为读取油猴存储里真实保存的用户配置，不再导出面板内存里的默认值
 // @description  竖排/横排显示剧集名+集数，带完整设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配。v4.1 修复爱奇艺等站点全屏不显示；v4.2 剧名优先读播放器 DOM 与选集高亮项，切集不滞后；v4.3 识别失败自动降级；v4.4 切集重播入场动画、小屏字号自适应、竖排长标题溢出保护、可选沉浸淡出、面板位置记忆与 Esc 关闭；v4.5 新增电脑/手机/极简一键预设；v4.6 按真实播放页 DOM 重写识别层（CSS Module 哈希类名、8 位期号、播放器标题区取集数、避开热搜榜等数字干扰）；v4.6.2 修集数位于标题开头时剧名被污染、剧名尾随时长未剥离；v4.7 修竖排换行实为换列、固定单列宽度+overflow:hidden 把集数列整列裁掉（“看不到集数”的真凶）；v4.8 竖排数字/字母改为逐字直立（text-orientation: upright），不再横躺，可在面板切回；v4.9 集数支持独立字号（默认自动取剧名70%），两列高度更协调；v5.0 新增列间距滑杆（竖排下用 line-height 拉开两列，间距仍带背景不断裂）；v5.1 一键预设纳入集数字号与列间距，电脑/手机/极简三档整套观感一起切换；v6.0 全站注入（检测到 video 才启用，iframe 内不运行）、设置入口改为头像按钮（默认仅全屏显示，可自定义图片地址或上传）、面板新增保存选项、未知站点走通用识别兜底（标题区 / JSON-LD / 选集高亮），爱奇艺专属逻辑保持不变；v6.1 默认头像改为「剧」字；优化 YouTube 标题/集数识别（专属选择器、剥离 - YouTube 尾巴、支持 Episode/Ep/SxxExx 英文集数格式）；v6.1.1 为 Tampermonkey 脚本列表添加「剧」字 @icon；v6.2 实测主流站修复：B站 mediaTitle、腾讯 player-play-title、剥离 15:18 时长尾巴、强化腾讯/B站标题噪音与英文集数清理；v6.3 增强非主流站：MacCMS 系（trvod/szctv）、爱壹帆 iyf.tv、OnDemandChina 标题/URL 集数识别与站点尾巴清理；v6.4 手机端油猴菜单新增：打开设置、切换显示、手机预设、头像常驻；v6.5 配置改存油猴自身存储（GM_setValue）并双写 localStorage 兜底，修复关闭「按站配置」后一保存就丢的问题，重启浏览器后不再回到默认；v6.6 新增「仅全屏时显示标题」选项（与「全屏时隐藏标题」互斥）；v6.7 侧边默认只显示「剧名+数字集数」单列（红日第一集 → 红日1），长剧名自动折成多列，面板可关闭合并；v6.7.1 集数一律归一为纯数字（EP01/S01E02/01 → 1/1/2），剧名自带同集号不重复，长剧名优先折列而不再压字号；v6.7.2 修手机端设置面板不显示（打开时强制夹回视口、小屏全宽适配、头像入口缺面板时自动创建）、修横排贴底/左右定位冲突导致错位与裁切；v6.7.3 优化 OnDemandChina：专属标题选择器、跳过「观看剧集」无障碍占位、URL /ep-N 取集数、避免 JSON-LD 把「第N集」当剧名；v6.7.4 排除主流非视频站与敏感登录页（搜索/社交/邮箱/网银/办公等 @exclude + 运行时登录路径短路）；v6.7.6 修复竖排垂直位置>60%时因 max-height/字号仍按全屏估算导致折列文字溢出视口、可见部分呈横屏多列倒写的问题（max-height 与字号可用高度随 offsetY 收紧）；v6.7.7 垂直位置支持 0–100% 贴顶/贴底，新增垂直像素偏移滑杆（offsetYPx），高位置（≥85%）改用 bottom 锚定避免半截不可见；v6.7.8 横排新增水平偏移（offsetXPx，正数右移），竖排贴边也可左右微调；v6.7.9 位置增加「居中」，横排可靠边（左/右）或居中，竖排同样支持三向定位；v6.8.3 竖排默认从左到右换列（vertical-lr），面板可切换从右到左（vertical-rl）；横排不变；v6.8.4 垂直位置 12–88% 放宽单列高度限制，优先单列，放不下才折多列；v6.8.5 集数以 01/02 两位显示，与剧名间隔一个空字位（全角空格）；v6.8.6 横排靠左/靠右收窄最大宽度，减少遮挡底部字幕；v6.8.7 竖排单列长剧名先整体上移，顶到距屏幕顶端 20px 仍放不下；v6.8.10 【最新動作大片】… #戰狼4 → 戰狼4；类型标签不显示时自动增列，不再限制 3 列；v6.8.20 酷播 kubb.tv/m.kubb.tv 专属识别；两位集数 01 等合为单字格显示；v6.8.21 滑杆锁定防误触；YT营销标题优先#作品名；v6.8.23 YT标题通盘校对；v6.8.24 YT潜行/Sneak、ep02、第N期；v6.8.25 《》整段、不为人知的故事、鸿门宴；v6.8.26 无剧名时显示完整第一句；v6.8.27 iq.com 国际站适配；v6.8.28 剧名集数更近；排除短视频社交站；v6.8.29 修复脚本语法导致菜单消失；v6.8.30 非中文自动横排且不拆词；v6.8.31 超长词缩字号；中英混排横排；v6.8.32 韩日竖排；切换过渡加强；v6.8.33 修复切换后可能不显示；v6.8.34 竖排顶40底5；v6.8.35 顶35；自动横排下移15；YT CC；v6.8.36 加强非视频站排除
 
 
@@ -531,6 +532,80 @@
         const okSite = rawSet(siteStoreKey(full.perSite), JSON.stringify(full));
         const okGlobal = rawSet(KV_GLOBAL, JSON.stringify(pickGlobal(full)));
         return okSite && okGlobal;
+    }
+
+    // ============ 备份 / 恢复（v6.9.0） ============
+    // 旧版「导出配置」把面板内存里的 config 原样写出去：面板没点保存、或换了站点，
+    // 导出的就会是合并后的默认值。现在统一从油猴存储读真实已保存值，另给一份跨站点全量备份。
+    const BACKUP_SCRIPT = 'video-episode-info';
+    const BACKUP_VER = (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '';
+
+    function storedKeys() {
+        const keys = [];
+        const push = (k) => { if (k && keys.indexOf(k) === -1 && k.indexOf('ets.') === 0) keys.push(k); };
+        [KV_GLOBAL, KV_ALL, KV_PANEL_POS, 'ets.migrated', KV_SITE + location.hostname].forEach(push);
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.indexOf(LS_PREFIX) === 0) push(k.slice(LS_PREFIX.length));
+            }
+        } catch (e) {}
+        return keys;
+    }
+
+    function storedSnapshot() {
+        const data = {};
+        storedKeys().forEach((k) => {
+            const v = rawGet(k);
+            if (v !== null && v !== undefined && v !== '') data[k] = v;
+        });
+        return data;
+    }
+
+    // 只接受本脚本命名空间下的键，避免误写别的数据
+    function applyStoredSnapshot(data) {
+        let n = 0;
+        Object.keys(data || {}).forEach((k) => {
+            if (k.indexOf('ets.') !== 0) return;
+            rawSet(k, data[k]);
+            n++;
+        });
+        return n;
+    }
+
+    function downloadJsonFile(obj, name) {
+        const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+    }
+
+    function backupEnvelope(kind, data) {
+        return {
+            __backup: true,
+            script: BACKUP_SCRIPT,
+            version: BACKUP_VER,
+            kind: kind,          // 'site' 当前站点一份 / 'full' 所有站点 + 全局 + 面板位置
+            hostname: location.hostname,
+            exportedAt: new Date().toISOString(),
+            data: data,
+        };
+    }
+
+    // 兼容三种输入：新格式、旧版纯 config 文件、手工拼的 {ets.xxx: "..."}
+    function readBackupBox(obj) {
+        if (!obj || typeof obj !== 'object') throw new Error('bad');
+        if (obj.__backup && obj.data && typeof obj.data === 'object') return obj;
+        const looksLikeStore = Object.keys(obj).some((k) => k.indexOf('ets.') === 0);
+        if (looksLikeStore) return { __backup: true, script: BACKUP_SCRIPT, kind: 'full', data: obj };
+        const merged = Object.assign({}, DEFAULTS, obj);
+        const data = {};
+        data[siteStoreKey(merged.perSite)] = JSON.stringify(merged);
+        data[KV_GLOBAL] = JSON.stringify(pickGlobal(merged));
+        return { __backup: true, script: BACKUP_SCRIPT, kind: 'site', data: data };
     }
 
     // ============ 环境判断 ============
@@ -3208,12 +3283,19 @@
                 <button id="ets-save">保存设置</button>
                 <div class="ets-hint">调整后立即生效；点“保存设置”会写入油猴存储（并双写 localStorage 兜底）。</div>
 
-                <label class="ets-divider">导入/导出</label>
+                <label class="ets-divider">导入/导出（当前站点）</label>
                 <div class="ets-row">
-                    <button id="ets-export" class="ets-half-btn">导出配置</button>
+                    <button id="ets-export" class="ets-half-btn">导出当前配置</button>
                     <button id="ets-import" class="ets-half-btn">导入配置</button>
                 </div>
                 <input type="file" id="ets-fileInput" accept=".json" style="display:none">
+
+                <label class="ets-divider">备份 / 恢复（含所有站点）</label>
+                <div class="ets-row">
+                    <button id="ets-backup" class="ets-half-btn">备份全部配置</button>
+                    <button id="ets-restore" class="ets-half-btn">恢复备份</button>
+                </div>
+                <input type="file" id="ets-backupInput" accept=".json" style="display:none">
 
                 <button id="ets-reset">重置默认</button>
                 <div id="ets-detectState" class="ets-site-info">识别结果 → 剧名：—　集数：—</div>
@@ -3585,15 +3667,13 @@
             panelEl.querySelector('#ets-hotkeySettings').textContent = '按下组合键...';
         };
 
+        // 导出当前站点：以油猴存储里的真实值为准（旧版直接写内存 config，没点保存时会落成默认值）
         panelEl.querySelector('#ets-export').onclick = () => {
-            const data = JSON.stringify(config, null, 2);
-            const blob = new Blob([data], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `episode-title-config-${location.hostname}-${Date.now()}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
+            const siteKey = siteStoreKey(config.perSite);
+            const data = {};
+            data[siteKey] = rawGet(siteKey) || JSON.stringify(config);
+            data[KV_GLOBAL] = rawGet(KV_GLOBAL) || JSON.stringify(pickGlobal(config));
+            downloadJsonFile(backupEnvelope('site', data), `episode-title-config-${location.hostname}-${Date.now()}.json`);
         };
 
         const fileInput = panelEl.querySelector('#ets-fileInput');
@@ -3604,15 +3684,47 @@
             const reader = new FileReader();
             reader.onload = (ev) => {
                 try {
-                    const imported = JSON.parse(ev.target.result);
-                    config = Object.assign({}, DEFAULTS, imported);
-                    saveConfig();
+                    const box = readBackupBox(JSON.parse(ev.target.result));
+                    const n = applyStoredSnapshot(box.data);
+                    if (!n) throw new Error('empty');
+                    alert(`已导入 ${n} 项配置，页面将刷新生效`);
                     location.reload();
                 } catch (err) {
                     alert('配置文件无效！');
                 }
             };
             reader.readAsText(file);
+            fileInput.value = '';
+        };
+
+        // 备份 / 恢复：跨站点全量（换设备、重装、换浏览器时用）
+        const backupInput = panelEl.querySelector('#ets-backupInput');
+        panelEl.querySelector('#ets-backup').onclick = () => {
+            const data = storedSnapshot();
+            const n = Object.keys(data).length;
+            if (!n) { alert('没有读到任何已保存配置'); return; }
+            downloadJsonFile(backupEnvelope('full', data), `episode-title-backup-${Date.now()}.json`);
+            alert(`已导出 ${n} 项配置（含所有站点），重装后可点「恢复备份」导入`);
+        };
+        panelEl.querySelector('#ets-restore').onclick = () => backupInput.click();
+        backupInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const box = readBackupBox(JSON.parse(ev.target.result));
+                    if (box.script && box.script !== BACKUP_SCRIPT && !confirm(`这份备份来自 ${box.script}，仍要导入吗？`)) return;
+                    const n = applyStoredSnapshot(box.data);
+                    if (!n) throw new Error('empty');
+                    alert(`已恢复 ${n} 项配置，页面将刷新生效`);
+                    location.reload();
+                } catch (err) {
+                    alert('备份文件无效！');
+                }
+            };
+            reader.readAsText(file);
+            backupInput.value = '';
         };
 
         panelEl.querySelector('#ets-reset').onclick = () => {
