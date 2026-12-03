@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         视频全屏显示时间（全站通用增强版）
+// @name         视频全屏显示时间（手机版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
 // @version      0.6.13
 // @description  0.6.10 手机端取消窄屏精简格式，与桌面端统一使用完整通用样式（日期/星期/农历等由设置开关控制）

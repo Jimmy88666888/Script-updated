@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         Markdown
+// @name         Markdown（手机版）
 // @namespace    local.edge-userscripts/universal-post-to-markdown
 // @version      3.0.11
 // @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮）

@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Install page](https://img.shields.io/badge/install-page-2ea44f)](https://jimmy88666888.github.io/Script-updated/)
 
-共 **36** 个用户脚本，顶层按作者归属分两层：`Local/` 收自建与本地改写，`Author/` 收第三方脚本。
+共 **32** 个用户脚本，顶层按作者归属分两层：`Local/` 收自建与本地改写，`Author/` 收第三方脚本。
 每个脚本一个**同名子目录**，目录内放电脑版 `<脚本名>.user.js` 与手机版 `<脚本名>-mobile.user.js`（该脚本没有手机版时就只放一份）。
 
 ## 快速安装
@@ -19,20 +19,22 @@
 ## 目录结构
 
 ```
-Local/                     # 自建与本地改写
-  CloudLink-Desktop/CloudLink-Desktop.user.js
-  CloudLink-Mobile/CloudLink-Mobile.user.js
-  LinkSwift-Mobile/LinkSwift.user.js
-  edge-dl-pc/edge-dl-pc.user.js
-  edge-dl-pc/archive/1.0.0-pc.user.js
-  edge-dl/edge-dl.user.js + edge-dl-mobile.user.js
-  video-episode-info/…       universal-post-to-markdown/…
+Local/                     # 自建与本地改写（8 组，电脑版加 -PC、手机版加 -mobile）
+  CloudLink/CloudLink-PC.user.js
+  LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
+  edge-dl/edge-dl-PC.user.js + edge-dl-mobile.user.js
+  html5-video/html5-video-PC.user.js + html5-video-mobile.user.js
+  universal-post-to-markdown/universal-post-to-markdown-PC.user.js + universal-post-to-markdown-mobile.user.js
+  video-episode-info/video-episode-info-PC.user.js + video-episode-info-mobile.user.js
+  video-fullscreen-clock/video-fullscreen-clock-PC.user.js + video-fullscreen-clock-mobile.user.js
+  video-subtitle-adjust/video-subtitle-adjust-PC.user.js + video-subtitle-adjust-mobile.user.js
+  <脚本目录>/archive/       # 历史版本（版本号命名，如 6.8.35.user.js、1.3.31-mobile.user.js）
 Author/                    # 第三方脚本收录（24 个，多数为电脑版 + 手机版两份）
   pagetual/pagetual.user.js + pagetual-mobile.user.js
   …
 docs/index.html            # GitHub Pages 安装页
 tools/sync.mjs             # 上游同步器
-updates.json               # 机器可读清单（49 条：36 个脚本 × 电脑/手机）
+updates.json               # 机器可读清单（48 条：32 个脚本 × 电脑/手机）
 .github/workflows/sync.yml # 每日上游同步（03:17 UTC）
 auto-push.ps1              # 本地变动自动提交推送（含旧版归档与收件箱摄取）
 LICENSE
@@ -49,22 +51,18 @@ LICENSE
 
 ## 脚本清单
 
-### Local（12 个，自建与本地改写）
+### Local（8 个，自建与本地改写）
 
 | 脚本 | 版本 | 安装 | 位置 |
 | --- | --- | --- | --- |
-| [CloudLink Desktop](Local/CloudLink-Desktop/CloudLink-Desktop.user.js) | 1.0.4 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/CloudLink-Desktop/CloudLink-Desktop.user.js ) | `Local/CloudLink-Desktop/` |
-| [EdgeDL 手机版](Local/edge-dl-mobile/edge-dl-mobile.user.js) | 2.4.2-fab | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl-mobile/edge-dl-mobile.user.js ) | `Local/edge-dl-mobile/` |
-| [EdgeDL-PC（电脑版下载接管 + 媒体嗅探）](Local/edge-dl-pc/edge-dl-pc.user.js) | 1.2.4-fabfix | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/edge-dl-pc.user.js ) | `Local/edge-dl-pc/` |
-| [HTML5手机版](Local/html5-video-mobile/html5-video-mobile.user.js) | 72.16 | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/html5-video-mobile/html5-video-mobile.user.js ) | `Local/html5-video-mobile/` |
-| [HTML5视频播放工具（增强合并版）](Local/html5-video-player-merged/html5-video-player-merged.user.js) | 2.2.13-merged | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/html5-video-player-merged/html5-video-player-merged.user.js ) | `Local/html5-video-player-merged/` |
-| [云链直链助手 手机版](Local/LinkSwift-CloudLink-Mobile/LinkSwift-CloudLink-Mobile.user.js) | 1.2.0-merged | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/LinkSwift-CloudLink-Mobile/LinkSwift-CloudLink-Mobile.user.js ) | `Local/LinkSwift-CloudLink-Mobile/` |
-| [Markdown](Local/universal-post-to-markdown/universal-post-to-markdown.user.js) | 3.0.11 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/universal-post-to-markdown/universal-post-to-markdown.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-post-to-markdown/universal-post-to-markdown-mobile.user.js ) | `Local/universal-post-to-markdown/` |
-| [视频剧集信息显示](Local/video-episode-info/video-episode-info.user.js) | 6.8.36 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js ) | `Local/video-episode-info/` |
-| [视频剧集信息显示](Local/video-episode-info-mobile/video-episode-info-mobile.user.js) | 6.8.35 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info-mobile/video-episode-info-mobile.user.js ) | `Local/video-episode-info-mobile/` |
-| [视频全屏显示时间（全站通用增强版）](Local/video-fullscreen-clock/video-fullscreen-clock.user.js) | 0.6.13 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-fullscreen-clock/video-fullscreen-clock.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js ) | `Local/video-fullscreen-clock/` |
-| [在线视频字幕外挂调节（手机版）](Local/video-subtitle-adjust-mobile/video-subtitle-adjust-mobile.user.js) | 1.3.32 | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust-mobile/video-subtitle-adjust-mobile.user.js ) | `Local/video-subtitle-adjust-mobile/` |
-| [在线视频字幕外挂调节](Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js) | 1.3.32 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust-pages-update/video-subtitle-adjust-pages-update.user.js ) | `Local/video-subtitle-adjust-pages-update/` |
+| [CloudLink PC](Local/CloudLink/CloudLink-PC.user.js) | 1.0.4 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/CloudLink/CloudLink-PC.user.js ) | `Local/CloudLink/` |
+| [EdgeDL-PC（电脑版下载接管 + 媒体嗅探）](Local/edge-dl/edge-dl-PC.user.js) | 1.2.4 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-mobile.user.js ) | `Local/edge-dl/` |
+| [HTML5视频播放工具（电脑版·增强合并）](Local/html5-video/html5-video-PC.user.js) | 2.2.13 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/html5-video/html5-video-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/html5-video/html5-video-mobile.user.js ) | `Local/html5-video/` |
+| [云链直链助手 手机版](Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js) | 1.2.0 | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js ) | `Local/LinkSwift-CloudLink/` |
+| [Markdown（电脑版）](Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js) | 3.0.11 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-post-to-markdown/universal-post-to-markdown-mobile.user.js ) | `Local/universal-post-to-markdown/` |
+| [视频剧集信息显示（电脑版）](Local/video-episode-info/video-episode-info-PC.user.js) | 6.8.36 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js ) | `Local/video-episode-info/` |
+| [视频全屏显示时间（电脑版）](Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js) | 0.6.13 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js ) | `Local/video-fullscreen-clock/` |
+| [在线视频字幕外挂调节（电脑版）](Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js) | 1.3.32 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-mobile.user.js ) | `Local/video-subtitle-adjust/` |
 
 ### Author（24 个，第三方收录）
 
