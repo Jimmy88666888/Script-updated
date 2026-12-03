@@ -1,8 +1,11 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.33
+// @version      1.3.34
+// @changelog   1.3.31 底部抽屉面板与字幕渲染细节修订（2367→2386 行）
+// @changelog   1.3.32 增加非视频页拦截（isBlockedHost），仅在有效视频页启用
 // @changelog   2026-12-02 1.3.33 手机版并入 Local/video-subtitle-adjust 双端目录，与电脑版成对；版本号升 1 触发客户端自动更新
+// @changelog   2026-12-02 1.3.34 补全 1.3.31–1.3.32 历版改动说明
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件；调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有效视频页启用；排除搜索/社交/短视频/电商/新闻/办公/网银/AI 等非长视频站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E

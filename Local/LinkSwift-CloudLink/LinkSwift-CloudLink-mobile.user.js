@@ -2,8 +2,10 @@
 // @name              云链直链助手 手机版
 // @name:en           CloudLink Direct Link (Mobile)
 // @namespace         local.edge-userscripts/LinkSwift-CloudLink
-// @version           1.2.1
+// @version           1.2.2
+// @changelog   1.2.0 由原 LinkSwift 手机版与 CloudLink 手机版合并为「云链直链助手 手机版」，历史版本见 archive/legacy-*
 // @changelog   2026-12-02 1.2.1 目录与文件统一为 LinkSwift-CloudLink 手机版，版本号去掉 -merged 后缀（1.2.0），@namespace 归一；版本号升 1 触发客户端自动更新
+// @changelog   2026-12-02 1.2.2 补全 1.2.0–1.2.0 历版改动说明
 // @updateURL         https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
 // @downloadURL       https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
 // @author            Jackson Smith

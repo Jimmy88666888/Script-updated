@@ -1,8 +1,13 @@
 // ==UserScript==
 // @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
 // @namespace    local.edge-userscripts/edge-dl
-// @version      1.2.5
+// @version      1.2.6
+// @changelog   1.2.1 增加 PotPlayer 作为可选下载后端
+// @changelog   1.2.2 加入悬浮按钮入口（fab）
+// @changelog   1.2.3 修复悬浮按钮相关问题（fabfix）
+// @changelog   1.2.4 下载器选择与接管流程修订
 // @changelog   2026-12-02 1.2.5 电脑版并入 Local/edge-dl 双端目录，版本号去掉 -fabfix 后缀（1.2.4）；版本号升 1 触发客户端自动更新
+// @changelog   2026-12-02 1.2.6 补全 1.2.1–1.2.4 历版改动说明
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/icon.svg
