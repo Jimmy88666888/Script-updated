@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.43
+// @version      6.8.46
+// @changelog   2026-12-03 6.8.46 修 extractYtMarketTitle 竖线首段 {2,12} 硬截：中文长标题保留｜前整段（约72字）
 // @changelog   6.8.35 全屏适配重构，修复爱奇艺等站点全屏不显示
 // @changelog   6.8.36 增加非视频页判定（nonVideo），避免非播放页出现剧集条
 // @changelog   2026-12-02 6.8.37 电脑版文件名加 -PC、脚本名加「（电脑版）」；版本号升 1 触发客户端自动更新
@@ -1743,7 +1744,8 @@
             if (/(線上看|线上看|在线观看|在線觀看|免费在线|免費在線|電視劇線上|电视剧线上|警匪電視劇|警匪电视剧)/.test(x)) return true;
             if (/^(ENGSUB|MULTI\s*SUB|HARD\s*SUB|4K|HD|FHD|YOUKU|Mini\s*Drama)$/i.test(x)) return true;
             if (/[，,。！!？?]/.test(x)) return true;
-            if (x.length > 14 && /的|了|在|与|和|如何|之間|之间/.test(x)) return true;
+            // v6.8.46：长叙述句不再因「的/了」直接当垃圾名（交给显示层控制长度）
+            // if (x.length > 14 && /的|了|在|与|和|如何|之間|之间/.test(x)) return true;
             if (/(警匪|動作|动作|最新|热播|熱播).*(劇|剧|電影|电影)/.test(x) && x.length >= 8) return true;
             return false;
         };
@@ -1832,14 +1834,33 @@
         if (pipeParts.length >= 1) {
             const trySeg = (seg) => {
                 let s = seg.replace(/#[\u4e00-\u9fffA-Za-z0-9·•]{1,16}/g, ' ').replace(/\s+/g, ' ').trim();
+                if (!s) return '';
                 // 鴻門宴（下）/ 鸿门宴(下)
-                let sm = s.match(/^([\u4e00-\u9fff]{2,12})\s*[（(]?[上中下][)）]?/);
+                let sm = s.match(/^([\u4e00-\u9fff]{2,16})\s*[（(][上中下][)）]/);
                 if (sm && !isJunkName(sm[1])) {
-                    const full = s.match(/^([\u4e00-\u9fff]{2,12}\s*[（(][上中下][)）])/);
+                    const full = s.match(/^([\u4e00-\u9fff]{2,16}\s*[（(][上中下][)）])/);
                     return (full ? full[1] : sm[1]).replace(/\s+/g, '');
                 }
-                sm = s.match(/^([\u4e00-\u9fff]{2,12})(?:\s*[\/／]\s*[A-Za-z][A-Za-z0-9\s:\-]{0,20})?(?:\s+0*\d{1,3}(?:\s*[\/／]\s*\d{1,3})?)?/);
-                if (sm && !isJunkName(sm[1]) && !likelyPerson(sm[1])) return sm[1].trim();
+                // v6.8.46：整段是中文长句（无短剧名特征）→ 保留整段/第一句，禁止 {2,12} 硬截
+                const pureLong = s.length > 14 && /^[\u4e00-\u9fffA-Za-z0-9·•\s（）()：:\-—–？?！!，,。、]{8,}$/.test(s);
+                const looksShortDrama = /^[\u4e00-\u9fff]{2,16}(?:\s*[\/／]\s*[A-Za-z]|\s+0*\d{1,3}\b|$)/.test(s)
+                    && s.length <= 20;
+                if (pureLong && !looksShortDrama) {
+                    // 去掉末尾裸集数再取句
+                    const noEp = s.replace(/\s*0*\d{1,3}\s*$/, '').trim() || s;
+                    const sent = (typeof firstSentenceTitle === 'function' ? firstSentenceTitle(noEp) : '') || noEp.slice(0, 72);
+                    if (sent && sent.length >= 4) return sent.trim();
+                }
+                // 短剧名：仅当整段较短，或后面明确跟着英文/集数
+                sm = s.match(/^([\u4e00-\u9fff]{2,16})(?:\s*[\/／]\s*[A-Za-z][A-Za-z0-9\s:\-]{0,20})?(?:\s+0*\d{1,3}(?:\s*[\/／]\s*\d{1,3})?)?(?=\s*$|[|｜])/);
+                if (sm && sm[1].length <= 16 && s.length <= sm[1].length + 24 && !isJunkName(sm[1]) && !likelyPerson(sm[1])) {
+                    return sm[1].trim();
+                }
+                // 仍偏长：整段第一句
+                if (s.length > 14) {
+                    const sent = (typeof firstSentenceTitle === 'function' ? firstSentenceTitle(s) : '') || s.slice(0, 72);
+                    if (sent && sent.length >= 4) return sent.trim();
+                }
                 return '';
             };
             // 先试第一段（剧名常在最前）
@@ -1849,6 +1870,11 @@
                     const em = pipeParts.slice(1).join(' ').match(/\b0*(\d{1,3})\s*[\/／]\s*\d{1,3}\b/)
                         || pipeParts.slice(1).join(' ').match(/(?:EP|Ep|E)\s*0*(\d{1,3})\b/i);
                     if (em) setEp(em[1]);
+                }
+                // v6.8.46：若首段已是长叙述（>10字），用全文第一句拼更多内容，避免停在 12 字
+                if (title.length > 10 && pipeParts.length >= 2) {
+                    const wider = firstSentenceTitle(t);
+                    if (wider && wider.length > title.length) title = wider;
                 }
                 return { title, episode };
             }
@@ -1883,12 +1909,21 @@
         }
 
         // 7) 行末 | 好六26
-        m = t.match(/[|｜]\s*([\u4e00-\u9fff]{2,12})0*(\d{1,3})\s*$/);
+        m = t.match(/[|｜]\s*([\u4e00-\u9fff]{2,16})0*(\d{1,3})\s*$/);
         if (m) {
             const title = m[1].trim();
             const n = parseInt(m[2], 10);
             if (title.length >= 2 && n >= 1 && n <= 800 && !isJunkName(title)) {
                 return { title, episode: episode || ('第' + n + '集') };
+            }
+        }
+
+        // v6.8.46：营销长标题兜底 —— 竖线前 / 第一句，避免上层再走 12 字 head 截断
+        {
+            const sent = (typeof firstSentenceTitle === 'function' ? firstSentenceTitle(t) : '') || '';
+            if (sent && sent.length >= 6) {
+                const cjk = (sent.match(/[\u4e00-\u9fff]/g) || []).length;
+                if (cjk >= 6) return { title: sent, episode };
             }
         }
 
@@ -1901,18 +1936,40 @@
         let s = String(raw || '').replace(/\s+/g, ' ').trim();
         if (!s) return '';
         s = s.replace(/^[\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}🔥⭐️✨]+/u, '').trim();
-        // 去掉常见频道尾巴
+        // 去掉常见频道尾巴与话题标签
         s = s.replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
-        // 第一句：到 。！？； 或第一个逗号分句（若前段已够长）
-        let m = s.match(/^(.{4,40}?)[。！？!?；;]/);
+        s = s.replace(/[#＃]\s*[\u4e00-\u9fffA-Za-z0-9_·•]{1,24}/g, ' ').replace(/\s+/g, ' ').trim();
+        // v6.8.46：竖排约 3 列，上限约 72 字；竖线前若已是长叙述则继续拼后段
+        const MAX_SENT = 72;
+        if (s.includes('|') || s.includes('｜')) {
+            const parts = s.split(/[|｜]/).map(x => x.trim()).filter(Boolean);
+            const pre = parts[0] || '';
+            const preCjk = (pre.match(/[\u4e00-\u9fff]/g) || []).length;
+            // 前段很短且像剧名 → 只取前段
+            if (preCjk >= 2 && preCjk <= 10 && pre.length <= 12 && !/[的了在与和是被把让]/.test(pre)) {
+                return pre;
+            }
+            // 否则拼接前几段
+            let acc = '';
+            for (const p of parts) {
+                const next = acc ? (acc + ' ' + p) : p;
+                if (next.length > MAX_SENT) {
+                    if (!acc) acc = p.slice(0, MAX_SENT);
+                    break;
+                }
+                acc = next;
+                if (acc.length >= 40) break;
+            }
+            s = acc || s;
+        }
+        let m = s.match(/^(.{4,72}?)[。！？!?；;]/);
         if (m) return m[1].trim();
-        m = s.match(/^(.{6,36}?)[，,]/);
-        if (m && m[1].length >= 6) return m[1].trim();
-        // 竖线前
-        m = s.match(/^([^|｜]{6,40})/);
+        m = s.match(/^(.{4,72}?)[？?]/);
         if (m) return m[1].trim();
-        if (s.length <= 40) return s;
-        return s.slice(0, 36).trim();
+        m = s.match(/^(.{16,56}?)[，,]/);
+        if (m && m[1].length >= 16) return m[1].trim();
+        if (s.length <= MAX_SENT) return s;
+        return s.slice(0, MAX_SENT).trim();
     }
 
     function extractWorkTitleAndEpisode(raw) {
@@ -2067,7 +2124,7 @@
             if (b2 && !isGenreOrMarketing(b2[1])) return { title: b2[1].trim(), episode: episode || extractEpisode(raw, '集', false) || '' };
             const h2 = titleFromHashtags(raw);
             if (h2) return { title: h2, episode: episode || extractEpisode(raw, '集', false) || '' };
-            const head = c.match(/^[\u4e00-\u9fffA-Za-z0-9·•]{2,12}/);
+            const head = c.match(/^[\u4e00-\u9fffA-Za-z0-9·•]{2,72}/);
             if (head && !isGenreOrMarketing(head[0])) return { title: head[0], episode: episode || extractEpisode(raw, '集', false) || '' };
         }
         return { title: (c && !isGenreOrMarketing(c) ? c : (hashTitle || '')), episode: episode || extractEpisode(raw, '集', false) || '' };

@@ -1,11 +1,17 @@
 // ==UserScript==
 // @name         Markdown（手机版）
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.0.13
+// @version      3.0.19
 // @changelog   3.0.10 导出附带图片/视频的本地文件与外链双份路径，并生成文件清单 txt
 // @changelog   3.0.11 精简悬浮按钮选择器与导出流程（3885→3828 行）
 // @changelog   2026-12-02 3.0.12 手机版脚本名加「（手机版）」，与电脑版同目录成对；版本号升 1 触发客户端自动更新
 // @changelog   2026-12-02 3.0.13 补全 3.0.10–3.0.11 历版改动说明
+// @changelog   2026-12-03 3.0.14 【修复】面板「开启/关闭悬浮」只弹 Toast、页面无反应：去掉误写的全局 display:none，内联按钮改用 body.upmd-fab-off 统一显隐
+// @changelog   2026-12-03 3.0.15 【设置】油猴插件面板与页内设置拆成「开启悬浮」「关闭悬浮」两项，隐藏后仍可从扩展菜单恢复
+// @changelog   2026-12-03 3.0.16 【总开关】恢复右下角醒目 FAB（开启⚡/关闭🚫）控制全页头像旁悬浮；内联图标 📄→⬇；总开关关闭内联后仍常驻
+// @changelog   2026-12-03 3.0.17 【总开关】支持拖动定位（松手保存）、长按/菜单锁定位置、隐藏总开关；油猴菜单可再显示与重置位置
+// @changelog   2026-12-03 3.0.18 【严重修复】脚本完全无法启动：rebuildMenu 在 MASTER_* 常量初始化前调用触发 TDZ ReferenceError，已延后刷新菜单
+// @changelog   2026-12-03 3.0.19 【说明】补全 3.0.14–3.0.18 改动说明；约定后续版本继续在 @changelog 与文首 CHANGELOG 块记录
 // @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮）
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
@@ -160,6 +166,40 @@
 // @exclude      *://*.bing.com/turing/*
 // @exclude      *://*.bing.com/challenge/*
 // ==/UserScript==
+
+/* =============================================================================
+ * CHANGELOG（详细说明 · 与上方 @changelog 同步维护）
+ * 约定：自 3.0.18 起，每次改动必须：
+ *   1) @version 递增
+ *   2) 增加一条 // @changelog   YYYY-MM-DD x.y.z …
+ *   3) 在本 CHANGELOG 块追加对应小节（可与 @changelog 同文或更细）
+ * ---------------------------------------------------------------------------
+ * 3.0.14  修复悬浮开关无效
+ *   - 根因：CSS 将 .upmd-inline-btn 永久 display:none !important
+ *   - 处理：为内联按钮补全可见样式；用 body.upmd-fab-off 控制显隐
+ *
+ * 3.0.15  插件面板可单独开/关
+ *   - 油猴菜单、页内设置均拆为「开启」「关闭」两项
+ *   - 关闭帖子旁按钮后，仍可从扩展菜单重新开启
+ *
+ * 3.0.16  右下角总开关 + 新图标
+ *   - 总开关 FAB：⚡ 表示帖子旁悬浮开启，🚫 表示已关闭（可点恢复）
+ *   - 头像旁内联按钮图标由 📄 改为 ⬇
+ *   - 关闭内联时总开关仍显示，避免无法恢复
+ *
+ * 3.0.17  总开关可移动 / 锁定 / 隐藏
+ *   - 未锁定时可拖动，松手写入 GM（upmd_master_pos）
+ *   - 长按约 0.65s 或菜单切换锁定（upmd_master_locked）
+ *   - 可隐藏总开关（upmd_master_hidden）；油猴菜单「显示总开关」恢复
+ *   - 支持重置到右下角默认位置
+ *
+ * 3.0.18  修复无法启动
+ *   - 根因：rebuildMenu() 在 const MASTER_* 初始化前执行 → TDZ ReferenceError
+ *   - 处理：去掉过早的 rebuildMenu；待总开关逻辑初始化后再刷新菜单
+ *
+ * 3.0.19  文档
+ *   - 补全 3.0.14–3.0.18 说明；明确后续版本必须同步写 @changelog 与本块
+ * =========================================================================== */
 /* ==== 本地化内嵌依赖（开始） ==== */
 /* JSZip 3.10.1（MIT License, (c) Stuart Knightley）内嵌，去 CDN 依赖 */
 /*!
@@ -196,11 +236,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     else if (/(^|\.)csdn\.net$/i.test(host)) platform = "csdn";
     else if (/(^|\.)zhihu\.com$/i.test(host)) platform = "zhihu";
 
-    console.log("[UPMD] v3.0.11 boot", { host, platform, href: location.href, JSZip: typeof JSZip });
+    console.log("[UPMD] v3.0.19 boot", { host, platform, href: location.href, JSZip: typeof JSZip });
 
     GM_addStyle(`
-        .upmd-inline-btn, #upmd-fab { display: none !important; visibility: hidden !important; pointer-events: none !important; }
-        #upmd-fab {
+        /* 内联悬浮按钮（帖子旁）—— 默认可见；关闭时由 body.upmd-fab-off 隐藏 */
+        .upmd-inline-btn {
             display: inline-flex !important;
             align-items: center;
             justify-content: center;
@@ -218,16 +258,70 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             padding: 0 !important;
             z-index: 2147483000 !important;
             position: relative;
+            visibility: visible !important;
+            pointer-events: auto !important;
+            opacity: 1 !important;
+            vertical-align: middle;
+        }
+        /* 仅隐藏头像旁内联按钮；总开关位置/锁定/显隐由脚本控制 */
+        body.upmd-fab-off .upmd-inline-btn {
+            display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
         }
         #upmd-fab {
             position: fixed !important;
-            right: 14px !important;
-            bottom: 88px !important;
-            width: 48px !important;
-            height: 48px !important;
-            font-size: 22px !important;
+            right: 16px;
+            bottom: 92px;
+            left: auto;
+            top: auto;
+            width: 54px !important;
+            height: 54px !important;
+            min-width: 54px !important;
+            border-radius: 50% !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background: linear-gradient(145deg, #f97316 0%, #ef4444 45%, #db2777 100%) !important;
+            color: #fff !important;
+            border: 2px solid rgba(255,255,255,.55) !important;
+            box-shadow: 0 6px 22px rgba(239,68,68,.55), 0 0 0 3px rgba(249,115,22,.25) !important;
+            cursor: grab !important;
+            font-size: 26px !important;
+            line-height: 1 !important;
             margin: 0 !important;
+            padding: 0 !important;
             z-index: 2147483640 !important;
+            visibility: visible !important;
+            pointer-events: auto !important;
+            opacity: 1 !important;
+            user-select: none !important;
+            -webkit-user-select: none !important;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: none;
+            transition: box-shadow .2s ease, filter .2s ease, background .2s ease !important;
+        }
+        #upmd-fab.upmd-locked { cursor: pointer !important; }
+        #upmd-fab.upmd-dragging { cursor: grabbing !important; transition: none !important; }
+        #upmd-fab:hover {
+            box-shadow: 0 8px 28px rgba(239,68,68,.7), 0 0 0 4px rgba(249,115,22,.35) !important;
+        }
+        #upmd-fab:active { transform: scale(0.96) !important; }
+        /* 总开关自身被隐藏 */
+        body.upmd-master-hidden #upmd-fab {
+            display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+        /* 关闭内联时：总开关改为冷色并轻微呼吸，提示可点恢复 */
+        body.upmd-fab-off #upmd-fab {
+            background: linear-gradient(145deg, #64748b 0%, #475569 50%, #334155 100%) !important;
+            box-shadow: 0 4px 16px rgba(15,23,42,.45), 0 0 0 3px rgba(148,163,184,.35) !important;
+            animation: upmd-fab-pulse 1.8s ease-in-out infinite;
+        }
+        @keyframes upmd-fab-pulse {
+            0%, 100% { box-shadow: 0 4px 16px rgba(15,23,42,.45), 0 0 0 3px rgba(148,163,184,.3); }
+            50% { box-shadow: 0 4px 20px rgba(15,23,42,.55), 0 0 0 6px rgba(148,163,184,.45); }
         }
         #upmd-toast {
             position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
@@ -312,56 +406,292 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <button data-action="web-ytdlnis">📲 YTDLnis App 下载（通用）</button>
         <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">网站（更稳 / 可出 ZIP）</div>
         ${webBtns[platform] || webBtns.generic}
-        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">设置</div>
-        <button data-action="toggle-fab">${(typeof isFabVisible === "function" ? isFabVisible() : true) ? "👁️ 关闭悬浮按钮" : "👁️ 开启悬浮按钮"}</button>
+        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">设置 · 帖子旁悬浮</div>
+        <button data-action="fab-on">👁️ 开启帖子旁悬浮</button>
+        <button data-action="fab-off">🙈 关闭帖子旁悬浮</button>
+        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">设置 · 总开关</div>
+        <button data-action="master-lock">${(typeof isMasterLocked === "function" && (() => { try { return isMasterLocked(); } catch (_) { return false; } })()) ? "🔓 解锁总开关位置" : "🔒 锁定总开关位置"}</button>
+        <button data-action="master-hide">${(typeof isMasterHidden === "function" && (() => { try { return isMasterHidden(); } catch (_) { return false; } })()) ? "📌 显示总开关按钮" : "👻 隐藏总开关按钮"}</button>
+        <button data-action="master-reset-pos">↺ 重置总开关位置</button>
     `;
         menu.querySelectorAll("button").forEach(bindMenuButton);
     }
 
-    rebuildMenu();
+    // 注意：不可在 MASTER_* / isMasterLocked 初始化前调用 rebuildMenu（会 TDZ 崩掉整脚本）
     document.body.appendChild(menu);
 
-    // 不再使用页面右下角独立 FAB，只保留每条帖子头像旁的内联悬浮按钮
-    const fab = null; // 保留变量名，避免其它引用报错；菜单用 openMenuNear 居中兜底
-
-    // 悬浮按钮开关（默认开启，写入 GM 存储；仅控制内联按钮）
+    // 总开关 FAB：控制头像旁内联按钮；支持拖动 / 锁定位置 / 隐藏
+    // 面板设置与油猴菜单共用同一套 GM 存储
     const FAB_KEY = "upmd_fab_visible";
-    function isFabVisible() {
+    const MASTER_POS_KEY = "upmd_master_pos";
+    const MASTER_LOCK_KEY = "upmd_master_locked";
+    const MASTER_HIDE_KEY = "upmd_master_hidden";
+
+    function gmGet(key, def) {
         try {
-            if (typeof GM_getValue === "function") return GM_getValue(FAB_KEY, true) !== false;
+            if (typeof GM_getValue === "function") {
+                const v = GM_getValue(key, def);
+                return v === undefined ? def : v;
+            }
         } catch (_) {}
-        return true;
+        return def;
     }
-    function setFabVisible(on) {
+    function gmSet(key, val) {
         try {
-            if (typeof GM_setValue === "function") GM_setValue(FAB_KEY, !!on);
+            if (typeof GM_setValue === "function") GM_setValue(key, val);
         } catch (_) {}
+    }
+
+    function isFabVisible() {
+        return gmGet(FAB_KEY, true) !== false;
+    }
+    function isMasterLocked() {
+        return !!gmGet(MASTER_LOCK_KEY, false);
+    }
+    function isMasterHidden() {
+        return !!gmGet(MASTER_HIDE_KEY, false);
+    }
+
+    function loadMasterPos() {
+        const raw = gmGet(MASTER_POS_KEY, null);
+        if (!raw) return null;
+        try {
+            const p = typeof raw === "string" ? JSON.parse(raw) : raw;
+            if (p && typeof p.left === "number" && typeof p.top === "number") return p;
+        } catch (_) {}
+        return null;
+    }
+    function saveMasterPos(left, top) {
+        gmSet(MASTER_POS_KEY, { left: Math.round(left), top: Math.round(top) });
+    }
+
+    function applyMasterPosition(el) {
+        if (!el) return;
+        const pos = loadMasterPos();
+        if (pos) {
+            const maxL = Math.max(0, (window.innerWidth || 360) - 54);
+            const maxT = Math.max(0, (window.innerHeight || 640) - 54);
+            const left = Math.min(maxL, Math.max(0, pos.left));
+            const top = Math.min(maxT, Math.max(0, pos.top));
+            el.style.setProperty("left", left + "px", "important");
+            el.style.setProperty("top", top + "px", "important");
+            el.style.setProperty("right", "auto", "important");
+            el.style.setProperty("bottom", "auto", "important");
+        } else {
+            el.style.removeProperty("left");
+            el.style.removeProperty("top");
+            el.style.setProperty("right", "16px", "important");
+            el.style.setProperty("bottom", "92px", "important");
+        }
+    }
+
+    function syncMasterFab(on) {
+        const el = document.getElementById("upmd-fab");
+        if (!el) return;
+        const locked = isMasterLocked();
+        el.textContent = on ? "⚡" : "🚫";
+        const tip = [];
+        tip.push(on ? "点击：关闭帖子旁悬浮" : "点击：开启帖子旁悬浮");
+        tip.push(locked ? "已锁定位置" : "未锁定，可拖动");
+        tip.push("长按可切换锁定");
+        el.title = tip.join(" · ");
+        el.setAttribute("aria-label", el.title);
+        el.setAttribute("aria-pressed", on ? "true" : "false");
+        el.classList.toggle("upmd-locked", locked);
+    }
+
+    function setFabVisible(on) {
+        gmSet(FAB_KEY, !!on);
         applyFabVisibility(!!on);
         try { rebuildMenu(); } catch (_) {}
-        // 重新开启时补回页面内联悬浮按钮
         if (on) {
             try { injectAll(); } catch (_) {}
         }
     }
+
+    function setMasterLocked(locked) {
+        gmSet(MASTER_LOCK_KEY, !!locked);
+        const el = document.getElementById("upmd-fab");
+        if (el) el.classList.toggle("upmd-locked", !!locked);
+        syncMasterFab(isFabVisible());
+        try { rebuildMenu(); } catch (_) {}
+    }
+
+    function setMasterHidden(hidden) {
+        gmSet(MASTER_HIDE_KEY, !!hidden);
+        try {
+            if (hidden) document.body.classList.add("upmd-master-hidden");
+            else document.body.classList.remove("upmd-master-hidden");
+        } catch (_) {}
+        try { rebuildMenu(); } catch (_) {}
+    }
+
     function applyFabVisibility(forced) {
         const on = (typeof forced === "boolean") ? forced : isFabVisible();
-        // 仅控制帖子旁内联按钮；独立 FAB 已移除
+        try {
+            if (on) document.body.classList.remove("upmd-fab-off");
+            else document.body.classList.add("upmd-fab-off");
+        } catch (_) {}
         document.querySelectorAll(".upmd-inline-btn").forEach(btn => {
-            if (on) btn.style.removeProperty("display");
-            else btn.style.setProperty("display", "none", "important");
+            try { btn.style.removeProperty("display"); } catch (_) {}
         });
+        // 总开关自身显隐
+        try {
+            if (isMasterHidden()) document.body.classList.add("upmd-master-hidden");
+            else document.body.classList.remove("upmd-master-hidden");
+        } catch (_) {}
+        syncMasterFab(on);
     }
+
+    let fab = document.getElementById("upmd-fab");
+    if (!fab) {
+        fab = document.createElement("button");
+        fab.type = "button";
+        fab.id = "upmd-fab";
+        fab.textContent = "⚡";
+        document.body.appendChild(fab);
+    }
+    applyMasterPosition(fab);
+
+    // —— 拖动 / 点击区分 ——
+    let dragState = null; // { pointerId, startX, startY, origLeft, origTop, moved }
+    let suppressClick = false;
+    let longPressTimer = null;
+
+    function getFabRect() {
+        const r = fab.getBoundingClientRect();
+        return { left: r.left, top: r.top, width: r.width, height: r.height };
+    }
+
+    function onPointerDown(e) {
+        try { e.stopPropagation(); } catch (_) {}
+        // 仅主键 / 单指
+        if (e.type === "mousedown" && e.button !== 0) return;
+        const locked = isMasterLocked();
+        const rect = getFabRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        dragState = {
+            startX: clientX,
+            startY: clientY,
+            origLeft: rect.left,
+            origTop: rect.top,
+            moved: false,
+            locked
+        };
+        suppressClick = false;
+        // 长按切换锁定（约 650ms，且未拖动）
+        clearTimeout(longPressTimer);
+        longPressTimer = setTimeout(() => {
+            if (!dragState || dragState.moved) return;
+            const next = !isMasterLocked();
+            setMasterLocked(next);
+            showToast(next ? "已锁定总开关位置" : "已解锁，可拖动总开关", 2200);
+            suppressClick = true;
+            dragState = null;
+            fab.classList.remove("upmd-dragging");
+        }, 650);
+        if (!locked) {
+            fab.classList.add("upmd-dragging");
+        }
+    }
+
+    function onPointerMove(e) {
+        if (!dragState) return;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const dx = clientX - dragState.startX;
+        const dy = clientY - dragState.startY;
+        if (!dragState.moved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+            dragState.moved = true;
+            clearTimeout(longPressTimer);
+            if (dragState.locked) {
+                // 锁定时不允许移动
+                return;
+            }
+        }
+        if (dragState.locked || !dragState.moved) return;
+        try { e.preventDefault(); } catch (_) {}
+        const maxL = Math.max(0, (window.innerWidth || 360) - 54);
+        const maxT = Math.max(0, (window.innerHeight || 640) - 54);
+        let left = dragState.origLeft + dx;
+        let top = dragState.origTop + dy;
+        left = Math.min(maxL, Math.max(0, left));
+        top = Math.min(maxT, Math.max(0, top));
+        fab.style.setProperty("left", left + "px", "important");
+        fab.style.setProperty("top", top + "px", "important");
+        fab.style.setProperty("right", "auto", "important");
+        fab.style.setProperty("bottom", "auto", "important");
+    }
+
+    function onPointerUp(e) {
+        clearTimeout(longPressTimer);
+        if (!dragState) return;
+        const moved = dragState.moved && !dragState.locked;
+        if (moved) {
+            const r = getFabRect();
+            saveMasterPos(r.left, r.top);
+            suppressClick = true;
+            showToast("已保存总开关位置", 1500);
+        }
+        fab.classList.remove("upmd-dragging");
+        dragState = null;
+        // 非拖动的轻点：切换内联悬浮
+        if (!moved && !suppressClick) {
+            const next = !isFabVisible();
+            setFabVisible(next);
+            showToast(next ? "已开启帖子旁悬浮按钮" : "已关闭帖子旁悬浮按钮（再点总开关可恢复）", 2800);
+        }
+        suppressClick = false;
+    }
+
+    fab.addEventListener("mousedown", onPointerDown, true);
+    fab.addEventListener("touchstart", onPointerDown, { capture: true, passive: true });
+    window.addEventListener("mousemove", onPointerMove, true);
+    window.addEventListener("touchmove", onPointerMove, { capture: true, passive: false });
+    window.addEventListener("mouseup", onPointerUp, true);
+    window.addEventListener("touchend", onPointerUp, true);
+    // 阻止 click 冒泡到页面（真正逻辑在 pointerup）
+    fab.addEventListener("click", (e) => {
+        try { e.preventDefault(); e.stopPropagation(); } catch (_) {}
+    }, true);
+
+    window.addEventListener("resize", () => {
+        try { applyMasterPosition(fab); } catch (_) {}
+    });
+
     applyFabVisibility();
-    // 函数已就绪，刷新菜单文案（开启/关闭悬浮）
+    // 函数已就绪，刷新菜单文案
     rebuildMenu();
 
-    // Tampermonkey 菜单备用开关（悬浮关了也能重新打开）
+    // 油猴插件面板
     try {
         if (typeof GM_registerMenuCommand === "function") {
-            GM_registerMenuCommand("开启/关闭悬浮按钮", () => {
-                const next = !isFabVisible();
-                setFabVisible(next);
-                showToast(next ? "已开启悬浮按钮" : "已关闭悬浮按钮", 2500);
+            GM_registerMenuCommand("开启帖子旁悬浮", () => {
+                setFabVisible(true);
+                showToast("已开启悬浮按钮", 2500);
+            });
+            GM_registerMenuCommand("关闭帖子旁悬浮", () => {
+                setFabVisible(false);
+                showToast("已关闭悬浮按钮", 2500);
+            });
+            GM_registerMenuCommand("显示总开关按钮", () => {
+                setMasterHidden(false);
+                showToast("已显示总开关", 2000);
+            });
+            GM_registerMenuCommand("隐藏总开关按钮", () => {
+                setMasterHidden(true);
+                showToast("已隐藏总开关（油猴菜单可再显示）", 2800);
+            });
+            GM_registerMenuCommand("锁定/解锁总开关位置", () => {
+                const next = !isMasterLocked();
+                setMasterLocked(next);
+                showToast(next ? "已锁定位置" : "已解锁，可拖动", 2200);
+            });
+            GM_registerMenuCommand("重置总开关位置", () => {
+                gmSet(MASTER_POS_KEY, null);
+                applyMasterPosition(fab);
+                showToast("已恢复默认位置", 2000);
             });
         }
     } catch (_) {}
@@ -397,7 +727,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         btn.type = "button";
         btn.className = "upmd-inline-btn";
         btn.title = "导出 Markdown";
-        btn.textContent = "📄";
+        btn.textContent = "⬇";
 
         const open = (e) => {
             if (e) {
@@ -1086,11 +1416,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     function injectAll() {
         // 关闭悬浮时不再注入，并确保已有按钮保持隐藏
         if (!isFabVisible()) {
-            try {
-                document.querySelectorAll(".upmd-inline-btn").forEach(btn => {
-                    btn.style.setProperty("display", "none", "important");
-                });
-            } catch (_) {}
+            try { document.body.classList.add("upmd-fab-off"); } catch (_) {}
             return;
         }
         try {
@@ -1441,10 +1767,39 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             const action = b.dataset.action;
             menu.classList.remove("show");
             // 设置类动作：不禁用按钮、不走解析流程
+            if (action === "fab-on" || action === "toggle-fab-on") {
+                setFabVisible(true);
+                showToast("已开启帖子旁悬浮按钮", 2500);
+                return;
+            }
+            if (action === "fab-off" || action === "toggle-fab-off") {
+                setFabVisible(false);
+                showToast("已关闭帖子旁悬浮按钮", 2500);
+                return;
+            }
             if (action === "toggle-fab") {
                 const next = !isFabVisible();
                 setFabVisible(next);
-                showToast(next ? "已开启悬浮按钮" : "已关闭悬浮按钮", 2500);
+                showToast(next ? "已开启帖子旁悬浮按钮" : "已关闭帖子旁悬浮按钮", 2500);
+                return;
+            }
+            if (action === "master-lock") {
+                const next = !isMasterLocked();
+                setMasterLocked(next);
+                showToast(next ? "已锁定总开关位置" : "已解锁，可拖动总开关", 2200);
+                return;
+            }
+            if (action === "master-hide") {
+                const next = !isMasterHidden();
+                setMasterHidden(next);
+                showToast(next ? "已隐藏总开关（油猴菜单可再显示）" : "已显示总开关", 2500);
+                return;
+            }
+            if (action === "master-reset-pos") {
+                gmSet(MASTER_POS_KEY, null);
+                const el = document.getElementById("upmd-fab");
+                if (el) applyMasterPosition(el);
+                showToast("已恢复总开关默认位置", 2000);
                 return;
             }
             b.disabled = true;

@@ -6,17 +6,14 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
-// @version      72.18
-// @changelog   72.14 收紧敏感页嗅探，排除 YouTube Shorts、X 与主流音乐站
-// @changelog   72.16 增加视频站白名单与多轮媒体探测（__gtProbe / __gtNetHooked / __gtMaxProbe）
-// @changelog   2026-12-02 72.17 手机版并入 Local/html5-video 双端目录，脚本名与本地化名改为「HTML5视频播放工具（手机版）」；版本号升 1 触发客户端自动更新
-// @changelog   2026-12-02 72.18 补全 72.14–72.16 历版改动说明
-// @description  集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
-// @description:zh-CN 集多家之长的手机浏览器触摸手势插件（已合并画中画增强，收紧敏感页嗅探）
-// @description:zh-TW 集多家之長的手機瀏覽器觸摸手勢插件（已合併畫中畫增強）
-// @description:en    A mobile browser touch gesture plugin that combines the strengths of many. (PiP enhanced, sensitive pages restricted)
-// @description:ja    多くの強みを組み合わせたモバイルブラウザのタッチジェスチャープラグイン。
-// @description:ko    많은 장점을 결합한 모바일 브라우저 터치 제스처 플러그인입니다。
+// @version      1.0.0
+// @changelog   2026-12-03 1.0.0 版本号统一重置为 1.0.0（双端同步）；移除原版发布页与合并说明等介绍性内容，功能不变
+// @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
+// @description:zh-CN 手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探）
+// @description:zh-TW 手機瀏覽器觸摸手勢插件（含畫中畫增強）
+// @description:en    A mobile browser touch gesture plugin for video sites. (PiP enhanced, sensitive pages restricted)
+// @description:ja    モバイルブラウザ向けのタッチジェスチャープラグイン。
+// @description:ko    모바일 브라우저용 터치 제스처 플러그인입니다。
 // @author       Jackson Smith
 // @license      MIT
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FF6699'/%3E%3Cstop offset='100%25' stop-color='%23FF3366'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='3' opacity='0.9'/%3E%3Cpolygon points='28,22 28,42 44,32' fill='white'/%3E%3Cpath d='M14 50 Q20 44 28 48' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' opacity='0.85'/%3E%3C/svg%3E
