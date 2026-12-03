@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         视频全屏显示时间（电脑版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      0.6.16
+// @version      0.6.17
 // @changelog   0.6.12 设置面板增加字体、透明度、前景/背景/虚影色与自定义字体名
 // @changelog   0.6.13 样式面板细节修订（2015→2033 行）
 // @changelog   2026-12-02 0.6.14 电脑版文件名加 -PC、脚本名加「（电脑版）」；版本号升 1 触发客户端自动更新
 // @changelog   2026-12-02 0.6.15 补全 0.6.12–0.6.13 历版改动说明
 // @changelog   2026-12-02 0.6.16 设置面板新增「备份配置 / 恢复配置」，导出并恢复 30 项已保存设置（多时区列表、字体、颜色、透明度、位置偏移、日期/星期/农历开关等）
+// @changelog   2026-12-03 0.6.17 全屏兼容：站点对 <video> 本身请求全屏时（央视频等）改由其播放器容器全屏，修复全屏后视频时间条不可见
 // @description  0.6.10 手机端取消窄屏精简格式，与桌面端统一使用完整通用样式（日期/星期/农历等由设置开关控制）
 // @description  0.6.9 更换时钟风格脚本图标；设置菜单新增「显示日期 / 显示星期 / 显示农历 / 隐藏时区名称」开关，可按需精简多时区显示内容（隐藏城市名后只保留时间、日期等实际内容）
 // @description  0.6.8 手机浏览器适配：设置面板改为手机全宽浮层、控件加大（输入框 16px 起，避免 iOS 聚焦放大整页）、标题栏可直接手指拖动并限制在屏内；新增半透明悬浮按钮作为手机端设置入口；底部多时区条避开安全区；网页时钟避开刘海并限制宽度；时间条字号在手机上封顶；识别 iOS 原生视频全屏
@@ -2095,6 +2096,47 @@
     });
 
     // 窗口尺寸/全屏状态变化时，重新计算位置和字号
+    // ===== 全屏兼容：站点把 <video> 本身送进全屏时，改由它的播放器容器全屏 =====
+    // 原生全屏只渲染 fullscreenElement 自身：<video> 不渲染子节点、兄弟节点也留在下层，
+    // 于是挂在 body / documentElement 的剧名、时间条、字幕面板全部不可见（央视频等站点即如此）。
+    const FS_REQUEST_API = ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen', 'mozRequestFullScreen', 'msRequestFullscreen'];
+    const FS_NO_CHILD_TAGS = { VIDEO: 1, AUDIO: 1, CANVAS: 1, IMG: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, INPUT: 1, BR: 1, HR: 1, SOURCE: 1, TRACK: 1, AREA: 1, COL: 1, META: 1, LINK: 1 };
+
+    function fsHostFor(video) {
+        let p = video && video.parentElement;
+        let first = null;
+        for (let i = 0; p && i < 5; i++) {
+            if (p === document.body || p === document.documentElement) break;
+            if (!FS_NO_CHILD_TAGS[p.tagName]) {
+                if (!first) first = p;
+                const mark = ((p.id || '') + ' ' + (typeof p.className === 'string' ? p.className : '')).toLowerCase();
+                if (/player|video|txp_|h5player/.test(mark)) return p;
+            }
+            p = p.parentElement;
+        }
+        return first;
+    }
+
+    function bridgeVideoFullscreen() {
+        FS_REQUEST_API.forEach(function (name) {
+            let desc;
+            try { desc = Object.getOwnPropertyDescriptor(Element.prototype, name); } catch (e) { return; }
+            if (!desc || typeof desc.value !== 'function' || desc.value.__fsBridged) return;
+            const orig = desc.value;
+            function wrapped() {
+                try {
+                    if (this && this.tagName === 'VIDEO') {
+                        const host = fsHostFor(this);
+                        if (host && host !== this) return orig.apply(host, arguments);
+                    }
+                } catch (e) {}
+                return orig.apply(this, arguments);
+            }
+            wrapped.__fsBridged = true;
+            try { Object.defineProperty(Element.prototype, name, Object.assign({}, desc, { value: wrapped })); } catch (e) {}
+        });
+    }
+
     function refreshAll(){
         var videoList = document.getElementsByTagName('video');
         for (var i = 0; i < videoList.length; i++) {
@@ -2106,6 +2148,8 @@
     document.addEventListener("webkitfullscreenchange", refreshAll);
     document.addEventListener("mozfullscreenchange", refreshAll);
     document.addEventListener("MSFullscreenChange", refreshAll);
+
+    bridgeVideoFullscreen();
 
     // 启动计时器
     setTimer();

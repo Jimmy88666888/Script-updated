@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.35
+// @version      1.3.36
 // @changelog   1.3.31 底部抽屉面板与字幕渲染细节修订（2367→2386 行）
 // @changelog   1.3.32 增加非视频页拦截（isBlockedHost），仅在有效视频页启用
 // @changelog   2026-12-02 1.3.33 手机版并入 Local/video-subtitle-adjust 双端目录，与电脑版成对；版本号升 1 触发客户端自动更新
 // @changelog   2026-12-02 1.3.34 补全 1.3.31–1.3.32 历版改动说明
 // @changelog   2026-12-02 1.3.35 面板新增「备份配置 / 恢复配置」，导出/导入完整配置 JSON（字号、位置、颜色、描边、最大宽度、快捷键等），换设备可原样恢复
+// @changelog   2026-12-03 1.3.36 全屏兼容：站点对 <video> 本身请求全屏时（央视频等）改由其播放器容器全屏；全屏时面板/悬浮按钮/提示自动搬进全屏子树
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件；调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有效视频页启用；排除搜索/社交/短视频/电商/新闻/办公/网银/AI 等非长视频站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -584,6 +585,64 @@
             if (flush && r.width >= window.innerWidth * 0.95 && r.height >= window.innerHeight * 0.9) return true;
         }
         return false;
+    }
+
+    // ===== 全屏兼容：站点把 <video> 本身送进全屏时，改由它的播放器容器全屏 =====
+    // 原生全屏只渲染 fullscreenElement 自身：<video> 不渲染子节点、兄弟节点也留在下层，
+    // 于是挂在 body / documentElement 的剧名、时间条、字幕面板全部不可见（央视频等站点即如此）。
+    const FS_REQUEST_API = ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen', 'mozRequestFullScreen', 'msRequestFullscreen'];
+    const FS_NO_CHILD_TAGS = { VIDEO: 1, AUDIO: 1, CANVAS: 1, IMG: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, INPUT: 1, BR: 1, HR: 1, SOURCE: 1, TRACK: 1, AREA: 1, COL: 1, META: 1, LINK: 1 };
+
+    function fsHostFor(video) {
+        let p = video && video.parentElement;
+        let first = null;
+        for (let i = 0; p && i < 5; i++) {
+            if (p === document.body || p === document.documentElement) break;
+            if (!FS_NO_CHILD_TAGS[p.tagName]) {
+                if (!first) first = p;
+                const mark = ((p.id || '') + ' ' + (typeof p.className === 'string' ? p.className : '')).toLowerCase();
+                if (/player|video|txp_|h5player/.test(mark)) return p;
+            }
+            p = p.parentElement;
+        }
+        return first;
+    }
+
+    function bridgeVideoFullscreen() {
+        FS_REQUEST_API.forEach(function (name) {
+            let desc;
+            try { desc = Object.getOwnPropertyDescriptor(Element.prototype, name); } catch (e) { return; }
+            if (!desc || typeof desc.value !== 'function' || desc.value.__fsBridged) return;
+            const orig = desc.value;
+            function wrapped() {
+                try {
+                    if (this && this.tagName === 'VIDEO') {
+                        const host = fsHostFor(this);
+                        if (host && host !== this) return orig.apply(host, arguments);
+                    }
+                } catch (e) {}
+                return orig.apply(this, arguments);
+            }
+            wrapped.__fsBridged = true;
+            try { Object.defineProperty(Element.prototype, name, Object.assign({}, desc, { value: wrapped })); } catch (e) {}
+        });
+    }
+
+    // 全屏元素存在时，面板 / 悬浮入口 / toast 必须搬进 top layer 的那棵子树，否则不可见
+    function getUiHost() {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
+            && !FS_NO_CHILD_TAGS[fsEl.tagName]) return fsEl;
+        return document.documentElement;
+    }
+
+    function mountUiChrome() {
+        const host = getUiHost();
+        [panelEl, fabEl, document.getElementById('vsa-toast')].forEach(function (el) {
+            if (el && (el.parentElement !== host || !el.isConnected)) {
+                try { host.appendChild(el); } catch (e) {}
+            }
+        });
     }
 
     /** 把面板配置折算成一组样式值：站点字幕与本地外挂字幕共用同一套口径 */
@@ -1325,9 +1384,11 @@ span.bili-subtitle-x-subtitle-panel-text,
         });
         mo.observe(document.documentElement, { childList: true, subtree: true });
         document.addEventListener('fullscreenchange', () => {
+            try { mountUiChrome(); } catch (e) {}
             setTimeout(applyStyle, 80);
         });
         document.addEventListener('webkitfullscreenchange', () => {
+            try { mountUiChrome(); } catch (e) {}
             setTimeout(applyStyle, 80);
         });
         window.addEventListener('resize', () => {
@@ -2182,6 +2243,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             </div>
         `;
         document.documentElement.appendChild(panelEl);
+        try { mountUiChrome(); } catch (e) {}
 
         // 面板样式只建一次：原来每次「恢复默认」都重新 append，重复点几次会堆出一串 <style>
         let st = (panelStyleEl && panelStyleEl.isConnected) ? panelStyleEl : document.getElementById('vsa-panel-style');
@@ -2536,6 +2598,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             t.id = 'vsa-toast';
             t.style.cssText = 'position:fixed;left:50%;bottom:24%;transform:translateX(-50%);z-index:2147483647;background:rgba(0,0,0,.8);color:#fff;padding:8px 14px;border-radius:8px;font:13px system-ui;pointer-events:none;';
             document.documentElement.appendChild(t);
+            try { mountUiChrome(); } catch (e) {}
         }
         t.textContent = msg;
         t.style.opacity = '1';
@@ -2655,6 +2718,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             openPanel();
         };
         document.documentElement.appendChild(fabEl);
+        try { mountUiChrome(); } catch (e) {}
     }
 
     function parseHotkey(e) {
@@ -2684,6 +2748,7 @@ span.bili-subtitle-x-subtitle-panel-text,
     }
 
     function bootWhenVideo() {
+        try { bridgeVideoFullscreen(); } catch (e) {}
         applyStyle();
         ensureObserver();
         ensureFab();
