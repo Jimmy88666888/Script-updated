@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.4.0
+// @version      1.4.1
+// @changelog   2026-12-05 1.4.1 位置微调改成正值下移、负值上移（范围 -30~150），与电脑版一致；滑块、面板文案、覆盖层/外挂字幕/CSS 定位口径统一，老配置迁移时自动取反
 // @changelog   2026-12-05 1.4.0 与电脑版对齐：「字幕移到进度条下方」从爱奇艺专用改成通用能力，新增站点档案（爱奇艺/腾讯/优酷/芒果/B站/PP视频/通用兜底），同一套独立覆盖层按档案分发；爱奇艺默认开，其他站点在面板勾选后启用
 // @changelog   2026-12-05 1.3.41 修复腾讯视频（v.qq.com）脚本完全不启用：头部 @exclude *://*.qq.com/* 改为按新闻/门户子域精确排除，视频页恢复注入；新增 txp 字幕层适配（最外层容器单独定位、文字节点只做排版，控制栏里的「字幕」按钮不再被误选）
 // @changelog   2026-12-04 1.3.40 位置微调下限 -30 → -150px；爱奇艺字幕下移越出播放器时临时放开祖先容器 overflow，「距底部」调到 0 + 微调拉到底即可移到播放条下方
@@ -445,6 +446,7 @@
     const FAB_SIZE = IS_MOBILE ? 56 : 46;
 
     const DEFAULTS = {
+        schema: 3,             // 配置结构版本：老配置（无此字段或更小）用于迁移判断
         enabled: true,
         fontSize: 22,          // px
         fontWeight: 600,
@@ -454,7 +456,7 @@
         bgColor: '#000000',
         bgOpacity: 0.45,
         bottom: 12,            // % 距底部
-        bottomOffset: 0,       // px：在「距底部 %」基础上再上下微调，-150 = 继续下移 150px（可越过播放条）
+        bottomOffset: 0,       // px：位置微调，正值 = 继续下移（最多 150，可越过播放条），负值 = 上移（最多 30）
         iqBelowBar: 'auto',    // 字幕搬到进度条下方（独立覆盖层）：'auto' = 按站点档案默认（爱奇艺默认开，其余默认关）；true/false = 用户显式指定
         perSite: false,        // 按站单独配置：外观设置只记到当前站点，未配置站点沿用全局
         letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
@@ -521,6 +523,11 @@
             if (raw) {
                 const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
                 base = Object.assign({}, DEFAULTS, parsed || {});
+                // 位置微调换过方向：schema < 3 时负值是「下移」，从 3 起正值才是「下移」。
+                // 迁移时取反，保留老配置的视觉效果
+                if (parsed && (parsed.schema === undefined || Number(parsed.schema) < 3) && typeof parsed.bottomOffset === 'number') {
+                    base.bottomOffset = -parsed.bottomOffset;
+                }
             }
         } catch (e) { /* ignore */ }
         globalConfig = Object.assign({}, base);
@@ -725,6 +732,11 @@
         });
     }
 
+    /** 位置微调：正值 = 继续下移（0..150），负值 = 上移（0..-30）。统一在这里取，别在各处再算一遍符号 */
+    function bottomOffsetPx() {
+        return Math.max(-30, Math.min(150, Math.round(Number(config.bottomOffset) || 0)));
+    }
+
     /** 把面板配置折算成一组样式值：站点字幕与本地外挂字幕共用同一套口径 */
     function styleVars() {
         const fs = Math.max(10, Math.min(100, Number(config.fontSize) || 22));
@@ -823,10 +835,11 @@
         const barPx = config.letterbox ? barHeight(curVideo, curVideo) : 0;
         const estLineH = fs * (Number(lh) || 1.35) * 1.15 + 6;
         const inBarPx = barPx > 8 ? Math.max(2, Math.round((barPx - estLineH) / 2)) : 0; // 放不进就贴黑条下沿，别退回画面中央
-        const bottomOffPx = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
+        // 位置微调：正值下移 → 底距减小
+        const bottomOffPx = bottomOffsetPx();
         const subBottom = inBarPx
-            ? Math.max(-150, inBarPx + bottomOffPx) + 'px'
-            : (bottomOffPx ? `calc(${bottom}% ${bottomOffPx > 0 ? '+' : '-'} ${Math.abs(bottomOffPx)}px)` : bottom + '%');
+            ? Math.max(-150, inBarPx - bottomOffPx) + 'px'
+            : (bottomOffPx ? `calc(${bottom}% ${bottomOffPx > 0 ? '-' : '+'} ${Math.abs(bottomOffPx)}px)` : bottom + '%');
 
         // 文本排版（不含 opacity：逐行透明度由播放器自己控制，强制覆盖会让多行同时显示/互相遮挡）
         const textTypo = `
@@ -1403,19 +1416,19 @@ span.bili-subtitle-x-subtitle-panel-text,
             iqHideEls = subTextSources(layer, profile);
             iqHideSources(true);
         }
-        const off = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
+        const off = bottomOffsetPx();
         const lineEl = el.firstElementChild;
         const lineH = lineEl ? lineEl.getBoundingClientRect().height : 0;
         const estH = lineH || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
         const need = estH + 4;
         let top;
         if (window.innerHeight - (rect.bottom + 6) >= need - 6) {
-            // 播放器下方还有空档：贴在控制栏下沿
-            top = iqBarBottom(rect, profile.bar) + 6 - off;
+            // 播放器下方还有空档：贴在控制栏下沿，微调正值继续下移
+            top = iqBarBottom(rect, profile.bar) + 6 + off;
             top = Math.min(top, window.innerHeight - need);
         } else {
-            // 播放器底边贴住窗口底（手机竖屏/全屏常见）：压到屏幕最底一行，微调只允许上抬
-            top = Math.min(window.innerHeight - need, window.innerHeight - need - off);
+            // 播放器底边贴住窗口底（手机竖屏/全屏常见）：压到屏幕最底一行，正值已到底、只有负值（上移）还能动
+            top = Math.min(window.innerHeight - need, window.innerHeight - need + off);
             top = Math.max(rect.top + 8, top);
         }
         top = Math.max(0, Math.round(top));
@@ -1664,8 +1677,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         let bottomPx = Math.round((hostH * bottom) / 100);
         const bar = letterboxBottom(host, pickVideo());
         if (bar > 0) bottomPx = Math.max(2, Math.round((bar - layerH) / 2));
-        const iqOffPx = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
-        bottomPx = Math.max(-150, bottomPx + iqOffPx);
+        const iqOffPx = bottomOffsetPx();
+        bottomPx = Math.max(-150, bottomPx - iqOffPx);   // 正值下移 → 底距减小
         // 下移到播放器外时放开祖先 overflow，否则会被容器裁掉（回到非负值时立即还原）
         if (bottomPx < 0) revealIqOverflow(layer.parentElement, true);
         else restoreIqOverflow();
@@ -1731,8 +1744,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         let bottomPx = Math.round((hostH * bottom) / 100);
         const bar = letterboxBottom(host, pickVideo());
         if (bar > 0) bottomPx = Math.max(2, Math.round((bar - layerH) / 2));
-        const off = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
-        bottomPx = Math.max(-150, bottomPx + off);
+        const off = bottomOffsetPx();
+        bottomPx = Math.max(-150, bottomPx - off);   // 正值下移 → 底距减小
         if (bottomPx < 0) revealIqOverflow(layer.parentElement, true);
         else restoreIqOverflow();
         layer.style.setProperty('bottom', bottomPx + 'px', 'important');
@@ -2411,16 +2424,16 @@ span.bili-subtitle-x-subtitle-panel-text,
         // 字幕搬到进度条下方时，外挂字幕同样跟到控制栏下沿（没有空档就压到屏幕最底一行）
         const prof = currentSubProfile();
         if (prof && belowBarOn(prof) && vr.height > 0) {
-            const off = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
+            const off = bottomOffsetPx();
             const lh = line.getBoundingClientRect().height || 0;
             const estH = lh || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
             const need = estH + 4;
             let top;
             if (window.innerHeight - (vr.bottom + 6) >= need - 6) {
-                top = iqBarBottom(vr, prof.bar) + 6 - off - vr.top;
+                top = iqBarBottom(vr, prof.bar) + 6 + off - vr.top;
                 top = Math.min(top, window.innerHeight - need - vr.top);
             } else {
-                top = Math.min(window.innerHeight - need, window.innerHeight - need - off) - vr.top;
+                top = Math.min(window.innerHeight - need, window.innerHeight - need + off) - vr.top;
                 top = Math.max(8, top);
             }
             line.style.removeProperty('bottom');
@@ -2948,9 +2961,9 @@ span.bili-subtitle-x-subtitle-panel-text,
                     <input type="range" id="vsa-bottom" min="0" max="35" step="1" value="${config.bottom}">
                     <button type="button" class="vsa-lock" data-lock="bottom" title="锁定滑块防误触" aria-label="锁定距底部">🔓</button>
                 </div>
-                <label>位置微调 <span id="vsa-bottomOffset-val">${config.bottomOffset}</span>px（负值继续下移，最多 150px；配合「距底部」可压到播放条下方）</label>
+                <label>位置微调 <span id="vsa-bottomOffset-val">${config.bottomOffset}</span>px（正值下移，最多 150px；负值上移，最多 30px）</label>
                 <div class="vsa-range-row">
-                    <input type="range" id="vsa-bottomOffset" min="-150" max="30" step="1" value="${config.bottomOffset}">
+                    <input type="range" id="vsa-bottomOffset" min="-30" max="150" step="1" value="${config.bottomOffset}">
                     <button type="button" class="vsa-lock" data-lock="bottomOffset" title="锁定滑块防误触" aria-label="锁定位置微调">🔓</button>
                 </div>
                 <label><input type="checkbox" id="vsa-letterbox"> 字幕优先放进底部黑条</label>

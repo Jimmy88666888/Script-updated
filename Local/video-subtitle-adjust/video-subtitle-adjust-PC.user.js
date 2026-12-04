@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.4.0
+// @version      1.4.1
+// @changelog   2026-12-05 1.4.1 位置微调改成正值下移、负值上移（原来只有负值能下移，滑块往右拉反而往上的问题）：范围 -30~150，滑块、面板文案、覆盖层/外挂字幕/CSS 三处定位口径统一；老配置按 schema 迁移时自动取反，视觉效果不变
 // @changelog   2026-12-05 1.4.0 「字幕移到进度条下方」从爱奇艺专用改成通用能力：新增站点档案（爱奇艺/腾讯/优酷/芒果/B站/PP视频/通用兜底）各自提供字幕层与控制栏选择器，同一套覆盖层引擎按档案分发；爱奇艺默认开，其他站点在面板勾选后启用；面板开关文案随当前站点显示；老配置里的布尔值自动迁移为 auto
 // @changelog   2026-12-05 1.3.45 爱奇艺：播放器底边贴住窗口底（默认布局/全屏）时，把覆盖层固定压到屏幕最底一行、盖在进度条下沿，不再弹回播放条上方；播放器下方有空档时仍贴在控制栏下沿
 // @changelog   2026-12-05 1.3.44 爱奇艺覆盖层默认开启，并按「谁真的有字幕文字」挑层（页面里恒有一个铺满全屏的空壳 #subtitleContainer，旧逻辑一直挑到它，位置调了看不出变化）；覆盖层没取到文字时不再遮挡原生字幕；控制栏选择补 .iqp-control-bar
@@ -844,10 +845,11 @@
         const barPx = config.letterbox ? barHeight(curVideo, curVideo) : 0;
         const estLineH = fs * (Number(lh) || 1.35) * 1.15 + 6;
         const inBarPx = barPx > 8 ? Math.max(2, Math.round((barPx - estLineH) / 2)) : 0; // 放不进就贴黑条下沿，别退回画面中央
-        const bottomOffPx = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
+        // 位置微调：正值下移 → 底距减小
+        const bottomOffPx = bottomOffsetPx();
         const subBottom = inBarPx
-            ? Math.max(-150, inBarPx + bottomOffPx) + 'px'
-            : (bottomOffPx ? `calc(${bottom}% ${bottomOffPx > 0 ? '+' : '-'} ${Math.abs(bottomOffPx)}px)` : bottom + '%');
+            ? Math.max(-150, inBarPx - bottomOffPx) + 'px'
+            : (bottomOffPx ? `calc(${bottom}% ${bottomOffPx > 0 ? '-' : '+'} ${Math.abs(bottomOffPx)}px)` : bottom + '%');
 
         // 文本排版（不含 opacity：逐行透明度由播放器自己控制，强制覆盖会让多行同时显示/互相遮挡）
         const textTypo = `
@@ -1665,20 +1667,20 @@ span.bili-subtitle-x-subtitle-panel-text,
             iqHideEls = subTextSources(layer, profile);
             iqHideSources(true);
         }
-        const off = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
+        const off = bottomOffsetPx();
         const lineEl = el.firstElementChild;
         const lineH = lineEl ? lineEl.getBoundingClientRect().height : 0;
         const estH = lineH || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
         const need = estH + 4;
         let top;
         if (window.innerHeight - (rect.bottom + 6) >= need - 6) {
-            // 播放器下方还有空档（窗口化、播放器没铺满）：贴在控制栏下沿
-            top = iqBarBottom(rect, profile.bar) + 6 - off; // 负微调 = 继续下移
+            // 播放器下方还有空档（窗口化、播放器没铺满）：贴在控制栏下沿，微调正值继续下移
+            top = iqBarBottom(rect, profile.bar) + 6 + off;
             top = Math.min(top, window.innerHeight - need);
         } else {
             // 播放器底边已经贴住窗口底（爱奇艺默认布局/全屏，画面下方没有空档）：
-            // 直接压到屏幕最底一行，盖在进度条下沿；微调只允许往上抬，不会弹回播放器中部
-            top = Math.min(window.innerHeight - need, window.innerHeight - need - off);
+            // 直接压到屏幕最底一行，盖在进度条下沿；正值已经到底、只有负值（上移）还能动
+            top = Math.min(window.innerHeight - need, window.innerHeight - need + off);
             top = Math.max(rect.top + 8, top);
         }
         top = Math.max(0, Math.round(top));
@@ -1739,8 +1741,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         let bottomPx = Math.round((hostH * bottom) / 100);
         const bar = letterboxBottom(host, pickVideo());
         if (bar > 0) bottomPx = Math.max(2, Math.round((bar - targetH) / 2));
-        const iqOffPx = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
-        bottomPx = Math.max(-150, bottomPx + iqOffPx);
+        const iqOffPx = bottomOffsetPx();
+        bottomPx = Math.max(-150, bottomPx - iqOffPx);   // 正值下移 → 底距减小
         // 下移到播放器外时放开祖先 overflow，否则会被容器裁掉（回到非负值时立即还原）
         if (bottomPx < 0) revealIqOverflow(target.parentElement, true);
         else restoreIqOverflow();
@@ -1806,8 +1808,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         let bottomPx = Math.round((hostH * bottom) / 100);
         const bar = letterboxBottom(host, pickVideo());
         if (bar > 0) bottomPx = Math.max(2, Math.round((bar - layerH) / 2));
-        const off = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
-        bottomPx = Math.max(-150, bottomPx + off);
+        const off = bottomOffsetPx();
+        bottomPx = Math.max(-150, bottomPx - off);   // 正值下移 → 底距减小
         if (bottomPx < 0) revealIqOverflow(layer.parentElement, true);
         else restoreIqOverflow();
         layer.style.setProperty('bottom', bottomPx + 'px', 'important');
@@ -2492,16 +2494,16 @@ span.bili-subtitle-x-subtitle-panel-text,
         // 字幕搬到进度条下方时，外挂字幕同样跟到控制栏下沿（没有空档就压到屏幕最底一行）
         const prof = currentSubProfile();
         if (prof && belowBarOn(prof) && vr.height > 0) {
-            const off = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
+            const off = bottomOffsetPx();
             const lh = line.getBoundingClientRect().height || 0;
             const estH = lh || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
             const need = estH + 4;
             let top;
             if (window.innerHeight - (vr.bottom + 6) >= need - 6) {
-                top = iqBarBottom(vr, prof.bar) + 6 - off - vr.top;
+                top = iqBarBottom(vr, prof.bar) + 6 + off - vr.top;
                 top = Math.min(top, window.innerHeight - need - vr.top);
             } else {
-                top = Math.min(window.innerHeight - need, window.innerHeight - need - off) - vr.top;
+                top = Math.min(window.innerHeight - need, window.innerHeight - need + off) - vr.top;
                 top = Math.max(8, top);
             }
             top = Math.max(0, Math.round(top));
@@ -2939,11 +2941,11 @@ span.bili-subtitle-x-subtitle-panel-text,
 
                 <label>距底部 <span id="vsa-bottom-val">${config.bottom}</span>%</label>
                 <input type="range" id="vsa-bottom" min="0" max="35" step="1" value="${config.bottom}">
-                <label>位置微调 <span id="vsa-bottomOffset-val">${config.bottomOffset}</span>px（负值继续下移，最多 150px；配合「距底部」可压到播放条下方）</label>
-                <input type="range" id="vsa-bottomOffset" min="-150" max="30" step="1" value="${config.bottomOffset}">
+                <label>位置微调 <span id="vsa-bottomOffset-val">${config.bottomOffset}</span>px（正值下移，最多 150px；负值上移，最多 30px）</label>
+                <input type="range" id="vsa-bottomOffset" min="-30" max="150" step="1" value="${config.bottomOffset}">
                 <label><input type="checkbox" id="vsa-letterbox"> 字幕优先放进底部黑条</label>
                 <label><input type="checkbox" id="vsa-iqbelowbar"> <span id="vsa-belowbar-label">字幕移到进度条下方（独立覆盖层，爱奇艺默认开）</span></label>
-                <label class="vsa-hint" style="opacity:.75">勾选后字幕改用挂在页面顶层的覆盖层，贴在控制栏下沿显示，不再被播放器裁掉或被进度条压住；「位置微调」可继续上下挪，负值越过进度条。</label>
+                <label class="vsa-hint" style="opacity:.75">勾选后字幕改用挂在页面顶层的覆盖层，贴在控制栏下沿显示，不再被播放器裁掉或被进度条压住；「位置微调」正值继续下移，可压到进度条下沿。</label>
 
                 <label>透明度 <span id="vsa-opacity-val">${config.opacity}</span></label>
                 <input type="range" id="vsa-opacity" min="0.3" max="1" step="0.05" value="${config.opacity}">
