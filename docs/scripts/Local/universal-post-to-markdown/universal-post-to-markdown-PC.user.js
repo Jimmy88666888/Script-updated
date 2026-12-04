@@ -11,20 +11,7 @@
 // @changelog   2026-12-03 3.0.16 【总开关】恢复右下角醒目 FAB（开启⚡/关闭🚫）控制全页头像旁悬浮；内联图标 📄→⬇；总开关关闭内联后仍常驻
 // @changelog   2026-12-03 3.0.17 【总开关】支持拖动定位（松手保存）、长按/菜单锁定位置、隐藏总开关；油猴菜单可再显示与重置位置
 // @changelog   2026-12-03 3.0.18 【严重修复】脚本完全无法启动：rebuildMenu 在 MASTER_* 常量初始化前调用触发 TDZ ReferenceError，已延后刷新菜单
-// @changelog   2026-12-03 3.0.19 【说明】补全 3.0.14–3.0.18 改动说明；约定后续版本继续在 @changelog 与文首 CHANGELOG 块记录
-// @changelog   2026-12-04 3.0.20 【本机下载】去掉 1DM / YTDLnis 外部下载器入口，改为电脑版本机落盘（图片/视频直链优先，失败自动回退）；「打包」补文件清单 txt；新增「Markdown 另存到本机」
-// @changelog   2026-12-04 3.0.21 【外部下载器】加回可选的本机下载器：Aria2 / MDM（同一套 aria2 JSON-RPC）、yt-dlp 批处理导出、MDM 导入清单；新增下载器设置面板（GM 存储）
-// @changelog   2026-12-04 3.0.22 【修复打包超时】ZIP 生成不再固定 120s 硬砍：改 streamFiles + 进度看门狗（20s 无进度才判卡死，按体积放宽时限）；图片 4 路并发 + 重试；超出 250MB 预算的媒体不进 ZIP 改单独落盘；仍失败则把已取到的文件逐个保存，不再整包丢
-// @changelog   2026-12-04 3.0.31 【视频取真链】帖子页 /p/… 实测仍只给 blob，且 GM 不带 Referer 会超时 12s、带 Referer 3.4s 就回 → GM 默认带 Referer、超时降到 8s；视频地址新增 IG JSON 接口（/p/CODE/?__a=1&__d=dis + x-ig-app-id，同源页面 fetch）→ video_versions；HTML 抓取改为「页面 fetch 先行 + GM Referer」，并加 video_versions / 全文本 MP4 兜底解析
-// @changelog   2026-12-04 3.0.32 【视频始终下不了·根因修复】fetchBlob 把取字节预算硬砍成 GM 8s / 页面 fetch 12s（fetchViaPage 另封 20s），视频动辄 20–50MB 必然超时 → 打包/写文件夹里的视频全失败；现在按传入预算走（视频 90s），并给取字节加进度看门狗（长时间无进展才判卡死）；打包/写文件夹/收纳视频的取字节预算统一 90s
-// @changelog   2026-12-04 3.0.30 【视频与懒加载】实测：桌面版 IG/FB 的 <video> 全是 blob:（MSE 切片，页面 fetch 54ms 就 Failed），所以不再去取 blob，改为从页面 JSON / data-store / og:video / 帖子页 HTML 里挖真实 MP4；所有站点统一收口。图片改为读 data-src / data-srcset（FB 卡片大量是 data: 占位 + 懒加载真地址），srcset 取最大尺寸。自检新增「懒加载占位/大图计数」与前三张图、视频地址清单
-// @changelog   2026-12-04 3.0.29 【对齐移动端实测版】移动端的原则是「严格锁在点下去的那张卡片，绝不扫整页」，桌面版上一轮为救 0 图退回了整页，结果把头像/相邻帖封面当成本帖图片（28 张）；现在恢复严格作用域，只在卡片内逐层上移，且上限不过 body；视频贴直接锁到含 video 的那一层
-// @changelog   2026-12-04 3.0.28 【识别不准修复】实测：GM_xhr 188ms 拿到 974KB（走标签页渲染进程，能过浏览器 VPN），页面 fetch 反被 CORS 挡 → 取字节改回 GM 优先；过滤站内 UI 图标（FB rsrc.php、IG t51.2885-19 头像、小尺寸缩略、小 naturalWidth）；视频贴只保留视频+封面，不再把头像/相邻帖图的 28 张图塞进文章
-// @changelog   2026-12-04 3.0.27 【IG 解析 0 图修复】实测自检：IG 首页帖子解析出 0 图 0 视频 → 解析阶段就丢了媒体。新版 IG 卡片不再用 <article>，且图片/视频常挂在 blob: 上被旧过滤规则丢弃；现在接受 blob: 媒体、root 无媒体时逐层向上扩大再退回整页可见媒体；自检新增 DOM 线索（img/video 总数、cdn/blob 计数、article 数、首个媒体尺寸）
-// @changelog   2026-12-04 3.0.26 【改走页面出口】实测本机没有系统代理，只有浏览器扩展 VPN（页面级）；取字节顺序改为：页面上下文 fetch（unsafeWindow，带 cookie，和网页同一个出口）→ GM_xhr → GM_xhr+Referer；同一出口连续失败 3 次自动跳过，几十张图不再逐张等超时；自检新增「首图分级」逐条报告三个出口的结果
-// @changelog   2026-12-04 3.0.25 【媒体取不到就换浏览器直下】fetchBlob 升三级（GM → 页面 fetch → GM+Referer），错误串保留每级原因；「媒体全失败」不再只剩 MD：自动改为逐个交给浏览器直下（带作品名前缀）+ 一份引用本地文件名的 MD
-// @changelog   2026-12-04 3.0.24 【自检】fetchBlob 加页面 fetch 兜底（GM 失败自动换路，错误带两边原因）；新增「🩺 打包自检」列出 JSZip/GM_xhr/showDirectoryPicker 可用性、解析出的媒体数，并对首图/次图/首视频真实取字节报告结果与耗时
-// @changelog   2026-12-04 3.0.23 【打包真正落盘】根因：GM_download 不接受 blob: 地址，ZIP 生成后静默失败只剩 MD。Blob 改走 <a download>；新增「📁 保存成本机文件夹」（showDirectoryPicker 直写 images/、videos/、MD、清单，不经 ZIP）；媒体全失败时不再产出空包并给出原因
+// @changelog   2026-12-03 3.0.19 【说明 + 合并 3.0.20–3.0.32】补全 3.0.14–3.0.18 改动说明；约定后续版本继续在 @changelog 与文首 CHANGELOG 块记录。本版把 3.0.20–3.0.32 合并为一条：本机下载（去/回外部下载器，可回选 Aria2 / MDM / yt-dlp）、打包改 streamFiles+看门狗（不再 120s 硬砍、超 250MB 单独落盘）、Blob 走 <a download> 与「保存成本机文件夹」、取字节三级兜底（GM→页面 fetch→GM+Referer）与打包自检、IG/FB 懒加载图与 blob/MSE 视频真实 MP4 挖掘（video_versions/data-store/og:video/帖子页 HTML）、【视频始终下不了】根因修复：取字节预算不再硬砍成 GM 8s / 页面 12s / 20s，视频统一 90s
 // @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮；电脑版菜单自适应、Alt+M 快捷键；3.0.8 电脑端同名文件夹 + 媒体分类打包；3.0.20 本机直连下载，去除外部下载器；3.0.21 可选 Aria2 / MDM / yt-dlp；3.0.22 打包超时修复；3.0.23 直写文件夹；3.0.24 取字节兜底 + 打包自检；3.0.25 媒体失效即浏览器直下；3.0.26 取字节改走页面出口；3.0.27 IG blob 媒体 + 扩大解析范围；3.0.28 媒体识别过滤 + GM 优先；3.0.29 对齐移动端严格作用域）
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
@@ -213,72 +200,14 @@
  * 3.0.19  文档
  *   - 补全 3.0.14–3.0.18 说明；明确后续版本必须同步写 @changelog 与本块
  *
- * 3.0.20  外部下载器 → 本机下载
- *   - 移除菜单里的「1DM+ / 1DM」「YTDLnis」两个外部 App 入口（电脑上点了只复制链接，等于失效）
- *   - 新增「📥 下载全部媒体到本机」：图片先取字节保准确扩展名，视频直链直接交给浏览器/GM_download，
- *     逐条顺序落盘，单条失败不影响其余，最后统一写 MD
- *   - 新增「💾 Markdown 另存到本机」：优先 showSaveFilePicker 选目录，退化到 GM_download 另存
- *   - 「打包同名文件夹」补 文件清单.txt（含失败条目与外链），打包失败的媒体自动回退为单独下载
- *
- * 3.0.21  可选外部下载器
- *   - Aria2 / Mister Download Manager：同一套 aria2 JSON-RPC（aria2.addUri，带 out / dir / referer / user-agent）
- *   - MDM 桌面版私有自动化接口是 127.0.0.1 裸 TCP + ipc.json token，网页侧连不上，故走它的 aria2 兼容 RPC；
- *     未开 RPC 时自动退化为导出「MDM 导入清单 txt」
- *   - yt-dlp 无本地接口：导出可双击的 .bat（含 --cookies-from-browser、输出模板、% 转义）并复制命令
- *   - 新增「下载器设置」面板（Aria2 地址/密钥/目录、MDM 地址/密钥、yt-dlp 路径/目录/Cookie 来源），存 GM
- *   - 交付后同时落一份 MD 与 清单，文件名与外部下载器保存名一致
- *
- * 3.0.22  打包超时修复
- *   - 去掉 120s 的 Promise.race 硬超时：改为 streamFiles 流式打包 + 进度回调，
- *     看门狗只在「20 秒没有任何进度」时判定卡死，总时限按体积放宽（45s 起，每 MB +0.9s）
- *   - 图片改 4 路并发取字节 + 单张重试一次，几十张图不再串行排队
- *   - 进 ZIP 的媒体总量设 250MB 预算：超出的（多是大视频）不进 ZIP，改为单独落盘并在清单标注
- *   - 打包失败不再只给 Markdown：已取到的文件全部逐个保存，再补 MD 与清单
- *   - 「媒体分类打包」「异步路径的可选 ZIP」同步换成同一套生成器
- *
- * 3.0.23  打包真正落到磁盘
- *   - 根因：Tampermonkey 的 GM_download 不接受 blob: 地址，ZIP 生成完调用它只会静默失败，
- *     于是用户只看到 MD。现在 Blob 一律走 <a download>（Chrome/Edge 按下载处理），http(s) 才走 GM_download
- *   - 新增「📁 保存成本机文件夹」：showDirectoryPicker 选目录 → 建 作品名/，直接写 images/、videos/、
- *     MD、清单，完全绕过 ZIP 与浏览器下载器，体积不受限，也不会有 blob 下载失败
- *   - 先弹目录选择器再抓媒体（保住用户手势），图片 3 路并发写、视频逐个写
- *   - 一个媒体都没取到时不再产出只有 MD 的包，改为提示具体失败原因并保存 MD + 清单
- *
- * 3.0.24  自检 + 取字节兜底
- *   - fetchBlob 改两级：GM_xmlhttpRequest 失败自动改走页面 fetch（CDN 给了 CORS 时可绕开 @connect / 代理限制），
- *     错误信息保留两边原因（如「GM HTTP 403 / fetch HTTP 403」），不再只有一句「超时」
- *   - 新增「🩺 打包自检」：列出 JSZip / GM_xhr / GM_download / showDirectoryPicker 是否可用、
- *     本条解析出几张图几个视频、并对首图/次图/首视频各取一次字节给出真实结果与耗时
- *   - 自检结果同时进剪贴板与控制台，弹窗可直接复制，便于定位是「取不到媒体」还是「写不进磁盘」
- *
- * 3.0.25  取不到字节就交给浏览器
- *   - 实测定位：部分网络下 GM_xhr 与页面 fetch 都拿不到媒体字节（403/超时），直写文件夹只能写出 MD
- *   - fetchBlob 分三级：GM_xhr → 页面 fetch → GM_xhr 补 Referer，失败时错误串带全部级别原因
- *   - 「媒体全失败」分支不再只留 MD：交给浏览器逐个直下（文件名带作品名前缀，落到默认下载目录），
- *     并额外生成一份引用这些本地文件名的 MD，避免出现「有 md 没图」的半成品
- *
- * 3.0.26  取字节改走「页面出口」
- *   - 本机实测：系统代理关闭、无任何本地代理端口，Edge 靠 SetupVPN 扩展（页面级）上网；
- *     油猴 GM_xhr 走扩展进程 → 直连 CDN 被墙 → 所有媒体 403/超时，只能写出 MD
- *   - 取字节顺序改为：页面上下文 fetch（unsafeWindow.fetch，带 cookie，与网页同一出口）
- *     → GM_xhr → GM_xhr + Referer；失败串保留每级原因（CORS / 403 / 超时 一眼区分）
- *   - 同一出口连续失败 3 次自动跳过，几十张图不会逐张等超时（实测 5 张全失败从 50s+ 降到 0.1s）
- *   - 自检新增「首图分级」：把三个出口拆开各测一次，直接看出是 CORS 拦还是网络不通
- *
- * 3.0.27  IG 解析不出媒体的修复
- *   - 用户自检显示：instagram.com/ 上标题解析到了，但图片 0、视频 0 —— 问题在解析阶段，不在下载
- *   - 新版 IG（含 Reels/feed 卡片）不再用 <article> 包裹，旧逻辑拿到的 root 里没有媒体；
- *     现改为：root 无媒体时从按钮位置逐层向上扩大，最后退回整页可见媒体（>=160px）
- *   - 新版 IG 的图片/视频大量挂在 blob: URL 上，旧规则「只认 cdninstagram/scontent」会整条丢掉；
- *     现在接受 blob:（同源，页面 fetch 能读），isDirectMediaUrl 也放行 blob
- *   - 自检新增 DOM 线索：img/video 总数、cdninstagram 与 blob 各自计数、article 与 dialog 数量、首个媒体尺寸
- *
- * 3.0.28  媒体识别收口（实测驱动）
- *   - 实测：GM_xhr 命中 cdninstagram 974KB / 188ms（油猴 5.x 的 GM 请求走标签页渲染进程，能过浏览器 VPN）；
- *     页面 fetch 反而被 CDN 的 CORS 挡（Failed to fetch，2.5–4.8s）→ 取字节顺序改回 GM 优先，页面 fetch 兜底
- *   - 过滤站内 UI 素材：FB 的 rsrc.php 精灵图（72×72 图标）、IG 的 t51.2885-19 头像、s/p 150–320 缩略图、
- *     naturalWidth < 250 的小图，一律不进 Markdown
- *   - 视频贴（Reel/视频帖）：只保留视频与其封面；实测「都是视频」的帖子被解析出 28 张头像/相邻帖封面，现在会丢掉
+ *   - 3.0.20–3.0.32 并入本版（合并记录，按主题）：
+ *     · 下载：去掉失效的 1DM/YTDLnis 入口 → 本机落盘；可回选 Aria2 / MDM / yt-dlp；新增「Markdown 另存到本机」
+ *     · 打包：streamFiles + 进度看门狗（不再 120s 硬砍）；超 250MB 单独落盘；补 文件清单.txt
+ *     · 落盘：Blob 走 <a download>；新增「保存成本机文件夹」（showDirectoryPicker 直写 images/videos/MD）
+ *     · 取字节：三级兜底（GM → 页面 fetch → GM+Referer，保留各级原因）+「打包自检」；同一出口连败 3 次跳过
+ *     · 识别：接受 blob: 媒体、root 无媒体时逐层扩大；接受 data-src/srcset；过滤站内 UI 图标与小图；视频贴只留视频+封面
+ *     · 视频真链：IG/FB 桌面版 <video> 为 blob:（MSE），改从 video_versions / data-store / og:video / 帖子页 HTML 挖 MP4
+ *     · 【视频始终下不了】根因修复：取字节预算不再被硬砍成 GM 8s / 页面 12s / 上限 20s，视频统一 90s
  * =========================================================================== */
 /* ==== 本地化内嵌依赖（开始） ==== */
 /* JSZip 3.10.1（MIT License, (c) Stuart Knightley）内嵌，去 CDN 依赖 */
