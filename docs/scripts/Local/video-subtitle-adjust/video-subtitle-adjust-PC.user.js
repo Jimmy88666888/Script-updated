@@ -943,7 +943,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 `.trim();
 
         // —— 爱奇艺 ——
-        // 定位与整体透明度由 tuneIqiyi() 按「最外层字幕层」用内联样式施加：旧写法对整棵 iqp-subtitle
+        // 定位与整体透明度由 tuneSubLayer() 按「最外层字幕层」用内联样式施加：旧写法对整棵 iqp-subtitle
         // 子树统一设 bottom/opacity，父子层偏移会叠加、逐行 opacity 被强制为 1 导致多行叠在一起互相
         // 遮挡（表现为字幕看不见/不显示），还会误伤控制栏里的字幕按钮。这里只做文本排版，且只命中文本节点。
         const iqGuard = ':not(button):not([class*="btn"]):not([class*="menu"]):not([class*="panel"]):not([class*="setting"])';
@@ -3275,7 +3275,6 @@ span.bili-subtitle-x-subtitle-panel-text,
         if (belowBarLabel) {
             belowBarLabel.textContent = '字幕移到进度条下方（独立覆盖层）' + (profNow ? '：' + profNow.name + (profNow.auto ? '默认开' : '') : '');
         }
-        if (iqBelowBar) {
         if (iqBelowBar) {
             const prof = currentSubProfile();
             iqBelowBar.checked = belowBarOn(prof);

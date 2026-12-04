@@ -3276,7 +3276,6 @@ span.bili-subtitle-x-subtitle-panel-text,
             belowBarLabel.textContent = '字幕移到进度条下方（独立覆盖层）' + (profNow ? '：' + profNow.name + (profNow.auto ? '默认开' : '') : '');
         }
         if (iqBelowBar) {
-        if (iqBelowBar) {
             const prof = currentSubProfile();
             iqBelowBar.checked = belowBarOn(prof);
             iqBelowBar.onchange = (e) => {
