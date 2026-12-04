@@ -1456,12 +1456,16 @@ span.bili-subtitle-x-subtitle-panel-text,
         text = text.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
         let shown = !!text;
         if (shown) {
-            const block = iqTextBlock(layer) || layer;
-            try {
-                const cs = getComputedStyle(block);
-                // 只看站点自己的淡出/隐藏：visibility 不参与判断，原层正是被我们设成 hidden 的
-                if (parseFloat(cs.opacity) < 0.05 || cs.display === 'none') shown = false;
-            } catch (e) { /* ignore */ }
+            // 站点用整层或文字块的 opacity/display 做逐句淡入淡出，两种都要看；
+            // 原层的 visibility 是我们自己设的，不参与判断
+            const blocks = [layer, iqTextBlock(layer)];
+            for (const block of blocks) {
+                if (!block) continue;
+                try {
+                    const cs = getComputedStyle(block);
+                    if (parseFloat(cs.opacity) < 0.05 || cs.display === 'none') { shown = false; break; }
+                } catch (e) { /* ignore */ }
+            }
         }
         if (!shown) { iqMirrorEl.style.display = 'none'; return; }
         if (line.textContent !== text) line.textContent = text;
@@ -1736,6 +1740,9 @@ span.bili-subtitle-x-subtitle-panel-text,
             const { fs, fw, color, textShadow, bg, op, lh } = styleVars();
             const forceStyle = (el) => {
                 try {
+                    // 爱奇艺「进度条下方」模式下，原层被藏起来只当文本来源：不要回写 opacity，
+                    // 否则站点的逐句淡出会被顶掉，覆盖层还会显示上一句
+                    if (el.closest && el.closest('[data-vsa-iqhide]')) return;
                     const s = el.style;
                     if (!s) return;
                     s.setProperty('font-size', fs + 'px', 'important');
