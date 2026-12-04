@@ -527,9 +527,9 @@
             if (raw) {
                 const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
                 base = Object.assign({}, DEFAULTS, parsed || {});
-                // 老版本 iqBelowBar 是布尔且默认 true，实际只对爱奇艺生效：没有 schema 标记的旧配置一律当 'auto'，
-                // 免得把「爱奇艺默认开」误当成「所有站点都开」；新配置（带 schema）里的 true/false 是用户显式选择，保留
-                if ((!parsed || parsed.schema === undefined) && typeof parsed.iqBelowBar === 'boolean') base.iqBelowBar = 'auto';
+                // 老版本 iqBelowBar 只有爱奇艺认这个开关，且默认 true：旧配置里的 true 其实等于「没改过」，
+                // 迁移成 'auto' 交给站点档案决定；false 是用户明确关掉，原样保留
+                if ((!parsed || parsed.schema === undefined) && parsed.iqBelowBar === true) base.iqBelowBar = 'auto';
             }
         } catch (e) { /* ignore */ }
         // 老版本 iqBelowBar 是布尔且默认 true，实际只对爱奇艺生效；升上来一律当 'auto'，
