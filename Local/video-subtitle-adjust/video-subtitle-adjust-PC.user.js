@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.45
+// @version      1.4.0
+// @changelog   2026-12-05 1.4.0 「字幕移到进度条下方」从爱奇艺专用改成通用能力：新增站点档案（爱奇艺/腾讯/优酷/芒果/B站/PP视频/通用兜底）各自提供字幕层与控制栏选择器，同一套覆盖层引擎按档案分发；爱奇艺默认开，其他站点在面板勾选后启用；面板开关文案随当前站点显示；老配置里的布尔值自动迁移为 auto
 // @changelog   2026-12-05 1.3.45 爱奇艺：播放器底边贴住窗口底（默认布局/全屏）时，把覆盖层固定压到屏幕最底一行、盖在进度条下沿，不再弹回播放条上方；播放器下方有空档时仍贴在控制栏下沿
 // @changelog   2026-12-05 1.3.44 爱奇艺覆盖层默认开启，并按「谁真的有字幕文字」挑层（页面里恒有一个铺满全屏的空壳 #subtitleContainer，旧逻辑一直挑到它，位置调了看不出变化）；覆盖层没取到文字时不再遮挡原生字幕；控制栏选择补 .iqp-control-bar
 // @changelog   2026-12-05 1.3.43 修复腾讯视频（v.qq.com）脚本完全不启用：头部 @exclude *://*.qq.com/* 改为按新闻/门户子域精确排除，视频页恢复注入；新增 txp 字幕层适配（最外层容器单独定位、文字节点只做排版，控制栏里的「字幕」按钮不再被误选）
@@ -527,6 +528,9 @@
                 base = Object.assign({}, DEFAULTS, parsed || {});
             }
         } catch (e) { /* ignore */ }
+        // 老版本 iqBelowBar 是布尔且默认 true，实际只对爱奇艺生效；升上来一律当 'auto'，
+        // 免得把「爱奇艺默认开」误当成「所有站点都开」
+        if (base.iqBelowBar === true || base.iqBelowBar === false) base.iqBelowBar = 'auto';
         globalConfig = Object.assign({}, base);
         siteOverrides = readSiteOverrides();
         const merged = Object.assign({}, base);
@@ -939,7 +943,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 `.trim();
 
         // —— 爱奇艺 ——
-        // 定位与整体透明度由 tuneIqiyi() 按「最外层字幕层」用内联样式施加：旧写法对整棵 iqp-subtitle
+        // 定位与整体透明度由 tuneSubLayer() 按「最外层字幕层」用内联样式施加：旧写法对整棵 iqp-subtitle
         // 子树统一设 bottom/opacity，父子层偏移会叠加、逐行 opacity 被强制为 1 导致多行叠在一起互相
         // 遮挡（表现为字幕看不见/不显示），还会误伤控制栏里的字幕按钮。这里只做文本排版，且只命中文本节点。
         const iqGuard = ':not(button):not([class*="btn"]):not([class*="menu"]):not([class*="panel"]):not([class*="setting"])';
@@ -1674,13 +1678,16 @@ span.bili-subtitle-x-subtitle-panel-text,
     function tuneSubLayer() {
         const profile = currentSubProfile();
         if (!profile) return;
+        if (!belowBarOn(profile) && profile.id !== 'iqiyi') {
+            // 覆盖层关闭时的非爱奇艺站点：完全交给原生排版，只把以前加过的内联样式清掉
+            if (document.querySelector('[data-vsa-iq]')) clearIqiyi();
+            return;
+        }
         const layer = findSubLayer(profile);
         if (!layer) { clearIqMirror(); return; }
         if (belowBarOn(profile)) { applyBelowBar(layer, profile); return; }
         clearIqMirror();
-        // 覆盖层关闭时，只有爱奇艺还需要「原位内联定位」兜底（它的字幕层是铺满整屏的遮罩）；
-        // 其他站点保持原生排版，只吃样式。
-        if (profile.id !== 'iqiyi') return;
+        // 覆盖层关闭时的爱奇艺：还需要「原位内联定位」兜底（它的字幕层是铺满整屏的遮罩）
         const cs = getComputedStyle(layer);
         if (cs.position !== 'absolute' && cs.position !== 'fixed') return; // 非定位层不硬改，交给 CSS 排版
         const host = layer.offsetParent || layer.parentElement || document.body;
@@ -2467,13 +2474,21 @@ span.bili-subtitle-x-subtitle-panel-text,
     function placeLocalLine(line, video) {
         // 覆盖层已对齐视频框，这里直接以 video 自身为基准，避免取整误差
         const vr = video.getBoundingClientRect();
-        // 爱奇艺「字幕放到进度条下方」：外挂字幕同样跟到控制栏下沿，越界部分靠 fixed 覆盖层承载
-        if (config.iqBelowBar && /(^|\.)iqiyi\.com$/i.test(location.hostname) && vr.height > 0) {
+        // 字幕搬到进度条下方时，外挂字幕同样跟到控制栏下沿（没有空档就压到屏幕最底一行）
+        const prof = currentSubProfile();
+        if (prof && belowBarOn(prof) && vr.height > 0) {
             const off = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
             const lh = line.getBoundingClientRect().height || 0;
             const estH = lh || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
-            let top = iqBarBottom(vr) + 6 - off - vr.top;
-            top = Math.min(top, window.innerHeight - estH - 4 - vr.top);
+            const need = estH + 4;
+            let top;
+            if (window.innerHeight - (vr.bottom + 6) >= need - 6) {
+                top = iqBarBottom(vr, prof.bar) + 6 - off - vr.top;
+                top = Math.min(top, window.innerHeight - need - vr.top);
+            } else {
+                top = Math.min(window.innerHeight - need, window.innerHeight - need - off) - vr.top;
+                top = Math.max(8, top);
+            }
             top = Math.max(0, Math.round(top));
             line.style.removeProperty('bottom');
             line.style.setProperty('top', top + 'px', 'important');
@@ -2912,7 +2927,7 @@ span.bili-subtitle-x-subtitle-panel-text,
                 <label>位置微调 <span id="vsa-bottomOffset-val">${config.bottomOffset}</span>px（负值继续下移，最多 150px；配合「距底部」可压到播放条下方）</label>
                 <input type="range" id="vsa-bottomOffset" min="-150" max="30" step="1" value="${config.bottomOffset}">
                 <label><input type="checkbox" id="vsa-letterbox"> 字幕优先放进底部黑条</label>
-                <label><input type="checkbox" id="vsa-iqbelowbar"> 爱奇艺：字幕移到进度条下方（独立覆盖层）</label>
+                <label><input type="checkbox" id="vsa-iqbelowbar"> <span id="vsa-belowbar-label">字幕移到进度条下方（独立覆盖层，爱奇艺默认开）</span></label>
                 <label class="vsa-hint" style="opacity:.75">勾选后字幕改用挂在页面顶层的覆盖层，贴在控制栏下沿显示，不再被播放器裁掉或被进度条压住；「位置微调」可继续上下挪，负值越过进度条。</label>
 
                 <label>透明度 <span id="vsa-opacity-val">${config.opacity}</span></label>
@@ -3255,15 +3270,20 @@ span.bili-subtitle-x-subtitle-panel-text,
             };
         }
         const iqBelowBar = panelEl.querySelector('#vsa-iqbelowbar');
+        const belowBarLabel = panelEl.querySelector('#vsa-belowbar-label');
+        const profNow = currentSubProfile();
+        if (belowBarLabel) {
+            belowBarLabel.textContent = '字幕移到进度条下方（独立覆盖层）' + (profNow ? '：' + profNow.name + (profNow.auto ? '默认开' : '') : '');
+        }
         if (iqBelowBar) {
-            iqBelowBar.checked = !!config.iqBelowBar;
+        if (iqBelowBar) {
+            const prof = currentSubProfile();
+            iqBelowBar.checked = belowBarOn(prof);
             iqBelowBar.onchange = (e) => {
                 config.iqBelowBar = !!e.target.checked;
                 applyStyle();
                 if (config.iqBelowBar) {
-                    toast(/iqiyi\.com$/i.test(location.hostname)
-                        ? '字幕已改到进度条下方显示，可用「位置微调」继续上下挪'
-                        : '已开启：本开关只在爱奇艺播放页生效');
+                    toast('字幕已改到进度条下方显示（' + ((prof && prof.name) || '本页') + '），可用「位置微调」继续上下挪');
                 } else {
                     toast('已恢复播放器内定位');
                 }
