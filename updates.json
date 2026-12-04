@@ -2124,7 +2124,7 @@
     "file": "Local/video-subtitle-adjust/video-subtitle-adjust-mobile.user.js",
     "platform": "mobile",
     "name": "在线视频字幕外挂调节（手机版）",
-    "version": "1.3.36",
+    "version": "1.3.37",
     "author": "Jackson Smith",
     "license": "",
     "namespace": "local.edge-userscripts/video-subtitle-adjust",

@@ -1,13 +1,14 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.36
+// @version      1.3.37
 // @changelog   1.3.31 底部抽屉面板与字幕渲染细节修订（2367→2386 行）
 // @changelog   1.3.32 增加非视频页拦截（isBlockedHost），仅在有效视频页启用
 // @changelog   2026-12-02 1.3.33 手机版并入 Local/video-subtitle-adjust 双端目录，与电脑版成对；版本号升 1 触发客户端自动更新
 // @changelog   2026-12-02 1.3.34 补全 1.3.31–1.3.32 历版改动说明
 // @changelog   2026-12-02 1.3.35 面板新增「备份配置 / 恢复配置」，导出/导入完整配置 JSON（字号、位置、颜色、描边、最大宽度、快捷键等），换设备可原样恢复
 // @changelog   2026-12-03 1.3.36 全屏兼容：站点对 <video> 本身请求全屏时（央视频等）改由其播放器容器全屏；全屏时面板/悬浮按钮/提示自动搬进全屏子树
+// @changelog   2026-12-04 1.3.37 手机版同步新增字幕类型判断（软字幕/硬字幕）：面板顶部显示结论与依据并可「重判」，底部抽屉里新增「画面左上角标显示字幕类型」开关
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件；调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有效视频页启用；排除搜索/社交/短视频/电商/新闻/办公/网银/AI 等非长视频站。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -371,6 +372,11 @@
  *         [检测] 内圈 object-fit 黑边 + 外圈相对播放器宿主空隙一并识别；阈值 6→4px
  *         [应用] 强制 width/height/min-* 100%、宿主 overflow:hidden；object-fit 被压时 transform:scale 兜底
  *         [还原] 完整恢复 transform / min-width / min-height / 宿主 overflow
+ * v1.3.37 新增「字幕类型判断」：
+ *         [判断] 软字幕 = 可分离的字幕数据（原生 textTrack / 站点 DOM 字幕层 / 本脚本外挂）；
+ *                硬字幕 = 烧进画面的文字。结构层命中即判软字幕，否则用画面底部采样辅助判断
+ *                （跨域/DRM 视频画布读不到时给出倾向性结论，并注明依据）
+ *         [显示] 面板顶部常驻状态 pill + 依据说明，可点「重判」重新检测；可选在画面左上角标显示
  * ==============================
  */
 
@@ -447,6 +453,7 @@
         autoSearch: true,      // 打开面板时自动搜索在线字幕；同剧同站只搜一次
         osApiKey: '',          // OpenSubtitles API Key：只存本机（GM/本地存储），不写进脚本
         fabPos: null,          // 悬浮按钮拖动后的位置 { left, top }；null 用默认右上角
+        subTypeBadge: false,   // 画面左上角标显示「软字幕/硬字幕」；面板内的判断结果始终显示
         rangeLocks: {},        // 滑块锁定 { fontSize:true, maxWidth:true, ... }，防误触
     };
 
@@ -638,7 +645,7 @@
 
     function mountUiChrome() {
         const host = getUiHost();
-        [panelEl, fabEl, document.getElementById('vsa-toast')].forEach(function (el) {
+        [panelEl, fabEl, document.getElementById('vsa-toast'), document.getElementById('vsa-subtype-badge')].forEach(function (el) {
             if (el && (el.parentElement !== host || !el.isConnected)) {
                 try { host.appendChild(el); } catch (e) {}
             }
@@ -1360,6 +1367,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         try { ensureFab(); syncToFullscreen(); } catch (e) { /* ignore */ }
         // 本地外挂字幕覆盖层跟随视频位置（切集 / 进出全屏 / resize 都会走这里）
         try { repositionLocal(); } catch (e) { /* ignore */ }
+        // 字幕类型角标跟随视频（关掉开关时不显示）
+        try { placeSubTypeBadge(); } catch (e) { /* ignore */ }
     }
 
     function ensureObserver() {
@@ -1395,6 +1404,10 @@ span.bili-subtitle-x-subtitle-panel-text,
             try { applyCrop(); } catch (e) { /* ignore */ }
             if (config.fullscreenOnly) setTimeout(applyStyle, 120);
         });
+        // 滚动时角标跟着视频走：applyStyle 只在 DOM 变动时触发，滚动不一定有变动
+        window.addEventListener('scroll', () => {
+            try { placeSubTypeBadge(); } catch (e) { /* ignore */ }
+        }, true);
         // 同一个 video 切集/换片时重新判断比例：无上下黑边立即还原，别把 cover 留在铺满的视频上
         ['loadedmetadata', 'emptied', 'durationchange'].forEach((ev) => {
             document.addEventListener(ev, () => {
@@ -1403,7 +1416,10 @@ span.bili-subtitle-x-subtitle-panel-text,
         });
         // SPA 切集 / 站点重绘字幕层时回刷
         setInterval(() => {
-            if (hasVideo() || isKnownPlayerPage()) applyStyle();
+            if (hasVideo() || isKnownPlayerPage()) {
+                applyStyle();
+                try { syncSubTypeSoft(); } catch (e) { /* ignore */ }
+            }
         }, 4000);
         // YouTube / B站 会写行内 font-size/color 等，纯 CSS !important 偶发输；轮询强制写回本脚本口径
         setInterval(() => {
@@ -2005,6 +2021,259 @@ span.bili-subtitle-x-subtitle-panel-text,
         if (txt) txt.textContent = statusText();
     }
 
+    // ==================== 字幕类型判断：硬字幕 / 软字幕（v1.3.37） ====================
+    // 软字幕 = 可分离的字幕数据：原生 textTrack、站点 DOM 字幕层、本脚本外挂/本地字幕；
+    // 硬字幕 = 烧录进画面的文字，CSS 改不到。判断分两层：
+    //   1) 结构层（可靠）：页面里有字幕轨/字幕层节点 → 软字幕；
+    //   2) 画面层（辅助）：把当前帧缩到小画布，看底部一段有没有「细、亮、横跨画面中段」的文字像素。
+    //      跨域或 DRM 视频画布会被污染（getImageData 抛 SecurityError），这时只能给倾向性结论并写明依据。
+    const SUB_DOM_SELECTORS = [
+        '.bpx-player-subtitle-panel-text', '.bpx-player-subtitle-panel span',
+        'span.bili-subtitle-x-subtitle-panel-text', '.bili-subtitle-x-subtitle-panel-text',
+        '.html5-video-player .ytp-caption-segment', '.html5-video-player .caption-window span',
+        '.vjs-text-track-cue', '.jw-text-track-cue', '.dplayer-subtitle', '.xgplayer-subtitle',
+        '.iqp-subtitle-text', '.txp-subtitles', '.youku-subtitle', '.art-subtitle',
+        '.fp-captions', '.plyr__caption', '.mejs-captions-text', '.shaka-text-container span',
+        '#captionsComponent span', '[class*="subtitle-text"] span',
+    ];
+
+    const SUB_KIND_META = {
+        soft: { text: '软字幕', cls: 'is-soft', color: '#4ade80' },
+        hard: { text: '硬字幕', cls: 'is-hard', color: '#fbbf24' },
+        none: { text: '无字幕', cls: 'is-none', color: '#cbd5e1' },
+        unknown: { text: '待判断', cls: 'is-none', color: '#cbd5e1' },
+    };
+
+    let subType = { kind: 'unknown', detail: '打开面板后自动判断', at: 0 };
+    let subTypeBusy = false;
+
+    function setSubType(kind, detail) {
+        subType = { kind: kind, detail: detail || '', at: Date.now() };
+        refreshPanelSubType();
+        ensureSubTypeBadge();
+    }
+
+    /** 站点字幕层：节点要有可见文字，且位置压在视频画面范围内，避免把正文/弹幕当字幕 */
+    function visibleDomSubLayer() {
+        const v = pickVideo();
+        const vr = v ? v.getBoundingClientRect() : null;
+        for (let i = 0; i < SUB_DOM_SELECTORS.length; i++) {
+            let list;
+            try { list = document.querySelectorAll(SUB_DOM_SELECTORS[i]); } catch (e) { continue; }
+            for (let j = 0; j < list.length; j++) {
+                const el = list[j];
+                if (el.closest && el.closest('#vsa-local-sub')) continue; // 本脚本自己的层单独算
+                const txt = (el.textContent || '').trim();
+                if (!txt) continue;
+                const r = el.getBoundingClientRect();
+                if (r.width < 8 || r.height < 4) continue;
+                if (vr && vr.width > 0) {
+                    const near = r.left < vr.right + 40 && r.right > vr.left - 40
+                        && r.top < vr.bottom + 40 && r.bottom > vr.top - 40;
+                    if (!near) continue;
+                }
+                return { text: txt };
+            }
+        }
+        return null;
+    }
+
+    /** 结构层：所有能证明「字幕是可分离数据」的迹象 */
+    function softSubSignals() {
+        const out = [];
+        if (localCues.length) out.push('脚本外挂 ' + localCues.length + ' 条');
+        const v = pickVideo();
+        if (v) {
+            let loaded = 0;
+            let declared = 0;
+            try {
+                const tr = v.textTracks;
+                for (let i = 0; tr && i < tr.length; i++) {
+                    const t = tr[i];
+                    if (!t || (t.kind !== 'subtitles' && t.kind !== 'captions')) continue;
+                    if (t.cues && t.cues.length) loaded++;
+                    else declared++;
+                }
+                const tags = v.querySelectorAll('track[kind="subtitles"],track[kind="captions"]').length;
+                if (tags > declared) declared = tags;
+            } catch (e) { /* ignore */ }
+            if (loaded) out.push('原生字幕轨 ' + loaded + ' 条已加载');
+            else if (declared) out.push('原生字幕轨 ' + declared + ' 条');
+        }
+        const dom = visibleDomSubLayer();
+        if (dom) out.push('站点字幕层「' + (dom.text.length > 14 ? dom.text.slice(0, 14) + '…' : dom.text) + '」');
+        return out;
+    }
+
+    /**
+     * 画面层采样：'text' 底部有文字迹象 / 'clear' 底部干净 / 'blocked' 画面读不到（跨域·DRM）/ 'pending' 还没画面
+     * 只看 60%~92% 高度这一段：字幕常驻区，且避开最底部 8% 的播放器控件（进度条会被误认成文字）
+     */
+    function sampleBurnedText() {
+        const v = pickVideo();
+        if (!v || !v.videoWidth || v.readyState < 2) return 'pending';
+        try {
+            const W = 320;
+            const H = Math.max(60, Math.round(W * (v.videoHeight / v.videoWidth)));
+            const cv = v.__vsaSampleCanvas || (v.__vsaSampleCanvas = document.createElement('canvas'));
+            cv.width = W;
+            cv.height = H;
+            const ctx = cv.getContext('2d', { willReadFrequently: true });
+            if (!ctx) return 'blocked';
+            ctx.drawImage(v, 0, 0, W, H);
+            const y0 = Math.round(H * 0.6);
+            const y1 = Math.round(H * 0.92);
+            const data = ctx.getImageData(0, y0, W, y1 - y0).data;
+            const rows = y1 - y0;
+            let textRows = 0;
+            let brightSum = 0;
+            for (let y = 0; y < rows; y++) {
+                let bright = 0;
+                let edges = 0;
+                let minX = W;
+                let maxX = -1;
+                let prev = -1;
+                for (let x = 0; x < W; x++) {
+                    const p = (y * W + x) * 4;
+                    const r = data[p];
+                    const g = data[p + 1];
+                    const b = data[p + 2];
+                    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                    const mx = Math.max(r, g, b);
+                    const mn = Math.min(r, g, b);
+                    if (lum > 198 && mx - mn < 80) { // 近白/浅色：字幕最常见的颜色
+                        bright++;
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                    }
+                    if (prev >= 0 && Math.abs(lum - prev) > 80) edges++; // 笔画边缘：文字多、纯色块少
+                    prev = lum;
+                }
+                const ratio = bright / W;
+                const span = maxX >= 0 ? (maxX - minX + 1) / W : 0;
+                brightSum += ratio;
+                if (ratio >= 0.02 && ratio <= 0.5 && span >= 0.25 && span <= 0.94 && edges >= 8) textRows++;
+            }
+            const avg = rows ? brightSum / rows : 1;
+            // 文字只占少数几行、整块亮度不高；整片发亮（天空/白墙/雪景）会被 avg 上限挡掉
+            if (textRows >= 2 && textRows <= 18 && avg <= 0.34) return 'text';
+            return 'clear';
+        } catch (e) {
+            return 'blocked'; // 跨域/DRM：画布被污染
+        }
+    }
+
+    /** 连续采样 8 帧（约 3.5s）：软字幕迹象优先；否则按画面层证据给结论 */
+    function detectSubType() {
+        if (subTypeBusy) return;
+        const v = pickVideo();
+        if (!v) { setSubType('unknown', '页面里还没找到视频'); return; }
+        subTypeBusy = true;
+        setSubType('unknown', '判断中…');
+        const hits = { text: 0, clear: 0, blocked: 0, pending: 0 };
+        let round = 0;
+        const finish = () => {
+            subTypeBusy = false;
+            const cur = pickVideo();
+            if (hits.text >= 2) {
+                setSubType('hard', '画面底部采样到烧录文字（' + hits.text + '/8 帧），CSS 改不到');
+                return;
+            }
+            if (hits.blocked && !hits.clear) {
+                setSubType('hard', '没有可分离的字幕轨/字幕层，画面受跨域或 DRM 保护无法采样（硬字幕常见）');
+                return;
+            }
+            if (cur && cur.paused) {
+                setSubType('unknown', '视频暂停中，播放几秒后再点「重判」更准');
+                return;
+            }
+            if (hits.text === 1) {
+                setSubType('unknown', '仅 1 帧采样到疑似文字，可点「重判」再确认');
+                return;
+            }
+            setSubType('none', '没有字幕轨/字幕层，画面底部也没检测到文字');
+        };
+        const tick = () => {
+            round++;
+            const sig = softSubSignals();
+            if (sig.length) {
+                subTypeBusy = false;
+                setSubType('soft', sig.join(' · '));
+                return;
+            }
+            const r = sampleBurnedText();
+            if (hits[r] !== undefined) hits[r]++;
+            if (round >= 8) { finish(); return; }
+            setTimeout(tick, 450);
+        };
+        tick();
+    }
+
+    /** 只做结构层同步（轻量，给 4s 轮询用）：字幕轨/字幕层后出现或被关掉时跟着改口 */
+    function syncSubTypeSoft() {
+        if (subTypeBusy) return;
+        const sig = softSubSignals();
+        if (sig.length) {
+            if (subType.kind !== 'soft') setSubType('soft', sig.join(' · '));
+            return;
+        }
+        if (subType.kind === 'soft') setSubType('unknown', '字幕轨/字幕层已消失，可点「重判」确认');
+    }
+
+    function refreshPanelSubType() {
+        if (!panelEl || !panelEl.isConnected) return;
+        const pill = panelEl.querySelector('.vsa-subtype-pill');
+        if (!pill) return;
+        const meta = SUB_KIND_META[subType.kind] || SUB_KIND_META.unknown;
+        pill.textContent = meta.text;
+        pill.classList.remove('is-soft', 'is-hard', 'is-none');
+        pill.classList.add(meta.cls);
+        const d = panelEl.querySelector('#vsa-subtypedetail');
+        if (d) d.textContent = subType.detail || '';
+    }
+
+    function removeSubTypeBadge() {
+        const el = document.getElementById('vsa-subtype-badge');
+        if (el) { try { el.remove(); } catch (e) { /* ignore */ } }
+    }
+
+    function placeSubTypeBadge() {
+        const el = document.getElementById('vsa-subtype-badge');
+        if (!el) return;
+        const v = pickVideo();
+        if (!v) { el.style.display = 'none'; return; }
+        const r = v.getBoundingClientRect();
+        if (r.width < 40 || r.height < 40 || r.bottom < 0 || r.top > (window.innerHeight || 0)) {
+            el.style.display = 'none';
+            return;
+        }
+        el.style.display = 'block';
+        el.style.left = Math.round(Math.max(6, r.left + 10)) + 'px';
+        el.style.top = Math.round(Math.max(6, r.top + 10)) + 'px';
+    }
+
+    function ensureSubTypeBadge() {
+        if (!config.subTypeBadge || subType.kind === 'unknown') { removeSubTypeBadge(); return; }
+        let el = document.getElementById('vsa-subtype-badge');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'vsa-subtype-badge';
+            el.style.cssText = [
+                'position:fixed', 'z-index:2147483644', 'pointer-events:none',
+                'padding:2px 8px', 'border-radius:999px',
+                'font:700 12px system-ui,-apple-system,"Segoe UI",sans-serif',
+                'background:rgba(0,0,0,.62)', 'border:1px solid rgba(255,255,255,.28)',
+                'letter-spacing:.02em',
+            ].join(';');
+            document.documentElement.appendChild(el);
+        }
+        const meta = SUB_KIND_META[subType.kind] || SUB_KIND_META.unknown;
+        el.textContent = meta.text;
+        el.style.color = meta.color;
+        try { mountUiChrome(); } catch (e) { /* ignore */ }
+        placeSubTypeBadge();
+    }
+
     /** 手机版专用外观：底部抽屉 + 大号触控控件；电脑版完全不走这里 */
     function ensureMobilePanelStyle() {
         if (!IS_MOBILE) return;
@@ -2079,6 +2348,10 @@ span.bili-subtitle-x-subtitle-panel-text,
 #vsa-settings-panel .vsa-sep { margin-top: 12px; padding-top: 12px; }
 #vsa-settings-panel .vsa-pill { padding: 3px 9px; font-size: 12px; }
 #vsa-settings-panel .vsa-onoff { font-size: 13px; }
+/* 字幕类型判断行：手机上 pill 与「重判」同一行，依据说明换到下一行，按钮留足触控高度 */
+#vsa-settings-panel .vsa-subtype { gap: 8px; row-gap: 8px; }
+#vsa-settings-panel .vsa-mini { min-height: 40px; padding: 8px 16px; font-size: 14px; border-radius: 10px; }
+#vsa-settings-panel #vsa-subtypedetail { order: 3; flex: 1 1 100%; font-size: 12px; }
 `;
         document.head.appendChild(st);
     }
@@ -2123,6 +2396,8 @@ span.bili-subtitle-x-subtitle-panel-text,
                 positionPanelToFab();
                 if (IS_MOBILE) { panelEl.scrollTop = 0; if (fabEl) fabEl.style.display = 'none'; }
                 maybeAutoSearch();
+                // 每次展开都重判一次：换集/换站后字幕形态可能不同
+                try { refreshPanelSubType(); detectSubType(); } catch (e) { /* ignore */ }
             } else if (IS_MOBILE && fabEl && config.fabVisible) {
                 fabEl.style.display = 'flex';
             }
@@ -2137,10 +2412,16 @@ span.bili-subtitle-x-subtitle-panel-text,
             </div>
             <div class="vsa-bd">
                 <label class="vsa-row${config.enabled ? '' : ' is-off'}" id="vsa-status"><input type="checkbox" id="vsa-enabled"> 启用样式覆盖<span id="vsa-onoff" class="vsa-onoff">${config.enabled ? '（开）' : '（关）'}</span><span class="vsa-pill vsa-status-text">${statusText()}</span></label>
+                <div class="vsa-row vsa-subtype">
+                    <span class="vsa-pill vsa-subtype-pill is-none">待判断</span>
+                    <span id="vsa-subtypedetail">${subType.detail || ''}</span>
+                    <button type="button" class="vsa-mini" id="vsa-subtypedetect">重判</button>
+                </div>
                 <label><input type="checkbox" id="vsa-fullscreenOnly"> 仅全屏时启用</label>
                 <label><input type="checkbox" id="vsa-cropbars"> 去四周黑边·裁切铺满（上下/左右黑边均生效，外圈空隙一并压掉）</label>
                 <label><input type="checkbox" id="vsa-fabhidden"> 隐藏页面设置悬浮按钮</label>
                 <label><input type="checkbox" id="vsa-fablocked"> 锁定悬浮按钮位置（锁定后不可拖动）</label>
+                <label><input type="checkbox" id="vsa-subtypebadge"> 画面左上角标显示字幕类型（软/硬）</label>
 
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                 <div class="vsa-range-row">
@@ -2239,7 +2520,7 @@ span.bili-subtitle-x-subtitle-panel-text,
                 </div>
                 <input type="file" id="vsa-backup-input" accept=".json" style="display:none">
                 <p class="vsa-hint">${IS_MOBILE ? '手机操作：点悬浮按钮打开面板，拖动按钮可换位置。' : '快捷键：' + config.hotkeyPanel + ' 面板 · ' + config.hotkeyToggle + ' 开关样式'}<br>
-                已适配：B站 / YouTube / 爱奇艺 / 优酷 / 腾讯 / 芒果 / 西瓜 / Tubi / OnDemandChina / 酷播及 DPlayer·Video.js 等。<br>硬字幕、DRM/canvas 绘制字幕无法调节。</p>
+                已适配：B站 / YouTube / 爱奇艺 / 优酷 / 腾讯 / 芒果 / 西瓜 / Tubi / OnDemandChina / 酷播及 DPlayer·Video.js 等。<br>硬字幕是烧进画面的文字，CSS 调不到；面板顶部会标出当前是硬字幕还是软字幕。</p>
             </div>
         `;
         document.documentElement.appendChild(panelEl);
@@ -2290,6 +2571,18 @@ span.bili-subtitle-x-subtitle-panel-text,
     border-color: rgba(148,163,184,.4);
 }
 #${PANEL_ID} .is-off .vsa-pill::before { box-shadow: none; }
+/* 字幕类型判断行：pill + 依据 + 重判按钮，窄面板里允许换行 */
+#${PANEL_ID} .vsa-subtype { flex-wrap: wrap; row-gap: 4px; }
+#${PANEL_ID} .vsa-subtype .vsa-pill { margin-left: 0; flex: none; }
+#${PANEL_ID} .vsa-pill.is-soft { background: rgba(34,197,94,.16); color: #4ade80; border-color: rgba(34,197,94,.4); }
+#${PANEL_ID} .vsa-pill.is-hard { background: rgba(251,191,36,.16); color: #fbbf24; border-color: rgba(251,191,36,.42); }
+#${PANEL_ID} .vsa-pill.is-none { background: rgba(148,163,184,.16); color: #9aa8bb; border-color: rgba(148,163,184,.4); }
+#${PANEL_ID} #vsa-subtypedetail { flex: 1 1 58%; min-width: 0; font-size: 11px; line-height: 1.35; color: #9aa8bb; }
+#${PANEL_ID} .vsa-mini {
+    flex: none; margin-left: auto; padding: 3px 8px; border-radius: 6px; border: 0;
+    background: #333; color: #eee; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+#${PANEL_ID} .vsa-mini:hover { background: #3f3f46; }
 #${PANEL_ID} label { display: flex; align-items: center; gap: 6px; color: #ddd; }
 #${PANEL_ID} input[type="range"] { width: 100%; }
 #${PANEL_ID} .vsa-range-row { display: flex; align-items: center; gap: 6px; width: 100%; }
@@ -2365,6 +2658,21 @@ span.bili-subtitle-x-subtitle-panel-text,
         panelEl.querySelector('#vsa-enabled').checked = !!config.enabled;
         panelEl.querySelector('#vsa-fontWeight').value = String(config.fontWeight || 600);
         refreshPanelStatus();
+        refreshPanelSubType();
+
+        // 字幕类型：手动重判 / 角标开关
+        const stDetect = panelEl.querySelector('#vsa-subtypedetect');
+        if (stDetect) stDetect.onclick = () => { detectSubType(); };
+        const stBadgeBox = panelEl.querySelector('#vsa-subtypebadge');
+        if (stBadgeBox) {
+            stBadgeBox.checked = !!config.subTypeBadge;
+            stBadgeBox.onchange = (e) => {
+                config.subTypeBadge = e.target.checked;
+                saveConfig();
+                ensureSubTypeBadge();
+                toast(config.subTypeBadge ? '画面角标已显示字幕类型' : '已关闭画面角标');
+            };
+        }
 
         // 本地外挂字幕：选文件 → 解码（UTF-8/GBK）→ 解析 → 叠加到当前视频
         // 在线字幕：自动识别剧名 → 打开字幕站搜索 / 直链拉取
@@ -2589,6 +2897,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         panelEl.querySelector('#vsa-restore').onclick = () => panelEl.querySelector('#vsa-backup-input').click();
         panelEl.querySelector('#vsa-backup-input').onchange = (e) => vsaImportBackupFile(e);
         maybeAutoSearch();
+        // 面板建好后立刻判一次（异步采样，不挡面板展开）
+        detectSubType();
     }
 
     function toast(msg) {
