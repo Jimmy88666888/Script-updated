@@ -458,7 +458,7 @@
         bgOpacity: 0.45,
         bottom: 12,            // % 距底部
         bottomOffset: 0,       // px：在「距底部 %」基础上再上下微调，-150 = 继续下移 150px（可越过播放条）
-        iqBelowBar: false,     // 爱奇艺：字幕改由独立覆盖层贴在进度条下方显示，不受播放器裁剪与层级遮挡
+        iqBelowBar: true,      // 爱奇艺：字幕改由独立覆盖层贴在进度条下方显示（取不到文字时自动放弃、原生字幕照旧，仅爱奇艺生效）
         perSite: false,        // 按站单独配置：外观设置只记到当前站点，未配置站点沿用全局
         letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
         cropBars: false,       // 去四周黑边：letterbox 裁左右、pillarbox 裁上下，外圈空隙一并压掉
@@ -1114,12 +1114,34 @@ span.bili-subtitle-x-subtitle-panel-text,
         return out.filter((el) => !out.some((o) => o !== el && o.contains(el)));
     }
 
-    /** 爱奇艺字幕层：优先 iqp-subtitle，找不到再退回名字含 subtitle 的元素（都排除控制栏/菜单/设置等 UI） */
+    /** 爱奇艺字幕层：把「当前真的有字幕文字」的那一层挑出来。
+     *  播放器里恒存在一个铺满整屏的空壳 #subtitleContainer.iqp-subtitle-cont，
+     *  只按类名取第一个会一直拿到这个空壳——位置怎么调都没反应，所以要按内容打分。 */
     function findIqiyiLayer() {
         if (!/(^|\.)iqiyi\.com$/i.test(location.hostname)) return null;
-        const list = iqiyiCandidates('[class*="iqp-subtitle"]');
-        if (list.length) return list[0];
-        return iqiyiCandidates('[class*="subtitle"]')[0] || null;
+        const pool = [];
+        const add = (el) => { if (el && pool.indexOf(el) < 0) pool.push(el); };
+        iqiyiCandidates('[data-player-hook="subtitles"], #subtitleContainer, [class*="iqp-subtitle"]').forEach(add);
+        iqiyiCandidates('[class*="subtitle"]').forEach(add);
+        if (!pool.length) return null;
+        const outer = pool.filter((el) => !pool.some((o) => o !== el && o.contains(el)));
+        const score = (el) => {
+            let s = 0;
+            if (String(el.textContent || '').trim()) s += 200;                     // 有当前这句字幕的最优
+            const sig = String(el.className || '') + ' ' + String(el.id || '');
+            if (/iqp-subtitle|subtitleContainer|player-hook/i.test(sig)) s += 40;   // 站点点名的字幕挂载点
+            return s;
+        };
+        return outer.slice().sort((a, b) => score(b) - score(a))[0] || outer[0];
+    }
+
+    /** 当前显示字幕的所有层（新版播放器可能同时存在空壳与真实文字层，两个都要盖住） */
+    function iqiyiTextSources(fallback) {
+        const list = iqiyiCandidates('[data-player-hook="subtitles"], #subtitleContainer, [class*="iqp-subtitle"], [class*="subtitle"]')
+            .filter((el) => el.closest('[class*="iqp-player"], [id*="player"], [class*="player-wrap"]'));
+        const outer = list.filter((el) => !list.some((o) => o !== el && o.contains(el)));
+        const withText = outer.filter((el) => String(el.textContent || '').trim());
+        return withText.length ? withText : (fallback ? [fallback] : []);
     }
 
     /** 字幕下移到播放器外时，临时放开祖先容器的 overflow，避免被裁掉 */
@@ -1388,7 +1410,7 @@ span.bili-subtitle-x-subtitle-panel-text,
     // 原生字幕层被播放器裁剪、或被控制栏压在下面时，单靠负 bottom 是搬不出去的：
     // 把当前这句字幕复制到挂在 body 上的独立覆盖层，按控制栏下沿定位，层级与裁剪都与播放器无关。
 
-    const IQ_BAR_SEL = '[class*="iqp-control"],[class*="control-bottom"],[class*="player-control"],[class*="iqp-playbar"],[class*="iqp-progress"]';
+    const IQ_BAR_SEL = '[class*="iqp-control"],[class*="control-bar"],[class*="control-bottom"],[class*="player-control"],[class*="iqp-playbar"],[class*="iqp-progress"]';
 
     /** 控制栏下沿（视口坐标）；找不到就退回播放器底边 */
     function iqBarBottom(rect) {
@@ -1422,6 +1444,8 @@ span.bili-subtitle-x-subtitle-panel-text,
     let iqMirrorMo = null;
     let iqMirrorMoLayer = null;
     let iqMirrorRaf = 0;
+    let iqHideEls = [];          // 需要盖住的原生字幕层
+    let iqMirrorWorks = false;   // 覆盖层真的取到过文字，才敢藏原生层（取不到就保持原样，绝不把字幕弄没）
 
     function ensureIqMirror() {
         // 原生全屏只渲染 fullscreenElement 子树：覆盖层要跟着搬进去，否则全屏下看不见
@@ -1439,10 +1463,26 @@ span.bili-subtitle-x-subtitle-panel-text,
         return iqMirrorEl;
     }
 
+    /** 盖住/放开原生字幕层（用 visibility，全局轮询不会抢；CSS 里对 [data-vsa-iqhide] 也有兜底） */
+    function iqHideSources(shown) {
+        iqHideEls.forEach((el) => {
+            if (!el || !el.isConnected) return;
+            if (shown) {
+                el.setAttribute('data-vsa-iqhide', '1');
+                el.style.setProperty('visibility', 'hidden', 'important');
+            } else {
+                el.style.removeProperty('visibility');
+                el.removeAttribute('data-vsa-iqhide');
+            }
+        });
+    }
+
     function clearIqMirror() {
         if (iqMirrorRaf) { cancelAnimationFrame(iqMirrorRaf); iqMirrorRaf = 0; }
         if (iqMirrorMo) { try { iqMirrorMo.disconnect(); } catch (e) { /* ignore */ } iqMirrorMo = null; }
         iqMirrorMoLayer = null;
+        iqMirrorWorks = false;
+        iqHideEls = [];
         if (iqMirrorEl) {
             iqMirrorEl.style.display = 'none';
             const line = iqMirrorEl.firstElementChild;
@@ -1492,9 +1532,11 @@ span.bili-subtitle-x-subtitle-panel-text,
                 } catch (e) { /* ignore */ }
             }
         }
-        if (!shown) { iqMirrorEl.style.display = 'none'; return; }
+        if (!shown) { iqMirrorEl.style.display = 'none'; iqHideSources(iqMirrorWorks); return; }
         if (line.textContent !== text) line.textContent = text;
         iqMirrorEl.style.display = 'block';
+        iqMirrorWorks = true;          // 取到过文字，之后可以放心把原生层藏起来
+        iqHideSources(true);
     }
 
     /** 「字幕放到进度条下方」：隐藏原生层，用 body 级覆盖层贴在控制栏下沿 */
@@ -1511,11 +1553,10 @@ span.bili-subtitle-x-subtitle-panel-text,
             ['bottom', 'top', 'max-width', 'opacity', 'visibility', 'height', 'pointer-events'].forEach((p) => el.style.removeProperty(p));
         });
         layer.setAttribute('data-vsa-iq', '1');
-        layer.setAttribute('data-vsa-iqhide', '1');
-        // 用 visibility 而不是 opacity 藏原层：全局轮询会强制写回 opacity，visibility 不会被抢
-        layer.style.setProperty('visibility', 'hidden', 'important');
+        // 覆盖层到底有没有文字，决定要不要藏原生层：先同步一次再判断，取不到就保持原样
         restoreIqOverflow();
         const el = ensureIqMirror();
+        iqHideEls = iqiyiTextSources(layer);
         if (iqMirrorMoLayer !== layer) {
             if (iqMirrorMo) { try { iqMirrorMo.disconnect(); } catch (e) { /* ignore */ } }
             iqMirrorMoLayer = layer;
@@ -1529,6 +1570,11 @@ span.bili-subtitle-x-subtitle-panel-text,
             try { iqMirrorMo.observe(layer, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] }); } catch (e) { /* ignore */ }
         }
         syncIqMirror(layer);
+        // 换句/换层时文字来源可能搬了家，每轮都重新算一遍要盖住的层
+        if (iqMirrorWorks) {
+            iqHideEls = iqiyiTextSources(layer);
+            iqHideSources(true);
+        }
         const off = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
         const lineEl = el.firstElementChild;
         const lineH = lineEl ? lineEl.getBoundingClientRect().height : 0;
