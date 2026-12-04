@@ -2145,7 +2145,7 @@
     "file": "Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js",
     "platform": "pc",
     "name": "在线视频字幕外挂调节（电脑版）",
-    "version": "1.3.41",
+    "version": "1.3.42",
     "author": "Jackson Smith",
     "license": "",
     "namespace": "local.edge-userscripts/video-subtitle-adjust",
