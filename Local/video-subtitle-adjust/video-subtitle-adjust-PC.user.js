@@ -451,7 +451,7 @@
     const FAB_ID = 'vsa-fab';
 
     const DEFAULTS = {
-        schema: 2,             // 配置结构版本：老配置（无此字段）用于迁移判断
+        schema: 3,             // 配置结构版本：老配置（无此字段或更小）用于迁移判断
         enabled: true,
         fontSize: 22,          // px
         fontWeight: 600,
@@ -461,7 +461,7 @@
         bgColor: '#000000',
         bgOpacity: 0.45,
         bottom: 12,            // % 距底部
-        bottomOffset: 0,       // px：在「距底部 %」基础上再上下微调，-150 = 继续下移 150px（可越过播放条）
+        bottomOffset: 0,       // px：位置微调，正值 = 继续下移（最多 150，可越过播放条），负值 = 上移（最多 30）
         iqBelowBar: 'auto',    // 字幕搬到进度条下方（独立覆盖层）：'auto' = 按站点档案的默认值（爱奇艺默认开，其余站点默认关）；true/false = 用户显式指定
         perSite: false,        // 按站单独配置：外观设置只记到当前站点，未配置站点沿用全局
         letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
@@ -530,6 +530,11 @@
                 // 老版本 iqBelowBar 只有爱奇艺认这个开关，且默认 true：旧配置里的 true 其实等于「没改过」，
                 // 迁移成 'auto' 交给站点档案决定；false 是用户明确关掉，原样保留
                 if ((!parsed || parsed.schema === undefined) && parsed.iqBelowBar === true) base.iqBelowBar = 'auto';
+                // 位置微调换过方向：schema < 3 时负值是「下移」，从 3 起正值才是「下移」。
+                // 迁移时保留视觉效果（取反），免得老配置里的 -80 突然变成上移 80
+                if (parsed && (parsed.schema === undefined || Number(parsed.schema) < 3) && typeof parsed.bottomOffset === 'number') {
+                    base.bottomOffset = -parsed.bottomOffset;
+                }
             }
         } catch (e) { /* ignore */ }
         // 老版本 iqBelowBar 是布尔且默认 true，实际只对爱奇艺生效；升上来一律当 'auto'，
@@ -734,6 +739,11 @@
                 try { host.appendChild(el); } catch (e) {}
             }
         });
+    }
+
+    /** 位置微调：正值 = 继续下移（0..150），负值 = 上移（0..-30）。统一在这里取，别在各处再算一遍符号 */
+    function bottomOffsetPx() {
+        return Math.max(-30, Math.min(150, Math.round(Number(config.bottomOffset) || 0)));
     }
 
     /** 把面板配置折算成一组样式值：站点字幕与本地外挂字幕共用同一套口径 */
