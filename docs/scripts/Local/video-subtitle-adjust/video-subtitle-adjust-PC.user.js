@@ -1456,14 +1456,20 @@ span.bili-subtitle-x-subtitle-panel-text,
         text = text.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
         let shown = !!text;
         if (shown) {
-            // 站点用整层或文字块的 opacity/display 做逐句淡入淡出，两种都要看；
-            // 原层的 visibility 是我们自己设的，不参与判断
-            const blocks = [layer, iqTextBlock(layer)];
-            for (const block of blocks) {
-                if (!block) continue;
+            // 站点逐句淡入淡出常用三种手段：整层 opacity、文字块内联 opacity、display:none。
+            // 文字块的 computed opacity 会被本脚本的 !important 样式顶成 1，所以内联值要单独读。
+            try {
+                const lcs = getComputedStyle(layer);
+                if (lcs.display === 'none' || parseFloat(lcs.opacity) < 0.05) shown = false;
+            } catch (e) { /* ignore */ }
+        }
+        if (shown) {
+            const block = iqTextBlock(layer);
+            if (block && block !== layer) {
                 try {
-                    const cs = getComputedStyle(block);
-                    if (parseFloat(cs.opacity) < 0.05 || cs.display === 'none') { shown = false; break; }
+                    if (getComputedStyle(block).display === 'none') shown = false;
+                    const inlineOp = block.style && block.style.opacity;
+                    if (inlineOp !== '' && inlineOp !== undefined && parseFloat(inlineOp) < 0.05) shown = false;
                 } catch (e) { /* ignore */ }
             }
         }
