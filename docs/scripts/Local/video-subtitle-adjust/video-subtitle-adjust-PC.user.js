@@ -1396,11 +1396,17 @@ span.bili-subtitle-x-subtitle-panel-text,
     let iqMirrorRaf = 0;
 
     function ensureIqMirror() {
+        // 原生全屏只渲染 fullscreenElement 子树：覆盖层要跟着搬进去，否则全屏下看不见
+        const root = document.fullscreenElement || document.webkitFullscreenElement;
+        const host = (root && root.tagName !== 'VIDEO') ? root : (document.body || document.documentElement);
         if (!iqMirrorEl || !iqMirrorEl.isConnected) {
             iqMirrorEl = document.createElement('div');
             iqMirrorEl.id = 'vsa-iq-mirror';
             iqMirrorEl.innerHTML = '<div class="vsa-iq-line"></div>';
-            (document.body || document.documentElement).appendChild(iqMirrorEl);
+            host.appendChild(iqMirrorEl);
+        }
+        if (iqMirrorEl.parentElement !== host) {
+            try { host.appendChild(iqMirrorEl); } catch (e) { /* ignore */ }
         }
         return iqMirrorEl;
     }
@@ -1421,13 +1427,23 @@ span.bili-subtitle-x-subtitle-panel-text,
         });
     }
 
+    /** 取字幕层的可见文本：innerText 在 visibility:hidden 的元素上会退化成 textContent（丢换行），
+     *  这里按 <br> 与块级结束标签自己还原行，多行字幕不会被拼成一行 */
+    function iqLayerText(layer) {
+        let html = '';
+        try { html = String(layer.innerHTML || ''); } catch (e) { return ''; }
+        html = html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n');
+        const box = document.createElement('div');
+        try { box.innerHTML = html; } catch (e) { return ''; }
+        return String(box.textContent || '');
+    }
+
     /** 把原生字幕当前这句同步到覆盖层；站点淡出或清空时一起隐藏 */
     function syncIqMirror(layer) {
         if (!iqMirrorEl || !iqMirrorEl.isConnected) return;
         const line = iqMirrorEl.firstElementChild;
         if (!line) return;
-        let text = '';
-        try { text = String(layer.innerText || layer.textContent || ''); } catch (e) { /* ignore */ }
+        let text = iqLayerText(layer);
         text = text.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
         let shown = !!text;
         if (shown) {
