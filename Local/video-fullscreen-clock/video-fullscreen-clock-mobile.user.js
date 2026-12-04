@@ -1,13 +1,14 @@
 // ==UserScript==
 // @name         视频全屏显示时间（手机版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      0.6.17
+// @version      0.6.18
 // @changelog   0.6.12 设置面板增加字体、透明度、前景/背景/虚影色与自定义字体名
 // @changelog   0.6.13 样式面板细节修订，与电脑端对齐（2105→2033 行）
 // @changelog   2026-12-02 0.6.14 手机版脚本名加「（手机版）」，与电脑版同目录成对；版本号升 1 触发客户端自动更新
 // @changelog   2026-12-02 0.6.15 补全 0.6.12–0.6.13 历版改动说明
-// @changelog   2026-12-02 0.6.16 设置面板新增「备份配置 / 恢复配置」，导出并恢复 30 项已保存设置（多时区列表、字体、颜色、透明度、位置偏移、日期/星期/农历开关等）
+// @changelog   2026-12-02 0.6.16 设置面板新增「备份配置 / 恢复配置」，导出并恢复 32 项已保存设置（多时区列表、字体、颜色、透明度、位置偏移、日期/星期/农历开关、网页/内嵌视频开关与网页字号等）
 // @changelog   2026-12-03 0.6.17 全屏兼容：站点对 <video> 本身请求全屏时（央视频等）改由其播放器容器全屏，修复全屏后视频时间条不可见
+// @changelog   2026-12-04 0.6.18 网页内嵌视频（Instagram / Reddit / Bilibili / YouTube 首页 feed、Reels / Shorts）也能显示时间条；画中画（PiP）状态不再显示；新增「网页/内嵌视频显示」开关与独立的「网页字号」；颜色/位置/字体等仍走通用设置
 // @description  0.6.10 手机端取消窄屏精简格式，与桌面端统一使用完整通用样式（日期/星期/农历等由设置开关控制）
 // @description  0.6.9 更换时钟风格脚本图标；设置菜单新增「显示日期 / 显示星期 / 显示农历 / 隐藏时区名称」开关，可按需精简多时区显示内容（隐藏城市名后只保留时间、日期等实际内容）
 // @description  0.6.8 手机浏览器适配：设置面板改为手机全宽浮层、控件加大（输入框 16px 起，避免 iOS 聚焦放大整页）、标题栏可直接手指拖动并限制在屏内；新增半透明悬浮按钮作为手机端设置入口；底部多时区条避开安全区；网页时钟避开刘海并限制宽度；时间条字号在手机上封顶；识别 iOS 原生视频全屏
@@ -172,6 +173,8 @@
     let strokeColor = GM_getValue("stroke_color");//描边颜色
     let multiZone = GM_getValue("multi_zone");//多时区列表，每行：时区ID 显示名
     let webClock = GM_getValue("web_clock");//网页上也显示悬浮时钟
+    let inlineShow = GM_getValue("inline_show");//0.6.18：网页/内嵌视频（含 Reels/Shorts、首页 feed）也显示时间条
+    let pageFontSize = GM_getValue("page_font");//0.6.18：网页页面时间显示独立字号（非全屏时用，0=按画幅自动）
     let bottomBarOn = GM_getValue("bottom_bar");//页面底部多时区时间条
     let weatherShow = GM_getValue("show_weather");//显示实时天气
     let showDate = GM_getValue("show_date");//显示日期（年-月-日）
@@ -373,6 +376,8 @@
     strokeColor = (strokeColor == undefined)?DEFAULT_STROKE_COLOR:strokeColor;
     multiZone = (multiZone == undefined || multiZone === "")?DEFAULT_ZONE_LIST:multiZone;
     webClock = (webClock == undefined)?true:webClock;
+    inlineShow = (inlineShow == undefined)?true:inlineShow;
+    pageFontSize = (pageFontSize == undefined)?16:pageFontSize;
     bottomBarOn = (bottomBarOn == undefined)?true:bottomBarOn;
     weatherShow = (weatherShow == undefined)?true:weatherShow;
     showDate = (showDate == undefined)?true:showDate;
@@ -735,6 +740,8 @@
             <label title="显示描边/虚影的时候会“隐藏”背景颜色" >显示虚影💬</label><br>
             <input type="checkbox" name="web-clock" id="vts-general-check4">
             <label for="left" title="没有视频（或视频时间条不显示）时，在网页角落显示一个悬浮时钟">网页也显示时钟💬</label><br>
+            <input type="checkbox" name="inline-show" id="vts-general-check11">
+            <label for="left" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示">网页/内嵌视频显示💬</label><br>
             <input type="checkbox" name="show-weather" id="vts-general-check6">
             <label for="left" title="每个时区后面追加该城市的实时天气（Open-Meteo，需联网；取不到就自动不显示）">显示实时天气💬</label><br>
             <input type="checkbox" name="bottom-bar" id="vts-general-check5">
@@ -786,6 +793,8 @@
                 class="vts-input-number" min="9" max="99" value="44"><br>
             <label title="视频画幅很大时，显示最大字体">最大💬：</label><input type="number" name="fontSize" id="vts-font-size-max"
                 class="vts-input-number" min="9" max="99" value="54"><br />
+            <label title="非全屏（网页页面、内嵌视频、Reels/Shorts）时的时间字号，独立于上面五档；填 0 表示仍按画幅自动">网页字号💬：</label><input type="number" name="fontSize" id="vts-page-font-size"
+                class="vts-input-number" min="0" max="99" value="16"><br />
             <br style="display:none;" />
             <label title="带 ☁ 的要联网加载（只下载当前选中这一款），拉不到自动回退系统字体" for="fontStyle">字体☁💬：</label>
             <select name="fontStyle" class="vts-select" id="vts-font-style-name">${buildFontOptions()}</select>
@@ -880,6 +889,8 @@
         settingBox.querySelector("#vts-opacity").addEventListener("input",function(){radioChange(this.value,'opacity')});
 
         settingBox.querySelector("#vts-general-check4").addEventListener("change",function(){radioChange(this.checked,'webclock')});
+        settingBox.querySelector("#vts-general-check11").addEventListener("change",function(){radioChange(this.checked,'inlineshow')});
+        settingBox.querySelector("#vts-page-font-size").addEventListener("input",function(){radioChange(this.value,'pagefont')});
         settingBox.querySelector("#vts-general-check5").addEventListener("change",function(){radioChange(this.checked,'bottombar')});
         settingBox.querySelector("#vts-general-check6").addEventListener("change",function(){radioChange(this.checked,'weather')});
         settingBox.querySelector("#vts-general-check7").addEventListener("change",function(){radioChange(this.checked,'showdate')});
@@ -952,6 +963,8 @@
         settingBox.querySelector("#vts-general-check8").checked = showWeekday;
         settingBox.querySelector("#vts-general-check9").checked = showLunar;
         settingBox.querySelector("#vts-general-check10").checked = hideZoneName;
+        settingBox.querySelector("#vts-general-check11").checked = inlineShow;
+        settingBox.querySelector("#vts-page-font-size").value = pageFontSize;
         settingBox.querySelector("#vts-zone-list").value = multiZone;
         switch (pos) {
             case 0:
@@ -1161,6 +1174,19 @@
                     break;
             }
         }
+        if (type=="inlineshow") {
+            inlineShow = params;
+            settingBox.querySelector("#vts-save").classList.remove("disable");
+        }
+        if (type=="pagefont") {
+            var pageFsVal = Number(params);
+            if (isNaN(pageFsVal) || pageFsVal < 0 || pageFsVal > 99) {
+                settingBox.querySelector("#vts-save").classList.add("disable");
+            } else {
+                pageFontSize = Math.round(pageFsVal);
+                settingBox.querySelector("#vts-save").classList.remove("disable");
+            }
+        }
         if (type == "timeoffset") {
             if (params < -12 || params > 14 || params % 1 != 0 ) {
                 settingBox.querySelector("#vts-save").classList.add("disable");
@@ -1178,6 +1204,8 @@
         GM_setValue("showSecond",showSecond);
         GM_setValue("show_stroke",showStroke);
         GM_setValue("web_clock",webClock);
+        GM_setValue("inline_show",inlineShow);
+        GM_setValue("page_font",pageFontSize);
         GM_setValue("bottom_bar",bottomBarOn);
         GM_setValue("show_weather",weatherShow);
         GM_setValue("show_date",showDate);
@@ -1219,10 +1247,10 @@
         }
     }
     // ============ 备份 / 恢复（0.6.16） ============
-    // 面板此前只能逐项手动抄；这里把用户真实保存的 30 项配置整体导出成 JSON，
+    // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","bottom_bar","show_weather","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_bar","show_weather","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -1317,6 +1345,8 @@
         showStroke = true;//虚影开关也要复位，否则重置后可能还是关着的
         strokeColor = DEFAULT_STROKE_COLOR;//白色虚影
         webClock = true;
+        inlineShow = true;
+        pageFontSize = 16;
         bottomBarOn = true;
         weatherShow = true;
         showDate = true;
@@ -1347,6 +1377,15 @@
                 if (vids[i].webkitDisplayingFullscreen) return true;
             }
         }
+        return false;
+    }
+
+    // 0.6.18：画中画（PiP）状态下画中画窗口只渲染 video 本身，页面里的时间条既看不到也没意义
+    function isPipActive(){
+        try {
+            if (document.pictureInPictureElement) return true;
+            if (document.webkitPictureInPictureElement) return true;
+        } catch (e) {}
         return false;
     }
 
@@ -1463,6 +1502,11 @@
         // 手机上封顶 22px：窄屏按宽度算出来的字号常常偏大，多时区多行会盖住半个画面
         var tagFontSize = fontSizeFor(width);
         if (IS_MOBILE) tagFontSize = Math.min(tagFontSize, 22);
+        // 0.6.18：网页页面/内嵌视频（非全屏）用独立的「网页字号」，0 表示仍按画幅自动
+        if (!isFullscreen()) {
+            var pageFs = Number(pageFontSize) || 0;
+            tagFontSize = pageFs > 0 ? pageFs : Math.min(tagFontSize, IS_MOBILE ? 18 : 22);
+        }
         timeBar.style.fontSize = tagFontSize + "px";
         timeBar.style.color = fontColor;
         timeBar.style.opacity = barOpacity;
@@ -1515,13 +1559,19 @@
             return;
         }
 
+        // 0.6.18：画中画状态不在页面里显示时间条
+        if (isPipActive()) {
+            if (timeBar.style.display !== "none") timeBar.style.display = "none";
+            return;
+        }
         // 太小的视频（缩略图、预览窗等）不显示，避免全站匹配后满屏小字
         if (element.offsetWidth < 160 || element.offsetHeight < 90) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             return;
         }
         const fs = !!isFullscreen();
-        const shouldHide = (fs === false && fullShow === true) || hideTimeBar === true;
+        // 0.6.18：非全屏时由「网页/内嵌视频显示」决定（首页 feed、Reels、Shorts 等内嵌视频都算）
+        const shouldHide = hideTimeBar === true || (fs === false && (fullShow === true || inlineShow === false));
         if (shouldHide) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
         } else if (timeBar.style.display !== "block") {
@@ -1530,6 +1580,7 @@
 
         // 状态没变就不重算位置/字号：1 秒一次的循环里再重复写十几个样式属性会很浪费
         const sig = [element.offsetWidth, element.offsetHeight, element.offsetLeft, element.offsetTop, fs ? 1 : 0,
+            inlineShow ? 1 : 0, pageFontSize,
             pos, pos_top_space, pos_transverse_space,
             fontStyle, fontCustom, onlineFont ? 1 : 0,
             fontColor, bgColor, barOpacity, showStroke ? 1 : 0, strokeColor,
@@ -1928,7 +1979,7 @@
     function updatePageClock(text, videoVisible) {
         if (!document.body) return;
         // 关闭该功能、视频上已有时间条、处于全屏、用户已手动隐藏时间条、或设置窗口打开时，都不显示网页时钟
-        if (!webClock || videoVisible || isFullscreen() || hideTimeBar || document.getElementById("vt-setting-shadow")) {
+        if (!webClock || videoVisible || isFullscreen() || hideTimeBar || isPipActive() || document.getElementById("vt-setting-shadow")) {
             if (pageClock) pageClock.style.display = "none";
             return;
         }
@@ -1937,10 +1988,12 @@
         if (clock.textContent !== text) clock.textContent = text;
         if (clock.style.display !== "block") clock.style.display = "block";
         const sig = [fontColor, bgColor, barOpacity, fontStyle, fontCustom, onlineFont ? 1 : 0,
-            showStroke ? 1 : 0, strokeColor, pos, fontSize_small].join("|");
+            showStroke ? 1 : 0, strokeColor, pos, fontSize_small, pageFontSize].join("|");
         if (clock.__vtSig === sig) return;
         clock.__vtSig = sig;
-        clock.style.fontSize = Math.min(fontSize_small, IS_MOBILE ? 18 : 26) + "px";
+        // 0.6.18：网页时钟也用独立的「网页字号」
+        var pageClockFs = Number(pageFontSize) || 0;
+        clock.style.fontSize = (pageClockFs > 0 ? pageClockFs : Math.min(fontSize_small, IS_MOBILE ? 18 : 26)) + "px";
         // 窄屏上长文本（含农历/天气）会顶到屏幕外，限制宽度并允许换行
         clock.style.maxWidth = IS_MOBILE ? "calc(100vw - 24px)" : "80vw";
         clock.style.whiteSpace = IS_MOBILE ? "normal" : "pre";
