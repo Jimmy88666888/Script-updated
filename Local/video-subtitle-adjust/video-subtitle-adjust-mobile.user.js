@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.37
+// @version      1.3.38
+// @changelog   2026-12-04 1.3.38 新增「按站配置」：外观设置可只记到当前站点，未配置站点沿用全局；面板新增「位置微调」-30~30px，字幕可在贴底基础上继续下移 30px
 // @changelog   1.3.31 底部抽屉面板与字幕渲染细节修订（2367→2386 行）
 // @changelog   1.3.32 增加非视频页拦截（isBlockedHost），仅在有效视频页启用
 // @changelog   2026-12-02 1.3.33 手机版并入 Local/video-subtitle-adjust 双端目录，与电脑版成对；版本号升 1 触发客户端自动更新
@@ -437,6 +438,8 @@
         bgColor: '#000000',
         bgOpacity: 0.45,
         bottom: 12,            // % 距底部
+        bottomOffset: 0,       // px：在「距底部 %」基础上再上下微调，-30 = 继续下移 30px
+        perSite: false,        // 按站单独配置：外观设置只记到当前站点，未配置站点沿用全局
         letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
         cropBars: false,       // 去四周黑边：letterbox 裁左右、pillarbox 裁上下，外圈空隙一并压掉
         opacity: 1,
@@ -457,6 +460,11 @@
         rangeLocks: {},        // 滑块锁定 { fontSize:true, maxWidth:true, ... }，防误触
     };
 
+    const SITE_STORAGE_KEY = 'video_subtitle_adjust_site_v1';
+    const SITE_KEYS = ['fontSize', 'fontWeight', 'color', 'strokeColor', 'strokeWidth', 'bgColor', 'bgOpacity', 'bottom', 'bottomOffset', 'letterbox', 'cropBars', 'opacity', 'letterSpacing', 'lineHeight', 'maxWidth', 'fullscreenOnly'];
+    let siteOverrides = {};
+    let globalConfig = null;
+
     let config = loadConfig();
     let panelEl = null;
     let fabEl = null;
@@ -466,20 +474,63 @@
     let panelStyleEl = null;
     let observed = false;
 
-    function loadConfig() {
+    function siteKey() {
+        try { return String(location.hostname || '').toLowerCase().replace(/^www\./, ''); } catch (e) { return ''; }
+    }
+
+    function readSiteOverrides() {
         try {
-            const raw = (typeof GM_getValue === 'function' ? GM_getValue(STORAGE_KEY, null) : null)
-                || localStorage.getItem(STORAGE_KEY);
-            if (!raw) return Object.assign({}, DEFAULTS);
+            const raw = (typeof GM_getValue === 'function' ? GM_getValue(SITE_STORAGE_KEY, null) : null)
+                || localStorage.getItem(SITE_STORAGE_KEY);
+            if (!raw) return {};
             const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-            return Object.assign({}, DEFAULTS, parsed || {});
+            return (parsed && typeof parsed === 'object') ? parsed : {};
         } catch (e) {
-            return Object.assign({}, DEFAULTS);
+            return {};
         }
     }
 
+    function writeSiteOverrides(data) {
+        const s = JSON.stringify(data || {});
+        try { if (typeof GM_setValue === 'function') GM_setValue(SITE_STORAGE_KEY, s); } catch (e) { /* ignore */ }
+        try { localStorage.setItem(SITE_STORAGE_KEY, s); } catch (e) { /* ignore */ }
+    }
+
+    function loadConfig() {
+        let base = Object.assign({}, DEFAULTS);
+        try {
+            const raw = (typeof GM_getValue === 'function' ? GM_getValue(STORAGE_KEY, null) : null)
+                || localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                base = Object.assign({}, DEFAULTS, parsed || {});
+            }
+        } catch (e) { /* ignore */ }
+        globalConfig = Object.assign({}, base);
+        siteOverrides = readSiteOverrides();
+        const merged = Object.assign({}, base);
+        if (merged.perSite) {
+            const ov = siteOverrides[siteKey()];
+            if (ov && typeof ov === 'object') {
+                SITE_KEYS.forEach((k) => { if (k in ov) merged[k] = ov[k]; });
+            }
+        }
+        return merged;
+    }
+
     function saveConfig() {
-        const data = JSON.stringify(config);
+        if (!globalConfig) globalConfig = Object.assign({}, DEFAULTS);
+        if (config.perSite) {
+            const key = siteKey();
+            const ov = Object.assign({}, siteOverrides[key] || {});
+            SITE_KEYS.forEach((k) => { ov[k] = config[k]; });
+            siteOverrides[key] = ov;
+            writeSiteOverrides(siteOverrides);
+            Object.keys(config).forEach((k) => { if (SITE_KEYS.indexOf(k) === -1) globalConfig[k] = config[k]; });
+        } else {
+            globalConfig = Object.assign({}, config);
+        }
+        const data = JSON.stringify(globalConfig);
         try {
             if (typeof GM_setValue === 'function') GM_setValue(STORAGE_KEY, data);
         } catch (e) { /* ignore */ }
@@ -508,6 +559,7 @@
             version: vsaBackupVersion(),
             exportedAt: new Date().toISOString(),
             data: cfg,
+            sites: siteOverrides || {},
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -528,7 +580,11 @@
                 const obj = JSON.parse(ev.target.result);
                 const data = (obj && obj.__backup && obj.data) ? obj.data : obj;
                 if (!data || typeof data !== 'object') throw new Error('bad');
-                config = Object.assign({}, DEFAULTS, data);
+                config = Object.assign({}, DEFAULTS, data, { perSite: config.perSite });
+                if (obj && obj.sites && typeof obj.sites === 'object') {
+                    siteOverrides = obj.sites;
+                    writeSiteOverrides(siteOverrides);
+                }
                 saveConfig();
                 toast('已恢复配置，页面将刷新生效');
                 setTimeout(() => location.reload(), 600);
@@ -728,7 +784,10 @@
         const barPx = config.letterbox ? barHeight(curVideo, curVideo) : 0;
         const estLineH = fs * (Number(lh) || 1.35) * 1.15 + 6;
         const inBarPx = barPx > 8 ? Math.max(2, Math.round((barPx - estLineH) / 2)) : 0; // 放不进就贴黑条下沿，别退回画面中央
-        const subBottom = inBarPx ? inBarPx + 'px' : bottom + '%';
+        const bottomOffPx = Math.max(-30, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
+        const subBottom = inBarPx
+            ? Math.max(-30, inBarPx + bottomOffPx) + 'px'
+            : (bottomOffPx ? `calc(${bottom}% ${bottomOffPx > 0 ? '+' : '-'} ${Math.abs(bottomOffPx)}px)` : bottom + '%');
 
         // 文本排版（不含 opacity：逐行透明度由播放器自己控制，强制覆盖会让多行同时显示/互相遮挡）
         const textTypo = `
@@ -1255,6 +1314,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         let bottomPx = Math.round((hostH * bottom) / 100);
         const bar = letterboxBottom(host, pickVideo());
         if (bar > 0) bottomPx = Math.max(2, Math.round((bar - layerH) / 2));
+        const iqOffPx = Math.max(-30, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
+        bottomPx = Math.max(-30, bottomPx + iqOffPx);
         layer.style.setProperty('bottom', bottomPx + 'px', 'important');
         layer.style.setProperty('max-width', maxW + '%', 'important');
         if (op < 1) layer.style.setProperty('opacity', String(op), 'important');
@@ -2422,6 +2483,8 @@ span.bili-subtitle-x-subtitle-panel-text,
                 <label><input type="checkbox" id="vsa-fabhidden"> 隐藏页面设置悬浮按钮</label>
                 <label><input type="checkbox" id="vsa-fablocked"> 锁定悬浮按钮位置（锁定后不可拖动）</label>
                 <label><input type="checkbox" id="vsa-subtypebadge"> 画面左上角标显示字幕类型（软/硬）</label>
+                <label><input type="checkbox" id="vsa-persit"> 当前站点单独配置（<span id="vsa-sitekey"></span>）</label>
+                <label class="vsa-hint" style="opacity:.75">勾选后，本站在面板里改的外观只记在本站；未单独配置的站点仍用全局设置。</label>
 
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                 <div class="vsa-range-row">
@@ -2433,6 +2496,11 @@ span.bili-subtitle-x-subtitle-panel-text,
                 <div class="vsa-range-row">
                     <input type="range" id="vsa-bottom" min="0" max="35" step="1" value="${config.bottom}">
                     <button type="button" class="vsa-lock" data-lock="bottom" title="锁定滑块防误触" aria-label="锁定距底部">🔓</button>
+                </div>
+                <label>位置微调 <span id="vsa-bottomOffset-val">${config.bottomOffset}</span>px（负值继续下移，最多 30px）</label>
+                <div class="vsa-range-row">
+                    <input type="range" id="vsa-bottomOffset" min="-30" max="30" step="1" value="${config.bottomOffset}">
+                    <button type="button" class="vsa-lock" data-lock="bottomOffset" title="锁定滑块防误触" aria-label="锁定位置微调">🔓</button>
                 </div>
                 <label><input type="checkbox" id="vsa-letterbox"> 字幕优先放进底部黑条</label>
 
@@ -2789,6 +2857,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         };
         bindRange('vsa-fontSize', 'fontSize', (v) => parseInt(v, 10));
         bindRange('vsa-bottom', 'bottom', (v) => parseInt(v, 10));
+        bindRange('vsa-bottomOffset', 'bottomOffset', (v) => parseInt(v, 10));
         bindRange('vsa-opacity', 'opacity');
         bindRange('vsa-strokeWidth', 'strokeWidth');
         bindRange('vsa-bgOpacity', 'bgOpacity');
@@ -2880,12 +2949,24 @@ span.bili-subtitle-x-subtitle-panel-text,
             config.fontWeight = parseInt(e.target.value, 10);
             applyStyle();
         };
+        const perSiteEl = panelEl.querySelector('#vsa-persit');
+        if (perSiteEl) {
+            perSiteEl.checked = !!config.perSite;
+            perSiteEl.onchange = (e) => {
+                config.perSite = !!e.target.checked;
+                saveConfig();
+                toast(config.perSite ? '已启用按站配置：' + siteKey() : '已关闭按站配置，本站在用全局设置');
+            };
+        }
+        const siteKeyEl = panelEl.querySelector('#vsa-sitekey');
+        if (siteKeyEl) siteKeyEl.textContent = siteKey() || '当前站点';
+
         panelEl.querySelector('#vsa-save').onclick = () => {
             saveConfig();
             toast('已保存');
         };
         panelEl.querySelector('#vsa-reset').onclick = () => {
-            config = Object.assign({}, DEFAULTS);
+            config = Object.assign({}, DEFAULTS, { perSite: config.perSite });
             saveConfig();
             panelEl.remove();
             panelEl = null;
