@@ -1501,7 +1501,7 @@ span.bili-subtitle-x-subtitle-panel-text,
                     try { syncIqMirror(layer); } catch (e) { /* ignore */ }
                 });
             });
-            try { iqMirrorMo.observe(layer, { childList: true, subtree: true, characterData: true }); } catch (e) { /* ignore */ }
+            try { iqMirrorMo.observe(layer, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] }); } catch (e) { /* ignore */ }
         }
         syncIqMirror(layer);
         const off = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
