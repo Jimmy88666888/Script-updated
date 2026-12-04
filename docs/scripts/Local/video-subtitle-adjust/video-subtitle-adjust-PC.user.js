@@ -1142,7 +1142,7 @@ span.bili-subtitle-x-subtitle-panel-text,
     function clearIqiyi() {
         document.querySelectorAll('[data-vsa-iq]').forEach((el) => {
             el.removeAttribute('data-vsa-iq');
-            ['bottom', 'top', 'max-width', 'opacity', 'height', 'pointer-events', 'clip-path'].forEach((p) => el.style.removeProperty(p));
+            ['bottom', 'top', 'max-width', 'opacity', 'visibility', 'height', 'pointer-events', 'clip-path'].forEach((p) => el.style.removeProperty(p));
         });
         restoreIqOverflow();
         clearIqMirror();
@@ -1416,7 +1416,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         }
         // 还原被覆盖层顶掉的原生字幕
         document.querySelectorAll('[data-vsa-iqhide]').forEach((el) => {
-            el.style.removeProperty('opacity');
+            el.style.removeProperty('visibility');
             el.removeAttribute('data-vsa-iqhide');
         });
     }
@@ -1434,8 +1434,9 @@ span.bili-subtitle-x-subtitle-panel-text,
             const block = iqTextBlock(layer) || layer;
             try {
                 const cs = getComputedStyle(block);
-                if (cs.display === 'none' || cs.visibility === 'hidden') shown = false;
-                else if (parseFloat(cs.opacity) < 0.05) shown = false;
+                if (parseFloat(cs.opacity) < 0.05) shown = false;
+                // 隐藏用的是层自身 visibility，层与文字块同一节点时不看这条，避免误判
+                else if (block !== layer && (cs.display === 'none' || cs.visibility === 'hidden')) shown = false;
             } catch (e) { /* ignore */ }
         }
         if (!shown) { iqMirrorEl.style.display = 'none'; return; }
@@ -1458,7 +1459,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         });
         layer.setAttribute('data-vsa-iq', '1');
         layer.setAttribute('data-vsa-iqhide', '1');
-        layer.style.setProperty('opacity', '0', 'important');
+        // 用 visibility 而不是 opacity 藏原层：全局轮询会强制写回 opacity，visibility 不会被抢
+        layer.style.setProperty('visibility', 'hidden', 'important');
         restoreIqOverflow();
         const el = ensureIqMirror();
         if (iqMirrorMoLayer !== layer) {
