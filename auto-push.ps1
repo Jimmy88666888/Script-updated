@@ -790,19 +790,27 @@ function Invoke-Sync {
                 break
             }
 
-            Write-Log ('推送失败，尝试同步远端后重试。输出 ' + (($push.Out | Select-Object -Last 2) -join ' / ')) 'WARN'
-            if (-not (RunGitOk @('fetch', $RemoteName, $Branch))) {
-                Write-Log '无法连接远程（网络或权限问题），提交已保留在本地，下一轮变动会自动重试' 'ERROR'
+            # 本机直推 github.com:443 常被重置：改为走 Git Data API（tools/push-api.mjs）。
+            # 它以远端 head 为父提交建单个 commit 后快进，不改写本地历史，也不会再触发 rebase 冲突。
+            Write-Log ('直推失败，改用 Git Data API 推送。输出 ' + (($push.Out | Select-Object -Last 1) -join ' / ')) 'WARN'
+            $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+            if (-not $nodeCmd) {
+                Write-Log '未找到 node，无法走 API 推送，提交已保留在本地，下一轮变动会自动重试' 'ERROR'
                 break
             }
-            if (-not (RunGitOk @('rebase', ($RemoteName + '/' + $Branch)))) {
-                $null = RunGit @('rebase', '--abort')
-                Write-Log '本地与远端历史冲突，已中止变基并保留本地提交，需要手动处理' 'ERROR'
+            $apiScript = Join-Path $RepoPath 'tools/push-api.mjs'
+            if (-not (Test-Path -LiteralPath $apiScript)) {
+                Write-Log ('未找到 ' + $apiScript + '，提交已保留在本地') 'ERROR'
                 break
             }
-            $push = RunGit @('push', $RemoteName, ('HEAD:' + $Branch))
-            if ($push.Code -eq 0) { Write-Log '重试推送成功' }
-            else { Write-Log ('重试推送仍失败 ' + (($push.Out | Select-Object -Last 2) -join ' / ')) 'ERROR' }
+            $apiOut = & $nodeCmd.Source $apiScript --message $msg 2>&1
+            if ($LASTEXITCODE -eq 0) {
+                Write-Log ('已通过 API 推送到 ' + $RemoteName + '/' + $Branch)
+                Write-MirrorPublishNote
+                break
+            }
+            Write-Log ('API 推送失败：' + (($apiOut | Select-Object -Last 2) -join ' / ')) 'ERROR'
+            break
 
             if (-not $st.Pending) { break }
         }
