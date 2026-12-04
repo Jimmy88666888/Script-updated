@@ -1356,21 +1356,171 @@ span.bili-subtitle-x-subtitle-panel-text,
         return barHeight(hostEl, videoEl);
     }
 
-    /** 只给「字幕文本层」定位（px）；铺满播放器的遮罩层不动；透明度只在用户调低时才施加，保留播放器自身的逐行淡入淡出 */
+    // ---------- 爱奇艺：进度条下方覆盖层 ----------
+    // 原生字幕层被播放器裁剪、或被控制栏压在下面时，单靠负 bottom 是搬不出去的：
+    // 把当前这句字幕复制到挂在 body 上的独立覆盖层，按控制栏下沿定位，层级与裁剪都与播放器无关。
+
+    const IQ_BAR_SEL = '[class*="iqp-control"],[class*="control-bottom"],[class*="player-control"],[class*="iqp-playbar"],[class*="iqp-progress"]';
+
+    /** 控制栏下沿（视口坐标）；找不到就退回播放器底边 */
+    function iqBarBottom(rect) {
+        let best = 0;
+        document.querySelectorAll(IQ_BAR_SEL).forEach((el) => {
+            if (el.closest('#vsa-iq-mirror') || el.closest('#' + PANEL_ID) || el.id === FAB_ID) return;
+            const r = el.getBoundingClientRect();
+            if (r.height < 6 || r.height > 220) return;                      // 细进度条到整条控制栏
+            if (r.width < Math.max(120, rect.width * 0.25)) return;          // 排除小按钮
+            if (r.bottom < rect.bottom - Math.max(60, rect.height * 0.6)) return; // 必须靠近播放器底部
+            if (r.bottom > rect.bottom + 120) return;                        // 页面下方别的条
+            best = Math.max(best, r.bottom);
+        });
+        return best || rect.bottom;
+    }
+
+    /** 字幕层里真正的文字块：优先命名带 text 的节点，退化为第一个含文字的元素 */
+    function iqTextBlock(layer) {
+        const pref = layer.querySelector('[class*="subtitle-text"], [class*="text-wrap"]');
+        if (pref && pref !== layer && String(pref.textContent || '').trim()) return pref;
+        let walker = null;
+        try { walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT); } catch (e) { return null; }
+        let n = null;
+        while ((n = walker.nextNode())) {
+            if (n.nodeValue && n.nodeValue.trim() && n.parentElement && n.parentElement !== layer) return n.parentElement;
+        }
+        return null;
+    }
+
+    let iqMirrorEl = null;
+    let iqMirrorMo = null;
+    let iqMirrorMoLayer = null;
+    let iqMirrorRaf = 0;
+
+    function ensureIqMirror() {
+        if (!iqMirrorEl || !iqMirrorEl.isConnected) {
+            iqMirrorEl = document.createElement('div');
+            iqMirrorEl.id = 'vsa-iq-mirror';
+            iqMirrorEl.innerHTML = '<div class="vsa-iq-line"></div>';
+            (document.body || document.documentElement).appendChild(iqMirrorEl);
+        }
+        return iqMirrorEl;
+    }
+
+    function clearIqMirror() {
+        if (iqMirrorRaf) { cancelAnimationFrame(iqMirrorRaf); iqMirrorRaf = 0; }
+        if (iqMirrorMo) { try { iqMirrorMo.disconnect(); } catch (e) { /* ignore */ } iqMirrorMo = null; }
+        iqMirrorMoLayer = null;
+        if (iqMirrorEl) {
+            iqMirrorEl.style.display = 'none';
+            const line = iqMirrorEl.firstElementChild;
+            if (line) line.textContent = '';
+        }
+        // 还原被覆盖层顶掉的原生字幕
+        document.querySelectorAll('[data-vsa-iqhide]').forEach((el) => {
+            el.style.removeProperty('opacity');
+            el.removeAttribute('data-vsa-iqhide');
+        });
+    }
+
+    /** 把原生字幕当前这句同步到覆盖层；站点淡出或清空时一起隐藏 */
+    function syncIqMirror(layer) {
+        if (!iqMirrorEl || !iqMirrorEl.isConnected) return;
+        const line = iqMirrorEl.firstElementChild;
+        if (!line) return;
+        let text = '';
+        try { text = String(layer.innerText || layer.textContent || ''); } catch (e) { /* ignore */ }
+        text = text.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+        let shown = !!text;
+        if (shown) {
+            const block = iqTextBlock(layer) || layer;
+            try {
+                const cs = getComputedStyle(block);
+                if (cs.display === 'none' || cs.visibility === 'hidden') shown = false;
+                else if (parseFloat(cs.opacity) < 0.05) shown = false;
+            } catch (e) { /* ignore */ }
+        }
+        if (!shown) { iqMirrorEl.style.display = 'none'; return; }
+        if (line.textContent !== text) line.textContent = text;
+        iqMirrorEl.style.display = 'block';
+    }
+
+    /** 「字幕放到进度条下方」：隐藏原生层，用 body 级覆盖层贴在控制栏下沿 */
+    function applyIqBelowBar(layer) {
+        const video = pickVideo();
+        const vr = video ? video.getBoundingClientRect() : null;
+        const at = (layer.offsetParent && layer.offsetParent !== document.body)
+            ? layer.offsetParent.getBoundingClientRect() : null;
+        const rect = (vr && vr.width > 160 && vr.height > 90) ? vr : (at && at.width > 160 ? at : vr);
+        if (!rect || !rect.width) { clearIqMirror(); return; }
+        document.querySelectorAll('[data-vsa-iq]').forEach((el) => {
+            if (el === layer) return;
+            el.removeAttribute('data-vsa-iq');
+            ['bottom', 'top', 'max-width', 'opacity', 'height', 'pointer-events'].forEach((p) => el.style.removeProperty(p));
+        });
+        layer.setAttribute('data-vsa-iq', '1');
+        layer.setAttribute('data-vsa-iqhide', '1');
+        layer.style.setProperty('opacity', '0', 'important');
+        restoreIqOverflow();
+        const el = ensureIqMirror();
+        if (iqMirrorMoLayer !== layer) {
+            if (iqMirrorMo) { try { iqMirrorMo.disconnect(); } catch (e) { /* ignore */ } }
+            iqMirrorMoLayer = layer;
+            iqMirrorMo = new MutationObserver(() => {
+                if (iqMirrorRaf) return;
+                iqMirrorRaf = requestAnimationFrame(() => {
+                    iqMirrorRaf = 0;
+                    try { syncIqMirror(layer); } catch (e) { /* ignore */ }
+                });
+            });
+            try { iqMirrorMo.observe(layer, { childList: true, subtree: true, characterData: true }); } catch (e) { /* ignore */ }
+        }
+        syncIqMirror(layer);
+        const off = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
+        const lineEl = el.firstElementChild;
+        const lineH = lineEl ? lineEl.getBoundingClientRect().height : 0;
+        const estH = lineH || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
+        let top = iqBarBottom(rect) + 6 - off; // 负微调 = 继续下移
+        top = Math.min(top, window.innerHeight - estH - 4); // 贴到屏幕底就收住，别整行跑出视口
+        top = Math.max(0, Math.round(top));
+        el.style.left = Math.round(rect.left) + 'px';
+        el.style.width = Math.round(rect.width) + 'px';
+        el.style.top = top + 'px';
+    }
+
+    /** 只给「字幕文本层」定位（px）；铺满播放器的遮罩层改由内部文字块 / 收成内容高度后再定位 */
     function tuneIqiyi() {
         const layer = findIqiyiLayer();
-        if (!layer) return;
+        if (!layer) { clearIqMirror(); return; }
+        if (config.iqBelowBar) { applyIqBelowBar(layer); return; }
+        clearIqMirror();
         const cs = getComputedStyle(layer);
         if (cs.position !== 'absolute' && cs.position !== 'fixed') return; // 非定位层不硬改，交给 CSS 排版
         const host = layer.offsetParent || layer.parentElement || document.body;
         const hostH = Math.round(host.getBoundingClientRect().height) || window.innerHeight;
         const layerH = layer.getBoundingClientRect().height || parseFloat(cs.height) || 0;
-        if (layerH > hostH * 0.5) return; // 全屏遮罩层：不直接定位，交给其内部文本元素
+        let target = layer;
+        if (layerH > hostH * 0.5) {
+            // 整块遮罩式字幕层：优先定位内部文字块；找不到就把遮罩收成内容高度再定位
+            const block = iqTextBlock(layer);
+            const br = block ? block.getBoundingClientRect() : null;
+            if (block && br && br.height > 0 && br.height <= hostH * 0.5) {
+                target = block;
+                if (getComputedStyle(block).position === 'static') {
+                    block.style.setProperty('position', 'absolute', 'important');
+                    block.style.setProperty('left', '0', 'important');
+                    block.style.setProperty('right', '0', 'important');
+                }
+            } else {
+                layer.style.setProperty('top', 'auto', 'important');
+                layer.style.setProperty('height', 'auto', 'important');
+                layer.style.setProperty('pointer-events', 'none', 'important');
+            }
+        }
+        const targetH = target === layer ? layerH : (target.getBoundingClientRect().height || 0);
         // 换层（切集/进出全屏重建 DOM）时清掉旧层残留的内联样式
         document.querySelectorAll('[data-vsa-iq]').forEach((el) => {
             if (el === layer) return;
             el.removeAttribute('data-vsa-iq');
-            ['bottom', 'top', 'max-width', 'opacity'].forEach((p) => el.style.removeProperty(p));
+            ['bottom', 'top', 'max-width', 'opacity', 'height', 'pointer-events'].forEach((p) => el.style.removeProperty(p));
         });
         layer.setAttribute('data-vsa-iq', '1');
         const bottom = Math.max(0, Math.min(40, Number(config.bottom) || 0));
@@ -1379,17 +1529,17 @@ span.bili-subtitle-x-subtitle-panel-text,
         // 默认按「距底部 %」定位；有黑条时改为在黑条里垂直居中（底边距 = (黑条 - 字幕层高) / 2）
         let bottomPx = Math.round((hostH * bottom) / 100);
         const bar = letterboxBottom(host, pickVideo());
-        if (bar > 0) bottomPx = Math.max(2, Math.round((bar - layerH) / 2));
+        if (bar > 0) bottomPx = Math.max(2, Math.round((bar - targetH) / 2));
         const iqOffPx = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
         bottomPx = Math.max(-150, bottomPx + iqOffPx);
         // 下移到播放器外时放开祖先 overflow，否则会被容器裁掉（回到非负值时立即还原）
-        if (bottomPx < 0) revealIqOverflow(layer.parentElement, true);
+        if (bottomPx < 0) revealIqOverflow(target.parentElement, true);
         else restoreIqOverflow();
-        layer.style.setProperty('bottom', bottomPx + 'px', 'important');
-        layer.style.setProperty('max-width', maxW + '%', 'important');
-        if (op < 1) layer.style.setProperty('opacity', String(op), 'important');
-        else layer.style.removeProperty('opacity');
-        if (cs.top !== 'auto') layer.style.setProperty('top', 'auto', 'important');
+        target.style.setProperty('bottom', bottomPx + 'px', 'important');
+        target.style.setProperty('max-width', maxW + '%', 'important');
+        if (op < 1) target.style.setProperty('opacity', String(op), 'important');
+        else target.style.removeProperty('opacity');
+        if (getComputedStyle(target).top !== 'auto') target.style.setProperty('top', 'auto', 'important');
     }
 
     /**
@@ -2050,8 +2200,22 @@ span.bili-subtitle-x-subtitle-panel-text,
     /** 有底部黑条时把外挂字幕行压进黑条里居中；没有黑条就退回 CSS 的「距底部 %」 */
     function placeLocalLine(line, video) {
         // 覆盖层已对齐视频框，这里直接以 video 自身为基准，避免取整误差
+        const vr = video.getBoundingClientRect();
+        // 爱奇艺「字幕放到进度条下方」：外挂字幕同样跟到控制栏下沿，越界部分靠 fixed 覆盖层承载
+        if (config.iqBelowBar && /(^|\.)iqiyi\.com$/i.test(location.hostname) && vr.height > 0) {
+            const off = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
+            const lh = line.getBoundingClientRect().height || 0;
+            const estH = lh || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
+            let top = iqBarBottom(vr) + 6 - off - vr.top;
+            top = Math.min(top, window.innerHeight - estH - 4 - vr.top);
+            top = Math.max(0, Math.round(top));
+            line.style.removeProperty('bottom');
+            line.style.setProperty('top', top + 'px', 'important');
+            return;
+        }
         const bar = letterboxBottom(video, video);
-        if (!bar) { line.style.removeProperty('bottom'); return; }
+        if (!bar) { line.style.removeProperty('bottom'); line.style.removeProperty('top'); return; }
+        line.style.removeProperty('top');
         const lh = line.getBoundingClientRect().height || 0;
         const px = lh > 0
             ? Math.max(2, Math.round((bar - lh) / 2))
@@ -2482,6 +2646,8 @@ span.bili-subtitle-x-subtitle-panel-text,
                 <label>位置微调 <span id="vsa-bottomOffset-val">${config.bottomOffset}</span>px（负值继续下移，最多 150px；配合「距底部」可压到播放条下方）</label>
                 <input type="range" id="vsa-bottomOffset" min="-150" max="30" step="1" value="${config.bottomOffset}">
                 <label><input type="checkbox" id="vsa-letterbox"> 字幕优先放进底部黑条</label>
+                <label><input type="checkbox" id="vsa-iqbelowbar"> 爱奇艺：字幕移到进度条下方（独立覆盖层）</label>
+                <label class="vsa-hint" style="opacity:.75">勾选后字幕改用挂在页面顶层的覆盖层，贴在控制栏下沿显示，不再被播放器裁掉或被进度条压住；「位置微调」可继续上下挪，负值越过进度条。</label>
 
                 <label>透明度 <span id="vsa-opacity-val">${config.opacity}</span></label>
                 <input type="range" id="vsa-opacity" min="0.3" max="1" step="0.05" value="${config.opacity}">
@@ -2820,6 +2986,21 @@ span.bili-subtitle-x-subtitle-panel-text,
                 config.letterbox = e.target.checked;
                 applyStyle();
                 toast(config.letterbox ? '字幕将压进底部黑条（无黑边时仍按距底部 %）' : '已恢复按距底部 % 定位');
+            };
+        }
+        const iqBelowBar = panelEl.querySelector('#vsa-iqbelowbar');
+        if (iqBelowBar) {
+            iqBelowBar.checked = !!config.iqBelowBar;
+            iqBelowBar.onchange = (e) => {
+                config.iqBelowBar = !!e.target.checked;
+                applyStyle();
+                if (config.iqBelowBar) {
+                    toast(/iqiyi\.com$/i.test(location.hostname)
+                        ? '字幕已改到进度条下方显示，可用「位置微调」继续上下挪'
+                        : '已开启：本开关只在爱奇艺播放页生效');
+                } else {
+                    toast('已恢复播放器内定位');
+                }
             };
         }
         const cropBox = panelEl.querySelector('#vsa-cropbars');
