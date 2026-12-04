@@ -1455,7 +1455,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         document.querySelectorAll('[data-vsa-iq]').forEach((el) => {
             if (el === layer) return;
             el.removeAttribute('data-vsa-iq');
-            ['bottom', 'top', 'max-width', 'opacity', 'height', 'pointer-events'].forEach((p) => el.style.removeProperty(p));
+            ['bottom', 'top', 'max-width', 'opacity', 'visibility', 'height', 'pointer-events'].forEach((p) => el.style.removeProperty(p));
         });
         layer.setAttribute('data-vsa-iq', '1');
         layer.setAttribute('data-vsa-iqhide', '1');
@@ -1522,7 +1522,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         document.querySelectorAll('[data-vsa-iq]').forEach((el) => {
             if (el === layer) return;
             el.removeAttribute('data-vsa-iq');
-            ['bottom', 'top', 'max-width', 'opacity', 'height', 'pointer-events'].forEach((p) => el.style.removeProperty(p));
+            ['bottom', 'top', 'max-width', 'opacity', 'visibility', 'height', 'pointer-events'].forEach((p) => el.style.removeProperty(p));
         });
         layer.setAttribute('data-vsa-iq', '1');
         const bottom = Math.max(0, Math.min(40, Number(config.bottom) || 0));
@@ -1684,11 +1684,14 @@ span.bili-subtitle-x-subtitle-panel-text,
         });
         window.addEventListener('resize', () => {
             try { applyCrop(); } catch (e) { /* ignore */ }
+            if (config.iqBelowBar) { try { tuneIqiyi(); } catch (e) { /* ignore */ } }
             if (config.fullscreenOnly) setTimeout(applyStyle, 120);
         });
         // 滚动时角标跟着视频走：applyStyle 只在 DOM 变动时触发，滚动不一定有变动
         window.addEventListener('scroll', () => {
             try { placeSubTypeBadge(); } catch (e) { /* ignore */ }
+            // 覆盖层是 fixed 定位，页面滚动后要按视频新位置重新贴一次
+            if (config.iqBelowBar) { try { tuneIqiyi(); } catch (e) { /* ignore */ } }
         }, true);
         // 同一个 video 切集/换片时重新判断比例：无上下黑边立即还原，别把 cover 留在铺满的视频上
         ['loadedmetadata', 'emptied', 'durationchange'].forEach((ev) => {
