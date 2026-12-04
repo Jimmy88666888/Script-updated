@@ -1,24 +1,36 @@
 // ==UserScript==
-// @name         瑙嗛鍏ㄥ睆鏄剧ず鏃堕棿锛堢數鑴戠増锛?// @namespace    local.edge-userscripts/video-fullscreen-clock
+// @name         视频全屏显示时间（手机版）
+// @namespace    local.edge-userscripts/video-fullscreen-clock
 // @version      0.6.18
-// @changelog   0.6.12 璁剧疆闈㈡澘澧炲姞瀛椾綋銆侀€忔槑搴︺€佸墠鏅?鑳屾櫙/铏氬奖鑹蹭笌鑷畾涔夊瓧浣撳悕
-// @changelog   0.6.13 鏍峰紡闈㈡澘缁嗚妭淇锛?015鈫?033 琛岋級
-// @changelog   2026-12-02 0.6.14 鐢佃剳鐗堟枃浠跺悕鍔?-PC銆佽剼鏈悕鍔犮€岋紙鐢佃剳鐗堬級銆嶏紱鐗堟湰鍙峰崌 1 瑙﹀彂瀹㈡埛绔嚜鍔ㄦ洿鏂?// @changelog   2026-12-02 0.6.15 琛ュ叏 0.6.12鈥?.6.13 鍘嗙増鏀瑰姩璇存槑
-// @changelog   2026-12-02 0.6.16 璁剧疆闈㈡澘鏂板銆屽浠介厤缃?/ 鎭㈠閰嶇疆銆嶏紝瀵煎嚭骞舵仮澶?32 椤瑰凡淇濆瓨璁剧疆锛堝鏃跺尯鍒楄〃銆佸瓧浣撱€侀鑹层€侀€忔槑搴︺€佷綅缃亸绉汇€佹棩鏈?鏄熸湡/鍐滃巻寮€鍏炽€佺綉椤?鍐呭祵瑙嗛寮€鍏充笌缃戦〉瀛楀彿绛夛級
-// @changelog   2026-12-03 0.6.17 鍏ㄥ睆鍏煎锛氱珯鐐瑰 <video> 鏈韩璇锋眰鍏ㄥ睆鏃讹紙澶棰戠瓑锛夋敼鐢卞叾鎾斁鍣ㄥ鍣ㄥ叏灞忥紝淇鍏ㄥ睆鍚庤棰戞椂闂存潯涓嶅彲瑙?// @changelog   2026-12-04 0.6.18 缃戦〉鍐呭祵瑙嗛锛圛nstagram / Reddit / Bilibili / YouTube 棣栭〉 feed銆丷eels / Shorts锛変篃鑳芥樉绀烘椂闂存潯锛涚敾涓敾锛圥iP锛夌姸鎬佷笉鍐嶆樉绀猴紱鏂板銆岀綉椤?鍐呭祵瑙嗛鏄剧ず銆嶅紑鍏充笌鐙珛鐨勩€岀綉椤靛瓧鍙枫€嶏紱棰滆壊/浣嶇疆/瀛椾綋绛変粛璧伴€氱敤璁剧疆
-// @description  0.6.10 鎵嬫満绔彇娑堢獎灞忕簿绠€鏍煎紡锛屼笌妗岄潰绔粺涓€浣跨敤瀹屾暣閫氱敤鏍峰紡锛堟棩鏈?鏄熸湡/鍐滃巻绛夌敱璁剧疆寮€鍏虫帶鍒讹級
-// @description  0.6.9 鏇存崲鏃堕挓椋庢牸鑴氭湰鍥炬爣锛涜缃彍鍗曟柊澧炪€屾樉绀烘棩鏈?/ 鏄剧ず鏄熸湡 / 鏄剧ず鍐滃巻 / 闅愯棌鏃跺尯鍚嶇О銆嶅紑鍏筹紝鍙寜闇€绮剧畝澶氭椂鍖烘樉绀哄唴瀹癸紙闅愯棌鍩庡競鍚嶅悗鍙繚鐣欐椂闂淬€佹棩鏈熺瓑瀹為檯鍐呭锛?// @description  0.6.8 鎵嬫満娴忚鍣ㄩ€傞厤锛氳缃潰鏉挎敼涓烘墜鏈哄叏瀹芥诞灞傘€佹帶浠跺姞澶э紙杈撳叆妗?16px 璧凤紝閬垮厤 iOS 鑱氱劍鏀惧ぇ鏁撮〉锛夈€佹爣棰樻爮鍙洿鎺ユ墜鎸囨嫋鍔ㄥ苟闄愬埗鍦ㄥ睆鍐咃紱鏂板鍗婇€忔槑鎮诞鎸夐挳浣滀负鎵嬫満绔缃叆鍙ｏ紱搴曢儴澶氭椂鍖烘潯閬垮紑瀹夊叏鍖猴紱缃戦〉鏃堕挓閬垮紑鍒樻捣骞堕檺鍒跺搴︼紱鏃堕棿鏉″瓧鍙峰湪鎵嬫満涓婂皝椤讹紱璇嗗埆 iOS 鍘熺敓瑙嗛鍏ㄥ睆
-// @description  0.6.7 鏂板鑴氭湰鍥炬爣锛涗慨澶嶈缃潰鏉块噸澶嶆墦寮€銆乀rusted Types 绛栫暐閲嶅鍒涘缓瀵艰嚧鐨勬姤閿欙紱璁℃椂鏀逛负鏁寸瀵归綈锛堜笉鍐嶈烦绉掞級锛岀姸鎬佹湭鍙樻椂涓嶅仛閲嶅閲嶆帓锛涘悎骞堕噸澶嶇殑澶氭椂鍖烘枃鏈€昏緫銆佺Щ闄ら棽缃疆璇笌姝讳唬鐮?// @description  鍏ㄧ珯閫氱敤鐗堬細鍦ㄤ换鎰忕綉绔欑殑瑙嗛鐢婚潰涓婂彔鍔犳樉绀恒€屾棩鏈?+ 鏄熸湡 + 鏃堕棿銆嶏紝鍏ㄥ睆鐪嬭棰戜篃鑳介殢鏃剁煡閬撳嚑鐐瑰嚑鍒嗭紱鏀寔澶氭椂鍖哄苟鎺掓樉绀猴紙姣忎釜鏃跺尯閮藉甫骞翠唤銆佸懆鍑犲拰璇ュ煄甯傚疄鏃跺ぉ姘旓紱鍖椾含鏃堕棿棰濆鏄剧ず鍐滃巻锛涢〉闈㈠簳閮ㄨ繕鏈変竴鏉″父椹诲鏃跺尯鏃堕棿鏉★級锛屾棤瑙嗛鐨勭綉椤典笂涔熻兘鏄剧ず鎮诞鏃堕挓銆傚瓧浣撴斁澶с€侀粍瀛?+ 鐧借壊鍙戝厜铏氬奖銆佹暣浣撳崐閫忔槑锛涗綅缃?瀛楀彿/棰滆壊/閫忔槑搴?鏃跺尯鍧囧彲鍦ㄨ彍鍗曘€岃缃€嶉噷璋冩暣銆?// @description  鍥犱负澶у鏁拌棰戝叏灞忓悗灏辩湅涓嶅埌鏃堕棿浜嗭紝瑕佺湅鏃堕棿杩樺緱閫€鍑哄叏灞忥紝鐪嬪埌鏈夌殑鎾斁鍣ㄥ叏灞忔挱鏀炬椂鍙互鍦ㄥ彸涓婅鏄剧ず涓€涓郴缁熷綋鍓嶆椂闂达紝杩欑鏂瑰紡寰堜笉閿欙紝鎵€浠ュ喅瀹氱粰瑙嗛缃戠珯涔熷仛涓€涓繖鏍风殑澧炲己銆傝繖涓剼鏈殑浣滅敤鍙湁涓€涓紝灏辨槸鍦ㄨ棰戝乏涓婅鏄剧ず涓€涓郴缁熸椂闂达紝鏂逛究鍏ㄥ睆鐪嬭棰戞湡闂撮殢鏃朵簡瑙ｆ椂闂淬€?// @description  0.2.1 澧炲姞鎼滅嫄瑙嗛 0.2.2 澧炲姞mkv銆乵p4缁撳熬鐨勯摼鎺ュ尮閰嶏紝鏃堕棿鏍囩灞傜骇浠?鏀逛负11 0.2.3澧炲姞YouTube鏀寔
-// @description  0.2.4 澧炲姞avi,mov,rmvb,webm,flv鏍煎紡瑙嗛鏀寔;淇甯﹀弬鏁扮殑瑙嗛閾炬帴鎾斁鏃朵笉鏄剧ず鏃堕棿锛涗慨澶嶆煇浜涢〉闈㈡椂闂翠綅缃笉鍦ㄧ敾闈笂鐨勯棶棰橈紱
-// @description  0.2.5 鏈鏇存柊涓烘椂闂存爣绛炬坊鍔犱簡鑷敱鎷栧姩鍔熻兘,浠ヨВ鍐虫煇浜涜棰戠綉绔欒棰戝彸涓婅姘村嵃瀵规椂闂存樉绀轰骇鐢熷共鎵帮紱0.2.6 绱ф€ヤ慨澶嶄竴涓椂闂存爣绛炬嫋鍔ㄧ殑闂锛屽奖鍝?.2.5鐗堬紝姝ｅ湪浣跨敤0.2.5鐗堢殑灏藉揩鍗囩骇锛?.2.7 淇鎷栧姩瀵艰嚧鐨勪竴浜涢棶棰?0.2.8 淇涓€浜涗綋楠岄棶棰?0.2.9 淇鎷栧姩鏃堕棿鏍囩瀵艰嚧瑙嗛鏆傚仠鐨勯棶棰橈細
-// @description  0.3.0 淇鎷栧姩鐨勪竴浜涢棶棰橈紱娣诲姞 宸︿笂瑙?椤堕儴涓棿/鍙充笂瑙?涓変釜鍥哄畾浣嶇疆寰幆鍒囨崲锛涙坊鍔犳仮澶嶄綅缃姛鑳斤紱0.3.1 淇鏍囩浣嶇疆璋冩暣鐨勪竴浜涢棶棰?0.3.2 灏忔牱寮忎慨澶?// @description  0.3.3 绉婚櫎鎷栧姩鍔熻兘锛屾嫋鍔ㄥ鑷磋緝澶氶棶棰?0.3.4 淇涓€浜涙樉绀洪棶棰?0.3.5 澧炲姞鏇村绾у埆瀛椾綋澶у皬
-// @description  0.3.6 澧炲姞璁剧疆寮规锛涘鍔犻《閮ㄩ棿璺濊缃紱澧炲姞瀛椾綋澶у皬璁剧疆锛涗紭鍖栬鏃跺櫒瀛椾綋瀹藉害锛?.3.7 淇璁剧疆鐣岄潰鏍峰紡锛屼慨鏀瑰瓧浣撴牱寮?娣诲姞www.bdys03.com鏀寔;0.3.8 淇涓婁竴鐗堜负鍏煎MacOS瀛椾綋瀵艰嚧Windows瀛椾綋涓戠殑闂 0.3.9 澧炲姞娆т箰褰遍櫌\AcFun\铏庣墮\鏂楅奔(鏍囩浣嶇疆鏈夐棶棰橈紝璇烽€氳繃鍋忕Щ澶勭悊)\YY(棣栭〉鏈夐伄鐩栭棶棰橈紝璇疯皟鑺備綅缃В鍐?\鎶栭煶\蹇墜\浼侀箙浣撹偛\鑺掓灉TV锛涘鍔犱簡宸﹀彸鍋忕Щ璁剧疆锛涙墿澶т簡鍋忕Щ鑼冨洿
-// @description  0.4.0 澧炲姞浠呭叏灞忔樉绀鸿鏃跺櫒閫夐」锛涚櫨搴︾綉鐩樹娇鐢╟anvas鎾斁瑙嗛锛屼笉鏀寔锛堥櫎闈炴湁鍔炴硶鏇挎崲鎴恦ideo鏍囩鎾斁锛夛紱0.4.1 璁剧疆绐楀彛鍏佽鑷敱鎷栧姩锛涜缃獥鍙ｆ爣棰樻爮澧炲姞鍏抽棴鎸夐挳锛涢€傞厤绉掓噦鐧剧; 0.4.2 淇B绔欓椤礏anner鏄剧ず璁℃椂鍣ㄩ棶棰?0.4.3 澧炲姞棰滆壊鍜岄€忔槑搴﹁嚜瀹氫箟锛涘鍔犳椂閽熷亸绉伙紱澧炲姞 hxzxer.com 缃戠珯鏀寔; 0.4.4 淇鏃堕棿鏍煎紡鏀寔 0.4.5 淇鏃跺尯闂 0.4.6 淇璁剧疆绐楀彛浣嶇疆闂
-// @description  0.4.7 澧炲姞闅愯棌鏃堕棿鏉″姛鑳斤紝淇娼滃湪鐨勯棶棰橈紱0.4.8 澧炲姞鏄剧ず绉掑姛鑳斤紝淇涓€浜涢棶棰橈紱0.4.9 淇鍝斿摡鍝斿摡鐩存挱涓嶆樉绀烘椂闂存爣绛撅紱0.4.10 淇TrustedHTML闂 0.4.11 淇涓婁竴涓増鏈紩鍏rustedHTML瀵艰嚧鐨勬祻瑙堝櫒鍏煎鎬ч棶棰?0.4.12 澧炲姞www.mxdm.xyz缃戠珯鏀寔 0.4.13 澧炲姞鎻忚竟鏀寔 0.4.14 淇敼鎻忚竟鏍峰紡锛屼娇鐢ㄥ唴缃?闇為箿鏂囨シ绛夊 TC 瀛椾綋 0.4.15 澧炲姞瀛椾綋淇敼鍔熻兘锛屼慨澶嶅瓧浣撴弿杈规棤娉曚繚瀛橀棶棰?// @description  0.6.6 瀛椾綋澶ф墿鍏咃紙鍏?60+ 娆撅級锛氬唴缃?/ 褰辫瀛楀箷路涓枃 / 褰辫瀛楀箷路澶х墖鏍囬 / 绉戞妧鏁扮爜 / 绯荤粺瀛椾綋 鍒嗙粍鍙€夛紱
-// @description        甯︺€屸榿銆嶇殑瀛椾綋鎸夐渶鑱旂綉鍔犺浇锛堝彧涓嬭浇褰撳墠閫変腑閭ｄ竴娆撅紝澶辫触鑷姩鍥為€€绯荤粺瀛椾綋锛夛紝鍙垏鎹㈠瓧浣撴簮銆佸彲濉嚜瀹氫箟瀛椾綋鍚嶄笌鑷畾涔夊瓧浣揅SS
-// @description  0.6.5 鍖椾含鏃堕棿锛圓sia/Shanghai锛夐偅涓€椤硅拷鍔犲啘鍘嗘棩鏈燂紝濡傘€屽啘鍘嗗崄鏈堝豢鍏€?// @description  0.6.4 澶氭椂鍖烘瘡涓€椤归兘鏄剧ず銆屽勾-鏈?鏃?鍛ㄥ嚑 鏃?鍒?绉掋€? 璇ュ煄甯傚疄鏃跺ぉ姘旓紱鏂板銆屾樉绀哄疄鏃跺ぉ姘斻€嶅紑鍏?// @description  0.6.3 澶氭椂鍖鸿В鏋愭洿瀹芥澗锛堟樉绀哄悕涓庢椂鍖篒D椤哄簭闅忔剰銆佹敮鎸佺函鍩庡競鍚嶄笌 UTC+N銆佸崟琛岄€楀彿骞跺垪锛夛紱
-// @description        鏂板銆屽～鍏ュ父鐢ㄤ笁鏃跺尯銆嶆寜閽紱璁剧疆绐楀彛鎵撳紑鏃跺簳閮ㄦ潯涓嶅啀闅愯棌锛屽彲瀹炴椂棰勮
-// @description  0.6.2 鏂板椤甸潰搴曢儴澶氭椂鍖烘椂闂存潯锛堝彲寮€鍏筹級锛涗慨澶嶄笌鍏ㄥ睆绫昏剼鏈叡瀛樻椂鍏ㄥ睆鍚庢椂闂翠笉鏄剧ず鐨勯棶棰?// @description  0.4.16 淇鑴氭湰鍦?YouTube 澶辨晥闂 0.4.17 淇敼璁剧疆涓殑棰滆壊鍜岄€忔槑搴﹁缃柟娉曪紝鏇村姞渚挎嵎 0.4.18 淇鍏ㄥ眬閫忔槑搴﹀け鏁堥棶棰橈紱鏍峰紡寰皟锛屽吋瀹规繁鑹叉ā寮忥紱0.4.19 淇鍝斿摡鍝斿摡鐩存挱鍦ㄧ壒娈婃儏鍐典笅涓嶇敓鏁?瑙ｅ喅棰滆壊甯冨眬閿欎贡闂
+// @changelog   0.6.12 设置面板增加字体、透明度、前景/背景/虚影色与自定义字体名
+// @changelog   0.6.13 样式面板细节修订，与电脑端对齐（2105→2033 行）
+// @changelog   2026-12-02 0.6.14 手机版脚本名加「（手机版）」，与电脑版同目录成对；版本号升 1 触发客户端自动更新
+// @changelog   2026-12-02 0.6.15 补全 0.6.12–0.6.13 历版改动说明
+// @changelog   2026-12-02 0.6.16 设置面板新增「备份配置 / 恢复配置」，导出并恢复 32 项已保存设置（多时区列表、字体、颜色、透明度、位置偏移、日期/星期/农历开关、网页/内嵌视频开关与网页字号等）
+// @changelog   2026-12-03 0.6.17 全屏兼容：站点对 <video> 本身请求全屏时（央视频等）改由其播放器容器全屏，修复全屏后视频时间条不可见
+// @changelog   2026-12-04 0.6.18 网页内嵌视频（Instagram / Reddit / Bilibili / YouTube 首页 feed、Reels / Shorts）也能显示时间条；画中画（PiP）状态不再显示；新增「网页/内嵌视频显示」开关与独立的「网页字号」；颜色/位置/字体等仍走通用设置
+// @description  0.6.10 手机端取消窄屏精简格式，与桌面端统一使用完整通用样式（日期/星期/农历等由设置开关控制）
+// @description  0.6.9 更换时钟风格脚本图标；设置菜单新增「显示日期 / 显示星期 / 显示农历 / 隐藏时区名称」开关，可按需精简多时区显示内容（隐藏城市名后只保留时间、日期等实际内容）
+// @description  0.6.8 手机浏览器适配：设置面板改为手机全宽浮层、控件加大（输入框 16px 起，避免 iOS 聚焦放大整页）、标题栏可直接手指拖动并限制在屏内；新增半透明悬浮按钮作为手机端设置入口；底部多时区条避开安全区；网页时钟避开刘海并限制宽度；时间条字号在手机上封顶；识别 iOS 原生视频全屏
+// @description  0.6.7 新增脚本图标；修复设置面板重复打开、Trusted Types 策略重复创建导致的报错；计时改为整秒对齐（不再跳秒），状态未变时不做重复重排；合并重复的多时区文本逻辑、移除闲置轮询与死代码
+// @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整。
+// @description  因为大多数视频全屏后就看不到时间了，要看时间还得退出全屏，看到有的播放器全屏播放时可以在右上角显示一个系统当前时间，这种方式很不错，所以决定给视频网站也做一个这样的增强。这个脚本的作用只有一个，就是在视频左上角显示一个系统时间，方便全屏看视频期间随时了解时间。
+// @description  0.2.1 增加搜狐视频 0.2.2 增加mkv、mp4结尾的链接匹配，时间标签层级从3改为11 0.2.3增加YouTube支持
+// @description  0.2.4 增加avi,mov,rmvb,webm,flv格式视频支持;修复带参数的视频链接播放时不显示时间；修复某些页面时间位置不在画面上的问题；
+// @description  0.2.5 本次更新为时间标签添加了自由拖动功能,以解决某些视频网站视频右上角水印对时间显示产生干扰；0.2.6 紧急修复一个时间标签拖动的问题，影响0.2.5版，正在使用0.2.5版的尽快升级；0.2.7 修复拖动导致的一些问题 0.2.8 修复一些体验问题 0.2.9 修复拖动时间标签导致视频暂停的问题：
+// @description  0.3.0 修复拖动的一些问题；添加 左上角/顶部中间/右上角 三个固定位置循环切换；添加恢复位置功能；0.3.1 修复标签位置调整的一些问题 0.3.2 小样式修复
+// @description  0.3.3 移除拖动功能，拖动导致较多问题 0.3.4 修复一些显示问题 0.3.5 增加更多级别字体大小
+// @description  0.3.6 增加设置弹框；增加顶部间距设置；增加字体大小设置；优化计时器字体宽度；0.3.7 修复设置界面样式，修改字体样式,添加www.bdys03.com支持;0.3.8 修正上一版为兼容MacOS字体导致Windows字体丑的问题 0.3.9 增加欧乐影院\AcFun\虎牙\斗鱼(标签位置有问题，请通过偏移处理)\YY(首页有遮盖问题，请调节位置解决)\抖音\快手\企鹅体育\芒果TV；增加了左右偏移设置；扩大了偏移范围
+// @description  0.4.0 增加仅全屏显示计时器选项；百度网盘使用canvas播放视频，不支持（除非有办法替换成video标签播放）；0.4.1 设置窗口允许自由拖动；设置窗口标题栏增加关闭按钮；适配秒懂百科; 0.4.2 修复B站首页Banner显示计时器问题 0.4.3 增加颜色和透明度自定义；增加时钟偏移；增加 hxzxer.com 网站支持; 0.4.4 修复时间格式支持 0.4.5 修复时区问题 0.4.6 修复设置窗口位置问题
+// @description  0.4.7 增加隐藏时间条功能，修复潜在的问题；0.4.8 增加显示秒功能，修复一些问题；0.4.9 修复哔哩哔哩直播不显示时间标签；0.4.10 修复TrustedHTML问题 0.4.11 修复上一个版本引入TrustedHTML导致的浏览器兼容性问题 0.4.12 增加www.mxdm.xyz网站支持 0.4.13 增加描边支持 0.4.14 修改描边样式，使用内置 霞鹜文楷等宽 TC 字体 0.4.15 增加字体修改功能，修复字体描边无法保存问题
+// @description  0.6.6 字体大扩充（共 60+ 款）：内置 / 影视字幕·中文 / 影视字幕·大片标题 / 科技数码 / 系统字体 分组可选；
+// @description        带「☁」的字体按需联网加载（只下载当前选中那一款，失败自动回退系统字体），可切换字体源、可填自定义字体名与自定义字体CSS
+// @description  0.6.5 北京时间（Asia/Shanghai）那一项追加农历日期，如「农历十月廿六」
+// @description  0.6.4 多时区每一项都显示「年-月-日 周几 时:分:秒」+ 该城市实时天气；新增「显示实时天气」开关
+// @description  0.6.3 多时区解析更宽松（显示名与时区ID顺序随意、支持纯城市名与 UTC+N、单行逗号并列）；
+// @description        新增「填入常用三时区」按钮；设置窗口打开时底部条不再隐藏，可实时预览
+// @description  0.6.2 新增页面底部多时区时间条（可开关）；修复与全屏类脚本共存时全屏后时间不显示的问题
+// @description  0.4.16 修复脚本在 YouTube 失效问题 0.4.17 修改设置中的颜色和透明度设置方法，更加便捷 0.4.18 修复全局透明度失效问题；样式微调，兼容深色模式；0.4.19 修复哔哩哔哩直播在特殊情况下不生效;解决颜色布局错乱问题
 // @author       Jackson Smith
 // @match        *://*/*
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzAiIGZpbGw9IiMxYTFhMmUiIHN0cm9rZT0iI2ZmZTEwMCIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMjYiIGZpbGw9IiMxNjIxM2UiLz4KICA8ZyBzdHJva2U9IiNmZmUxMDAiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPGxpbmUgeDE9IjMyIiB5MT0iMTAiIHgyPSIzMiIgeTI9IjE0Ii8+CiAgICA8bGluZSB4MT0iMzIiIHkxPSI1MCIgeDI9IjMyIiB5Mj0iNTQiLz4KICAgIDxsaW5lIHgxPSIxMCIgeTE9IjMyIiB4Mj0iMTQiIHkyPSIzMiIvPgogICAgPGxpbmUgeDE9IjUwIiB5MT0iMzIiIHgyPSI1NCIgeTI9IjMyIi8+CiAgPC9nPgogIDxsaW5lIHgxPSIzMiIgeTE9IjMyIiB4Mj0iMzIiIHkyPSIxOCIgc3Ryb2tlPSIjZmZlMTAwIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxsaW5lIHgxPSIzMiIgeTE9IjMyIiB4Mj0iNDQiIHkyPSIzMiIgc3Ryb2tlPSIjZmZjYzAwIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMyIgZmlsbD0iI2ZmZTEwMCIvPgo8L3N2Zz4=
@@ -29,8 +41,8 @@
 // @connect      api.open-meteo.com
 // @run-at       document-end
 // @license      GPLv3
-// @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js
-// @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js
+// @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js
+// @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js
 // @exclude      *://accounts.google.com/*
 // @exclude      *://login.microsoftonline.com/*
 // @exclude      *://login.live.com/*
@@ -109,12 +121,13 @@
 (function() {
     'use strict';
 
-    // ---- 璁惧鍒ゆ柇锛氭墜鏈?骞虫澘锛坕PadOS 浼鎴?Mac锛屽彧鑳介潬瑙︾偣鏁?+ 绐勫睆璇嗗埆锛?---
+    // ---- 设备判断：手机/平板（iPadOS 伪装成 Mac，只能靠触点数 + 窄屏识别）----
     var IS_MOBILE = (function () {
         var ua = navigator.userAgent || "";
         if (/Android|iPhone|iPad|iPod|HarmonyOS|Mobile|Windows Phone/i.test(ua)) return true;
         var touch = (navigator.maxTouchPoints || 0) > 1;
-        // iPadOS 13+ 鐨?UA 涓庢闈?Mac 鐩稿悓锛岄潬瑙︾偣鏁拌瘑鍒?        if (touch && /Macintosh/i.test(ua)) return true;
+        // iPadOS 13+ 的 UA 与桌面 Mac 相同，靠触点数识别
+        if (touch && /Macintosh/i.test(ua)) return true;
         return touch && Math.min(window.innerWidth || 9999, screen.width || 9999) <= 820;
     })();
     var SAFE_TOP = "env(safe-area-inset-top, 0px)";
@@ -122,7 +135,8 @@
     var SAFE_BOTTOM = "env(safe-area-inset-bottom, 0px)";
     var SAFE_LEFT = "env(safe-area-inset-left, 0px)";
 
-    // 鍒濆鍖栧瓧浣?    var css = `
+    // 初始化字体
+    var css = `
       @font-face {
         font-family: "LXGW WenKai Mono TC";
         src: url(data:font/woff2;base64,d09GMgABAAAAAAmwAAoAAAAAE0AAAAlmAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgkIKkGSNSQsaAAE2AiQDHAQgBY8bBzob1RAjEXaLkyKT/dWBbcx9qBuoTb2FZmijw9Kk7fELGV5MqGogc1qt838j24iNcMmD7SMkmT3ATbtYIcQpYlVjPKxUzSYu/kTfn7j3308omUDAwlCzSqmAUahGSvICYFL3v+TjyQTXNqhJDbNh43Zyf0uOrX2i31wi2LKz4fO5aV5H5pr8EfGKTRGRFTnELuAhZpxoYPiXSKIz2F9rr/Zv8CaO6c1EJsZFqEyU3LzLcYBpA8xChscTOGCL3FbIToWtEVW+1tTIqhvj9zJNEIkySo5cOr6ePwerp9b1G4QLAD6skAlAAPSD5gJAQoZBXmCMp2E6CPJzAeAhjOYBAAfZAAvEibkxORAKBv7V+v8IwG74WCpD5t+/DpAfuh0AbIkBYIHaOggAgEClIVFTnK05Dq/h3w1g6GZ/MXwVWUFcd4l/Mft3AD4TGqfSWAnQP8C+ffXxEgIGSXpGITDoC19OSWaxgiS9vP18fWxYa3uWc1bQdE1hGMG6oCWRzPZ27pnckKxRQ21rg5KKKBnUcl50tbV1fchAqpnjkvsuWMROB0bZ2FNbQZqFNGNFlqlfm9ZH/LmlJAqpli0OK7KOW63c07mHtLZCWoKYOFvUhFjFZitRgVgAxM14GkgBEnPdCeF/bj31/0k3S3lmOWAsqdgaodlMG0cVx0QssEmHTq+z5bC7lJLSSX36cSDWdtIo0i0Vycrm6pjDnlesV5B6FGou1h/gmgS2yOZaQ+r63e7rBsRsARxWAyk+xc/oJVNGGWIVkBIvmizFvB1Iga4DWsmrAdTi5WNeo1GiPY3QhTA7VjwnIN3Q6HXy1gsyW7Fzxx/GdiP2ZNFODnUjsUwt5ma1ZKCD/hZaYbB+UQlp0gWkJJLoyL7cqQaE+MhaYCEUOwNCqclK8idfmJfHgbUxQ9gezWQo5s3gYXv2oFHxA9JApHRC8gxFTh00oWzRkXwXn9AixJn2LCVdJThMSWWTEyVJrrhYNlb2a3sxR2+jkv64AjGvl2XlRytl72SbLZoPC/HnaCkOy0GCgz/9mBl1ppTXifmz7iJH0x7AXmGbUgLp+AF1PxRbP/061SIUMUshpg/o/8ggJX+SSUKqBEri1D19tRklUVy8LwT38+fG2Cuub9RuiRIYbCUmzpdEY1+zgSh3OuX+4bPMf4m/HUtWbNrwLy5Fhv8q2vzuVOlt1DXPnRenj6xu/rL925of6Nql/y8N9vEjn+9X5+ZW3x85aaefNhL/B9z7vOvkKccb+R6RtF1ZaU22epggu9TSf4NUncNb8KL6Q5bLbzJM96oFFTd6r7e3qrr5v3B84G0dSeapQypsjfWerLzXx+/BR3n67y4ZVjDwp1rZVR4an5pgF8k+o8lnCw47YPWXeykJ7Lii3WTSMvHerVJpX7NS5pA3O7xb1/DZm0Jot26sbGJdt/9A8hzCLGwz3rtMnisW575IOJUpeLvprKQ/vt4fyFYudNKnpMnsUuCnkCCPvKcvm9nfvsKmUMvEMP6xW1JKLk37r8ncUhtsCE7XTcgp5KMvr+WCe15ef8jspU8y5U5og1KCl7FSrtV8ASk6cvXEZQmbTFMdA+LCD7JiRsXSEcobuGcdtHIWrMA45ZSEIRCHSVM5Uf81Zr+WGeO71ZXrY7zrbUtHqShhKCHZNijZpd0ns6gwruvEwUO6B7VdaWyABWxnTiqQ6Y7xE9rbrsIjtCak5dCCAyPKPh7laQxK0Nsn64MTYv3sevA8LTBt9Nx1rpXVGaEpYxlMe5hiZiTltycXp8f26OGV5Zlu7hxsrK8Lh0YJF0JbJ92mLRExv1eQHFXmnavRFbjI0n8w+OKfTQ3nmjdflFwmdTI5H0IjXVdcsF/IESxPSx4q/b38JfBY2pBQlENLnViJi7koFzNH6h0yOnV2jFriYHrx0SRi+lhiMxz+WjOO7k+kEzlLhh8gaxE3kba3GhIbUN/y8ZEhXk3lUfCdjyj2M5X6hSsi7VvGvBFU3a2I8gCKHFk9zLvr9tXJzUFV8wNCPZtLIuMCo+MrUzLfH3YxRusdU02R8ZmwQ6LX2JR+X1/wH/xHtdl2VQpJih5KbBUTnOiHe9n785OH2UeIbOEVH5JvNOSY2ibVLvSNMeTmmLcHpNmtUhAwghF4yjkqOS+6PNUxvSK5oGtDXXBMekSYkQn3cg41RGeY7HdtcembG5IQYURwbpxLXKJveIiX8xfw3XQKUtUJNzuolAOyzUaPSA/XNN+qsIyYzEKPOd8dQigbXv7A7pIAg6UTEuOwJiUgLtqmX4PYBTUSdOJ4f3friPLhUb7r4cfpdalKq0CtslWjumfb7tMgpyLxJ33bjGi0m1HCBX4VY9gLAHD771oAgCddl20CrtPrCpYCABZQDQa7/+fAuYKDrK5ABFW077nzhYcQ9nTUXNgzsGVjV8CddgmWcRCBFE2C+5GJ+gggLE0ElMgSwNhZDTitM0DQeQ4WVMFATB6tQg5DA1CUiSK0YSEwJiIdh7O0AwcMMkkA5EJtfIBwrjBAsVUDmHCsK+DMtR0IvvUWLBimE4i5zyxCGvYHin6uJLThdWBiTxCzWOZ1Z5fdRzzOUqXzLbhTOArsPz2Xc/3CK819YyZq3FqZXT95JElo+Lsux+g2VrHzCKYR+cE44WWi7ZvCPXp+j1aV6uG5oqRxjg85kmRq+JjThGLXfQ1ne32D/s7CxWryZ2lvYBD0WkPU/5cWpWtfIrhiKEADQ1R6SVjJCgYEF8Y4seQeHfGmjqT54x9UFk8rBvv3b7Y4tonfjmdv+eFHFL7w34IHhQpDol4v/PSYzghtr+/k4g9jgscN6NUCHI93O9r7kq0uPV8y3/UK6KquS/X9PjE7DY9gAUqxweZ/igLin9YrTdmisRI1bh0MZ7/TI0lCw991OQZbUUnZTYQUTCPiZ1cZDaBZsIR2ibtcNMuJsQ5NCqBWSZhL3Sm5gtaDYy1Q158mYA5MoOChbGhjuGVkZPCCvwOhrPn9ykKTP3l3hXYfwOyoLfYfk9LQSLTkS8S0FSOtcMQIRgYmcZtfwUDGjYRxYsmgLpyjuhKo7DDTz9HpS7bEUWs2KIgwtCDyLQm858RGqdmiarCPsLzteIaE5dnfymrvmTYR250mWOTn7vYxRSIJRjUlUPIEM+obVPPEIYiZ0F436Uz+2hQliJIT5+w2MDR5KgyHq/Grr6Cb9eNhjLLn9c0tdrp/eHx6fgE=) format("woff2");
@@ -133,7 +147,7 @@
       }
     `;
     var style = document.createElement('style');
-    // style 鍏冪礌鐢?textContent 濉?CSS 鍗冲彲锛屾棦閬垮紑 TrustedHTML锛屼篃涓嶉渶瑕?innerHTML
+    // style 元素用 textContent 塞 CSS 即可，既避开 TrustedHTML，也不需要 innerHTML
     style.textContent = css;
     (document.head || document.documentElement).appendChild(style);
 
@@ -142,25 +156,35 @@
     let fullShow = GM_getValue("fullShow");
     let hideTimeBar = GM_getValue("hideTimeBar");
     let showSecond = GM_getValue("showSecond");
-    let pos = GM_getValue("pos");//宸?0)銆佷腑(1)銆佸彸(2)
-    let pos_top_space = GM_getValue("pos_top");//鏍囩鍜岄《閮ㄧ殑璺濈
-    let pos_transverse_space = GM_getValue("pos_transverse");//鏍囩宸﹀彸鍋忕Щ
-    let fontSize_min = GM_getValue("min_font");//鏈€灏?    let fontSize_small = GM_getValue("small_font");//灏?    let fontSize_medium = GM_getValue("medium_font");//涓瓑
-    let fontSize_large = GM_getValue("large_font");//澶?    let fontSize_max = GM_getValue("max_font");//鏈€澶?    let fontStyle = GM_getValue("font_style");//瀛椾綋鏍峰紡
-    let fontColor = GM_getValue("font_color");//瀛椾綋棰滆壊
-    let bgColor = GM_getValue("bg_color");//鑳屾櫙棰滆壊
-    let barOpacity = GM_getValue("bar_opacity");//鏃堕棿鏍囩鏁翠綋閫忔槑搴?    let timeOffset = GM_getValue("time_offset");//鏃堕棿鍋忕Щ
-    let showStroke = GM_getValue("show_stroke");//鍚敤瀛椾綋鎻忚竟锛屽拰鑳屾櫙鑹蹭簰鏂?    let strokeColor = GM_getValue("stroke_color");//鎻忚竟棰滆壊
-    let multiZone = GM_getValue("multi_zone");//澶氭椂鍖哄垪琛紝姣忚锛氭椂鍖篒D 鏄剧ず鍚?    let webClock = GM_getValue("web_clock");//缃戦〉涓婁篃鏄剧ず鎮诞鏃堕挓
-    let inlineShow = GM_getValue("inline_show");//0.6.18锛氱綉椤?鍐呭祵瑙嗛锛堝惈 Reels/Shorts銆侀椤?feed锛変篃鏄剧ず鏃堕棿鏉?    let pageFontSize = GM_getValue("page_font");//0.6.18锛氱綉椤甸〉闈㈡椂闂存樉绀虹嫭绔嬪瓧鍙凤紙闈炲叏灞忔椂鐢紝0=鎸夌敾骞呰嚜鍔級
-    let bottomBarOn = GM_getValue("bottom_bar");//椤甸潰搴曢儴澶氭椂鍖烘椂闂存潯
-    let weatherShow = GM_getValue("show_weather");//鏄剧ず瀹炴椂澶╂皵
-    let showDate = GM_getValue("show_date");//鏄剧ず鏃ユ湡锛堝勾-鏈?鏃ワ級
-    let showWeekday = GM_getValue("show_weekday");//鏄剧ず鏄熸湡
-    let showLunar = GM_getValue("show_lunar");//鏄剧ず鍐滃巻锛堝寳浜椂闂达級
-    let hideZoneName = GM_getValue("hide_zone_name");//澶氭椂鍖洪殣钘忓煄甯?鏃跺尯鍚嶇О锛屽彧淇濈暀鏃堕棿鏃ユ湡绛?    let onlineFont = GM_getValue("online_font");//鍏佽鑱旂綉鍔犺浇鍦ㄧ嚎瀛椾綋
-    let fontCssSource = GM_getValue("font_css_source");//鍦ㄧ嚎瀛椾綋CSS婧?    let fontCustom = GM_getValue("font_custom");//鑷畾涔夊瓧浣撳悕锛堟湰鏈哄凡瑁呭瓧浣擄紝鎺掑湪瀛楁棌鏈€鍓嶏級
-    let fontCustomCss = GM_getValue("font_custom_css");//鑷畾涔夊瓧浣揅SS鍦板潃
+    let pos = GM_getValue("pos");//左(0)、中(1)、右(2)
+    let pos_top_space = GM_getValue("pos_top");//标签和顶部的距离
+    let pos_transverse_space = GM_getValue("pos_transverse");//标签左右偏移
+    let fontSize_min = GM_getValue("min_font");//最小
+    let fontSize_small = GM_getValue("small_font");//小
+    let fontSize_medium = GM_getValue("medium_font");//中等
+    let fontSize_large = GM_getValue("large_font");//大
+    let fontSize_max = GM_getValue("max_font");//最大
+    let fontStyle = GM_getValue("font_style");//字体样式
+    let fontColor = GM_getValue("font_color");//字体颜色
+    let bgColor = GM_getValue("bg_color");//背景颜色
+    let barOpacity = GM_getValue("bar_opacity");//时间标签整体透明度
+    let timeOffset = GM_getValue("time_offset");//时间偏移
+    let showStroke = GM_getValue("show_stroke");//启用字体描边，和背景色互斥
+    let strokeColor = GM_getValue("stroke_color");//描边颜色
+    let multiZone = GM_getValue("multi_zone");//多时区列表，每行：时区ID 显示名
+    let webClock = GM_getValue("web_clock");//网页上也显示悬浮时钟
+    let inlineShow = GM_getValue("inline_show");//0.6.18：网页/内嵌视频（含 Reels/Shorts、首页 feed）也显示时间条
+    let pageFontSize = GM_getValue("page_font");//0.6.18：网页页面时间显示独立字号（非全屏时用，0=按画幅自动）
+    let bottomBarOn = GM_getValue("bottom_bar");//页面底部多时区时间条
+    let weatherShow = GM_getValue("show_weather");//显示实时天气
+    let showDate = GM_getValue("show_date");//显示日期（年-月-日）
+    let showWeekday = GM_getValue("show_weekday");//显示星期
+    let showLunar = GM_getValue("show_lunar");//显示农历（北京时间）
+    let hideZoneName = GM_getValue("hide_zone_name");//多时区隐藏城市/时区名称，只保留时间日期等
+    let onlineFont = GM_getValue("online_font");//允许联网加载在线字体
+    let fontCssSource = GM_getValue("font_css_source");//在线字体CSS源
+    let fontCustom = GM_getValue("font_custom");//自定义字体名（本机已装字体，排在字族最前）
+    let fontCustomCss = GM_getValue("font_custom_css");//自定义字体CSS地址
 //     if(pos == undefined){
 //         GM_setValue("pos",2);
 //         pos = 2;
@@ -169,100 +193,103 @@
 //         GM_setValue("pos_top",10);
 //         pos_top_space = 10;
 //     }
-    // ---- 鏈増榛樿鏍峰紡锛氶粍瀛?+ 鐧借壊鍙戝厜铏氬奖 + 鍗婇€忔槑 + 澶у瓧鍙?----
-    const DEFAULT_FONT_COLOR   = "#ffe100ff"; // 榛勮壊瀛?    const DEFAULT_STROKE_COLOR = "#ffffffff"; // 鐧借壊铏氬奖
-    const DEFAULT_BG_COLOR     = "#00000000"; // 榛樿涓嶈搴曡壊锛屽彧鐣欒櫄褰?    const DEFAULT_OPACITY      = 0.85;        // 鏁翠綋鍗婇€忔槑
+    // ---- 本版默认样式：黄字 + 白色发光虚影 + 半透明 + 大字号 ----
+    const DEFAULT_FONT_COLOR   = "#ffe100ff"; // 黄色字
+    const DEFAULT_STROKE_COLOR = "#ffffffff"; // 白色虚影
+    const DEFAULT_BG_COLOR     = "#00000000"; // 默认不要底色，只留虚影
+    const DEFAULT_OPACITY      = 0.85;        // 整体半透明
     const DEFAULT_FONT_SIZES   = {min: 18, small: 24, medium: 34, large: 44, max: 54};
-    // ============ 瀛椾綋搴擄紙0.6.6 鎵╁厖锛氬奖瑙嗗瓧骞曠被 / 绉戞妧鏁扮爜绫?/ 绯荤粺瀛椾綋锛?============
-    // 閫夐」鏂囧瓧閲岀殑銆屸榿銆? 杩欐闇€瑕佽仈缃戜粠瀛椾綋婧愬姞杞斤紱鍙姞杞藉綋鍓嶉€変腑鐨勯偅涓€娆撅紝鎷変笉鍒板氨鑷姩鍥為€€绯荤粺瀛椾綋
+    // ============ 字体库（0.6.6 扩充：影视字幕类 / 科技数码类 / 系统字体） ============
+    // 选项文字里的「☁」= 这款需要联网从字体源加载；只加载当前选中的那一款，拉不到就自动回退系统字体
     const DEFAULT_FONT_CSS_SOURCE = "https://fonts.loli.net/css2";
     const FONT_CSS_SOURCES = [
-        ["https://fonts.loli.net/css2", "loli 闀滃儚锛堝浗鍐呰緝蹇級"],
-        ["https://fonts.googleapis.com/css2", "Google 瀹樻柟婧?],
-        ["https://fonts.font.im/css2", "font.im 澶囩敤闀滃儚"],
+        ["https://fonts.loli.net/css2", "loli 镜像（国内较快）"],
+        ["https://fonts.googleapis.com/css2", "Google 官方源"],
+        ["https://fonts.font.im/css2", "font.im 备用镜像"],
     ];
-    // 鍦ㄧ嚎瀛椾綋娌℃湁鐨勪腑鏂囧瓧褰紙濡傘€屽懆鍑犮€嶃€屽啘鍘嗗崄鏈堝豢鍏€嶏級闈犺繖鏉″厹搴曢摼琛ラ綈
+    // 在线字体没有的中文字形（如「周几」「农历十月廿六」）靠这条兜底链补齐
     const FONT_FALLBACK = '"Microsoft YaHei", "PingFang SC", Arial, sans-serif';
     const FONT_GROUPS = [
-        { name: "鍐呯疆瀛椾綋锛堢绾垮彲鐢級", online: false, items: [
-            ["LXGW WenKai Mono TC", "闇為箿鏂囨シ绛夊锛堥粯璁わ級"],
+        { name: "内置字体（离线可用）", online: false, items: [
+            ["LXGW WenKai Mono TC", "霞鹜文楷等宽（默认）"],
             ["HarmonyOS Sans SC Medium", "HarmonyOS Sans"],
         ]},
-        { name: "褰辫瀛楀箷 路 涓枃 鈽?, online: true, items: [
-            ["ZCOOL QingKe HuangYou", "绔欓叿搴嗙榛勬补浣撀风煭瑙嗛澶у瓧骞?],
-            ["ZCOOL KuaiLe", "绔欓叿蹇箰浣撀风患鑹鸿姳瀛?],
-            ["ZCOOL XiaoWei", "绔欓叿灏忚枃路鏂囪壓鐗囨爣棰?],
-            ["Noto Serif SC", "鎬濇簮瀹嬩綋路鐗囧ご鐗囧熬瀛楀箷"],
-            ["Noto Sans SC", "鎬濇簮榛戜綋路鏂伴椈瀛楀箷鏉?],
-            ["Ma Shan Zheng", "椹杽鏀挎瘺绗旀シ涔β峰彜瑁呯墖鍚?],
-            ["Long Cang", "榫欒棌浣撀锋墜鍐欑墖鍚?],
-            ["Zhi Mang Xing", "琛屼功鎵嬪啓路姝︿緺鐗囧悕"],
-            ["Liu Jian Mao Cao", "鑽変功鎵嬪啓路涔︽硶鐗囧悕"],
+        { name: "影视字幕 · 中文 ☁", online: true, items: [
+            ["ZCOOL QingKe HuangYou", "站酷庆科黄油体·短视频大字幕"],
+            ["ZCOOL KuaiLe", "站酷快乐体·综艺花字"],
+            ["ZCOOL XiaoWei", "站酷小薇·文艺片标题"],
+            ["Noto Serif SC", "思源宋体·片头片尾字幕"],
+            ["Noto Sans SC", "思源黑体·新闻字幕条"],
+            ["Ma Shan Zheng", "马善政毛笔楷书·古装片名"],
+            ["Long Cang", "龙藏体·手写片名"],
+            ["Zhi Mang Xing", "行书手写·武侠片名"],
+            ["Liu Jian Mao Cao", "草书手写·书法片名"],
         ]},
-        { name: "褰辫瀛楀箷 路 澶х墖鏍囬 鈽?, online: true, items: [
-            ["Anton", "Anton路棰勫憡鐗囧ぇ瀛?],
-            ["Bebas Neue", "Bebas Neue路鐗囧ご鏃堕棿鐮?],
-            ["Oswald", "Oswald路涓嬫í鏉″瓧骞?],
-            ["Archivo Black", "Archivo Black路浣撹偛姣斿垎鍓插箷"],
-            ["Staatliches", "Staatliches路娴锋姤鏍囬"],
-            ["Six Caps", "Six Caps路鏋佺獎鐗囧ご"],
-            ["Rubik Mono One", "Rubik Mono One路缁艰壓澶ф爣棰?],
-            ["Alfa Slab One", "Alfa Slab One路澶嶅彜slab"],
-            ["Bungee", "Bungee路闇撹櫣鎷涚墝鐗囧ご"],
-            ["Cinzel", "Cinzel路鍙茶瘲濂囧够鐗囧悕"],
-            ["Playfair Display", "Playfair Display路鏂囪壓鐗囧绀?],
-            ["Bodoni Moda", "Bodoni Moda路鏃跺皻绾綍鐗?],
-            ["Marcellus", "Marcellus路鍙ゅ吀鐗囧悕"],
-            ["Rye", "Rye路瑗块儴鐗?],
-            ["Black Ops One", "Black Ops One路鍔ㄤ綔鐗?],
+        { name: "影视字幕 · 大片标题 ☁", online: true, items: [
+            ["Anton", "Anton·预告片大字"],
+            ["Bebas Neue", "Bebas Neue·片头时间码"],
+            ["Oswald", "Oswald·下横条字幕"],
+            ["Archivo Black", "Archivo Black·体育比分割幕"],
+            ["Staatliches", "Staatliches·海报标题"],
+            ["Six Caps", "Six Caps·极窄片头"],
+            ["Rubik Mono One", "Rubik Mono One·综艺大标题"],
+            ["Alfa Slab One", "Alfa Slab One·复古slab"],
+            ["Bungee", "Bungee·霓虹招牌片头"],
+            ["Cinzel", "Cinzel·史诗奇幻片名"],
+            ["Playfair Display", "Playfair Display·文艺片婚礼"],
+            ["Bodoni Moda", "Bodoni Moda·时尚纪录片"],
+            ["Marcellus", "Marcellus·古典片名"],
+            ["Rye", "Rye·西部片"],
+            ["Black Ops One", "Black Ops One·动作片"],
         ]},
-        { name: "绉戞妧鏁扮爜锛堝緢閫傚悎鏄剧ず鏃堕棿锛夆榿", online: true, items: [
-            ["Orbitron", "Orbitron路绉戝够HUD"],
-            ["Rajdhani", "Rajdhani路绉戞妧瀛楀箷鏉?],
-            ["Teko", "Teko路杩愬姩鍊掕鏃?],
-            ["Share Tech Mono", "Share Tech Mono路鏁扮爜浠〃"],
-            ["VT323", "VT323路CRT鑽у厜灞?],
-            ["Press Start 2P", "Press Start 2P路鍍忕礌娓告垙"],
-            ["Audiowide", "Audiowide路璧涜溅HUD"],
-            ["Michroma", "Michroma路澶┖鐗囧ご"],
-            ["Electrolize", "Electrolize路鐢靛瓙浠〃"],
-            ["Russo One", "Russo One路鏈烘鍐涗簨"],
-            ["Play", "Play路閫氱敤绉戞妧浣?],
+        { name: "科技数码（很适合显示时间）☁", online: true, items: [
+            ["Orbitron", "Orbitron·科幻HUD"],
+            ["Rajdhani", "Rajdhani·科技字幕条"],
+            ["Teko", "Teko·运动倒计时"],
+            ["Share Tech Mono", "Share Tech Mono·数码仪表"],
+            ["VT323", "VT323·CRT荧光屏"],
+            ["Press Start 2P", "Press Start 2P·像素游戏"],
+            ["Audiowide", "Audiowide·赛车HUD"],
+            ["Michroma", "Michroma·太空片头"],
+            ["Electrolize", "Electrolize·电子仪表"],
+            ["Russo One", "Russo One·机械军事"],
+            ["Play", "Play·通用科技体"],
         ]},
-        { name: "绯荤粺瀛椾綋 路 涓枃锛堟湰鏈鸿浜嗘墠鐢熸晥锛?, online: false, items: [
-            ["Microsoft YaHei", "寰蒋闆呴粦"],
-            ["SimHei", "榛戜綋"],
-            ["SimSun", "瀹嬩綋"],
-            ["KaiTi", "妤蜂綋"],
-            ["FangSong", "浠垮畫"],
-            ["LiSu", "闅朵功"],
-            ["YouYuan", "骞煎渾"],
-            ["STXihei", "鍗庢枃缁嗛粦"],
-            ["STHeiti", "鍗庢枃榛戜綋"],
-            ["STHupo", "鍗庢枃鐞ョ弨"],
-            ["STXingkai", "鍗庢枃琛屾シ"],
-            ["STXinwei", "鍗庢枃鏂伴瓘"],
-            ["STZhongsong", "鍗庢枃涓畫"],
-            ["Source Han Sans SC", "鎬濇簮榛戜綋锛堟湰鏈虹増锛?],
-            ["Source Han Serif SC", "鎬濇簮瀹嬩綋锛堟湰鏈虹増锛?],
-            ["PingFang SC", "鑻规柟锛圡ac锛?],
-            ["Hiragino Sans GB", "鍐潚榛戜綋锛圡ac锛?],
+        { name: "系统字体 · 中文（本机装了才生效）", online: false, items: [
+            ["Microsoft YaHei", "微软雅黑"],
+            ["SimHei", "黑体"],
+            ["SimSun", "宋体"],
+            ["KaiTi", "楷体"],
+            ["FangSong", "仿宋"],
+            ["LiSu", "隶书"],
+            ["YouYuan", "幼圆"],
+            ["STXihei", "华文细黑"],
+            ["STHeiti", "华文黑体"],
+            ["STHupo", "华文琥珀"],
+            ["STXingkai", "华文行楷"],
+            ["STXinwei", "华文新魏"],
+            ["STZhongsong", "华文中宋"],
+            ["Source Han Sans SC", "思源黑体（本机版）"],
+            ["Source Han Serif SC", "思源宋体（本机版）"],
+            ["PingFang SC", "苹方（Mac）"],
+            ["Hiragino Sans GB", "冬青黑体（Mac）"],
         ]},
-        { name: "绯荤粺瀛椾綋 路 鑻辨枃锛堟湰鏈鸿浜嗘墠鐢熸晥锛?, online: false, items: [
-            ["Impact", "Impact路缁忓吀澶у瓧骞?],
-            ["Arial Black", "Arial Black路绮楅粦"],
-            ["Bahnschrift SemiBold Condensed", "Bahnschrift路DIN绐勪綋"],
+        { name: "系统字体 · 英文（本机装了才生效）", online: false, items: [
+            ["Impact", "Impact·经典大字幕"],
+            ["Arial Black", "Arial Black·粗黑"],
+            ["Bahnschrift SemiBold Condensed", "Bahnschrift·DIN窄体"],
             ["Segoe UI Black", "Segoe UI Black"],
             ["Franklin Gothic Medium", "Franklin Gothic"],
             ["Trebuchet MS", "Trebuchet MS"],
             ["Verdana", "Verdana"],
-            ["Courier New", "Courier New路绛夊"],
-            ["Menlo", "Menlo路绛夊(Mac)"],
-            ["Arial", "绯荤粺榛樿(Arial)"],
+            ["Courier New", "Courier New·等宽"],
+            ["Menlo", "Menlo·等宽(Mac)"],
+            ["Arial", "系统默认(Arial)"],
         ]},
     ];
 
-    // 鎸?id 鏌ュ瓧浣撲俊鎭紙family = 瀹為檯鐢ㄤ簬 CSS 鐨勫瓧鏃忓悕锛?    function fontMeta(id) {
+    // 按 id 查字体信息（family = 实际用于 CSS 的字族名）
+    function fontMeta(id) {
         for (const g of FONT_GROUPS) {
             for (const it of g.items) {
                 if (it[0] === id) return { id: it[0], family: it[2] || it[0], online: g.online };
@@ -270,7 +297,8 @@
         }
         return null;
     }
-    // 鎷煎嚭瀹屾暣鐨?font-family 涓诧細鑷畾涔夊瓧浣撳悕 > 閫変腑鐨勫瓧浣?> 涓枃鍏滃簳閾?    function fontStack(id) {
+    // 拼出完整的 font-family 串：自定义字体名 > 选中的字体 > 中文兜底链
+    function fontStack(id) {
         let stack;
         if (!id || id === "Arial") {
             stack = "Arial";
@@ -282,7 +310,7 @@
         if (custom) stack = '"' + custom + '", ' + stack;
         return stack;
     }
-    // 褰撳墠閫変腑鐨勬槸鍦ㄧ嚎瀛椾綋鏃讹紝鐢熸垚瀵瑰簲鐨?@import锛堝彧鎷夎繖涓€娆撅級
+    // 当前选中的是在线字体时，生成对应的 @import（只拉这一款）
     function onlineFontCssText() {
         if (onlineFont === false) return "";
         const urls = [];
@@ -303,14 +331,15 @@
     function applyOnlineFontStyle() {
         CreateStyleElement("vts-online-font", onlineFontCssText(), true);
     }
-    // 璁剧疆鐣岄潰閲岀殑銆屽瓧浣撴簮銆嶄笅鎷?    function buildFontSourceOptions() {
+    // 设置界面里的「字体源」下拉
+    function buildFontSourceOptions() {
         let html = "";
         for (const s of FONT_CSS_SOURCES) {
             html += '<option value="' + s[0] + '">' + s[1] + '</option>';
         }
         return html;
     }
-    // 璁剧疆鐣岄潰閲岀殑瀛椾綋涓嬫媺
+    // 设置界面里的字体下拉
     function buildFontOptions() {
         let html = "";
         for (const g of FONT_GROUPS) {
@@ -321,9 +350,11 @@
         return html;
     }
 
-    // 榛樿鏃跺尯锛氱涓€琛屾槸涓绘椂鍖猴紙甯﹀畬鏁存棩鏈熷拰鏄熸湡锛夛紝鍏朵綑姣忚涓€涓檮鍔犳椂鍖?    const DEFAULT_ZONE_LIST    = "Asia/Shanghai 鍖椾含\nAmerica/New_York 绾界害\nEurope/London 浼︽暒";
+    // 默认时区：第一行是主时区（带完整日期和星期），其余每行一个附加时区
+    const DEFAULT_ZONE_LIST    = "Asia/Shanghai 北京\nAmerica/New_York 纽约\nEurope/London 伦敦";
 
-    // 鍒濆鍖栧€?    fullShow = (fullShow == undefined)?false:fullShow;
+    // 初始化值
+    fullShow = (fullShow == undefined)?false:fullShow;
     hideTimeBar = (hideTimeBar == undefined)?false:hideTimeBar;
     showSecond = (showSecond == undefined)?true:showSecond;
     pos = (pos == undefined)?2:pos;
@@ -358,7 +389,7 @@
     fontCustom = (fontCustom == undefined)?"":fontCustom;
     fontCustomCss = (fontCustomCss == undefined)?"":fontCustomCss;
 
-    // 棣栨杩愯鏈増鏃讹紝寮哄埗濂楃敤涓€娆℃柊鐨勮瑙夋柟妗堬紙榛勫瓧/鐧借櫄褰?澶у瓧鍙?鍗婇€忔槑锛夛紝涔嬪悗浠嶅彲鍦ㄨ缃噷鑷敱淇敼
+    // 首次运行本版时，强制套用一次新的视觉方案（黄字/白虚影/大字号/半透明），之后仍可在设置里自由修改
     const STYLE_VERSION_TAG = "style_v050_applied";
     if (GM_getValue(STYLE_VERSION_TAG) != true) {
         fontColor = DEFAULT_FONT_COLOR;
@@ -384,7 +415,9 @@
         GM_setValue(STYLE_VERSION_TAG, true);
     }
 
-    // 棰滆壊缁熶竴鎴?#rrggbbaa锛氳€佺増鏈彲鑳藉瓨杩囧懡鍚嶈壊/"rgb()"杩欑被鍐欐硶锛?    // 鐩存帴瀵瑰瓧绗︿覆鍋?substring 瑁佸壀浼氭妸鍙栬壊鍣ㄥ拰閫忔槑搴﹁В鏋愬紕鍧?    function normalizeColor(color, fallback) {
+    // 颜色统一成 #rrggbbaa：老版本可能存过命名色/"rgb()"这类写法，
+    // 直接对字符串做 substring 裁剪会把取色器和透明度解析弄坏
+    function normalizeColor(color, fallback) {
         if (typeof color !== "string") return fallback;
         const c = color.trim();
         if (/^#[0-9a-f]{6}$/i.test(c)) return c.toLowerCase() + "ff";
@@ -394,7 +427,8 @@
         }
         try {
             const ctx = document.createElement("canvas").getContext("2d");
-            ctx.fillStyle = "#010203"; // 鍝ㄥ叺鍊硷細璧嬪€煎け璐ユ椂浠嶆槸瀹?            ctx.fillStyle = c;
+            ctx.fillStyle = "#010203"; // 哨兵值：赋值失败时仍是它
+            ctx.fillStyle = c;
             const v = String(ctx.fillStyle);
             if (v === "#010203") return fallback;
             if (/^#[0-9a-f]{6}$/i.test(v)) return v + "ff";
@@ -415,14 +449,16 @@
     bgColor = normalizeColor(bgColor, DEFAULT_BG_COLOR);
     strokeColor = normalizeColor(strokeColor, DEFAULT_STROKE_COLOR);
 
-    applyOnlineFontStyle();// 鎸夊綋鍓嶉€変腑鐨勫瓧浣撴寕杞藉湪绾垮瓧浣?    let menu1 = GM_registerMenuCommand ("璁剧疆", openSetting, "");
+    applyOnlineFontStyle();// 按当前选中的字体挂载在线字体
+    let menu1 = GM_registerMenuCommand ("设置", openSetting, "");
 
-    // 鎵嬫満绔叆鍙ｏ細Tampermonkey 鑿滃崟鍦ㄦ墜鏈轰笂涓嶅ソ鐐癸紙iOS 杩樺緱鍏堣繘鎵╁睍寮圭獥锛夛紝
-    // 缁欎竴涓崐閫忔槑鐨勬偓娴皬鎸夐挳锛岀偣涓€涓嬬洿鎺ュ紑璁剧疆闈㈡澘锛涙闈㈢涓嶅嚭鐜般€?    function createMobileEntry() {
+    // 手机端入口：Tampermonkey 菜单在手机上不好点（iOS 还得先进扩展弹窗），
+    // 给一个半透明的悬浮小按钮，点一下直接开设置面板；桌面端不出现。
+    function createMobileEntry() {
         if (!IS_MOBILE || !document.body) return;
         var btn = document.createElement("div");
         btn.id = "vt-mobile-entry";
-        btn.textContent = "鈴?;
+        btn.textContent = "⏱";
         btn.style.cssText = [
             "position: fixed",
             "right: calc(8px + " + SAFE_RIGHT + ")",
@@ -437,7 +473,7 @@
             "background: rgba(0,0,0,0.45)",
             "border-radius: 50%",
             "opacity: 0.55",
-            "z-index: 99990", /* 浣庝簬璁剧疆闈㈡澘(100000)锛岄潰鏉挎墦寮€鏃惰嚜鐒惰鐩栦綇 */
+            "z-index: 99990", /* 低于设置面板(100000)，面板打开时自然被盖住 */
             "cursor: pointer",
             "-webkit-tap-highlight-color: transparent",
             "-webkit-user-select: none",
@@ -452,16 +488,20 @@
         document.body.appendChild(btn);
     }
     createMobileEntry();
-    // // 璁℃椂鍣ㄤ綅缃?    // var pos = 2;
-    // // 璁℃椂鍣ㄥ瓧浣撳ぇ灏?    // var fontSize = 32;
-    // // 璁℃椂鍣ㄥ瓧浣?    // var fontStyle = "寰蒋闆呴粦";
+    // // 计时器位置
+    // var pos = 2;
+    // // 计时器字体大小
+    // var fontSize = 32;
+    // // 计时器字体
+    // var fontStyle = "微软雅黑";
 
     let rootBox;
     var settingBox;
     let isBrowserDark = false;
     function openSetting() {
-        // 闈㈡澘鏈綋鍦?shadow DOM 閲岋紝document.querySelector("#vt-setting") 姘歌繙鏌ヤ笉鍒帮紝
-        // 涔嬪墠姣忔鐐硅彍鍗曢兘浼氬彔涓€灞傛柊闈㈡澘锛岃繖閲屾敼鐢ㄥ涓昏妭鐐瑰垽鏂?        if (document.getElementById("vt-setting-shadow")) return;
+        // 面板本体在 shadow DOM 里，document.querySelector("#vt-setting") 永远查不到，
+        // 之前每次点菜单都会叠一层新面板，这里改用宿主节点判断
+        if (document.getElementById("vt-setting-shadow")) return;
         settingBox = null;
         var settingStyle = document.createElement("style");
         settingStyle.type="text/css";
@@ -513,7 +553,7 @@
             line-height: ${IS_MOBILE ? "24px" : "17px"};
             user-select:none;
             -webkit-user-select:none;
-            touch-action: none; /* 鎵嬫満涓婃嫋鏍囬鏃朵笉瑙﹀彂椤甸潰婊氬姩 */
+            touch-action: none; /* 手机上拖标题时不触发页面滚动 */
         }
         #vts-close-btn {
             right: 0px;top:
@@ -646,7 +686,7 @@
             line-height: 1.4;
         }
         ${IS_MOBILE ? `
-        /* 鎵嬫満涓婏細鎺т欢缁欒冻鐐瑰嚮楂樺害锛岃緭鍏ユ 16px 璧凤紙iOS 灏忎簬 16px 鑱氱劍浼氭斁澶ф暣椤碉級 */
+        /* 手机上：控件给足点击高度，输入框 16px 起（iOS 小于 16px 聚焦会放大整页） */
         #vts-close-btn {
             width: 44px;
             height: 32px;
@@ -684,114 +724,114 @@
 
         settingBox = document.createElement("div");
         settingBox.id = "vt-setting";
-        var innerHtml = `<span id="vts-title">璁剧疆
-        <span id="vts-close-btn">鈺?/span>
+        var innerHtml = `<span id="vts-title">设置
+        <span id="vts-close-btn">╳</span>
     </span>
     <div id="vts-general">
         <fieldset class="vts-fieldset">
-            <legend>閫氱敤璁剧疆</legend>
+            <legend>通用设置</legend>
             <input type="checkbox" name="show-full-screen" id="vts-general-check0">
-            <label for="left">浠呭叏灞忔椂鏄剧ず</label>
+            <label for="left">仅全屏时显示</label>
             <input type="checkbox" name="hide-time-bar" id="vts-general-check1">
-            <label for="left">闅愯棌鏃堕棿鏉?/label><br>
+            <label for="left">隐藏时间条</label><br>
             <input type="checkbox" name="show-second" id="vts-general-check2">
-            <label for="left">鏄剧ず绉?/label>
+            <label for="left">显示秒</label>
             <input type="checkbox" name="show-stroke" id="vts-general-check3">
-            <label title="鏄剧ず鎻忚竟/铏氬奖鐨勬椂鍊欎細鈥滈殣钘忊€濊儗鏅鑹? >鏄剧ず铏氬奖馃挰</label><br>
+            <label title="显示描边/虚影的时候会“隐藏”背景颜色" >显示虚影💬</label><br>
             <input type="checkbox" name="web-clock" id="vts-general-check4">
-            <label for="left" title="娌℃湁瑙嗛锛堟垨瑙嗛鏃堕棿鏉′笉鏄剧ず锛夋椂锛屽湪缃戦〉瑙掕惤鏄剧ず涓€涓偓娴椂閽?>缃戦〉涔熸樉绀烘椂閽燄煉?/label><br>
+            <label for="left" title="没有视频（或视频时间条不显示）时，在网页角落显示一个悬浮时钟">网页也显示时钟💬</label><br>
             <input type="checkbox" name="inline-show" id="vts-general-check11">
-            <label for="left" title="缃戦〉閲岀殑鍐呭祵瑙嗛锛堥椤?feed銆丷eels銆丼horts銆佺洿鎾崱鐗囩瓑锛変篃鏄剧ず鏃堕棿鏉★紱鍏虫帀鍚庡彧鏈夊叏灞忔墠鏄剧ず">缃戦〉/鍐呭祵瑙嗛鏄剧ず馃挰</label><br>
+            <label for="left" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示">网页/内嵌视频显示💬</label><br>
             <input type="checkbox" name="show-weather" id="vts-general-check6">
-            <label for="left" title="姣忎釜鏃跺尯鍚庨潰杩藉姞璇ュ煄甯傜殑瀹炴椂澶╂皵锛圤pen-Meteo锛岄渶鑱旂綉锛涘彇涓嶅埌灏辫嚜鍔ㄤ笉鏄剧ず锛?>鏄剧ず瀹炴椂澶╂皵馃挰</label><br>
+            <label for="left" title="每个时区后面追加该城市的实时天气（Open-Meteo，需联网；取不到就自动不显示）">显示实时天气💬</label><br>
             <input type="checkbox" name="bottom-bar" id="vts-general-check5">
-            <label for="left" title="鍦ㄩ〉闈㈡渶涓嬫柟鍥哄畾鏄剧ず涓€鏉″寘鍚叏閮ㄦ椂鍖虹殑鏃堕棿锛堝叏灞忔椂闅愯棌锛?>搴曢儴澶氭椂鍖烘潯馃挰</label><br>
+            <label for="left" title="在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）">底部多时区条💬</label><br>
             <input type="checkbox" name="show-date" id="vts-general-check7">
-            <label for="left" title="鏄惁鏄剧ず骞?鏈?鏃?>鏄剧ず鏃ユ湡馃挰</label>
+            <label for="left" title="是否显示年-月-日">显示日期💬</label>
             <input type="checkbox" name="show-weekday" id="vts-general-check8">
-            <label for="left" title="鏄惁鏄剧ず鍛ㄥ嚑">鏄剧ず鏄熸湡馃挰</label><br>
+            <label for="left" title="是否显示周几">显示星期💬</label><br>
             <input type="checkbox" name="show-lunar" id="vts-general-check9">
-            <label for="left" title="鍖椾含鏃堕棿棰濆鏄剧ず鍐滃巻鏃ユ湡">鏄剧ず鍐滃巻馃挰</label>
+            <label for="left" title="北京时间额外显示农历日期">显示农历💬</label>
             <input type="checkbox" name="hide-zone-name" id="vts-general-check10">
-            <label for="left" title="澶氭椂鍖烘椂闅愯棌鍩庡競/鏃跺尯鍚嶇О锛屽彧淇濈暀鏃堕棿銆佹棩鏈熺瓑瀹為檯鍐呭">闅愯棌鏃跺尯鍚嶇О馃挰</label><br>
+            <label for="left" title="多时区时隐藏城市/时区名称，只保留时间、日期等实际内容">隐藏时区名称💬</label><br>
         </fieldset>
     </div>
     <div id="vts-zone">
         <fieldset class="vts-fieldset">
-            <legend>澶氭椂鍖?/legend>
-            <label title="姣忚涓€涓椂鍖猴紱绗竴琛屼负涓绘椂鍖猴紙鏄剧ず瀹屾暣鏃ユ湡鍜屾槦鏈燂級銆傚啓銆屾椂鍖篒D 鏄剧ず鍚嶃€嶏紝涔熻銆屾樉绀哄悕 鏃跺尯ID銆嶃€佺函鍩庡競鍚嶃€乁TC+8 杩欑被鍐欐硶">鏃跺尯鍒楄〃馃挰锛?/label>
+            <legend>多时区</legend>
+            <label title="每行一个时区；第一行为主时区（显示完整日期和星期）。写「时区ID 显示名」，也认「显示名 时区ID」、纯城市名、UTC+8 这类写法">时区列表💬：</label>
             <textarea id="vts-zone-list" class="vts-textarea" rows="4" spellcheck="false"></textarea>
             <div style="margin-top:4px;display:flex;gap:6px;align-items:center;">
-                <input id="vts-zone-default" type="button" value="濉叆甯哥敤涓夋椂鍖?>
-                <span class="vts-hint" style="margin-top:0;">鍖椾含 / 绾界害 / 浼︽暒</span>
+                <input id="vts-zone-default" type="button" value="填入常用三时区">
+                <span class="vts-hint" style="margin-top:0;">北京 / 纽约 / 伦敦</span>
             </div>
-            <div class="vts-hint">姣忚涓€涓紝渚嬶細<br>Asia/Shanghai 鍖椾含<br>America/New_York 绾界害<br>Europe/London 浼︽暒<br>涔熷彲鍙啓锛氱航绾?br>澶氳涓嶇敓鏁堟椂锛岀湅娴忚鍣ㄦ帶鍒跺彴鐨勯粍鑹茶鍛?/div>
+            <div class="vts-hint">每行一个，例：<br>Asia/Shanghai 北京<br>America/New_York 纽约<br>Europe/London 伦敦<br>也可只写：纽约<br>多行不生效时，看浏览器控制台的黄色警告</div>
         </fieldset>
     </div>
     <div id="vts-pos">
         <fieldset class="vts-fieldset">
-            <legend>璁℃椂鍣ㄤ綅缃?/legend>
-            <input type="radio" name="timer-position" id="vts-pos-radio0"><label for="left">宸?/label>
-            <input type="radio" name="timer-position" id="vts-pos-radio1"><label for="left">涓?/label>
-            <input type="radio" name="timer-position" id="vts-pos-radio2"><label for="left">鍙?/label>
-            <br><label for="fontSize">椤堕儴璺濈锛?/label><input type="number" name="fontSize" id="vts-pos-top"
+            <legend>计时器位置</legend>
+            <input type="radio" name="timer-position" id="vts-pos-radio0"><label for="left">左</label>
+            <input type="radio" name="timer-position" id="vts-pos-radio1"><label for="left">中</label>
+            <input type="radio" name="timer-position" id="vts-pos-radio2"><label for="left">右</label>
+            <br><label for="fontSize">顶部距离：</label><input type="number" name="fontSize" id="vts-pos-top"
                 class="vts-input-number" min="-1000" max="1000" value="10">
-            <br><label for="fontSize">宸﹀彸鍋忕Щ锛?/label><input type="number" name="fontSize" id="vts-pos-transverse"
+            <br><label for="fontSize">左右偏移：</label><input type="number" name="fontSize" id="vts-pos-transverse"
                 class="vts-input-number" min="-2000" max="2000" value="10">
         </fieldset>
     </div>
     <div id="vts-font">
         <fieldset class="vts-fieldset">
-            <legend>璁℃椂鍣ㄥ瓧浣?/legend>
-            <label title="瑙嗛鐢诲箙寰堝皬鏃讹紝鏄剧ず鏈€灏忓瓧浣?>鏈€灏忦煉細</label><input type="number" name="fontSize" id="vts-font-size-min"
+            <legend>计时器字体</legend>
+            <label title="视频画幅很小时，显示最小字体">最小💬：</label><input type="number" name="fontSize" id="vts-font-size-min"
                 class="vts-input-number" min="9" max="99" value="18"><br>
-            <label title="瑙嗛鐢诲箙灏忔椂锛屾樉绀鸿緝灏忓瓧浣?>杈冨皬馃挰锛?/label><input type="number" name="fontSize" id="vts-font-size-small"
+            <label title="视频画幅小时，显示较小字体">较小💬：</label><input type="number" name="fontSize" id="vts-font-size-small"
                 class="vts-input-number" min="9" max="99" value="24"><br>
-            <label title="瑙嗛鐢诲箙涓€鑸ぇ灏忔椂锛屾樉绀轰竴鑸ぇ灏忓瓧浣?>涓€鑸煉細</label><input type="number" name="fontSize"
+            <label title="视频画幅一般大小时，显示一般大小字体">一般💬：</label><input type="number" name="fontSize"
                 id="vts-font-size-medium" class="vts-input-number" min="9" max="99" value="34"><br>
-            <label title="瑙嗛鐢诲箙澶ф椂锛屾樉绀鸿緝澶у瓧浣?>杈冨ぇ馃挰锛?/label><input type="number" name="fontSize" id="vts-font-size-large"
+            <label title="视频画幅大时，显示较大字体">较大💬：</label><input type="number" name="fontSize" id="vts-font-size-large"
                 class="vts-input-number" min="9" max="99" value="44"><br>
-            <label title="瑙嗛鐢诲箙寰堝ぇ鏃讹紝鏄剧ず鏈€澶у瓧浣?>鏈€澶ю煉細</label><input type="number" name="fontSize" id="vts-font-size-max"
+            <label title="视频画幅很大时，显示最大字体">最大💬：</label><input type="number" name="fontSize" id="vts-font-size-max"
                 class="vts-input-number" min="9" max="99" value="54"><br />
-            <label title="闈炲叏灞忥紙缃戦〉椤甸潰銆佸唴宓岃棰戙€丷eels/Shorts锛夋椂鐨勬椂闂村瓧鍙凤紝鐙珛浜庝笂闈簲妗ｏ紱濉?0 琛ㄧず浠嶆寜鐢诲箙鑷姩">缃戦〉瀛楀彿馃挰锛?/label><input type="number" name="fontSize" id="vts-page-font-size"
+            <label title="非全屏（网页页面、内嵌视频、Reels/Shorts）时的时间字号，独立于上面五档；填 0 表示仍按画幅自动">网页字号💬：</label><input type="number" name="fontSize" id="vts-page-font-size"
                 class="vts-input-number" min="0" max="99" value="16"><br />
             <br style="display:none;" />
-            <label title="甯?鈽?鐨勮鑱旂綉鍔犺浇锛堝彧涓嬭浇褰撳墠閫変腑杩欎竴娆撅級锛屾媺涓嶅埌鑷姩鍥為€€绯荤粺瀛椾綋" for="fontStyle">瀛椾綋鈽侌煉細</label>
+            <label title="带 ☁ 的要联网加载（只下载当前选中这一款），拉不到自动回退系统字体" for="fontStyle">字体☁💬：</label>
             <select name="fontStyle" class="vts-select" id="vts-font-style-name">${buildFontOptions()}</select>
             <input type="checkbox" id="vts-online-font">
-            <label title="鍏虫帀鍚庡畬鍏ㄤ笉鑱旂綉鍔犺浇瀛椾綋锛屽彧鐢ㄥ唴缃瓧浣撳拰绯荤粺瀛椾綋" for="left">鍦ㄧ嚎瀛椾綋鈽侌煉?/label><br>
-            <label title="鍦ㄧ嚎瀛椾綋鐨凜SS鏉ユ簮锛涘墠闈笉琛屽氨鎹笅涓€涓? for="left">瀛椾綋婧愷煉細</label>
+            <label title="关掉后完全不联网加载字体，只用内置字体和系统字体" for="left">在线字体☁💬</label><br>
+            <label title="在线字体的CSS来源；前面不行就换下一个" for="left">字体源💬：</label>
             <select id="vts-font-css-source" class="vts-select">${buildFontSourceOptions()}</select><br>
-            <label title="濉湰鏈哄凡瑁呭瓧浣撳悕锛堝 鏂规鍏颁涵榛戯級锛屾帓鍦ㄦ墍閫夊瓧浣撲箣鍓嶏紱鐣欑┖琛ㄧず涓嶇敤">鑷畾涔夊瓧浣撳悕馃挰锛?/label><input type="text" id="vts-font-custom" maxlength="60" placeholder="鐣欑┖涓嶄娇鐢?><br>
-            <label title="鑷繁鎵樼鐨勫瓧浣揅SS鍦板潃锛坔ttp/https锛夛紝濉簡浼氫竴璧峰姞杞?>鑷畾涔夊瓧浣揅SS馃挰锛?/label><input type="text" id="vts-font-custom-css" maxlength="300" placeholder="https://鈥?font.css">
-            <div class="vts-hint">褰辫瀛楀箷绫伙紙榛勬补浣?鎬濇簮瀹嬩綋/姣涚瑪瀛?棰勫憡鐗囧ぇ瀛楃瓑锛夐兘鍦ㄥ甫 鈽?鐨勫垎缁勯噷锛涢娆￠€夌敤瑕佽仈缃戜笅杞戒竴娆★紝涔嬪悗璧版祻瑙堝櫒缂撳瓨銆傚姞杞藉け璐ヤ細閫€鍥炵郴缁熷瓧浣擄紝涓嶅奖鍝嶇湅鏃堕棿銆?/div>
+            <label title="填本机已装字体名（如 方正兰亭黑），排在所选字体之前；留空表示不用">自定义字体名💬：</label><input type="text" id="vts-font-custom" maxlength="60" placeholder="留空不使用"><br>
+            <label title="自己托管的字体CSS地址（http/https），填了会一起加载">自定义字体CSS💬：</label><input type="text" id="vts-font-custom-css" maxlength="300" placeholder="https://…/font.css">
+            <div class="vts-hint">影视字幕类（黄油体/思源宋体/毛笔字/预告片大字等）都在带 ☁ 的分组里；首次选用要联网下载一次，之后走浏览器缓存。加载失败会退回系统字体，不影响看时间。</div>
         </fieldset>
     </div>
     <div id="vts-color">
         <fieldset class="vts-fieldset">
-            <legend>棰滆壊/閫忔槑搴?/legend>
-            <label title="鏂囧瓧棰滆壊: CSS鏀寔鐨勬墍鏈夐鑹叉牸寮?鍛藉悕(濡?Red銆丟reen銆丅lue绛?,hex,rgb,hsl,lch)">鍓嶆櫙鑹拆煉細</label><input type="color" name="font-color" id="vts-font-color"
-                class="vts-input" size="9" maxlength="30" value="#ffe100"><label title="鏂囧瓧閫忔槑搴?~255"> 閫忔槑搴︼細</label><input type="number" name="font-opacity" id="vts-font-opacity"
+            <legend>颜色/透明度</legend>
+            <label title="文字颜色: CSS支持的所有颜色格式(命名(如:Red、Green、Blue等),hex,rgb,hsl,lch)">前景色💬：</label><input type="color" name="font-color" id="vts-font-color"
+                class="vts-input" size="9" maxlength="30" value="#ffe100"><label title="文字透明度0~255"> 透明度：</label><input type="number" name="font-opacity" id="vts-font-opacity"
                 class="vts-opacity-input-number" step="1" min="0" max="255" value="255"><br>
-            <label title="鑳屾櫙棰滆壊: CSS鏀寔鐨勬墍鏈夐鑹叉牸寮?鍛藉悕(濡?Red銆丟reen銆丅lue绛?,hex,rgb,hsl,lch)">鑳屾櫙鑹拆煉細</label><input type="color" name="bg-color" id="vts-bg-color"
-                class="vts-input" size="9" maxlength="30" value="#000000"><label title="鑳屾櫙閫忔槑搴?~255"> 閫忔槑搴︼細</label><input type="number" name="bg-opacity" id="vts-bg-opacity"
+            <label title="背景颜色: CSS支持的所有颜色格式(命名(如:Red、Green、Blue等),hex,rgb,hsl,lch)">背景色💬：</label><input type="color" name="bg-color" id="vts-bg-color"
+                class="vts-input" size="9" maxlength="30" value="#000000"><label title="背景透明度0~255"> 透明度：</label><input type="number" name="bg-opacity" id="vts-bg-opacity"
                 class="vts-opacity-input-number" step="1" min="0" max="255" value="0"><br>
-            <label title="铏氬奖棰滆壊: CSS鏀寔鐨勬墍鏈夐鑹叉牸寮?鍛藉悕(濡?Red銆丟reen銆丅lue绛?,hex,rgb,hsl,lch)">铏氬奖鑹拆煉細</label><input type="color" name="stroke-color" id="vts-stroke-color"
-                class="vts-input" size="9" maxlength="30" value="#ffffff"><label title="铏氬奖閫忔槑搴?~255"> 閫忔槑搴︼細</label><input type="number" name="stroke-opacity" id="vts-stroke-opacity"
+            <label title="虚影颜色: CSS支持的所有颜色格式(命名(如:Red、Green、Blue等),hex,rgb,hsl,lch)">虚影色💬：</label><input type="color" name="stroke-color" id="vts-stroke-color"
+                class="vts-input" size="9" maxlength="30" value="#ffffff"><label title="虚影透明度0~255"> 透明度：</label><input type="number" name="stroke-opacity" id="vts-stroke-opacity"
                 class="vts-opacity-input-number" step="1" min="0" max="255" value="255"><br>
-            <label title="鏁翠綋閫忔槑搴?鑼冨洿0-1,鍙互涓哄皬鏁?">鍏ㄥ眬閫忔槑搴︷煉細</label><input type="number" name="opacity" id="vts-opacity"
+            <label title="整体透明度(范围0-1,可以为小数)">全局透明度💬：</label><input type="number" name="opacity" id="vts-opacity"
                 class="vts-input-number" step="0.05" min="0" max="1" value="0.85"><br>
         </fieldset>
     </div>
     <div id="vts-submit">
-        <input id="vts-save" type="button" value="淇濆瓨">
-        <input id="vts-close" type="button" value="鍏抽棴">
-        <input id="vts-reset" type="button" value="閲嶇疆">
-        <input id="vts-backup" type="button" value="澶囦唤閰嶇疆">
-        <input id="vts-restore" type="button" value="鎭㈠閰嶇疆">
+        <input id="vts-save" type="button" value="保存">
+        <input id="vts-close" type="button" value="关闭">
+        <input id="vts-reset" type="button" value="重置">
+        <input id="vts-backup" type="button" value="备份配置">
+        <input id="vts-restore" type="button" value="恢复配置">
         <input id="vts-backup-input" type="file" accept=".json" style="display:none">
     </div>
-    <div id="vts-tips">Tips锛氱偣鍑讳繚瀛樿浣忚缃?/div>`;
+    <div id="vts-tips">Tips：点击保存记住设置</div>`;
 
         rootBox = document.createElement('div');
         rootBox.id = "vt-setting-shadow";
@@ -799,7 +839,7 @@
         const shadowRoot = rootBox.attachShadow({mode: 'open'});
         createEscapeHtmlElement(settingBox, innerHtml);
 
-        // 鍒ゆ柇绯荤粺涓婚
+        // 判断系统主题
         if (window.matchMedia) {
             isBrowserDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         }
@@ -819,7 +859,7 @@
         //    settingBox.innerHTML = innerHtml;
         //}
         document.body.appendChild(rootBox);
-        // 娣诲姞浜嬩欢
+        // 添加事件
         settingBox.querySelector("#vts-general-check0").addEventListener("change",function(){radioChange(this.checked,'check')});
         settingBox.querySelector("#vts-general-check1").addEventListener("change",function(){radioChange(this.checked,'hidetimebar')});
         settingBox.querySelector("#vts-general-check2").addEventListener("change",function(){radioChange(this.checked,'showSecond')});
@@ -872,12 +912,14 @@
         settingBox.querySelector("#vts-restore").addEventListener("click",function(){ settingBox.querySelector("#vts-backup-input").click(); });
         settingBox.querySelector("#vts-backup-input").addEventListener("change",vtsImportBackupFile);
         initSetting();
-        // 浣胯缃獥鍙ｅ彲鎷栧姩:
+        // 使设置窗口可拖动:
         // dragElement(document.getElementById("vt-setting"));
         dragElement(settingBox);
     }
 
-    // 杞崲涓哄彲淇″厓绱?    // 娉ㄦ剰锛氬悓鍚嶇瓥鐣ュ彧鑳藉垱寤轰竴娆★紝閲嶅 createPolicy 浼氱洿鎺ユ姏閿欙紝鎵€浠ヨ繖閲屽繀椤荤紦瀛?    let escapeHTMLPolicy;
+    // 转换为可信元素
+    // 注意：同名策略只能创建一次，重复 createPolicy 会直接抛错，所以这里必须缓存
+    let escapeHTMLPolicy;
     let escapePolicyReady = false;
     function getEscapeHTMLPolicy() {
         if (escapePolicyReady) return escapeHTMLPolicy;
@@ -890,24 +932,26 @@
                         createHTML: (string) => string,
                     });
                     break;
-                } catch (e) { /* 鍚嶅瓧琚崰鐢ㄥ氨鎹笅涓€涓?*/ }
+                } catch (e) { /* 名字被占用就换下一个 */ }
             }
         }
         return escapeHTMLPolicy;
     }
 
-    // 鍒涘缓鍙俊鍏冪礌
+    // 创建可信元素
     function createEscapeHtmlElement(boxElement, htmlText) {
         const policy = getEscapeHTMLPolicy();
         try {
             boxElement.innerHTML = policy ? policy.createHTML(htmlText) : htmlText;
         } catch (e) {
-            // 椤甸潰寮哄埗 Trusted Types 涓旂瓥鐣ヤ笉鍙敤鏃讹紝閫€鍥炵函鏂囨湰锛岃嚦灏戜笉璁╄剼鏈穿鎺?            boxElement.textContent = htmlText;
+            // 页面强制 Trusted Types 且策略不可用时，退回纯文本，至少不让脚本崩掉
+            boxElement.textContent = htmlText;
         }
         return boxElement;
     }
 
-    // 鍒濆鍖栬缃晫闈?    function initSetting() {
+    // 初始化设置界面
+    function initSetting() {
         settingBox.querySelector("#vts-general-check0").checked = fullShow;
         settingBox.querySelector("#vts-general-check1").checked = hideTimeBar;
         settingBox.querySelector("#vts-general-check2").checked = showSecond;
@@ -940,7 +984,8 @@
         settingBox.querySelector("#vts-font-size-large").value = fontSize_large;
         settingBox.querySelector("#vts-font-size-max").value = fontSize_max;
         //document.querySelector("#vts-font-size-number").value = fontSize;
-        // 瀛椾綋涓嬫媺锛氳€佺増鏈瓨鐨勫瓧浣撳悕鎴栨墜鍐欒嚜瀹氫箟鍊间笉鍦ㄥ垪琛ㄩ噷鏃讹紝琛ヤ竴椤瑰嚭鏉ワ紝閬垮厤鍥炶惤鍒伴粯璁?        var fontSelect = settingBox.querySelector("#vts-font-style-name");
+        // 字体下拉：老版本存的字体名或手写自定义值不在列表里时，补一项出来，避免回落到默认
+        var fontSelect = settingBox.querySelector("#vts-font-style-name");
         var fontInList = false;
         for (var fi = 0; fi < fontSelect.options.length; fi++) {
             if (fontSelect.options[fi].value === fontStyle) fontInList = true;
@@ -948,7 +993,7 @@
         if (!fontInList && fontStyle) {
             var fontOption = document.createElement("option");
             fontOption.value = fontStyle;
-            fontOption.textContent = "锛堟棫璁剧疆锛? + fontStyle;
+            fontOption.textContent = "（旧设置）" + fontStyle;
             fontSelect.appendChild(fontOption);
         }
         fontSelect.value = fontStyle;
@@ -1009,7 +1054,7 @@
         }
         if(type=="zonelist"){
             multiZone = params;
-            zoneCache.raw = null; // 閲嶆柊瑙ｆ瀽鏃跺尯
+            zoneCache.raw = null; // 重新解析时区
             settingBox.querySelector("#vts-save").classList.remove("disable");
         }
         if(type=="radio") {
@@ -1017,7 +1062,7 @@
         }
         if(type=="font-style") {
             fontStyle = params;
-            applyOnlineFontStyle();// 鎹㈠瓧浣撳氨鎸夐渶鎸傝浇/鎹㈡帀鍦ㄧ嚎瀛椾綋
+            applyOnlineFontStyle();// 换字体就按需挂载/换掉在线字体
         }
         if(type=="onlinefont") {
             onlineFont = params;
@@ -1152,7 +1197,7 @@
         }
     }
 
-    // 淇濆瓨鎸夐挳
+    // 保存按钮
     function vtsSaveSetting() {
         GM_setValue("fullShow",fullShow);
         GM_setValue("hideTimeBar",hideTimeBar);
@@ -1192,8 +1237,8 @@
         //fontSize = document.querySelector("#vts-font-size-number").value;
         // fontStyle = document.querySelector("#vts-font-style-name").value;
 
-        let textTips1 = "Tips锛氫繚瀛樻垚鍔燂紒";
-        let textTips2 = "Tips锛氬啀娆′繚瀛樻垚鍔燂紒";
+        let textTips1 = "Tips：保存成功！";
+        let textTips2 = "Tips：再次保存成功！";
         let currentText = settingBox.querySelector("#vts-tips").innerText;
         if(currentText == textTips1) {
             settingBox.querySelector("#vts-tips").innerText = textTips2;
@@ -1201,8 +1246,10 @@
             settingBox.querySelector("#vts-tips").innerText = textTips1;
         }
     }
-    // ============ 澶囦唤 / 鎭㈠锛?.6.16锛?============
-    // 闈㈡澘姝ゅ墠鍙兘閫愰」鎵嬪姩鎶勶紱杩欓噷鎶婄敤鎴风湡瀹炰繚瀛樼殑 32 椤归厤缃暣浣撳鍑烘垚 JSON锛?    // 鎹㈣澶?/ 閲嶈 / 鎹㈡祻瑙堝櫒鏃跺彲鍘熸牱鎭㈠锛堣鐨勬槸娌圭尨瀛樺偍锛屼笉鏄粯璁ゅ€硷級銆?    var BACKUP_SCRIPT = "video-fullscreen-clock";
+    // ============ 备份 / 恢复（0.6.16） ============
+    // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
+    // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
+    var BACKUP_SCRIPT = "video-fullscreen-clock";
     var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_bar","show_weather","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css"];
 
     function vtsBackupEnvelope(kind, data) {
@@ -1235,9 +1282,9 @@
             var v = GM_getValue(k);
             if (v !== undefined && v !== null && v !== "") { data[k] = v; n++; }
         });
-        if (!n) { alert("杩樻病鏈変繚瀛樿繃浠讳綍璁剧疆锛屽厛鐐广€屼繚瀛樸€嶅啀澶囦唤"); return; }
+        if (!n) { alert("还没有保存过任何设置，先点「保存」再备份"); return; }
         vtsDownloadJson(vtsBackupEnvelope("full", data), "fullscreen-clock-backup-" + Date.now() + ".json");
-        alert("宸插鍑?" + n + " 椤硅缃紝鎹㈣澶囧悗鍙偣銆屾仮澶嶉厤缃€嶅鍏?);
+        alert("已导出 " + n + " 项设置，换设备后可点「恢复配置」导入");
     }
 
     function vtsImportBackupFile(e) {
@@ -1254,22 +1301,23 @@
                     if (Object.prototype.hasOwnProperty.call(data, k)) { GM_setValue(k, data[k]); n++; }
                 });
                 if (!n) throw new Error("empty");
-                alert("宸叉仮澶?" + n + " 椤硅缃紝椤甸潰灏嗗埛鏂扮敓鏁?);
+                alert("已恢复 " + n + " 项设置，页面将刷新生效");
                 location.reload();
             } catch (err) {
-                alert("澶囦唤鏂囦欢鏃犳晥");
+                alert("备份文件无效");
             }
         };
         reader.readAsText(file);
         e.target.value = "";
     }
 
-    // 鍙栨秷鎸夐挳
+    // 取消按钮
     function vtsClose() {
-        // 鏍峰紡鍜岄潰鏉块兘鍦?shadowRoot 鍐咃紝闅忓涓昏妭鐐逛竴璧风Щ闄ゅ嵆鍙?        if (rootBox && rootBox.parentNode) rootBox.remove();
+        // 样式和面板都在 shadowRoot 内，随宿主节点一起移除即可
+        if (rootBox && rootBox.parentNode) rootBox.remove();
         settingBox = null;
     }
-    // 閲嶇疆鎸夐挳
+    // 重置按钮
     function vtsResetSetting() {
         fullShow = false;
         hideTimeBar = false;
@@ -1278,19 +1326,24 @@
         pos = 2;
         pos_top_space = 14;
         pos_transverse_space = 0;
-        fontSize_min = DEFAULT_FONT_SIZES.min;//鏈€灏?        fontSize_small = DEFAULT_FONT_SIZES.small;//灏?        fontSize_medium = DEFAULT_FONT_SIZES.medium;//涓瓑
-        fontSize_large = DEFAULT_FONT_SIZES.large;//澶?        fontSize_max = DEFAULT_FONT_SIZES.max;//鏈€澶?        //fontSize = 32;
+        fontSize_min = DEFAULT_FONT_SIZES.min;//最小
+        fontSize_small = DEFAULT_FONT_SIZES.small;//小
+        fontSize_medium = DEFAULT_FONT_SIZES.medium;//中等
+        fontSize_large = DEFAULT_FONT_SIZES.large;//大
+        fontSize_max = DEFAULT_FONT_SIZES.max;//最大
+        //fontSize = 32;
         fontStyle = "LXGW WenKai Mono TC";
         onlineFont = true;
         fontCssSource = DEFAULT_FONT_CSS_SOURCE;
         fontCustom = "";
         fontCustomCss = "";
         applyOnlineFontStyle();
-        fontColor = DEFAULT_FONT_COLOR;//榛勫瓧
+        fontColor = DEFAULT_FONT_COLOR;//黄字
         bgColor = DEFAULT_BG_COLOR;
-        barOpacity = DEFAULT_OPACITY;//鍗婇€忔槑
+        barOpacity = DEFAULT_OPACITY;//半透明
         timeOffset = 8;
-        showStroke = true;//铏氬奖寮€鍏充篃瑕佸浣嶏紝鍚﹀垯閲嶇疆鍚庡彲鑳借繕鏄叧鐫€鐨?        strokeColor = DEFAULT_STROKE_COLOR;//鐧借壊铏氬奖
+        showStroke = true;//虚影开关也要复位，否则重置后可能还是关着的
+        strokeColor = DEFAULT_STROKE_COLOR;//白色虚影
         webClock = true;
         inlineShow = true;
         pageFontSize = 16;
@@ -1304,19 +1357,19 @@
         zoneCache.raw = null;
 
         initSetting();
-        settingBox.querySelector("#vts-tips").innerText = "宸查噸缃负榛樿,鐐瑰嚮鈥滀繚瀛樷€濊浣忚缃紒";
+        settingBox.querySelector("#vts-tips").innerText = "已重置为默认,点击“保存”记住设置！";
         //vtsClose();
     }
      /**
-     * [isFullscreen 鍒ゆ柇娴忚鍣ㄦ槸鍚﹀叏灞廬
-     * @return [鍏ㄥ睆鍒欒繑鍥炲綋鍓嶈皟鐢ㄥ叏灞忕殑鍏冪礌,涓嶅叏灞忚繑鍥瀎alse]
+     * [isFullscreen 判断浏览器是否全屏]
+     * @return [全屏则返回当前调用全屏的元素,不全屏返回false]
      */
     function isFullscreen(){
         if (document.fullscreenElement    ||
             document.msFullscreenElement  ||
             document.mozFullScreenElement ||
             document.webkitFullscreenElement) return true;
-        // iOS Safari 鐨勬挱鏀惧櫒鍏ㄥ睆涓嶈蛋鏍囧噯 Fullscreen API
+        // iOS Safari 的播放器全屏不走标准 Fullscreen API
         if (document.webkitDisplayingFullscreen) return true;
         if (IS_MOBILE) {
             var vids = document.getElementsByTagName("video");
@@ -1327,7 +1380,7 @@
         return false;
     }
 
-    // 0.6.18锛氱敾涓敾锛圥iP锛夌姸鎬佷笅鐢讳腑鐢荤獥鍙ｅ彧娓叉煋 video 鏈韩锛岄〉闈㈤噷鐨勬椂闂存潯鏃㈢湅涓嶅埌涔熸病鎰忎箟
+    // 0.6.18：画中画（PiP）状态下画中画窗口只渲染 video 本身，页面里的时间条既看不到也没意义
     function isPipActive(){
         try {
             if (document.pictureInPictureElement) return true;
@@ -1336,7 +1389,7 @@
         return false;
     }
 
-    // ---- 棰滆壊宸ュ叿锛氭妸 #rrggbbaa 杞垚 rgba()锛屽苟鐢熸垚涓€鍦堟煍鍜岀殑鐧借壊铏氬奖 ----
+    // ---- 颜色工具：把 #rrggbbaa 转成 rgba()，并生成一圈柔和的白色虚影 ----
     function parseColor(color) {
         if (typeof color !== "string" || !/^#/.test(color)) {
             return { r: 255, g: 255, b: 255, a: 1 };
@@ -1351,7 +1404,7 @@
         };
     }
 
-    // 鐢熸垚鈥滅櫧鑹茶櫄褰扁€濓細澶氬眰鏃犲亸绉荤殑妯＄硦闃村奖锛岃秺闈犲唴瓒婂疄銆佽秺闈犲瓒婃贰
+    // 生成“白色虚影”：多层无偏移的模糊阴影，越靠内越实、越靠外越淡
     function buildGlow(color) {
         const c = parseColor(color);
         const rgba = (alpha) => `rgba(${c.r},${c.g},${c.b},${(c.a * alpha).toFixed(2)})`;
@@ -1365,7 +1418,8 @@
         ].join(",");
     }
 
-    // 鎸夎棰戝搴﹀喅瀹氬瓧鍙?    function fontSizeFor(width) {
+    // 按视频宽度决定字号
+    function fontSizeFor(width) {
         if (width >= 1700) return fontSize_max;
         if (width >= 1200) return fontSize_large;
         if (width >= 720) return fontSize_medium;
@@ -1373,11 +1427,12 @@
         return fontSize_small;
     }
 
-    // 鍒涘缓鏃堕棿鏍囩
+    // 创建时间标签
     function createTag(element) {
         let timeBar = document.createElement("div");
-        // 鍒敤銆宼imer銆嶈繖绉嶇珯鍐呭父瑙佺被鍚嶏細绔欑偣鐨?.timer 鏍峰紡锛堟瘮濡?display:none锛変細璇激鏃堕棿鏉?        timeBar.className = "vt-timer";
-        timeBar.title = "鐐瑰嚮闅愯棌鏈棰戠殑鏃堕棿鏉★紙10 鍒嗛挓鍚庤嚜鍔ㄦ仮澶嶏級";
+        // 别用「timer」这种站内常见类名：站点的 .timer 样式（比如 display:none）会误伤时间条
+        timeBar.className = "vt-timer";
+        timeBar.title = "点击隐藏本视频的时间条（10 分钟后自动恢复）";
         timeBar.style.cssText = [
             "z-index: 101",
             "margin: 0",
@@ -1397,7 +1452,7 @@
         return timeBar;
     }
 
-    // 鍙栬棰戠浉瀵光€滄椂闂存潯瀹氫綅鍩哄噯鈥濈殑浣嶇疆锛氱埗瀹瑰櫒鏄畾浣嶅厓绱犳椂鐢?offset锛屽惁鍒欑敤瀹為檯娓叉煋鍧愭爣鎹㈢畻
+    // 取视频相对“时间条定位基准”的位置：父容器是定位元素时用 offset，否则用实际渲染坐标换算
     function getPlacement(video, timeBar) {
         if (video.offsetParent === video.parentElement) {
             return {
@@ -1417,7 +1472,8 @@
             };
         }
         const vRect = video.getBoundingClientRect();
-        // body/html 涓?static 鏃讹紝缁濆瀹氫綅鐨勫熀鍑嗘槸鈥滃垵濮嬪寘鍚潡鈥濓紙绛夊悓鏂囨。鍧愭爣锛?        const isRootStatic = (cb === document.body || cb === document.documentElement)
+        // body/html 为 static 时，绝对定位的基准是“初始包含块”（等同文档坐标）
+        const isRootStatic = (cb === document.body || cb === document.documentElement)
             && window.getComputedStyle(cb).position === "static";
         if (isRootStatic) {
             return {
@@ -1436,16 +1492,17 @@
         };
     }
 
-    // 缁熶竴璁＄畻骞跺鐢ㄦ椂闂存潯鐨勬牱寮忓拰浣嶇疆
+    // 统一计算并套用时间条的样式和位置
     function applyTagStyle(video, timeBar) {
         if (!video || !timeBar) return;
         const box = getPlacement(video, timeBar);
         const width = box.width;
         const space = width <= 200 ? 6 : 10;
 
-        // 鎵嬫満涓婂皝椤?22px锛氱獎灞忔寜瀹藉害绠楀嚭鏉ョ殑瀛楀彿甯稿父鍋忓ぇ锛屽鏃跺尯澶氳浼氱洊浣忓崐涓敾闈?        var tagFontSize = fontSizeFor(width);
+        // 手机上封顶 22px：窄屏按宽度算出来的字号常常偏大，多时区多行会盖住半个画面
+        var tagFontSize = fontSizeFor(width);
         if (IS_MOBILE) tagFontSize = Math.min(tagFontSize, 22);
-        // 0.6.18锛氱綉椤甸〉闈?鍐呭祵瑙嗛锛堥潪鍏ㄥ睆锛夌敤鐙珛鐨勩€岀綉椤靛瓧鍙枫€嶏紝0 琛ㄧず浠嶆寜鐢诲箙鑷姩
+        // 0.6.18：网页页面/内嵌视频（非全屏）用独立的「网页字号」，0 表示仍按画幅自动
         if (!isFullscreen()) {
             var pageFs = Number(pageFontSize) || 0;
             tagFontSize = pageFs > 0 ? pageFs : Math.min(tagFontSize, IS_MOBILE ? 18 : 22);
@@ -1473,11 +1530,14 @@
         const tagWidth = timeBar.offsetWidth || 0;
         let leftPos;
         switch (pos) {
-            case 0: // 宸?                leftPos = box.left + pos_transverse_space + space;
+            case 0: // 左
+                leftPos = box.left + pos_transverse_space + space;
                 break;
-            case 1: // 涓?                leftPos = box.left + pos_transverse_space + (width - tagWidth) / 2;
+            case 1: // 中
+                leftPos = box.left + pos_transverse_space + (width - tagWidth) / 2;
                 break;
-            default: // 鍙?                leftPos = box.left + pos_transverse_space + width - space - tagWidth;
+            default: // 右
+                leftPos = box.left + pos_transverse_space + width - space - tagWidth;
         }
         if (width > tagWidth) {
             leftPos = Math.max(box.left + 2, Math.min(leftPos, box.left + width - tagWidth - 2));
@@ -1486,27 +1546,31 @@
         timeBar.style.left = Math.round(leftPos) + "px";
     }
 
-    // 鏀瑰彉鏃堕棿鏍囩鏍峰紡
+    // 改变时间标签样式
     function changeTag(element) {
-        // 鍙敤 video 鑷繁鐨勬椂闂存潯锛氬悓涓€瀹瑰櫒閲屾湁澶氫釜 video锛堥瑙堝皬绐椼€佸垪琛ㄩ〉锛夋椂锛?        // 鍘熸潵閫€鍥?querySelector(".timer") 浼氭嬁鍒板埆浜虹殑鏃堕棿鏉★紝浣嶇疆灏遍敊浣嶄簡
+        // 只用 video 自己的时间条：同一容器里有多个 video（预览小窗、列表页）时，
+        // 原来退回 querySelector(".timer") 会拿到别人的时间条，位置就错位了
         const timeBar = element.__vtTimer;
         if (!timeBar) return;
 
-        // 鐢ㄦ埛鐐硅繃鏃堕棿鏉★細10 鍒嗛挓鍐呬繚鎸侀殣钘忥紙鍒扮偣鑷姩鎭㈠锛?        if (timeBar.__vtHideUntil && Date.now() < timeBar.__vtHideUntil) {
+        // 用户点过时间条：10 分钟内保持隐藏（到点自动恢复）
+        if (timeBar.__vtHideUntil && Date.now() < timeBar.__vtHideUntil) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             return;
         }
 
-        // 0.6.18锛氱敾涓敾鐘舵€佷笉鍦ㄩ〉闈㈤噷鏄剧ず鏃堕棿鏉?        if (isPipActive()) {
+        // 0.6.18：画中画状态不在页面里显示时间条
+        if (isPipActive()) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             return;
         }
-        // 澶皬鐨勮棰戯紙缂╃暐鍥俱€侀瑙堢獥绛夛級涓嶆樉绀猴紝閬垮厤鍏ㄧ珯鍖归厤鍚庢弧灞忓皬瀛?        if (element.offsetWidth < 160 || element.offsetHeight < 90) {
+        // 太小的视频（缩略图、预览窗等）不显示，避免全站匹配后满屏小字
+        if (element.offsetWidth < 160 || element.offsetHeight < 90) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             return;
         }
         const fs = !!isFullscreen();
-        // 0.6.18锛氶潪鍏ㄥ睆鏃剁敱銆岀綉椤?鍐呭祵瑙嗛鏄剧ず銆嶅喅瀹氾紙棣栭〉 feed銆丷eels銆丼horts 绛夊唴宓岃棰戦兘绠楋級
+        // 0.6.18：非全屏时由「网页/内嵌视频显示」决定（首页 feed、Reels、Shorts 等内嵌视频都算）
         const shouldHide = hideTimeBar === true || (fs === false && (fullShow === true || inlineShow === false));
         if (shouldHide) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
@@ -1514,7 +1578,8 @@
             timeBar.style.display = "block";
         }
 
-        // 鐘舵€佹病鍙樺氨涓嶉噸绠椾綅缃?瀛楀彿锛? 绉掍竴娆＄殑寰幆閲屽啀閲嶅鍐欏崄鍑犱釜鏍峰紡灞炴€т細寰堟氮璐?        const sig = [element.offsetWidth, element.offsetHeight, element.offsetLeft, element.offsetTop, fs ? 1 : 0,
+        // 状态没变就不重算位置/字号：1 秒一次的循环里再重复写十几个样式属性会很浪费
+        const sig = [element.offsetWidth, element.offsetHeight, element.offsetLeft, element.offsetTop, fs ? 1 : 0,
             inlineShow ? 1 : 0, pageFontSize,
             pos, pos_top_space, pos_transverse_space,
             fontStyle, fontCustom, onlineFont ? 1 : 0,
@@ -1525,7 +1590,10 @@
         applyTagStyle(element, timeBar);
     }
 
-    // 鏃堕棿鏉℃槸缁濆瀹氫綅鐨勫厔寮熻妭鐐癸紝蹇呴』鏈夌‘瀹氱殑瀹氫綅鍩哄噯锛?    // 瑙嗛鐖跺鍣ㄨ嫢涓?static锛宱ffsetParent 浼氳窇鍒?body 涓婏紝椤甸潰婊氬姩/鍏ㄥ睆鏃跺潗鏍囧氨浼氱畻閿欍€?    // 杩欓噷鍙妸 static 瀹瑰櫒鏀规垚 relative锛堜笉鏀瑰彉瀹冪殑瀹為檯浣嶇疆锛夛紝淇濊瘉鍧愭爣濮嬬粓涓€鑷淬€?    function ensurePlacementBase(parent) {
+    // 时间条是绝对定位的兄弟节点，必须有确定的定位基准：
+    // 视频父容器若为 static，offsetParent 会跑到 body 上，页面滚动/全屏时坐标就会算错。
+    // 这里只把 static 容器改成 relative（不改变它的实际位置），保证坐标始终一致。
+    function ensurePlacementBase(parent) {
         if (!parent || parent === document.body || parent === document.documentElement) return;
         try {
             if (window.getComputedStyle(parent).position === "static") {
@@ -1534,7 +1602,8 @@
         } catch (e) {}
     }
 
-    // 涓哄崟涓?video 鍑嗗濂芥椂闂存潯锛堟噿鍔犺浇銆佺埗鑺傜偣琚崲鎺夋椂鑷姩琛ヤ笂锛?    function ensureTimer(video) {
+    // 为单个 video 准备好时间条（懒加载、父节点被换掉时自动补上）
+    function ensureTimer(video) {
         if (!video || !video.parentElement) return null;
         ensurePlacementBase(video.parentElement);
         let timeBar = video.__vtTimer;
@@ -1550,7 +1619,8 @@
         return timeBar;
     }
 
-    // 缁欏厓绱犳坊鍔犱簨浠?    function addElementEvent(element){
+    // 给元素添加事件
+    function addElementEvent(element){
         element.onmouseover = function(even) {
             even.stopPropagation();
         }
@@ -1560,32 +1630,34 @@
         element.onmouseenter = function(even) {
             even.stopPropagation();
         }
-        // 鐐瑰嚮鏃朵复鏃堕殣钘忥細鍙奖鍝嶈繖涓€涓棰戠殑鏃堕棿鏉★紝10 鍒嗛挓鍚庤嚜鍔ㄦ仮澶嶏紝
-        // 涓嶅啀鍍忎互鍓嶉偅鏍锋墦寮€鍏ㄥ眬 hideTimeBar銆佽繛甯﹂殣钘忓簳閮ㄦ潯鍜岀綉椤垫椂閽?        element.onclick = function(even) {
+        // 点击时临时隐藏：只影响这一个视频的时间条，10 分钟后自动恢复，
+        // 不再像以前那样打开全局 hideTimeBar、连带隐藏底部条和网页时钟
+        element.onclick = function(even) {
             even.stopPropagation();
             element.__vtHideUntil = Date.now() + 10 * 60 * 1000;
             element.style.display = "none";
         }
     }
 
-    // 鏃堕棿鏂囨湰锛?026-11-11 鍛ㄤ笁 22:11:05
-    // ---- 澶氭椂鍖?----
+    // 时间文本：2026-11-11 周三 22:11:05
+    // ---- 多时区 ----
     let zoneCache = {raw: null, list: []};
 
-    // 甯歌鍩庡競鍚?鈫?IANA 鏃跺尯锛堝彧鍐欌€滅航绾︹€濃€滀笢浜€濊繖绉嶅煄甯傚悕涔熻兘璇嗗埆锛?    const CITY_ZONES = {
-        "鍖椾含": "Asia/Shanghai", "涓婃捣": "Asia/Shanghai", "涓浗": "Asia/Shanghai", "骞垮窞": "Asia/Shanghai", "娣卞湷": "Asia/Shanghai",
-        "棣欐腐": "Asia/Hong_Kong", "鍙板寳": "Asia/Taipei", "涓滀含": "Asia/Tokyo", "澶ч槳": "Asia/Tokyo",
-        "棣栧皵": "Asia/Seoul", "鏂板姞鍧?: "Asia/Singapore", "鏇艰胺": "Asia/Bangkok", "鍚夐殕鍧?: "Asia/Kuala_Lumpur",
-        "闆呭姞杈?: "Asia/Jakarta", "椹凹鎷?: "Asia/Manila", "娌冲唴": "Asia/Ho_Chi_Minh", "瀛熶拱": "Asia/Kolkata", "鏂板痉閲?: "Asia/Kolkata",
-        "杩嫓": "Asia/Dubai", "鎮夊凹": "Australia/Sydney", "澧ㄥ皵鏈?: "Australia/Melbourne", "濂ュ厠鍏?: "Pacific/Auckland",
-        "绾界害": "America/New_York", "娲涙潐鐭?: "America/Los_Angeles", "鏃ч噾灞?: "America/Los_Angeles", "瑗块泤鍥?: "America/Los_Angeles",
-        "鑺濆姞鍝?: "America/Chicago", "澶氫鸡澶?: "America/Toronto", "娓╁摜鍗?: "America/Vancouver", "鍦ｄ繚缃?: "America/Sao_Paulo",
-        "浼︽暒": "Europe/London", "宸撮粠": "Europe/Paris", "鏌忔灄": "Europe/Berlin", "缃楅┈": "Europe/Rome", "鑾柉绉?: "Europe/Moscow",
-        "鍩鸿緟": "Europe/Kyiv", "浼婃柉鍧﹀竷灏?: "Europe/Istanbul",
-        "缇庡浗": "America/New_York", "鑻卞浗": "Europe/London", "娉曞浗": "Europe/Paris", "寰峰浗": "Europe/Berlin",
-        "鏃ユ湰": "Asia/Tokyo", "闊╁浗": "Asia/Seoul", "淇勭綏鏂?: "Europe/Moscow", "婢冲ぇ鍒╀簹": "Australia/Sydney",
-        "鍔犳嬁澶?: "America/Toronto", "鍗板害": "Asia/Kolkata", "宸磋タ": "America/Sao_Paulo", "闃胯仈閰?: "Asia/Dubai",
-        "鏂拌タ鍏?: "Pacific/Auckland",
+    // 常见城市名 → IANA 时区（只写“纽约”“东京”这种城市名也能识别）
+    const CITY_ZONES = {
+        "北京": "Asia/Shanghai", "上海": "Asia/Shanghai", "中国": "Asia/Shanghai", "广州": "Asia/Shanghai", "深圳": "Asia/Shanghai",
+        "香港": "Asia/Hong_Kong", "台北": "Asia/Taipei", "东京": "Asia/Tokyo", "大阪": "Asia/Tokyo",
+        "首尔": "Asia/Seoul", "新加坡": "Asia/Singapore", "曼谷": "Asia/Bangkok", "吉隆坡": "Asia/Kuala_Lumpur",
+        "雅加达": "Asia/Jakarta", "马尼拉": "Asia/Manila", "河内": "Asia/Ho_Chi_Minh", "孟买": "Asia/Kolkata", "新德里": "Asia/Kolkata",
+        "迪拜": "Asia/Dubai", "悉尼": "Australia/Sydney", "墨尔本": "Australia/Melbourne", "奥克兰": "Pacific/Auckland",
+        "纽约": "America/New_York", "洛杉矶": "America/Los_Angeles", "旧金山": "America/Los_Angeles", "西雅图": "America/Los_Angeles",
+        "芝加哥": "America/Chicago", "多伦多": "America/Toronto", "温哥华": "America/Vancouver", "圣保罗": "America/Sao_Paulo",
+        "伦敦": "Europe/London", "巴黎": "Europe/Paris", "柏林": "Europe/Berlin", "罗马": "Europe/Rome", "莫斯科": "Europe/Moscow",
+        "基辅": "Europe/Kyiv", "伊斯坦布尔": "Europe/Istanbul",
+        "美国": "America/New_York", "英国": "Europe/London", "法国": "Europe/Paris", "德国": "Europe/Berlin",
+        "日本": "Asia/Tokyo", "韩国": "Asia/Seoul", "俄罗斯": "Europe/Moscow", "澳大利亚": "Australia/Sydney",
+        "加拿大": "America/Toronto", "印度": "Asia/Kolkata", "巴西": "America/Sao_Paulo", "阿联酋": "Asia/Dubai",
+        "新西兰": "Pacific/Auckland",
         "utc": "UTC", "gmt": "Etc/GMT",
         "beijing": "Asia/Shanghai", "shanghai": "Asia/Shanghai", "hongkong": "Asia/Hong_Kong", "tokyo": "Asia/Tokyo",
         "seoul": "Asia/Seoul", "singapore": "Asia/Singapore", "sydney": "Australia/Sydney", "mumbai": "Asia/Kolkata",
@@ -1608,7 +1680,7 @@
         return String(text || "").replace(/[^0-9a-zA-Z\u4e00-\u9fa5]/g, "").toLowerCase();
     }
 
-    // 鎶婁竴娈垫枃瀛楄В鏋愭垚 IANA 鏃跺尯鍚嶏細鏀寔 IANA 鍚嶃€佷腑鑻辨枃鍩庡競鍚嶃€乁TC卤N/GMT卤N
+    // 把一段文字解析成 IANA 时区名：支持 IANA 名、中英文城市名、UTC±N/GMT±N
     function resolveZone(text) {
         const t = String(text || "").trim();
         if (!t) return "";
@@ -1617,44 +1689,45 @@
             const h = parseInt(off[2], 10);
             const m = off[3] ? parseInt(off[3], 10) : 0;
             if (m === 0 && h <= 14) {
-                // IANA 鐨?Etc/GMT 绗﹀彿鏄弽鐨勶細UTC+8 鈫?Etc/GMT-8
+                // IANA 的 Etc/GMT 符号是反的：UTC+8 → Etc/GMT-8
                 return "Etc/GMT" + (off[1] === "+" ? "-" : "+") + h;
             }
-            return ""; // 鍗婂皬鏃剁被鍋忕Щ鏆備笉鏀寔
+            return ""; // 半小时类偏移暂不支持
         }
         const key = zoneKey(t);
         if (CITY_ZONES[key]) return CITY_ZONES[key];
         try {
             const f = makeZoneFmt(t);
-            f.format(new Date()); // 闈炴硶鏃跺尯鍦ㄨ繖閲屼細鎶涢敊
+            f.format(new Date()); // 非法时区在这里会抛错
             return t;
         } catch (e) {
             return "";
         }
     }
 
-    // 瑙ｆ瀽鈥滄椂鍖哄垪琛ㄢ€濓細榛樿姣忚 鈥滄椂鍖篒D 鏄剧ず鍚嶁€濓紝涔熷吋瀹光€滄樉绀哄悕 鏃跺尯ID鈥濄€佸煄甯傚悕銆乁TC卤N
+    // 解析“时区列表”：默认每行 “时区ID 显示名”，也兼容“显示名 时区ID”、城市名、UTC±N
     function getZones() {
         if (zoneCache.raw === multiZone) return zoneCache.list;
 
-        let segs = String(multiZone || "").split(/[\n\r;锛泑锝淽+/).filter(function (x) { return x.trim(); });
-        // 鏁存鍐欐垚涓€琛屻€佺敤閫楀彿鎴栭】鍙峰苟鍒楁椂锛屽啀鎷嗕竴灞?        if (segs.length === 1 && /[,锛屻€乚/.test(segs[0])) {
-            const more = segs[0].split(/[,锛屻€乚+/).filter(function (x) { return x.trim(); });
+        let segs = String(multiZone || "").split(/[\n\r;；|｜]+/).filter(function (x) { return x.trim(); });
+        // 整段写成一行、用逗号或顿号并列时，再拆一层
+        if (segs.length === 1 && /[,，、]/.test(segs[0])) {
+            const more = segs[0].split(/[,，、]+/).filter(function (x) { return x.trim(); });
             if (more.length > 1) segs = more;
         }
 
         const list = [];
         const failed = [];
         segs.forEach(function (raw) {
-            const line = raw.trim().replace(/^[-*路\s]+/, "").trim();
+            const line = raw.trim().replace(/^[-*·\s]+/, "").trim();
             if (!line) return;
-            const tokens = line.replace(/[,锛屻€乚/g, " ").split(/\s+/).filter(Boolean);
+            const tokens = line.replace(/[,，、]/g, " ").split(/\s+/).filter(Boolean);
             let tz = "";
             let nameParts = [];
             if (tokens.length === 1) {
                 tz = resolveZone(tokens[0]);
             } else {
-                // 鍏堟寫鈥滅湅璧锋潵灏辨槸鏃跺尯鈥濈殑璇嶏細鍚?/ 鐨?IANA 鍚嶏紝鎴?UTC+8 / GMT-5
+                // 先挑“看起来就是时区”的词：含 / 的 IANA 名，或 UTC+8 / GMT-5
                 let idx = -1;
                 for (let i = 0; i < tokens.length && idx < 0; i++) {
                     if (tokens[i].indexOf("/") > -1 && resolveZone(tokens[i])) idx = i;
@@ -1664,7 +1737,7 @@
                         if (/^(?:utc|gmt)?\s*[+-]\d/i.test(tokens[i]) && resolveZone(tokens[i])) idx = i;
                     }
                 }
-                // 閮芥病鏈夋椂锛岄€€鍥炩€滅涓€涓兘璇嗗埆鐨勮瘝鈥濓紙鍩庡競鍚?鍥藉鍚嶏級
+                // 都没有时，退回“第一个能识别的词”（城市名/国家名）
                 if (idx < 0) {
                     for (let i = 0; i < tokens.length && idx < 0; i++) {
                         if (resolveZone(tokens[i])) idx = i;
@@ -1679,7 +1752,8 @@
 
             let name = nameParts.join(" ").trim();
             if (!name) {
-                // 鍙啓浜嗕竴涓瘝鏃讹細鍩庡競鍚嶅氨娌跨敤鍘熸枃锛孖ANA 鍚嶅彇鏈€鍚庝竴娈?                const key = zoneKey(tokens[0]);
+                // 只写了一个词时：城市名就沿用原文，IANA 名取最后一段
+                const key = zoneKey(tokens[0]);
                 name = (CITY_ZONES[key] && CITY_ZONES[key] === tz)
                     ? tokens[0]
                     : tz.split("/").pop().replace(/_/g, " ");
@@ -1688,30 +1762,32 @@
         });
 
         if (!list.length) {
-            // 涓€鏉￠兘娌¤В鏋愬嚭鏉ユ椂锛岄€€鍥炲寳浜椂闂达紝閬垮厤鏁翠釜鏃堕棿鏉℃秷澶?            list.push({ tz: "Asia/Shanghai", name: "鍖椾含", fmt: makeZoneFmt("Asia/Shanghai"), primary: true });
+            // 一条都没解析出来时，退回北京时间，避免整个时间条消失
+            list.push({ tz: "Asia/Shanghai", name: "北京", fmt: makeZoneFmt("Asia/Shanghai"), primary: true });
         }
         if (failed.length) {
-            console.warn("[瑙嗛鍏ㄥ睆鏄剧ず鏃堕棿] 浠ヤ笅鏃跺尯鏃犳硶璇嗗埆锛屽凡璺宠繃锛歕n" + failed.join("\n") +
-                "\n姝ｇ‘鏍煎紡锛氭瘡琛屻€屾椂鍖篒D 鏄剧ず鍚嶃€嶏紝濡?Asia/Shanghai 鍖椾含");
+            console.warn("[视频全屏显示时间] 以下时区无法识别，已跳过：\n" + failed.join("\n") +
+                "\n正确格式：每行「时区ID 显示名」，如 Asia/Shanghai 北京");
         } else if (segs.length > 1 && list.length === 1) {
-            console.warn("[瑙嗛鍏ㄥ睆鏄剧ず鏃堕棿] 鍒楄〃鏈夊琛屼絾鍙В鏋愬嚭 1 涓椂鍖猴紝璇锋鏌ユ牸寮?);
+            console.warn("[视频全屏显示时间] 列表有多行但只解析出 1 个时区，请检查格式");
         }
         zoneCache = { raw: multiZone, list: list };
         return list;
     }
 
-    // ---- 瀹炴椂澶╂皵锛圤pen-Meteo锛氬厤瀵嗛挜銆佸厑璁歌法鍩燂級----
-    const WEATHER_TTL = 10 * 60 * 1000; // 10 鍒嗛挓鍒锋柊涓€娆?    // WMO 澶╂皵浠ｇ爜 鈫?涓枃
+    // ---- 实时天气（Open-Meteo：免密钥、允许跨域）----
+    const WEATHER_TTL = 10 * 60 * 1000; // 10 分钟刷新一次
+    // WMO 天气代码 → 中文
     const WCODE = {
-        0: "鏅?, 1: "灏戜簯", 2: "澶氫簯", 3: "闃?,
-        45: "闆?, 48: "闆惧噰",
-        51: "姣涙瘺闆?, 53: "姣涙瘺闆?, 55: "姣涙瘺闆?, 56: "鍐婚洦", 57: "鍐婚洦",
-        61: "灏忛洦", 63: "涓洦", 65: "澶ч洦", 66: "鍐婚洦", 67: "鍐婚洦",
-        71: "灏忛洩", 73: "涓洩", 75: "澶ч洩", 77: "闆矑",
-        80: "闃甸洦", 81: "寮洪樀闆?, 82: "鏆撮洦", 85: "闃甸洩", 86: "寮洪樀闆?,
-        95: "闆烽樀闆?, 96: "闆烽樀闆?, 99: "闆烽樀闆?
+        0: "晴", 1: "少云", 2: "多云", 3: "阴",
+        45: "雾", 48: "雾凇",
+        51: "毛毛雨", 53: "毛毛雨", 55: "毛毛雨", 56: "冻雨", 57: "冻雨",
+        61: "小雨", 63: "中雨", 65: "大雨", 66: "冻雨", 67: "冻雨",
+        71: "小雪", 73: "中雪", 75: "大雪", 77: "雪粒",
+        80: "阵雨", 81: "强阵雨", 82: "暴雨", 85: "阵雪", 86: "强阵雪",
+        95: "雷阵雨", 96: "雷阵雨", 99: "雷阵雨"
     };
-    // 鏃跺尯 鈫?[绾害, 缁忓害]锛涙病鍒楀埌鐨勶紙濡?UTC+8锛変笉鏄剧ず澶╂皵
+    // 时区 → [纬度, 经度]；没列到的（如 UTC+8）不显示天气
     const GEO = {
         "asia/shanghai": [31.23, 121.47], "asia/hong_kong": [22.32, 114.17], "asia/macau": [22.20, 113.54],
         "asia/taipei": [25.03, 121.57], "asia/tokyo": [35.68, 139.69], "asia/seoul": [37.57, 126.98],
@@ -1759,13 +1835,14 @@
         "africa/kinshasa": [-4.44, 15.27], "atlantic/canary": [28.10, -15.41]
     };
 
-    // ---- 鍐滃巻锛堝彧缁欏寳浜椂闂撮偅涓€椤瑰姞锛?---
-    const LUNAR_DAY = ["", "鍒濅竴", "鍒濅簩", "鍒濅笁", "鍒濆洓", "鍒濅簲", "鍒濆叚", "鍒濅竷", "鍒濆叓", "鍒濅節", "鍒濆崄",
-        "鍗佷竴", "鍗佷簩", "鍗佷笁", "鍗佸洓", "鍗佷簲", "鍗佸叚", "鍗佷竷", "鍗佸叓", "鍗佷節", "浜屽崄",
-        "寤夸竴", "寤夸簩", "寤夸笁", "寤垮洓", "寤夸簲", "寤垮叚", "寤夸竷", "寤垮叓", "寤夸節", "涓夊崄"];
+    // ---- 农历（只给北京时间那一项加）----
+    const LUNAR_DAY = ["", "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+        "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+        "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"];
     let lunarFmt = null;
     try {
-        // 鐢ㄦ祻瑙堝櫒鍐呯疆鐨勪腑鍥藉巻娉曪紙ICU锛夛紝涓嶅紩澶栭儴搴?        lunarFmt = new Intl.DateTimeFormat("zh-CN-u-ca-chinese", {
+        // 用浏览器内置的中国历法（ICU），不引外部库
+        lunarFmt = new Intl.DateTimeFormat("zh-CN-u-ca-chinese", {
             timeZone: "Asia/Shanghai",
             year: "numeric", month: "long", day: "numeric"
         });
@@ -1774,13 +1851,13 @@
 
     function isChinaZone(zone) {
         if (/^Asia\/(Shanghai|Chongqing|Harbin)$/i.test(String(zone.tz || ""))) return true;
-        return /鍖椾含|涓浗|涓婃捣/.test(String(zone.name || ""));
+        return /北京|中国|上海/.test(String(zone.name || ""));
     }
 
-    // 杩斿洖鈥滃啘鍘嗗崄鏈堝豢鍏€濓紱鐜涓嶆敮鎸佷腑鍥藉巻娉曟椂杩斿洖绌猴紝缁濅笉鏄剧ず閿欑殑鏃ユ湡
+    // 返回“农历十月廿六”；环境不支持中国历法时返回空，绝不显示错的日期
     function lunarText(date) {
         if (!lunarFmt) return "";
-        // 鎸夊垎閽熺紦瀛橈細鍐滃巻涓€澶╀竴鍙橈紝浣嗛伩鍏嶈法鏃跺尯鍗婂皬鏃跺亸绉绘椂鍚屼竴灏忔椂鍙栧埌杩囨湡缁撴灉
+        // 按分钟缓存：农历一天一变，但避免跨时区半小时偏移时同一小时取到过期结果
         const key = Math.floor(date.getTime() / 60000);
         if (lunarCache.key === key) return lunarCache.text;
         let text = "";
@@ -1792,10 +1869,10 @@
                 else if (parts[i].type === "day") day = parts[i].value;
                 else if (parts[i].type === "yearName") hasYearName = true;
             }
-            // 娌℃湁骞叉敮骞翠唤璇存槑杩欎釜娴忚鍣ㄦ牴鏈病搴旂敤涓浗鍘嗘硶锛屽畞鍙┖鐫€
+            // 没有干支年份说明这个浏览器根本没应用中国历法，宁可空着
             if (month && day && hasYearName) {
                 const n = parseInt(day, 10);
-                text = "鍐滃巻" + month + (LUNAR_DAY[n] || (n + "鏃?));
+                text = "农历" + month + (LUNAR_DAY[n] || (n + "日"));
             }
         } catch (e) { text = ""; }
         lunarCache.key = key;
@@ -1813,7 +1890,8 @@
         return GEO[String(tz || "").toLowerCase()] || null;
     }
 
-    // 鍙栧煄甯傚潗鏍囷細鍏堟寜 IANA 鏃跺尯鏌ヨ〃锛涙煡涓嶅埌锛堝 UTC+8 杩欑鍙湁鍋忕Щ鐨勶級鍐嶆寜鏄剧ず鍚嶅弽鏌ュ煄甯?    function coordOfZone(zone) {
+    // 取城市坐标：先按 IANA 时区查表；查不到（如 UTC+8 这种只有偏移的）再按显示名反查城市
+    function coordOfZone(zone) {
         const byTz = coordOf(zone.tz);
         if (byTz) return byTz;
         const tz2 = CITY_ZONES[zoneKey(zone.name)];
@@ -1827,8 +1905,9 @@
         return (w && w.text) ? w.text : "";
     }
 
-    // 鎷夊彇澶╂皵锛氭瘡涓椂鍖轰竴鏉¤姹傦紝澶辫触灏变繚鎸佺┖鐧斤紝涓嶆墦鎵?    let weatherLastCheck = 0;
-    const WEATHER_CHECK_GAP = 30 * 1000; // 姣?30 绉掓墠妫€鏌ヤ竴娆★紝涓嶅繀姣忕閬嶅巻鏃跺尯
+    // 拉取天气：每个时区一条请求，失败就保持空白，不打扰
+    let weatherLastCheck = 0;
+    const WEATHER_CHECK_GAP = 30 * 1000; // 每 30 秒才检查一次，不必每秒遍历时区
     function refreshWeather(force) {
         if (!weatherShow || typeof fetch !== "function" || !document.body) return;
         if (document.hidden) return;
@@ -1840,7 +1919,8 @@
             if (st.pending) return;
             if (st.ts && (now - st.ts) < WEATHER_TTL) return;
             const coord = coordOfZone(zone);
-            if (!coord) return; // 瀹屽叏鏌ヤ笉鍒板煄甯傜殑鏃跺尯锛屼笉鍙栧ぉ姘?            st.pending = true;
+            if (!coord) return; // 完全查不到城市的时区，不取天气
+            st.pending = true;
             const url = "https://api.open-meteo.com/v1/forecast?latitude=" + coord[0] +
                 "&longitude=" + coord[1] + "&current=temperature_2m,weather_code&timezone=auto";
             fetch(url, { credentials: "omit" })
@@ -1848,12 +1928,13 @@
                 .then(function (j) {
                     const c = j && j.current;
                     if (c && typeof c.temperature_2m === "number") {
-                        st.text = (WCODE[c.weather_code] || "澶╂皵") + " " + Math.round(c.temperature_2m) + "掳";
+                        st.text = (WCODE[c.weather_code] || "天气") + " " + Math.round(c.temperature_2m) + "°";
                     }
                     st.ts = Date.now();
                 })
                 .catch(function () {
-                    st.ts = Date.now(); // 澶辫触涔熻鏃堕棿锛岄伩鍏嶆瘡绉掗噸璇?                })
+                    st.ts = Date.now(); // 失败也记时间，避免每秒重试
+                })
                 .then(function () { st.pending = false; });
         });
     }
@@ -1867,11 +1948,13 @@
         return o;
     }
 
-    // 澶氭椂鍖烘椂闂存枃鏈細姣忎竴琛岄兘鏄€屽悕绉?骞?鏈?鏃?鍛ㄥ嚑 鏃?鍒?绉?澶╂皵銆?    // 鍗曡鏂囨湰鐢?zoneLineText 缁熶竴鐢熸垚锛岃棰戞爣绛?/ 缃戦〉鏃堕挓 / 搴曢儴鏉″叡鐢ㄥ悓涓€濂楁牸寮?    function formatClock(date) {
+    // 多时区时间文本：每一行都是「名称 年-月-日 周几 时:分:秒 天气」
+    // 单行文本由 zoneLineText 统一生成，视频标签 / 网页时钟 / 底部条共用同一套格式
+    function formatClock(date) {
         return getZones().map(function (zone) { return zoneLineText(zone, date); }).join("\n");
     }
 
-    // ---- 缃戦〉鎮诞鏃堕挓锛堟病鏈夎棰戞椂涔熻兘鐪嬫椂闂达級----
+    // ---- 网页悬浮时钟（没有视频时也能看时间）----
     let pageClock = null;
     function getPageClock() {
         if (pageClock && document.contains(pageClock)) return pageClock;
@@ -1895,7 +1978,7 @@
 
     function updatePageClock(text, videoVisible) {
         if (!document.body) return;
-        // 鍏抽棴璇ュ姛鑳姐€佽棰戜笂宸叉湁鏃堕棿鏉°€佸浜庡叏灞忋€佺敤鎴峰凡鎵嬪姩闅愯棌鏃堕棿鏉°€佹垨璁剧疆绐楀彛鎵撳紑鏃讹紝閮戒笉鏄剧ず缃戦〉鏃堕挓
+        // 关闭该功能、视频上已有时间条、处于全屏、用户已手动隐藏时间条、或设置窗口打开时，都不显示网页时钟
         if (!webClock || videoVisible || isFullscreen() || hideTimeBar || isPipActive() || document.getElementById("vt-setting-shadow")) {
             if (pageClock) pageClock.style.display = "none";
             return;
@@ -1908,16 +1991,19 @@
             showStroke ? 1 : 0, strokeColor, pos, fontSize_small, pageFontSize].join("|");
         if (clock.__vtSig === sig) return;
         clock.__vtSig = sig;
-        // 0.6.18锛氱綉椤垫椂閽熶篃鐢ㄧ嫭绔嬬殑銆岀綉椤靛瓧鍙枫€?        var pageClockFs = Number(pageFontSize) || 0;
+        // 0.6.18：网页时钟也用独立的「网页字号」
+        var pageClockFs = Number(pageFontSize) || 0;
         clock.style.fontSize = (pageClockFs > 0 ? pageClockFs : Math.min(fontSize_small, IS_MOBILE ? 18 : 26)) + "px";
-        // 绐勫睆涓婇暱鏂囨湰锛堝惈鍐滃巻/澶╂皵锛変細椤跺埌灞忓箷澶栵紝闄愬埗瀹藉害骞跺厑璁告崲琛?        clock.style.maxWidth = IS_MOBILE ? "calc(100vw - 24px)" : "80vw";
+        // 窄屏上长文本（含农历/天气）会顶到屏幕外，限制宽度并允许换行
+        clock.style.maxWidth = IS_MOBILE ? "calc(100vw - 24px)" : "80vw";
         clock.style.whiteSpace = IS_MOBILE ? "normal" : "pre";
         clock.style.boxSizing = "border-box";
         clock.style.color = fontColor;
         clock.style.opacity = barOpacity;
         clock.style.fontFamily = fontStack(fontStyle);
         clock.style.textShadow = showStroke ? buildGlow(strokeColor) : "none";
-        // 缃戦〉涓婂簳鑹蹭寒鐨勬儏鍐靛緢甯歌锛岀粰涓€灞傛贰榛戝簳淇濊瘉鍙锛堣嚜宸卞湪璁剧疆閲屾敼杩囪儗鏅壊鍒欑敤浣犵殑锛?        clock.style.backgroundColor = parseColor(bgColor).a > 0 ? bgColor : "rgba(0,0,0,0.65)";
+        // 网页上底色亮的情况很常见，给一层淡黑底保证可读（自己在设置里改过背景色则用你的）
+        clock.style.backgroundColor = parseColor(bgColor).a > 0 ? bgColor : "rgba(0,0,0,0.65)";
         clock.style.top = IS_MOBILE ? "calc(10px + " + SAFE_TOP + ")" : "12px";
         if (pos === 0) {
             clock.style.left = IS_MOBILE ? "calc(12px + " + SAFE_LEFT + ")" : "16px";
@@ -1931,7 +2017,7 @@
         }
     }
 
-    // ---- 椤甸潰搴曢儴澶氭椂鍖烘椂闂存潯 ----
+    // ---- 页面底部多时区时间条 ----
     let bottomBarEl = null;
     function getBottomBarEl() {
         if (bottomBarEl && document.contains(bottomBarEl)) return bottomBarEl;
@@ -1961,7 +2047,8 @@
         return bottomBarEl;
     }
 
-    // 搴曢儴鏉￠噷涓€娈?= 涓€涓椂鍖猴細銆屽悕绉?骞?鏈?鏃?鍛ㄥ嚑 鏃?鍒?绉?澶╂皵銆?    // 鎵嬫満绔笌妗岄潰绔粺涓€浣跨敤瀹屾暣閫氱敤鏍峰紡锛涘彲閫氳繃璁剧疆鍏抽棴鏃ユ湡/鏄熸湡/鍐滃巻/鏃跺尯鍚嶇О
+    // 底部条里一段 = 一个时区：「名称 年-月-日 周几 时:分:秒 天气」
+    // 手机端与桌面端统一使用完整通用样式；可通过设置关闭日期/星期/农历/时区名称
     function zoneLineText(zone, date) {
         const o = zoneParts(zone, date);
         const clock = o.hour + ":" + o.minute + (showSecond ? ":" + o.second : "");
@@ -1980,8 +2067,8 @@
 
     function updateBottomBar(date) {
         if (!document.body) return;
-        // 鍏抽棴鍔熻兘銆侀殣钘忔椂闂存潯銆佸師鐢熷叏灞忋€佽缃獥鍙ｆ墦寮€鏃朵笉鏄剧ず
-        // 娉ㄦ剰锛氫笉鍥犺缃獥鍙ｆ墦寮€鑰岄殣钘忥紝鍚﹀垯缂栬緫鏃跺尯鏃剁湅涓嶅埌瀹炴椂鏁堟灉
+        // 关闭功能、隐藏时间条、原生全屏、设置窗口打开时不显示
+        // 注意：不因设置窗口打开而隐藏，否则编辑时区时看不到实时效果
         const hidden = !bottomBarOn || hideTimeBar || isFullscreen();
         if (hidden) {
             if (bottomBarEl) bottomBarEl.style.display = "none";
@@ -2018,7 +2105,8 @@
         }
     }
 
-    // 璁剧疆璁℃椂鍣?    var vtTick = null;
+    // 设置计时器
+    var vtTick = null;
     function setTimer(){
         function tick(){
             if (!document.hidden) {
@@ -2039,14 +2127,17 @@
                 updateBottomBar(new Date());
                 refreshWeather();
             }
-            // 瀵归綈鍒颁笅涓€涓暣绉掑啀璺戯細setInterval(1000) 浼氱疮绉紓绉伙紝绉掓暟浼氬伓鍙戣烦涓€涓?            vtTick = setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+            // 对齐到下一个整秒再跑：setInterval(1000) 会累积漂移，秒数会偶发跳一下
+            vtTick = setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
         }
         tick();
     }
 
-    // 鍒囧洖鍓嶅彴鏃剁珛鍒昏ˉ涓€娆★紝鍒仠鐣欏湪鍒囪蛋鍓嶇殑鏃х鏁?    document.addEventListener("visibilitychange", function () {
+    // 切回前台时立刻补一次，别停留在切走前的旧秒数
+    document.addEventListener("visibilitychange", function () {
         if (document.hidden || vtTick === null) return;
-        // 涓嶆墦鏂師鏈夊畾鏃跺櫒锛屽彧琛ヤ竴娆＄珛鍗冲埛鏂?        var text = formatClock(new Date());
+        // 不打断原有定时器，只补一次立即刷新
+        var text = formatClock(new Date());
         var videoList = document.getElementsByTagName('video');
         for (var i = 0; i < videoList.length; i++) {
             var video = videoList[i];
@@ -2057,9 +2148,11 @@
         updateBottomBar(new Date());
     });
 
-    // 绐楀彛灏哄/鍏ㄥ睆鐘舵€佸彉鍖栨椂锛岄噸鏂拌绠椾綅缃拰瀛楀彿
-    // ===== 鍏ㄥ睆鍏煎锛氱珯鐐规妸 <video> 鏈韩閫佽繘鍏ㄥ睆鏃讹紝鏀圭敱瀹冪殑鎾斁鍣ㄥ鍣ㄥ叏灞?=====
-    // 鍘熺敓鍏ㄥ睆鍙覆鏌?fullscreenElement 鑷韩锛?video> 涓嶆覆鏌撳瓙鑺傜偣銆佸厔寮熻妭鐐逛篃鐣欏湪涓嬪眰锛?    // 浜庢槸鎸傚湪 body / documentElement 鐨勫墽鍚嶃€佹椂闂存潯銆佸瓧骞曢潰鏉垮叏閮ㄤ笉鍙锛堝ぎ瑙嗛绛夌珯鐐瑰嵆濡傛锛夈€?    const FS_REQUEST_API = ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen', 'mozRequestFullScreen', 'msRequestFullscreen'];
+    // 窗口尺寸/全屏状态变化时，重新计算位置和字号
+    // ===== 全屏兼容：站点把 <video> 本身送进全屏时，改由它的播放器容器全屏 =====
+    // 原生全屏只渲染 fullscreenElement 自身：<video> 不渲染子节点、兄弟节点也留在下层，
+    // 于是挂在 body / documentElement 的剧名、时间条、字幕面板全部不可见（央视频等站点即如此）。
+    const FS_REQUEST_API = ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen', 'mozRequestFullScreen', 'msRequestFullscreen'];
     const FS_NO_CHILD_TAGS = { VIDEO: 1, AUDIO: 1, CANVAS: 1, IMG: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, INPUT: 1, BR: 1, HR: 1, SOURCE: 1, TRACK: 1, AREA: 1, COL: 1, META: 1, LINK: 1 };
 
     function fsHostFor(video) {
@@ -2111,15 +2204,18 @@
 
     bridgeVideoFullscreen();
 
-    // 鍚姩璁℃椂鍣?    setTimer();
+    // 启动计时器
+    setTimer();
 
-    // 绉诲姩璁剧疆绐楀彛
-    // 鎷栧姩闈㈡澘锛歅ointer Events 鍚屾椂瑕嗙洊榧犳爣 / 瑙﹀睆锛岄厤鍚?title 涓婄殑 touch-action:none锛?    // 鎵嬫満涓婃嫋鏍囬鏍忎笉浼氬甫鐫€椤甸潰涓€璧锋粴锛涗綅缃細琚檺鍒跺湪鍙鍖哄唴锛屼笉浼氭嫋鍑哄睆骞曟壘涓嶅洖鏉?    function dragElement(elmnt) {
+    // 移动设置窗口
+    // 拖动面板：Pointer Events 同时覆盖鼠标 / 触屏，配合 title 上的 touch-action:none，
+    // 手机上拖标题栏不会带着页面一起滚；位置会被限制在可视区内，不会拖出屏幕找不回来
+    function dragElement(elmnt) {
         var dragging = false, pointerId = null;
         var startX = 0, startY = 0, origLeft = 0, origTop = 0;
         var titleBar = elmnt.querySelector("#vts-title");
         var handle = titleBar || elmnt;
-        // 闃叉瀛愬厓绱狅紙鍏抽棴鎸夐挳锛変笂鐨勬嫋鍔ㄨ褰撴垚鏍囬鎷栧姩
+        // 防止子元素（关闭按钮）上的拖动被当成标题拖动
         if (titleBar) {
             Array.from(titleBar.children).forEach(function (child) {
                 child.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
@@ -2135,7 +2231,8 @@
             if (e.target && e.target.id === "vts-close-btn") return;
             if (e.button !== undefined && e.button > 0) return;
             var rect = elmnt.getBoundingClientRect();
-            // 鍏堟妸 calc() 瀹氫綅鍥哄寲鎴?px锛屾嫋鍔ㄦ椂鎵嶆湁绋冲畾鐨勫熀鍑?            elmnt.style.left = rect.left + "px";
+            // 先把 calc() 定位固化成 px，拖动时才有稳定的基准
+            elmnt.style.left = rect.left + "px";
             elmnt.style.top = rect.top + "px";
             elmnt.style.right = "auto";
             origLeft = rect.left;
@@ -2153,7 +2250,7 @@
             e.preventDefault();
             var w = window.innerWidth, h = window.innerHeight;
             var pw = elmnt.offsetWidth, ph = elmnt.offsetHeight;
-            // 鑷冲皯鐣?60px 鍦ㄥ睆鍐咃紝閬垮厤鎷栦涪
+            // 至少留 60px 在屏内，避免拖丢
             var left = Math.min(Math.max(origLeft + (e.clientX - startX), 60 - pw), w - 60);
             var top = Math.min(Math.max(origTop + (e.clientY - startY), 0), Math.max(0, h - 40));
             elmnt.style.left = left + "px";
@@ -2171,16 +2268,19 @@
     function CreateStyleElement(id, cssText, isUpdate){
         var styleElement = document.getElementById(id);
         if (!styleElement) {
-            // 鍒涘缓涓€涓柊鐨?<style> 鍏冪礌
+            // 创建一个新的 <style> 元素
             styleElement = document.createElement("style");
             styleElement.id = id;
 
-            // 鍒涘缓鍖呭惈 CSS 瑙勫垯鐨勬枃鏈?            // var cssText = ".highlight { background-color: yellow; }"
+            // 创建包含 CSS 规则的文本
+            // var cssText = ".highlight { background-color: yellow; }"
             var cssTextNode = document.createTextNode(cssText);
 
-            // 灏嗘枃鏈坊鍔犲埌 <style> 鍏冪礌涓?            styleElement.appendChild(cssTextNode);
+            // 将文本添加到 <style> 元素中
+            styleElement.appendChild(cssTextNode);
 
-            // 灏?<style> 鍏冪礌娣诲姞鍒扮綉椤电殑 <head> 鍏冪礌涓?            document.head.appendChild(styleElement);
+            // 将 <style> 元素添加到网页的 <head> 元素中
+            document.head.appendChild(styleElement);
         } else {
             if (isUpdate) {
                 styleElement.innerText = cssText;
@@ -2194,4 +2294,4 @@
         return s.color !== '';
     }
 })();
-//锛堟敞锛氬唴瀹圭敱AI鐢熸垚锛?
+//（注：内容由AI生成）
