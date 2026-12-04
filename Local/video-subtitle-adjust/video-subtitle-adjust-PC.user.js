@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.38
+// @version      1.3.39
+// @changelog   2026-12-04 1.3.39 字幕搜索新增 4 个来源：A4k字幕网、伪射手网、SubtitleCat、OpenSubtitles 中文筛选（面板共 7 个源）
 // @changelog   2026-12-04 1.3.38 新增「按站配置」：外观设置可只记到当前站点，未配置站点沿用全局；面板新增「位置微调」-30~30px，字幕可在贴底基础上继续下移 30px
 // @changelog   1.3.31 面板与字幕渲染细节修订（2214→2233 行）
 // @changelog   1.3.32 增加非视频页拦截（isBlockedHost），仅在有效视频页启用
@@ -446,7 +447,7 @@
         hotkeyPanel: 'Alt+C',
         hotkeyToggle: 'Alt+V',
         subQuery: '',          // 上次搜索用的剧名；面板优先用当前页面标题识别
-        searchSite: 'subhd',   // zimuku / subhd / opensubtitles（字幕库现挂验证码墙，默认改 SubHD）
+        searchSite: 'subhd',   // zimuku / subhd / a4k / assrt / subtitlecat / opensubtitles / osorg（字幕库现挂验证码墙，默认改 SubHD）
         autoSearch: true,      // 打开面板时自动搜索在线字幕；同剧同站只搜一次
         osApiKey: '',          // OpenSubtitles API Key：只存本机（GM/本地存储），不写进脚本
         fabPos: null,          // 悬浮按钮拖动后的位置 { left, top }；null 用默认右上角
@@ -1550,7 +1551,11 @@ span.bili-subtitle-x-subtitle-panel-text,
     const SUB_SITES = {
         zimuku: { name: '字幕库', url: (q) => 'https://www.zimuku.org/search?q=' + encodeURIComponent(q) },
         subhd: { name: 'SubHD', url: (q) => 'https://subhd.tv/search/' + encodeURIComponent(q) },
+        a4k: { name: 'A4k字幕网', url: (q) => 'https://www.a4k.net/search?keyword=' + encodeURIComponent(q) },
+        assrt: { name: '伪射手网', url: (q) => 'https://assrt.net/sub/?searchword=' + encodeURIComponent(q) },
+        subtitlecat: { name: 'SubtitleCat', url: (q) => 'https://subtitlecat.com/index.php?search=' + encodeURIComponent(q) },
         opensubtitles: { name: 'OpenSubtitles', url: (q) => 'https://www.opensubtitles.com/zh-CN/search?q=' + encodeURIComponent(q) },
+        osorg: { name: 'OpenSubtitles 中文', url: (q) => 'https://www.opensubtitles.org/zh/search/sublanguageid-chi/moviename-' + encodeURIComponent(q) },
     };
 
     /** 从页面标题、OG、媒体会话等猜剧名与集数；识别不到返回空串 */
@@ -2438,7 +2443,11 @@ span.bili-subtitle-x-subtitle-panel-text,
                 <select id="vsa-subsite">
                     <option value="zimuku">字幕库</option>
                     <option value="subhd">SubHD</option>
+                    <option value="a4k">A4k字幕网</option>
+                    <option value="assrt">伪射手网</option>
+                    <option value="subtitlecat">SubtitleCat</option>
                     <option value="opensubtitles">OpenSubtitles</option>
+                    <option value="osorg">OpenSubtitles 中文</option>
                 </select>
                 <label><input type="checkbox" id="vsa-autosearch"> 打开面板时自动搜索（每部剧一次）</label>
                 <div class="vsa-actions">
