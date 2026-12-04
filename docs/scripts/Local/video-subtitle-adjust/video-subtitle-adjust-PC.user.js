@@ -1629,7 +1629,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         const el = ensureIqMirror();
         // 上一轮盖住的层先放开，避免换句后残留 data-vsa-iqhide 把新文字一起藏掉
         iqHideSources(false);
-        iqHideEls = iqiyiTextSources(layer);
+        iqHideEls = subTextSources(layer, profile);
         if (iqMirrorMoLayer !== layer) {
             if (iqMirrorMo) { try { iqMirrorMo.disconnect(); } catch (e) { /* ignore */ } }
             iqMirrorMoLayer = layer;
@@ -1645,7 +1645,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         syncIqMirror(layer);
         // 换句/换层时文字来源可能搬了家，每轮都重新算一遍要盖住的层
         if (iqMirrorWorks) {
-            iqHideEls = iqiyiTextSources(layer);
+            iqHideEls = subTextSources(layer, profile);
             iqHideSources(true);
         }
         const off = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
@@ -1656,7 +1656,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         let top;
         if (window.innerHeight - (rect.bottom + 6) >= need - 6) {
             // 播放器下方还有空档（窗口化、播放器没铺满）：贴在控制栏下沿
-            top = iqBarBottom(rect) + 6 - off; // 负微调 = 继续下移
+            top = iqBarBottom(rect, profile.bar) + 6 - off; // 负微调 = 继续下移
             top = Math.min(top, window.innerHeight - need);
         } else {
             // 播放器底边已经贴住窗口底（爱奇艺默认布局/全屏，画面下方没有空档）：
@@ -1671,11 +1671,16 @@ span.bili-subtitle-x-subtitle-panel-text,
     }
 
     /** 只给「字幕文本层」定位（px）；铺满播放器的遮罩层改由内部文字块 / 收成内容高度后再定位 */
-    function tuneIqiyi() {
-        const layer = findIqiyiLayer();
+    function tuneSubLayer() {
+        const profile = currentSubProfile();
+        if (!profile) return;
+        const layer = findSubLayer(profile);
         if (!layer) { clearIqMirror(); return; }
-        if (config.iqBelowBar) { applyIqBelowBar(layer); return; }
+        if (belowBarOn(profile)) { applyBelowBar(layer, profile); return; }
         clearIqMirror();
+        // 覆盖层关闭时，只有爱奇艺还需要「原位内联定位」兜底（它的字幕层是铺满整屏的遮罩）；
+        // 其他站点保持原生排版，只吃样式。
+        if (profile.id !== 'iqiyi') return;
         const cs = getComputedStyle(layer);
         if (cs.position !== 'absolute' && cs.position !== 'fixed') return; // 非定位层不硬改，交给 CSS 排版
         const host = layer.offsetParent || layer.parentElement || document.body;
@@ -1873,10 +1878,10 @@ span.bili-subtitle-x-subtitle-panel-text,
             styleEl.textContent = css;
             styleCss = css;
         }
-        // 爱奇艺：字幕层定位/透明度用内联样式精确施加；关闭或非全屏时清掉，避免残留覆盖
+        // 字幕层定位/覆盖层：按当前站点档案分发；关闭或非全屏时清掉，避免残留覆盖
         try {
-            if (config.enabled && !(config.fullscreenOnly && !isFullscreen())) tuneIqiyi();
-            else clearIqiyi();
+            if (config.enabled && !(config.fullscreenOnly && !isFullscreen())) tuneSubLayer();
+            else { clearIqiyi(); clearIqMirror(); }
         } catch (e) { /* ignore */ }
         // 腾讯视频：同理，txp 字幕容器单独用内联样式定位（站点重绘后靠这里回刷）
         try {
@@ -1937,14 +1942,14 @@ span.bili-subtitle-x-subtitle-panel-text,
         });
         window.addEventListener('resize', () => {
             try { applyCrop(); } catch (e) { /* ignore */ }
-            if (config.iqBelowBar) { try { tuneIqiyi(); } catch (e) { /* ignore */ } }
+            try { tuneSubLayer(); } catch (e) { /* ignore */ }
             if (config.fullscreenOnly) setTimeout(applyStyle, 120);
         });
         // 滚动时角标跟着视频走：applyStyle 只在 DOM 变动时触发，滚动不一定有变动
         window.addEventListener('scroll', () => {
             try { placeSubTypeBadge(); } catch (e) { /* ignore */ }
             // 覆盖层是 fixed 定位，页面滚动后要按视频新位置重新贴一次
-            if (config.iqBelowBar) { try { tuneIqiyi(); } catch (e) { /* ignore */ } }
+            try { tuneSubLayer(); } catch (e) { /* ignore */ }
         }, true);
         // 同一个 video 切集/换片时重新判断比例：无上下黑边立即还原，别把 cover 留在铺满的视频上
         ['loadedmetadata', 'emptied', 'durationchange'].forEach((ev) => {
