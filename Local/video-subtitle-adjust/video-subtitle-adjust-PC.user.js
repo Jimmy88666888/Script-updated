@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.44
+// @version      1.3.45
+// @changelog   2026-12-05 1.3.45 爱奇艺：播放器底边贴住窗口底（默认布局/全屏）时，把覆盖层固定压到屏幕最底一行、盖在进度条下沿，不再弹回播放条上方；播放器下方有空档时仍贴在控制栏下沿
 // @changelog   2026-12-05 1.3.44 爱奇艺覆盖层默认开启，并按「谁真的有字幕文字」挑层（页面里恒有一个铺满全屏的空壳 #subtitleContainer，旧逻辑一直挑到它，位置调了看不出变化）；覆盖层没取到文字时不再遮挡原生字幕；控制栏选择补 .iqp-control-bar
 // @changelog   2026-12-05 1.3.43 修复腾讯视频（v.qq.com）脚本完全不启用：头部 @exclude *://*.qq.com/* 改为按新闻/门户子域精确排除，视频页恢复注入；新增 txp 字幕层适配（最外层容器单独定位、文字节点只做排版，控制栏里的「字幕」按钮不再被误选）
 // @changelog   2026-12-04 1.3.42 修正 1.3.41：自动推送曾提交过一份未完成的 1.3.41（调用未定义的 clearIqMirror，关闭样式覆盖时会报错），本版补齐并升号，功能同 1.3.41
@@ -1582,8 +1583,18 @@ span.bili-subtitle-x-subtitle-panel-text,
         const lineEl = el.firstElementChild;
         const lineH = lineEl ? lineEl.getBoundingClientRect().height : 0;
         const estH = lineH || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
-        let top = iqBarBottom(rect) + 6 - off; // 负微调 = 继续下移
-        top = Math.min(top, window.innerHeight - estH - 4); // 贴到屏幕底就收住，别整行跑出视口
+        const need = estH + 4;
+        let top;
+        if (window.innerHeight - (rect.bottom + 6) >= need - 6) {
+            // 播放器下方还有空档（窗口化、播放器没铺满）：贴在控制栏下沿
+            top = iqBarBottom(rect) + 6 - off; // 负微调 = 继续下移
+            top = Math.min(top, window.innerHeight - need);
+        } else {
+            // 播放器底边已经贴住窗口底（爱奇艺默认布局/全屏，画面下方没有空档）：
+            // 直接压到屏幕最底一行，盖在进度条下沿；微调只允许往上抬，不会弹回播放器中部
+            top = Math.min(window.innerHeight - need, window.innerHeight - need - off);
+            top = Math.max(rect.top + 8, top);
+        }
         top = Math.max(0, Math.round(top));
         el.style.left = Math.round(rect.left) + 'px';
         el.style.width = Math.round(rect.width) + 'px';
