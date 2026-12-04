@@ -1103,6 +1103,74 @@ span.bili-subtitle-x-subtitle-panel-text,
     // ---------- 爱奇艺字幕层精细适配 ----------
     const IQ_UI_RE = /(btn|button|menu|setting|switch|select|slider|icon|logo|tip|popup|list|control)/i;
 
+    /* ---------- 站点档案：同一套「覆盖层搬到进度条下方」的引擎，各站只提供选择器 ----------
+       auto: 该站默认就启用覆盖层（其余站点要用户在面板里勾选才启用） */
+    const SUB_PROFILES = [
+        {
+            id: 'iqiyi', name: '爱奇艺', auto: true,
+            host: /(^|\.)iqiyi\.com$/i,
+            layer: '[data-player-hook="subtitles"], #subtitleContainer, [class*="iqp-subtitle"], [class*="subtitle"]',
+            mark: /iqp-subtitle|subtitleContainer|player-hook/i,
+            bar: '[class*="iqp-control"],[class*="control-bar"],[class*="iqp-progress"],[class*="iqp-playbar"]',
+        },
+        {
+            id: 'tencent', name: '腾讯视频', auto: false,
+            host: /(^|\.)v\.qq\.com$/i,
+            layer: '.txp-subtitles, .txp-subtitles-container, [class*="txp-subtitle"], [class*="subtitle"]',
+            mark: /txp-subtitle|subtitle/i,
+            bar: '[class*="txp-control"],[class*="control-bar"],[class*="txp-progress"]',
+        },
+        {
+            id: 'youku', name: '优酷', auto: false,
+            host: /(^|\.)youku\.com$/i,
+            layer: '.subtitle-container, [class*="youku-subtitle"], [class*="subtitle"]',
+            mark: /youku-subtitle|subtitle/i,
+            bar: '[class*="control"],[class*="progress"]',
+        },
+        {
+            id: 'mgtv', name: '芒果TV', auto: false,
+            host: /(^|\.)mgtv\.com$/i,
+            layer: '[class*="mgtv"][class*="subtitle"], [class*="subtitle"]',
+            mark: /mgtv.*subtitle|subtitle/i,
+            bar: '[class*="control"],[class*="progress"]',
+        },
+        {
+            id: 'bilibili', name: '哔哩哔哩', auto: false,
+            host: /(^|\.)(bilibili\.com|b23\.tv)$/i,
+            layer: '.bpx-player-subtitle-panel-text, .bpx-player-subtitle-wrap, [class*="subtitle"]',
+            mark: /bpx-player-subtitle|subtitle/i,
+            bar: '.bpx-player-control-bottom, [class*="control-bottom"], [class*="control"]',
+        },
+        {
+            id: 'pptv', name: 'PP视频', auto: false,
+            host: /(^|\.)pptv\.com$/i,
+            layer: '[class*="subtitle"]',
+            mark: /subtitle/i,
+            bar: '[class*="control"],[class*="progress"]',
+        },
+        {
+            // 兜底：任何视频页都能用，但必须用户手动勾选，避免在陌生站点乱盖
+            id: 'generic', name: '通用', auto: false,
+            host: /./,
+            layer: '[class*="subtitle"], [id*="subtitle"]',
+            mark: /subtitle/i,
+            bar: '[class*="control"],[class*="progress"],[class*="playbar"]',
+        },
+    ];
+
+    function currentSubProfile() {
+        const h = String(location.hostname || '').toLowerCase();
+        const hit = SUB_PROFILES.find((p) => p.host.test(h));
+        return hit || null;
+    }
+
+    /** 覆盖层是否启用：iqiyi 默认开，其余站点要显式打开（老配置里的 true 也算显式） */
+    function belowBarOn(profile) {
+        const v = config.iqBelowBar;
+        if (v === 'auto' || v === undefined || v === null) return !!(profile && profile.auto);
+        return !!v;
+    }
+
     function iqiyiCandidates(selector) {
         const out = [];
         document.querySelectorAll(selector).forEach((el) => {
@@ -1116,31 +1184,31 @@ span.bili-subtitle-x-subtitle-panel-text,
         return out.filter((el) => !out.some((o) => o !== el && o.contains(el)));
     }
 
-    /** 爱奇艺字幕层：把「当前真的有字幕文字」的那一层挑出来。
-     *  播放器里恒存在一个铺满整屏的空壳 #subtitleContainer.iqp-subtitle-cont，
-     *  只按类名取第一个会一直拿到这个空壳——位置怎么调都没反应，所以要按内容打分。 */
-    function findIqiyiLayer() {
-        if (!/(^|\.)iqiyi\.com$/i.test(location.hostname)) return null;
+    /** 找当前站点「真的有字幕文字」的那一层。
+     *  爱奇艺播放器里恒有一个铺满整屏的空壳 #subtitleContainer，只按类名取第一个会一直拿到空壳，
+     *  位置怎么调都没反应——所以按内容打分，空壳永远排在有文字的那层后面。 */
+    function findSubLayer(profile) {
+        if (!profile) return null;
         const pool = [];
         const add = (el) => { if (el && pool.indexOf(el) < 0) pool.push(el); };
-        iqiyiCandidates('[data-player-hook="subtitles"], #subtitleContainer, [class*="iqp-subtitle"]').forEach(add);
+        iqiyiCandidates(profile.layer).forEach(add);
         iqiyiCandidates('[class*="subtitle"]').forEach(add);
         if (!pool.length) return null;
         const outer = pool.filter((el) => !pool.some((o) => o !== el && o.contains(el)));
         const score = (el) => {
             let s = 0;
-            if (String(el.textContent || '').trim()) s += 200;                     // 有当前这句字幕的最优
+            if (String(el.textContent || '').trim()) s += 200;
             const sig = String(el.className || '') + ' ' + String(el.id || '');
-            if (/iqp-subtitle|subtitleContainer|player-hook/i.test(sig)) s += 40;   // 站点点名的字幕挂载点
+            if (profile.mark && profile.mark.test(sig)) s += 40;
             return s;
         };
         return outer.slice().sort((a, b) => score(b) - score(a))[0] || outer[0];
     }
 
     /** 当前显示字幕的所有层（新版播放器可能同时存在空壳与真实文字层，两个都要盖住） */
-    function iqiyiTextSources(fallback) {
-        const list = iqiyiCandidates('[data-player-hook="subtitles"], #subtitleContainer, [class*="iqp-subtitle"], [class*="subtitle"]')
-            .filter((el) => el.closest('[class*="iqp-player"], [id*="player"], [class*="player-wrap"]'));
+    function subTextSources(fallback, profile) {
+        const list = iqiyiCandidates((profile ? profile.layer : '') + ', [class*="subtitle"]')
+            .filter((el) => el.closest('[class*="iqp-player"], [id*="player"], [class*="player-wrap"], [class*="player-container"], [class*="video-wrap"]'));
         const outer = list.filter((el) => !list.some((o) => o !== el && o.contains(el)));
         const withText = outer.filter((el) => String(el.textContent || '').trim());
         return withText.length ? withText : (fallback ? [fallback] : []);
@@ -1408,16 +1476,17 @@ span.bili-subtitle-x-subtitle-panel-text,
         return barHeight(hostEl, videoEl);
     }
 
-    // ---------- 爱奇艺：进度条下方覆盖层 ----------
-    // 原生字幕层被播放器裁剪、或被控制栏压在下面时，单靠负 bottom 是搬不出去的：
+    // ---------- 通用：把字幕搬到进度条下方 ----------
+    // 原生字幕层被播放器裁掉、或被控制栏压住时，单靠负 bottom 搬不出去：
     // 把当前这句字幕复制到挂在 body 上的独立覆盖层，按控制栏下沿定位，层级与裁剪都与播放器无关。
+    // 站点差异只落在 SUB_PROFILES 的选择器上，引擎本身不分站。
 
     const IQ_BAR_SEL = '[class*="iqp-control"],[class*="control-bar"],[class*="control-bottom"],[class*="player-control"],[class*="iqp-playbar"],[class*="iqp-progress"]';
 
     /** 控制栏下沿（视口坐标）；找不到就退回播放器底边 */
-    function iqBarBottom(rect) {
+    function iqBarBottom(rect, barSel) {
         let best = 0;
-        document.querySelectorAll(IQ_BAR_SEL).forEach((el) => {
+        document.querySelectorAll(barSel || IQ_BAR_SEL).forEach((el) => {
             if (el.closest('#vsa-iq-mirror') || el.closest('#' + PANEL_ID) || el.id === FAB_ID) return;
             const r = el.getBoundingClientRect();
             if (r.height < 6 || r.height > 220) return;                      // 细进度条到整条控制栏
@@ -1542,7 +1611,7 @@ span.bili-subtitle-x-subtitle-panel-text,
     }
 
     /** 「字幕放到进度条下方」：隐藏原生层，用 body 级覆盖层贴在控制栏下沿 */
-    function applyIqBelowBar(layer) {
+    function applyBelowBar(layer, profile) {
         const video = pickVideo();
         const vr = video ? video.getBoundingClientRect() : null;
         const at = (layer.offsetParent && layer.offsetParent !== document.body)
