@@ -10,6 +10,8 @@
  * 用法：node tools/push-api.mjs [--dry-run] [--message "commit message"]
  */
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,7 +19,43 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OWNER = 'Jimmy88666888';
 const REPO = 'Script-updated';
 const BRANCH = process.env.PUSH_BRANCH || 'main';
-const TOKEN = process.env.GH_TOKEN;
+// 令牌解析顺序：环境变量 GH_TOKEN → 环境变量 GH_TOKEN_FILE 指向的文件 → 本地令牌文件。
+// 本地文件首个「非空且不以 # 开头」的行即为令牌；这些文件都在 .gitignore 里，不会被提交。
+const TOKEN_FILES = [
+  path.join(ROOT, '.gh-token'),
+  path.join(os.homedir(), '.gh-token'),
+  process.env.APPDATA ? path.join(process.env.APPDATA, 'dumate', 'gh-token') : '',
+].filter(Boolean);
+
+function readTokenFile(file) {
+  try {
+    if (!file || !fs.existsSync(file)) return '';
+    for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+      const v = line.trim();
+      if (!v || v.startsWith('#')) continue;
+      return v;
+    }
+  } catch (e) {}
+  return '';
+}
+
+function resolveToken() {
+  const env = (process.env.GH_TOKEN || '').trim();
+  if (env) return { token: env, from: 'env GH_TOKEN' };
+  const fileEnv = (process.env.GH_TOKEN_FILE || '').trim();
+  if (fileEnv) {
+    const t = readTokenFile(fileEnv);
+    if (t) return { token: t, from: fileEnv };
+  }
+  for (const f of TOKEN_FILES) {
+    const t = readTokenFile(f);
+    if (t) return { token: t, from: f };
+  }
+  return { token: '', from: '' };
+}
+
+const RESOLVED_TOKEN = resolveToken();
+const TOKEN = RESOLVED_TOKEN.token;
 const API = 'https://api.github.com';
 const DRY = process.argv.includes('--dry-run');
 const MSG_IDX = process.argv.indexOf('--message');
@@ -27,9 +65,13 @@ const MESSAGE =
     : `auto: sync local snapshot ${new Date().toISOString().replace('T', ' ').slice(0, 19)}`;
 
 if (!TOKEN) {
-  console.error('缺少 GH_TOKEN');
+  console.error('缺少 GitHub 令牌。请任选其一：');
+  console.error('  1) 设置环境变量 GH_TOKEN');
+  console.error('  2) 在下列任一文件里写入 PAT（首个非 # 开头的行，文件不会被提交）：');
+  for (const f of TOKEN_FILES) console.error('     ' + f);
   process.exit(1);
 }
+if (process.env.PUSH_DEBUG) console.error('令牌来源：' + RESOLVED_TOKEN.from);
 
 const headers = {
   Authorization: `Bearer ${TOKEN}`,

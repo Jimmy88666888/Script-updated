@@ -32,3 +32,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.bak-*
+
+# 本机 GitHub 令牌（不要提交）
+.gh-token

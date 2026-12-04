@@ -47,6 +47,27 @@ $script:RepoSlug = $null
 $PidFile = Join-Path $env:TEMP 'qwen-autopush-userscripts.pid'
 $TaskName = 'QwenAutoPushUserscripts'
 
+# GitHub 令牌解析：优先环境变量 GH_TOKEN，其次仓库根目录 .gh-token（已在 .gitignore 里，勿提交），
+# 再次用户目录 .gh-token 与 %APPDATA%\dumate\gh-token。文件里首个非空且非 # 开头的行即为令牌。
+function Get-GitHubToken {
+    if ($env:GH_TOKEN) { return $env:GH_TOKEN.Trim() }
+    $cands = @(
+        (Join-Path $RepoPath '.gh-token'),
+        (Join-Path $env:USERPROFILE '.gh-token'),
+        (Join-Path $env:APPDATA 'dumate\gh-token')
+    )
+    foreach ($p in $cands) {
+        if (-not $p -or -not (Test-Path -LiteralPath $p)) { continue }
+        foreach ($line in @(Get-Content -LiteralPath $p -ErrorAction SilentlyContinue)) {
+            if ($null -eq $line) { continue }
+            $v = ([string]$line).Trim()
+            if (-not $v -or $v.StartsWith('#')) { continue }
+            return $v
+        }
+    }
+    return ''
+}
+
 # 全局状态：跨 runspace 与事件回调用同一个同步哈希表
 $global:PushState = [hashtable]::Synchronized(@{
     Dirty     = $false
@@ -802,6 +823,11 @@ function Invoke-Sync {
             if (-not (Test-Path -LiteralPath $apiScript)) {
                 Write-Log ('未找到 ' + $apiScript + '，提交已保留在本地') 'ERROR'
                 break
+            }
+            if (-not $env:GH_TOKEN) {
+                $tok = Get-GitHubToken
+                if ($tok) { $env:GH_TOKEN = $tok }
+                else { Write-Log '未找到 GitHub 令牌（GH_TOKEN 或 .gh-token），API 推送可能失败' 'WARN' }
             }
             $apiOut = & $nodeCmd.Source $apiScript --message $msg 2>&1
             if ($LASTEXITCODE -eq 0) {
