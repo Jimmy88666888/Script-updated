@@ -1893,9 +1893,11 @@ span.bili-subtitle-x-subtitle-panel-text,
             if (config.enabled && !(config.fullscreenOnly && !isFullscreen())) tuneSubLayer();
             else { clearIqiyi(); clearIqMirror(); }
         } catch (e) { /* ignore */ }
-        // 腾讯视频：同理，txp 字幕容器单独用内联样式定位（站点重绘后靠这里回刷）
+        // 腾讯视频：txp 字幕容器单独用内联样式定位；覆盖层接管时不再动它，免得两套定位互相顶
         try {
-            if (config.enabled && !(config.fullscreenOnly && !isFullscreen())) tuneTx();
+            const pTx = currentSubProfile();
+            const mirrorOwns = !!(pTx && belowBarOn(pTx));
+            if (config.enabled && !(config.fullscreenOnly && !isFullscreen()) && !mirrorOwns) tuneTx();
             else clearTx();
         } catch (e) { /* ignore */ }
         // 电影黑边：按开关决定是否裁切铺满（关掉/离开全屏立即还原原始 object-fit）
