@@ -199,7 +199,19 @@
 // @exclude      *://*.sina.com.cn/*
 // @exclude      *://*.sina.cn/*
 // @exclude      *://*.sohu.com/*
-// @exclude      *://*.qq.com/*
+// @exclude      *://news.qq.com/*
+// @exclude      *://new.qq.com/*
+// @exclude      *://sports.qq.com/*
+// @exclude      *://ent.qq.com/*
+// @exclude      *://tech.qq.com/*
+// @exclude      *://finance.qq.com/*
+// @exclude      *://auto.qq.com/*
+// @exclude      *://house.qq.com/*
+// @exclude      *://games.qq.com/*
+// @exclude      *://edu.qq.com/*
+// @exclude      *://t.qq.com/*
+// 注意：这里不能再写 *://*.qq.com/* —— 腾讯视频在 v.qq.com，整域 exclude 会把视频页一起挡在脚本之外；
+// 其余非视频子域由运行时 isBlockedHost 拦截，不会误注入
 // @exclude      *://*.163.com/*
 // @exclude      *://*.ifeng.com/*
 // @exclude      *://*.thepaper.cn/*

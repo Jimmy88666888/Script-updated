@@ -201,7 +201,19 @@
 // @exclude      *://*.sina.com.cn/*
 // @exclude      *://*.sina.cn/*
 // @exclude      *://*.sohu.com/*
-// @exclude      *://*.qq.com/*
+// @exclude      *://news.qq.com/*
+// @exclude      *://new.qq.com/*
+// @exclude      *://sports.qq.com/*
+// @exclude      *://ent.qq.com/*
+// @exclude      *://tech.qq.com/*
+// @exclude      *://finance.qq.com/*
+// @exclude      *://auto.qq.com/*
+// @exclude      *://house.qq.com/*
+// @exclude      *://games.qq.com/*
+// @exclude      *://edu.qq.com/*
+// @exclude      *://t.qq.com/*
+// 注意：这里不能再写 *://*.qq.com/* —— 腾讯视频在 v.qq.com，整域 exclude 会把视频页一起挡在脚本之外；
+// 其余非视频子域由运行时 isBlockedHost 拦截，不会误注入
 // @exclude      *://*.163.com/*
 // @exclude      *://*.ifeng.com/*
 // @exclude      *://*.thepaper.cn/*
@@ -964,16 +976,22 @@ span.bili-subtitle-x-subtitle-panel-text,
 .subtitle-container span,
 .youku-subtitle span { ${boxBg} }
 
-/* 腾讯视频（常见 txp / tp-） */
+/* 腾讯视频（txplayer：txp-subtitles 容器 + 内部逐行节点）
+   定位只给容器，避免父子层各设一次 bottom 叠加；逐行节点只做排版 */
 .txp-subtitles,
 .txp-subtitles-container,
-.txp-subtitles span,
-[class*="txp-subtitle"] {
+.txp-subtitle-container {
     bottom: ${subBottom} !important;
     max-width: ${maxW}% !important;
-    ${textProps}
 }
-.txp-subtitles span { ${boxBg} }
+.txp-subtitles span,
+.txp-subtitles p,
+.txp-subtitles .txp-subtitle-text,
+[class*="txp-subtitle"] span,
+[class*="txp-subtitle"] p {
+    ${textTypo}
+    ${boxBg}
+}
 
 /* 芒果 */
 .mgtv-student-player .subtitle,
