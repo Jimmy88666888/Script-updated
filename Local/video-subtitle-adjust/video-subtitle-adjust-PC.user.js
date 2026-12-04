@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.43
+// @version      1.3.44
+// @changelog   2026-12-05 1.3.44 爱奇艺覆盖层默认开启，并按「谁真的有字幕文字」挑层（页面里恒有一个铺满全屏的空壳 #subtitleContainer，旧逻辑一直挑到它，位置调了看不出变化）；覆盖层没取到文字时不再遮挡原生字幕；控制栏选择补 .iqp-control-bar
 // @changelog   2026-12-05 1.3.43 修复腾讯视频（v.qq.com）脚本完全不启用：头部 @exclude *://*.qq.com/* 改为按新闻/门户子域精确排除，视频页恢复注入；新增 txp 字幕层适配（最外层容器单独定位、文字节点只做排版，控制栏里的「字幕」按钮不再被误选）
 // @changelog   2026-12-04 1.3.42 修正 1.3.41：自动推送曾提交过一份未完成的 1.3.41（调用未定义的 clearIqMirror，关闭样式覆盖时会报错），本版补齐并升号，功能同 1.3.41
 // @changelog   2026-12-04 1.3.41 爱奇艺新增「字幕移到进度条下方」开关：字幕改由独立覆盖层贴在控制栏下沿，绕开播放器的 overflow 与层级裁剪；位置微调继续生效，越过视口底时自动收住
@@ -1556,6 +1557,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         // 覆盖层到底有没有文字，决定要不要藏原生层：先同步一次再判断，取不到就保持原样
         restoreIqOverflow();
         const el = ensureIqMirror();
+        // 上一轮盖住的层先放开，避免换句后残留 data-vsa-iqhide 把新文字一起藏掉
+        iqHideSources(false);
         iqHideEls = iqiyiTextSources(layer);
         if (iqMirrorMoLayer !== layer) {
             if (iqMirrorMo) { try { iqMirrorMo.disconnect(); } catch (e) { /* ignore */ } }
