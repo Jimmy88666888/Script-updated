@@ -451,6 +451,7 @@
     const FAB_ID = 'vsa-fab';
 
     const DEFAULTS = {
+        schema: 2,             // 配置结构版本：老配置（无此字段）用于迁移判断
         enabled: true,
         fontSize: 22,          // px
         fontWeight: 600,
@@ -526,11 +527,13 @@
             if (raw) {
                 const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
                 base = Object.assign({}, DEFAULTS, parsed || {});
+                // 老版本 iqBelowBar 是布尔且默认 true，实际只对爱奇艺生效：没有 schema 标记的旧配置一律当 'auto'，
+                // 免得把「爱奇艺默认开」误当成「所有站点都开」；新配置（带 schema）里的 true/false 是用户显式选择，保留
+                if ((!parsed || parsed.schema === undefined) && typeof parsed.iqBelowBar === 'boolean') base.iqBelowBar = 'auto';
             }
         } catch (e) { /* ignore */ }
         // 老版本 iqBelowBar 是布尔且默认 true，实际只对爱奇艺生效；升上来一律当 'auto'，
-        // 免得把「爱奇艺默认开」误当成「所有站点都开」
-        if (base.iqBelowBar === true || base.iqBelowBar === false) base.iqBelowBar = 'auto';
+        // 免得把「爱奇艺默认开」误当成「所有站点都开」（见上面对 schema 的判断）
         globalConfig = Object.assign({}, base);
         siteOverrides = readSiteOverrides();
         const merged = Object.assign({}, base);
