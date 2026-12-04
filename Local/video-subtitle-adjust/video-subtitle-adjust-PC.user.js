@@ -1596,6 +1596,72 @@ span.bili-subtitle-x-subtitle-panel-text,
         if (getComputedStyle(target).top !== 'auto') target.style.setProperty('top', 'auto', 'important');
     }
 
+    // ---------- 腾讯视频（v.qq.com）字幕层适配 ----------
+    // txplayer 的字幕容器带 txp-subtitle* 类名；控制栏里同前缀的是「字幕」按钮/菜单，按类名剔除。
+    function findTxLayer() {
+        if (!/(^|\.)v\.qq\.com$/i.test(location.hostname)) return null;
+        const out = [];
+        document.querySelectorAll('.txp-subtitles, .txp-subtitles-container, [class*="txp-subtitle"]').forEach((el) => {
+            const cls = String(el.className || '');
+            if (!cls || IQ_UI_RE.test(cls)) return;                    // btn/menu/control/setting 等 UI 前缀
+            if (el.tagName === 'BUTTON' || el.matches('button, a[href], [role="button"]')) return;
+            if (el.closest('[class*="txp-control"], [class*="txp-menu"], [class*="txp-setting"], [class*="txp-panel"]')) return;
+            out.push(el);
+        });
+        // 只留最外层：父子层各设一次 bottom 会叠加偏移
+        return out.filter((el) => !out.some((o) => o !== el && o.contains(el)))[0] || null;
+    }
+
+    function clearTx() {
+        document.querySelectorAll('[data-vsa-tx]').forEach((el) => {
+            el.removeAttribute('data-vsa-tx');
+            ['bottom', 'top', 'max-width', 'opacity', 'position', 'left', 'right'].forEach((p) => el.style.removeProperty(p));
+        });
+    }
+
+    /** 腾讯视频字幕层：定位用内联样式精确施加，只作用于最外层容器，逐行文字交给 CSS 排版 */
+    function tuneTx() {
+        const layer = findTxLayer();
+        if (!layer) return;
+        document.querySelectorAll('[data-vsa-tx]').forEach((el) => {
+            if (el === layer) return;
+            el.removeAttribute('data-vsa-tx');
+            ['bottom', 'top', 'max-width', 'opacity', 'position', 'left', 'right'].forEach((p) => el.style.removeProperty(p));
+        });
+        layer.setAttribute('data-vsa-tx', '1');
+        const cs = getComputedStyle(layer);
+        const host0 = layer.offsetParent || layer.parentElement || document.body;
+        const hostH0 = Math.round(host0.getBoundingClientRect().height) || window.innerHeight;
+        const layerH0 = layer.getBoundingClientRect().height || 0;
+        if (layerH0 > hostH0 * 0.5) return;                              // 整块遮罩/字幕面板：不是逐句字幕层
+        if (cs.position === 'static') {
+            // 只有确认在播放器内部才改为绝对定位，否则宁可不动（避免顶乱页面排版）
+            if (!layer.closest('[class*="txp-player"], [class*="txp-video"], [class*="txp_"], [id*="player"]')) return;
+            layer.style.setProperty('position', 'absolute', 'important');
+            layer.style.setProperty('left', '0', 'important');
+            layer.style.setProperty('right', '0', 'important');
+            layer.style.setProperty('pointer-events', 'none', 'important');
+        }
+        const host = layer.offsetParent || host0;
+        const hostH = Math.round(host.getBoundingClientRect().height) || window.innerHeight;
+        const layerH = layer.getBoundingClientRect().height || 0;
+        const bottom = Math.max(0, Math.min(40, Number(config.bottom) || 0));
+        const maxW = Math.max(40, Math.min(100, Number(config.maxWidth) || 90));
+        const op = Math.max(0.2, Math.min(1, Number(config.opacity) || 1));
+        let bottomPx = Math.round((hostH * bottom) / 100);
+        const bar = letterboxBottom(host, pickVideo());
+        if (bar > 0) bottomPx = Math.max(2, Math.round((bar - layerH) / 2));
+        const off = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
+        bottomPx = Math.max(-150, bottomPx + off);
+        if (bottomPx < 0) revealIqOverflow(layer.parentElement, true);
+        else restoreIqOverflow();
+        layer.style.setProperty('bottom', bottomPx + 'px', 'important');
+        layer.style.setProperty('max-width', maxW + '%', 'important');
+        if (op < 1) layer.style.setProperty('opacity', String(op), 'important');
+        else layer.style.removeProperty('opacity');
+        if (getComputedStyle(layer).top !== 'auto') layer.style.setProperty('top', 'auto', 'important');
+    }
+
     /**
      * 去掉黑边：仅用 object-fit:cover 铺满，居中裁切。
      * 不写 transform:scale、不改宿主 overflow —— 这两项会把字幕层一起裁掉或放大过度。
@@ -1681,6 +1747,11 @@ span.bili-subtitle-x-subtitle-panel-text,
         try {
             if (config.enabled && !(config.fullscreenOnly && !isFullscreen())) tuneIqiyi();
             else clearIqiyi();
+        } catch (e) { /* ignore */ }
+        // 腾讯视频：同理，txp 字幕容器单独用内联样式定位（站点重绘后靠这里回刷）
+        try {
+            if (config.enabled && !(config.fullscreenOnly && !isFullscreen())) tuneTx();
+            else clearTx();
         } catch (e) { /* ignore */ }
         // 电影黑边：按开关决定是否裁切铺满（关掉/离开全屏立即还原原始 object-fit）
         try { applyCrop(); } catch (e) { /* ignore */ }

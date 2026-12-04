@@ -950,16 +950,22 @@ span.bili-subtitle-x-subtitle-panel-text,
 .subtitle-container span,
 .youku-subtitle span { ${boxBg} }
 
-/* 腾讯视频（常见 txp / tp-） */
+/* 腾讯视频（txplayer：txp-subtitles 容器 + 内部逐行节点）
+   定位只给容器，避免父子层各设一次 bottom 叠加；逐行节点只做排版 */
 .txp-subtitles,
 .txp-subtitles-container,
-.txp-subtitles span,
-[class*="txp-subtitle"] {
+.txp-subtitle-container {
     bottom: ${subBottom} !important;
     max-width: ${maxW}% !important;
-    ${textProps}
 }
-.txp-subtitles span { ${boxBg} }
+.txp-subtitles span,
+.txp-subtitles p,
+.txp-subtitles .txp-subtitle-text,
+[class*="txp-subtitle"] span,
+[class*="txp-subtitle"] p {
+    ${textTypo}
+    ${boxBg}
+}
 
 /* 芒果 */
 .mgtv-student-player .subtitle,
