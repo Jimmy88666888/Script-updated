@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.3.39
+// @version      1.3.41
+// @changelog   2026-12-04 1.3.41 爱奇艺新增「字幕移到进度条下方」开关：字幕改由独立覆盖层贴在控制栏下沿，绕开播放器的 overflow 与层级裁剪；位置微调继续生效，越过视口底时自动收住
+// @changelog   2026-12-04 1.3.40 位置微调下限 -30 → -150px；爱奇艺字幕下移越出播放器时临时放开祖先容器 overflow，「距底部」调到 0 + 微调拉到底即可移到播放条下方
 // @changelog   2026-12-04 1.3.39 字幕搜索新增 4 个来源：A4k字幕网、伪射手网、SubtitleCat、OpenSubtitles 中文筛选（面板共 7 个源）
 // @changelog   2026-12-04 1.3.38 新增「按站配置」：外观设置可只记到当前站点，未配置站点沿用全局；面板新增「位置微调」-30~30px，字幕可在贴底基础上继续下移 30px
 // @changelog   1.3.31 面板与字幕渲染细节修订（2214→2233 行）
@@ -433,7 +435,8 @@
         bgColor: '#000000',
         bgOpacity: 0.45,
         bottom: 12,            // % 距底部
-        bottomOffset: 0,       // px：在「距底部 %」基础上再上下微调，-30 = 继续下移 30px
+        bottomOffset: 0,       // px：在「距底部 %」基础上再上下微调，-150 = 继续下移 150px（可越过播放条）
+        iqBelowBar: false,     // 爱奇艺：字幕改由独立覆盖层贴在进度条下方显示，不受播放器裁剪与层级遮挡
         perSite: false,        // 按站单独配置：外观设置只记到当前站点，未配置站点沿用全局
         letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
         cropBars: false,       // 去四周黑边：letterbox 裁左右、pillarbox 裁上下，外圈空隙一并压掉
@@ -455,7 +458,7 @@
     };
 
     const SITE_STORAGE_KEY = 'video_subtitle_adjust_site_v1';
-    const SITE_KEYS = ['fontSize', 'fontWeight', 'color', 'strokeColor', 'strokeWidth', 'bgColor', 'bgOpacity', 'bottom', 'bottomOffset', 'letterbox', 'cropBars', 'opacity', 'letterSpacing', 'lineHeight', 'maxWidth', 'fullscreenOnly'];
+    const SITE_KEYS = ['fontSize', 'fontWeight', 'color', 'strokeColor', 'strokeWidth', 'bgColor', 'bgOpacity', 'bottom', 'bottomOffset', 'iqBelowBar', 'letterbox', 'cropBars', 'opacity', 'letterSpacing', 'lineHeight', 'maxWidth', 'fullscreenOnly'];
     let siteOverrides = {};
     let globalConfig = null;
 
@@ -756,11 +759,33 @@
 }
 `.trim();
 
+        // 爱奇艺「进度条下方」覆盖层：挂在 body 上，绕开播放器的 overflow/层级裁剪
+        const iqMirrorCss = `
+#vsa-iq-mirror {
+    position: fixed; z-index: 2147483643; pointer-events: none; display: none;
+    box-sizing: border-box; text-align: center;
+}
+#vsa-iq-mirror .vsa-iq-line {
+    display: inline-block; max-width: 96%;
+    white-space: pre-line; text-align: center;
+    font-size: ${fs}px !important;
+    font-weight: ${fw} !important;
+    color: ${color} !important;
+    text-shadow: ${textShadow} !important;
+    opacity: ${op} !important;
+    line-height: ${lh} !important;
+    letter-spacing: ${ls}px !important;
+    background: ${bg} !important;
+    border-radius: 4px !important;
+    padding: 2px 10px !important;
+}
+`.trim();
+
         if (!config.enabled) {
-            return `/* vsa disabled */\n\n${localSub}`;
+            return `/* vsa disabled */\n\n${localSub}\n\n${iqMirrorCss}`;
         }
         if (config.fullscreenOnly && !isFullscreen()) {
-            return `/* vsa idle: fullscreen only */\n\n${localSub}`;
+            return `/* vsa idle: fullscreen only */\n\n${localSub}\n\n${iqMirrorCss}`;
         }
 
         const textProps = `
@@ -778,9 +803,9 @@
         const barPx = config.letterbox ? barHeight(curVideo, curVideo) : 0;
         const estLineH = fs * (Number(lh) || 1.35) * 1.15 + 6;
         const inBarPx = barPx > 8 ? Math.max(2, Math.round((barPx - estLineH) / 2)) : 0; // 放不进就贴黑条下沿，别退回画面中央
-        const bottomOffPx = Math.max(-30, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
+        const bottomOffPx = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
         const subBottom = inBarPx
-            ? Math.max(-30, inBarPx + bottomOffPx) + 'px'
+            ? Math.max(-150, inBarPx + bottomOffPx) + 'px'
             : (bottomOffPx ? `calc(${bottom}% ${bottomOffPx > 0 ? '+' : '-'} ${Math.abs(bottomOffPx)}px)` : bottom + '%');
 
         // 文本排版（不含 opacity：逐行透明度由播放器自己控制，强制覆盖会让多行同时显示/互相遮挡）
@@ -1031,7 +1056,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 `.trim();
 
         // localSub 必须始终在：1.3.8 漏拼这一块，导致开了「启用样式覆盖」后外挂字幕层没有定位/字体样式
-        return [localSub, nativeCue, bilibili, youtube, iqiyi, cnVideo, players].join('\n\n');
+        return [localSub, iqMirrorCss, nativeCue, bilibili, youtube, iqiyi, cnVideo, players].join('\n\n');
     }
 
     function hexToRgba(hex, a) {
@@ -1069,11 +1094,58 @@ span.bili-subtitle-x-subtitle-panel-text,
         return iqiyiCandidates('[class*="subtitle"]')[0] || null;
     }
 
+    /** 字幕下移到播放器外时，临时放开祖先容器的 overflow，避免被裁掉 */
+    function restoreIqOverflow() {
+        document.querySelectorAll('[data-vsa-ovf]').forEach((el) => {
+            const raw = el.getAttribute('data-vsa-ovf') || '';
+            const [ox, oy] = raw.split('|');
+            if (ox) el.style.setProperty('overflow-x', ox); else el.style.removeProperty('overflow-x');
+            if (oy) el.style.setProperty('overflow-y', oy); else el.style.removeProperty('overflow-y');
+            el.style.removeProperty('overflow');
+            el.removeAttribute('data-vsa-ovf');
+        });
+    }
+
+    const IQ_CLIP_RE = /^(hidden|clip|auto|scroll|overlay)$/;
+
+    function revealIqOverflow(fromEl, on) {
+        let n = fromEl;
+        let depth = 0;
+        // 只放开「挡路」的祖先：overflow 任意一轴裁剪就放开；顺带解掉 clip-path 裁切
+        while (n && n !== document.body && n !== document.documentElement && depth < 12) {
+            if (on) {
+                let cs = null;
+                try { cs = getComputedStyle(n); } catch (e) { /* ignore */ }
+                if (cs) {
+                    const ox = cs.overflowX;
+                    const oy = cs.overflowY;
+                    if (IQ_CLIP_RE.test(ox) || IQ_CLIP_RE.test(oy)) {
+                        if (!n.hasAttribute('data-vsa-ovf')) {
+                            n.setAttribute('data-vsa-ovf', ox + '|' + oy);
+                            n.style.setProperty('overflow-x', 'visible', 'important');
+                            n.style.setProperty('overflow-y', 'visible', 'important');
+                        }
+                    }
+                    if (cs.clipPath && cs.clipPath !== 'none' && !n.hasAttribute('data-vsa-ovf')) {
+                        n.setAttribute('data-vsa-ovf', ox + '|' + oy);
+                        n.style.setProperty('overflow-x', 'visible', 'important');
+                        n.style.setProperty('overflow-y', 'visible', 'important');
+                        n.style.setProperty('clip-path', 'none', 'important');
+                    }
+                }
+            }
+            n = n.parentElement;
+            depth++;
+        }
+    }
+
     function clearIqiyi() {
         document.querySelectorAll('[data-vsa-iq]').forEach((el) => {
             el.removeAttribute('data-vsa-iq');
-            ['bottom', 'top', 'max-width', 'opacity'].forEach((p) => el.style.removeProperty(p));
+            ['bottom', 'top', 'max-width', 'opacity', 'height', 'pointer-events', 'clip-path'].forEach((p) => el.style.removeProperty(p));
         });
+        restoreIqOverflow();
+        clearIqMirror();
     }
 
     /**
@@ -1308,8 +1380,11 @@ span.bili-subtitle-x-subtitle-panel-text,
         let bottomPx = Math.round((hostH * bottom) / 100);
         const bar = letterboxBottom(host, pickVideo());
         if (bar > 0) bottomPx = Math.max(2, Math.round((bar - layerH) / 2));
-        const iqOffPx = Math.max(-30, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
-        bottomPx = Math.max(-30, bottomPx + iqOffPx);
+        const iqOffPx = Math.max(-150, Math.min(30, Math.round(Number(config.bottomOffset) || 0)));
+        bottomPx = Math.max(-150, bottomPx + iqOffPx);
+        // 下移到播放器外时放开祖先 overflow，否则会被容器裁掉（回到非负值时立即还原）
+        if (bottomPx < 0) revealIqOverflow(layer.parentElement, true);
+        else restoreIqOverflow();
         layer.style.setProperty('bottom', bottomPx + 'px', 'important');
         layer.style.setProperty('max-width', maxW + '%', 'important');
         if (op < 1) layer.style.setProperty('opacity', String(op), 'important');
@@ -2404,8 +2479,8 @@ span.bili-subtitle-x-subtitle-panel-text,
 
                 <label>距底部 <span id="vsa-bottom-val">${config.bottom}</span>%</label>
                 <input type="range" id="vsa-bottom" min="0" max="35" step="1" value="${config.bottom}">
-                <label>位置微调 <span id="vsa-bottomOffset-val">${config.bottomOffset}</span>px（负值继续下移，最多 30px）</label>
-                <input type="range" id="vsa-bottomOffset" min="-30" max="30" step="1" value="${config.bottomOffset}">
+                <label>位置微调 <span id="vsa-bottomOffset-val">${config.bottomOffset}</span>px（负值继续下移，最多 150px；配合「距底部」可压到播放条下方）</label>
+                <input type="range" id="vsa-bottomOffset" min="-150" max="30" step="1" value="${config.bottomOffset}">
                 <label><input type="checkbox" id="vsa-letterbox"> 字幕优先放进底部黑条</label>
 
                 <label>透明度 <span id="vsa-opacity-val">${config.opacity}</span></label>
