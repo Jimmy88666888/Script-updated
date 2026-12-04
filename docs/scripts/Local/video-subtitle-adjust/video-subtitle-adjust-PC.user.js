@@ -1434,9 +1434,8 @@ span.bili-subtitle-x-subtitle-panel-text,
             const block = iqTextBlock(layer) || layer;
             try {
                 const cs = getComputedStyle(block);
-                if (parseFloat(cs.opacity) < 0.05) shown = false;
-                // 隐藏用的是层自身 visibility，层与文字块同一节点时不看这条，避免误判
-                else if (block !== layer && (cs.display === 'none' || cs.visibility === 'hidden')) shown = false;
+                // 只看站点自己的淡出/隐藏：visibility 不参与判断，原层正是被我们设成 hidden 的
+                if (parseFloat(cs.opacity) < 0.05 || cs.display === 'none') shown = false;
             } catch (e) { /* ignore */ }
         }
         if (!shown) { iqMirrorEl.style.display = 'none'; return; }
