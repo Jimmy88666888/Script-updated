@@ -241,6 +241,20 @@
         <div class="uwr-row uwr-check">
           <label><input type="checkbox" id="uwr-audio" checked>尝试录制共享音频</label>
         </div>
+        <div class="uwr-row uwr-seg" id="uwr-filterseg">
+          <span class="uwr-lab">站点过滤</span>
+          <button type="button" data-filter="whitelist">白名单</button>
+          <button type="button" data-filter="all">全站</button>
+        </div>
+        <div class="uwr-row uwr-mini">
+          <button id="uwr-allowhere" type="button">允许此站</button>
+          <button id="uwr-blockhere" type="button">屏蔽此站</button>
+        </div>
+        <div class="uwr-row uwr-mini">
+          <input id="uwr-hostinput" type="text" placeholder="手动添加域名，如 example.com">
+          <button id="uwr-hostadd" type="button">添加</button>
+        </div>
+        <div id="uwr-hostlist" class="uwr-hosts"></div>
         <div id="uwr-status">就绪：齿轮可拖动，点一下展开面板。</div>
         <div class="uwr-note"><b>快捷键</b><br>Alt + Shift + R 开始 / 停止 · P 暂停 · S 截图<br>D 保存网页 · X 关闭面板 · H 隐藏 · L 锁定</div>
       </div>
@@ -266,6 +280,127 @@
   }
 
   shotBtns.forEach(btn => btn.addEventListener('click', () => setShotSource(btn.dataset.shot)));
+
+  /* ---------------- 站点过滤（白名单 / 屏蔽） ---------------- */
+
+  const filterSeg = $('uwr-filterseg');
+  const filterBtns = Array.prototype.slice.call(filterSeg.querySelectorAll('button'));
+  const allowHereBtn = $('uwr-allowhere');
+  const blockHereBtn = $('uwr-blockhere');
+  const hostInput = $('uwr-hostinput');
+  const hostAddBtn = $('uwr-hostadd');
+  const hostList = $('uwr-hostlist');
+
+  function normalizeDomain(raw) {
+    let value = String(raw || '').trim().toLowerCase();
+    value = value.replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/^www\./, '');
+    value = value.split('/')[0].split('?')[0].split('#')[0].split(':')[0];
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(value) ? value : '';
+  }
+
+  function paintFilter() {
+    filterBtns.forEach(btn => btn.classList.toggle('uwr-on', btn.dataset.filter === state.filterMode));
+  }
+
+  function renderHostList() {
+    hostList.textContent = '';
+    const items = state.allowExtra.map(domain => ({ domain, kind: 'allow' }))
+      .concat(state.blockList.map(domain => ({ domain, kind: 'block' })));
+    if (!items.length) {
+      const tip = document.createElement('span');
+      tip.className = 'uwr-chip';
+      tip.style.background = 'transparent';
+      tip.style.borderStyle = 'dashed';
+      tip.textContent = '暂无自定义域名';
+      hostList.appendChild(tip);
+      return;
+    }
+    items.forEach(item => {
+      const chip = document.createElement('span');
+      chip.className = 'uwr-chip' + (item.kind === 'block' ? ' uwr-chip-block' : '');
+      chip.dataset.host = item.domain;
+      chip.dataset.kind = item.kind;
+      const label = document.createElement('span');
+      label.textContent = item.domain;
+      const close = document.createElement('b');
+      close.textContent = '×';
+      close.title = '移除';
+      chip.appendChild(label);
+      chip.appendChild(close);
+      hostList.appendChild(chip);
+    });
+  }
+
+  function setFilterMode(mode, silent) {
+    state.filterMode = mode === 'all' ? 'all' : 'whitelist';
+    paintFilter();
+    savePrefs();
+    if (!silent) {
+      setStatus(state.filterMode === 'all'
+        ? '已切换「全站」：除屏蔽列表外，所有网站都会注入（刷新后生效）。'
+        : '已切换「白名单」：只有内置站点与自定义允许的域名会注入（刷新后生效）。');
+    }
+  }
+
+  function allowHost(domain) {
+    state.blockList = state.blockList.filter(item => item !== domain);
+    if (!state.allowExtra.includes(domain)) state.allowExtra = state.allowExtra.concat(domain);
+    if (state.filterMode !== 'all') state.filterMode = 'whitelist';
+    paintFilter();
+    savePrefs();
+    renderHostList();
+  }
+
+  function blockHost(domain) {
+    state.allowExtra = state.allowExtra.filter(item => item !== domain);
+    if (!state.blockList.includes(domain)) state.blockList = state.blockList.concat(domain);
+    savePrefs();
+    renderHostList();
+  }
+
+  filterBtns.forEach(btn => btn.addEventListener('click', () => setFilterMode(btn.dataset.filter)));
+
+  allowHereBtn.addEventListener('click', () => {
+    allowHost(host);
+    setStatus(`已允许 ${host}：刷新后该站点也会注入面板。`);
+  });
+
+  blockHereBtn.addEventListener('click', () => {
+    blockHost(host);
+    setStatus(`已屏蔽 ${host}：本页仍可用，刷新后不再注入。`);
+  });
+
+  hostList.addEventListener('click', event => {
+    const close = event.target.closest('b');
+    if (!close) return;
+    const chip = close.closest('.uwr-chip');
+    if (!chip) return;
+    const domain = chip.dataset.host;
+    if (chip.dataset.kind === 'block') state.blockList = state.blockList.filter(item => item !== domain);
+    else state.allowExtra = state.allowExtra.filter(item => item !== domain);
+    savePrefs();
+    renderHostList();
+    setStatus(`已移除自定义规则 ${domain}（刷新后生效）。`);
+  });
+
+  function submitHost() {
+    const domain = normalizeDomain(hostInput.value);
+    if (!domain) {
+      setStatus('域名格式不对，示例：example.com（不要带 http:// 和路径）。');
+      return;
+    }
+    allowHost(domain);
+    hostInput.value = '';
+    setStatus(`已把 ${domain} 加入允许列表（刷新后生效）。`);
+  }
+
+  hostAddBtn.addEventListener('click', submitHost);
+  hostInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      submitHost();
+    }
+  });
 
   function setStatus(message) {
     status.textContent = message;
@@ -320,8 +455,6 @@
 
   /* ---------------- UI: position, lock, hide ---------------- */
 
-  const PREF_KEY = 'uwr:pc:ui:v1';
-
   function loadPrefs() {
     try {
       const raw = localStorage.getItem(PREF_KEY);
@@ -338,6 +471,9 @@
       prefs.locked = state.locked;
       prefs.hidden = state.hidden;
       prefs.shotSource = state.shotSource;
+      prefs.filterMode = state.filterMode;
+      prefs.allowExtra = state.allowExtra;
+      prefs.blockList = state.blockList;
       if (root.dataset.placed === '1') {
         const rect = root.getBoundingClientRect();
         prefs.left = Math.round(rect.left);
@@ -1151,6 +1287,8 @@
   if (saved.locked) setLocked(true);
   if (saved.hidden) setHidden(true);
   setShotSource(saved.shotSource || 'tab', true);
+  setFilterMode(state.filterMode, true);
+  renderHostList();
 
   updateTimer();
 })();
