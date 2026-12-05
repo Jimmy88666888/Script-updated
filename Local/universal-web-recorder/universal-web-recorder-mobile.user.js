@@ -23,9 +23,9 @@
 (() => {
   'use strict';
 
-  // Whitelist mode: inject only on the mainstream video sites listed below.
-  // Add/remove domains as needed. Subdomains are matched automatically.
-  const WHITELIST_MODE = true;
+  // 站点过滤：内置白名单 + 面板里自定义的「允许」与「黑名单」。
+  // 模式 all = 全站启用（仅排除黑名单）；whitelist = 只在白名单内启用。
+  const PREF_KEY = 'uwr:mobile:ui:v1';
   const ALLOWED_HOSTS = [
     'youtube.com',
     'youtu.be',
@@ -71,9 +71,26 @@
   // Always skip embedded frames and non-web pages.
   const host = location.hostname.toLowerCase();
   const matchesDomain = domain => host === domain || host.endsWith('.' + domain);
-  const isAllowed = ALLOWED_HOSTS.some(matchesDomain);
-  if (window.top !== window.self || !/^https?:$/.test(location.protocol)) return;
-  if (WHITELIST_MODE && !isAllowed) return;
+  // 早期读一次偏好：注入判断要用到过滤配置。
+  function readPrefsEarly() {
+    try {
+      const raw = localStorage.getItem(PREF_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === 'object' ? data : {};
+    } catch (err) {
+      return {};
+    }
+  }
+  const earlyPrefs = readPrefsEarly();
+  const earlyMode = earlyPrefs.filterMode === 'all' ? 'all' : 'whitelist';
+  const earlyAllow = Array.isArray(earlyPrefs.allowExtra) ? earlyPrefs.allowExtra.filter(Boolean) : [];
+  const earlyBlock = Array.isArray(earlyPrefs.blockList) ? earlyPrefs.blockList.filter(Boolean) : [];
+  const isBlockedHost = earlyBlock.some(matchesDomain);
+  const isListedHost = ALLOWED_HOSTS.concat(earlyAllow).some(matchesDomain);
+  const isAllowed = !isBlockedHost && (earlyMode === 'all' || isListedHost);
+
+  if (window.top !== window.self || !/^https?:$/.test(window.location.protocol)) return;
+  if (!isAllowed) return;
 
   // Avoid injecting twice.
   if (document.getElementById('uwr-root')) return;
