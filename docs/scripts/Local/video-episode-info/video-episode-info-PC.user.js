@@ -1147,7 +1147,7 @@
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
             transition: opacity 0.4s ease; /* v6.8.33：仅透明度过渡，避免 writing-mode 动画导致不显示 */
             display: ${visible ? (layoutColsMode ? 'flex' : 'block') : 'none'};
-            ${layoutColsMode ? `flex-direction:row !important; align-items:center !important; gap:${Math.max(0, Number(config.columnGap) || 0)}px !important;` : ''}
+            ${layoutColsMode ? `flex-direction:row !important; align-items:flex-start !important; gap:${Math.max(0, Number(config.columnGap) || 0)}px !important;` : ''}
             opacity: ${paintOpacity};
             max-height: ${maxHeightCSS};
             overflow: ${isVertical ? 'visible' : 'hidden'};
@@ -2850,48 +2850,67 @@
             // v6.8.0：固定列数时按列数均分；单列会把多余换行去掉
             const colsFixed = columnCountResolved();
             const isVert = effectiveLayout(text) === 'vertical';
-            let outText = text;
             const fsNow = currentTitleFs || 24;
             const stepNow = verticalStep(fsNow, text);
             const usableNow = Math.max(40, (window.innerHeight || 0) - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - 40);
             const perColNow = Math.max(1, Math.floor(usableNow / stepNow));
+
+            // v6.8.55：把尾部集数从剧名主体拆出，集数单独成列盒，末列靠列底对齐、与首列末字平行
+            let mainText = text, epRaw = '';
+            const mTag = text.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}|S\d{1,2}E\d{1,3})$/i);
+            const mNum = !mTag && text.match(/^(.*?)[\u2009\u00a0　]?\u2060(\d{1,4})$/);
+            if (mTag) { mainText = mTag[1]; epRaw = mTag[2].replace(/\s+/g, ''); }
+            else if (mNum) { mainText = mNum[1]; epRaw = mNum[2]; }
+            mainText = (mainText || '').replace(/[\u2009\u00a0　\u2060\s]+$/, '').trim();
+
+            let mainCols;
             if (colsFixed) {
-                // v6.8.50：按可用高度算单列容量，让前几列先填满到底再换列
-                outText = splitTextIntoColumns(text, colsFixed, perColNow);
+                mainCols = splitTextIntoColumns(mainText, colsFixed, perColNow);
             } else if (isVert) {
-                // v6.8.53：自动折列也按单列容量预算列数，交给列盒渲染，使非首列可垂直居中
-                const cells = verticalCellCount(text);
-                const need = Math.ceil(cells / perColNow);
-                if (need > 1) outText = splitTextIntoColumns(text, need, perColNow);
+                const cells = verticalCellCount(mainText);
+                const need = Math.max(1, Math.ceil(cells / perColNow));
+                mainCols = need > 1 ? splitTextIntoColumns(mainText, need, perColNow) : mainText;
+            } else {
+                mainCols = mainText;
             }
-            if (outText) {
-                // v6.8.53：多列竖排拆成独立列盒——首列顶对齐，其余列在整列高度内垂直居中。
+            const colTexts = String(mainCols || '').split('\n')
+                .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+            const restColAlign = config.centerRestCols !== false && isVert;
+            if (restColAlign && (colTexts.length >= 2 || epRaw)) {
+                // v6.8.55：多列竖排拆成独立列盒——首列顶对齐，其余列（含集数列）靠列底对齐。
                 // 固定列与自动折列统一走列盒；横排与单列沿用原单 span 路径。
-                const restColsCentered = config.centerRestCols !== false
-                    && isVert
-                    && outText.includes('\n');
-                if (restColsCentered) {
-                    const colTexts = outText.split('\n')
-                        .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
-                    if (colTexts.length >= 2) {
-                        layoutColsMode = true;
-                        colTexts.forEach((ct, i) => {
-                            const col = document.createElement('span');
-                            col.className = 'evt-col' + (i === 0 ? ' evt-col-first' : ' evt-col-rest');
-                            col.textContent = ct;
-                            col.style.cssText = [
-                                'display:block',
-                                'min-width:1.05em',
-                                'text-align:inherit',
-                                i === 0 ? 'align-self:flex-start' : 'align-self:center',
-                            ].join(';');
-                            titleEl.appendChild(col);
-                        });
-                        applyEpisodeFontSize();
-                        return;
-                    }
+                layoutColsMode = true;
+                colTexts.forEach((ct, i) => {
+                    const col = document.createElement('span');
+                    col.className = 'evt-col' + (i === 0 ? ' evt-col-first' : ' evt-col-rest');
+                    col.textContent = ct;
+                    col.style.cssText = [
+                        'display:block',
+                        'min-width:1.05em',
+                        'text-align:inherit',
+                        i === 0 ? 'align-self:flex-start' : 'align-self:flex-end',
+                    ].join(';');
+                    titleEl.appendChild(col);
+                });
+                if (epRaw) {
+                    const epCol = document.createElement('span');
+                    epCol.className = 'evt-col evt-col-rest';
+                    epCol.textContent = epRaw;
+                    epCol.style.cssText = [
+                        'display:block',
+                        'min-width:1.05em',
+                        'text-align:inherit',
+                        colTexts.length ? 'align-self:flex-end' : 'align-self:flex-start',
+                    ].join(';');
+                    titleEl.appendChild(epCol);
                 }
-                layoutColsMode = false;
+                applyEpisodeFontSize();
+                return;
+            }
+            layoutColsMode = false;
+            const outText = text;
+            if (outText) {
                 const span = document.createElement('span');
                 span.className = 'evt-title';
                 // 尾部「　\u2060 + 数字」拆出，数字单独占 1em 字位
