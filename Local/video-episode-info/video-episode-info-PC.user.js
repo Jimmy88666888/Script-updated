@@ -2848,21 +2848,26 @@
             const text = displayText(title, episode);
             // v6.8.0：固定列数时按列数均分；单列会把多余换行去掉
             const colsFixed = columnCountResolved();
+            const isVert = effectiveLayout(text) === 'vertical';
             let outText = text;
+            const fsNow = currentTitleFs || 24;
+            const stepNow = verticalStep(fsNow, text);
+            const usableNow = Math.max(40, (window.innerHeight || 0) - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - 40);
+            const perColNow = Math.max(1, Math.floor(usableNow / stepNow));
             if (colsFixed) {
                 // v6.8.50：按可用高度算单列容量，让前几列先填满到底再换列
-                const fsNow = currentTitleFs || 24;
-                const stepNow = verticalStep(fsNow, text);
-                const usableNow = Math.max(40, (window.innerHeight || 0) - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - 40);
-                const perColNow = Math.max(1, Math.floor(usableNow / stepNow));
                 outText = splitTextIntoColumns(text, colsFixed, perColNow);
+            } else if (isVert) {
+                // v6.8.53：自动折列也按单列容量预算列数，交给列盒渲染，使非首列可垂直居中
+                const cells = verticalCellCount(text);
+                const need = Math.ceil(cells / perColNow);
+                if (need > 1) outText = splitTextIntoColumns(text, need, perColNow);
             }
             if (outText) {
-                // v6.8.53：固定多列竖排时拆成独立列盒——首列顶对齐，其余列在整列高度内垂直居中。
-                // 仅固定列数 + 竖排 + 显式多列生效；自动折列与横排沿用原单 span 路径。
+                // v6.8.53：多列竖排拆成独立列盒——首列顶对齐，其余列在整列高度内垂直居中。
+                // 固定列与自动折列统一走列盒；横排与单列沿用原单 span 路径。
                 const restColsCentered = config.centerRestCols !== false
-                    && colsFixed >= 2
-                    && effectiveLayout(text) === 'vertical'
+                    && isVert
                     && outText.includes('\n');
                 if (restColsCentered) {
                     const colTexts = outText.split('\n')
