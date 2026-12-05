@@ -90,6 +90,7 @@
     paused: false,
     shotBusy: false,
     saveBusy: false,
+    shotSource: 'tab',
     locked: false,
     hidden: false
   };
@@ -142,6 +143,10 @@
     .uwr-ghost{background:transparent!important;border-color:#454d5b!important;color:#cfd6e2!important}
     .uwr-check label{display:flex;align-items:center;gap:7px;font-size:12px;color:#dfe4ec;cursor:pointer}
     .uwr-check input{accent-color:#ff7a45}
+    .uwr-seg{align-items:center;gap:5px;margin:7px 0 9px}
+    .uwr-seg .uwr-lab{flex:0 0 auto;font-size:11px;color:#9aa4b4;letter-spacing:.3px}
+    .uwr-seg button{min-height:26px;padding:3px 4px;font-size:11.5px;border-radius:8px;background:#20262f;border-color:#3c4452;color:#cdd5e2}
+    .uwr-seg button.uwr-on{background:#ff7a45;border-color:#ff7a45;color:#fff;font-weight:700}
     #uwr-status{min-height:34px;margin-top:8px;font-size:12px;line-height:1.5;color:#b9d7ff;word-break:break-word}
     .uwr-note{margin-top:8px;padding-top:8px;border-top:1px dashed #333a46;font-size:11px;line-height:1.55;color:#a9b1bf}
     .uwr-note b{color:#e8ecf3}
@@ -190,6 +195,12 @@
         <div class="uwr-row">
           <button id="uwr-pause" type="button" disabled>暂停</button>
           <button id="uwr-shot" type="button">截图</button>
+        </div>
+        <div class="uwr-row uwr-seg" id="uwr-shotseg">
+          <span class="uwr-lab">截图范围</span>
+          <button type="button" data-shot="tab">标签页</button>
+          <button type="button" data-shot="window">窗口</button>
+          <button type="button" data-shot="screen">屏幕</button>
         </div>
         <div class="uwr-row">
           <button id="uwr-snap" class="uwr-ghost" type="button">网页快照</button>
@@ -286,6 +297,7 @@
       const prefs = loadPrefs();
       prefs.locked = state.locked;
       prefs.hidden = state.hidden;
+      prefs.shotSource = state.shotSource;
       if (root.dataset.placed === '1') {
         const rect = root.getBoundingClientRect();
         prefs.left = Math.round(rect.left);
@@ -621,18 +633,39 @@
     setStatus(`${label}已保存 PNG（${size}，${Math.round(blob.size / 1024)} KB）。`);
   }
 
+  const SHOT_SOURCES = {
+    tab: { surface: 'browser', label: '标签页' },
+    window: { surface: 'window', label: '窗口' },
+    screen: { surface: 'monitor', label: '整个屏幕' }
+  };
+
+  function shotSourceLabel() {
+    const item = SHOT_SOURCES[state.shotSource] || SHOT_SOURCES.tab;
+    return item.label;
+  }
+
   async function captureScreenFrame() {
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
       throw new Error('浏览器不支持屏幕捕获');
     }
-    const base = { video: { frameRate: { ideal: 30, max: 60 } }, audio: false };
-    const preferred = { video: base.video, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude' };
+    const source = SHOT_SOURCES[state.shotSource] || SHOT_SOURCES.tab;
+    const videoBase = { frameRate: { ideal: 30, max: 60 } };
+    const preferred = {
+      video: { ...videoBase, displaySurface: source.surface },
+      audio: false
+    };
+    // 「标签页」模式优先直接抓当前页，省掉一次选择；窗口/屏幕仍由用户在弹窗里挑。
+    if (state.shotSource === 'tab') {
+      preferred.preferCurrentTab = true;
+      preferred.selfBrowserSurface = 'include';
+      preferred.surfaceSwitching = 'include';
+    }
     let stream;
     try {
       stream = await navigator.mediaDevices.getDisplayMedia(preferred);
     } catch (err) {
       if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) throw err;
-      stream = await navigator.mediaDevices.getDisplayMedia(base);
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: videoBase, audio: false });
     }
     let canvas;
     try {
@@ -670,7 +703,7 @@
     console.error('[UWR] screenshot failed:', err);
     const name = err && err.name;
     if (name === 'NotAllowedError' || name === 'AbortError') {
-      setStatus('截图已取消：需要在弹窗里选中「当前标签页」并点击“分享”。');
+      setStatus('截图已取消：请在弹窗里选中要截取的内容并点击“分享”。');
     } else if (mode === 'snapshot') {
       setStatus('网页快照失败：' + (err && err.message ? err.message : '页面结构过于复杂') + '。请改用「截图」抓取真实画面。');
     } else if (name === 'NotSupportedError') {
@@ -690,7 +723,7 @@
         await saveCanvas(await grabFrame(state.stream), '录制画面截图');
         return;
       }
-      setStatus('请在弹窗中选择「当前标签页」（或屏幕 / 窗口），再点“分享”。');
+      setStatus(`请在弹窗中选择「${shotSourceLabel()}」并点击“分享”，随后自动保存 PNG。`);
       await saveCanvas(await captureScreenFrame(), '截图');
     } catch (err) {
       handleShotError(err, 'capture');
@@ -1077,6 +1110,7 @@
   }
   if (saved.locked) setLocked(true);
   if (saved.hidden) setHidden(true);
+  if (saved.shotSource) setShotSource(saved.shotSource, true);
 
   updateTimer();
 })();
