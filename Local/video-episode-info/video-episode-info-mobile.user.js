@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         视频剧集信息显示（手机版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.53
-// @changelog   2026-12-05 6.8.53 竖排固定多列：首列顶对齐，第二列起在整列高度内垂直居中、两端铺开（面板「多列时第二列起垂直居中占满」可关）；仅固定双/三列竖排生效，自动折列与横排维持原逻辑
+// @version      6.8.54
+// @changelog   2026-12-05 6.8.54 竖排多列居中覆盖自动折列：自动模式也按单列容量预算列数并拆列盒，首列顶对齐、第二列起在整列高度内垂直居中；固定列与自动折列统一走列盒，横排/单列不变（面板「多列时第二列起垂直居中占满」可关）
+// @changelog   2026-12-05 6.8.53 竖排固定多列：首列顶对齐，第二列起在整列高度内垂直居中、两端铺开
 // @changelog   2026-12-05 6.8.52 爱奇艺国际站 iq.com：剥离标题区拼进来的「更多信息/查看详情/查看更多」等详情按钮文字（中文词不再受 \b 词边界影响漏匹配）；取标题文本时先剔除按钮/简介/详情等噪声子节点，兜底清洗路径同步剥除
 // @changelog   2026-12-03 6.8.46 修 extractYtMarketTitle 竖线首段 {2,12} 硬截：中文长标题保留｜前整段（约72字）
 // @changelog   2026-12-03 6.8.49 恢复第N季/第N集/第N期/第N季第M集显示；EP1→EP 01、S1E2→S01E02 按两位数字规则；长集数整段横排；竖排折列沿用首列起始位置；横排左对齐往右排、整体下移 10px、靠左靠右距边 5px
@@ -2841,21 +2842,26 @@
             const text = displayText(title, episode);
             // v6.8.0：固定列数时按列数均分；单列会把多余换行去掉
             const colsFixed = columnCountResolved();
+            const isVert = effectiveLayout(text) === 'vertical';
             let outText = text;
+            const fsNow = currentTitleFs || 24;
+            const stepNow = verticalStep(fsNow, text);
+            const usableNow = Math.max(40, (window.innerHeight || 0) - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - 40);
+            const perColNow = Math.max(1, Math.floor(usableNow / stepNow));
             if (colsFixed) {
                 // v6.8.50：按可用高度算单列容量，让前几列先填满到底再换列
-                const fsNow = currentTitleFs || 24;
-                const stepNow = verticalStep(fsNow, text);
-                const usableNow = Math.max(40, (window.innerHeight || 0) - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - 40);
-                const perColNow = Math.max(1, Math.floor(usableNow / stepNow));
                 outText = splitTextIntoColumns(text, colsFixed, perColNow);
+            } else if (isVert) {
+                // v6.8.53：自动折列也按单列容量预算列数，交给列盒渲染，使非首列可垂直居中
+                const cells = verticalCellCount(text);
+                const need = Math.ceil(cells / perColNow);
+                if (need > 1) outText = splitTextIntoColumns(text, need, perColNow);
             }
             if (outText) {
-                // v6.8.53：固定多列竖排时拆成独立列盒——首列顶对齐，其余列在整列高度内垂直居中。
-                // 仅固定列数 + 竖排 + 显式多列生效；自动折列与横排沿用原单 span 路径。
+                // v6.8.53：多列竖排拆成独立列盒——首列顶对齐，其余列在整列高度内垂直居中。
+                // 固定列与自动折列统一走列盒；横排与单列沿用原单 span 路径。
                 const restColsCentered = config.centerRestCols !== false
-                    && colsFixed >= 2
-                    && effectiveLayout(text) === 'vertical'
+                    && isVert
                     && outText.includes('\n');
                 if (restColsCentered) {
                     const colTexts = outText.split('\n')
