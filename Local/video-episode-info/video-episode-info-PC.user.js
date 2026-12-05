@@ -2879,9 +2879,10 @@
             const colsFixed = columnCountResolved();
             const isVert = effectiveLayout(text) === 'vertical';
             const fsNow = currentTitleFs || 24;
-            const stepNow = verticalStep(fsNow, text);
+            const gapNow = Math.max(0, Number(config.columnGap) || 0);
+            const stepNow = fsNow + gapNow; // 与 CSS line-height(fs+列间距) 对齐，按真实行高估算单列容量
             const usableNow = Math.max(40, (window.innerHeight || 0) - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - 40);
-            const perColNow = Math.max(1, Math.floor((usableNow / stepNow) * 0.95));
+            const perColNow = Math.max(1, Math.floor((usableNow / stepNow) * 0.98));
 
             // v6.8.60：集数独立成列；剧名主体按列容量装满到底再换列，集数两位压成一个汉字字位
             let mainText = text, epRaw = '', epKind = '';
