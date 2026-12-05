@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.56
+// @version      6.8.57
+// @changelog   2026-12-05 6.8.57 列盒 flex:0 0 auto 禁止收缩，防止竖排容器宽度被压时多列盒挤在一起重叠
 // @changelog   2026-12-05 6.8.56 列盒内禁止自动折行（white-space:pre），避免续字被浏览器二次折到右侧贴顶；单列容量估算留 15% 余量；集数列盒强制直立排列
 // @changelog   2026-12-05 6.8.55 竖排列对齐：集数从剧名主体拆出独立列盒；首列垂直居中，其余列（含集数列）靠列底对齐、与首列末字平行，列内字序保持从上到下不颠倒（仅限竖排；面板可关）
 // @changelog   2026-12-05 6.8.54 竖排多列居中覆盖自动折列：自动模式也按单列容量预算列数并拆列盒，首列顶对齐、第二列起在整列高度内垂直居中；固定列与自动折列统一走列盒，横排/单列不变
@@ -1149,7 +1150,7 @@
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
             transition: opacity 0.4s ease; /* v6.8.33：仅透明度过渡，避免 writing-mode 动画导致不显示 */
             display: ${visible ? (layoutColsMode ? 'flex' : 'block') : 'none'};
-            ${layoutColsMode ? `flex-direction:row !important; align-items:flex-start !important; gap:${Math.max(0, Number(config.columnGap) || 0)}px !important;` : ''}
+            ${layoutColsMode ? `flex-direction:column !important; align-items:flex-start !important; gap:${Math.max(0, Number(config.columnGap) || 0)}px !important;` : ''}
             opacity: ${paintOpacity};
             max-height: ${maxHeightCSS};
             overflow: ${isVertical ? 'visible' : 'hidden'};
