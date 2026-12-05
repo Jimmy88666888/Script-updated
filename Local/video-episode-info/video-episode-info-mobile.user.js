@@ -1,8 +1,14 @@
 // ==UserScript==
 // @name         视频剧集信息显示（手机版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.63
-// @changelog   2026-12-05 6.8.63 修列盒模式未切到 flex：文本重排后立即重绘、列盒状态纳入样式缓存，第二列起真正贴列底，不再从列顶往下排；文本未变时不再每 2 秒重排列盒
+// @version      6.8.69
+// @changelog   2026-12-05 6.8.69 竖排多列列盒：重排后立即切 flex、列盒状态纳入样式缓存，第二列起真正贴列底不再从列顶往下排；文本未变时不再每 2 秒重排列盒
+// @changelog   2026-12-05 6.8.68 剧名自带系列数字不补零、不剥离（如王牌对王牌2、奔跑吧3）；仅 2 位及以上紧贴数字仍作集数；集/EP 继续补零
+// @changelog   2026-12-05 6.8.67 仅剧集数（含EP）补零：第01集/EP01；第N季、第N期不补零且完整保留；三位以下数字仍合一汉字位；其余规则不变
+// @changelog   2026-12-05 6.8.66 爱奇艺国际站 iq.com：支持「剧名 > 第N集」分隔，修复只显示集数不显示剧名；补充专辑/剧名选择器兜底
+// @changelog   2026-12-05 6.8.65 综艺/YouTube 类长标题：识别 EP7上 / EP7下 / 第N期上 等并保留「上/下」，标题截到集数标记处（去掉冒号后长描述与英文尾巴）
+// @changelog   2026-12-05 6.8.64 集数不再单独起列：多列时把压缩后的EP/数字追加到最后一列，单列时跟剧名同span；其余规则（EP合一字、三位数以下合一字、排满到底再折列）保持
+// @changelog   2026-12-05 6.8.63 竖排EP标签「EP」合为一个汉字字位、三位数以下集数数字合为一个汉字字位；列容量估算同步按EP占2格/数字占1格；继续尽量排满到底再折列
 // @changelog   2026-12-05 6.8.62 单列容量按真实行高（字号+列间距）估算、放宽到 98%，让每列尽量排到底再折列，避免没到底就提前分列
 // @changelog   2026-12-05 6.8.61 集数始终独立成受控列盒，不再走浏览器自动折行，避免估算成单列时集数被甩到第二列顶端
 // @changelog   2026-12-05 6.8.60 单列时装得下就全部留第一列，仅装满溢出才拆第二列；集数两位压成一个汉字字位；识别瞬时为空宽限 1.5s 再隐藏，修整条标题闪没又恢复
@@ -1412,8 +1418,8 @@
         base = base.replace(/^Watch\s+the\s+latest\s+/i, '').replace(/\s+online\s+with\s+.*$/i, '').trim() || base;
         // 「剧名-28-免费在线观看」中间的裸集数段（iyf / kubb / 部分 MacCMS 标题）
         base = base.replace(/(?:^|[-—|_\s])0*\d{1,3}(?=[-—|_\s](?:免费|在线|高清|正片|全集|更新|酷播|$))/g, ' ').replace(/\s+/g, ' ').trim() || base;
-        // 酷播播放器标题「多喜一家人01」：中文剧名后紧贴两位集数
-        base = base.replace(/([\u4e00-\u9fff]{2,})0*(\d{1,3})\s*$/, '$1');
+        // 酷播「多喜一家人01」：仅剥离紧贴的 2–3 位集数；单位数（王牌对王牌2）视为系列名一部分，保留不补零
+        base = base.replace(/([\u4e00-\u9fff]{2,})0*(\d{2,3})\s*$/, '$1');
         // 标题常见「剧名+类型词+第N集」，切掉集数后类型词会粘在剧名尾巴上
         base = base.replace(/(电视连续剧|电视剧|网络剧|综艺(节目)?|动漫|动画片?|纪录片|电影|短剧)$/,'').trim() || base;
         // 去掉标题里已可识别的英文集数标记，避免与集数列重复
@@ -1591,8 +1597,8 @@
             const n = parseInt(m[1], 10);
             if (n >= 1 && n <= 800) return `第${n}${unitHint || '集'}`;
         }
-        // 酷播播放器标题「多喜一家人01」：中文剧名后紧贴两位/三位集数
-        m = t.match(/[\u4e00-\u9fff]{2,}0*(\d{1,3})\s*$/);
+        // 酷播「多喜一家人01」：仅 2–3 位紧贴数字当集数；单位数（王牌对王牌2）不算集数
+        m = t.match(/[\u4e00-\u9fff]{2,}0*(\d{2,3})\s*$/);
         if (m) {
             const n = parseInt(m[1], 10);
             if (n >= 1 && n <= 800) return `第${n}${unitHint || '集'}`;
@@ -1807,14 +1813,18 @@
                 t = t.replace(soloSeason[0], ' ').replace(/\s+/g, ' ').trim();
             }
         }
-        let epM = t.match(/第\s*0*(\d{1,4})\s*([集话期章])/);
-        if (!episode && epM) episode = '第' + parseInt(epM[1], 10) + epM[2];
+        let epM = t.match(/第\s*0*(\d{1,4})\s*([集话期章])\s*([上下])?/);
+        if (!episode && epM) episode = '第' + parseInt(epM[1], 10) + epM[2] + (epM[3] || '');
         if (!episode) {
-            epM = t.match(/(?:▶\s*)?(?:EP|Ep)\s*[.#:\-]?\s*0*(\d{1,3})\b/i);
-            if (epM) episode = 'EP ' + pad2(epM[1]);
+            // v6.8.65：EP7上 / EP7下 等综艺半集标记，保留「上/下」
+            epM = t.match(/(?:▶\s*)?(?:EP|Ep)\s*[.#:\-]?\s*0*(\d{1,3})\s*([上下])?/i);
+            if (epM) episode = 'EP' + parseInt(epM[1], 10) + (epM[2] || '');
             if (!episode) {
-                const seM2 = t.match(/\bS\s*(\d{1,2})\s*[Eex]\s*(\d{1,3})\b/i);
-                if (seM2) episode = 'S' + pad2(seM2[1]) + 'E' + pad2(seM2[2]);
+                const seM2 = t.match(/\bS\s*(\d{1,2})\s*[Eex]\s*(\d{1,3})(?:\s*[-–]?\s*(\d))?\b/i);
+                if (seM2) {
+                    episode = 'S' + pad2(seM2[1]) + 'E' + pad2(seM2[2]);
+                    if (seM2[3]) episode += '-' + seM2[3];
+                }
             }
         }
         // 01/20 先于「| 前裸数字」
@@ -1852,6 +1862,7 @@
         const likelyPerson = (s) => /^[\u4e00-\u9fff]{2,3}$/.test(s) && /[余金黄轩乐晨译伟华强丽颖幂凯洋芝乐]/.test(s);
 
         // 0) 《书名》整段（含：副标）
+        // v6.8.65：综艺常见「《现在就出发 第4季》EP7上：长描述...」→ 标题取书名，集数取 EP7上，截掉冒号后营销文
         let m = t.match(/《\s*([^》]{2,40}?)\s*》/);
         if (m) {
             let title = m[1].replace(/\s+/g, ' ').trim();
@@ -1859,8 +1870,19 @@
             const cnOnly = title.match(/^([\u4e00-\u9fff：:·•\-—\d]{2,30})/);
             if (cnOnly) title = cnOnly[1].replace(/[：:]+$/g, '').trim();
             if (!episode) {
-                const em = t.match(/》\s*0*(\d{1,3})\b/);
-                if (em) setEp(em[1]);
+                const after = t.slice(t.indexOf(m[0]) + m[0].length);
+                // EP7上 / EP7下 / EP07 / 第7期上 …
+                let em = after.match(/^\s*(?:EP|Ep)\s*[.#:\-]?\s*0*(\d{1,3})\s*([上下])?/i);
+                if (em) {
+                    episode = 'EP' + parseInt(em[1], 10) + (em[2] || '');
+                } else {
+                    em = after.match(/^\s*第\s*0*(\d{1,4})\s*([集话期章])?\s*([上下])?/);
+                    if (em) episode = '第' + parseInt(em[1], 10) + (em[2] || '集') + (em[3] || '');
+                    else {
+                        em = after.match(/^\s*0*(\d{1,3})\b/);
+                        if (em) setEp(em[1]);
+                    }
+                }
             }
             if (title.length >= 2 && !isJunkName(title)) return { title, episode };
         }
@@ -1946,7 +1968,7 @@
                     && s.length <= 20;
                 if (pureLong && !looksShortDrama) {
                     // 去掉末尾裸集数再取句
-                    const noEp = s.replace(/\s*0*\d{1,3}\s*$/, '').trim() || s;
+                    const noEp = s.replace(/\s+0*\d{1,3}\s*$/, '').replace(/([\u4e00-\u9fff])0*(\d{2,3})\s*$/, '$1').trim() || s;
                     const sent = (typeof firstSentenceTitle === 'function' ? firstSentenceTitle(noEp) : '') || noEp.slice(0, 72);
                     if (sent && sent.length >= 4) return sent.trim();
                 }
@@ -2218,7 +2240,8 @@
                 if (pick) base = pick;
             }
         }
-        base = base.replace(/\s*0*\d{1,3}\s*$/, '').trim() || base;
+        // v6.8.68：单位数紧贴剧名（王牌对王牌2）保留；仅空白后的集数或 2 位及以上紧贴数字才剥
+        base = base.replace(/\s+0*\d{1,3}\s*$/, '').replace(/([\u4e00-\u9fff])0*(\d{2,3})\s*$/, '$1').trim() || base;
         if (base.length >= 2 && base.length <= 16 && !isGenreOrMarketing(base)) {
             // 原文很长却只剩短截断：改为第一句
             const rawFlat = String(raw || '').replace(/\s+/g, ' ').trim();
@@ -2336,12 +2359,15 @@
 
     function getIqSpecialInfo() {
         // 爱奇艺国际站 www.iq.com
+        // v6.8.66：页面常见「魅影神捕 > 第1集」，需同时取出剧名与集数，避免只剩「第1集」
         let raw = '';
         const sels = [
             '.intl-play-title', '[class*="intl-play-title" i]',
             '[class*="play-title" i]', '[class*="PlayTitle" i]',
-            '[class*="episode-title" i]', '[class*="album-title" i]',
-            '[class*="video-title" i]', 'h1',
+            '[class*="episode-title" i]', '[class*="EpisodeTitle" i]',
+            '[class*="album-title" i]', '[class*="AlbumTitle" i]',
+            '[class*="video-title" i]', '[class*="main-title" i]',
+            '[class*="title" i] h1', 'h1',
         ];
         for (const sel of sels) {
             try {
@@ -2349,6 +2375,25 @@
                 if (!el) continue;
                 const x = titleTextWithoutNoise(el) || String(el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
                 if (x.length >= 2 && x.length <= 200 && !isJunkSource(x)) { raw = x; break; }
+            } catch (e) {}
+        }
+        // 再尝试从可能拆开的剧名节点取专辑名（有的布局剧名与集数不在同一节点）
+        let albumHint = '';
+        const albumSels = [
+            '[class*="album-title" i]', '[class*="AlbumTitle" i]',
+            '[class*="series-title" i]', '[class*="drama-title" i]',
+            '[class*="play-album" i]', '[class*="video-album" i]',
+            '.intl-play-title [class*="name" i]', '.intl-play-title a',
+        ];
+        for (const sel of albumSels) {
+            try {
+                const el = document.querySelector(sel);
+                if (!el) continue;
+                const x = titleTextWithoutNoise(el) || String(el.textContent || '').replace(/\s+/g, ' ').trim();
+                if (x.length >= 2 && x.length <= 40 && !/^第?\s*\d+\s*[集话期章]/.test(x) && !isJunkSource(x)) {
+                    albumHint = x;
+                    break;
+                }
             } catch (e) {}
         }
         if (!raw) {
@@ -2366,11 +2411,28 @@
         let episode = '';
         // iq.com 标题区会把「更多信息 / 查看详情」按钮文字一并拼进 textContent，先整段剥掉
         raw = raw.replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim();
-        // 「剧名 more info Episode 1」或「剧名 Episode 1」
-        let m = raw.match(/^(.+?)\s+Episode\s*0*(\d{1,4})\b/i);
+
+        // v6.8.66：优先匹配「剧名 > 第1集」/「剧名 › 第1集」/「剧名 → 第1集」
+        let m = raw.match(/^(.+?)\s*[>›»→\-–—|｜]\s*第\s*0*(\d{1,4})\s*([集话期章])?/);
         if (m) {
             title = m[1].replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim();
-            episode = '第' + parseInt(m[2], 10) + '集';
+            episode = '第' + parseInt(m[2], 10) + (m[3] || '集');
+        }
+        // 「剧名 > Episode 1」
+        if (!title) {
+            m = raw.match(/^(.+?)\s*[>›»→\-–—|｜]\s*Episode\s*0*(\d{1,4})\b/i);
+            if (m) {
+                title = m[1].replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim();
+                episode = '第' + parseInt(m[2], 10) + '集';
+            }
+        }
+        // 「剧名 Episode 1」或「剧名 more info Episode 1」
+        if (!title) {
+            m = raw.match(/^(.+?)\s+Episode\s*0*(\d{1,4})\b/i);
+            if (m) {
+                title = m[1].replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim();
+                episode = '第' + parseInt(m[2], 10) + '集';
+            }
         }
         if (!title) {
             m = raw.match(/^(.+?)\s+第\s*0*(\d{1,4})\s*([集话期章])/);
@@ -2379,11 +2441,21 @@
                 episode = '第' + parseInt(m[2], 10) + m[3];
             }
         }
+        // 若 raw 本身就是「第1集」，用 albumHint 补剧名
+        if ((!title || /^第?\s*\d+\s*[集话期章]/.test(title)) && albumHint) {
+            title = albumHint;
+            if (!episode) {
+                const em = raw.match(/第\s*0*(\d{1,4})\s*([集话期章])/) || raw.match(/\bEpisode\s*0*(\d{1,4})\b/i);
+                if (em) episode = '第' + parseInt(em[1], 10) + (em[2] || '集');
+            }
+        }
         if (!title) {
             title = cleanTitle(raw);
         }
-        // 去掉 Season N 尾巴可选保留在剧名；剥离 Episode
+        // 去掉 Season N 尾巴可选保留在剧名；剥离 Episode / 第N集 尾巴（避免剧名里残留集数）
         title = title.replace(/\s+Episode\s*\d+\s*$/i, '').trim();
+        title = title.replace(/\s*[>›»→]\s*$/, '').trim();
+        title = title.replace(/\s+第\s*\d+\s*[集话期章]\s*$/, '').trim();
         title = title.replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim();
         if (!episode) {
             episode = episodeFromUrl() || '';
@@ -2391,8 +2463,20 @@
                 const em = raw.match(/\bEpisode\s*0*(\d{1,4})\b/i) || String(document.title || '').match(/\bEpisode\s*0*(\d{1,4})\b/i);
                 if (em) episode = '第' + parseInt(em[1], 10) + '集';
             }
+            if (!episode) {
+                const em2 = raw.match(/第\s*0*(\d{1,4})\s*([集话期章])/);
+                if (em2) episode = '第' + parseInt(em2[1], 10) + em2[2];
+            }
+        }
+        // URL 常见 ...-episode-1-... 再兜底一次
+        if (!episode) {
+            const um = String(location.pathname || '').match(/[-_/](?:episode|ep)[-_/]?0*(\d{1,4})\b/i)
+                || String(location.href || '').match(/[?&](?:episode|ep)=0*(\d{1,4})\b/i);
+            if (um) episode = '第' + parseInt(um[1], 10) + '集';
         }
         if (title.length < 2) title = '';
+        // 最终若仍无剧名但有 albumHint，用它
+        if (!title && albumHint) title = albumHint;
         return { title, episode };
     }
 
@@ -2545,7 +2629,7 @@
     }
 
     let lastRenderedText = null;
-    let lastRenderedDomText = null; // v6.8.63：列盒渲染后的 DOM 文本快照，用于判断“文本未变”，避免每 2 秒重排列盒
+    let lastRenderedDomText = null; // v6.8.69：列盒渲染后的 DOM 文本快照，用于判断“文本未变”，避免每 2 秒重排列盒
     let overlayHasText = true;      // 初始为 true：首帧先按“有内容”渲染，识别不到再由 updateTitle 收掉
     let lastHasTextAt = Date.now(); // v6.8.60：最近一次识别到文本的时间，空结果宽限内不隐藏，防整条闪没
     let detectState = { title: '', episode: '', source: '' };
@@ -2796,31 +2880,59 @@
     function episodeNumberText(ep) {
         const raw = String(ep || '').trim();
         if (!raw) return '';
-        // v6.8.49：季集 / EP / SxxExx 保留完整标签，数字按两位规则；不再一律压成纯数字
-        const seTag = raw.match(/第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*([集话期章])?/);
-        if (seTag) return '第' + seTag[1] + '季' + pad2(seTag[2]) + (seTag[3] || '集');
+        // v6.8.67：
+        // - 仅「剧集数」（集/话/章、EP、SxxEyy 的 E）补零 → 第01集、EP01
+        // - 「季」「期」不补零，且完整保留 → 第1季、第1期
+        // - 其它规则不变
+
+        // 第N季第M集/话/章
+        const seTag = raw.match(/第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*([集话章])?/);
+        if (seTag) return '第' + parseInt(seTag[1], 10) + '季第' + pad2(seTag[2]) + (seTag[3] || '集');
+
+        // 第N季第M期（期不补零）
+        const seQi = raw.match(/第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*期/);
+        if (seQi) return '第' + parseInt(seQi[1], 10) + '季第' + parseInt(seQi[2], 10) + '期';
+
+        // 单独第N季（不补零）
         const soloSeason = raw.match(/^第\s*(\d{1,3})\s*季$/);
-        if (soloSeason) return '第' + soloSeason[1] + '季';
-        const epTag = raw.match(/^EP\s*(\d{1,4})$/i);
-        if (epTag) return 'EP ' + pad2(epTag[1]);
-        const seTag2 = raw.match(/^S(\d{1,2})E(\d{1,3})$/i);
-        if (seTag2) return 'S' + pad2(seTag2[1]) + 'E' + pad2(seTag2[2]);
-        const digits = raw.match(/\d+/g);
-        if (digits && digits.length) {
-            // 取最后一组数字：S01E02 取 02、EP01 取 01、第1集 取 1
-            const n = digits[digits.length - 1].replace(/^0+(?=\d)/, '');
-            // v6.8.5：1–9 补零为 01–09，两位及以上保持原样
-            if (/^\d+$/.test(n) && n.length < 2) return n.padStart(2, '0');
-            return n;
+        if (soloSeason) return '第' + parseInt(soloSeason[1], 10) + '季';
+
+        // 第N期（不补零，完整保留）
+        const qiTag = raw.match(/^第\s*(\d{1,4})\s*期$/);
+        if (qiTag) return '第' + parseInt(qiTag[1], 10) + '期';
+
+        // 第N集/话/章（补零）
+        const jiTag = raw.match(/^第\s*(\d{1,4})\s*([集话章])$/);
+        if (jiTag) return '第' + pad2(jiTag[1]) + jiTag[2];
+
+        // EP7 / EP7上 / EP 07（补零，保留上/下）
+        const epTag = raw.match(/^EP\s*(\d{1,4})\s*([上下])?$/i);
+        if (epTag) return 'EP' + pad2(epTag[1]) + (epTag[2] || '');
+
+        // S01E02 / S1E2-1（E 为剧集数补零；S 也按两位惯例补零）
+        const seTag2 = raw.match(/^S\s*(\d{1,2})\s*E\s*(\d{1,3})(?:\s*[-–]?\s*(\d))?$/i);
+        if (seTag2) {
+            let s = 'S' + pad2(seTag2[1]) + 'E' + pad2(seTag2[2]);
+            if (seTag2[3]) s += '-' + seTag2[3];
+            return s;
         }
+
+        // 纯数字集数（补零）
+        const pure = raw.match(/^0*(\d{1,4})$/);
+        if (pure) return pad2(pure[1]);
+
+        // 中文数字集数
         const cn = { 一: '1', 二: '2', 三: '3', 四: '4', 五: '5', 六: '6', 七: '7', 八: '8', 九: '9', 十: '10' };
         const plain = raw.replace(/^第\s*/, '').replace(/\s*(集|话|期|章)\s*$/, '').trim();
-        const mapped = cn[plain] || plain;
-        // v6.8.49：季集标签按两位数字显示（第1季第2集 → 第1季02集），EP/S 保持原格式
-        const se = raw.match(/第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*([集话期章])?/);
-        if (se) return '第' + se[1] + '季' + pad2(se[2]) + (se[3] || '集');
-        if (/^\d+$/.test(mapped) && mapped.length < 2) return mapped.padStart(2, '0');
-        return mapped;
+        if (cn[plain]) {
+            // 若原串带「期」则不补零且保留期；带集/话/章则补零
+            if (/期\s*$/.test(raw)) return '第' + cn[plain] + '期';
+            if (/[集话章]\s*$/.test(raw)) return '第' + pad2(cn[plain]) + raw.match(/[集话章]/)[0];
+            return pad2(cn[plain]);
+        }
+
+        // 其它：原样返回（不强制补零）
+        return raw;
     }
 
     // 最终显示的文本：合并模式是「剧名 + 空字位 + 两位集数」（红日第一集 → 红日 01）
@@ -2846,18 +2958,63 @@
     // v6.8.60：把两位集数压成约 1 个汉字字位，追加到给定容器（列盒或单 span）
     function appendEpCell(container, raw, kind) {
         const isVert = config.layout === 'vertical';
+        const cellBase = [
+            'display:inline-block', 'width:1.05em', 'max-width:1.05em', 'box-sizing:border-box',
+            'text-align:center', 'white-space:nowrap', 'vertical-align:baseline',
+            'letter-spacing:-0.08em', 'padding-right:0.08em',
+        ];
+        if (isVert) {
+            cellBase.push('text-orientation:upright', 'writing-mode:horizontal-tb');
+        }
         if (kind === 'num') {
+            // 三位数以下（含三位）数字整体压成约 1 个汉字字位
             const epSpan = document.createElement('span');
             epSpan.className = 'evt-ep-digits';
             epSpan.textContent = raw;
-            epSpan.style.cssText = [
-                'display:inline-block', 'width:1.05em', 'max-width:1.05em', 'box-sizing:border-box',
-                'text-align:center', 'white-space:nowrap', 'vertical-align:baseline',
-                'letter-spacing:-0.08em', 'padding-right:0.08em',
-                isVert ? 'text-orientation:upright' : '',
-                isVert ? 'writing-mode:horizontal-tb' : '',
-            ].filter(Boolean).join(';');
+            epSpan.style.cssText = cellBase.join(';');
             container.appendChild(epSpan);
+        } else if (kind === 'tag') {
+            // v6.8.67：EP 合一字 + 数字合一字；第N集/期/季 完整显示，其中集数数字（集/话/章）补零并合一字位，季/期数字不补零也合一字位
+            const epMatch = String(raw).match(/^EP\s*(\d{1,4})\s*([上下])?$/i);
+            const sMatch = String(raw).match(/^S\s*(\d{1,2})\s*E\s*(\d{1,3})(?:\s*[-–]?\s*(\d))?$/i);
+            const diMatch = String(raw).match(/^第\s*(\d{1,4})\s*([集话期章季])$/);
+            if (isVert && epMatch) {
+                const epCell = document.createElement('span');
+                epCell.className = 'evt-ep-digits evt-ep-prefix';
+                epCell.textContent = 'EP';
+                epCell.style.cssText = cellBase.concat([
+                    'font-size:0.85em',
+                    'width:1.1em', 'max-width:1.1em', 'letter-spacing:-0.05em',
+                ]).join(';');
+                container.appendChild(epCell);
+                const numCell = document.createElement('span');
+                numCell.className = 'evt-ep-digits';
+                numCell.textContent = pad2(epMatch[1]) + (epMatch[2] || '');
+                numCell.style.cssText = cellBase.join(';');
+                container.appendChild(numCell);
+            } else if (isVert && sMatch) {
+                const sCell = document.createElement('span');
+                sCell.className = 'evt-ep-digits';
+                sCell.textContent = 'S' + pad2(sMatch[1]) + 'E' + pad2(sMatch[2]) + (sMatch[3] ? '-' + sMatch[3] : '');
+                sCell.style.cssText = cellBase.concat([
+                    'width:1.6em', 'max-width:1.6em', 'letter-spacing:-0.12em', 'font-size:0.9em',
+                ]).join(';');
+                container.appendChild(sCell);
+            } else if (isVert && diMatch) {
+                // 第 + 数字(合一字位) + 单位
+                container.appendChild(document.createTextNode('第'));
+                const numCell = document.createElement('span');
+                numCell.className = 'evt-ep-digits';
+                // 集/话/章补零；季/期不补零
+                const unit = diMatch[2];
+                const numStr = /[集话章]/.test(unit) ? pad2(diMatch[1]) : String(parseInt(diMatch[1], 10));
+                numCell.textContent = numStr;
+                numCell.style.cssText = cellBase.join(';');
+                container.appendChild(numCell);
+                container.appendChild(document.createTextNode(unit));
+            } else {
+                container.appendChild(document.createTextNode(raw));
+            }
         } else {
             container.appendChild(document.createTextNode(raw));
         }
@@ -2882,7 +3039,7 @@
 
             // v6.8.60：集数独立成列；剧名主体按列容量装满到底再换列，集数两位压成一个汉字字位
             let mainText = text, epRaw = '', epKind = '';
-            const mTag = text.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}|S\d{1,2}E\d{1,3})$/i);
+            const mTag = text.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*\d{1,4}\s*[集话期章季])$/i);
             const mNum = !mTag && text.match(/^(.*?)[\u2009\u00a0　]?\u2060(\d{1,4})$/);
             if (mTag) { mainText = mTag[1]; epRaw = mTag[2].replace(/\s+/g, ''); epKind = 'tag'; }
             else if (mNum) { mainText = mNum[1]; epRaw = mNum[2]; epKind = 'num'; }
@@ -2892,7 +3049,7 @@
             if (colsFixed) {
                 mainCols = splitTextIntoColumns(mainText, colsFixed, perColNow);
             } else if (isVert) {
-                const cells = verticalCellCount(mainText) + (epRaw ? 1 : 0);
+                const cells = verticalCellCount(mainText) + (epRaw ? (epKind === 'tag' ? 2 : 1) : 0);
                 const need = Math.max(1, Math.ceil(cells / perColNow));
                 mainCols = need > 1 ? splitTextIntoColumns(mainText, need, perColNow) : mainText;
             } else {
@@ -2902,15 +3059,15 @@
                 .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
             const restColAlign = config.centerRestCols !== false && isVert;
-            // 集数独立成受控列盒（即使剧名单列也不交给浏览器自动折行，避免集数被甩到第二列顶端）
-            if (restColAlign && (colTexts.length >= 2 || epRaw)) {
-                // v6.8.60：多列竖排拆成独立列盒——首列垂直居中，其余列（含集数列）靠列底对齐。
-                // 列内字序保持从上到下不颠倒；固定列与自动折列统一走列盒，横排/单列沿用原单 span。
+            // v6.8.64：集数不再单独起列。仅当剧名本身需要多列时才走列盒；
+            // 压缩后的 EP/数字追加到最后一列，避免集数独自占一列。
+            if (restColAlign && colTexts.length >= 2) {
+                // 多列竖排拆成独立列盒——首列垂直居中，其余列靠列底对齐。
+                // 列内字序保持从上到下不颠倒；固定列与自动折列统一走列盒。
                 layoutColsMode = true;
                 colTexts.forEach((ct, i) => {
                     const col = document.createElement('span');
                     col.className = 'evt-col' + (i === 0 ? ' evt-col-first' : ' evt-col-rest');
-                    col.textContent = ct;
                     col.style.cssText = [
                         'display:block',
                         'flex:0 0 auto',
@@ -2919,22 +3076,15 @@
                         'text-align:inherit',
                         i === 0 ? 'align-self:center' : 'align-self:flex-end',
                     ].join(';');
+                    // 最后一列：先放剧名文字，再追加压缩后的集数，避免集数单起一列
+                    if (i === colTexts.length - 1 && epRaw) {
+                        if (ct) col.appendChild(document.createTextNode(ct));
+                        appendEpCell(col, epRaw, epKind);
+                    } else {
+                        col.textContent = ct;
+                    }
                     titleEl.appendChild(col);
                 });
-                if (epRaw) {
-                    const epCol = document.createElement('span');
-                    epCol.className = 'evt-col evt-col-rest';
-                    epCol.style.cssText = [
-                        'display:block',
-                        'flex:0 0 auto',
-                        'min-width:1.05em',
-                        'white-space:pre',
-                        'text-align:inherit',
-                        colTexts.length ? 'align-self:flex-end' : 'align-self:center',
-                    ].join(';');
-                    appendEpCell(epCol, epRaw, epKind);
-                    titleEl.appendChild(epCol);
-                }
                 applyEpisodeFontSize();
                 return;
             }
@@ -2945,13 +3095,15 @@
                 span.className = 'evt-title';
                 // 尾部「　\u2060 + 数字」拆出，数字单独占 1em 字位
                 // v6.8.50：EP 01 这类标签的「EP」两个字母合用一个汉字符宽，集数数字各占一个字位
-                const mTag = outText.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}|S\d{1,2}E\d{1,3})$/i);
+                const mTag = outText.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*\d{1,4}\s*[集话期章季])$/i);
                 if (mTag) {
                     if (mTag[1]) span.appendChild(document.createTextNode(mTag[1]));
                     span.appendChild(document.createTextNode('\u2009\u2060'));
                     const tag = mTag[2].replace(/\s+/g, '');
                     const isVertTag = config.layout === 'vertical';
-                    const epDigits = tag.match(/^EP(\d{1,4})$/i);
+                    // v6.8.67：EP / 第N集/期/季 完整显示与压缩
+                    const epDigits = tag.match(/^EP\s*(\d{1,4})\s*([上下])?$/i);
+                    const diMatch = tag.match(/^第\s*(\d{1,4})\s*([集话期章季])$/);
                     const cellBase = [
                         'display:inline-block',
                         'width:1.05em',
@@ -2968,21 +3120,34 @@
                         epCell.style.cssText = cellBase.concat([
                             'writing-mode:horizontal-tb',
                             'text-orientation:upright',
-                            'font-size:0.8em',
-                            'width:1.31em',
-                            'max-width:1.31em',
-                            'letter-spacing:-0.02em',
+                            'font-size:0.85em',
+                            'width:1.1em',
+                            'max-width:1.1em',
+                            'letter-spacing:-0.05em',
                         ]).join(';');
                         span.appendChild(epCell);
                         const numCell = document.createElement('span');
                         numCell.className = 'evt-ep-digits';
-                        numCell.textContent = epDigits[1];
+                        numCell.textContent = pad2(epDigits[1]) + (epDigits[2] || '');
                         numCell.style.cssText = cellBase.concat([
                             'writing-mode:horizontal-tb',
                             'text-orientation:upright',
                             'letter-spacing:-0.08em',
                         ]).join(';');
                         span.appendChild(numCell);
+                    } else if (isVertTag && diMatch) {
+                        span.appendChild(document.createTextNode('第'));
+                        const numCell = document.createElement('span');
+                        numCell.className = 'evt-ep-digits';
+                        const unit = diMatch[2];
+                        numCell.textContent = /[集话章]/.test(unit) ? pad2(diMatch[1]) : String(parseInt(diMatch[1], 10));
+                        numCell.style.cssText = cellBase.concat([
+                            'writing-mode:horizontal-tb',
+                            'text-orientation:upright',
+                            'letter-spacing:-0.08em',
+                        ]).join(';');
+                        span.appendChild(numCell);
+                        span.appendChild(document.createTextNode(unit));
                     } else {
                         span.appendChild(document.createTextNode(tag));
                     }
@@ -3103,8 +3268,8 @@
             titleWrapFallback = false;
         }
         renderTitleParts(title, episode);
-        lastRenderedDomText = titleEl.textContent; // v6.8.63：记录本次渲染后的 DOM 文本
-        applyTitleStyle(); // v6.8.63：重排可能把单列切成多列列盒，立即重绘让容器切到 flex，第二列起才会贴列底
+        lastRenderedDomText = titleEl.textContent; // v6.8.69：记录本次渲染后的 DOM 文本
+        applyTitleStyle(); // v6.8.69：重排可能把单列切成多列列盒，立即重绘让容器切到 flex，第二列起才会贴列底
         contentChangedAt = Date.now(); // 沉浸淡出重新计时
         // 只在“原本已有内容 → 换成新内容”时重播，避免首次识别出来也闪一下
         if (hadRealText && nowHasText && config.replayOnEpisodeChange) playEntranceAnimation();
