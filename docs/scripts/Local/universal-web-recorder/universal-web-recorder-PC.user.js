@@ -23,9 +23,9 @@
 (() => {
   'use strict';
 
-  // Whitelist mode: inject only on the mainstream video sites listed below.
-  // Add/remove domains as needed. Subdomains are matched automatically.
-  const WHITELIST_MODE = true;
+  // 站点过滤：内置白名单 + 面板里自定义的「允许」与「屏蔽」。
+  // 模式 all = 全站启用（仅排除屏蔽列表）；whitelist = 只在白名单内启用。
+  const PREF_KEY = 'uwr:pc:ui:v1';
   const ALLOWED_HOSTS = [
     'youtube.com',
     'youtu.be',
@@ -71,9 +71,27 @@
   // Always skip embedded frames and non-web pages.
   const host = location.hostname.toLowerCase();
   const matchesDomain = domain => host === domain || host.endsWith('.' + domain);
-  const isAllowed = ALLOWED_HOSTS.some(matchesDomain);
+
+  // 早期读一次偏好：注入判断要用到过滤配置。
+  function readPrefsEarly() {
+    try {
+      const raw = localStorage.getItem(PREF_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === 'object' ? data : {};
+    } catch (err) {
+      return {};
+    }
+  }
+  const earlyPrefs = readPrefsEarly();
+  const earlyMode = earlyPrefs.filterMode === 'all' ? 'all' : 'whitelist';
+  const earlyAllow = Array.isArray(earlyPrefs.allowExtra) ? earlyPrefs.allowExtra.filter(Boolean) : [];
+  const earlyBlock = Array.isArray(earlyPrefs.blockList) ? earlyPrefs.blockList.filter(Boolean) : [];
+  const isBlockedHost = earlyBlock.some(matchesDomain);
+  const isListedHost = ALLOWED_HOSTS.concat(earlyAllow).some(matchesDomain);
+  const isAllowed = !isBlockedHost && (earlyMode === 'all' || isListedHost);
+
   if (window.top !== window.self || !/^https?:$/.test(location.protocol)) return;
-  if (WHITELIST_MODE && !isAllowed) return;
+  if (!isAllowed) return;
 
   // Avoid injecting twice.
   if (document.getElementById('uwr-root')) return;
@@ -91,6 +109,9 @@
     shotBusy: false,
     saveBusy: false,
     shotSource: 'tab',
+    filterMode: earlyMode,
+    allowExtra: earlyAllow.slice(),
+    blockList: earlyBlock.slice(),
     locked: false,
     hidden: false
   };
@@ -147,6 +168,14 @@
     .uwr-seg .uwr-lab{flex:0 0 auto;font-size:11px;color:#9aa4b4;letter-spacing:.3px}
     .uwr-seg button{min-height:26px;padding:3px 4px;font-size:11.5px;border-radius:8px;background:#20262f;border-color:#3c4452;color:#cdd5e2}
     .uwr-seg button.uwr-on{background:#ff7a45;border-color:#ff7a45;color:#fff;font-weight:700}
+    .uwr-mini button{min-height:30px;font-size:12px;padding:4px 6px}
+    .uwr-mini input{flex:1;min-width:0;box-sizing:border-box;min-height:30px;padding:4px 8px;border:1px solid #4a525f;border-radius:9px;background:#1b212a;color:#e8ecf3;font:inherit;font-size:12px;user-select:text;-webkit-user-select:text}
+    .uwr-mini input::placeholder{color:#7c8697}
+    .uwr-hosts{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px}
+    .uwr-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11px;line-height:1.5;background:#23303a;color:#b9d7ff;border:1px solid #35506a}
+    .uwr-chip.uwr-chip-block{background:#3a2226;color:#ffb4b4;border-color:#6a353b}
+    .uwr-chip b{font-weight:700;opacity:.7;cursor:pointer}
+    .uwr-chip b:hover{opacity:1}
     #uwr-status{min-height:34px;margin-top:8px;font-size:12px;line-height:1.5;color:#b9d7ff;word-break:break-word}
     .uwr-note{margin-top:8px;padding-top:8px;border-top:1px dashed #333a46;font-size:11px;line-height:1.55;color:#a9b1bf}
     .uwr-note b{color:#e8ecf3}
