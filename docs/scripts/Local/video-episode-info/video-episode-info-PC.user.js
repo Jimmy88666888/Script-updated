@@ -953,7 +953,7 @@
         const fixedColsForCss = columnCountResolved();
         const verticalAutoWrap = !fixedColsForCss || fixedColsForCss === 1 || titleWrapFallback;
         const maxHeightCSS = isVertical
-            ? (verticalAutoWrap ? 'calc(100vh - 45px)' : 'none')
+            ? (layoutColsMode ? 'none' : (verticalAutoWrap ? 'calc(100vh - 45px)' : 'none'))
             : 'none';
 
         const faded = shouldFadeNow();
