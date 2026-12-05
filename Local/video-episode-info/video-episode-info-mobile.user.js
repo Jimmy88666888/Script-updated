@@ -1141,7 +1141,8 @@
             text-shadow: ${theme.textShadow} !important;
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
             transition: opacity 0.55s ease, writing-mode 0.45s ease, letter-spacing 0.45s ease, padding 0.45s ease, max-width 0.45s ease, border-radius 0.45s ease;
-            display: ${visible ? 'block' : 'none'};
+            display: ${visible ? (layoutColsMode ? 'flex' : 'block') : 'none'};
+            ${layoutColsMode ? `flex-direction:row !important; align-items:center !important; gap:${Math.max(0, Number(config.columnGap) || 0)}px !important;` : ''}
             opacity: ${paintOpacity};
             max-height: ${maxHeightCSS};
             overflow: ${isVertical ? 'visible' : 'hidden'};
@@ -2834,6 +2835,7 @@
     function renderTitleParts(title, episode) {
         if (!titleEl) return;
         while (titleEl.firstChild) titleEl.removeChild(titleEl.firstChild);
+        layoutColsMode = false;
         if (config.compactEp !== false) {
             const text = displayText(title, episode);
             // v6.8.0：固定列数时按列数均分；单列会把多余换行去掉
@@ -2848,6 +2850,34 @@
                 outText = splitTextIntoColumns(text, colsFixed, perColNow);
             }
             if (outText) {
+                // v6.8.53：固定多列竖排时拆成独立列盒——首列顶对齐，其余列在整列高度内垂直居中。
+                // 仅固定列数 + 竖排 + 显式多列生效；自动折列与横排沿用原单 span 路径。
+                const restColsCentered = config.centerRestCols !== false
+                    && colsFixed >= 2
+                    && effectiveLayout(text) === 'vertical'
+                    && outText.includes('\n');
+                if (restColsCentered) {
+                    const colTexts = outText.split('\n')
+                        .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+                    if (colTexts.length >= 2) {
+                        layoutColsMode = true;
+                        colTexts.forEach((ct, i) => {
+                            const col = document.createElement('span');
+                            col.className = 'evt-col' + (i === 0 ? ' evt-col-first' : ' evt-col-rest');
+                            col.textContent = ct;
+                            col.style.cssText = [
+                                'display:block',
+                                'min-width:1.05em',
+                                'text-align:inherit',
+                                i === 0 ? 'align-self:flex-start' : 'align-self:center',
+                            ].join(';');
+                            titleEl.appendChild(col);
+                        });
+                        applyEpisodeFontSize();
+                        return;
+                    }
+                }
+                layoutColsMode = false;
                 const span = document.createElement('span');
                 span.className = 'evt-title';
                 // 尾部「　\u2060 + 数字」拆出，数字单独占 1em 字位
