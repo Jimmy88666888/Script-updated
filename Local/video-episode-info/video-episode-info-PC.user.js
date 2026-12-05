@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.57
+// @version      6.8.58
+// @changelog   2026-12-05 6.8.58 修竖排列盒方向：vertical-lr 下 flex row 主轴是垂直方向导致多列堆叠，改用 column 让列盒沿水平并排，align-self 居中/沉底回到垂直轴
 // @changelog   2026-12-05 6.8.57 列盒 flex:0 0 auto 禁止收缩，防止竖排容器宽度被压时多列盒挤在一起重叠
 // @changelog   2026-12-05 6.8.56 列盒内禁止自动折行（white-space:pre），避免续字被浏览器二次折到右侧贴顶；单列容量估算留 15% 余量；集数列盒强制直立排列
 // @changelog   2026-12-05 6.8.55 竖排列对齐：集数从剧名主体拆出独立列盒；首列垂直居中，其余列（含集数列）靠列底对齐、与首列末字平行，列内字序保持从上到下不颠倒（仅限竖排；面板可关）
