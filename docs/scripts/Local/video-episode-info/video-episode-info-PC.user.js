@@ -1347,12 +1347,29 @@
 
     // 站点名尾巴 / 段内噪音 / 整段元信息
     const SITE_TAIL_RE = /[-—|_]\s*[^-—|_]{0,28}(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*TV|mgtv|搜狐视频|乐视|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC影视|爱壹帆|iyf\.tv|酷播|kubb\.tv|唐人街影院|trvod|chinatownfilm|szctv|iQIYI|iQ\.com|iq\.com)[^-—|_]{0,24}$/i;
-    const NOISE_WORDS = /(在线观看|全网上线|热播中|完整版|高清版?|超清|蓝光|独播|独家|免费观看|预告片?|花絮|片花|4K|HDR|VIP|会员|Anime-Complete|HDOfficial|VersionWatch\s*Online|Watch\s*Online|Full\s*Episode)/gi;
+    const NOISE_WORDS = /(在线观看|全网上线|热播中|完整版|高清版?|超清|蓝光|独播|独家|免费观看|预告片?|花絮|片花|4K|HDR|VIP|会员|Anime-Complete|HDOfficial|VersionWatch\s*Online|Watch\s*Online|Full\s*Episode|更多信息|查看详情|查看更多|更多简介|简介详情)/gi;
+    // 详情按钮类噪声：iq.com 标题区会把「更多信息 / 查看详情」按钮文字一并拼进 textContent。
+    // 中文词不能加 \b（中文与空格之间无 \w/\W 边界，\b 会让整段失配），直接按词面全局剥离。
+    const INFO_BTN_RE = /(更多信息|查看详情|查看更多|更多简介|简介详情|详情简介|more\s+info|more\s+details|see\s+more|view\s+more)/gi;
     const NOISE_SEG_EXACT = /^(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|youtube|netflix|ondemandchina|爱壹帆|酷播|kubb|iq|iq.com|iqiyi|iQIYI|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看|更多信息|查看详情|more\s+info)$/i;
     const NOISE_SEG_SUB = /(在线观看|在线播放|完整版|高清完整版|高清正版|高清免费|高清|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|综艺(节目)?|动漫|纪录片|花絮|预告|片花|剧场|全集|套装|视频在线观看)$/i;
 
     function isNoiseSeg(s) {
         return NOISE_SEG_EXACT.test(s) || NOISE_SEG_SUB.test(s);
+    }
+
+    // 取标题元素文本时剔除按钮/简介/详情等噪声子节点，避免 textContent 把「更多信息」按钮拼进剧名
+    function titleTextWithoutNoise(el) {
+        if (!el) return '';
+        try {
+            const clone = el.cloneNode(true);
+            clone.querySelectorAll(
+                'button, a, [class*="info" i], [class*="more" i], [class*="detail" i], [class*="synopsis" i]'
+            ).forEach((n) => n.remove());
+            return String(clone.textContent || '').replace(/\s+/g, ' ').trim();
+        } catch (e) {
+            return String(el.textContent || '').replace(/\s+/g, ' ').trim();
+        }
     }
 
     // 播放时长尾巴（狂飙第1集12秒 / 黑亚当5分钟 / 腾讯「第01集15:18」）
@@ -2316,7 +2333,7 @@
             try {
                 const el = document.querySelector(sel);
                 if (!el) continue;
-                const x = String(el.textContent || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+                const x = titleTextWithoutNoise(el) || String(el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
                 if (x.length >= 2 && x.length <= 200 && !isJunkSource(x)) { raw = x; break; }
             } catch (e) {}
         }
@@ -2333,13 +2350,12 @@
         }
         let title = '';
         let episode = '';
-        // iq.com 标题区会把「更多信息 / More Info」按钮文字一并拼进 textContent，先整段剥掉
-        raw = raw.replace(/\s*(?:更多信息|查看详情|more\s+info|more\s+details|see\s+more)\b/gi, ' ')
-            .replace(/\s+/g, ' ').trim();
+        // iq.com 标题区会把「更多信息 / 查看详情」按钮文字一并拼进 textContent，先整段剥掉
+        raw = raw.replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim();
         // 「剧名 more info Episode 1」或「剧名 Episode 1」
-        let m = raw.match(/^(.+?)\s+(?:更多信息|more\s+info)?\s*Episode\s*0*(\d{1,4})\b/i);
+        let m = raw.match(/^(.+?)\s+Episode\s*0*(\d{1,4})\b/i);
         if (m) {
-            title = m[1].replace(/\s*(?:更多信息|more\s+info|查看详情)\s*$/i, '').trim();
+            title = m[1].replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim();
             episode = '第' + parseInt(m[2], 10) + '集';
         }
         if (!title) {
