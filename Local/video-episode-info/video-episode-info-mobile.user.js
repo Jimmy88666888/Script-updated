@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（手机版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.52
+// @version      6.8.53
+// @changelog   2026-12-05 6.8.53 竖排固定多列：首列顶对齐，第二列起在整列高度内垂直居中、两端铺开（面板「多列时第二列起垂直居中占满」可关）；仅固定双/三列竖排生效，自动折列与横排维持原逻辑
 // @changelog   2026-12-05 6.8.52 爱奇艺国际站 iq.com：剥离标题区拼进来的「更多信息/查看详情/查看更多」等详情按钮文字（中文词不再受 \b 词边界影响漏匹配）；取标题文本时先剔除按钮/简介/详情等噪声子节点，兜底清洗路径同步剥除
 // @changelog   2026-12-03 6.8.46 修 extractYtMarketTitle 竖线首段 {2,12} 硬截：中文长标题保留｜前整段（约72字）
 // @changelog   2026-12-03 6.8.49 恢复第N季/第N集/第N期/第N季第M集显示；EP1→EP 01、S1E2→S01E02 按两位数字规则；长集数整段横排；竖排折列沿用首列起始位置；横排左对齐往右排、整体下移 10px、靠左靠右距边 5px
@@ -3623,6 +3624,7 @@
                 <label><input type="checkbox" id="ets-fullscreenOnly"> 仅全屏时显示标题（窗口模式隐藏）</label>
                 <label><input type="checkbox" id="ets-touchMode"> 启用触摸手势</label>
                 <label><input type="checkbox" id="ets-uprightDigits"> 数字竖立显示（不横躺）</label>
+                <label><input type="checkbox" id="ets-centerRestCols"> 多列时第二列起垂直居中占满</label>
                 <label>竖排换列方向</label>
                 <select id="ets-verticalDir">
                     <option value="lr">从左到右</option>
@@ -3859,6 +3861,16 @@
         const uprightEl = panelEl.querySelector('#ets-uprightDigits');
         uprightEl.checked = config.uprightDigits !== false;
         uprightEl.onchange = () => { config.uprightDigits = uprightEl.checked; saveConfig(); applyTitleStyle(); };
+
+        const restColsEl = panelEl.querySelector('#ets-centerRestCols');
+        restColsEl.checked = config.centerRestCols !== false;
+        restColsEl.onchange = () => {
+            config.centerRestCols = restColsEl.checked;
+            saveConfig();
+            lastRenderedText = null; // 强制重排列盒，不能沿用上一次的 DOM 缓存
+            updateTitle();
+            applyTitleStyle();
+        };
 
         const vdirEl = panelEl.querySelector('#ets-verticalDir');
         if (vdirEl) {
