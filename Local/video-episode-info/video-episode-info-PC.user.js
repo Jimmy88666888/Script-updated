@@ -2843,6 +2843,26 @@
         return [t, e].filter(Boolean).join(config.layout === 'horizontal' ? ' · ' : '\n');
     }
 
+    // v6.8.60：把两位集数压成约 1 个汉字字位，追加到给定容器（列盒或单 span）
+    function appendEpCell(container, raw, kind) {
+        const isVert = config.layout === 'vertical';
+        if (kind === 'num') {
+            const epSpan = document.createElement('span');
+            epSpan.className = 'evt-ep-digits';
+            epSpan.textContent = raw;
+            epSpan.style.cssText = [
+                'display:inline-block', 'width:1.05em', 'max-width:1.05em', 'box-sizing:border-box',
+                'text-align:center', 'white-space:nowrap', 'vertical-align:baseline',
+                'letter-spacing:-0.08em', 'padding-right:0.08em',
+                isVert ? 'text-orientation:upright' : '',
+                isVert ? 'writing-mode:horizontal-tb' : '',
+            ].filter(Boolean).join(';');
+            container.appendChild(epSpan);
+        } else {
+            container.appendChild(document.createTextNode(raw));
+        }
+    }
+
     // 渲染：合并模式下整块只有一个 span（单列；超长剧名由 max-height 自动折成多列）；
     // 关闭合并则保留旧行为：剧名 span + 换行 + 集数 span，各用各的字号。
     // v6.8.20：合并模式下两位集数用 .evt-ep-digits 包住，CSS 压成 1 个汉字字位。
@@ -2860,19 +2880,19 @@
             const usableNow = Math.max(40, (window.innerHeight || 0) - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - 40);
             const perColNow = Math.max(1, Math.floor((usableNow / stepNow) * 0.95));
 
-            // v6.8.55：把尾部集数从剧名主体拆出，集数单独成列盒，末列靠列底对齐、与首列末字平行
-            let mainText = text, epRaw = '';
+            // v6.8.60：集数独立成列；剧名主体按列容量装满到底再换列，集数两位压成一个汉字字位
+            let mainText = text, epRaw = '', epKind = '';
             const mTag = text.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}|S\d{1,2}E\d{1,3})$/i);
             const mNum = !mTag && text.match(/^(.*?)[\u2009\u00a0　]?\u2060(\d{1,4})$/);
-            if (mTag) { mainText = mTag[1]; epRaw = mTag[2].replace(/\s+/g, ''); }
-            else if (mNum) { mainText = mNum[1]; epRaw = mNum[2]; }
+            if (mTag) { mainText = mTag[1]; epRaw = mTag[2].replace(/\s+/g, ''); epKind = 'tag'; }
+            else if (mNum) { mainText = mNum[1]; epRaw = mNum[2]; epKind = 'num'; }
             mainText = (mainText || '').replace(/[\u2009\u00a0　\u2060\s]+$/, '').trim();
 
             let mainCols;
             if (colsFixed) {
                 mainCols = splitTextIntoColumns(mainText, colsFixed, perColNow);
             } else if (isVert) {
-                const cells = verticalCellCount(mainText);
+                const cells = verticalCellCount(mainText) + (epRaw ? 1 : 0);
                 const need = Math.max(1, Math.ceil(cells / perColNow));
                 mainCols = need > 1 ? splitTextIntoColumns(mainText, need, perColNow) : mainText;
             } else {
@@ -2883,7 +2903,7 @@
 
             const restColAlign = config.centerRestCols !== false && isVert;
             if (restColAlign && (colTexts.length >= 2 || epRaw)) {
-                // v6.8.55：多列竖排拆成独立列盒——首列垂直居中，其余列（含集数列）靠列底对齐。
+                // v6.8.60：多列竖排拆成独立列盒——首列垂直居中，其余列（含集数列）靠列底对齐。
                 // 列内字序保持从上到下不颠倒；固定列与自动折列统一走列盒，横排/单列沿用原单 span。
                 layoutColsMode = true;
                 colTexts.forEach((ct, i) => {
@@ -2903,16 +2923,15 @@
                 if (epRaw) {
                     const epCol = document.createElement('span');
                     epCol.className = 'evt-col evt-col-rest';
-                    epCol.textContent = epRaw;
                     epCol.style.cssText = [
                         'display:block',
                         'flex:0 0 auto',
                         'min-width:1.05em',
                         'white-space:pre',
                         'text-align:inherit',
-                        'text-orientation:upright',
                         colTexts.length ? 'align-self:flex-end' : 'align-self:center',
                     ].join(';');
+                    appendEpCell(epCol, epRaw, epKind);
                     titleEl.appendChild(epCol);
                 }
                 applyEpisodeFontSize();
