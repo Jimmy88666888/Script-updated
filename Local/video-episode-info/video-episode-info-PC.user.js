@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.54
-// @changelog   2026-12-05 6.8.54 竖排多列居中覆盖自动折列：自动模式也按单列容量预算列数并拆列盒，首列顶对齐、第二列起在整列高度内垂直居中；固定列与自动折列统一走列盒，横排/单列不变（面板「多列时第二列起垂直居中占满」可关）
+// @version      6.8.55
+// @changelog   2026-12-05 6.8.55 竖排列对齐：集数从剧名主体拆出独立列盒；首列垂直居中，其余列（含集数列）靠列底对齐、与首列末字平行，列内字序保持从上到下不颠倒（仅限竖排；面板可关）
+// @changelog   2026-12-05 6.8.54 竖排多列居中覆盖自动折列：自动模式也按单列容量预算列数并拆列盒，首列顶对齐、第二列起在整列高度内垂直居中；固定列与自动折列统一走列盒，横排/单列不变
 // @changelog   2026-12-05 6.8.53 竖排固定多列：首列顶对齐，第二列起在整列高度内垂直居中、两端铺开
 // @changelog   2026-12-05 6.8.52 爱奇艺国际站 iq.com：剥离标题区拼进来的「更多信息/查看详情/查看更多」等详情按钮文字（中文词不再受 \b 词边界影响漏匹配）；取标题文本时先剔除按钮/简介/详情等噪声子节点，兜底清洗路径同步剥除
 // @changelog   2026-12-03 6.8.46 修 extractYtMarketTitle 竖线首段 {2,12} 硬截：中文长标题保留｜前整段（约72字）
@@ -428,7 +429,7 @@
         columnGap: 8, // 两列之间的额外间距(px)。竖排下 line-height 即列宽，用它拉开列间距
         // v6.8.0：列数模式。auto=按可用高度自动折列（旧行为）；1/2/3=固定列数，超长剧名按列数均分
         columns: 'auto',
-        // v6.8.55：竖排多列时，首列顶对齐，其余列（含集数列）靠列底对齐，与首列末字平行；false=全部沿用旧的顶对齐
+        // v6.8.55：竖排多列时，首列垂直居中，其余列（含集数列）靠列底对齐、与首列末字平行；false=全部沿用旧的顶对齐
         centerRestCols: true,
         // v6.0：设置入口改为头像按钮。头像图片地址留空时用内置 SVG 头像；
         // 默认仅在全屏显示，避免普通页面上多出一个悬浮球。
@@ -2878,8 +2879,8 @@
 
             const restColAlign = config.centerRestCols !== false && isVert;
             if (restColAlign && (colTexts.length >= 2 || epRaw)) {
-                // v6.8.55：多列竖排拆成独立列盒——首列顶对齐，其余列（含集数列）靠列底对齐。
-                // 固定列与自动折列统一走列盒；横排与单列沿用原单 span 路径。
+                // v6.8.55：多列竖排拆成独立列盒——首列垂直居中，其余列（含集数列）靠列底对齐。
+                // 列内字序保持从上到下不颠倒；固定列与自动折列统一走列盒，横排/单列沿用原单 span。
                 layoutColsMode = true;
                 colTexts.forEach((ct, i) => {
                     const col = document.createElement('span');
@@ -2889,7 +2890,7 @@
                         'display:block',
                         'min-width:1.05em',
                         'text-align:inherit',
-                        i === 0 ? 'align-self:flex-start' : 'align-self:flex-end',
+                        i === 0 ? 'align-self:center' : 'align-self:flex-end',
                     ].join(';');
                     titleEl.appendChild(col);
                 });
@@ -2901,7 +2902,7 @@
                         'display:block',
                         'min-width:1.05em',
                         'text-align:inherit',
-                        colTexts.length ? 'align-self:flex-end' : 'align-self:flex-start',
+                        colTexts.length ? 'align-self:flex-end' : 'align-self:center',
                     ].join(';');
                     titleEl.appendChild(epCol);
                 }
@@ -3624,7 +3625,7 @@
                 <label><input type="checkbox" id="ets-fullscreenOnly"> 仅全屏时显示标题（窗口模式隐藏）</label>
                 <label><input type="checkbox" id="ets-touchMode"> 启用触摸手势</label>
                 <label><input type="checkbox" id="ets-uprightDigits"> 数字竖立显示（不横躺）</label>
-                <label><input type="checkbox" id="ets-centerRestCols"> 多列时第二列起垂直居中占满</label>
+                <label><input type="checkbox" id="ets-centerRestCols"> 首列居中，其余列靠列底对齐</label>
                 <label>竖排换列方向</label>
                 <select id="ets-verticalDir">
                     <option value="lr">从左到右</option>
