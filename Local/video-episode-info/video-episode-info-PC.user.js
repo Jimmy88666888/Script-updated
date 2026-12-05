@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.59
+// @version      6.8.61
+// @changelog   2026-12-05 6.8.61 集数始终独立成受控列盒，不再走浏览器自动折行，避免估算成单列时集数被甩到第二列顶端
+// @changelog   2026-12-05 6.8.60 单列时装得下就全部留第一列，仅装满溢出才拆第二列；集数两位压成一个汉字字位；识别瞬时为空宽限 1.5s 再隐藏，修整条标题闪没又恢复
 // @changelog   2026-12-05 6.8.59 列盒模式解除 max-height 限制，避免列内文本被可用高度裁断、最高列高度来回变化带动沉底列上下抖动
 // @changelog   2026-12-05 6.8.58 修竖排列盒方向：vertical-lr 下 flex row 主轴是垂直方向导致多列堆叠，改用 column 让列盒沿水平并排，align-self 居中/沉底回到垂直轴
 // @changelog   2026-12-05 6.8.57 列盒 flex:0 0 auto 禁止收缩，防止竖排容器宽度被压时多列盒挤在一起重叠
@@ -2903,8 +2905,8 @@
                 .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
             const restColAlign = config.centerRestCols !== false && isVert;
-            // 仅当第一列装满、确实需要第二列时才拆列盒；单列时剧名与集数一起留在第一列（走兜底单 span）
-            if (restColAlign && colTexts.length >= 2) {
+            // 集数独立成受控列盒（即使剧名单列也不交给浏览器自动折行，避免集数被甩到第二列顶端）
+            if (restColAlign && (colTexts.length >= 2 || epRaw)) {
                 // v6.8.60：多列竖排拆成独立列盒——首列垂直居中，其余列（含集数列）靠列底对齐。
                 // 列内字序保持从上到下不颠倒；固定列与自动折列统一走列盒，横排/单列沿用原单 span。
                 layoutColsMode = true;
