@@ -89,6 +89,7 @@
     timer: null,
     paused: false,
     shotBusy: false,
+    shotSource: 'tab',
     saveBusy: false,
     locked: false,
     hidden: false
@@ -139,6 +140,10 @@
     .uwr-ghost{background:transparent!important;border-color:#454d5b!important;color:#cfd6e2!important}
     .uwr-check label{display:flex;align-items:center;gap:8px;font-size:13px;color:#dfe4ec}
     .uwr-check input{width:18px;height:18px;accent-color:#ff7a45}
+    .uwr-seg{align-items:center;gap:6px;margin:7px 0 9px}
+    .uwr-seg .uwr-lab{flex:0 0 auto;font-size:11px;color:#9aa4b4}
+    .uwr-seg button{min-height:32px;padding:4px 4px;font-size:12px;border-radius:9px;background:#20262f;border-color:#3c4452;color:#cdd5e2}
+    .uwr-seg button.uwr-on{background:#ff7a45;border-color:#ff7a45;color:#fff;font-weight:700}
     #uwr-status{min-height:36px;margin-top:8px;font-size:12.5px;line-height:1.5;color:#b9d7ff;word-break:break-word}
     .uwr-note{margin-top:8px;padding-top:8px;border-top:1px dashed #333a46;font-size:11px;line-height:1.55;color:#a9b1bf}
     .uwr-note b{color:#e8ecf3}
@@ -187,6 +192,12 @@
           <button id="uwr-pause" type="button" disabled>暂停</button>
           <button id="uwr-shot" type="button">截图</button>
         </div>
+        <div class="uwr-row uwr-seg" id="uwr-shotseg">
+          <span class="uwr-lab">截图范围</span>
+          <button type="button" data-shot="tab">标签页</button>
+          <button type="button" data-shot="window">窗口</button>
+          <button type="button" data-shot="screen">屏幕</button>
+        </div>
         <div class="uwr-row">
           <button id="uwr-snap" class="uwr-ghost" type="button">网页快照</button>
           <button id="uwr-save" class="uwr-ghost" type="button">保存网页</button>
@@ -210,6 +221,17 @@
   const timeDisplay = $('uwr-time');
   const lockBtn = $('uwr-lockbtn');
   const hideBtn = $('uwr-hidebtn');
+  const shotSeg = $('uwr-shotseg');
+  const shotBtns = Array.prototype.slice.call(shotSeg.querySelectorAll('button'));
+
+  function setShotSource(value, silent) {
+    state.shotSource = SHOT_SOURCES[value] ? value : 'tab';
+    shotBtns.forEach(btn => btn.classList.toggle('uwr-on', btn.dataset.shot === state.shotSource));
+    if (!silent) setStatus(`截图范围已切换为「${shotSourceLabel()}」；录制中截图仍取当前录制画面。`);
+    savePrefs();
+  }
+
+  shotBtns.forEach(btn => btn.addEventListener('click', () => setShotSource(btn.dataset.shot)));
 
   function setStatus(message) {
     status.textContent = message;
@@ -281,6 +303,7 @@
       const prefs = loadPrefs();
       prefs.locked = state.locked;
       prefs.hidden = state.hidden;
+      prefs.shotSource = state.shotSource;
       if (root.dataset.placed === '1') {
         const rect = root.getBoundingClientRect();
         prefs.left = Math.round(rect.left);
@@ -616,18 +639,38 @@
     setStatus(`${label}已保存 PNG（${size}，${Math.round(blob.size / 1024)} KB）。`);
   }
 
+  const SHOT_SOURCES = {
+    tab: { surface: 'browser', label: '标签页' },
+    window: { surface: 'window', label: '窗口' },
+    screen: { surface: 'monitor', label: '整个屏幕' }
+  };
+
+  function shotSourceLabel() {
+    const item = SHOT_SOURCES[state.shotSource] || SHOT_SOURCES.tab;
+    return item.label;
+  }
+
   async function captureScreenFrame() {
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
       throw new Error('浏览器不支持屏幕捕获');
     }
-    const base = { video: { frameRate: { ideal: 30, max: 60 } }, audio: false };
-    const preferred = { video: base.video, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude' };
+    const source = SHOT_SOURCES[state.shotSource] || SHOT_SOURCES.tab;
+    const videoBase = { frameRate: { ideal: 30, max: 60 } };
+    const preferred = {
+      video: { ...videoBase, displaySurface: source.surface },
+      audio: false
+    };
+    if (state.shotSource === 'tab') {
+      preferred.preferCurrentTab = true;
+      preferred.selfBrowserSurface = 'include';
+      preferred.surfaceSwitching = 'include';
+    }
     let stream;
     try {
       stream = await navigator.mediaDevices.getDisplayMedia(preferred);
     } catch (err) {
       if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) throw err;
-      stream = await navigator.mediaDevices.getDisplayMedia(base);
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: videoBase, audio: false });
     }
     let canvas;
     try {
@@ -1029,6 +1072,7 @@
   }
   if (saved.locked) setLocked(true);
   if (saved.hidden) setHidden(true);
+  setShotSource(saved.shotSource || 'tab', true);
 
   updateTimer();
 })();

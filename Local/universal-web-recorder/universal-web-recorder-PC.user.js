@@ -226,6 +226,17 @@
   const timeDisplay = $('uwr-time');
   const lockBtn = $('uwr-lockbtn');
   const hideBtn = $('uwr-hidebtn');
+  const shotSeg = $('uwr-shotseg');
+  const shotBtns = Array.prototype.slice.call(shotSeg.querySelectorAll('button'));
+
+  function setShotSource(value, silent) {
+    state.shotSource = SHOT_SOURCES[value] ? value : 'tab';
+    shotBtns.forEach(btn => btn.classList.toggle('uwr-on', btn.dataset.shot === state.shotSource));
+    if (!silent) setStatus(`截图范围已切换为「${shotSourceLabel()}」；录制中截图仍取当前录制画面。`);
+    savePrefs();
+  }
+
+  shotBtns.forEach(btn => btn.addEventListener('click', () => setShotSource(btn.dataset.shot)));
 
   function setStatus(message) {
     status.textContent = message;
@@ -1110,7 +1121,7 @@
   }
   if (saved.locked) setLocked(true);
   if (saved.hidden) setHidden(true);
-  if (saved.shotSource) setShotSource(saved.shotSource, true);
+  setShotSource(saved.shotSource || 'tab', true);
 
   updateTimer();
 })();
