@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（手机版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.62
+// @version      6.8.63
+// @changelog   2026-12-05 6.8.63 修列盒模式未切到 flex：文本重排后立即重绘、列盒状态纳入样式缓存，第二列起真正贴列底，不再从列顶往下排；文本未变时不再每 2 秒重排列盒
 // @changelog   2026-12-05 6.8.62 单列容量按真实行高（字号+列间距）估算、放宽到 98%，让每列尽量排到底再折列，避免没到底就提前分列
 // @changelog   2026-12-05 6.8.61 集数始终独立成受控列盒，不再走浏览器自动折行，避免估算成单列时集数被甩到第二列顶端
 // @changelog   2026-12-05 6.8.60 单列时装得下就全部留第一列，仅装满溢出才拆第二列；集数两位压成一个汉字字位；识别瞬时为空宽限 1.5s 再隐藏，修整条标题闪没又恢复
@@ -968,7 +969,7 @@
         const latinMode = isMostlyLatinTitle(titleEl.textContent || '');
         const styleKey = [
             visible ? 1 : 0, paintOpacity, isFS ? 1 : 0, isVertical ? 1 : 0,
-            fs, textLen, fixedColsForCss || 0, titleWrapFallback ? 1 : 0,
+            fs, textLen, fixedColsForCss || 0, titleWrapFallback ? 1 : 0, layoutColsMode ? 1 : 0,
             config.position, config.theme, config.color, config.fontWeight,
             config.offsetY, config.offsetYPx, config.offsetXPx, config.bgOpacity,
             latinMode ? 1 : 0, config.orientation || '',
@@ -2544,6 +2545,7 @@
     }
 
     let lastRenderedText = null;
+    let lastRenderedDomText = null; // v6.8.63：列盒渲染后的 DOM 文本快照，用于判断“文本未变”，避免每 2 秒重排列盒
     let overlayHasText = true;      // 初始为 true：首帧先按“有内容”渲染，识别不到再由 updateTitle 收掉
     let lastHasTextAt = Date.now(); // v6.8.60：最近一次识别到文本的时间，空结果宽限内不隐藏，防整条闪没
     let detectState = { title: '', episode: '', source: '' };
@@ -3088,7 +3090,7 @@
             return;
         }
 
-        if (text === lastRenderedText && titleEl.textContent === text) {
+        if (text === lastRenderedText && titleEl.textContent === lastRenderedDomText) {
             refreshDetectState();
             return; // 文本没变就不重排
         }
@@ -3101,6 +3103,8 @@
             titleWrapFallback = false;
         }
         renderTitleParts(title, episode);
+        lastRenderedDomText = titleEl.textContent; // v6.8.63：记录本次渲染后的 DOM 文本
+        applyTitleStyle(); // v6.8.63：重排可能把单列切成多列列盒，立即重绘让容器切到 flex，第二列起才会贴列底
         contentChangedAt = Date.now(); // 沉浸淡出重新计时
         // 只在“原本已有内容 → 换成新内容”时重播，避免首次识别出来也闪一下
         if (hadRealText && nowHasText && config.replayOnEpisodeChange) playEntranceAnimation();
