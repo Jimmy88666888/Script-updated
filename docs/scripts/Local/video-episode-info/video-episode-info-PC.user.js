@@ -1392,6 +1392,8 @@
         // 腾讯常见「重生密码_01_电视剧_…」：去掉纯数字集数段
         base = base.replace(/(?:^|[_\-—|\s])0*\d{1,3}(?=[_\-—|\s]|$)/g, ' ').replace(/\s+/g, ' ').trim() || base;
         base = base.replace(SITE_TAIL_RE, '');
+        // 详情按钮类噪声（更多信息 / 查看详情）可能留在中段或尾巴，兜底路径也统一剥一次
+        base = base.replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim() || base;
         // 站点品牌尾巴（YouTube / 爱壹帆 / 酷播 / OnDemandChina / 唐人街…）
         base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|酷播|唐人街影院|iyf\.tv|kubb\.tv|iQIYI|iQ\.com|iq\.com)\s*$/i, '').trim();
         base = base.replace(/\s*[-–—|]\s*iQIYI\s*[|｜]?\s*iQ\.com\s*$/i, '').trim();
@@ -2370,7 +2372,7 @@
         }
         // 去掉 Season N 尾巴可选保留在剧名；剥离 Episode
         title = title.replace(/\s+Episode\s*\d+\s*$/i, '').trim();
-        title = title.replace(/\s*(?:更多信息|more\s+info|查看详情)\s*$/i, '').trim();
+        title = title.replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim();
         if (!episode) {
             episode = episodeFromUrl() || '';
             if (!episode) {
