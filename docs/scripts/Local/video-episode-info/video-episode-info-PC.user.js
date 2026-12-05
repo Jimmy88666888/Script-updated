@@ -2902,7 +2902,8 @@
                 .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
             const restColAlign = config.centerRestCols !== false && isVert;
-            if (restColAlign && (colTexts.length >= 2 || epRaw)) {
+            // 仅当第一列装满、确实需要第二列时才拆列盒；单列时剧名与集数一起留在第一列（走兜底单 span）
+            if (restColAlign && colTexts.length >= 2) {
                 // v6.8.60：多列竖排拆成独立列盒——首列垂直居中，其余列（含集数列）靠列底对齐。
                 // 列内字序保持从上到下不颠倒；固定列与自动折列统一走列盒，横排/单列沿用原单 span。
                 layoutColsMode = true;
