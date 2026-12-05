@@ -2882,6 +2882,7 @@
                     col.textContent = ct;
                     col.style.cssText = [
                         'display:block',
+                        'flex:0 0 auto',
                         'min-width:1.05em',
                         'white-space:pre',
                         'text-align:inherit',
@@ -2895,6 +2896,7 @@
                     epCol.textContent = epRaw;
                     epCol.style.cssText = [
                         'display:block',
+                        'flex:0 0 auto',
                         'min-width:1.05em',
                         'white-space:pre',
                         'text-align:inherit',
