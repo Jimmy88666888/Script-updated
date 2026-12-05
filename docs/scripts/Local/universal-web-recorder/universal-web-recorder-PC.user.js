@@ -171,11 +171,6 @@
     .uwr-mini button{min-height:30px;font-size:12px;padding:4px 6px}
     .uwr-mini input{flex:1;min-width:0;box-sizing:border-box;min-height:30px;padding:4px 8px;border:1px solid #4a525f;border-radius:9px;background:#1b212a;color:#e8ecf3;font:inherit;font-size:12px;user-select:text;-webkit-user-select:text}
     .uwr-mini input::placeholder{color:#7c8697}
-    .uwr-hosts{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px}
-    .uwr-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11px;line-height:1.5;background:#23303a;color:#b9d7ff;border:1px solid #35506a}
-    .uwr-chip.uwr-chip-block{background:#3a2226;color:#ffb4b4;border-color:#6a353b}
-    .uwr-chip b{font-weight:700;opacity:.7;cursor:pointer}
-    .uwr-chip b:hover{opacity:1}
     #uwr-status{min-height:34px;margin-top:8px;font-size:12px;line-height:1.5;color:#b9d7ff;word-break:break-word}
     .uwr-note{margin-top:8px;padding-top:8px;border-top:1px dashed #333a46;font-size:11px;line-height:1.55;color:#a9b1bf}
     .uwr-note b{color:#e8ecf3}
@@ -294,8 +289,6 @@
   const allowHereBtn = $('uwr-allowhere');
   const blockHereBtn = $('uwr-blockhere');
   const hostInput = $('uwr-hostinput');
-  const hostAddBtn = $('uwr-hostadd');
-  const hostList = $('uwr-hostlist');
 
   function normalizeDomain(raw) {
     let value = String(raw || '').trim().toLowerCase();
@@ -308,43 +301,14 @@
     filterBtns.forEach(btn => btn.classList.toggle('uwr-on', btn.dataset.filter === state.filterMode));
   }
 
-  function renderHostList() {
-    hostList.textContent = '';
-    const items = state.allowExtra.map(domain => ({ domain, kind: 'allow' }))
-      .concat(state.blockList.map(domain => ({ domain, kind: 'block' })));
-    if (!items.length) {
-      const tip = document.createElement('span');
-      tip.className = 'uwr-chip';
-      tip.style.background = 'transparent';
-      tip.style.borderStyle = 'dashed';
-      tip.textContent = '暂无自定义域名';
-      hostList.appendChild(tip);
-      return;
-    }
-    items.forEach(item => {
-      const chip = document.createElement('span');
-      chip.className = 'uwr-chip' + (item.kind === 'block' ? ' uwr-chip-block' : '');
-      chip.dataset.host = item.domain;
-      chip.dataset.kind = item.kind;
-      const label = document.createElement('span');
-      label.textContent = item.domain;
-      const close = document.createElement('b');
-      close.textContent = '×';
-      close.title = '移除';
-      chip.appendChild(label);
-      chip.appendChild(close);
-      hostList.appendChild(chip);
-    });
-  }
-
   function setFilterMode(mode, silent) {
     state.filterMode = mode === 'all' ? 'all' : 'whitelist';
     paintFilter();
     savePrefs();
     if (!silent) {
       setStatus(state.filterMode === 'all'
-        ? '已切换「全站」：除屏蔽列表外，所有网站都会注入（刷新后生效）。'
-        : '已切换「白名单」：只有内置站点与自定义允许的域名会注入（刷新后生效）。');
+        ? '已切换「全站」：除黑名单外，所有网站都会注入（刷新后生效）。'
+        : '已切换「白名单」：只有内置站点与自定义白名单会注入（刷新后生效）。');
     }
   }
 
@@ -354,14 +318,18 @@
     if (state.filterMode !== 'all') state.filterMode = 'whitelist';
     paintFilter();
     savePrefs();
-    renderHostList();
   }
 
   function blockHost(domain) {
     state.allowExtra = state.allowExtra.filter(item => item !== domain);
     if (!state.blockList.includes(domain)) state.blockList = state.blockList.concat(domain);
     savePrefs();
-    renderHostList();
+  }
+
+  function unlistHost(domain, kind) {
+    if (kind === 'block') state.blockList = state.blockList.filter(item => item !== domain);
+    else state.allowExtra = state.allowExtra.filter(item => item !== domain);
+    savePrefs();
   }
 
   filterBtns.forEach(btn => btn.addEventListener('click', () => setFilterMode(btn.dataset.filter)));
@@ -376,35 +344,48 @@
     setStatus(`已屏蔽 ${host}：本页仍可用，刷新后不再注入。`);
   });
 
-  hostList.addEventListener('click', event => {
-    const close = event.target.closest('b');
-    if (!close) return;
-    const chip = close.closest('.uwr-chip');
-    if (!chip) return;
-    const domain = chip.dataset.host;
-    if (chip.dataset.kind === 'block') state.blockList = state.blockList.filter(item => item !== domain);
-    else state.allowExtra = state.allowExtra.filter(item => item !== domain);
-    savePrefs();
-    renderHostList();
-    setStatus(`已移除自定义规则 ${domain}（刷新后生效）。`);
-  });
-
-  function submitHost() {
+  function inputDomain() {
     const domain = normalizeDomain(hostInput.value);
-    if (!domain) {
-      setStatus('域名格式不对，示例：example.com（不要带 http:// 和路径）。');
-      return;
-    }
-    allowHost(domain);
-    hostInput.value = '';
-    setStatus(`已把 ${domain} 加入允许列表（刷新后生效）。`);
+    if (!domain) setStatus('域名格式不对，示例：example.com（不要带 http:// 和路径）。');
+    return domain;
   }
 
-  hostAddBtn.addEventListener('click', submitHost);
+  function clearInput() {
+    hostInput.value = '';
+  }
+
+  function submitHost(action) {
+    const domain = inputDomain();
+    if (!domain) return;
+    if (action === 'allow') {
+      allowHost(domain);
+      clearInput();
+      setStatus(`已加入白名单：${domain}（刷新后生效）。`);
+    } else if (action === 'block') {
+      blockHost(domain);
+      clearInput();
+      setStatus(`已加入黑名单：${domain}（刷新后生效）。`);
+    } else if (action === 'unallow') {
+      const had = state.allowExtra.includes(domain);
+      unlistHost(domain, 'allow');
+      clearInput();
+      setStatus(had ? `已从白名单移除：${domain}（刷新后生效）。` : `${domain} 不在自定义白名单里。`);
+    } else {
+      const had = state.blockList.includes(domain);
+      unlistHost(domain, 'block');
+      clearInput();
+      setStatus(had ? `已从黑名单移除：${domain}（刷新后生效）。` : `${domain} 不在黑名单里。`);
+    }
+  }
+
+  $('uwr-hostallow').addEventListener('click', () => submitHost('allow'));
+  $('uwr-hostblock').addEventListener('click', () => submitHost('block'));
+  $('uwr-hostunallow').addEventListener('click', () => submitHost('unallow'));
+  $('uwr-hostunblock').addEventListener('click', () => submitHost('unblock'));
   hostInput.addEventListener('keydown', event => {
     if (event.key === 'Enter') {
       event.preventDefault();
-      submitHost();
+      submitHost('allow');
     }
   });
 
@@ -1294,7 +1275,6 @@
   if (saved.hidden) setHidden(true);
   setShotSource(saved.shotSource || 'tab', true);
   setFilterMode(state.filterMode, true);
-  renderHostList();
 
   updateTimer();
 })();
