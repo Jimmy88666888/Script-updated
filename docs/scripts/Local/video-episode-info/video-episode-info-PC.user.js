@@ -2854,7 +2854,7 @@
             const fsNow = currentTitleFs || 24;
             const stepNow = verticalStep(fsNow, text);
             const usableNow = Math.max(40, (window.innerHeight || 0) - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - 40);
-            const perColNow = Math.max(1, Math.floor(usableNow / stepNow));
+            const perColNow = Math.max(1, Math.floor((usableNow / stepNow) * 0.85));
 
             // v6.8.55：把尾部集数从剧名主体拆出，集数单独成列盒，末列靠列底对齐、与首列末字平行
             let mainText = text, epRaw = '';
@@ -2889,6 +2889,7 @@
                     col.style.cssText = [
                         'display:block',
                         'min-width:1.05em',
+                        'white-space:pre',
                         'text-align:inherit',
                         i === 0 ? 'align-self:center' : 'align-self:flex-end',
                     ].join(';');
@@ -2901,7 +2902,9 @@
                     epCol.style.cssText = [
                         'display:block',
                         'min-width:1.05em',
+                        'white-space:pre',
                         'text-align:inherit',
+                        'text-orientation:upright',
                         colTexts.length ? 'align-self:flex-end' : 'align-self:center',
                     ].join(';');
                     titleEl.appendChild(epCol);
