@@ -426,6 +426,8 @@
         columnGap: 8, // 两列之间的额外间距(px)。竖排下 line-height 即列宽，用它拉开列间距
         // v6.8.0：列数模式。auto=按可用高度自动折列（旧行为）；1/2/3=固定列数，超长剧名按列数均分
         columns: 'auto',
+        // v6.8.53：固定多列竖排时，首列顶对齐，其余列在整列高度内垂直居中（两端铺开）；false=全部沿用旧的顶对齐
+        centerRestCols: true,
         // v6.0：设置入口改为头像按钮。头像图片地址留空时用内置 SVG 头像；
         // 默认仅在全屏显示，避免普通页面上多出一个悬浮球。
         avatarUrl: '',
@@ -2596,6 +2598,8 @@
 
     // v6.8.2：竖排固定列数放不下时，自动退回「折列」显示，避免一列长到屏幕外
     let titleWrapFallback = false;
+    // v6.8.53：当前是否处于「固定多列 + 非首列居中」的列盒渲染模式（供样式层读）
+    let layoutColsMode = false;
     let stableTitleFs = 0;
     let stableTitleTop = null;
     let stableStyleKey = '';

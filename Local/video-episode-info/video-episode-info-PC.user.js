@@ -3598,6 +3598,7 @@
                 <label><input type="checkbox" id="ets-fullscreenOnly"> 仅全屏时显示标题（窗口模式隐藏）</label>
                 <label><input type="checkbox" id="ets-touchMode"> 启用触摸手势</label>
                 <label><input type="checkbox" id="ets-uprightDigits"> 数字竖立显示（不横躺）</label>
+                <label><input type="checkbox" id="ets-centerRestCols"> 多列时第二列起垂直居中占满</label>
                 <label>竖排换列方向</label>
                 <select id="ets-verticalDir">
                     <option value="lr">从左到右</option>
@@ -3809,6 +3810,16 @@
         const uprightEl = panelEl.querySelector('#ets-uprightDigits');
         uprightEl.checked = config.uprightDigits !== false;
         uprightEl.onchange = () => { config.uprightDigits = uprightEl.checked; saveConfig(); applyTitleStyle(); };
+
+        const restColsEl = panelEl.querySelector('#ets-centerRestCols');
+        restColsEl.checked = config.centerRestCols !== false;
+        restColsEl.onchange = () => {
+            config.centerRestCols = restColsEl.checked;
+            saveConfig();
+            lastRenderedText = null; // 强制重排列盒，不能沿用上一次的 DOM 缓存
+            updateTitle();
+            applyTitleStyle();
+        };
 
         const vdirEl = panelEl.querySelector('#ets-verticalDir');
         if (vdirEl) {
