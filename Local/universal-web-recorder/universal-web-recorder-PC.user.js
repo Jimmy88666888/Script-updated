@@ -251,10 +251,16 @@
           <button id="uwr-blockhere" type="button">屏蔽此站</button>
         </div>
         <div class="uwr-row uwr-mini">
-          <input id="uwr-hostinput" type="text" placeholder="手动添加域名，如 example.com">
-          <button id="uwr-hostadd" type="button">添加</button>
+          <input id="uwr-hostinput" type="text" placeholder="输入域名，如 example.com">
         </div>
-        <div id="uwr-hostlist" class="uwr-hosts"></div>
+        <div class="uwr-row uwr-mini">
+          <button id="uwr-hostallow" type="button">加入白名单</button>
+          <button id="uwr-hostblock" type="button">加入黑名单</button>
+        </div>
+        <div class="uwr-row uwr-mini">
+          <button id="uwr-hostunallow" type="button">移出白名单</button>
+          <button id="uwr-hostunblock" type="button">移出黑名单</button>
+        </div>
         <div id="uwr-status">就绪：齿轮可拖动，点一下展开面板。</div>
         <div class="uwr-note"><b>快捷键</b><br>Alt + Shift + R 开始 / 停止 · P 暂停 · S 截图<br>D 保存网页 · X 关闭面板 · H 隐藏 · L 锁定</div>
       </div>
