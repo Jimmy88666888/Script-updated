@@ -1112,6 +1112,14 @@ span.bili-subtitle-x-subtitle-panel-text,
 
     // ---------- 爱奇艺字幕层精细适配 ----------
     const IQ_UI_RE = /(btn|button|menu|setting|switch|select|slider|icon|logo|tip|popup|list|control)/i;
+    // 非字幕语义：标题 / 推荐流 / 简介 / 评论 / 作者等，播放器外命中即重罚，避免被当成字幕层
+    const NON_SUB_RE = /(feed|ellipsis|recommend|related|rank|hot-list|comment|danmu|danmaku|bullet|video-title|play-title|drama-name|episode-title|desc|description|intro|summary|author|nickname|nick|avatar|share)/i;
+
+    /** 当前 video 的播放器宿主（找不到返回 null）；合格字幕层必须落在它内部 */
+    function currentPlayerHost() {
+        const v = pickVideo();
+        return v ? findPlayerHost(v) : null;
+    }
 
     function iqiyiCandidates(selector) {
         const out = [];
@@ -1202,20 +1210,34 @@ span.bili-subtitle-x-subtitle-panel-text,
         iqiyiCandidates('[class*="subtitle"]').forEach(add);
         if (!pool.length) return null;
         const outer = pool.filter((el) => !pool.some((o) => o !== el && o.contains(el)));
+        const host = currentPlayerHost();
         const score = (el) => {
             let s = 0;
             if (String(el.textContent || '').trim()) s += 200;
             const sig = String(el.className || '') + ' ' + String(el.id || '');
             if (profile.mark && profile.mark.test(sig)) s += 40;
+            // 精确字幕前缀优先于宽泛的 [class*=subtitle]
+            if (/subtitle-text|txp-subtitle|iqp-subtitle|youku-subtitle|bpx-player-subtitle|text-track|caption|cue/i.test(sig)) s += 30;
+            if (host) {
+                if (host.contains(el)) s += 60;
+                else {
+                    s -= 200; // 播放器外的标题/推荐/简介不是字幕层
+                    if (NON_SUB_RE.test(sig)) s -= 100;
+                }
+            }
             return s;
         };
-        return outer.slice().sort((a, b) => score(b) - score(a))[0] || outer[0];
+        const ranked = outer.slice().sort((a, b) => score(b) - score(a));
+        const top = ranked[0];
+        // 宿主明确存在时，首选也必须落在播放器内且分数达标；否则视为没有合格软字幕层（不启用覆盖层）
+        if (host && top && score(top) < 60) return null;
+        return top || outer[0];
     }
 
     /** 当前显示字幕的所有层（新旧播放器可能同时存在空壳与真实文字层） */
     function subTextSources(fallback, profile) {
         const list = iqiyiCandidates((profile ? profile.layer : '') + ', [class*="subtitle"]')
-            .filter((el) => el.closest('[class*="iqp-player"], [id*="player"], [class*="player-wrap"], [class*="player-container"], [class*="video-wrap"]'));
+            .filter((el) => el.closest('[class*="iqp-player"], [id*="player"], [class*="player-wrap"], [class*="player-container"], [class*="video-wrap"], [class*="video-box"], [class*="media-box"], [class*="txp-"], [class*="h5player"], [class*="bpx-player"], [class*="xgplayer"], [class*="dplayer"], [class*="artplayer"], [class*="vjs-"]'));
         const outer = list.filter((el) => !list.some((o) => o !== el && o.contains(el)));
         const withText = outer.filter((el) => String(el.textContent || '').trim());
         return withText.length ? withText : (fallback ? [fallback] : []);
