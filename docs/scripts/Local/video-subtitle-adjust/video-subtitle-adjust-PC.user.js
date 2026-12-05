@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.4.1
+// @version      1.4.2
+// @changelog   2026-12-05 1.4.2 修复非爱奇艺站点覆盖层误把播放器外的标题/推荐文案当字幕：选层限定在播放器宿主内，排除 feed/ellipsis/title/desc/comment 等非字幕语义，精确字幕类名优先；宿主内找不到合格软字幕层时不创建覆盖层、也不藏原生画面；文字来源容器识别补 txp-/h5player/bpx/xgplayer/dplayer/artplayer/vjs
 // @changelog   2026-12-05 1.4.1 位置微调改成正值下移、负值上移（原来只有负值能下移，滑块往右拉反而往上的问题）：范围 -30~150，滑块、面板文案、覆盖层/外挂字幕/CSS 三处定位口径统一；老配置按 schema 迁移时自动取反，视觉效果不变
 // @changelog   2026-12-05 1.4.0 「字幕移到进度条下方」从爱奇艺专用改成通用能力：新增站点档案（爱奇艺/腾讯/优酷/芒果/B站/PP视频/通用兜底）各自提供字幕层与控制栏选择器，同一套覆盖层引擎按档案分发；爱奇艺默认开，其他站点在面板勾选后启用；面板开关文案随当前站点显示；老配置里的布尔值自动迁移为 auto
 // @changelog   2026-12-05 1.3.45 爱奇艺：播放器底边贴住窗口底（默认布局/全屏）时，把覆盖层固定压到屏幕最底一行、盖在进度条下沿，不再弹回播放条上方；播放器下方有空档时仍贴在控制栏下沿
@@ -1121,6 +1122,14 @@ span.bili-subtitle-x-subtitle-panel-text,
 
     // ---------- 爱奇艺字幕层精细适配 ----------
     const IQ_UI_RE = /(btn|button|menu|setting|switch|select|slider|icon|logo|tip|popup|list|control)/i;
+    // 非字幕语义：标题 / 推荐流 / 简介 / 评论 / 作者等，播放器外命中即重罚，避免被当成字幕层
+    const NON_SUB_RE = /(feed|ellipsis|recommend|related|rank|hot-list|comment|danmu|danmaku|bullet|video-title|play-title|drama-name|episode-title|desc|description|intro|summary|author|nickname|nick|avatar|share)/i;
+
+    /** 当前 video 的播放器宿主（找不到返回 null）；合格字幕层必须落在它内部 */
+    function currentPlayerHost() {
+        const v = pickVideo();
+        return v ? findPlayerHost(v) : null;
+    }
 
     /* ---------- 站点档案：同一套「覆盖层搬到进度条下方」的引擎，各站只提供选择器 ----------
        auto: 该站默认就启用覆盖层（其余站点要用户在面板里勾选才启用） */
@@ -1214,20 +1223,34 @@ span.bili-subtitle-x-subtitle-panel-text,
         iqiyiCandidates('[class*="subtitle"]').forEach(add);
         if (!pool.length) return null;
         const outer = pool.filter((el) => !pool.some((o) => o !== el && o.contains(el)));
+        const host = currentPlayerHost();
         const score = (el) => {
             let s = 0;
             if (String(el.textContent || '').trim()) s += 200;
             const sig = String(el.className || '') + ' ' + String(el.id || '');
             if (profile.mark && profile.mark.test(sig)) s += 40;
+            // 精确字幕前缀优先于宽泛的 [class*=subtitle]
+            if (/subtitle-text|txp-subtitle|iqp-subtitle|youku-subtitle|bpx-player-subtitle|text-track|caption|cue/i.test(sig)) s += 30;
+            if (host) {
+                if (host.contains(el)) s += 60;
+                else {
+                    s -= 200; // 播放器外的标题/推荐/简介不是字幕层
+                    if (NON_SUB_RE.test(sig)) s -= 100;
+                }
+            }
             return s;
         };
-        return outer.slice().sort((a, b) => score(b) - score(a))[0] || outer[0];
+        const ranked = outer.slice().sort((a, b) => score(b) - score(a));
+        const top = ranked[0];
+        // 宿主明确存在时，首选也必须落在播放器内且分数达标；否则视为没有合格软字幕层（不启用覆盖层）
+        if (host && top && score(top) < 60) return null;
+        return top || outer[0];
     }
 
     /** 当前显示字幕的所有层（新版播放器可能同时存在空壳与真实文字层，两个都要盖住） */
     function subTextSources(fallback, profile) {
         const list = iqiyiCandidates((profile ? profile.layer : '') + ', [class*="subtitle"]')
-            .filter((el) => el.closest('[class*="iqp-player"], [id*="player"], [class*="player-wrap"], [class*="player-container"], [class*="video-wrap"]'));
+            .filter((el) => el.closest('[class*="iqp-player"], [id*="player"], [class*="player-wrap"], [class*="player-container"], [class*="video-wrap"], [class*="video-box"], [class*="media-box"], [class*="txp-"], [class*="h5player"], [class*="bpx-player"], [class*="xgplayer"], [class*="dplayer"], [class*="artplayer"], [class*="vjs-"]'));
         const outer = list.filter((el) => !list.some((o) => o !== el && o.contains(el)));
         const withText = outer.filter((el) => String(el.textContent || '').trim());
         return withText.length ? withText : (fallback ? [fallback] : []);
