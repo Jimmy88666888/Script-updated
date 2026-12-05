@@ -1348,7 +1348,7 @@
     // 站点名尾巴 / 段内噪音 / 整段元信息
     const SITE_TAIL_RE = /[-—|_]\s*[^-—|_]{0,28}(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*TV|mgtv|搜狐视频|乐视|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC影视|爱壹帆|iyf\.tv|酷播|kubb\.tv|唐人街影院|trvod|chinatownfilm|szctv|iQIYI|iQ\.com|iq\.com)[^-—|_]{0,24}$/i;
     const NOISE_WORDS = /(在线观看|全网上线|热播中|完整版|高清版?|超清|蓝光|独播|独家|免费观看|预告片?|花絮|片花|4K|HDR|VIP|会员|Anime-Complete|HDOfficial|VersionWatch\s*Online|Watch\s*Online|Full\s*Episode)/gi;
-    const NOISE_SEG_EXACT = /^(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|youtube|netflix|ondemandchina|爱壹帆|酷播|kubb|iq|iq.com|iqiyi|iQIYI|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看)$/i;
+    const NOISE_SEG_EXACT = /^(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|youtube|netflix|ondemandchina|爱壹帆|酷播|kubb|iq|iq.com|iqiyi|iQIYI|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看|更多信息|查看详情|more\s+info)$/i;
     const NOISE_SEG_SUB = /(在线观看|在线播放|完整版|高清完整版|高清正版|高清免费|高清|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|综艺(节目)?|动漫|纪录片|花絮|预告|片花|剧场|全集|套装|视频在线观看)$/i;
 
     function isNoiseSeg(s) {
@@ -2333,10 +2333,13 @@
         }
         let title = '';
         let episode = '';
+        // iq.com 标题区会把「更多信息 / More Info」按钮文字一并拼进 textContent，先整段剥掉
+        raw = raw.replace(/\s*(?:更多信息|查看详情|more\s+info|more\s+details|see\s+more)\b/gi, ' ')
+            .replace(/\s+/g, ' ').trim();
         // 「剧名 more info Episode 1」或「剧名 Episode 1」
-        let m = raw.match(/^(.+?)\s+(?:more\s+info\s+)?Episode\s*0*(\d{1,4})\b/i);
+        let m = raw.match(/^(.+?)\s+(?:更多信息|more\s+info)?\s*Episode\s*0*(\d{1,4})\b/i);
         if (m) {
-            title = m[1].replace(/\s*more\s+info\s*$/i, '').trim();
+            title = m[1].replace(/\s*(?:更多信息|more\s+info|查看详情)\s*$/i, '').trim();
             episode = '第' + parseInt(m[2], 10) + '集';
         }
         if (!title) {
@@ -2351,7 +2354,7 @@
         }
         // 去掉 Season N 尾巴可选保留在剧名；剥离 Episode
         title = title.replace(/\s+Episode\s*\d+\s*$/i, '').trim();
-        title = title.replace(/\s*more\s+info\s*$/i, '').trim();
+        title = title.replace(/\s*(?:更多信息|more\s+info|查看详情)\s*$/i, '').trim();
         if (!episode) {
             episode = episodeFromUrl() || '';
             if (!episode) {

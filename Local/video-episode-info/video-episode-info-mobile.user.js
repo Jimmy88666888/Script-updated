@@ -2330,10 +2330,13 @@
         }
         let title = '';
         let episode = '';
+        // iq.com 标题区会把「更多信息 / More Info」按钮文字一并拼进 textContent，先整段剥掉
+        raw = raw.replace(/\s*(?:更多信息|查看详情|more\s+info|more\s+details|see\s+more)\b/gi, ' ')
+            .replace(/\s+/g, ' ').trim();
         // 「剧名 more info Episode 1」或「剧名 Episode 1」
-        let m = raw.match(/^(.+?)\s+(?:more\s+info\s+)?Episode\s*0*(\d{1,4})\b/i);
+        let m = raw.match(/^(.+?)\s+(?:更多信息|more\s+info)?\s*Episode\s*0*(\d{1,4})\b/i);
         if (m) {
-            title = m[1].replace(/\s*more\s+info\s*$/i, '').trim();
+            title = m[1].replace(/\s*(?:更多信息|more\s+info|查看详情)\s*$/i, '').trim();
             episode = '第' + parseInt(m[2], 10) + '集';
         }
         if (!title) {
