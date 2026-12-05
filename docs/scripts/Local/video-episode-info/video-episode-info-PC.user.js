@@ -2545,6 +2545,7 @@
 
     let lastRenderedText = null;
     let overlayHasText = true;      // 初始为 true：首帧先按“有内容”渲染，识别不到再由 updateTitle 收掉
+    let lastHasTextAt = Date.now(); // v6.8.60：最近一次识别到文本的时间，空结果宽限内不隐藏，防整条闪没
     let detectState = { title: '', episode: '', source: '' };
 
     // 识别状态回显：爱奇艺改版导致选择器失配时，用户在面板上能直接看到“未识别到”，
@@ -3077,8 +3078,12 @@
         detectState.episode = episode;
 
         const nowHasText = !!text.trim();
-        if (nowHasText !== overlayHasText) {
-            overlayHasText = nowHasText;   // 空框问题在这里收掉（隐藏 / 恢复都走样式）
+        if (nowHasText) {
+            lastHasTextAt = Date.now();
+            if (!overlayHasText) { overlayHasText = true; applyTitleStyle(); }
+        } else if (overlayHasText && Date.now() - lastHasTextAt > 1500) {
+            // 识别瞬时为空不立刻隐藏，宽限 1.5s，避免标题整条闪一下又恢复
+            overlayHasText = false;
             applyTitleStyle();
         }
         if (!nowHasText) {
