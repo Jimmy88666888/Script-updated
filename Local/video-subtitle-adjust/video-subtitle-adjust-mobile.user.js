@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.4.6
+// @version      1.4.7
+// @changelog   2026-12-07 1.4.7 与电脑版对齐：爱奇艺/腾讯等站定位基准从「video 元素框」改成「object-fit 后的真实画面底边」，字幕从画面底边向下取「画面外黑区」（播放器底/屏幕底，下方有推荐流等内容时止于内容上沿），贴黑区下沿 6px——竖屏播放页能落进播放器下方黑条，全屏/横屏黑区通到屏幕底即贴底；外挂字幕与站点字幕覆盖层两条路径同步
 // @changelog   2026-12-06 1.4.6 版本号与电脑版同步；本版只改电脑版（爱奇艺字幕不再靠播放栏、始终贴屏幕底部），手机版功能未变
 // @changelog   2026-12-05 1.4.5 与电脑版对齐：面板勾选框在国际站被站点 CSS 藏掉时强制自绘可见（方框+白勾）
 // @changelog   2026-12-05 1.4.4 与电脑版对齐：爱奇艺字幕语言/格式设置弹层（iqp-pop-subtitle / 默认字幕·关闭字幕·语言列表）不再被当成台词层
@@ -1467,19 +1468,19 @@ span.bili-subtitle-x-subtitle-panel-text,
         const lineH = lineEl ? lineEl.getBoundingClientRect().height : 0;
         const estH = lineH || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
         const need = estH + 4;
+        // 定位基准是「画面外黑区」：画面底边 → 播放器底/屏幕底（下方有页面内容就止于内容上沿）。
+        // 播放器下方还有空档（竖屏播放页）落进黑条，播放器贴住屏幕底（全屏/横屏）自然贴底。
+        const band = outerBlackBand(video);
+        const pic = band ? band.pic : { left: rect.left, width: rect.width };
         let top;
-        if (window.innerHeight - (rect.bottom + 6) >= need - 6) {
-            // 播放器下方还有空档：贴在控制栏下沿，微调正值继续下移
-            top = iqBarBottom(rect, profile.bar) + 6 + off;
-            top = Math.min(top, window.innerHeight - need);
-        } else {
-            // 播放器底边贴住窗口底（手机竖屏/全屏常见）：压到屏幕最底一行，正值已到底、只有负值（上移）还能动
-            top = Math.min(window.innerHeight - need, window.innerHeight - need + off);
-            top = Math.max(rect.top + 8, top);
+        if (band) top = bandTop(band, need, off);
+        else {
+            top = window.innerHeight - need - 6 + off;
+            top = Math.min(top, window.innerHeight - need - 2);
+            top = Math.max(0, Math.round(top));
         }
-        top = Math.max(0, Math.round(top));
-        el.style.left = Math.round(rect.left) + 'px';
-        el.style.width = Math.round(rect.width) + 'px';
+        el.style.left = Math.round(pic.left) + 'px';
+        el.style.width = Math.round(pic.width) + 'px';
         el.style.top = top + 'px';
     }
 
@@ -1505,6 +1506,69 @@ span.bili-subtitle-x-subtitle-panel-text,
         const gap = hr.bottom - (vr.bottom - (vr.height - picH) / 2);
         const bar = Math.round(gap);
         return bar > 4 ? bar : 0;
+    }
+
+    /**
+     * 画面真正占的矩形（视口坐标）：按 object-fit 还原，不看 video 元素框。
+     * 爱奇艺/腾讯把 <video> 拉满整个播放器再 contain，元素框比画面大得多，
+     * 用元素框算「底部」会差出一条黑边的高度，字幕就永远进不了画面外的黑条。
+     */
+    function pictureBox(video) {
+        if (!video) return null;
+        const vr = video.getBoundingClientRect();
+        const vw = Number(video.videoWidth) || 0;
+        const vh = Number(video.videoHeight) || 0;
+        let fit = 'contain';
+        try { fit = String(getComputedStyle(video).objectFit || 'contain').toLowerCase(); } catch (e) { /* ignore */ }
+        if (!vw || !vh || fit === 'fill' || fit === 'none' || fit === 'cover') {
+            return { left: vr.left, right: vr.right, top: vr.top, bottom: vr.bottom, width: vr.width, height: vr.height };
+        }
+        const s = Math.min(vr.width / vw, vr.height / vh) || 0;
+        const w = vw * s;
+        const h = vh * s;
+        if (!w || !h) return { left: vr.left, right: vr.right, top: vr.top, bottom: vr.bottom, width: vr.width, height: vr.height };
+        return {
+            left: vr.left + (vr.width - w) / 2, right: vr.left + (vr.width + w) / 2,
+            top: vr.top + (vr.height - h) / 2, bottom: vr.top + (vr.height + h) / 2,
+            width: w, height: h,
+        };
+    }
+
+    /**
+     * 画面外可用黑区（视口坐标）：从画面底边一路到底，底边取「播放器底 / 视口底」中可达的那个。
+     * 播放器下方若是页面实体内容（推荐流、标题、评论），止于该内容上沿，不把字幕压到内容上。
+     * 这就是「外部黑条」——字幕能离开画面、落进黑条，黑条通到屏幕底时自然贴底。
+     */
+    function outerBlackBand(video) {
+        const pic = pictureBox(video);
+        if (!pic) return null;
+        const vp = window.innerHeight || 0;
+        const host = findPlayerHost(video);
+        const hr = host ? host.getBoundingClientRect() : pic;
+        let bottom = Math.min(vp, Math.max(hr.bottom, pic.bottom));
+        const x = Math.round(Math.min(Math.max(pic.left + pic.width / 2, 1), Math.max(1, window.innerWidth - 1)));
+        let hit = null;
+        try { hit = document.elementFromPoint(x, Math.min(vp - 1, Math.round(bottom) + 2)); } catch (e) { /* ignore */ }
+        if (hit && hit !== document.body && hit !== document.documentElement && !(host && host.contains(hit))) {
+            const r = hit.getBoundingClientRect();
+            if (r.height > 6 && r.top > pic.bottom) bottom = Math.min(bottom, r.top);
+        }
+        if (bottom <= pic.bottom + 1) bottom = Math.min(vp, Math.max(pic.bottom, hr.bottom));
+        return { top: Math.max(0, pic.bottom), bottom: Math.min(vp, Math.max(bottom, pic.bottom)), pic };
+    }
+
+    /**
+     * 把 need 高的一行放进黑区：默认贴黑区下沿（留 6px，此时就是屏幕/播放器底），
+     * 微调正值继续往下（最多压到黑区下沿 2px），负值往上挪进黑条甚至画面里。
+     */
+    function bandTop(band, need, off) {
+        if (!band) return null;
+        const vp = window.innerHeight || 0;
+        let top = band.bottom - need - 6 + (Number(off) || 0);
+        top = Math.min(top, band.bottom - need - 2);
+        top = Math.min(top, vp - need - 2);
+        top = Math.max(0, top);
+        return Math.round(top);
     }
 
     /**
@@ -2474,16 +2538,17 @@ span.bili-subtitle-x-subtitle-panel-text,
             const lh = line.getBoundingClientRect().height || 0;
             const estH = lh || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
             const need = estH + 4;
+            // 与站点字幕覆盖层同一口径：放进画面外黑区（黑区通到屏幕底就贴底）
+            const band = outerBlackBand(video);
             let top;
-            if (window.innerHeight - (vr.bottom + 6) >= need - 6) {
-                top = iqBarBottom(vr, prof.bar) + 6 + off - vr.top;
-                top = Math.min(top, window.innerHeight - need - vr.top);
-            } else {
-                top = Math.min(window.innerHeight - need, window.innerHeight - need + off) - vr.top;
-                top = Math.max(8, top);
+            if (band) top = bandTop(band, need, off);
+            else {
+                top = window.innerHeight - need - 6 + off;
+                top = Math.min(top, window.innerHeight - need - 2);
+                top = Math.max(0, Math.round(top));
             }
             line.style.removeProperty('bottom');
-            line.style.setProperty('top', Math.max(0, Math.round(top)) + 'px', 'important');
+            line.style.setProperty('top', (top - vr.top) + 'px', 'important');
             return;
         }
         const bar = letterboxBottom(video, video);
