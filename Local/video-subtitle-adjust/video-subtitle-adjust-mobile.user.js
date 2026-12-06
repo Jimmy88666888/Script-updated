@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.4.7
+// @version      1.4.8
+// @changelog   2026-12-07 1.4.8 与电脑版对齐：黑区下沿不再被「跳过广告/意见反馈/小窗播放」这类浮层按钮截断（只认文档流里成块的页面内容），黑条通到屏幕底就贴底；覆盖层落位后量一次真实 rect 反推修正，播放器子树带 transform / 全屏缩放时不再整体偏移；竖屏/窄画面被塞进横向播放器时按播放器宽度排，不再挤成一字一列；原生文本层本身兜底隐藏，避免出现两份字幕
 // @changelog   2026-12-07 1.4.7 与电脑版对齐：爱奇艺/腾讯等站定位基准从「video 元素框」改成「object-fit 后的真实画面底边」，字幕从画面底边向下取「画面外黑区」（播放器底/屏幕底，下方有推荐流等内容时止于内容上沿），贴黑区下沿 6px——竖屏播放页能落进播放器下方黑条，全屏/横屏黑区通到屏幕底即贴底；外挂字幕与站点字幕覆盖层两条路径同步
 // @changelog   2026-12-06 1.4.6 版本号与电脑版同步；本版只改电脑版（爱奇艺字幕不再靠播放栏、始终贴屏幕底部），手机版功能未变
 // @changelog   2026-12-05 1.4.5 与电脑版对齐：面板勾选框在国际站被站点 CSS 藏掉时强制自绘可见（方框+白勾）
@@ -1344,7 +1345,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 
     function ensureIqMirror() {
         const root = document.fullscreenElement || document.webkitFullscreenElement;
-        const host = (root && root.tagName !== 'VIDEO') ? root : (document.body || document.documentElement);
+        const host = (root && root.tagName !== 'VIDEO') ? root : (document.documentElement || document.body);
         if (!iqMirrorEl || !iqMirrorEl.isConnected) {
             iqMirrorEl = document.createElement('div');
             iqMirrorEl.id = 'vsa-iq-mirror';
