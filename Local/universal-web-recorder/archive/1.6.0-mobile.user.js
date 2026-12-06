@@ -121,7 +121,6 @@
     unlock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 9.6-1.8"></path></svg>',
     hide: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 19.5C5.5 19.5 2 12 2 12a19.6 19.6 0 0 1 4.1-5.1"></path><path d="M9.9 4.9A10.6 10.6 0 0 1 12 4.5c6.5 0 10 7.5 10 7.5a19.9 19.9 0 0 1-2.4 3.4"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path><path d="M2 2l20 20"></path></svg>',
     close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg>',
-    settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h16"></path><circle cx="9" cy="7" r="2"></circle><circle cx="15" cy="12" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg>',
     lockFlag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9h-1V6a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM10 6a2 2 0 0 1 4 0v3h-4z"/></svg>'
   };
 
@@ -201,7 +200,6 @@
       <div class="uwr-head" id="uwr-head">
         <span class="uwr-title">Web Recorder</span>
         <span class="uwr-tools">
-          <button class="uwr-tool" id="uwr-settingstoggle" type="button" title="设置" aria-pressed="false">${ICONS.settings}</button>
           <button class="uwr-tool" id="uwr-lockbtn" type="button" title="锁定位置（禁止拖动）">${ICONS.unlock}</button>
           <button class="uwr-tool" id="uwr-hidebtn" type="button" title="隐藏悬浮球">${ICONS.hide}</button>
           <button class="uwr-tool" id="uwr-closebtn" type="button" title="收起面板">${ICONS.close}</button>
@@ -227,44 +225,31 @@
           <button id="uwr-snap" class="uwr-ghost" type="button">网页快照</button>
           <button id="uwr-save" class="uwr-ghost" type="button">保存网页</button>
         </div>
-        <div id="uwr-settings" class="uwr-settings">
-          <div class="uwr-row uwr-check">
-            <label><input type="checkbox" id="uwr-inline" checked>内联图片与样式（离线可看）</label>
-          </div>
-          <div class="uwr-row uwr-check">
-            <label><input type="checkbox" id="uwr-audio" checked>尝试录制共享音频</label>
-          </div>
-          <div class="uwr-row uwr-seg" id="uwr-filterseg">
-            <span class="uwr-lab">站点过滤</span>
-            <button type="button" data-filter="whitelist">白名单</button>
-            <button type="button" data-filter="all">全站</button>
-          </div>
-          <div class="uwr-row uwr-mini">
-            <button id="uwr-allowhere" type="button">允许此站</button>
-            <button id="uwr-blockhere" type="button">屏蔽此站</button>
-          </div>
-          <div class="uwr-row uwr-mini">
-            <input id="uwr-hostinput" type="text" placeholder="输入域名，如 example.com">
-          </div>
-          <div class="uwr-row uwr-mini">
-            <button id="uwr-hostallow" type="button">加入白名单</button>
-            <button id="uwr-hostblock" type="button">加入黑名单</button>
-          </div>
-          <div class="uwr-row uwr-mini">
-            <button id="uwr-hostunallow" type="button">移出白名单</button>
-            <button id="uwr-hostunblock" type="button">移出黑名单</button>
-          </div>
-          <div class="uwr-row uwr-mini">
-            <button id="uwr-exportallow" type="button">导出白名单</button>
-            <button id="uwr-exportblock" type="button">导出黑名单</button>
-          </div>
-          <div class="uwr-row uwr-mini">
-            <textarea id="uwr-bulk" rows="3" placeholder="每行一个域名；点上面的「导出」可自动填充，也可自己粘贴后导入"></textarea>
-          </div>
-          <div class="uwr-row uwr-mini">
-            <button id="uwr-importallow" type="button">导入白名单</button>
-            <button id="uwr-importblock" type="button">导入黑名单</button>
-          </div>
+        <div class="uwr-row uwr-check">
+          <label><input type="checkbox" id="uwr-inline" checked>内联图片与样式（离线可看）</label>
+        </div>
+        <div class="uwr-row uwr-check">
+          <label><input type="checkbox" id="uwr-audio" checked>尝试录制共享音频</label>
+        </div>
+        <div class="uwr-row uwr-seg" id="uwr-filterseg">
+          <span class="uwr-lab">站点过滤</span>
+          <button type="button" data-filter="whitelist">白名单</button>
+          <button type="button" data-filter="all">全站</button>
+        </div>
+        <div class="uwr-row uwr-mini">
+          <button id="uwr-allowhere" type="button">允许此站</button>
+          <button id="uwr-blockhere" type="button">屏蔽此站</button>
+        </div>
+        <div class="uwr-row uwr-mini">
+          <input id="uwr-hostinput" type="text" placeholder="输入域名，如 example.com">
+        </div>
+        <div class="uwr-row uwr-mini">
+          <button id="uwr-hostallow" type="button">加入白名单</button>
+          <button id="uwr-hostblock" type="button">加入黑名单</button>
+        </div>
+        <div class="uwr-row uwr-mini">
+          <button id="uwr-hostunallow" type="button">移出白名单</button>
+          <button id="uwr-hostunblock" type="button">移出黑名单</button>
         </div>
         <div id="uwr-status">就绪：齿轮可拖动，点一下展开面板。</div>
       </div>
