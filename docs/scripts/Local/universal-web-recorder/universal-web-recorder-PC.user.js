@@ -125,7 +125,7 @@
     hide: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 19.5C5.5 19.5 2 12 2 12a19.6 19.6 0 0 1 4.1-5.1"></path><path d="M9.9 4.9A10.6 10.6 0 0 1 12 4.5c6.5 0 10 7.5 10 7.5a19.9 19.9 0 0 1-2.4 3.4"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path><path d="M2 2l20 20"></path></svg>',
     close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg>',
     settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h16"></path><circle cx="9" cy="7" r="2"></circle><circle cx="15" cy="12" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg>',
-    eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.7-6.5 10-6.5S22 12 22 12s-3.7 6.5-10 6.5S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>',
+    pull: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3.5 5.5 12 15 20.5z"></path></svg>',
     lockFlag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9h-1V6a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM10 6a2 2 0 0 1 4 0v3h-4z"/></svg>'
   };
 
@@ -191,7 +191,7 @@
     #uwr-root.uwr-hidden #uwr-toggle:hover{opacity:1}    .uwr-restore{position:fixed;right:0;top:50%;transform:translateY(-50%);width:18px;height:66px;padding:0;border:0;border-radius:9px 0 0 9px;display:none;align-items:center;justify-content:center;color:#fff;background:linear-gradient(140deg,#ff9a3c 0%,#f24822 55%,#c2185b 100%);box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;opacity:.55;transition:opacity .15s ease,width .15s ease;touch-action:manipulation}
     #uwr-root.uwr-hidden .uwr-restore{display:flex}
     .uwr-restore:hover,.uwr-restore:active{opacity:1;width:26px}
-    .uwr-restore svg{width:14px;height:14px;flex:0 0 auto}
+    .uwr-restore svg{width:13px;height:13px;flex:0 0 auto;fill:#fff;filter:none}
     @media(max-width:600px){
       #uwr-root{right:10px;bottom:12%}
       #uwr-panel{width:min(294px,calc(100vw - 20px))}
@@ -212,7 +212,7 @@
       <span class="uwr-badge"></span>
       <span class="uwr-lockflag">${ICONS.lockFlag}</span>
     </button>
-        <button id="uwr-restore" class="uwr-restore" type="button" title="显示悬浮球">${ICONS.eye}</button>
+        <button id="uwr-restore" class="uwr-restore" type="button" title="显示悬浮球">${ICONS.pull}</button>
     <section id="uwr-panel" aria-label="网页录屏工具">
       <div class="uwr-head" id="uwr-head">
         <span class="uwr-title">Web Recorder</span>
