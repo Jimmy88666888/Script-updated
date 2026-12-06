@@ -1,7 +1,10 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.4.2
+// @version      1.4.5
+// @changelog   2026-12-05 1.4.5 面板勾选框在国际站（iq.com / wetv.vip）被站点全局 CSS 藏掉的问题：强制 appearance/尺寸/透明度/可见性，勾选状态用 accent-color 标蓝
+// @changelog   2026-12-05 1.4.4 爱奇艺：字幕语言/格式设置弹层（iqp-pop-subtitle / 默认字幕·关闭字幕·简繁英泰马越列表）不再被当成台词层——没台词时或点开「字幕」菜单时，覆盖层不会把菜单文案镜像出来；IQ_UI_RE / IQ_POP_RE 整枝排除
+// @changelog   2026-12-05 1.4.3 爱奇艺国际版（iq.com）/ 腾讯国际版 WeTV（wetv.vip）特殊适配：站点档案 host 扩到 iq.com、wetv.vip；腾讯字幕层选择器同时覆盖 txp- 与 txp_ 两种前缀；白名单 / isKnownPlayerPage / 剧名识别 SITE_WORDS 同步纳入；国际版实测沿用国内同系播放器（iqp / txp）
 // @changelog   2026-12-05 1.4.2 修复非爱奇艺站点覆盖层误把播放器外的标题/推荐文案当字幕：选层限定在播放器宿主内，排除 feed/ellipsis/title/desc/comment 等非字幕语义，精确字幕类名优先；宿主内找不到合格软字幕层时不创建覆盖层、也不藏原生画面；文字来源容器识别补 txp-/h5player/bpx/xgplayer/dplayer/artplayer/vjs
 // @changelog   2026-12-05 1.4.1 位置微调改成正值下移、负值上移（原来只有负值能下移，滑块往右拉反而往上的问题）：范围 -30~150，滑块、面板文案、覆盖层/外挂字幕/CSS 三处定位口径统一；老配置按 schema 迁移时自动取反，视觉效果不变
 // @changelog   2026-12-05 1.4.0 「字幕移到进度条下方」从爱奇艺专用改成通用能力：新增站点档案（爱奇艺/腾讯/优酷/芒果/B站/PP视频/通用兜底）各自提供字幕层与控制栏选择器，同一套覆盖层引擎按档案分发；爱奇艺默认开，其他站点在面板勾选后启用；面板开关文案随当前站点显示；老配置里的布尔值自动迁移为 auto
@@ -426,7 +429,7 @@
         const h = (location.hostname || '').toLowerCase();
         if (!h) return true;
         // 明显视频站白名单：命中则不拦（避免误伤子域）
-        if (/(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|youku\.com|mgtv\.com|v\.qq\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|hulu\.com|max\.com|hbomax\.com|vimeo\.com|dailymotion\.com|youku\.tv)$/.test(h)) {
+        if (/(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|iq\.com|youku\.com|mgtv\.com|v\.qq\.com|wetv\.vip|wetv\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|hulu\.com|max\.com|hbomax\.com|vimeo\.com|dailymotion\.com|youku\.tv)$/.test(h)) {
             return false;
         }
         return (
@@ -999,19 +1002,26 @@ span.bili-subtitle-x-subtitle-panel-text,
 .subtitle-container span,
 .youku-subtitle span { ${boxBg} }
 
-/* 腾讯视频（txplayer：txp-subtitles 容器 + 内部逐行节点）
-   定位只给容器，避免父子层各设一次 bottom 叠加；逐行节点只做排版 */
+/* 腾讯视频 / WeTV（txplayer：txp- 与 txp_ 两种前缀；定位只给容器，逐行节点只做排版） */
 .txp-subtitles,
 .txp-subtitles-container,
-.txp-subtitle-container {
+.txp-subtitle-container,
+.txp_subtitles,
+.txp_subtitles_container,
+.txp_subtitle_container {
     bottom: ${subBottom} !important;
     max-width: ${maxW}% !important;
 }
 .txp-subtitles span,
 .txp-subtitles p,
 .txp-subtitles .txp-subtitle-text,
+.txp_subtitles span,
+.txp_subtitles p,
+.txp_subtitles .txp_subtitle_text,
 [class*="txp-subtitle"] span,
-[class*="txp-subtitle"] p {
+[class*="txp-subtitle"] p,
+[class*="txp_subtitle"] span,
+[class*="txp_subtitle"] p {
     ${textTypo}
     ${boxBg}
 }
@@ -1121,9 +1131,12 @@ span.bili-subtitle-x-subtitle-panel-text,
     }
 
     // ---------- 爱奇艺字幕层精细适配 ----------
-    const IQ_UI_RE = /(btn|button|menu|setting|switch|select|slider|icon|logo|tip|popup|list|control)/i;
+    // UI 控件前缀：含 iqp-pop（语言/格式设置弹层）、subtitle-lang 等，绝不能当台词层
+    const IQ_UI_RE = /(btn|button|menu|setting|switch|select|slider|icon|logo|tip|popup|pop-|list|control|feedback|lang)/i;
     // 非字幕语义：标题 / 推荐流 / 简介 / 评论 / 作者等，播放器外命中即重罚，避免被当成字幕层
     const NON_SUB_RE = /(feed|ellipsis|recommend|related|rank|hot-list|comment|danmu|danmaku|bullet|video-title|play-title|drama-name|episode-title|desc|description|intro|summary|author|nickname|nick|avatar|share)/i;
+    // 爱奇艺「字幕设置」弹层：没台词时/点控制栏「字幕」会弹出，整页语言列表带 subtitle 类名，必须整枝排除
+    const IQ_POP_RE = /iqp-pop|pop-subtitle|subtitle-lang|subtitle-setting|subtitle-format|subtitle-font/i;
 
     /** 当前 video 的播放器宿主（找不到返回 null）；合格字幕层必须落在它内部 */
     function currentPlayerHost() {
@@ -1136,17 +1149,19 @@ span.bili-subtitle-x-subtitle-panel-text,
     const SUB_PROFILES = [
         {
             id: 'iqiyi', name: '爱奇艺', auto: true,
-            host: /(^|\.)iqiyi\.com$/i,
+            // 国内 iqiyi.com + 国际版 iq.com（播放器同为 iqp，字幕层类名一致）
+            host: /(^|\.)(iqiyi\.com|iq\.com)$/i,
             layer: '[data-player-hook="subtitles"], #subtitleContainer, [class*="iqp-subtitle"], [class*="subtitle"]',
             mark: /iqp-subtitle|subtitleContainer|player-hook/i,
             bar: '[class*="iqp-control"],[class*="control-bar"],[class*="iqp-progress"],[class*="iqp-playbar"]',
         },
         {
             id: 'tencent', name: '腾讯视频', auto: false,
-            host: /(^|\.)v\.qq\.com$/i,
-            layer: '.txp-subtitles, .txp-subtitles-container, [class*="txp-subtitle"], [class*="subtitle"]',
-            mark: /txp-subtitle|subtitle/i,
-            bar: '[class*="txp-control"],[class*="control-bar"],[class*="txp-progress"]',
+            // 国内 v.qq.com + 国际版 WeTV（wetv.vip）；播放器同系 txp，类名前缀有 txp- / txp_ 两种
+            host: /(^|\.)(v\.qq\.com|wetv\.vip|wetv\.com)$/i,
+            layer: '.txp-subtitles, .txp-subtitles-container, .txp_subtitles, .txp_subtitles_container, [class*="txp-subtitle"], [class*="txp_subtitle"], [class*="subtitle"]',
+            mark: /txp[-_]?subtitle|subtitle/i,
+            bar: '[class*="txp-control"],[class*="txp_control"],[class*="control-bar"],[class*="txp-progress"],[class*="txp_progress"]',
         },
         {
             id: 'youku', name: '优酷', auto: false,
@@ -1203,7 +1218,11 @@ span.bili-subtitle-x-subtitle-panel-text,
         const out = [];
         document.querySelectorAll(selector).forEach((el) => {
             const cls = String(el.className || '');
-            if (!cls || IQ_UI_RE.test(cls)) return;
+            const id = String(el.id || '');
+            const sig = cls + ' ' + id;
+            if (!cls || IQ_UI_RE.test(sig) || IQ_POP_RE.test(sig)) return;
+            // 落在字幕语言/格式设置弹层内部的节点也一律跳过（弹层本身可能没带完整前缀）
+            if (el.closest && el.closest('[class*="iqp-pop"], [class*="pop-subtitle"], [class*="subtitle-lang"]')) return;
             if (el.tagName === 'BUTTON') return;
             if (el.matches('button, a[href], [role="button"]')) return; // 只排除自身就是控件；字幕层常被包在 <a href> 封面链接里，用 closest 会全被误杀
             out.push(el);
@@ -1226,11 +1245,14 @@ span.bili-subtitle-x-subtitle-panel-text,
         const host = currentPlayerHost();
         const score = (el) => {
             let s = 0;
-            if (String(el.textContent || '').trim()) s += 200;
             const sig = String(el.className || '') + ' ' + String(el.id || '');
+            // 语言/格式设置弹层：即使漏过 candidates 过滤，这里也直接打成负分
+            if (IQ_POP_RE.test(sig) || IQ_UI_RE.test(sig)) return -999;
+            if (String(el.textContent || '').trim()) s += 200;
             if (profile.mark && profile.mark.test(sig)) s += 40;
-            // 精确字幕前缀优先于宽泛的 [class*=subtitle]
-            if (/subtitle-text|txp-subtitle|iqp-subtitle|youku-subtitle|bpx-player-subtitle|text-track|caption|cue/i.test(sig)) s += 30;
+            // 精确台词层前缀优先；注意不要把 iqp-pop-subtitle 当成 iqp-subtitle
+            if (/subtitle-text|txp[-_]?subtitle|youku-subtitle|bpx-player-subtitle|text-track|caption|cue/i.test(sig)) s += 30;
+            else if (/\biqp-subtitle\b/i.test(sig) && !/iqp-pop|pop-subtitle/i.test(sig)) s += 30;
             if (host) {
                 if (host.contains(el)) s += 60;
                 else {
@@ -1776,16 +1798,16 @@ span.bili-subtitle-x-subtitle-panel-text,
         if (getComputedStyle(target).top !== 'auto') target.style.setProperty('top', 'auto', 'important');
     }
 
-    // ---------- 腾讯视频（v.qq.com）字幕层适配 ----------
-    // txplayer 的字幕容器带 txp-subtitle* 类名；控制栏里同前缀的是「字幕」按钮/菜单，按类名剔除。
+    // ---------- 腾讯视频（v.qq.com）/ WeTV（wetv.vip）字幕层适配 ----------
+    // txplayer 的字幕容器带 txp-subtitle* / txp_subtitle* 类名；控制栏里同前缀的是「字幕」按钮/菜单，按类名剔除。
     function findTxLayer() {
-        if (!/(^|\.)v\.qq\.com$/i.test(location.hostname)) return null;
+        if (!/(^|\.)(v\.qq\.com|wetv\.vip|wetv\.com)$/i.test(location.hostname)) return null;
         const out = [];
-        document.querySelectorAll('.txp-subtitles, .txp-subtitles-container, [class*="txp-subtitle"]').forEach((el) => {
+        document.querySelectorAll('.txp-subtitles, .txp-subtitles-container, .txp_subtitles, .txp_subtitles_container, [class*="txp-subtitle"], [class*="txp_subtitle"]').forEach((el) => {
             const cls = String(el.className || '');
             if (!cls || IQ_UI_RE.test(cls)) return;                    // btn/menu/control/setting 等 UI 前缀
             if (el.tagName === 'BUTTON' || el.matches('button, a[href], [role="button"]')) return;
-            if (el.closest('[class*="txp-control"], [class*="txp-menu"], [class*="txp-setting"], [class*="txp-panel"]')) return;
+            if (el.closest('[class*="txp-control"], [class*="txp_control"], [class*="txp-menu"], [class*="txp_menu"], [class*="txp-setting"], [class*="txp_setting"], [class*="txp-panel"], [class*="txp_panel"]')) return;
             out.push(el);
         });
         // 只留最外层：父子层各设一次 bottom 会叠加偏移
@@ -2081,7 +2103,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 
     function isKnownPlayerPage() {
         const h = location.hostname;
-        return /youtube\.com|bilibili\.com|iqiyi\.com|youku\.com|v\.qq\.com|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv/.test(h);
+        return /youtube\.com|bilibili\.com|iqiyi\.com|iq\.com|youku\.com|v\.qq\.com|wetv\.vip|wetv\.com|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv/.test(h);
     }
 
     // ---------- 在线字幕 ----------
@@ -2098,7 +2120,7 @@ span.bili-subtitle-x-subtitle-panel-text,
 
     /** 从页面标题、OG、媒体会话等猜剧名与集数；识别不到返回空串 */
     function detectEpisodeQuery() {
-        const SITE_WORDS = /^(爱奇艺|腾讯视频|优酷|芒果TV|哔哩哔哩|bilibili|西瓜视频|搜狐视频|百度视频|咪咕视频|PPTV|乐视|Netflix|YouTube|Disney\+|HBO|Amazon|Prime Video)$/i;
+        const SITE_WORDS = /^(爱奇艺|iQIYI|腾讯视频|Tencent Video|WeTV|优酷|芒果TV|哔哩哔哩|bilibili|西瓜视频|搜狐视频|百度视频|咪咕视频|PPTV|乐视|Netflix|YouTube|Disney\+|HBO|Amazon|Prime Video)$/i;
         const JUNK = /^(在线观看|高清|免费|完整版|全集|电视剧|电影|综艺|动漫|首页|视频|播放|正在播放|立即观看|下载|字幕|相关推荐|相关视频|猜你喜欢|热门推荐|播放列表|选集|评论|详情|介绍)$/;
         const EP_RE = /第\s*(\d+)\s*[集话話期]|S\d{1,2}E(\d{1,3})|\bE(?:P)?\s*(\d{1,4})\b|(?:^|[\s\-–—])(\d{1,3})\s*$/i;
         const isJunk = (s) => JUNK.test(s);
@@ -3046,7 +3068,7 @@ span.bili-subtitle-x-subtitle-panel-text,
                 </div>
                 <input type="file" id="vsa-backup-input" accept=".json" style="display:none">
                 <p class="vsa-hint">快捷键：${config.hotkeyPanel} 面板 · ${config.hotkeyToggle} 开关样式<br>
-                已适配：B站 / YouTube / 爱奇艺 / 优酷 / 腾讯 / 芒果 / 西瓜 / Tubi / OnDemandChina / 酷播及 DPlayer·Video.js 等。<br>硬字幕是烧进画面的文字，CSS 调不到；面板顶部会标出当前是硬字幕还是软字幕。</p>
+                已适配：B站 / YouTube / 爱奇艺·iq.com / 优酷 / 腾讯·WeTV / 芒果 / 西瓜 / Tubi / OnDemandChina / 酷播及 DPlayer·Video.js 等。<br>硬字幕是烧进画面的文字，CSS 调不到；面板顶部会标出当前是硬字幕还是软字幕。</p>
             </div>
         `;
         document.documentElement.appendChild(panelEl);
@@ -3109,7 +3131,30 @@ span.bili-subtitle-x-subtitle-panel-text,
     background: #333; color: #eee; font-size: 11px; font-weight: 600; cursor: pointer;
 }
 #${PANEL_ID} .vsa-mini:hover { background: #3f3f46; }
-#${PANEL_ID} label { display: flex; align-items: center; gap: 6px; color: #ddd; }
+#${PANEL_ID} label { display: flex; align-items: center; gap: 6px; color: #ddd; cursor: pointer; }
+/* 勾选框：国际站（iq.com / wetv.vip 等）常把原生 checkbox 做成 appearance:none 或透明，自绘方框+勾 */
+#${PANEL_ID} input[type="checkbox"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    width: 15px !important; height: 15px !important; min-width: 15px !important; min-height: 15px !important;
+    margin: 0 4px 0 0 !important; padding: 0 !important;
+    flex: none !important; opacity: 1 !important; visibility: visible !important; display: inline-block !important;
+    position: static !important; left: auto !important; top: auto !important; right: auto !important; bottom: auto !important;
+    transform: none !important; clip: auto !important; clip-path: none !important;
+    background: #1a1a1e !important; border: 1.5px solid #8b8b95 !important; border-radius: 3px !important;
+    cursor: pointer !important; pointer-events: auto !important;
+    filter: none !important; box-shadow: none !important;
+    background-image: none !important; background-size: auto !important;
+    vertical-align: middle !important; box-sizing: border-box !important;
+}
+#${PANEL_ID} input[type="checkbox"]:checked {
+    background-color: #3b82f6 !important; border-color: #3b82f6 !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-6'/%3E%3C/svg%3E") !important;
+    background-size: 12px 12px !important; background-position: center !important; background-repeat: no-repeat !important;
+}
+#${PANEL_ID} input[type="checkbox"]:focus {
+    outline: 2px solid rgba(59,130,246,.45) !important; outline-offset: 1px !important;
+}
 #${PANEL_ID} input[type="range"] { width: 100%; }
 #${PANEL_ID} input[type="color"] { width: 100%; height: 32px; border: 0; background: transparent; }
 #${PANEL_ID} select { width: 100%; padding: 6px; border-radius: 6px; border: 1px solid #444; background: #111; color: #eee; }
