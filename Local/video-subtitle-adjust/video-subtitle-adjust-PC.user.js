@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.4.7
+// @version      1.4.8
+// @changelog   2026-12-07 1.4.8 爱奇艺国内站字幕贴不到屏幕底、也进不了外部黑条（续 1.4.7）：1) 黑区下沿不再被「跳过广告/意见反馈/小窗播放」这类浮层按钮截断——只认文档流里成块的页面内容（推荐流、剧集列表）才上收，黑条通到屏幕底就贴底；2) 覆盖层落位后量一次真实 rect 反推修正，播放器子树带 transform / 全屏缩放时不再整体偏移悬在半空；3) 竖屏/窄画面被塞进横向播放器时，字幕按播放器宽度排，不再被画面宽度挤成一字一列；4) 原生文本层本身兜底隐藏，避免站点层没被识别时出现上下两份字幕
 // @changelog   2026-12-07 1.4.7 爱奇艺国内站字幕贴不到屏幕底、也进不了外部黑条：定位基准从「video 元素框」改成「object-fit 后的真实画面底边」——爱奇艺把 <video> 拉满播放器再 contain，元素框比画面高一条黑边，旧逻辑算出的底边落在画面里，字幕因此永远悬在画面上；现改为从画面底边向下取「画面外黑区」（播放器底/屏幕底，播放器下方有推荐流等内容时止于内容上沿），字幕贴黑区下沿 6px、黑区通到屏幕底即为贴底；同步修正外挂字幕与本层内联定位两条路径
 // @changelog   2026-12-06 1.4.6 爱奇艺字幕不再靠底部播放栏定位：覆盖层与本地外挂字幕去掉「按控制栏下沿测量」的分支，始终贴视口底部一行（留 6px）——播放器下方有空白、控制栏自动收起/弹出、切换剧场布局时位置都不再上下跳；「位置微调」负值上移，正值最多压到视口底边
 // @changelog   2026-12-05 1.4.5 面板勾选框在国际站（iq.com / wetv.vip）被站点全局 CSS 藏掉的问题：强制 appearance/尺寸/透明度/可见性，勾选状态用 accent-color 标蓝
@@ -1381,10 +1382,47 @@ span.bili-subtitle-x-subtitle-panel-text,
         };
     }
 
+    /** 判一段命中的元素算不算「真的挡路的页面内容」：文档流里的块才认，浮层按钮不认 */
+    function blockTopAt(el, host, picBottom) {
+        let node = el;
+        for (let i = 0; i < 5 && node && node !== document.body && node !== document.documentElement; i += 1) {
+            if (host && host.contains(node)) return null;
+            let cs = null;
+            try { cs = getComputedStyle(node); } catch (e) { return null; }
+            // 跳过广告 / 意见反馈 / 小窗播放这类浮层，正是它们把字幕顶回画面里的
+            if (cs && (cs.position === 'fixed' || cs.position === 'absolute')) return null;
+            const r = node.getBoundingClientRect();
+            const wideEnough = r.width >= Math.max(160, (window.innerWidth || 0) * 0.25);
+            if (r.height > 24 && wideEnough && r.top >= picBottom - 1) return Math.round(r.top);
+            node = node.parentElement;
+        }
+        return null;
+    }
+
+    /** 画面下方真正挡路的页面内容上沿（推荐流、剧集列表、简介）；找不到返回 null */
+    function pageContentTop(pic, host) {
+        const vp = window.innerHeight || 0;
+        if (!pic || pic.bottom >= vp - 1) return null;
+        const x = Math.round(Math.min(Math.max(pic.left + pic.width / 2, 1), Math.max(1, (window.innerWidth || 1) - 1)));
+        const step = Math.max(10, Math.round(pic.height * 0.12));
+        let top = null;
+        for (let y = Math.round(pic.bottom) + 3; y < vp; y += step) {
+            let list = [];
+            try { list = document.elementsFromPoint ? document.elementsFromPoint(x, Math.min(vp - 1, y)) : []; } catch (e) { list = []; }
+            for (let i = 0; i < list.length; i += 1) {
+                const el = list[i];
+                if (!el || el === document.body || el === document.documentElement) continue;
+                if (host && host.contains(el)) continue;
+                const t = blockTopAt(el, host, pic.bottom);
+                if (t !== null) { top = top === null ? t : Math.min(top, t); break; }
+            }
+        }
+        return top;
+    }
+
     /**
-     * 画面外可用黑区（视口坐标）：从画面底边一路到底，底边取「播放器底 / 视口底」中可达的那个。
-     * 播放器下方若是页面实体内容（推荐流、标题、评论），止于该内容上沿，不把字幕压到内容上。
-     * 这就是「外部黑条」——字幕能离开画面、落进黑条，黑条通到屏幕底时自然贴底。
+     * 画面外可用黑区（视口坐标）：从画面底边一路到「播放器底 / 视口底」。
+     * 黑条通到屏幕底就是贴底（沿用 1.3.45 的贴底口径），不再被元素框或浮层按钮卡住。
      */
     function outerBlackBand(video) {
         const pic = pictureBox(video);
@@ -1393,15 +1431,17 @@ span.bili-subtitle-x-subtitle-panel-text,
         const host = findPlayerHost(video);
         const hr = host ? host.getBoundingClientRect() : pic;
         let bottom = Math.min(vp, Math.max(hr.bottom, pic.bottom));
-        const x = Math.round(Math.min(Math.max(pic.left + pic.width / 2, 1), Math.max(1, window.innerWidth - 1)));
-        let hit = null;
-        try { hit = document.elementFromPoint(x, Math.min(vp - 1, Math.round(bottom) + 2)); } catch (e) { /* ignore */ }
-        if (hit && hit !== document.body && hit !== document.documentElement && !(host && host.contains(hit))) {
-            const r = hit.getBoundingClientRect();
-            if (r.height > 6 && r.top > pic.bottom) bottom = Math.min(bottom, r.top);
+        const cut = pageContentTop(pic, host);
+        if (cut !== null && cut > pic.bottom) bottom = Math.min(bottom, cut);
+        if (bottom < pic.bottom) bottom = Math.min(vp, Math.max(pic.bottom, hr.bottom));
+        // 竖屏片源被塞进横向播放器时，画面两侧全是黑条；字幕按播放器宽度排，别被画面宽度挤成一列
+        let box = null;
+        if (pic.height > pic.width * 1.1 && hr.width > pic.width * 1.2 && hr.width > 160) {
+            const left = Math.max(0, Math.round(Math.max(hr.left, 0)));
+            const width = Math.min(Math.round(hr.width), Math.max(0, (window.innerWidth || 0) - left));
+            if (width > pic.width + 60) box = { left, width };
         }
-        if (bottom <= pic.bottom + 1) bottom = Math.min(vp, Math.max(pic.bottom, hr.bottom));
-        return { top: Math.max(0, pic.bottom), bottom: Math.min(vp, Math.max(bottom, pic.bottom)), pic };
+        return { top: Math.max(0, pic.bottom), bottom: Math.min(vp, Math.max(bottom, pic.bottom)), pic, box };
     }
 
     /**
@@ -1631,7 +1671,8 @@ span.bili-subtitle-x-subtitle-panel-text,
     function ensureIqMirror() {
         // 原生全屏只渲染 fullscreenElement 子树：覆盖层要跟着搬进去，否则全屏下看不见
         const root = document.fullscreenElement || document.webkitFullscreenElement;
-        const host = (root && root.tagName !== 'VIDEO') ? root : (document.body || document.documentElement);
+        // 非全屏挂到 <html>：body 上常带 transform/filter，会把 fixed 的参照系挪走，导致字幕整体偏移、够不到屏幕底
+        const host = (root && root.tagName !== 'VIDEO') ? root : (document.documentElement || document.body);
         if (!iqMirrorEl || !iqMirrorEl.isConnected) {
             iqMirrorEl = document.createElement('div');
             iqMirrorEl.id = 'vsa-iq-mirror';
@@ -1720,6 +1761,27 @@ span.bili-subtitle-x-subtitle-panel-text,
         iqHideSources(true);
     }
 
+    /**
+     * 按视口坐标给覆盖层落位，再量一次实际位置做自校正。
+     * 祖先带 transform / 全屏子树缩放时，position:fixed 的参照系会偏，单靠算出来的 top 会悬在半空、
+     * 永远够不到屏幕底——这里用真实 rect 反推一次，保证「算在哪就显示在哪」。
+     */
+    function placeIqMirror(el, left, width, top) {
+        const l = Math.round(left);
+        const w = Math.max(80, Math.round(width));
+        el.style.position = 'fixed';
+        el.style.left = l + 'px';
+        el.style.width = w + 'px';
+        el.style.top = top + 'px';
+        let r = null;
+        try { r = el.getBoundingClientRect(); } catch (e) { return; }
+        if (!r || !r.height) return;
+        const dy = Math.round(r.top - top);
+        if (Math.abs(dy) > 3) el.style.top = (top - dy) + 'px';
+        const dx = Math.round(r.left - l);
+        if (Math.abs(dx) > 3) el.style.left = (l - dx) + 'px';
+    }
+
     /** 「字幕放到进度条下方」：隐藏原生层，用 body 级覆盖层贴在控制栏下沿 */
     function applyBelowBar(layer, profile) {
         const video = pickVideo();
@@ -1756,6 +1818,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         // 换句/换层时文字来源可能搬了家，每轮都重新算一遍要盖住的层
         if (iqMirrorWorks) {
             iqHideEls = subTextSources(layer, profile);
+            // 兜底：文本层本身也要盖住，否则站点层没被识别时会出现上下两份字幕
+            if (layer && iqHideEls.indexOf(layer) < 0) iqHideEls.push(layer);
             iqHideSources(true);
         }
         const off = bottomOffsetPx();
@@ -1763,10 +1827,12 @@ span.bili-subtitle-x-subtitle-panel-text,
         const lineH = lineEl ? lineEl.getBoundingClientRect().height : 0;
         const estH = lineH || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
         const need = estH + 4;
-        // 定位基准是「画面外黑区」：画面底边 → 播放器底/屏幕底（下方有页面内容就止于内容上沿）。
-        // 这样画面下有黑条就落进黑条，黑条通到屏幕底就贴底；不再被 video 元素框卡在画面里，也不会压到推荐流上。
+        // 定位基准是「画面外黑区」：画面底边 → 播放器底/屏幕底。
+        // 黑条通到屏幕底就贴底；画面比播放器窄（竖屏/4:3）时按播放器宽度排，免得一个字一行；
+        // 只有真的撞上成块的页面内容（推荐流、剧集列表）才上收，浮层按钮不再影响位置。
         const band = outerBlackBand(video);
         const pic = band ? band.pic : { left: rect.left, right: rect.left + rect.width, width: rect.width };
+        const box = (band && band.box) ? band.box : { left: pic.left, width: pic.width };
         let top;
         if (band) top = bandTop(band, need, off);
         else {
@@ -1774,9 +1840,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             top = Math.min(top, window.innerHeight - need - 2);
             top = Math.max(0, Math.round(top));
         }
-        el.style.left = Math.round(pic.left) + 'px';
-        el.style.width = Math.round(pic.width) + 'px';
-        el.style.top = top + 'px';
+        placeIqMirror(el, box.left, box.width, top);
     }
 
     /** 只给「字幕文本层」定位（px）；铺满播放器的遮罩层改由内部文字块 / 收成内容高度后再定位 */
