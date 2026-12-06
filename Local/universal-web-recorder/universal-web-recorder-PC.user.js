@@ -112,6 +112,7 @@
     filterMode: earlyMode,
     allowExtra: earlyAllow.slice(),
     blockList: earlyBlock.slice(),
+    settingsOpen: false,
     locked: false,
     hidden: false
   };
@@ -122,6 +123,7 @@
     unlock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 9.6-1.8"></path></svg>',
     hide: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 19.5C5.5 19.5 2 12 2 12a19.6 19.6 0 0 1 4.1-5.1"></path><path d="M9.9 4.9A10.6 10.6 0 0 1 12 4.5c6.5 0 10 7.5 10 7.5a19.9 19.9 0 0 1-2.4 3.4"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path><path d="M2 2l20 20"></path></svg>',
     close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg>',
+    settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h16"></path><circle cx="9" cy="7" r="2"></circle><circle cx="15" cy="12" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg>',
     lockFlag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9h-1V6a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM10 6a2 2 0 0 1 4 0v3h-4z"/></svg>'
   };
 
@@ -171,6 +173,10 @@
     .uwr-mini button{min-height:30px;font-size:12px;padding:4px 6px}
     .uwr-mini input{flex:1;min-width:0;box-sizing:border-box;min-height:30px;padding:4px 8px;border:1px solid #4a525f;border-radius:9px;background:#1b212a;color:#e8ecf3;font:inherit;font-size:12px;user-select:text;-webkit-user-select:text}
     .uwr-mini input::placeholder{color:#7c8697}
+    .uwr-settings{display:none;margin-top:2px;padding-top:8px;border-top:1px dashed #333a46}
+    #uwr-root.uwr-settings-open .uwr-settings{display:block}
+    .uwr-mini textarea{flex:1;min-width:0;box-sizing:border-box;padding:6px 8px;border:1px solid #4a525f;border-radius:9px;background:#1b212a;color:#e8ecf3;font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical;min-height:52px;user-select:text;-webkit-user-select:text}
+    .uwr-mini textarea::placeholder{color:#7c8697}
     #uwr-status{min-height:34px;margin-top:8px;font-size:12px;line-height:1.5;color:#b9d7ff;word-break:break-word}
     .uwr-note{margin-top:8px;padding-top:8px;border-top:1px dashed #333a46;font-size:11px;line-height:1.55;color:#a9b1bf}
     .uwr-note b{color:#e8ecf3}
@@ -205,6 +211,7 @@
       <div class="uwr-head" id="uwr-head">
         <span class="uwr-title">Web Recorder</span>
         <span class="uwr-tools">
+          <button class="uwr-tool" id="uwr-settingstoggle" type="button" title="设置" aria-pressed="false">${ICONS.settings}</button>
           <button class="uwr-tool" id="uwr-lockbtn" type="button" title="锁定位置（禁止拖动）">${ICONS.unlock}</button>
           <button class="uwr-tool" id="uwr-hidebtn" type="button" title="隐藏悬浮球">${ICONS.hide}</button>
           <button class="uwr-tool" id="uwr-closebtn" type="button" title="收起面板">${ICONS.close}</button>
@@ -230,31 +237,44 @@
           <button id="uwr-snap" class="uwr-ghost" type="button">网页快照</button>
           <button id="uwr-save" class="uwr-ghost" type="button">保存网页</button>
         </div>
-        <div class="uwr-row uwr-check">
-          <label><input type="checkbox" id="uwr-inline" checked>内联图片与样式（离线可看）</label>
-        </div>
-        <div class="uwr-row uwr-check">
-          <label><input type="checkbox" id="uwr-audio" checked>尝试录制共享音频</label>
-        </div>
-        <div class="uwr-row uwr-seg" id="uwr-filterseg">
-          <span class="uwr-lab">站点过滤</span>
-          <button type="button" data-filter="whitelist">白名单</button>
-          <button type="button" data-filter="all">全站</button>
-        </div>
-        <div class="uwr-row uwr-mini">
-          <button id="uwr-allowhere" type="button">允许此站</button>
-          <button id="uwr-blockhere" type="button">屏蔽此站</button>
-        </div>
-        <div class="uwr-row uwr-mini">
-          <input id="uwr-hostinput" type="text" placeholder="输入域名，如 example.com">
-        </div>
-        <div class="uwr-row uwr-mini">
-          <button id="uwr-hostallow" type="button">加入白名单</button>
-          <button id="uwr-hostblock" type="button">加入黑名单</button>
-        </div>
-        <div class="uwr-row uwr-mini">
-          <button id="uwr-hostunallow" type="button">移出白名单</button>
-          <button id="uwr-hostunblock" type="button">移出黑名单</button>
+        <div id="uwr-settings" class="uwr-settings">
+          <div class="uwr-row uwr-check">
+            <label><input type="checkbox" id="uwr-inline" checked>内联图片与样式（离线可看）</label>
+          </div>
+          <div class="uwr-row uwr-check">
+            <label><input type="checkbox" id="uwr-audio" checked>尝试录制共享音频</label>
+          </div>
+          <div class="uwr-row uwr-seg" id="uwr-filterseg">
+            <span class="uwr-lab">站点过滤</span>
+            <button type="button" data-filter="whitelist">白名单</button>
+            <button type="button" data-filter="all">全站</button>
+          </div>
+          <div class="uwr-row uwr-mini">
+            <button id="uwr-allowhere" type="button">允许此站</button>
+            <button id="uwr-blockhere" type="button">屏蔽此站</button>
+          </div>
+          <div class="uwr-row uwr-mini">
+            <input id="uwr-hostinput" type="text" placeholder="输入域名，如 example.com">
+          </div>
+          <div class="uwr-row uwr-mini">
+            <button id="uwr-hostallow" type="button">加入白名单</button>
+            <button id="uwr-hostblock" type="button">加入黑名单</button>
+          </div>
+          <div class="uwr-row uwr-mini">
+            <button id="uwr-hostunallow" type="button">移出白名单</button>
+            <button id="uwr-hostunblock" type="button">移出黑名单</button>
+          </div>
+          <div class="uwr-row uwr-mini">
+            <button id="uwr-exportallow" type="button">导出白名单</button>
+            <button id="uwr-exportblock" type="button">导出黑名单</button>
+          </div>
+          <div class="uwr-row uwr-mini">
+            <textarea id="uwr-bulk" rows="3" placeholder="每行一个域名；点上面的「导出」可自动填充，也可自己粘贴后导入"></textarea>
+          </div>
+          <div class="uwr-row uwr-mini">
+            <button id="uwr-importallow" type="button">导入白名单</button>
+            <button id="uwr-importblock" type="button">导入黑名单</button>
+          </div>
         </div>
         <div id="uwr-status">就绪：齿轮可拖动，点一下展开面板。</div>
         <div class="uwr-note"><b>快捷键</b><br>Alt + Shift + R 开始 / 停止 · P 暂停 · S 截图<br>D 保存网页 · X 关闭面板 · H 隐藏 · L 锁定</div>
@@ -281,6 +301,26 @@
   }
 
   shotBtns.forEach(btn => btn.addEventListener('click', () => setShotSource(btn.dataset.shot)));
+
+  /* ---------------- 设置面板开关 ---------------- */
+
+  const settingsBtn = $('uwr-settingstoggle');
+
+  function setSettingsOpen(open, silent) {
+    state.settingsOpen = !!open;
+    root.classList.toggle('uwr-settings-open', state.settingsOpen);
+    settingsBtn.classList.toggle('uwr-on', state.settingsOpen);
+    settingsBtn.setAttribute('aria-pressed', String(state.settingsOpen));
+    settingsBtn.title = state.settingsOpen ? '收起设置' : '设置';
+    if (root.classList.contains('uwr-open')) {
+      placePanel();
+      requestAnimationFrame(placePanel);
+    }
+    savePrefs();
+    if (!silent && state.settingsOpen) setStatus('设置面板已展开：站点过滤与名单导入导出都在这里。');
+  }
+
+  settingsBtn.addEventListener('click', () => setSettingsOpen(!state.settingsOpen));
 
   /* ---------------- 站点过滤（白名单 / 屏蔽） ---------------- */
 
@@ -389,6 +429,54 @@
     }
   });
 
+  /* ---------------- 名单导入 / 导出 ---------------- */
+
+  const bulkInput = $('uwr-bulk');
+
+  function exportList(kind) {
+    const list = kind === 'block' ? state.blockList : state.allowExtra;
+    const label = kind === 'block' ? '黑名单' : '白名单';
+    if (!list.length) {
+      setStatus(`自定义${label}是空的，没有可导出的域名。`);
+      return;
+    }
+    bulkInput.value = list.join('\n');
+    bulkInput.focus();
+    bulkInput.select();
+    setStatus(`已导出 ${list.length} 条${label}，可复制或下载保存。`);
+  }
+
+  function parseBulk(text) {
+    return String(text || '')
+      .split(/[\s,;，；]+/)
+      .map(normalizeDomain)
+      .filter(Boolean)
+      .filter((domain, index, arr) => arr.indexOf(domain) === index);
+  }
+
+  function importList(kind) {
+    const domains = parseBulk(bulkInput.value);
+    const label = kind === 'block' ? '黑名单' : '白名单';
+    if (!domains.length) {
+      setStatus('文本框里没有识别到域名：每行一个域名，或先点「导出」填充。');
+      return;
+    }
+    let added = 0;
+    domains.forEach(domain => {
+      const before = (kind === 'block' ? state.blockList : state.allowExtra).length;
+      if (kind === 'block') blockHost(domain);
+      else allowHost(domain);
+      const after = (kind === 'block' ? state.blockList : state.allowExtra).length;
+      if (after > before) added += 1;
+    });
+    setStatus(`已导入 ${added} 条${label}（读取 ${domains.length} 条，刷新后生效）。`);
+  }
+
+  $('uwr-exportallow').addEventListener('click', () => exportList('allow'));
+  $('uwr-exportblock').addEventListener('click', () => exportList('block'));
+  $('uwr-importallow').addEventListener('click', () => importList('allow'));
+  $('uwr-importblock').addEventListener('click', () => importList('block'));
+
   function setStatus(message) {
     status.textContent = message;
   }
@@ -461,6 +549,7 @@
       prefs.filterMode = state.filterMode;
       prefs.allowExtra = state.allowExtra;
       prefs.blockList = state.blockList;
+      prefs.settingsOpen = state.settingsOpen;
       if (root.dataset.placed === '1') {
         const rect = root.getBoundingClientRect();
         prefs.left = Math.round(rect.left);
@@ -1275,6 +1364,7 @@
   if (saved.hidden) setHidden(true);
   setShotSource(saved.shotSource || 'tab', true);
   setFilterMode(state.filterMode, true);
+  setSettingsOpen(!!saved.settingsOpen, true);
 
   updateTimer();
 })();
