@@ -24,7 +24,9 @@
 (() => {
   'use strict';
 
-  // 绔欑偣杩囨护锛氬唴缃櫧鍚嶅崟 + 闈㈡澘閲岃嚜瀹氫箟鐨勩€屽厑璁搞€嶄笌銆岄粦鍚嶅崟銆嶃€?  // 妯″紡 all = 鍏ㄧ珯鍚敤锛堜粎鎺掗櫎榛戝悕鍗曪級锛泈hitelist = 鍙湪鐧藉悕鍗曞唴鍚敤銆?  const PREF_KEY = 'uwr:mobile:ui:v1';
+  // 站点过滤：内置白名单 + 面板里自定义的「允许」与「黑名单」。
+  // 模式 all = 全站启用（仅排除黑名单）；whitelist = 只在白名单内启用。
+  const PREF_KEY = 'uwr:mobile:ui:v1';
   const ALLOWED_HOSTS = [
     'youtube.com',
     'youtu.be',
@@ -70,7 +72,8 @@
   // Always skip embedded frames and non-web pages.
   const host = location.hostname.toLowerCase();
   const matchesDomain = domain => host === domain || host.endsWith('.' + domain);
-  // 鏃╂湡璇讳竴娆″亸濂斤細娉ㄥ叆鍒ゆ柇瑕佺敤鍒拌繃婊ら厤缃€?  function readPrefsEarly() {
+  // 早期读一次偏好：注入判断要用到过滤配置。
+  function readPrefsEarly() {
     try {
       const raw = localStorage.getItem(PREF_KEY);
       const data = raw ? JSON.parse(raw) : {};
@@ -221,95 +224,95 @@
   const root = document.createElement('div');
   root.id = 'uwr-root';
   root.innerHTML = `
-    <button id="uwr-toggle" type="button" title="褰曞睆宸ュ叿锛堝彲鎷栧姩 / 鐐瑰嚮灞曞紑锛? aria-label="褰曞睆宸ュ叿">
+    <button id="uwr-toggle" type="button" title="录屏工具（可拖动 / 点击展开）" aria-label="录屏工具">
       ${ICONS.gear}
       <span class="uwr-badge"></span>
       <span class="uwr-lockflag">${ICONS.lockFlag}</span>
     </button>
-        <button id="uwr-restore" class="uwr-restore" type="button" title="鏄剧ず鎮诞鐞?>${ICONS.pull}</button>
-    <section id="uwr-panel" aria-label="缃戦〉褰曞睆宸ュ叿">
+        <button id="uwr-restore" class="uwr-restore" type="button" title="显示悬浮球">${ICONS.pull}</button>
+    <section id="uwr-panel" aria-label="网页录屏工具">
       <div class="uwr-head" id="uwr-head">
         <span class="uwr-title">Web Recorder</span>
         <span class="uwr-tools">
-          <button class="uwr-tool" id="uwr-settingstoggle" type="button" title="璁剧疆" aria-pressed="false">${ICONS.settings}</button>
-          <button class="uwr-tool" id="uwr-lockbtn" type="button" title="閿佸畾浣嶇疆锛堢姝㈡嫋鍔級">${ICONS.unlock}</button>
-          <button class="uwr-tool" id="uwr-hidebtn" type="button" title="闅愯棌鎮诞鐞?>${ICONS.hide}</button>
-          <button class="uwr-tool" id="uwr-closebtn" type="button" title="鏀惰捣闈㈡澘">${ICONS.close}</button>
+          <button class="uwr-tool" id="uwr-settingstoggle" type="button" title="设置" aria-pressed="false">${ICONS.settings}</button>
+          <button class="uwr-tool" id="uwr-lockbtn" type="button" title="锁定位置（禁止拖动）">${ICONS.unlock}</button>
+          <button class="uwr-tool" id="uwr-hidebtn" type="button" title="隐藏悬浮球">${ICONS.hide}</button>
+          <button class="uwr-tool" id="uwr-closebtn" type="button" title="收起面板">${ICONS.close}</button>
         </span>
       </div>
       <div class="uwr-body">
         <div id="uwr-time">00:00</div>
         <div class="uwr-row">
-          <button class="uwr-primary" id="uwr-start" type="button">寮€濮嬪綍鍒?/button>
-          <button id="uwr-stop" type="button" disabled>鍋滄</button>
+          <button class="uwr-primary" id="uwr-start" type="button">开始录制</button>
+          <button id="uwr-stop" type="button" disabled>停止</button>
         </div>
         <div class="uwr-row">
-          <button id="uwr-pause" type="button" disabled>鏆傚仠</button>
-          <button id="uwr-shot" type="button">鎴浘</button>
+          <button id="uwr-pause" type="button" disabled>暂停</button>
+          <button id="uwr-shot" type="button">截图</button>
         </div>
         <div class="uwr-row uwr-seg" id="uwr-shotseg">
-          <span class="uwr-lab">鎴浘鑼冨洿</span>
-          <button type="button" data-shot="tab">鏍囩椤?/button>
-          <button type="button" data-shot="window">绐楀彛</button>
-          <button type="button" data-shot="screen">灞忓箷</button>
+          <span class="uwr-lab">截图范围</span>
+          <button type="button" data-shot="tab">标签页</button>
+          <button type="button" data-shot="window">窗口</button>
+          <button type="button" data-shot="screen">屏幕</button>
         </div>
         <div class="uwr-row">
-          <button id="uwr-snap" class="uwr-ghost" type="button">缃戦〉蹇収</button>
-          <button id="uwr-save" class="uwr-ghost" type="button">淇濆瓨缃戦〉</button>
+          <button id="uwr-snap" class="uwr-ghost" type="button">网页快照</button>
+          <button id="uwr-save" class="uwr-ghost" type="button">保存网页</button>
         </div>
         <div id="uwr-settings" class="uwr-settings">
           <div class="uwr-row uwr-check">
-            <label><input type="checkbox" id="uwr-inline" checked>鍐呰仈鍥剧墖涓庢牱寮忥紙绂荤嚎鍙湅锛?/label>
+            <label><input type="checkbox" id="uwr-inline" checked>内联图片与样式（离线可看）</label>
           </div>
           <div class="uwr-row uwr-check">
-            <label><input type="checkbox" id="uwr-audio" checked>灏濊瘯褰曞埗鍏变韩闊抽</label>
+            <label><input type="checkbox" id="uwr-audio" checked>尝试录制共享音频</label>
           </div>
           <div class="uwr-row uwr-seg" id="uwr-filterseg">
-            <span class="uwr-lab">绔欑偣杩囨护</span>
-            <button type="button" data-filter="whitelist">鐧藉悕鍗?/button>
-            <button type="button" data-filter="all">鍏ㄧ珯</button>
+            <span class="uwr-lab">站点过滤</span>
+            <button type="button" data-filter="whitelist">白名单</button>
+            <button type="button" data-filter="all">全站</button>
           </div>
           <div class="uwr-row uwr-mini">
-            <button id="uwr-allowhere" type="button">鍏佽姝ょ珯</button>
-            <button id="uwr-blockhere" type="button">灞忚斀姝ょ珯</button>
+            <button id="uwr-allowhere" type="button">允许此站</button>
+            <button id="uwr-blockhere" type="button">屏蔽此站</button>
           </div>
           <div class="uwr-row uwr-mini">
-            <input id="uwr-hostinput" type="text" placeholder="杈撳叆鍩熷悕锛屽 example.com">
+            <input id="uwr-hostinput" type="text" placeholder="输入域名，如 example.com">
           </div>
           <div class="uwr-row uwr-mini">
-            <button id="uwr-hostallow" type="button">鍔犲叆鐧藉悕鍗?/button>
-            <button id="uwr-hostblock" type="button">鍔犲叆榛戝悕鍗?/button>
+            <button id="uwr-hostallow" type="button">加入白名单</button>
+            <button id="uwr-hostblock" type="button">加入黑名单</button>
           </div>
           <div class="uwr-row uwr-mini">
-            <button id="uwr-hostunallow" type="button">绉诲嚭鐧藉悕鍗?/button>
-            <button id="uwr-hostunblock" type="button">绉诲嚭榛戝悕鍗?/button>
+            <button id="uwr-hostunallow" type="button">移出白名单</button>
+            <button id="uwr-hostunblock" type="button">移出黑名单</button>
           </div>
           <div class="uwr-coll" id="uwr-allowcoll">
-            <button class="uwr-collhead" id="uwr-allowtoggle" type="button" aria-expanded="false" title="灞曞紑 / 鏀惰捣鑷畾涔夌櫧鍚嶅崟">
-              <span class="uwr-colltitle">鑷畾涔夌櫧鍚嶅崟 <b id="uwr-allowcount">0</b></span>
+            <button class="uwr-collhead" id="uwr-allowtoggle" type="button" aria-expanded="false" title="展开 / 收起自定义白名单">
+              <span class="uwr-colltitle">自定义白名单 <b id="uwr-allowcount">0</b></span>
               <span class="uwr-chev">${ICONS.chevron}</span>
             </button>
             <div class="uwr-list" id="uwr-allowlist"></div>
           </div>
           <div class="uwr-coll" id="uwr-blockcoll">
-            <button class="uwr-collhead" id="uwr-blocktoggle" type="button" aria-expanded="false" title="灞曞紑 / 鏀惰捣榛戝悕鍗?>
-              <span class="uwr-colltitle">榛戝悕鍗?<b id="uwr-blockcount">0</b></span>
+            <button class="uwr-collhead" id="uwr-blocktoggle" type="button" aria-expanded="false" title="展开 / 收起黑名单">
+              <span class="uwr-colltitle">黑名单 <b id="uwr-blockcount">0</b></span>
               <span class="uwr-chev">${ICONS.chevron}</span>
             </button>
             <div class="uwr-list" id="uwr-blocklist"></div>
           </div>          <div class="uwr-row uwr-mini">
-            <button id="uwr-exportallow" type="button">瀵煎嚭鐧藉悕鍗?/button>
-            <button id="uwr-exportblock" type="button">瀵煎嚭榛戝悕鍗?/button>
+            <button id="uwr-exportallow" type="button">导出白名单</button>
+            <button id="uwr-exportblock" type="button">导出黑名单</button>
           </div>
           <div class="uwr-row uwr-mini">
-            <textarea id="uwr-bulk" rows="3" placeholder="姣忚涓€涓煙鍚嶏紱鐐逛笂闈㈢殑銆屽鍑恒€嶅彲鑷姩濉厖锛屼篃鍙嚜宸辩矘璐村悗瀵煎叆"></textarea>
+            <textarea id="uwr-bulk" rows="3" placeholder="每行一个域名；点上面的「导出」可自动填充，也可自己粘贴后导入"></textarea>
           </div>
           <div class="uwr-row uwr-mini">
-            <button id="uwr-importallow" type="button">瀵煎叆鐧藉悕鍗?/button>
-            <button id="uwr-importblock" type="button">瀵煎叆榛戝悕鍗?/button>
+            <button id="uwr-importallow" type="button">导入白名单</button>
+            <button id="uwr-importblock" type="button">导入黑名单</button>
           </div>
         </div>
-        <div id="uwr-status">灏辩华锛氶娇杞彲鎷栧姩锛岀偣涓€涓嬪睍寮€闈㈡澘銆?/div>
+        <div id="uwr-status">就绪：齿轮可拖动，点一下展开面板。</div>
       </div>
     </section>`;
   document.documentElement.appendChild(root);
@@ -328,13 +331,13 @@
   function setShotSource(value, silent) {
     state.shotSource = SHOT_SOURCES[value] ? value : 'tab';
     shotBtns.forEach(btn => btn.classList.toggle('uwr-on', btn.dataset.shot === state.shotSource));
-    if (!silent) setStatus(`鎴浘鑼冨洿宸插垏鎹负銆?{shotSourceLabel()}銆嶏紱褰曞埗涓埅鍥句粛鍙栧綋鍓嶅綍鍒剁敾闈€俙);
+    if (!silent) setStatus(`截图范围已切换为「${shotSourceLabel()}」；录制中截图仍取当前录制画面。`);
     savePrefs();
   }
 
   shotBtns.forEach(btn => btn.addEventListener('click', () => setShotSource(btn.dataset.shot)));
 
-  /* ---------------- 璁剧疆闈㈡澘寮€鍏?---------------- */
+  /* ---------------- 设置面板开关 ---------------- */
 
   const settingsBtn = $('uwr-settingstoggle');
 
@@ -343,18 +346,18 @@
     root.classList.toggle('uwr-settings-open', state.settingsOpen);
     settingsBtn.classList.toggle('uwr-on', state.settingsOpen);
     settingsBtn.setAttribute('aria-pressed', String(state.settingsOpen));
-    settingsBtn.title = state.settingsOpen ? '鏀惰捣璁剧疆' : '璁剧疆';
+    settingsBtn.title = state.settingsOpen ? '收起设置' : '设置';
     if (root.classList.contains('uwr-open')) {
       placePanel();
       requestAnimationFrame(placePanel);
     }
     savePrefs();
-    if (!silent && state.settingsOpen) setStatus('璁剧疆闈㈡澘宸插睍寮€锛氱珯鐐硅繃婊や笌鍚嶅崟瀵煎叆瀵煎嚭閮藉湪杩欓噷銆?);
+    if (!silent && state.settingsOpen) setStatus('设置面板已展开：站点过滤与名单导入导出都在这里。');
   }
 
   settingsBtn.addEventListener('click', () => setSettingsOpen(!state.settingsOpen));
 
-  /* ---------------- 绔欑偣杩囨护锛堢櫧鍚嶅崟 / 榛戝悕鍗?澧炲垹锛?---------------- */
+  /* ---------------- 站点过滤（白名单 / 黑名单 增删） ---------------- */
 
   const filterSeg = $('uwr-filterseg');
   const filterBtns = Array.prototype.slice.call(filterSeg.querySelectorAll('button'));
@@ -379,8 +382,8 @@
     savePrefs();
     if (!silent) {
       setStatus(state.filterMode === 'all'
-        ? '宸插垏鎹€屽叏绔欍€嶏細闄ら粦鍚嶅崟澶栵紝鎵€鏈夌綉绔欓兘浼氭敞鍏ワ紙鍒锋柊鍚庣敓鏁堬級銆?
-        : '宸插垏鎹€岀櫧鍚嶅崟銆嶏細鍙湁鍐呯疆绔欑偣涓庤嚜瀹氫箟鐧藉悕鍗曚細娉ㄥ叆锛堝埛鏂板悗鐢熸晥锛夈€?);
+        ? '已切换「全站」：除黑名单外，所有网站都会注入（刷新后生效）。'
+        : '已切换「白名单」：只有内置站点与自定义白名单会注入（刷新后生效）。');
     }
   }
 
@@ -411,12 +414,12 @@
     renderLists();
 
   }
-  /* ---------------- 鍚嶅崟鍒楄〃锛堝彲鐐瑰弶绉诲嚭锛?---------------- */
+  /* ---------------- 名单列表（可点叉移出） ---------------- */
 
   function renderLists() {
     const boxes = [
-      { box: $('uwr-allowlist'), count: $('uwr-allowcount'), data: state.allowExtra, kind: 'allow', empty: '杩樻病鏈夎嚜瀹氫箟鐧藉悕鍗? },
-      { box: $('uwr-blocklist'), count: $('uwr-blockcount'), data: state.blockList, kind: 'block', empty: '榛戝悕鍗曚负绌? }
+      { box: $('uwr-allowlist'), count: $('uwr-allowcount'), data: state.allowExtra, kind: 'allow', empty: '还没有自定义白名单' },
+      { box: $('uwr-blocklist'), count: $('uwr-blockcount'), data: state.blockList, kind: 'block', empty: '黑名单为空' }
     ];
     boxes.forEach(item => {
       if (!item.box) return;
@@ -433,22 +436,22 @@
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = 'uwr-chip';
-        chip.title = '绉诲嚭 ' + domain;
+        chip.title = '移出 ' + domain;
         const name = document.createElement('span');
         name.textContent = domain;
         const mark = document.createElement('i');
-        mark.textContent = '脳';
+        mark.textContent = '×';
         chip.appendChild(name);
         chip.appendChild(mark);
         chip.addEventListener('click', () => {
           unlistHost(domain, item.kind);
-          setStatus('宸蹭粠' + (item.kind === 'block' ? '榛戝悕鍗? : '鐧藉悕鍗?) + '绉诲嚭 ' + domain + '銆?);
+          setStatus('已从' + (item.kind === 'block' ? '黑名单' : '白名单') + '移出 ' + domain + '。');
         });
         item.box.appendChild(chip);
       });
     });
   }
-  /* ---------------- 鍚嶅崟鎶樺彔锛堝悇鑷嫭绔嬪紑鍏筹級 ---------------- */
+  /* ---------------- 名单折叠（各自独立开关） ---------------- */
 
   const collDefs = {
     allow: { box: $('uwr-allowcoll'), btn: $('uwr-allowtoggle') },
@@ -478,17 +481,17 @@
 
   allowHereBtn.addEventListener('click', () => {
     allowHost(host);
-    setStatus('宸插厑璁?' + host + '锛氬埛鏂板悗璇ョ珯鐐逛篃浼氭敞鍏ラ潰鏉裤€?);
+    setStatus('已允许 ' + host + '：刷新后该站点也会注入面板。');
   });
 
   blockHereBtn.addEventListener('click', () => {
     blockHost(host);
-    setStatus('宸插睆钄?' + host + '锛氭湰椤典粛鍙敤锛屽埛鏂板悗涓嶅啀娉ㄥ叆銆?);
+    setStatus('已屏蔽 ' + host + '：本页仍可用，刷新后不再注入。');
   });
 
   function inputDomain() {
     const domain = normalizeDomain(hostInput.value);
-    if (!domain) setStatus('鍩熷悕鏍煎紡涓嶅锛岀ず渚嬶細example.com锛堜笉瑕佸甫 http:// 鍜岃矾寰勶級銆?);
+    if (!domain) setStatus('域名格式不对，示例：example.com（不要带 http:// 和路径）。');
     return domain;
   }
 
@@ -498,21 +501,21 @@
     if (action === 'allow') {
       allowHost(domain);
       hostInput.value = '';
-      setStatus('宸插姞鍏ョ櫧鍚嶅崟锛? + domain + '锛堝埛鏂板悗鐢熸晥锛夈€?);
+      setStatus('已加入白名单：' + domain + '（刷新后生效）。');
     } else if (action === 'block') {
       blockHost(domain);
       hostInput.value = '';
-      setStatus('宸插姞鍏ラ粦鍚嶅崟锛? + domain + '锛堝埛鏂板悗鐢熸晥锛夈€?);
+      setStatus('已加入黑名单：' + domain + '（刷新后生效）。');
     } else if (action === 'unallow') {
       const had = state.allowExtra.includes(domain);
       unlistHost(domain, 'allow');
       hostInput.value = '';
-      setStatus(had ? '宸蹭粠鐧藉悕鍗曠Щ闄わ細' + domain + '锛堝埛鏂板悗鐢熸晥锛夈€? : domain + ' 涓嶅湪鑷畾涔夌櫧鍚嶅崟閲屻€?);
+      setStatus(had ? '已从白名单移除：' + domain + '（刷新后生效）。' : domain + ' 不在自定义白名单里。');
     } else {
       const had = state.blockList.includes(domain);
       unlistHost(domain, 'block');
       hostInput.value = '';
-      setStatus(had ? '宸蹭粠榛戝悕鍗曠Щ闄わ細' + domain + '锛堝埛鏂板悗鐢熸晥锛夈€? : domain + ' 涓嶅湪榛戝悕鍗曢噷銆?);
+      setStatus(had ? '已从黑名单移除：' + domain + '（刷新后生效）。' : domain + ' 不在黑名单里。');
     }
   }
 
@@ -526,26 +529,26 @@
       submitHost('allow');
     }
   });
-  /* ---------------- 鍚嶅崟瀵煎叆 / 瀵煎嚭 ---------------- */
+  /* ---------------- 名单导入 / 导出 ---------------- */
 
   const bulkInput = $('uwr-bulk');
 
   function exportList(kind) {
     const list = kind === 'block' ? state.blockList : state.allowExtra;
-    const label = kind === 'block' ? '榛戝悕鍗? : '鐧藉悕鍗?;
+    const label = kind === 'block' ? '黑名单' : '白名单';
     if (!list.length) {
-      setStatus(`鑷畾涔?{label}鏄┖鐨勶紝娌℃湁鍙鍑虹殑鍩熷悕銆俙);
+      setStatus(`自定义${label}是空的，没有可导出的域名。`);
       return;
     }
     bulkInput.value = list.join('\n');
     bulkInput.focus();
     bulkInput.select();
-    setStatus(`宸插鍑?${list.length} 鏉?{label}锛屽彲澶嶅埗鎴栦笅杞戒繚瀛樸€俙);
+    setStatus(`已导出 ${list.length} 条${label}，可复制或下载保存。`);
   }
 
   function parseBulk(text) {
     return String(text || '')
-      .split(/[\s,;锛岋紱]+/)
+      .split(/[\s,;，；]+/)
       .map(normalizeDomain)
       .filter(Boolean)
       .filter((domain, index, arr) => arr.indexOf(domain) === index);
@@ -553,9 +556,9 @@
 
   function importList(kind) {
     const domains = parseBulk(bulkInput.value);
-    const label = kind === 'block' ? '榛戝悕鍗? : '鐧藉悕鍗?;
+    const label = kind === 'block' ? '黑名单' : '白名单';
     if (!domains.length) {
-      setStatus('鏂囨湰妗嗛噷娌℃湁璇嗗埆鍒板煙鍚嶏細姣忚涓€涓煙鍚嶏紝鎴栧厛鐐广€屽鍑恒€嶅～鍏呫€?);
+      setStatus('文本框里没有识别到域名：每行一个域名，或先点「导出」填充。');
       return;
     }
     let added = 0;
@@ -566,7 +569,7 @@
       const after = (kind === 'block' ? state.blockList : state.allowExtra).length;
       if (after > before) added += 1;
     });
-    setStatus(`宸插鍏?${added} 鏉?{label}锛堣鍙?${domains.length} 鏉★紝鍒锋柊鍚庣敓鏁堬級銆俙);
+    setStatus(`已导入 ${added} 条${label}（读取 ${domains.length} 条，刷新后生效）。`);
   }
 
   $('uwr-exportallow').addEventListener('click', () => exportList('allow'));
@@ -708,7 +711,7 @@
     root.classList.toggle('uwr-locked', state.locked);
     lockBtn.classList.toggle('uwr-on', state.locked);
     lockBtn.innerHTML = state.locked ? ICONS.lock : ICONS.unlock;
-    const label = state.locked ? '宸查攣瀹氾細鐐瑰嚮瑙ｉ攣骞跺厑璁告嫋鍔? : '閿佸畾浣嶇疆锛堢姝㈡嫋鍔級';
+    const label = state.locked ? '已锁定：点击解锁并允许拖动' : '锁定位置（禁止拖动）';
     lockBtn.title = label;
     lockBtn.setAttribute('aria-label', label);
     savePrefs();
@@ -718,7 +721,7 @@
     state.hidden = !!value;
     root.classList.toggle('uwr-hidden', state.hidden);
     if (state.hidden) closePanel();
-    const label = state.hidden ? '鐐瑰嚮鎭㈠褰曞睆宸ュ叿' : '褰曞睆宸ュ叿锛堝彲鎷栧姩 / 鐐瑰嚮灞曞紑锛?;
+    const label = state.hidden ? '点击恢复录屏工具' : '录屏工具（可拖动 / 点击展开）';
     toggle.title = label;
     toggle.setAttribute('aria-label', label);
     savePrefs();
@@ -787,7 +790,7 @@
   lockBtn.addEventListener('click', () => setLocked(!state.locked));
   hideBtn.addEventListener('click', () => setHidden(true));
   $('uwr-closebtn').addEventListener('click', closePanel);
-  /* ---------------- 鏋佺闅愯棌鍚庣殑鎭㈠鍏ュ彛 ---------------- */
+  /* ---------------- 极端隐藏后的恢复入口 ---------------- */
 
   const restoreBtn = $('uwr-restore');
 
@@ -803,25 +806,25 @@
   restoreBtn.addEventListener('click', () => {
     setHidden(false);
     resetPosition();
-    setStatus('鎮诞鐞冨凡鎭㈠锛屽苟澶嶄綅鍒板睆骞曞彸涓婅銆?);
+    setStatus('悬浮球已恢复，并复位到屏幕右上角。');
   });
 
   function registerMenus() {
     if (typeof GM_registerMenuCommand !== 'function') return;
-    GM_registerMenuCommand('鎵撳紑 / 鍏抽棴闈㈡澘', () => {
+    GM_registerMenuCommand('打开 / 关闭面板', () => {
       if (state.hidden) setHidden(false);
       togglePanel();
     });
-    GM_registerMenuCommand('鏄剧ず / 闅愯棌鎮诞鐞?, () => setHidden(!state.hidden));
-    GM_registerMenuCommand('鎵撳紑 / 鍏抽棴璁剧疆闈㈡澘', () => {
+    GM_registerMenuCommand('显示 / 隐藏悬浮球', () => setHidden(!state.hidden));
+    GM_registerMenuCommand('打开 / 关闭设置面板', () => {
       if (state.hidden) setHidden(false);
       if (!root.classList.contains('uwr-open')) openPanel();
       setSettingsOpen(!state.settingsOpen);
     });
-    GM_registerMenuCommand('澶嶄綅鍒板彸涓婅', () => {
+    GM_registerMenuCommand('复位到右上角', () => {
       setHidden(false);
       resetPosition();
-      setStatus('宸插浣嶅埌灞忓箷鍙充笂瑙掋€?);
+      setStatus('已复位到屏幕右上角。');
     });
   }
 
@@ -871,14 +874,14 @@
       script.src = src;
       script.async = true;
       script.onload = () => resolve();
-      script.onerror = () => reject(new Error('鑴氭湰琚嫤鎴?));
+      script.onerror = () => reject(new Error('脚本被拦截'));
       (document.head || document.documentElement).appendChild(script);
     });
   }
 
   function loadViaXhr(src) {
     return new Promise((resolve, reject) => {
-      if (typeof GM_xmlhttpRequest !== 'function') return reject(new Error('缂哄皯 GM_xmlhttpRequest'));
+      if (typeof GM_xmlhttpRequest !== 'function') return reject(new Error('缺少 GM_xmlhttpRequest'));
       GM_xmlhttpRequest({
         method: 'GET',
         url: src,
@@ -889,14 +892,14 @@
               res.responseText + '\n;return typeof html2canvas==="function"?html2canvas:(typeof unsafeWindow!=="undefined"&&typeof unsafeWindow.html2canvas==="function"?unsafeWindow.html2canvas:null);'
             );
             const fn = factory();
-            if (typeof fn !== 'function') throw new Error('娉ㄥ叆澶辫触');
+            if (typeof fn !== 'function') throw new Error('注入失败');
             resolve(fn);
           } catch (err) {
             reject(err);
           }
         },
-        onerror: () => reject(new Error('涓嬭浇澶辫触')),
-        ontimeout: () => reject(new Error('涓嬭浇瓒呮椂'))
+        onerror: () => reject(new Error('下载失败')),
+        ontimeout: () => reject(new Error('下载超时'))
       });
     });
   }
@@ -925,7 +928,7 @@
             /* try next source */
           }
         }
-        throw new Error('鎴浘缁勪欢鍔犺浇澶辫触锛堝彲鑳借缃戠珯瀹夊叏绛栫暐鎷︽埅锛?);
+        throw new Error('截图组件加载失败（可能被网站安全策略拦截）');
       })().catch(err => {
         h2cPromise = null;
         throw err;
@@ -949,7 +952,7 @@
       };
       const timer = setTimeout(() => {
         cleanup();
-        reject(new Error('璇诲彇鐢婚潰瓒呮椂'));
+        reject(new Error('读取画面超时'));
       }, 6000);
       video.addEventListener('loadedmetadata', () => {
         video.play().catch(() => {});
@@ -961,7 +964,7 @@
       video.addEventListener('error', () => {
         clearTimeout(timer);
         cleanup();
-        reject(new Error('鏃犳硶璇诲彇鐢婚潰'));
+        reject(new Error('无法读取画面'));
       }, { once: true });
       (document.body || document.documentElement).appendChild(video);
     });
@@ -969,7 +972,7 @@
 
   async function grabFrame(stream) {
     const track = stream.getVideoTracks()[0];
-    if (!track) throw new Error('娌℃湁鍙敤鐨勮棰戣建閬?);
+    if (!track) throw new Error('没有可用的视频轨道');
 
     if (typeof window.ImageCapture === 'function') {
       try {
@@ -982,7 +985,7 @@
         if (typeof bitmap.close === 'function') bitmap.close();
         return canvas;
       } catch (err) {
-        console.warn('[UWR] ImageCapture 鍙栧抚澶辫触锛屾敼鐢?video 鍏冪礌锛?, err);
+        console.warn('[UWR] ImageCapture 取帧失败，改用 video 元素：', err);
       }
     }
 
@@ -990,7 +993,7 @@
     try {
       const width = video.videoWidth;
       const height = video.videoHeight;
-      if (!width || !height) throw new Error('鐢婚潰灏哄涓?0');
+      if (!width || !height) throw new Error('画面尺寸为 0');
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
@@ -1004,7 +1007,7 @@
   function canvasToBlob(canvas) {
     return new Promise((resolve, reject) => {
       if (typeof canvas.toBlob === 'function') {
-        canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('鏃犳硶鐢熸垚鍥剧墖'))), 'image/png');
+        canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('无法生成图片'))), 'image/png');
         return;
       }
       try {
@@ -1022,14 +1025,14 @@
   async function saveCanvas(canvas, label) {
     const blob = await canvasToBlob(canvas);
     downloadBlob(blob, `screenshot-${stamp()}.png`);
-    const size = `${canvas.width}脳${canvas.height}`;
-    setStatus(`${label}宸蹭繚瀛?PNG锛?{size}锛?{Math.round(blob.size / 1024)} KB锛夈€俙);
+    const size = `${canvas.width}×${canvas.height}`;
+    setStatus(`${label}已保存 PNG（${size}，${Math.round(blob.size / 1024)} KB）。`);
   }
 
   const SHOT_SOURCES = {
-    tab: { surface: 'browser', label: '鏍囩椤? },
-    window: { surface: 'window', label: '绐楀彛' },
-    screen: { surface: 'monitor', label: '鏁翠釜灞忓箷' }
+    tab: { surface: 'browser', label: '标签页' },
+    window: { surface: 'window', label: '窗口' },
+    screen: { surface: 'monitor', label: '整个屏幕' }
   };
 
   function shotSourceLabel() {
@@ -1039,7 +1042,7 @@
 
   async function captureScreenFrame() {
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
-      throw new Error('娴忚鍣ㄤ笉鏀寔灞忓箷鎹曡幏');
+      throw new Error('浏览器不支持屏幕捕获');
     }
     const source = SHOT_SOURCES[state.shotSource] || SHOT_SOURCES.tab;
     const videoBase = { frameRate: { ideal: 30, max: 60 } };
@@ -1095,13 +1098,13 @@
     console.error('[UWR] screenshot failed:', err);
     const name = err && err.name;
     if (name === 'NotAllowedError' || name === 'AbortError') {
-      setStatus('鎴浘宸插彇娑堬細闇€瑕佸湪寮圭獥閲岄€変腑瑕佹埅鍙栫殑鐢婚潰骞剁‘璁ゃ€?);
+      setStatus('截图已取消：需要在弹窗里选中要截取的画面并确认。');
     } else if (mode === 'snapshot') {
-      setStatus('缃戦〉蹇収澶辫触锛? + (err && err.message ? err.message : '椤甸潰缁撴瀯杩囦簬澶嶆潅') + '銆傝鏀圭敤銆屾埅鍥俱€嶆垨绯荤粺鎴浘銆?);
+      setStatus('网页快照失败：' + (err && err.message ? err.message : '页面结构过于复杂') + '。请改用「截图」或系统截图。');
     } else if (name === 'NotSupportedError') {
-      setStatus('褰撳墠娴忚鍣ㄤ笉鏀寔灞忓箷鎹曡幏鎴浘銆傝鏀圭敤銆岀綉椤靛揩鐓с€嶆垨绯荤粺鎴浘銆?);
+      setStatus('当前浏览器不支持屏幕捕获截图。请改用「网页快照」或系统截图。');
     } else {
-      setStatus('鎴浘澶辫触锛? + (err && err.message ? err.message : '鏈煡閿欒') + '銆傚彲鏀圭敤銆岀綉椤靛揩鐓с€嶃€?);
+      setStatus('截图失败：' + (err && err.message ? err.message : '未知错误') + '。可改用「网页快照」。');
     }
   }
 
@@ -1111,12 +1114,12 @@
     setShotBusy(true);
     try {
       if (state.stream && state.stream.getVideoTracks().some(track => track.readyState === 'live')) {
-        setStatus('姝ｅ湪浠庡綍鍒剁敾闈㈠彇甯р€?);
-        await saveCanvas(await grabFrame(state.stream), '褰曞埗鐢婚潰鎴浘');
+        setStatus('正在从录制画面取帧…');
+        await saveCanvas(await grabFrame(state.stream), '录制画面截图');
         return;
       }
-      setStatus(`璇峰湪寮圭獥涓€夋嫨銆?{shotSourceLabel()}銆嶅苟纭锛岄殢鍚庤嚜鍔ㄤ繚瀛?PNG銆俙);
-      await saveCanvas(await captureScreenFrame(), '鎴浘');
+      setStatus(`请在弹窗中选择「${shotSourceLabel()}」并确认，随后自动保存 PNG。`);
+      await saveCanvas(await captureScreenFrame(), '截图');
     } catch (err) {
       handleShotError(err, 'capture');
     } finally {
@@ -1129,11 +1132,11 @@
     if (state.shotBusy) return;
     state.shotBusy = true;
     setShotBusy(true);
-    setStatus('姝ｅ湪鍔犺浇鎴浘缁勪欢鈥?);
+    setStatus('正在加载截图组件…');
     try {
       const canvas = await snapshotPage();
-      setStatus('姝ｅ湪鐢熸垚鍥剧墖鈥?);
-      await saveCanvas(canvas, '缃戦〉蹇収');
+      setStatus('正在生成图片…');
+      await saveCanvas(canvas, '网页快照');
     } catch (err) {
       handleShotError(err, 'snapshot');
     } finally {
@@ -1162,7 +1165,7 @@
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error('璧勬簮璇诲彇澶辫触'));
+      reader.onerror = () => reject(new Error('资源读取失败'));
       reader.readAsDataURL(blob);
     });
   }
@@ -1176,7 +1179,7 @@
 
   function gmFetchBlob(url) {
     return new Promise((resolve, reject) => {
-      if (typeof GM_xmlhttpRequest !== 'function') return reject(new Error('鏃?GM_xmlhttpRequest'));
+      if (typeof GM_xmlhttpRequest !== 'function') return reject(new Error('无 GM_xmlhttpRequest'));
       GM_xmlhttpRequest({
         method: 'GET',
         url,
@@ -1186,8 +1189,8 @@
           if (res.status >= 200 && res.status < 300) resolve(res.response);
           else reject(new Error('HTTP ' + res.status));
         },
-        onerror: () => reject(new Error('缃戠粶閿欒')),
-        ontimeout: () => reject(new Error('瓒呮椂'))
+        onerror: () => reject(new Error('网络错误')),
+        ontimeout: () => reject(new Error('超时'))
       });
     });
   }
@@ -1305,20 +1308,20 @@
     setShotBusy(true);
     const inlineAssets = $('uwr-inline').checked;
     try {
-      setStatus(inlineAssets ? '姝ｅ湪鎵撳寘缃戦〉锛堝唴鑱斿浘鐗囦笌鏍峰紡锛夆€? : '姝ｅ湪鎵撳寘缃戦〉鈥?);
+      setStatus(inlineAssets ? '正在打包网页（内联图片与样式）…' : '正在打包网页…');
       const { html, report } = await buildArchive(inlineAssets, info => {
-        setStatus(`姝ｅ湪淇濆瓨璧勬簮鈥?鍥剧墖 ${info.images} 寮?路 鏍峰紡 ${info.styles} 涓猔);
+        setStatus(`正在保存资源… 图片 ${info.images} 张 · 样式 ${info.styles} 个`);
       });
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
       downloadBlob(blob, `webpage-${stamp()}.html`);
       const size = blob.size >= 1024 * 1024
         ? (blob.size / 1024 / 1024).toFixed(1) + ' MB'
         : Math.max(1, Math.round(blob.size / 1024)) + ' KB';
-      const detail = inlineAssets ? `锛屽唴鑱?${report.images} 寮犲浘鐗?/ ${report.styles} 涓牱寮廯 : '';
-      setStatus(`缃戦〉宸蹭繚瀛樹负鍗曟枃浠?HTML锛?{size}${detail}锛夈€俙);
+      const detail = inlineAssets ? `，内联 ${report.images} 张图片 / ${report.styles} 个样式` : '';
+      setStatus(`网页已保存为单文件 HTML（${size}${detail}）。`);
     } catch (err) {
       console.error('[UWR] save page failed:', err);
-      setStatus('淇濆瓨缃戦〉澶辫触锛? + (err && err.message ? err.message : '鏈煡閿欒'));
+      setStatus('保存网页失败：' + (err && err.message ? err.message : '未知错误'));
     } finally {
       state.saveBusy = false;
       setShotBusy(false);
@@ -1339,11 +1342,11 @@
 
   async function startRecording() {
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
-      setStatus('姝ゆ祻瑙堝櫒涓嶆敮鎸佺綉椤靛彂璧峰睆骞曞綍鍒躲€傝浣跨敤绯荤粺褰曞睆鍔熻兘銆?);
+      setStatus('此浏览器不支持网页发起屏幕录制。请使用系统录屏功能。');
       return;
     }
     try {
-      setStatus('璇峰湪娴忚鍣ㄥ脊绐椾腑閫夋嫨鏍囩椤点€佺獥鍙ｆ垨鏁翠釜灞忓箷鈥?);
+      setStatus('请在浏览器弹窗中选择标签页、窗口或整个屏幕…');
       const wantAudio = $('uwr-audio').checked;
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: { frameRate: { ideal: 30, max: 60 } },
@@ -1351,7 +1354,7 @@
       });
 
       const videoTrack = stream.getVideoTracks()[0];
-      if (!videoTrack) throw new Error('娌℃湁鍙栧緱灞忓箷瑙嗛杞ㄩ亾');
+      if (!videoTrack) throw new Error('没有取得屏幕视频轨道');
 
       const mimeType = chooseMimeType();
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -1383,8 +1386,8 @@
         $('uwr-start').disabled = false;
         $('uwr-stop').disabled = true;
         $('uwr-pause').disabled = true;
-        $('uwr-pause').textContent = '鏆傚仠';
-        setStatus(blob.size ? '褰曞埗瀹屾垚锛岃棰戝凡淇濆瓨銆? : '褰曞埗缁撴潫锛屼絾娌℃湁鐢熸垚鏈夋晥瑙嗛銆?);
+        $('uwr-pause').textContent = '暂停';
+        setStatus(blob.size ? '录制完成，视频已保存。' : '录制结束，但没有生成有效视频。');
       });
 
       videoTrack.addEventListener('ended', () => {
@@ -1397,7 +1400,7 @@
       $('uwr-start').disabled = true;
       $('uwr-stop').disabled = false;
       $('uwr-pause').disabled = false;
-      setStatus('姝ｅ湪褰曞埗銆傛鏃剁偣銆屾埅鍥俱€嶅彲鐩存帴浠庡綍鍒剁敾闈㈠彇甯с€?);
+      setStatus('正在录制。此时点「截图」可直接从录制画面取帧。');
     } catch (err) {
       console.error('[UWR] recording failed:', err);
       if (state.stream) state.stream.getTracks().forEach(track => track.stop());
@@ -1410,8 +1413,8 @@
       $('uwr-stop').disabled = true;
       $('uwr-pause').disabled = true;
       setStatus(err && err.name === 'NotAllowedError'
-        ? '浣犲彇娑堜簡灞忓箷鍏变韩锛屾垨娴忚鍣ㄦ湭鎺堜簣鏉冮檺銆?
-        : '鏃犳硶寮€濮嬪綍鍒讹細' + (err.message || '娴忚鍣ㄤ笉鏀寔鎴栨潈闄愪笉瓒炽€?));
+        ? '你取消了屏幕共享，或浏览器未授予权限。'
+        : '无法开始录制：' + (err.message || '浏览器不支持或权限不足。'));
     }
   }
 
@@ -1420,7 +1423,7 @@
   $('uwr-stop').addEventListener('click', () => {
     if (state.recorder && state.recorder.state !== 'inactive') {
       state.recorder.stop();
-      setStatus('姝ｅ湪鏁寸悊瑙嗛骞朵繚瀛樷€?);
+      setStatus('正在整理视频并保存…');
     }
   });
 
@@ -1432,14 +1435,14 @@
       state.elapsedBeforePause += Date.now() - state.startedAt;
       state.startedAt = 0;
       state.paused = true;
-      $('uwr-pause').textContent = '缁х画';
-      setStatus('褰曞埗宸叉殏鍋溿€?);
+      $('uwr-pause').textContent = '继续';
+      setStatus('录制已暂停。');
     } else if (recorder.state === 'paused') {
       recorder.resume();
       state.startedAt = Date.now();
       state.paused = false;
-      $('uwr-pause').textContent = '鏆傚仠';
-      setStatus('缁х画褰曞埗涓€?);
+      $('uwr-pause').textContent = '暂停';
+      setStatus('继续录制中。');
     }
     updateTimer();
   });
