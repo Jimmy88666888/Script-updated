@@ -189,7 +189,7 @@
     .uwr-restore svg{width:13px;height:13px;flex:0 0 auto;fill:#fff;filter:none}
         .uwr-listrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 4px;font-size:11px;color:#a9b1bf}
     .uwr-listrow b{color:#ff8a5c;font-weight:700}
-    .uwr-list{display:flex;flex-wrap:wrap;gap:5px;max-height:92px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:1px}
+    .uwr-list{display:flex;flex-wrap:wrap;gap:5px;max-height:118px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:1px 3px 1px 1px;scrollbar-width:thin}
     .uwr-chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:24px;padding:3px 8px;border:1px solid #4a525f;border-radius:999px;background:#1b212a;color:#e8ecf3;font:inherit;font-size:11px;line-height:1.35;cursor:pointer;user-select:text;-webkit-user-select:text}
     .uwr-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:calc(100% - 12px)}
     .uwr-chip>i{font-style:normal;color:#ff8a5c;flex:0 0 auto}
@@ -197,7 +197,7 @@
     .uwr-empty{font-size:11px;color:#7c8697}@media(max-width:600px){
       #uwr-root{right:10px;bottom:12%}
       #uwr-panel{width:min(300px,calc(100vw - 16px))}
-      .uwr-list{max-height:76px;gap:4px}
+      .uwr-list{max-height:92px;gap:4px}
       .uwr-chip{font-size:10.5px;padding:4px 8px;min-height:26px}
       .uwr-listrow{font-size:10.5px}
     }`;
