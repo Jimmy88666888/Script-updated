@@ -95,6 +95,29 @@ function RunGit {
     return @{ Code = $code; Out = $lines }
 }
 
+# 取 git 对象原始字节。归档必须逐字节复制，不能走 PowerShell 的文本管道
+# （git 输出会被按控制台代码页解码，中文注释会变成乱码后再写成 UTF-8）。
+function Get-GitBlobBytes {
+    param([string]$Spec)
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = 'git'
+    $psi.WorkingDirectory = $RepoPath
+    foreach ($a in @('-c', 'core.quotepath=false', 'cat-file', 'blob', $Spec)) { $psi.ArgumentList.Add($a) }
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $p = [System.Diagnostics.Process]::Start($psi)
+    $ms = New-Object System.IO.MemoryStream
+    $p.StandardOutput.BaseStream.CopyTo($ms)
+    $null = $p.StandardError.ReadToEnd()
+    $p.WaitForExit()
+    $code = $p.ExitCode
+    $p.Dispose()
+    if ($code -ne 0) { return $null }
+    return $ms.ToArray()
+}
+
 function RunGitOk {
     param([Parameter(ValueFromRemainingArguments = $true)][string[]]$GitArgs)
     $r = RunGit @GitArgs
@@ -231,10 +254,9 @@ function Archive-OldVersions {
             continue
         }
 
-        $old = RunGit @('show', ('HEAD:' + $rel))
-        if ($old.Code -ne 0) { continue }   # 仓库里原本没有这个脚本，全新文件无需归档
-        $oldText = ($old.Out -join "`n")
-        if (-not $oldText.EndsWith("`n")) { $oldText = $oldText + "`n" }
+        $oldBytes = Get-GitBlobBytes ('HEAD:' + $rel)
+        if (-not $oldBytes) { continue }   # 仓库里原本没有这个脚本，全新文件无需归档
+        $oldText = [System.Text.Encoding]::UTF8.GetString($oldBytes)
         $oldVer = Get-ScriptVersion $oldText
         if (-not $oldVer -or $oldVer -eq $newVer) { continue }   # 版本没变：视为就地修改，走普通提交
 
@@ -261,14 +283,17 @@ $baseStem = $stem -replace '-mobile$', ''
         $archFile = Join-Path $archDir $archName
 
         if (Test-Path -LiteralPath $archFile) {
-            $cur = [System.IO.File]::ReadAllText($archFile, [System.Text.Encoding]::UTF8)
-            if ($cur -ne $oldText) {
+            $curBytes = [System.IO.File]::ReadAllBytes($archFile)
+            $sha = [System.Security.Cryptography.SHA256]::Create()
+            $sameBytes = ([System.BitConverter]::ToString($sha.ComputeHash($curBytes)) -eq [System.BitConverter]::ToString($sha.ComputeHash($oldBytes)))
+            $sha.Dispose()
+            if (-not $sameBytes) {
                 Write-Log ('归档目标已存在且内容不同，保留现有归档：' + $archRel) 'WARN'
             }
             continue
         }
         New-Item -ItemType Directory -Path $archDir -Force | Out-Null
-        [System.IO.File]::WriteAllText($archFile, $oldText, $utf8NoBom)
+        [System.IO.File]::WriteAllBytes($archFile, $oldBytes)
         Write-Log ('已归档旧版：' + $rel + ' v' + $oldVer + ' -> ' + $archRel)
     }
 }
