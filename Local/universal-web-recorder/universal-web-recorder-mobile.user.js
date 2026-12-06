@@ -394,8 +394,7 @@
     paintFilter();
     savePrefs();
     renderLists();
-  setListOpen('allow', !!saved.allowOpen, true);
-  setListOpen('block', !!saved.blockOpen, true);
+
     setListOpen('allow', true);
   }
 
@@ -404,8 +403,7 @@
     if (!state.blockList.includes(domain)) state.blockList = state.blockList.concat(domain);
     savePrefs();
     renderLists();
-  setListOpen('allow', !!saved.allowOpen, true);
-  setListOpen('block', !!saved.blockOpen, true);
+
     setListOpen('block', true);
   }
 
@@ -414,8 +412,7 @@
     else state.allowExtra = state.allowExtra.filter(item => item !== domain);
     savePrefs();
     renderLists();
-  setListOpen('allow', !!saved.allowOpen, true);
-  setListOpen('block', !!saved.blockOpen, true);
+
   }
   /* ---------------- 名单列表（可点叉移出） ---------------- */
 
@@ -1469,6 +1466,8 @@
   setFilterMode(state.filterMode, true);
   setSettingsOpen(!!saved.settingsOpen, true);
   renderLists();
+
+
   setListOpen('allow', !!saved.allowOpen, true);
   setListOpen('block', !!saved.blockOpen, true);
 
