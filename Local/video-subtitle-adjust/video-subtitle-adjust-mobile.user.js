@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.4.5
+// @version      1.4.6
+// @changelog   2026-12-06 1.4.6 版本号与电脑版同步；本版只改电脑版（爱奇艺字幕不再靠播放栏、始终贴屏幕底部），手机版功能未变
 // @changelog   2026-12-05 1.4.5 与电脑版对齐：面板勾选框在国际站被站点 CSS 藏掉时强制自绘可见（方框+白勾）
 // @changelog   2026-12-05 1.4.4 与电脑版对齐：爱奇艺字幕语言/格式设置弹层（iqp-pop-subtitle / 默认字幕·关闭字幕·语言列表）不再被当成台词层
 // @changelog   2026-12-05 1.4.3 与电脑版对齐：爱奇艺国际版（iq.com）/ 腾讯国际版 WeTV（wetv.vip）特殊适配——站点档案 host 扩到 iq.com、wetv.vip；腾讯字幕层同时覆盖 txp- / txp_ 前缀；白名单 / isKnownPlayerPage / SITE_WORDS 同步纳入

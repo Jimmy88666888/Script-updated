@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.4.5
+// @version      1.4.6
+// @changelog   2026-12-06 1.4.6 爱奇艺字幕不再靠底部播放栏定位：覆盖层与本地外挂字幕去掉「按控制栏下沿测量」的分支，始终贴视口底部一行（留 6px）——播放器下方有空白、控制栏自动收起/弹出、切换剧场布局时位置都不再上下跳；「位置微调」负值上移，正值最多压到视口底边
 // @changelog   2026-12-05 1.4.5 面板勾选框在国际站（iq.com / wetv.vip）被站点全局 CSS 藏掉的问题：强制 appearance/尺寸/透明度/可见性，勾选状态用 accent-color 标蓝
 // @changelog   2026-12-05 1.4.4 爱奇艺：字幕语言/格式设置弹层（iqp-pop-subtitle / 默认字幕·关闭字幕·简繁英泰马越列表）不再被当成台词层——没台词时或点开「字幕」菜单时，覆盖层不会把菜单文案镜像出来；IQ_UI_RE / IQ_POP_RE 整枝排除
 // @changelog   2026-12-05 1.4.3 爱奇艺国际版（iq.com）/ 腾讯国际版 WeTV（wetv.vip）特殊适配：站点档案 host 扩到 iq.com、wetv.vip；腾讯字幕层选择器同时覆盖 txp- 与 txp_ 两种前缀；白名单 / isKnownPlayerPage / 剧名识别 SITE_WORDS 同步纳入；国际版实测沿用国内同系播放器（iqp / txp）
@@ -411,6 +412,10 @@
  *         [裁剪] 放开祖先裁剪改看 overflow-x / overflow-y（补上 auto/scroll/clip），同时解掉 clip-path；
  *                回溯层数 6 → 12
  * v1.3.42 修正 1.3.41：自动推送曾提交过未完成的 1.3.41（调用未定义的 clearIqMirror，关闭样式覆盖时报错），补齐后升号，功能同 1.3.41
+ * v1.4.6 爱奇艺（电脑版）字幕贴屏底：
+ *         [定位] 覆盖层与本地外挂字幕不再按控制栏下沿测量，始终贴视口底部一行（留 6px），
+ *                播放器下方空白、控制栏自动收起/弹出、切换剧场布局时位置都不再跳动
+ *         [边界] 「位置微调」负值上移；正值最多压到视口底边，不会移出屏幕
  * ==============================
  */
 
@@ -1153,7 +1158,6 @@ span.bili-subtitle-x-subtitle-panel-text,
             host: /(^|\.)(iqiyi\.com|iq\.com)$/i,
             layer: '[data-player-hook="subtitles"], #subtitleContainer, [class*="iqp-subtitle"], [class*="subtitle"]',
             mark: /iqp-subtitle|subtitleContainer|player-hook/i,
-            bar: '[class*="iqp-control"],[class*="control-bar"],[class*="iqp-progress"],[class*="iqp-playbar"]',
         },
         {
             id: 'tencent', name: '腾讯视频', auto: false,
@@ -1161,35 +1165,30 @@ span.bili-subtitle-x-subtitle-panel-text,
             host: /(^|\.)(v\.qq\.com|wetv\.vip|wetv\.com)$/i,
             layer: '.txp-subtitles, .txp-subtitles-container, .txp_subtitles, .txp_subtitles_container, [class*="txp-subtitle"], [class*="txp_subtitle"], [class*="subtitle"]',
             mark: /txp[-_]?subtitle|subtitle/i,
-            bar: '[class*="txp-control"],[class*="txp_control"],[class*="control-bar"],[class*="txp-progress"],[class*="txp_progress"]',
         },
         {
             id: 'youku', name: '优酷', auto: false,
             host: /(^|\.)youku\.com$/i,
             layer: '.subtitle-container, [class*="youku-subtitle"], [class*="subtitle"]',
             mark: /youku-subtitle|subtitle/i,
-            bar: '[class*="control"],[class*="progress"]',
         },
         {
             id: 'mgtv', name: '芒果TV', auto: false,
             host: /(^|\.)mgtv\.com$/i,
             layer: '[class*="mgtv"][class*="subtitle"], [class*="subtitle"]',
             mark: /mgtv.*subtitle|subtitle/i,
-            bar: '[class*="control"],[class*="progress"]',
         },
         {
             id: 'bilibili', name: '哔哩哔哩', auto: false,
             host: /(^|\.)(bilibili\.com|b23\.tv)$/i,
             layer: '.bpx-player-subtitle-panel-text, .bpx-player-subtitle-wrap, [class*="subtitle"]',
             mark: /bpx-player-subtitle|subtitle/i,
-            bar: '.bpx-player-control-bottom, [class*="control-bottom"], [class*="control"]',
         },
         {
             id: 'pptv', name: 'PP视频', auto: false,
             host: /(^|\.)pptv\.com$/i,
             layer: '[class*="subtitle"]',
             mark: /subtitle/i,
-            bar: '[class*="control"],[class*="progress"]',
         },
         {
             // 兜底：任何视频页都能用，但必须用户手动勾选，避免在陌生站点乱盖
@@ -1197,7 +1196,6 @@ span.bili-subtitle-x-subtitle-panel-text,
             host: /./,
             layer: '[class*="subtitle"], [id*="subtitle"]',
             mark: /subtitle/i,
-            bar: '[class*="control"],[class*="progress"],[class*="playbar"]',
         },
     ];
 
@@ -1540,27 +1538,11 @@ span.bili-subtitle-x-subtitle-panel-text,
         return barHeight(hostEl, videoEl);
     }
 
-    // ---------- 通用：把字幕搬到进度条下方 ----------
+    // ---------- 通用：字幕贴屏幕底部（独立覆盖层）----------
     // 原生字幕层被播放器裁掉、或被控制栏压住时，单靠负 bottom 搬不出去：
-    // 把当前这句字幕复制到挂在 body 上的独立覆盖层，按控制栏下沿定位，层级与裁剪都与播放器无关。
+    // 把当前这句字幕复制到挂在 body 上的独立覆盖层，层级与裁剪都与播放器无关。
+    // 定位只认视口底部，不再测量控制栏——控制栏自动收起/弹出时字幕不会跟着上下跳。
     // 站点差异只落在 SUB_PROFILES 的选择器上，引擎本身不分站。
-
-    const IQ_BAR_SEL = '[class*="iqp-control"],[class*="control-bar"],[class*="control-bottom"],[class*="player-control"],[class*="iqp-playbar"],[class*="iqp-progress"]';
-
-    /** 控制栏下沿（视口坐标）；找不到就退回播放器底边 */
-    function iqBarBottom(rect, barSel) {
-        let best = 0;
-        document.querySelectorAll(barSel || IQ_BAR_SEL).forEach((el) => {
-            if (el.closest('#vsa-iq-mirror') || el.closest('#' + PANEL_ID) || el.id === FAB_ID) return;
-            const r = el.getBoundingClientRect();
-            if (r.height < 6 || r.height > 220) return;                      // 细进度条到整条控制栏
-            if (r.width < Math.max(120, rect.width * 0.25)) return;          // 排除小按钮
-            if (r.bottom < rect.bottom - Math.max(60, rect.height * 0.6)) return; // 必须靠近播放器底部
-            if (r.bottom > rect.bottom + 120) return;                        // 页面下方别的条
-            best = Math.max(best, r.bottom);
-        });
-        return best || rect.bottom;
-    }
 
     /** 字幕层里真正的文字块：优先命名带 text 的节点，退化为第一个含文字的元素 */
     function iqTextBlock(layer) {
@@ -1717,17 +1699,12 @@ span.bili-subtitle-x-subtitle-panel-text,
         const lineH = lineEl ? lineEl.getBoundingClientRect().height : 0;
         const estH = lineH || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
         const need = estH + 4;
-        let top;
-        if (window.innerHeight - (rect.bottom + 6) >= need - 6) {
-            // 播放器下方还有空档（窗口化、播放器没铺满）：贴在控制栏下沿，微调正值继续下移
-            top = iqBarBottom(rect, profile.bar) + 6 + off;
-            top = Math.min(top, window.innerHeight - need);
-        } else {
-            // 播放器底边已经贴住窗口底（爱奇艺默认布局/全屏，画面下方没有空档）：
-            // 直接压到屏幕最底一行，盖在进度条下沿；正值已经到底、只有负值（上移）还能动
-            top = Math.min(window.innerHeight - need, window.innerHeight - need + off);
-            top = Math.max(rect.top + 8, top);
-        }
+        // 定位不看底部播放栏：控制栏显示还是收起、播放器下方有没有空档，都不参与计算。
+        // 覆盖层始终贴视口底部一行（留 6px 余量），窗口化 / 剧场布局 / 全屏之间位置一致，不会上下跳。
+        // 「位置微调」负值上移；正值最多把余量吃掉、压到视口底边，不会移出屏幕。
+        const gapBottom = 6;
+        let top = window.innerHeight - need - gapBottom + off;
+        top = Math.min(top, window.innerHeight - need);
         top = Math.max(0, Math.round(top));
         el.style.left = Math.round(rect.left) + 'px';
         el.style.width = Math.round(rect.width) + 'px';
@@ -2536,24 +2513,18 @@ span.bili-subtitle-x-subtitle-panel-text,
     function placeLocalLine(line, video) {
         // 覆盖层已对齐视频框，这里直接以 video 自身为基准，避免取整误差
         const vr = video.getBoundingClientRect();
-        // 字幕搬到进度条下方时，外挂字幕同样跟到控制栏下沿（没有空档就压到屏幕最底一行）
+        // 外挂字幕与站点字幕覆盖层同一口径：始终贴视口底部，不跟控制栏下沿（本层以视频框为坐标系，最后减 vr.top）
         const prof = currentSubProfile();
         if (prof && belowBarOn(prof) && vr.height > 0) {
             const off = bottomOffsetPx();
             const lh = line.getBoundingClientRect().height || 0;
             const estH = lh || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
             const need = estH + 4;
-            let top;
-            if (window.innerHeight - (vr.bottom + 6) >= need - 6) {
-                top = iqBarBottom(vr, prof.bar) + 6 + off - vr.top;
-                top = Math.min(top, window.innerHeight - need - vr.top);
-            } else {
-                top = Math.min(window.innerHeight - need, window.innerHeight - need + off) - vr.top;
-                top = Math.max(8, top);
-            }
+            let top = window.innerHeight - need - 6 + off;
+            top = Math.min(top, window.innerHeight - need);
             top = Math.max(0, Math.round(top));
             line.style.removeProperty('bottom');
-            line.style.setProperty('top', top + 'px', 'important');
+            line.style.setProperty('top', (top - vr.top) + 'px', 'important');
             return;
         }
         const bar = letterboxBottom(video, video);
@@ -2989,8 +2960,8 @@ span.bili-subtitle-x-subtitle-panel-text,
                 <label>位置微调 <span id="vsa-bottomOffset-val">${config.bottomOffset}</span>px（正值下移，最多 150px；负值上移，最多 30px）</label>
                 <input type="range" id="vsa-bottomOffset" min="-30" max="150" step="1" value="${config.bottomOffset}">
                 <label><input type="checkbox" id="vsa-letterbox"> 字幕优先放进底部黑条</label>
-                <label><input type="checkbox" id="vsa-iqbelowbar"> <span id="vsa-belowbar-label">字幕移到进度条下方（独立覆盖层，爱奇艺默认开）</span></label>
-                <label class="vsa-hint" style="opacity:.75">勾选后字幕改用挂在页面顶层的覆盖层，贴在控制栏下沿显示，不再被播放器裁掉或被进度条压住；「位置微调」正值继续下移，可压到进度条下沿。</label>
+                <label><input type="checkbox" id="vsa-iqbelowbar"> <span id="vsa-belowbar-label">字幕贴屏幕底部（独立覆盖层，爱奇艺默认开）</span></label>
+                <label class="vsa-hint" style="opacity:.75">勾选后字幕改用挂在页面顶层的覆盖层，始终贴屏幕底部一行显示，不再被播放器裁掉或被进度条压住，也不随控制栏自动收起/弹出上下跳；「位置微调」负值上移。</label>
 
                 <label>透明度 <span id="vsa-opacity-val">${config.opacity}</span></label>
                 <input type="range" id="vsa-opacity" min="0.3" max="1" step="0.05" value="${config.opacity}">
@@ -3358,7 +3329,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         const belowBarLabel = panelEl.querySelector('#vsa-belowbar-label');
         const profNow = currentSubProfile();
         if (belowBarLabel) {
-            belowBarLabel.textContent = '字幕移到进度条下方（独立覆盖层）' + (profNow ? '：' + profNow.name + (profNow.auto ? '默认开' : '') : '');
+            belowBarLabel.textContent = '字幕贴屏幕底部（独立覆盖层）' + (profNow ? '：' + profNow.name + (profNow.auto ? '默认开' : '') : '');
         }
         if (iqBelowBar) {
             const prof = currentSubProfile();
@@ -3367,7 +3338,7 @@ span.bili-subtitle-x-subtitle-panel-text,
                 config.iqBelowBar = !!e.target.checked;
                 applyStyle();
                 if (config.iqBelowBar) {
-                    toast('字幕已改到进度条下方显示（' + ((prof && prof.name) || '本页') + '），可用「位置微调」继续上下挪');
+                    toast('字幕已改到屏幕底部显示（' + ((prof && prof.name) || '本页') + '），可用「位置微调」往上挪');
                 } else {
                     toast('已恢复播放器内定位');
                 }
