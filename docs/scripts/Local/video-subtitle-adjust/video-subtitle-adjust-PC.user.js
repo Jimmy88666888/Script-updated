@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         在线视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.4.6
+// @version      1.4.7
+// @changelog   2026-12-07 1.4.7 爱奇艺国内站字幕贴不到屏幕底、也进不了外部黑条：定位基准从「video 元素框」改成「object-fit 后的真实画面底边」——爱奇艺把 <video> 拉满播放器再 contain，元素框比画面高一条黑边，旧逻辑算出的底边落在画面里，字幕因此永远悬在画面上；现改为从画面底边向下取「画面外黑区」（播放器底/屏幕底，播放器下方有推荐流等内容时止于内容上沿），字幕贴黑区下沿 6px、黑区通到屏幕底即为贴底；同步修正外挂字幕与本层内联定位两条路径
 // @changelog   2026-12-06 1.4.6 爱奇艺字幕不再靠底部播放栏定位：覆盖层与本地外挂字幕去掉「按控制栏下沿测量」的分支，始终贴视口底部一行（留 6px）——播放器下方有空白、控制栏自动收起/弹出、切换剧场布局时位置都不再上下跳；「位置微调」负值上移，正值最多压到视口底边
 // @changelog   2026-12-05 1.4.5 面板勾选框在国际站（iq.com / wetv.vip）被站点全局 CSS 藏掉的问题：强制 appearance/尺寸/透明度/可见性，勾选状态用 accent-color 标蓝
 // @changelog   2026-12-05 1.4.4 爱奇艺：字幕语言/格式设置弹层（iqp-pop-subtitle / 默认字幕·关闭字幕·简繁英泰马越列表）不再被当成台词层——没台词时或点开「字幕」菜单时，覆盖层不会把菜单文案镜像出来；IQ_UI_RE / IQ_POP_RE 整枝排除
@@ -1826,12 +1827,19 @@ span.bili-subtitle-x-subtitle-panel-text,
         const bottom = Math.max(0, Math.min(40, Number(config.bottom) || 0));
         const maxW = Math.max(40, Math.min(100, Number(config.maxWidth) || 90));
         const op = Math.max(0.2, Math.min(1, Number(config.opacity) || 1));
-        // 默认按「距底部 %」定位；有黑条时改为在黑条里垂直居中（底边距 = (黑条 - 字幕层高) / 2）
+        // 有画面外黑区时按黑区算（画面底 → 播放器底/屏幕底），没有就退回「距底部 %」
         let bottomPx = Math.round((hostH * bottom) / 100);
-        const bar = letterboxBottom(host, pickVideo());
-        if (bar > 0) bottomPx = Math.max(2, Math.round((bar - targetH) / 2));
+        const videoEl = pickVideo();
+        const band = outerBlackBand(videoEl);
+        const hr = host.getBoundingClientRect();
+        if (band && hr.height) {
+            // bottom 以 offsetParent 底边为基准：把层底对齐到「黑区下沿 - 6px」（即屏幕/播放器底上方一行）
+            bottomPx = Math.round(hr.bottom - (band.bottom - 6));
+            // 黑区比字幕还薄时（黑边只有几像素）不要顶进画面，贴黑区下沿即可
+            if (band.bottom - band.top < targetH + 8) bottomPx = Math.round(hr.bottom - band.bottom + 2);
+        }
         const iqOffPx = bottomOffsetPx();
-        bottomPx = Math.max(-150, bottomPx - iqOffPx);   // 正值下移 → 底距减小
+        bottomPx = Math.max(-400, bottomPx - iqOffPx);   // 正值下移 → 底距减小
         // 下移到播放器外时放开祖先 overflow，否则会被容器裁掉（回到非负值时立即还原）
         if (bottomPx < 0) revealIqOverflow(target.parentElement, true);
         else restoreIqOverflow();
@@ -2587,9 +2595,15 @@ span.bili-subtitle-x-subtitle-panel-text,
             const lh = line.getBoundingClientRect().height || 0;
             const estH = lh || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
             const need = estH + 4;
-            let top = window.innerHeight - need - 6 + off;
-            top = Math.min(top, window.innerHeight - need);
-            top = Math.max(0, Math.round(top));
+            // 与站点字幕覆盖层同一口径：放进画面外黑区（黑区通到屏幕底就贴底）
+            const band = outerBlackBand(video);
+            let top;
+            if (band) top = bandTop(band, need, off);
+            else {
+                top = window.innerHeight - need - 6 + off;
+                top = Math.min(top, window.innerHeight - need - 2);
+                top = Math.max(0, Math.round(top));
+            }
             line.style.removeProperty('bottom');
             line.style.setProperty('top', (top - vr.top) + 'px', 'important');
             return;
@@ -3027,7 +3041,7 @@ span.bili-subtitle-x-subtitle-panel-text,
                 <label>位置微调 <span id="vsa-bottomOffset-val">${config.bottomOffset}</span>px（正值下移，最多 150px；负值上移，最多 30px）</label>
                 <input type="range" id="vsa-bottomOffset" min="-30" max="150" step="1" value="${config.bottomOffset}">
                 <label><input type="checkbox" id="vsa-letterbox"> 字幕优先放进底部黑条</label>
-                <label><input type="checkbox" id="vsa-iqbelowbar"> <span id="vsa-belowbar-label">字幕贴屏幕底部（独立覆盖层，爱奇艺默认开）</span></label>
+                <label><input type="checkbox" id="vsa-iqbelowbar"> <span id="vsa-belowbar-label">字幕放进画面外黑条/屏幕底（独立覆盖层，爱奇艺默认开）</span></label>
                 <label class="vsa-hint" style="opacity:.75">勾选后字幕改用挂在页面顶层的覆盖层，始终贴屏幕底部一行显示，不再被播放器裁掉或被进度条压住，也不随控制栏自动收起/弹出上下跳；「位置微调」负值上移。</label>
 
                 <label>透明度 <span id="vsa-opacity-val">${config.opacity}</span></label>
@@ -3396,7 +3410,7 @@ span.bili-subtitle-x-subtitle-panel-text,
         const belowBarLabel = panelEl.querySelector('#vsa-belowbar-label');
         const profNow = currentSubProfile();
         if (belowBarLabel) {
-            belowBarLabel.textContent = '字幕贴屏幕底部（独立覆盖层）' + (profNow ? '：' + profNow.name + (profNow.auto ? '默认开' : '') : '');
+            belowBarLabel.textContent = '字幕放进画面外黑条/屏幕底（独立覆盖层）' + (profNow ? '：' + profNow.name + (profNow.auto ? '默认开' : '') : '');
         }
         if (iqBelowBar) {
             const prof = currentSubProfile();
