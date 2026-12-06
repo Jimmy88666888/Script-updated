@@ -1420,6 +1420,51 @@ span.bili-subtitle-x-subtitle-panel-text,
         return top;
     }
 
+    /** 元素自身（或最近的非透明祖先）的底色亮度 0~1；找不到底色按亮色算 */
+    function bgLuma(el) {
+        let node = el;
+        for (let i = 0; i < 6 && node && node.nodeType === 1; i += 1) {
+            let cs = null;
+            try { cs = getComputedStyle(node); } catch (e) { break; }
+            const c = cs && cs.backgroundColor;
+            if (c && c !== 'transparent' && !/rgba\(0,\s*0,\s*0,\s*0\)/.test(c)) {
+                const nums = c.match(/(\d+(?:\.\d+)?)/g);
+                if (nums && nums.length >= 3) {
+                    const a = nums.length > 3 ? parseFloat(nums[3]) : 1;
+                    if (a < 0.9) { node = node.parentElement; continue; }
+                    const r = Number(nums[0]), g = Number(nums[1]), b = Number(nums[2]);
+                    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+                }
+            }
+            node = node.parentElement;
+        }
+        return 1;
+    }
+
+    /** 播放器下方这段是不是「纯黑空白」（剧场/宽屏布局的外部黑条）；只有黑条才值得把字幕送下去 */
+    function areaDark(host, pic, from, to) {
+        const vp = window.innerHeight || 0;
+        if (!(to - from > 8)) return false;
+        const x = Math.round(Math.min(Math.max(pic.left + pic.width / 2, 1), Math.max(1, (window.innerWidth || 1) - 1)));
+        const ys = [from + 6, Math.round((from + to) / 2), Math.max(from + 8, to - 6)];
+        let dark = 0;
+        let seen = 0;
+        ys.forEach((y) => {
+            if (y < 0 || y > vp - 1) return;
+            let list = [];
+            try { list = document.elementsFromPoint ? document.elementsFromPoint(x, y) : []; } catch (e) { list = []; }
+            for (let i = 0; i < list.length; i += 1) {
+                const el = list[i];
+                if (!el || el === document.documentElement) continue;
+                if (host && host.contains(el)) continue;
+                seen += 1;
+                if (bgLuma(el) <= 0.33) dark += 1;
+                break;
+            }
+        });
+        return seen > 0 && dark >= Math.min(2, seen);
+    }
+
     /**
      * 画面外可用黑区（视口坐标）：从画面底边一路到「播放器底 / 视口底」。
      * 黑条通到屏幕底就是贴底（沿用 1.3.45 的贴底口径），不再被元素框或浮层按钮卡住。
@@ -1433,6 +1478,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         let bottom = Math.min(vp, Math.max(hr.bottom, pic.bottom));
         const cut = pageContentTop(pic, host);
         if (cut !== null && cut > pic.bottom) bottom = Math.min(bottom, cut);
+        // 下方没有正文、且是一片纯黑（剧场/宽屏/播放器贴底）时，把黑区一路放到屏幕底
+        if (cut === null && bottom < vp - 4 && areaDark(host, pic, bottom, vp)) bottom = vp;
         if (bottom < pic.bottom) bottom = Math.min(vp, Math.max(pic.bottom, hr.bottom));
         // 竖屏片源被塞进横向播放器时，画面两侧全是黑条；字幕按播放器宽度排，别被画面宽度挤成一列
         let box = null;
