@@ -1455,7 +1455,7 @@ span.bili-subtitle-x-subtitle-panel-text,
             try { list = document.elementsFromPoint ? document.elementsFromPoint(x, y) : []; } catch (e) { list = []; }
             for (let i = 0; i < list.length; i += 1) {
                 const el = list[i];
-                if (!el || el === document.documentElement) continue;
+                if (!el) continue;
                 if (host && host.contains(el)) continue;
                 seen += 1;
                 if (bgLuma(el) <= 0.33) dark += 1;
