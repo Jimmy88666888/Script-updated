@@ -581,7 +581,8 @@
     const spaceBelow = window.innerHeight - rect.bottom - 16;
     const useDown = spaceAbove < 320 && spaceBelow > spaceAbove;
     root.classList.toggle('uwr-down', useDown);
-    panel.style.maxHeight = Math.min(Math.max(180, useDown ? spaceBelow : spaceAbove), 640) + 'px';
+    const maxCap = state.settingsOpen ? 780 : 640;
+  panel.style.maxHeight = Math.min(Math.max(180, useDown ? spaceBelow : spaceAbove), maxCap) + 'px';
     root.classList.toggle('uwr-left', rect.right - panelWidth < 8);
   }
 
