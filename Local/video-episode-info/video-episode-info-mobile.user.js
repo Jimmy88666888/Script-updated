@@ -986,6 +986,7 @@
             clampRafPending = false;
             if (!titleEl) return;
             const h2 = titleEl.getBoundingClientRect().height || 0;
+            try { titleEl.dataset.epH2 = Math.round(h2) + '/' + Math.round(lastClampHeight); } catch (e) {}
             if (Math.abs(h2 - lastClampHeight) <= 2) return;
             if (clampRecheckDepth >= 4) return;
             clampRecheckDepth += 1;
@@ -1046,6 +1047,11 @@
         titleEl.style.bottom = 'auto';
         titleEl.style.transform = 'none';
         titleEl.dataset.epTopClamped = '1';
+        try {
+            var _d = JSON.parse(titleEl.dataset.epDbg2 || '[]');
+            _d.push([Math.round(h), Math.round(top), Math.round(avail), Math.round(vh)]);
+            titleEl.dataset.epDbg2 = JSON.stringify(_d.slice(-8));
+        } catch (e) {}
         scheduleClampRecheck(fs, h);
     }
 
