@@ -1216,6 +1216,27 @@ def port_in_use(host: str, port: int) -> bool:
         return s.connect_ex((host, port)) == 0
 
 
+def current_user() -> str:
+    """当前 Windows 账户名：/health 里带上它，多账户机器才分得清端口是谁的。"""
+    return (os.environ.get("USERNAME") or os.environ.get("USER") or "").strip()
+
+
+def probe_helper(host: str, port: int) -> dict:
+    """读同机另一个助手实例的 /health（不带 Origin，本机调用直接放行）。"""
+    try:
+        with urlopen(f"http://{host}:{port}/health", timeout=1.0) as r:
+            return json.loads(r.read().decode("utf-8", "replace"))
+    except Exception:
+        return {}
+
+
+def next_free_port(host: str, start: int, end: int):
+    for p in range(start, end + 1):
+        if not port_in_use(host, p):
+            return p
+    return None
+
+
 def main() -> int:
     # pythonw（无控制台）下 sys.stdout/stderr 可能为 None，必须先兜底，
     # 否则静默启动与开机自启会直接崩溃。
@@ -1250,9 +1271,32 @@ def main() -> int:
 
     host, port = CFG.get("host", "127.0.0.1"), int(CFG.get("port", 47631))
     if port_in_use(host, port):
-        log(f"端口 {host}:{port} 已被占用，助手可能已在运行，本次退出")
-        print(f"另一个实例已在 {host}:{port} 运行", file=sys.stderr)
-        return 1
+        other = probe_helper(host, port)
+        other_user = str(other.get("user") or "")
+        me = current_user()
+        if other_user and me and other_user.lower() == me.lower():
+            log(f"助手已在 {host}:{port} 运行（本账户 {me}），本次退出")
+            print(json.dumps({"ok": True, "port": port, "already_running": True,
+                              "user": me}, ensure_ascii=False))
+            return 0
+        if not other_user:
+            # 旧版助手没有 user 字段，无法判断是不是同一个账户，不能贸然挤占端口
+            log(f"端口 {host}:{port} 已被另一个助手进程占用（旧版，未上报账户名）。"
+                f"若是别的 Windows 账户的助手，请在本账户 config.json 里改 port 后再启动。")
+            print(f"端口 {host}:{port} 已被占用（来源账户未知）", file=sys.stderr)
+            return 1
+        new_port = next_free_port(host, port + 1, port + 30)
+        if not new_port:
+            log(f"端口 {host}:{port} 属于另一个 Windows 账户 {other_user}，"
+                f"且 {port + 1}-{port + 30} 没有空闲端口，本次退出")
+            print(f"端口 {host}:{port} 属于账户 {other_user}", file=sys.stderr)
+            return 1
+        CFG["port"] = new_port
+        save_config(CFG)
+        log(f"端口 {host}:{port} 属于另一个 Windows 账户 {other_user}，"
+            f"本账户已自动改用 {host}:{new_port}（已写入 config.json）。"
+            f"请在脚本菜单「设置助手地址」里填 http://{host}:{new_port}")
+        port = new_port
 
     httpd = ThreadingHTTPServer((host, port), Handler)
     httpd.daemon_threads = True
