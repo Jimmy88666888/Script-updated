@@ -932,6 +932,29 @@
     let lastLayoutKey = '';
     let lastLayoutBase = '';
     let layoutElRef = null;
+    // v6.8.72：竖向定位跟着真实盒子走 —— 高度一变（字体定稿、列数变化、切集重排）就重新贴底。
+    // 之前靠「定时再量一次」，手机端首帧高度偏小时会漏掉，整块偏高、列底悬空。
+    let roGuard = false;
+    function watchTitleSize() {
+        if (!titleEl || typeof ResizeObserver !== 'function') return;
+        if (titleEl.__etsRO) return;
+        try {
+            const ro = new ResizeObserver(function () {
+                if (roGuard || !titleEl || effectiveLayout() !== 'vertical') return;
+                const h = titleEl.getBoundingClientRect().height || 0;
+                if (!h || Math.abs(h - lastClampHeight) <= 2) return;
+                lastClampHeight = h;
+                roGuard = true;
+                // 用 rAF 推迟到下一帧再定位，避免在 ResizeObserver 回调里同步改样式造成循环告警
+                requestAnimationFrame(function () {
+                    try { if (titleEl) clampVerticalTitleTop(currentTitleFs); } finally { roGuard = false; }
+                });
+            });
+            ro.observe(titleEl);
+            titleEl.__etsRO = ro;
+        } catch (e) {}
+    }
+
     let perColShrink = 0;   // 实测溢出后每列再少排几格
     let verifyGuard = false;
     let settleTimer = null;
@@ -1037,7 +1060,8 @@
             return;
         }
 
-        const h = Math.max(1, Math.round(titleEl.getBoundingClientRect().height || 0));
+        // v6.8.72：高度向上取整，避免小数高度四舍五入后整块底边越过屏幕底 1~2px
+        const h = Math.max(1, Math.ceil(titleEl.getBoundingClientRect().height || 0));
         const avail = Math.max(40, vh - marginTop - marginBottom);
         let top = vh * oy / 100 + oyPx - h / 2;
         if (h >= avail) {
@@ -1345,6 +1369,8 @@
             delete titleEl.dataset.epTopClamped;
             fitHorizontalTitle(fs);
         }
+        // v6.8.72：盒子高度后续再变（字体/列数定稿）时也要重新贴底
+        watchTitleSize();
     }
 
     // v6.8.51：横排到行数上限后不再往下堆行，逐步（每次 1px，最低 10px）缩小字号，

@@ -944,7 +944,10 @@
                 if (!h || Math.abs(h - lastClampHeight) <= 2) return;
                 lastClampHeight = h;
                 roGuard = true;
-                try { clampVerticalTitleTop(currentTitleFs); } finally { roGuard = false; }
+                // 用 rAF 推迟到下一帧再定位，避免在 ResizeObserver 回调里同步改样式造成循环告警
+                requestAnimationFrame(function () {
+                    try { if (titleEl) clampVerticalTitleTop(currentTitleFs); } finally { roGuard = false; }
+                });
             });
             ro.observe(titleEl);
             titleEl.__etsRO = ro;
@@ -1062,7 +1065,8 @@
             return;
         }
 
-        const h = Math.max(1, Math.round(titleEl.getBoundingClientRect().height || 0));
+        // v6.8.72：高度向上取整，避免小数高度四舍五入后整块底边越过屏幕底 1~2px
+        const h = Math.max(1, Math.ceil(titleEl.getBoundingClientRect().height || 0));
         const avail = Math.max(40, vh - marginTop - marginBottom);
         let top = vh * oy / 100 + oyPx - h / 2;
         if (h >= avail) {
