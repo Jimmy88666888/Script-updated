@@ -917,6 +917,7 @@
 
     let lastLayoutKey = '';
     let lastLayoutBase = '';
+    let layoutElRef = null;
     let perColShrink = 0;   // 实测溢出后每列再少排几格
     let verifyGuard = false;
     let settleTimer = null;
@@ -939,6 +940,14 @@
     // 竖排首列始终按「屏幕底部」满列切分，所以放大字号只会多折一列，不会把字顶出屏幕。
     function relayoutTitleIfNeeded(fs, text, title, episode) {
         if (!titleEl) return;
+        // 标题元素被重建（首次挂载、全屏切宿主后重挂、配置重建）时，旧的布局指纹已经失效，
+        // 必须清零重排，否则新元素会一直空着 —— 表现为「以前出现过、现在不显示的剧名」。
+        if (layoutElRef !== titleEl) {
+            layoutElRef = titleEl;
+            lastLayoutKey = '';
+            lastLayoutBase = '';
+            perColShrink = 0;
+        }
         const base = verticalLayoutBaseKey(fs, text);
         if (base !== lastLayoutBase) {
             lastLayoutBase = base;
