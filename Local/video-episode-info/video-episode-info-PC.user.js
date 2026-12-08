@@ -2813,7 +2813,8 @@
 
     let lastRenderedText = null;
     let lastRenderedDomText = null; // v6.8.69：列盒渲染后的 DOM 文本快照，用于判断“文本未变”，避免每 2 秒重排列盒
-    let overlayHasText = true;      // 初始为 true：首帧先按“有内容”渲染，识别不到再由 updateTitle 收掉
+    // v6.8.73：初值改 false —— 挂载时还没有文本，按「有内容」渲染会在画面中间闪一个空框
+    let overlayHasText = false;
     let lastHasTextAt = Date.now(); // v6.8.60：最近一次识别到文本的时间，空结果宽限内不隐藏，防整条闪没
     let detectState = { title: '', episode: '', source: '' };
 
@@ -3413,6 +3414,48 @@
         return cleaned || title;
     }
 
+    // v6.8.73：识别结果「稳定度门控」—— 切页面 / 切全屏 / 换集的瞬间，站点 DOM 常先给出
+    // 只含站点名、半截剧名、或带日期数字的临时标题；这类临时标题又短又常被判成横排，
+    // 直接渲染就会先在画面中间闪一段小字号，过一会才跳回正确位置和字号。
+    // 规则：
+    //   1) 同一部剧（共同前缀 ≥ 60%）或文本变长（半截 → 全名）→ 立刻应用，换集不延迟；
+    //   2) 只有「可疑的收缩 / 换站文本」需要连续两次识别一致（两个探测周期）才应用；
+    //   3) 首屏第一次出文字同样要稳定两拍，避免先闪临时状态。
+    let pendingText = '';
+    let pendingHits = 0;
+    let fastDetectUntil = 0;
+    let fastDetectTimer = null;
+
+    function acceptDetectedText(text) {
+        const prev = lastRenderedText;
+        if (!prev) return pendingHits >= 2;
+        if (text === prev) return true;
+        const a = String(prev).replace(/\s+/g, '');
+        const b = String(text).replace(/\s+/g, '');
+        if (!b) return true;                       // 空结果交给 1.5s 宽限逻辑
+        let k = 0;
+        while (k < a.length && k < b.length && a[k] === b[k]) k++;
+        const common = k / Math.max(1, Math.min(a.length, b.length));
+        if (common >= 0.6) return true;            // 同一部剧：换集 / 去掉英文尾巴
+        if (b.length > a.length) return true;      // 补全：半截 → 全名
+        return pendingHits >= 2;                   // 可疑收缩 / 换站文本：稳定两拍再切
+    }
+
+    // 切换后的 4 秒内把探测节奏压到 260ms（平时 2s），让「稳定两拍」的等待只有 ~0.5s
+    function boostDetect(ms) {
+        fastDetectUntil = Math.max(fastDetectUntil, Date.now() + (ms || 4000));
+        if (fastDetectTimer) return;
+        fastDetectTimer = setInterval(function () {
+            if (!titleEl) return;
+            if (Date.now() > fastDetectUntil) {
+                clearInterval(fastDetectTimer);
+                fastDetectTimer = null;
+                return;
+            }
+            updateTitle();
+        }, 260);
+    }
+
     function updateTitle() {
         if (!titleEl) return;
         const info = getEpisodeInfo();
@@ -3442,10 +3485,24 @@
             return;
         }
 
+        // v6.8.73：稳定度门控（见 acceptDetectedText 注释）：临时标题先不画，稳定后再换
+        if (text !== lastRenderedText && text !== pendingText) {
+            pendingText = text;
+            pendingHits = 1;
+            boostDetect();
+        } else if (text === pendingText) {
+            pendingHits = Math.min(9, pendingHits + 1);
+        }
         if (text === lastRenderedText && titleEl.textContent === lastRenderedDomText) {
             refreshDetectState();
             return; // 文本没变就不重排
         }
+        if (!acceptDetectedText(text)) {
+            refreshDetectState();
+            return; // 临时文本：不覆盖已显示的标题，避免画面中间先闪一个小字号横排
+        }
+        pendingText = '';
+        pendingHits = 0;
         const hadRealText = !!(lastRenderedText && lastRenderedText.trim());
         lastRenderedText = text;
         // 文案变化时允许重新定位/字号（否则滞后会粘住旧高度）
@@ -3468,6 +3525,7 @@
 
     // ============ 全屏检测 ============
     function checkFullscreen() {
+        boostDetect();   // v6.8.73：切全屏/换宿主后短时间内加快探测，稳定两拍即生效
         mountOverlays();
         applyTitleStyle();
         applyAvatarStyle();   // v6.0：头像按钮默认只跟随全屏显隐
@@ -4945,6 +5003,7 @@
         try { createPanel(); } catch (e) { try { console.warn('[ets] createPanel', e); } catch (e2) {} }
         try { createGearButton(); } catch (e) { try { console.warn('[ets] createGear', e); } catch (e2) {} }
         try { createTitleElement(); } catch (e) { try { console.warn('[ets] createTitle', e); } catch (e2) {} }
+        boostDetect(5000);   // v6.8.73：首屏 5 秒内快速探测，稳定两拍再显示，不闪临时标题
         try { bindTitleTouch(); } catch (e) {}
         try { mountOverlays(); } catch (e) {}
         try { bridgeVideoFullscreen(); } catch (e) {}
