@@ -868,38 +868,119 @@
     const VERT_MARGIN_TOP = 45;
     const VERT_MARGIN_BOTTOM = 0;
 
+    // v6.8.70：「到哪儿折列」一律以屏幕底部为界（整屏可视高度），不参考播放条 / 控制条 / 选集条。
+    // 列内步进只由字号 + 字距决定（与 CSS letter-spacing 一致），列宽才是 line-height（字号 + 列间距），
+    // 两者混用会让每列提前折、第一列永远到不了屏幕底。
+    const VERT_PAD_Y = 40; // padding: 20px 8px
+
+    function viewportHeight() {
+        try {
+            const vv = window.visualViewport;
+            if (vv && vv.height) return Math.round(vv.height);
+        } catch (e) {}
+        return Math.round(window.innerHeight || document.documentElement.clientHeight || 0);
+    }
+
+    function viewportWidth() {
+        try {
+            const vv = window.visualViewport;
+            if (vv && vv.width) return Math.round(vv.width);
+        } catch (e) {}
+        return Math.round(window.innerWidth || document.documentElement.clientWidth || 0);
+    }
+
+    // 单列能排多少个字：屏幕底边即折列线。shrink 是实测溢出后的回退格数
+    function verticalColCapacity(fs, text, shrink) {
+        const vh = viewportHeight();
+        if (!vh) return 1;
+        const back = shrink == null ? Math.max(0, perColShrink) : Math.max(0, shrink);
+        const content = Math.max(1, vh - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - VERT_PAD_Y);
+        const step = verticalStep(fs, text);
+        return Math.max(1, Math.floor(content / step) - back);
+    }
+
+    // 屏宽内最多并排几列（列宽 = line-height = 字号 + 列间距）
+    function verticalMaxCols(fs) {
+        const vw = viewportWidth();
+        if (!vw) return 1;
+        const colW = Math.max(1, Math.round(fs) + Math.max(0, Number(config.columnGap) || 0));
+        return Math.max(1, Math.floor((vw * 0.78 - 16) / colW));
+    }
+
+    // 当前应显示的「剧名 / 集数」，与 updateTitle 同一口径（纯函数，任何重绘时机都能取到最新文本）
+    function currentParts() {
+        const ep = detectState ? detectState.episode : '';
+        const ti = detectState ? detectState.title : '';
+        return { title: cleanTitleSeason(ti, ep), episode: ep };
+    }
+
+    let lastLayoutKey = '';
+    let lastLayoutBase = '';
+    let perColShrink = 0;   // 实测溢出后每列再少排几格
+    let verifyGuard = false;
+
+    function verticalLayoutBaseKey(fs, text) {
+        return [Math.round(fs), viewportHeight(), viewportWidth(),
+            Math.max(0, Number(config.columnGap) || 0),
+            String(config.columns == null ? 'auto' : config.columns),
+            config.compactEp === false ? 0 : 1,
+            config.centerRestCols === false ? 0 : 1,
+            config.verticalDir === 'rl' ? 'rl' : 'lr',
+            config.layout,
+            text || ''].join('|');
+    }
+
+    // 竖排列盒重排：字号 / 屏高 / 屏宽 / 列间距 / 列数模式 / 文本任一变化都按新参数重新切列。
+    // 首列始终按「屏幕底部」满列切分，所以放大字号只会多折一列，不会把字顶出屏幕。
+    function relayoutVerticalIfNeeded(fs, text, title, episode) {
+        if (!titleEl) return;
+        const base = verticalLayoutBaseKey(fs, text);
+        if (base !== lastLayoutBase) {
+            lastLayoutBase = base;
+            perColShrink = 0;
+        }
+        const key = base + '|' + perColShrink;
+        if (key === lastLayoutKey) return;
+        lastLayoutKey = key;
+        currentTitleFs = fs;
+        renderTitleParts(title, episode, fs);
+        lastRenderedDomText = titleEl.textContent;
+    }
+
+    // 实测兜底：字格估算与真实字体度量有偏差时，整块仍可能高过可用高度；
+    // 每列少排一格（最多 3 次）重排，保证列底停在屏幕底，绝不溢出。
+    function verifyVerticalFit(fs) {
+        if (!titleEl || verifyGuard) return;
+        const vh = viewportHeight();
+        if (!vh) return;
+        const avail = vh - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM;
+        const h = titleEl.getBoundingClientRect().height || 0;
+        if (!h || h <= avail + 1) return;
+        if (perColShrink >= 3) return;
+        perColShrink += 1;
+        verifyGuard = true;
+        requestAnimationFrame(function () {
+            verifyGuard = false;
+            if (!titleEl) return;
+            applyTitleStyle(true);
+        });
+    }
+
     // 竖排按实际字数估算高度并夹紧。
     // 规则：先保证整块不越过底端 VERT_MARGIN_BOTTOM；单列放不下就向上顶到 VERT_MARGIN_TOP，
     // 仍然放不下时由 CSS max-height 自动折列；折列后整块贴住顶部边距。
+    // 竖排定位：不再估算高度，直接用真实渲染高度量；整块底边永远不越过屏幕底，
+    // 折列后第一列从顶部边距开始一路排到屏幕底（而不是停在播放条上方）。
     function clampVerticalTitleTop(fs) {
         if (!titleEl || effectiveLayout() !== 'vertical') return;
-        const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+        const vh = viewportHeight();
         if (!vh) return;
         const marginTop = VERT_MARGIN_TOP;
         const marginBottom = VERT_MARGIN_BOTTOM;
-        const padY = 40; // padding: 20px 8px
-        const step = verticalStep(fs, titleEl.textContent || '');
-        const chars = verticalCellCount(titleEl.textContent || '');
-        if (!chars) return;
-
-        const fixedCols = columnCountResolved();
-        const dynamicCols = !fixedCols || fixedCols === 1;
-        const usable = Math.max(40, vh - marginTop - marginBottom - padY);
-        const perCol = Math.max(1, Math.floor(usable / step));
-        const cols = dynamicCols ? Math.ceil(chars / perCol) : fixedCols;
-        // v6.8.50：固定多列时按「每列先填满 perCol 个字」切分，最高列即 perCol（末列可能更短）
-        const linesInTallest = dynamicCols
-            ? (cols > 1 ? perCol : chars)
-            : Math.min(perCol, chars);
-        const height = Math.min(vh - marginTop - marginBottom, linesInTallest * step + padY);
-        // v6.8.49：折多列时沿用首列起始位置（随 offsetY 上下移），仅整体超出视口才贴顶
-        // v6.8.49：仅单列超出可用高度才贴顶；折多列时各列沿用首列起始位置（随 offsetY 上/下移）
-        const stickTop = cols <= 1 && height >= vh - marginTop - marginBottom;
 
         const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
         const oyPx = Number(config.offsetYPx) || 0;
-        // v6.8.42：贴底档不再用估算高度算 top。估算偏高时元素底边会停在播放条上方（看着"只能到播放条"），
-        // 现在把定位交还给 CSS 的 bottom，由浏览器按真实渲染高度贴底；offsetYPx 仍可微调（正数继续下移、负数上移）。
+        // 贴底档：交给 CSS 的 bottom，由浏览器按真实高度贴住屏幕底；offsetYPx 仍可微调
         if (oy >= 85) {
             stableTitleTop = null;
             titleEl.style.top = 'auto';
@@ -908,16 +989,15 @@
             titleEl.dataset.epTopClamped = '1';
             return;
         }
-        let top = vh * oy / 100 + oyPx - height / 2;
-        if (stickTop) {
+
+        const h = Math.max(1, Math.round(titleEl.getBoundingClientRect().height || 0));
+        const avail = Math.max(40, vh - marginTop - marginBottom);
+        let top = vh * oy / 100 + oyPx - h / 2;
+        if (h >= avail) {
+            // 整块已经和屏幕（扣掉顶部边距）一样高：第一列直接顶到上边距
             top = marginTop;
-        } else if (cols > 1) {
-            // v6.8.49：折多列时沿用首列起始位置，随 offsetY 上/下移
-            // v6.8.50：整块底边不超过下边距，保证最后一列真正“到底”，超出时整体上移
-            const maxTopMulti = vh - marginBottom - height;
-            if (top > maxTopMulti) top = Math.max(marginTop, maxTopMulti);
         } else {
-            const maxTop = Math.max(marginTop, vh - marginBottom - height);
+            const maxTop = vh - marginBottom - h;
             if (top > maxTop) top = maxTop;
             if (top < marginTop) top = marginTop;
         }
@@ -2770,7 +2850,7 @@
         return config.layout === 'horizontal' ? 'horizontal' : 'vertical';
     }
 
-    function computeTitleFontSize(isVertical) {
+    function computeTitleFontSize(isVertical, textOverride) {
         // 不每帧清零 wrap 状态：英文长标题在临界高度上会在 1/2 列间来回跳
         // titleWrapFallback 仅在字符数明显变短时复位
         const prevWrap = titleWrapFallback;
@@ -2779,9 +2859,9 @@
             : 1;
         let fs = Math.max(14, Math.round(config.fontSize * viewportScale));
         if (isVertical) {
-            const raw = String(titleEl.textContent || '');
+            const raw = String(textOverride != null ? textOverride : ((titleEl && titleEl.textContent) || ''));
             // v6.8.40：字号估算与单列极限对齐（顶 45 + 底 0 + padding 40）
-            const avail = Math.max(80, window.innerHeight - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - 40);
+            const avail = Math.max(80, viewportHeight() - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - VERT_PAD_Y);
             const fixedCols = columnCountResolved();
             if (fixedCols >= 2) {
                 // v6.8.0：固定列数时按「最高那一列」的字数与总宽反推字号，保证正好 N 列不折行
@@ -2810,18 +2890,20 @@
                     }
                 }
             } else if (fixedCols === 1 || config.compactEp !== false) {
-                // v6.8.7：固定单列也走自动折列估算，长剧名不再为了塞进一列把字号压小。
-                // 每列可容纳 perCol 个字（沿列轴步进 = 字号 + 固定 6px 字距），
-                // 列宽 = 字号 + 列间距；总宽最多铺满 78vw，屏宽内放不下才缩字号一次。
+                // v6.8.70：字号优先。先按用户字号铺开，装不下就继续多折列（第一列按屏幕底部满列切分）；
+                // 只有列数真正超出屏宽 78vw 时才逐轮缩字号，直到整块放得下——不会再出现「放大字号就溢出屏幕」。
                 const len = verticalCellCount(raw);
                 if (len > 0) {
-                    const gap = Math.max(0, Number(config.columnGap) || 0);
-                    const perCol = Math.max(1, Math.floor(avail / verticalStep(fs, raw)));
-                    const widthCols = Math.max(1, Math.floor((window.innerWidth * 0.78 - 16) / (fs + gap)));
-                    const need = Math.ceil(len / perCol);
-                    if (need > widthCols) {
-                        const factor = Math.max(0.7, Math.sqrt(widthCols / need));
-                        fs = Math.max(16, Math.round(fs * factor));
+                    let guard = 0;
+                    while (guard++ < 16) {
+                        const perCol = verticalColCapacity(fs, raw, 0);
+                        const need = Math.max(1, Math.ceil(len / perCol));
+                        const widthCols = verticalMaxCols(fs);
+                        if (need <= widthCols || fs <= 12) break;
+                        const ratio = Math.max(0.4, Math.sqrt(widthCols / need));
+                        const next = Math.max(12, Math.floor(fs * Math.min(0.94, ratio)));
+                        if (next >= fs) break;
+                        fs = next;
                     }
                 }
             } else {
