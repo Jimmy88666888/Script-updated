@@ -1325,12 +1325,13 @@ def main() -> int:
     host, port = CFG.get("host", "127.0.0.1"), int(CFG.get("port", 47631))
     if port_in_use(host, port):
         other = probe_helper(host, port)
-        other_user = str(other.get("user") or "") or pid_owner(int(other.get("pid") or 0))
-        me = current_user()
-        if other_user and me and other_user.lower() == me.lower():
-            log(f"助手已在 {host}:{port} 运行（本账户 {me}），本次退出")
+        other_user = str(other.get("user") or "").strip() or pid_owner(int(other.get("pid") or 0)).strip()
+        me = current_user().strip()
+        if (not me) or (other_user and other_user.lower() == me.lower()):
+            # 判断不了账户时按「本账户已在运行」处理，宁可不启动也不要挤占端口/起重复进程
+            log(f"助手已在 {host}:{port} 运行（账户 {other_user or me or '未知'}），本次退出")
             print(json.dumps({"ok": True, "port": port, "already_running": True,
-                              "user": me}, ensure_ascii=False))
+                              "user": other_user or me}, ensure_ascii=False))
             return 0
         if not other_user:
             # 旧版助手没上报账户名，进程信息也读不到，不能贸然挤占端口
