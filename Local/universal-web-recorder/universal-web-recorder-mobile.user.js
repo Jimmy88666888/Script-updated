@@ -516,11 +516,60 @@
     return wrap;
   }
 
+  /* 屏幕共享（截屏 / 录屏）会让浏览器退出元素全屏：流程结束后尽量恢复原来的全屏，失败则还原布局并提示 */
+  let fsBusy = false;
+  let fsRestoreTarget = null;
+  let fsRestoreTried = false;
+  let fsResumeFailed = false;
+
+  function beginScreenShareFlow() {
+    const fsEl = fullscreenElement();
+    if (!fsEl || fsBusy) return;
+    fsBusy = true;
+    fsRestoreTried = false;
+    fsRestoreTarget = fsEl;
+  }
+
+  function finishScreenShareFlow() {
+    if (!fsBusy) return;
+    fsBusy = false;
+    const target = fsRestoreTarget;
+    fsRestoreTarget = null;
+    if (fullscreenElement()) return; // 当前浏览器没有因共享选择器退出全屏
+    if (!target || !target.isConnected || fsRestoreTried) {
+      settleScreenShareFullscreen();
+      return;
+    }
+    fsRestoreTried = true;
+    let request = null;
+    try {
+      request = typeof target.requestFullscreen === 'function' ? target.requestFullscreen()
+        : typeof target.webkitRequestFullscreen === 'function' ? target.webkitRequestFullscreen()
+          : null;
+    } catch (err) {
+      request = null;
+    }
+    if (request && typeof request.then === 'function') {
+      request.then(() => { fsResumeFailed = false; }).catch(() => settleScreenShareFullscreen());
+    } else {
+      setTimeout(() => {
+        if (!fullscreenElement()) settleScreenShareFullscreen();
+      }, 400);
+    }
+  }
+
+  function settleScreenShareFullscreen() {
+    fsResumeFailed = true;
+    restoreFullscreenDom();
+    setStatus('屏幕共享选择器会让浏览器退出全屏，已还原为网页视图。再次点击播放器的全屏按钮即可回到全屏。');
+  }
+
   function syncFullscreenUi() {
     try {
       const fsEl = fullscreenElement();
       if (!fsEl) {
-        restoreFullscreenDom();
+        // 共享选择器导致的退出交给 finishScreenShareFlow 收尾，避免全屏结构在流程中途被拆掉
+        if (!fsBusy) restoreFullscreenDom();
         return;
       }
       if (fsEl === root || fsEl.contains(root)) return;
@@ -1310,11 +1359,16 @@
       preferred.surfaceSwitching = 'include';
     }
     let stream;
+    beginScreenShareFlow();
     try {
-      stream = await navigator.mediaDevices.getDisplayMedia(preferred);
-    } catch (err) {
-      if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) throw err;
-      stream = await navigator.mediaDevices.getDisplayMedia({ video: videoBase, audio: false });
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia(preferred);
+      } catch (err) {
+        if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) throw err;
+        stream = await navigator.mediaDevices.getDisplayMedia({ video: videoBase, audio: false });
+      }
+    } finally {
+      finishScreenShareFlow();
     }
     let canvas;
     try {
