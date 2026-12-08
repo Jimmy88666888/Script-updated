@@ -1015,7 +1015,7 @@
         titleEl.dataset.epTopClamped = '1';
     }
 
-    function applyTitleStyle() {
+    function applyTitleStyle(forcePaint) {
         if (!titleEl) return;
         const theme = getTheme();
         const isFS = isFullscreen();
@@ -1034,9 +1034,14 @@
         // v4.4 字号自适应：小屏按视口等比缩小；竖排再按最长行预估高度二次收缩，
         // 避免手机上 36px 竖排顶满整屏、或长剧名溢出到屏幕外看不见。
         // v4.9：抽成 computeTitleFontSize，集数另算一档字号
-        const isVertical = effectiveLayout() === 'vertical';
-        const fs = computeTitleFontSize(isVertical);
+        // v6.8.70：文本与布局判定统一走「当前识别结果」，纯函数、不读上一帧 DOM，避免字号/文本滞后一拍
+        const partsNow = currentParts();
+        const textNow = displayText(partsNow.title, partsNow.episode);
+        const isVertical = effectiveLayout(textNow) === 'vertical';
+        const fs = computeTitleFontSize(isVertical, textNow);
         currentTitleFs = fs;
+        // v6.8.70：字号一变就按新字号重新切列（首列按屏幕底部满列），放大字号只会多折列、不会溢出屏幕
+        if (isVertical) relayoutVerticalIfNeeded(fs, textNow, partsNow.title, partsNow.episode);
         applyEpisodeFontSize();
 
         // v6.8.41：竖排单列可用高度：顶端 45px ～ 底端 0px（max-height: 100vh-45px）。
@@ -1052,8 +1057,8 @@
         const paintOpacity = !visible ? 0 : (faded ? 0.28 : 1);
 
         // v6.8.14：样式指纹，无实质变化时不重写 cssText（避免英文竖排闪/抖）
-        const textLen = verticalCellCount(titleEl.textContent || '');
-        const latinMode = isMostlyLatinTitle(titleEl.textContent || '');
+        const textLen = verticalCellCount(textNow);
+        const latinMode = isMostlyLatinTitle(textNow);
         const styleKey = [
             visible ? 1 : 0, paintOpacity, isFS ? 1 : 0, isVertical ? 1 : 0,
             fs, textLen, fixedColsForCss || 0, titleWrapFallback ? 1 : 0, layoutColsMode ? 1 : 0,
@@ -1061,7 +1066,7 @@
             config.offsetY, config.offsetYPx, config.offsetXPx, config.bgOpacity,
             latinMode ? 1 : 0, config.orientation || '',
         ].join('|');
-        if (styleKey === stableStyleKey && titleEl.dataset.epTopClamped === '1' && !latinMode) {
+        if (!forcePaint && styleKey === stableStyleKey && titleEl.dataset.epTopClamped === '1' && !latinMode) {
             // 仍做一次位置夹紧（滞后内部会吞掉小抖动）
             if (isVertical) clampVerticalTitleTop(fs);
             return;
@@ -1100,7 +1105,9 @@
         let extraCSS = '';
         if (!isVertical) {
             // v6.8.2 / v6.8.30：横排折行；非中文按词换行，不拆单词
-            const nearBottom = oy >= 78;
+            // v6.8.70：竖排被自动判定转横排（拉丁标题 / 长数字串 / 阿拉伯文 / 韩日长标题等）
+            const autoH = (config.layout === 'vertical');
+            const nearBottom = oy >= 78 || autoH;
             let hAlign;
             if (pos === 'left') {
                 hAlign = `left: calc(${safeLeft} + ${5 + oxPx}px) !important;
@@ -2879,10 +2886,9 @@
                     fs = Math.max(12, Math.min(maxByH, maxByW));
                 } else {
                     titleWrapFallback = true;
-                    const gap2 = Math.max(0, Number(config.columnGap) || 0);
                     const len2 = flatLen;
-                    const perCol2 = Math.max(1, Math.floor(avail / verticalStep(fs, raw)));
-                    const widthCols2 = Math.max(1, Math.floor((window.innerWidth * 0.78 - 16) / (fs + gap2)));
+                    const perCol2 = verticalColCapacity(fs, raw, 0);
+                    const widthCols2 = verticalMaxCols(fs);
                     const need2 = Math.ceil(len2 / perCol2);
                     if (need2 > widthCols2) {
                         const factor = Math.max(0.7, Math.sqrt(widthCols2 / need2));
@@ -2890,18 +2896,20 @@
                     }
                 }
             } else if (fixedCols === 1 || config.compactEp !== false) {
-                // v6.8.7：固定单列也走自动折列估算，长剧名不再为了塞进一列把字号压小。
-                // 每列可容纳 perCol 个字（沿列轴步进 = 字号 + 固定 6px 字距），
-                // 列宽 = 字号 + 列间距；总宽最多铺满 78vw，屏宽内放不下才缩字号一次。
+                // v6.8.70：字号优先。先按用户字号铺开，装不下就继续多折列（第一列按屏幕底部满列切分）；
+                // 只有列数真正超出屏宽 78vw 时才逐轮缩字号，直到整块放得下——不会再出现「放大字号就溢出屏幕」。
                 const len = verticalCellCount(raw);
                 if (len > 0) {
-                    const gap = Math.max(0, Number(config.columnGap) || 0);
-                    const perCol = Math.max(1, Math.floor(avail / verticalStep(fs, raw)));
-                    const widthCols = Math.max(1, Math.floor((window.innerWidth * 0.78 - 16) / (fs + gap)));
-                    const need = Math.ceil(len / perCol);
-                    if (need > widthCols) {
-                        const factor = Math.max(0.7, Math.sqrt(widthCols / need));
-                        fs = Math.max(16, Math.round(fs * factor));
+                    let guard = 0;
+                    while (guard++ < 16) {
+                        const perCol = verticalColCapacity(fs, raw, 0);
+                        const need = Math.max(1, Math.ceil(len / perCol));
+                        const widthCols = verticalMaxCols(fs);
+                        if (need <= widthCols || fs <= 12) break;
+                        const ratio = Math.max(0.4, Math.sqrt(widthCols / need));
+                        const next = Math.max(12, Math.floor(fs * Math.min(0.94, ratio)));
+                        if (next >= fs) break;
+                        fs = next;
                     }
                 }
             } else {
