@@ -441,6 +441,135 @@
     </section>`;
   document.documentElement.appendChild(root);
 
+  /* ---------------- 全屏（元素级全屏）适配 ---------------- */
+  // 进入元素级全屏后，浏览器只渲染全屏元素及其后代，挂在 <html> 下的浮动面板会被隐藏。
+  // 处理方式：
+  // 1) 全屏元素能容纳子节点（多数视频站点的播放器容器）时，全屏期间把面板移入该元素；
+  // 2) 页面脚本对 <video>/<img> 等媒体元素直接请求全屏时，进入全屏前换用一层包装容器，
+  //    让媒体与面板一起铺满屏幕（浏览器原生控件触发的全屏不经过页面脚本，无法再叠加面板）；
+  // 3) 退出全屏后把面板与包装过的节点还原到原始位置。
+  const MEDIA_FS_TAGS = { VIDEO: 1, AUDIO: 1, IMG: 1, CANVAS: 1, IFRAME: 1, OBJECT: 1, EMBED: 1 };
+  let fsWrap = null;
+  let fsWrappedNode = null;
+  let fsWrappedParent = null;
+  let fsWrappedNext = null;
+  let fsWrappedStyle = null;
+
+  function fullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null;
+  }
+
+  function isMediaFullscreenTarget(el) {
+    return !!(el && el.nodeType === 1 && MEDIA_FS_TAGS[String(el.tagName || '').toUpperCase()]);
+  }
+
+  function restoreFullscreenDom() {
+    if (!fsWrap) {
+      if (root.parentNode !== document.documentElement) document.documentElement.appendChild(root);
+      return;
+    }
+    const wrap = fsWrap;
+    const media = fsWrappedNode;
+    fsWrap = null;
+    fsWrappedNode = null;
+    if (root.parentNode === wrap) document.documentElement.appendChild(root);
+    if (media && media.parentNode === wrap) {
+      if (fsWrappedStyle === null) media.removeAttribute('style');
+      else media.setAttribute('style', fsWrappedStyle);
+      if (fsWrappedParent) {
+        if (fsWrappedNext && fsWrappedNext.parentNode === fsWrappedParent) fsWrappedParent.insertBefore(media, fsWrappedNext);
+        else fsWrappedParent.appendChild(media);
+      }
+    }
+    if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+    fsWrappedParent = null;
+    fsWrappedNext = null;
+    fsWrappedStyle = null;
+    if (root.parentNode !== document.documentElement) document.documentElement.appendChild(root);
+  }
+
+  function wrapMediaForFullscreen(media) {
+    const parent = media.parentNode;
+    if (!parent || !media.isConnected) return null;
+    if (fsWrap && fsWrap.contains(media)) {
+      if (!fsWrap.contains(root)) fsWrap.appendChild(root);
+      return fsWrap;
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'uwr-fs-wrap';
+    wrap.setAttribute('data-uwr-fs-wrap', '1');
+    wrap.style.cssText = 'display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;background:#000!important;overflow:hidden!important;';
+    fsWrappedParent = parent;
+    fsWrappedNext = media.nextSibling;
+    fsWrappedStyle = media.hasAttribute('style') ? media.getAttribute('style') : null;
+    parent.insertBefore(wrap, media);
+    wrap.appendChild(media);
+    wrap.appendChild(root);
+    media.style.setProperty('width', '100%', 'important');
+    media.style.setProperty('height', '100%', 'important');
+    media.style.setProperty('max-width', 'none', 'important');
+    media.style.setProperty('max-height', 'none', 'important');
+    media.style.setProperty('object-fit', 'contain', 'important');
+    media.style.setProperty('position', 'static', 'important');
+    fsWrap = wrap;
+    fsWrappedNode = media;
+    return wrap;
+  }
+
+  function syncFullscreenUi() {
+    try {
+      const fsEl = fullscreenElement();
+      if (!fsEl) {
+        restoreFullscreenDom();
+        return;
+      }
+      if (fsEl === root || fsEl.contains(root)) return;
+      if (fsWrap && fsWrap !== fsEl) restoreFullscreenDom();
+      if (isMediaFullscreenTarget(fsEl)) return; // 原生控件全屏无法叠加，退出全屏后自动恢复
+      if (root.parentNode !== fsEl) fsEl.appendChild(root);
+      if (root.classList.contains('uwr-open')) {
+        placePanel();
+        requestAnimationFrame(placePanel);
+      }
+    } catch (err) {
+      /* 页面全屏实现被隔离时保持面板原状 */
+    }
+  }
+
+  function installFullscreenHook() {
+    const protos = [];
+    try {
+      if (pageWindow && pageWindow.Element && pageWindow.Element.prototype) protos.push(pageWindow.Element.prototype);
+    } catch (err) { /* ignore */ }
+    try {
+      if (window.Element && window.Element.prototype && protos.indexOf(window.Element.prototype) === -1) protos.push(window.Element.prototype);
+    } catch (err) { /* ignore */ }
+    protos.forEach(proto => {
+      if (!proto || proto.__uwrFullscreenHooked) return;
+      ['requestFullscreen', 'webkitRequestFullscreen', 'msRequestFullscreen'].forEach(name => {
+        const native = proto[name];
+        if (typeof native !== 'function') return;
+        const patched = function (...args) {
+          if (isMediaFullscreenTarget(this)) {
+            const wrap = wrapMediaForFullscreen(this);
+            if (wrap) return native.apply(wrap, args);
+          }
+          return native.apply(this, args);
+        };
+        try {
+          patched.toString = () => native.toString();
+          proto[name] = patched;
+        } catch (err) { /* 浏览器禁止改写原型时退回默认行为 */ }
+      });
+      try { proto.__uwrFullscreenHooked = true; } catch (err) { /* ignore */ }
+    });
+  }
+
+  installFullscreenHook();
+  ['fullscreenchange', 'webkitfullscreenchange', 'MSFullscreenChange'].forEach(type => {
+    document.addEventListener(type, syncFullscreenUi, true);
+  });
+
   const $ = id => document.getElementById(id);
   const toggle = $('uwr-toggle');
   const panel = $('uwr-panel');
