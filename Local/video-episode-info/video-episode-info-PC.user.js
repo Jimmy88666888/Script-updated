@@ -997,7 +997,7 @@
         if (h >= avail) {
             // 整块已经和屏幕（扣掉顶部边距）一样高：第一列直接顶到上边距
             top = marginTop;
-        } else if (top < marginTop && oy >= 20 && oy < 85) {
+        } else if ((top < marginTop || h >= avail * 0.8) && oy >= 20 && oy < 85) {
             // v6.8.70：多列整块比「居中」位置还高时，一律以屏幕底部为准 —— 底边贴住屏幕底，
             // 上面留多少就多少，保证列底真正排到屏幕最后（不再悬在播放条上方）。
             top = vh - marginBottom - h;
