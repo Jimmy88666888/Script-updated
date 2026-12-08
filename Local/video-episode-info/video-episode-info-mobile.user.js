@@ -919,6 +919,7 @@
     let perColShrink = 0;   // 实测溢出后每列再少排几格
     let verifyGuard = false;
     let clampRafPending = false;
+    let clampRecheckDepth = 0;
     let lastClampHeight = 0;
     let lastClampFs = 0;
 
@@ -971,19 +972,27 @@
     }
 
     // 首帧量高度时，内联字位（.evt-ep-digits）与字体度量可能还没定稿，
-    // 高度会比最终值少一截。下一帧再量一次，变了就重新定位，保证列底真的贴住屏幕底。
+    // 高度会比最终值少一截（表现为整块位置偏高、列底悬空）。
+    // 布局稳定后再量一次：高度变了就整套重排重定位，保证列底真的贴住屏幕底。
     function scheduleClampRecheck(fs, h) {
         lastClampHeight = h;
         lastClampFs = fs;
         if (clampRafPending) return;
         clampRafPending = true;
-        requestAnimationFrame(function () {
+        let done = false;
+        const settle = function () {
+            if (done) return;
+            done = true;
             clampRafPending = false;
             if (!titleEl) return;
             const h2 = titleEl.getBoundingClientRect().height || 0;
             if (Math.abs(h2 - lastClampHeight) <= 2) return;
-            clampVerticalTitleTop(lastClampFs);
-        });
+            if (clampRecheckDepth >= 4) return;
+            clampRecheckDepth += 1;
+            applyTitleStyle(true);
+        };
+        requestAnimationFrame(function () { requestAnimationFrame(settle); });
+        setTimeout(settle, 360);
     }
 
 
