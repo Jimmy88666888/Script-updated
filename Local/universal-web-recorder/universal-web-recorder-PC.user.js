@@ -497,6 +497,7 @@
   function wrapMediaForFullscreen(media) {
     const parent = media.parentNode;
     if (!parent || !media.isConnected) return null;
+    exitEmulatedMediaFullscreen(true);
     if (fsWrap && fsWrap.contains(media)) {
       if (!fsWrap.contains(root)) fsWrap.appendChild(root);
       return fsWrap;
@@ -520,6 +521,99 @@
     fsWrap = wrap;
     fsWrappedNode = media;
     return wrap;
+  }
+
+  /* 播放器自带的全屏按钮（原生控件 / Blink 内部调用）不经过页面脚本，无法在进入前包裹，
+     真全屏里浏览器只画该媒体元素，任何叠加层都会被裁掉。此时改为用定位实现整屏显示，
+     面板就能继续操作；Esc 或播放器的退出按钮会还原。 */
+  let fsEmuMedia = null;
+  let fsEmuStyle = null;
+  let fsEmuTimer = 0;
+  let fsEmuLastMedia = null;
+  let fsEmuLastAt = 0;
+  let nativeExitFullscreen = null;
+  const styledRoots = typeof WeakSet === 'function' ? new WeakSet() : null;
+
+  /* 全屏元素落在 shadow root 里时，页面级样式注入不进去，需要补一份 */
+  function ensureStyleIn(node) {
+    try {
+      const holder = node && typeof node.getRootNode === 'function' ? node.getRootNode() : null;
+      if (!holder || holder.nodeType !== 11 || !holder.host) return;
+      if (styledRoots && styledRoots.has(holder)) return;
+      const s = document.createElement('style');
+      s.textContent = style;
+      holder.appendChild(s);
+      if (styledRoots) styledRoots.add(holder);
+    } catch (err) { /* ignore */ }
+  }
+
+  function exitEmulatedMediaFullscreen(silent) {
+    if (!fsEmuMedia) return false;
+    const media = fsEmuMedia;
+    fsEmuMedia = null;
+    if (fsEmuTimer) {
+      clearInterval(fsEmuTimer);
+      fsEmuTimer = 0;
+    }
+    root.classList.remove('uwr-fsmedia');
+    if (fsEmuStyle === null) media.removeAttribute('style');
+    else media.setAttribute('style', fsEmuStyle);
+    fsEmuStyle = null;
+    if (!silent) setStatus('已退出播放器全屏，悬浮面板可继续使用。');
+    return true;
+  }
+
+  function emulateMediaFullscreen(media) {
+    if (!media || !media.isConnected || media === fsEmuMedia || fsBusy) return;
+    // 站点在 fullscreenchange 里自动重进全屏时避免来回抖动
+    if (media === fsEmuLastMedia && Date.now() - fsEmuLastAt < 1500) return;
+    exitEmulatedMediaFullscreen(true);
+    fsEmuLastMedia = media;
+    fsEmuLastAt = Date.now();
+    fsEmuMedia = media;
+    fsEmuStyle = media.hasAttribute('style') ? media.getAttribute('style') : null;
+    const exit = nativeExitFullscreen || document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (exit) {
+      try {
+        const result = exit.call(document);
+        if (result && typeof result.catch === 'function') result.catch(() => {});
+      } catch (err) { /* ignore */ }
+    }
+    const s = media.style;
+    s.setProperty('position', 'fixed', 'important');
+    s.setProperty('left', '0', 'important');
+    s.setProperty('top', '0', 'important');
+    s.setProperty('right', '0', 'important');
+    s.setProperty('bottom', '0', 'important');
+    s.setProperty('width', '100vw', 'important');
+    s.setProperty('height', '100vh', 'important');
+    s.setProperty('max-width', 'none', 'important');
+    s.setProperty('max-height', 'none', 'important');
+    s.setProperty('margin', '0', 'important');
+    s.setProperty('object-fit', 'contain', 'important');
+    s.setProperty('background', '#000', 'important');
+    s.setProperty('z-index', '2147483646', 'important');
+    document.documentElement.appendChild(root);
+    root.classList.add('uwr-fsmedia');
+    setStatus('播放器全屏已改为整屏显示：悬浮面板可正常使用，按 Esc 退出全屏。');
+    fsEmuTimer = setInterval(() => {
+      if (!fsEmuMedia) return;
+      if (!fsEmuMedia.isConnected) exitEmulatedMediaFullscreen(true);
+    }, 1000);
+  }
+
+  /* 面板需要浮在播放器之上：全屏时挪进全屏元素，整屏显示时保证在 <html> 末尾 */
+  function keepPanelOnTop() {
+    try {
+      const fsEl = fullscreenElement();
+      if (fsEl && fsEl !== root && !isMediaFullscreenTarget(fsEl)) {
+        ensureStyleIn(fsEl);
+        if (root.parentNode !== fsEl) fsEl.appendChild(root);
+        return;
+      }
+      if (root.parentNode !== document.documentElement) document.documentElement.appendChild(root);
+      else if (root.nextSibling) document.documentElement.appendChild(root);
+    } catch (err) { /* ignore */ }
   }
 
   /* 屏幕共享（截屏 / 录屏）会让浏览器退出元素全屏：流程结束后尽量恢复原来的全屏，失败则还原布局并提示 */
@@ -580,7 +674,12 @@
       }
       if (fsEl === root || fsEl.contains(root)) return;
       if (fsWrap && fsWrap !== fsEl) restoreFullscreenDom();
-      if (isMediaFullscreenTarget(fsEl)) return; // 原生控件全屏无法叠加，退出全屏后自动恢复
+      if (isMediaFullscreenTarget(fsEl)) {
+        // 原生控件全屏无法叠加面板：改成整屏显示，让面板继续可用
+        emulateMediaFullscreen(fsEl);
+        return;
+      }
+      ensureStyleIn(fsEl);
       if (root.parentNode !== fsEl) fsEl.appendChild(root);
       if (root.classList.contains('uwr-open')) {
         placePanel();
@@ -618,12 +717,41 @@
       });
       try { proto.__uwrFullscreenHooked = true; } catch (err) { /* ignore */ }
     });
+    /* 播放器的“退出全屏”按钮走 document.exitFullscreen，整屏显示期间要同步还原视频样式 */
+    const docProtos = [];
+    try {
+      if (pageWindow && pageWindow.Document && pageWindow.Document.prototype) docProtos.push(pageWindow.Document.prototype);
+    } catch (err) { /* ignore */ }
+    try {
+      if (window.Document && window.Document.prototype && docProtos.indexOf(window.Document.prototype) === -1) docProtos.push(window.Document.prototype);
+    } catch (err) { /* ignore */ }
+    docProtos.forEach(proto => {
+      if (!proto || proto.__uwrExitHooked) return;
+      ['exitFullscreen', 'webkitExitFullscreen', 'msExitFullscreen'].forEach(name => {
+        const native = proto[name];
+        if (typeof native !== 'function') return;
+        if (!nativeExitFullscreen) nativeExitFullscreen = native;
+        const patched = function (...args) {
+          if (fsEmuMedia) exitEmulatedMediaFullscreen();
+          return native.apply(this, args);
+        };
+        try {
+          patched.toString = () => native.toString();
+          proto[name] = patched;
+        } catch (err) { /* ignore */ }
+      });
+      try { proto.__uwrExitHooked = true; } catch (err) { /* ignore */ }
+    });
   }
 
   installFullscreenHook();
   ['fullscreenchange', 'webkitfullscreenchange', 'MSFullscreenChange'].forEach(type => {
     document.addEventListener(type, syncFullscreenUi, true);
   });
+  document.addEventListener('keydown', event => {
+    if (!fsEmuMedia) return;
+    if (event.key === 'Escape' || event.key === 'Esc') exitEmulatedMediaFullscreen();
+  }, true);
 
   const $ = id => document.getElementById(id);
   const toggle = $('uwr-toggle');
@@ -1003,9 +1131,10 @@
   }
 
   function openPanel() {
+    keepPanelOnTop();
     root.classList.add('uwr-open');
     placePanel();
-    requestAnimationFrame(placePanel);
+    requestAnimationFrame(() => { keepPanelOnTop(); placePanel(); });
   }
 
   function closePanel() {
@@ -1839,4 +1968,7 @@
   setListOpen('block', !!saved.blockOpen, true);
 
   updateTimer();
+
+  /* 脚本装进一个已经在全屏里的页面时，也把面板对齐到全屏元素 */
+  try { syncFullscreenUi(); } catch (err) { /* ignore */ }
 })();
