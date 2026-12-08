@@ -739,40 +739,65 @@
     }
 
     // ---- 后端选择面板 ----
-    let backendCache = null;
+    const HELPER_START_HINT = '双击脚本目录里的 tools\\启动本地助手.bat（或 tools\\静默后台启动.vbs），再点「重新检测」。';
+    let lastPairPromptAt = 0;
+
+    // 统一探测：down=助手没启动 / untrusted=助手在线但本站未配对 / ok=可读后端清单
+    async function probeHelper(opts) {
+        const interactive = !!(opts && opts.interactive);
+        let h = await helperStatus();
+        if (h && h.restricted && interactive && Date.now() - lastPairPromptAt > 20000) {
+            lastPairPromptAt = Date.now();
+            await handshake(true, true);          // force：走握手，必要时弹配对码
+            h = await helperStatus();
+        }
+        if (!h) return { state: 'down' };
+        if (h.restricted) return { state: 'untrusted', health: h };
+        return { state: 'ok', health: h, backends: h.backends || {} };
+    }
+
+    // 让助手强制重扫本机程序（装/卸下载器后无需重启助手）
+    async function recheckHelper() {
+        try { await api('/selftest', {}); } catch (_) { /* 状态由 probe 决定 */ }
+        return await probeHelper({ interactive: true });
+    }
+
+    function backendAvailable(key, backends) {
+        if (key === 'browser' || key === 'copy') return true;
+        const b = backends || {};
+        if (key === 'mdm') return !!b.mdm;
+        if (key === 'mdm-cli') return !!b.mdm_cli;
+        return !!b[key];
+    }
 
     async function pickBackend(pageUrl, force) {
         if (!force) {
             const def = store(DEFAULT_BACKEND_KEY, '');
             if (def) return def;
         }
-        if (!backendCache) backendCache = await handshake();
-        const health = await helperStatus();
-        const avail = (health && health.backends) || {};
+        let probe = await probeHelper({ interactive: true });
         return new Promise((resolve) => {
             injectStyle();
             const host = document.createElement('div');
             host.className = 'edgedlpc-mask';
-            const def = store(DEFAULT_BACKEND_KEY, '');
             const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             host.innerHTML =
                 '<div class="edgedlpc-card" style="position:relative">' +
-                '<span class="edgedlpc-ver">EdgeDL-PC v' + VER + '</span>' +
+                '<span class="edgedlpc-ver">EdgeDL-PC v' + esc(VER) + '</span>' +
                 '<h3>选择下载方式</h3>' +
                 '<div class="edgedlpc-sub">' + esc((pageUrl || '').slice(0, 130)) + '</div>' +
-                '<div class="edgedlpc-grid">' +
-                BACKENDS.map(b => {
-                    const on = (b.key === 'browser' || b.key === 'copy') ? true : !!avail[b.key.replace('-cli', '')] || (b.key === 'mdm-cli' && !!avail.mdm_cli);
-                    return '<button class="edgedlpc-opt' + (on ? '' : ' edgedlpc-off') + (def === b.key ? ' sel' : '') +
-                        '" data-k="' + b.key + '" ' + (on ? '' : 'disabled') + ' title="' + esc(on ? b.hint : '未检测到该程序') + '">' +
-                        '<img src="' + (ICONS[b.key === 'mdm-cli' ? 'mdm-cli' : b.key] || ICONS.browser) + '"><span><b>' + esc(b.short) + '</b><i>' + esc(on ? b.hint : '未检测到') + '</i></span></button>';
-                }).join('') +
-                '</div>' +
+                '<div class="edgedlpc-status" id="edpc-status"></div>' +
+                '<div class="edgedlpc-grid" id="edpc-grid"></div>' +
                 '<div class="edgedlpc-foot">' +
-                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="edpc-def"' + (def ? ' checked' : '') + '>记住为默认</label>' +
+                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="edpc-def">记住为默认</label>' +
                 '<button class="edgedlpc-cancel">取消（Esc）</button>' +
                 '</div></div>';
             document.documentElement.appendChild(host);
+
+            const statusEl = host.querySelector('#edpc-status');
+            const gridEl = host.querySelector('#edpc-grid');
+            const defBox = host.querySelector('#edpc-def');
+            let firstGridRender = true;
 
             const onKey = (e) => { if (e.key === 'Escape') done(null); };
             const done = (k) => {
@@ -783,13 +808,74 @@
             document.addEventListener('keydown', onKey, true);
             host.addEventListener('click', (e) => { if (e.target === host) done(null); });
             host.querySelector('.edgedlpc-cancel').addEventListener('click', () => done(null));
-            host.querySelectorAll('.edgedlpc-opt').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const k = btn.dataset.k;
-                    if (host.querySelector('#edpc-def').checked) save(DEFAULT_BACKEND_KEY, k);
-                    done(k);
+
+            function renderStatus() {
+                if (probe.state === 'ok') {
+                    const b = probe.backends || {};
+                    const found = BACKENDS
+                        .filter(x => x.key !== 'browser' && x.key !== 'copy' && backendAvailable(x.key, b))
+                        .map(x => x.short).join(' / ');
+                    statusEl.dataset.type = found ? 'ok' : 'warn';
+                    statusEl.innerHTML = '<span class="txt">助手 v' + esc((probe.health || {}).version || '?') + ' 在线 · ' +
+                        (found ? '已检测到：' + esc(found) : '没有检测到任何外部下载器，安装后点「重新检测」') + '</span>' +
+                        '<button class="edgedlpc-mini" data-act="recheck">重新检测</button>';
+                } else if (probe.state === 'untrusted') {
+                    statusEl.dataset.type = 'warn';
+                    statusEl.innerHTML = '<span class="txt">助手在线，但当前站点还没和助手配对，读不到下载器清单。</span>' +
+                        '<button class="edgedlpc-mini" data-act="pair">输入配对码</button>' +
+                        '<button class="edgedlpc-mini" data-act="recheck">重新检测</button>';
+                } else {
+                    statusEl.dataset.type = 'error';
+                    statusEl.innerHTML = '<span class="txt">本地助手没有运行，外部下载器都用不了。' + HELPER_START_HINT + '</span>' +
+                        '<button class="edgedlpc-mini" data-act="recheck">重新检测</button>';
+                }
+            }
+
+            function renderGrid() {
+                const def = store(DEFAULT_BACKEND_KEY, '');
+                if (firstGridRender) { defBox.checked = !!def; firstGridRender = false; }
+                const okState = probe.state === 'ok';
+                gridEl.innerHTML = BACKENDS.map(b => {
+                    const on = backendAvailable(b.key, probe.backends);
+                    const off = okState && !on;
+                    const sub = okState ? (on ? b.hint : '未检测到') : (probe.state === 'down' ? '助手离线' : '未配对');
+                    return '<button class="edgedlpc-opt' + (off ? ' edgedlpc-off' : '') + (def === b.key ? ' sel' : '') +
+                        '" data-k="' + b.key + '" ' + (off ? 'disabled' : '') +
+                        ' title="' + esc(off ? '未检测到该程序' : b.hint) + '">' +
+                        '<img src="' + (ICONS[b.key] || ICONS.browser) + '"><span><b>' + esc(b.short) + '</b><i>' + esc(sub) + '</i></span></button>';
+                }).join('');
+                gridEl.querySelectorAll('.edgedlpc-opt').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const k = btn.dataset.k;
+                        if (defBox.checked) save(DEFAULT_BACKEND_KEY, k);
+                        done(k);
+                    });
                 });
+            }
+
+            host.addEventListener('click', async (e) => {
+                const act = e.target.closest('[data-act]') && e.target.closest('[data-act]').dataset.act;
+                if (!act) return;
+                e.preventDefault();
+                if (act === 'recheck') {
+                    statusEl.dataset.type = 'warn';
+                    statusEl.innerHTML = '<span class="txt">正在重新检测本机下载器…</span>';
+                    probe = await recheckHelper();
+                    renderStatus();
+                    renderGrid();
+                } else if (act === 'pair') {
+                    token = '';
+                    save(TOKEN_KEY, '');
+                    handshakeTried = true;
+                    const ok = await pairWithCode();
+                    probe = await probeHelper({ interactive: ok });
+                    renderStatus();
+                    renderGrid();
+                }
             });
+
+            renderStatus();
+            renderGrid();
         });
     }
 
