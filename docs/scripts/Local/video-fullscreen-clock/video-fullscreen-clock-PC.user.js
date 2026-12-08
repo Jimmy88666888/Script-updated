@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频全屏显示时间（电脑版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      0.6.19
+// @version      0.6.20
+// @changelog   2026-12-08 0.6.20 修切页面/切全屏/换集后先在画面中间停一会默认小字号：位置指纹从 video 改记在时间条节点上（节点被重建也会立即重排）；新建节点先 display:none 且不写 left/top，排版完成才显示；视频未量出尺寸时不排版不显示
 // @changelog   0.6.12 设置面板增加字体、透明度、前景/背景/虚影色与自定义字体名
 // @changelog   0.6.13 样式面板细节修订（2015→2033 行）
 // @changelog   2026-12-02 0.6.14 电脑版文件名加 -PC、脚本名加「（电脑版）」；版本号升 1 触发客户端自动更新
