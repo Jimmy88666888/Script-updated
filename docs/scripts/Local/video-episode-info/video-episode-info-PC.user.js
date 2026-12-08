@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.71
+// @version      6.8.72
+// @changelog   2026-12-08 6.8.72 竖排顶部上限阈值再上提 20px（顶 45px → 25px）：列容量、整块定位与单列 max-height 统一按 100vh-25px 计算，每列可多排一行到底
 // @changelog   2026-12-08 6.8.71 修「更新后老站点/老剧名还按旧排版」：旧版存在站点键里的固定列数与关闭合并集数会让新折列引擎失效，一次性恢复为自动列数+合并显示（字号/位置/列间距/主题保留）；标题元素重建时清零布局指纹，避免剧名偶发空白
 // @changelog   2026-12-08 6.8.70 竖排折列改以屏幕底部为准（不再到播放条就折）：单列容量只按字号+字距估算，列间距不再让每列提前折；字号一变立即重排，放大字号改为多折列、绝不溢出屏幕；整块按实测高度贴屏幕底，并做稳定跟踪补正首帧高度偏差；竖排自动转横排改落屏幕左下/右下角（居中则底部居中），仍遵循横排对齐/最大宽度/缩字规则
 // @changelog   2026-12-05 6.8.69 竖排多列列盒：重排后立即切 flex、列盒状态纳入样式缓存，第二列起真正贴列底不再从列顶往下排；文本未变时不再每 2 秒重排列盒
@@ -877,8 +878,9 @@
         return s.trim();
     }
 
-    // v6.8.40：竖排单列极限 —— 顶 45px（在 35 基础上再下移 10px）/ 底 0px（原 5）
-    const VERT_MARGIN_TOP = 45;
+    // v6.8.40：竖排单列极限 —— 底 0px（原 5）
+    // v6.8.72：顶部上限由 45px 收到 25px（再上提 20px）；列容量与单列 max-height 同源，不再各写一份
+    const VERT_MARGIN_TOP = 25;
     const VERT_MARGIN_BOTTOM = 0;
 
     // v6.8.70：「到哪儿折列」一律以屏幕底部为界（整屏可视高度），不参考播放条 / 控制条 / 选集条。
@@ -1105,7 +1107,7 @@
         const fixedColsForCss = columnCountResolved();
         const verticalAutoWrap = !fixedColsForCss || fixedColsForCss === 1 || titleWrapFallback;
         const maxHeightCSS = isVertical
-            ? (layoutColsMode ? 'none' : (verticalAutoWrap ? 'calc(100vh - 45px)' : 'none'))
+            ? (layoutColsMode ? 'none' : (verticalAutoWrap ? `calc(100vh - ${VERT_MARGIN_TOP}px)` : 'none'))
             : 'none';
 
         const faded = shouldFadeNow();
