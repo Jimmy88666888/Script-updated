@@ -1820,9 +1820,10 @@
         const line = ['MDM' + (b.mdm ? '✓' : '✗'), 'IDM' + (b.idm ? '✓' : '✗'), 'BitComet' + (b.bitcomet ? '✓' : '✗'),
         'aria2' + (b.aria2 ? '✓' : '✗'), 'yt-dlp' + (b.ytdlp ? '✓' : '✗'), 'ffmpeg' + (b.ffmpeg ? '✓' : '✗'),
             '播放器:' + ((b.player || []).join('/') || '无')].join('  ');
-        const ok = await handshake(true);
-        toast('助手 v' + (h.version || '?') + ' 在线 · 令牌' + (ok ? '已获取' : '被拒（把本站加入助手 allow_origins）') + ' · ' + line,
-            ok ? 'ok' : 'error', 7000);
+        if (!token) await handshake(true);
+        const hasToken = !!token;
+        toast('助手 v' + (h.version || '?') + ' 在线 · 令牌' + (hasToken ? '已持有' : '未持有（点「重新配对」）') + ' · ' + line,
+            hasToken ? 'ok' : 'error', 7000);
     }
 
     async function sniffAndDownload() {
