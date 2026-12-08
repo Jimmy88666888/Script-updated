@@ -15,6 +15,7 @@
 - r3（must，content_quality）：竖排因内容需要自动转横排时（拉丁标题/长数字串/阿拉伯文等），自动落到左下角或右下角（按左/右位置），并继续遵循横排规则（对齐、最大宽度、折行、字号收缩）。
 - r4（must，delivery）：改动落到仓库 `Local/video-episode-info/` 的 PC 端脚本（`video-episode-info-PC.user.js`），沿用既有版本号/`@changelog` 约定，PC 与 mobile 双端版本号保持一致。
 - r5（ideal，delivery）：`tools/gen-docs.mjs` 重建的 `updates.json`/`README.md`/`docs` 镜像同步。
+- r6（must，content_quality，2026-12-08 追加）：以前版本已出现过的剧名/站点也要按新脚本生效，不能继续沿用旧排版（旧版存在站点键的固定列数与关闭合并会让新折列引擎失效）。
 
 ## 环境理解
 - 仓库 `D:\script`（GitHub Jimmy88666888/Script-updated）；源码在 `Local/video-episode-info/`，发布镜像在 `docs/scripts/Local/video-episode-info/`，由 `tools/gen-docs.mjs` 生成。
@@ -34,8 +35,9 @@
 - [x] 双端同步 + `node --check` + 版本号/changelog + `gen-docs` 重建
 
 ### 未解决项与下一步
-- 本地已由 auto-push 提交：HEAD `fef561d`，双端 6.8.70；`main` 领先 `origin/main` 12 个提交，尚未推送远端（用户未明确要求推送）。
-- 真机站点观感待用户自查（本脚本已通过注入式 headless 实测几何）。
+- 双端已升到 6.8.71（旧站点配置迁移 + 元素重建重排修正），headless 实测通过。
+- `main` 领先 `origin/main`，尚未推送远端；用户若通过 @updateURL 更新，需先推送才能拿到新版本。
+- 若用户仍有具体站点/剧名不生效，需其提供站点与剧名以便定点复现。
 
 ## 关键证据及证据分析
 - `renderTitleParts` 旧代码：`const stepNow = fsNow + gapNow; const usableNow = innerHeight - 45 - 0 - 40; perColNow = floor(usableNow/stepNow*0.98)` → 与 CSS `line-height: fs+gap`（列宽）、字形推进 `fs+letter-spacing` 混淆。
