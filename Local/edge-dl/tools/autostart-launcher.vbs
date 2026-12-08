@@ -3,12 +3,13 @@
 ' The logon shortcut points here instead of into the userscript project folder,
 ' so renaming or moving that folder can no longer break autostart.
 ' It resolves where edge-dl-pc-helper.py currently lives, caches the answer in
-' helper-dir.txt, and starts the helper silently. Nothing is shown on failure;
+' helper-dir.txt, and starts the helper silently. Errors never raise a dialog;
 ' diagnostics are appended to launcher.log next to this script.
 Option Explicit
+On Error Resume Next
 
 Const HELPER_NAME = "edge-dl-pc-helper.py"
-Const MAX_DEPTH = 3          ' subfolder levels scanned under each search root
+Const MAX_DEPTH = 3          ' folder levels scanned under each search root
 
 Dim fso, sh, baseDir, hintFile, logFile
 Dim helperDir, cached, py
@@ -42,6 +43,7 @@ End If
 py = FindPython()
 If Len(py) = 0 Then py = "pythonw.exe"
 
+Err.Clear
 sh.CurrentDirectory = helperDir
 sh.Run """" & py & """ """ & helperDir & "\" & HELPER_NAME & """ --quiet", 0, False
 WriteLog "launched helper: dir=" & helperDir & " python=" & py
@@ -59,108 +61,114 @@ Function ReadHint()
   Dim ts, t
   ReadHint = ""
   If Not fso.FileExists(hintFile) Then Exit Function
-  On Error Resume Next
+  Err.Clear
   Set ts = fso.OpenTextFile(hintFile, 1)
-  If Err.Number = 0 Then
-    t = ts.ReadAll
-    ts.Close
-  End If
-  On Error GoTo 0
+  If Err.Number <> 0 Then Exit Function
+  t = ts.ReadAll
+  ts.Close
   t = Replace(Replace(Replace(t, vbCr, ""), vbLf, ""), vbTab, "")
-  ReadHint = Trim(t)
+  t = Trim(t)
+  If InStr(t, Chr(34)) = 1 Then t = Mid(t, 2, Len(t) - 2)
+  ReadHint = t
 End Function
 
 Sub WriteHint(d)
   Dim ts
-  On Error Resume Next
+  Err.Clear
   Set ts = fso.CreateTextFile(hintFile, True)
-  If Err.Number = 0 Then
-    ts.Write d & vbCrLf
-    ts.Close
-  End If
-  On Error GoTo 0
+  If Err.Number <> 0 Then Exit Sub
+  ts.Write d & vbCrLf
+  ts.Close
 End Sub
 
 Sub WriteLog(msg)
   Dim ts
-  On Error Resume Next
+  Err.Clear
   If fso.FileExists(logFile) Then
     If fso.GetFile(logFile).Size > 200000 Then fso.DeleteFile logFile, True
   End If
+  Err.Clear
   Set ts = fso.OpenTextFile(logFile, 8, True)
-  If Err.Number = 0 Then
-    ts.WriteLine "[" & Now & "] " & msg
-    ts.Close
-  End If
-  On Error GoTo 0
+  If Err.Number <> 0 Then Exit Sub
+  ts.WriteLine "[" & Now & "] " & msg
+  ts.Close
 End Sub
 
-' Search the helper in a few well-known roots (extra roots can be listed in
-' search-roots.txt, one absolute path per line). Returns the folder that holds
-' edge-dl-pc-helper.py, or "" when nothing is found.
+' Breadth-first scan of a few well-known roots. Extra roots may be listed in
+' search-roots.txt (one absolute path per line) next to this script.
+' Returns the folder that holds edge-dl-pc-helper.py, or "" when not found.
 Function ScanRoots()
-  Dim roots(12), n, i, hit, ts, line
+  Dim roots(12), nRoots, i, j, lvl
+  Dim cur(4000), ncur, nxt(4000), nnxt
+  Dim folder, fld, nm
+
   roots(0) = "D:\script\Local"
   roots(1) = sh.ExpandEnvironmentStrings("%USERPROFILE%") & "\script\Local"
   roots(2) = "D:\script"
-  n = 3
+  nRoots = 3
   If fso.FileExists(baseDir & "\search-roots.txt") Then
-    On Error Resume Next
+    Err.Clear
+    Dim ts, line, extra
     Set ts = fso.OpenTextFile(baseDir & "\search-roots.txt", 1)
     If Err.Number = 0 Then
       Do Until ts.AtEndOfStream
-        line = Trim(ts.ReadLine)
-        If Len(line) > 0 And n <= 11 Then
-          roots(n) = line
-          n = n + 1
+        extra = Trim(ts.ReadLine)
+        If Len(extra) > 0 And nRoots <= 11 Then
+          roots(nRoots) = extra
+          nRoots = nRoots + 1
         End If
       Loop
       ts.Close
     End If
-    On Error GoTo 0
   End If
-  ScanRoots = ""
-  For i = 0 To n - 1
-    hit = Walk(roots(i), 0)
-    If Len(hit) > 0 Then
-      ScanRoots = hit
-      Exit Function
-    End If
-  Next
-End Function
 
-' Depth-limited recursive walk. Returns the folder containing the helper.
-Function Walk(d, depth)
-  Dim folder, sub, nm, hit
-  Walk = ""
-  If Not fso.FolderExists(d) Then Exit Function
-  If HasHelper(d) Then
-    Walk = d
-    Exit Function
-  End If
-  If depth >= MAX_DEPTH Then Exit Function
-  On Error Resume Next
-  Set folder = fso.GetFolder(d)
-  If Err.Number <> 0 Then
-    On Error GoTo 0
-    Exit Function
-  End If
-  For Each sub In folder.SubFolders
-    nm = LCase(sub.Name)
-    If nm <> ".git" And nm <> "node_modules" And nm <> "archive" _
-       And nm <> "$recycle.bin" And nm <> ".github" And nm <> ".venv" Then
-      If fso.FileExists(sub.Path & "\tools\" & HELPER_NAME) Then
-        Walk = sub.Path & "\tools"
-        Exit Function
-      End If
-      hit = Walk(sub.Path, depth + 1)
-      If Len(hit) > 0 Then
-        Walk = hit
-        Exit Function
+  ncur = 0
+  For i = 0 To nRoots - 1
+    If fso.FolderExists(roots(i)) Then
+      If ncur <= 3999 Then
+        cur(ncur) = roots(i)
+        ncur = ncur + 1
       End If
     End If
   Next
-  On Error GoTo 0
+
+  For lvl = 0 To MAX_DEPTH
+    If ncur = 0 Then Exit For
+    For j = 0 To ncur - 1
+      If HasHelper(cur(j)) Then
+        ScanRoots = cur(j)
+        Exit Function
+      End If
+      If fso.FileExists(cur(j) & "\tools\" & HELPER_NAME) Then
+        ScanRoots = cur(j) & "\tools"
+        Exit Function
+      End If
+    Next
+    If lvl = MAX_DEPTH Then Exit For
+    nnxt = 0
+    For j = 0 To ncur - 1
+      Set folder = Nothing
+      Err.Clear
+      Set folder = fso.GetFolder(cur(j))
+      If Err.Number = 0 Then
+        For Each fld In folder.SubFolders
+          nm = LCase(fld.Name)
+          If nm <> ".git" And nm <> "node_modules" And nm <> "archive" And nm <> "$recycle.bin" And nm <> ".github" And nm <> ".venv" Then
+            If nnxt <= 3998 Then
+              nxt(nnxt) = fld.Path
+              nnxt = nnxt + 1
+            End If
+          End If
+        Next
+      End If
+    Next
+    For j = 0 To nnxt - 1
+      cur(j) = nxt(j)
+    Next
+    ncur = nnxt
+  Next
+
+  ScanRoots = ""
 End Function
 
 Function FindPython()
