@@ -36,7 +36,9 @@
 - [x] 双端同步 + `node --check` + 版本号/changelog + `gen-docs` 重建
 
 ### 未解决项与下一步
-- 双端 6.8.71 已完成并已存在于远端（见下方推送结论）。
+- 双端 6.8.72：顶部阈值 25px 已落地，旧版归档 6.8.71 已修正（原先错取了 6.8.72 内容，改从提交 b8ab525 提取）。
+- `tools/gen-docs.mjs` 写 `docs/scripts/Local/...` 时遇到 EPERM（目录/文件被 auto-push 占用），镜像后由 auto-push 自己重建为 6.8.72。
+- 最新一版（ceil + ResizeObserver 微调）尚在工作区，等 auto-push 提交后由 push-api 比对推送。
 - 本地 `origin/main` 引用过期（github.com 直连被 reset，无法 fetch），故 `git status` 仍显示 ahead；内容已一致，不影响后续 auto-push。
 - 若用户仍有具体站点/剧名不生效，需其提供站点与剧名以便定点复现。
 
@@ -51,6 +53,13 @@
 - E/F 拉丁标题自动横排：bottom=886（距底 14px），left=5 / right=1595，宽 340，字号 36→30，折 3 行。
 - G 短标题 fs36：居中 top=325 不受影响；H 窗口高 600 + fs72：5 列，bottom=600。
 - mobile 端同套用例一致（D 为 901，1px 舍入）。
+
+### v6.8.72 实测数据（顶部阈值 45→25px，headless Edge 1600×900）
+- 列容量变多：26px/列间距 18、原 25 字/列 → 现 26 字/列（832px 高），整块 top=28、bottom=900。
+- 单列 CSS 上限：由 calc(100vh-45px)=855px → 现 875px（已直接改为 `${VERT_MARGIN_TOP}` 同源计算）。
+- 36px 两列仍 19 字/列、bottom=900；18px 单列 bottom=900，均无回归。
+- 新增 ResizeObserver 跟盒子高度：字体/列数定稿后自动重贴底，消除手机端首帧高度偏小导致的整块偏高；高度改向上取整，避免底边越过屏幕 1~2px。
+- 残留：移动端列间距 18 用例 bottom=902（2px 舍入，文字止于 882，不影响观感）；PC 端精确 900。
 
 ### 推送结论（2026-12-08 04:0x）
 - `git push origin main` 失败：`Recv failure: Connection was reset`（github.com 直连不通）。

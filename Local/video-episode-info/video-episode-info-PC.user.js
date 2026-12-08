@@ -941,7 +941,7 @@
             const ro = new ResizeObserver(function () {
                 if (roGuard || !titleEl || effectiveLayout() !== 'vertical') return;
                 const h = titleEl.getBoundingClientRect().height || 0;
-                if (!h || Math.abs(h - lastClampHeight) <= 2) return;
+                if (!h || Math.abs(h - lastClampHeight) <= 1) return;
                 lastClampHeight = h;
                 roGuard = true;
                 // 用 rAF 推迟到下一帧再定位，避免在 ResizeObserver 回调里同步改样式造成循环告警

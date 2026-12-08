@@ -1,28 +1,43 @@
-' è®¾ç½® EdgeDL-PC æœ¬åœ°åŠ©æ‰‹å¼€æœºè‡ªå¯
-' åŒå‡»è¿è¡Œå³å¯ï¼›å¦‚éœ€æ’¤é”€ï¼Œè¯·è¿è¡Œã€Œå–æ¶ˆå¼€æœºè‡ªå¯.vbsã€
+' ÉèÖÃ EdgeDL-PC ±¾µØÖúÊÖ¿ª»ú×ÔÆô
+' ×ö·¨£º°Ñ autostart-launcher.vbs ¸´ÖÆ³É¹Ì¶¨Â·¾¶Æô¶¯Æ÷
+'       %LOCALAPPDATA%\EdgeDL-PC\launcher.vbs£¬²¢ÈÃ¡¸Æô¶¯¡¹ÎÄ¼ş¼ĞÀïµÄ¿ì½İ·½Ê½
+'       Ö¸ÏòÕâ¸öÆô¶¯Æ÷¡£ÏîÄ¿Ä¿Â¼ÒÔºó¸ÄÃû»ò°á¼Ò£¬×ÔÆô¶¼²»»áÊ§Ğ§¡£
+' ³·Ïú£ºË«»÷¡¸È¡Ïû¿ª»ú×ÔÆô.vbs¡¹
 Option Explicit
-Dim fso, sh, dir, startup, lnk, vbs
+Dim fso, sh, dir, src, cfgDir, dst, hint, lnk, ts
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
 
 dir = fso.GetParentFolderName(WScript.ScriptFullName)
-vbs = dir & "\é™é»˜åå°å¯åŠ¨.vbs"
+src = dir & "\autostart-launcher.vbs"
 
-If Not fso.FileExists(vbs) Then
-  MsgBox "æ‰¾ä¸åˆ°åŒç›®å½•ä¸‹çš„ã€Œé™é»˜åå°å¯åŠ¨.vbsã€ï¼Œè¯·æŠŠæœ¬æ–‡ä»¶ä¸å®ƒæ”¾åœ¨åŒä¸€ä¸ªæ–‡ä»¶å¤¹ã€‚", vbExclamation, "EdgeDL-PC"
+If Not fso.FileExists(src) Then
+  MsgBox "ÕÒ²»µ½Í¬Ä¿Â¼ÏÂµÄ¡¸autostart-launcher.vbs¡¹£¬Çë°Ñ±¾ÎÄ¼şÓëËü·ÅÔÚÍ¬Ò»¸öÎÄ¼ş¼Ğ¡£", vbExclamation, "EdgeDL-PC"
   WScript.Quit 1
 End If
 
-' å½“å‰ç”¨æˆ·çš„ã€Œå¯åŠ¨ã€æ–‡ä»¶å¤¹
-startup = sh.SpecialFolders("Startup")
+cfgDir = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") & "\EdgeDL-PC"
+If Not fso.FolderExists(cfgDir) Then fso.CreateFolder cfgDir
 
-Set lnk = sh.CreateShortcut(startup & "\EdgeDL-PC æœ¬åœ°åŠ©æ‰‹.lnk")
+dst = cfgDir & "\launcher.vbs"
+fso.CopyFile src, dst, True
+
+' Ë³ÊÖ¼ÇÏÂÖúÊÖµ±Ç°ËùÔÚÄ¿Â¼£¬Æô¶¯Æ÷ÓÅÏÈÓÃËü£»ÍòÒ»ÕâÀï¹ıÊ±£¬Æô¶¯Æ÷»á×Ô¼ºÔÙËÑ
+hint = cfgDir & "\helper-dir.txt"
+Set ts = fso.CreateTextFile(hint, True)
+ts.Write dir & vbCrLf
+ts.Close
+
+Set lnk = sh.CreateShortcut(sh.SpecialFolders("Startup") & "\EdgeDL-PC ±¾µØÖúÊÖ.lnk")
 lnk.TargetPath = "wscript.exe"
-lnk.Arguments = """" & vbs & """"
-lnk.WorkingDirectory = dir
-lnk.Description = "EdgeDL-PC ä¸‹è½½æ¥ç®¡æœ¬åœ°åŠ©æ‰‹ï¼ˆé™é»˜åå°è¿è¡Œï¼‰"
+lnk.Arguments = """" & dst & """"
+lnk.WorkingDirectory = cfgDir
+lnk.Description = "EdgeDL-PC ÏÂÔØ½Ó¹Ü±¾µØÖúÊÖ£¨¾²Ä¬ºóÌ¨ÔËĞĞ£©"
 lnk.Save
 
-MsgBox "å·²è®¾ç½®å¼€æœºè‡ªå¯ã€‚" & vbCrLf & vbCrLf & "ä½ç½®ï¼š" & startup & "\EdgeDL-PC æœ¬åœ°åŠ©æ‰‹.lnk" & vbCrLf & _
-       "ä¸‹æ¬¡ç™»å½• Windows æ—¶ï¼ŒåŠ©æ‰‹ä¼šè‡ªåŠ¨åœ¨åå°è¿è¡Œã€‚" & vbCrLf & _
-       "è¦å–æ¶ˆï¼ŒåŒå‡»ã€Œå–æ¶ˆå¼€æœºè‡ªå¯.vbsã€ã€‚", vbInformation, "EdgeDL-PC"
+MsgBox "ÒÑÉèÖÃ¿ª»ú×ÔÆô¡£" & vbCrLf & vbCrLf & _
+       "Æô¶¯Æ÷£¨¹Ì¶¨Â·¾¶£©£º" & dst & vbCrLf & _
+       "Æô¶¯Ïî£º" & sh.SpecialFolders("Startup") & "\EdgeDL-PC ±¾µØÖúÊÖ.lnk" & vbCrLf & _
+       "ÖúÊÖÄ¿Â¼£º" & dir & vbCrLf & vbCrLf & _
+       "ÏîÄ¿Ä¿Â¼ÒÔºó¸ÄÃû»ò°á¼Ò£¬×ÔÆôÈÔÈ»¿ÉÓÃ£¨Æô¶¯Æ÷»á×Ô¶¯ÖØĞÂ¶¨Î»ÖúÊÖ£©¡£" & vbCrLf & _
+       "ÒªÈ¡Ïû£¬Ë«»÷¡¸È¡Ïû¿ª»ú×ÔÆô.vbs¡¹¡£", vbInformation, "EdgeDL-PC"

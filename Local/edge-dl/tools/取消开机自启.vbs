@@ -1,19 +1,20 @@
-' å–æ¶ˆ EdgeDL-PC æœ¬åœ°åŠ©æ‰‹çš„å¼€æœºè‡ªå¯
-' åªåˆ é™¤æœ¬å·¥å…·è‡ªå·±åˆ›å»ºçš„é‚£ä¸€ä¸ªå¯åŠ¨é¡¹ï¼Œä¸åŠ¨å…¶ä»–å†…å®¹
+' È¡Ïû EdgeDL-PC ±¾µØÖúÊÖµÄ¿ª»ú×ÔÆô
+' Ö»É¾³ı±¾¹¤¾ß×Ô¼º´´½¨µÄÄÇÒ»¸öÆô¶¯Ïî£¬²»¶¯ÆäËûÄÚÈİ
+' £¨%LOCALAPPDATA%\EdgeDL-PC ÏÂµÄÆô¶¯Æ÷Áô×Å²»Ó°ÏìÊ¹ÓÃ£¬ÏÂ´ÎÉèÖÃ»á¸²¸ÇËü£©
 Option Explicit
 Dim fso, sh, lnk
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
 
-lnk = sh.SpecialFolders("Startup") & "\EdgeDL-PC æœ¬åœ°åŠ©æ‰‹.lnk"
+lnk = sh.SpecialFolders("Startup") & "\EdgeDL-PC ±¾µØÖúÊÖ.lnk"
 
 If fso.FileExists(lnk) Then
   fso.DeleteFile lnk, True
   If fso.FileExists(lnk) Then
-    MsgBox "åˆ é™¤å¤±è´¥ï¼Œè¯·æ‰‹åŠ¨æ£€æŸ¥ï¼š" & vbCrLf & lnk, vbExclamation, "EdgeDL-PC"
+    MsgBox "É¾³ıÊ§°Ü£¬ÇëÊÖ¶¯¼ì²é£º" & vbCrLf & lnk, vbExclamation, "EdgeDL-PC"
   Else
-    MsgBox "å·²å–æ¶ˆå¼€æœºè‡ªå¯ã€‚" & vbCrLf & "åŠ©æ‰‹ä»åœ¨è¿è¡Œçš„è¯ï¼Œå¯åŒå‡»ã€Œåœæ­¢æœ¬åœ°åŠ©æ‰‹.batã€ç»“æŸå®ƒã€‚", vbInformation, "EdgeDL-PC"
+    MsgBox "ÒÑÈ¡Ïû¿ª»ú×ÔÆô¡£" & vbCrLf & "ÖúÊÖÈÔÔÚÔËĞĞµÄ»°£¬¿ÉË«»÷¡¸Í£Ö¹±¾µØÖúÊÖ.bat¡¹½áÊøËü¡£", vbInformation, "EdgeDL-PC"
   End If
 Else
-  MsgBox "æœ¬æ¥å°±æ²¡æœ‰è®¾ç½®å¼€æœºè‡ªå¯ï¼Œæ— éœ€å¤„ç†ã€‚", vbInformation, "EdgeDL-PC"
+  MsgBox "±¾À´¾ÍÃ»ÓĞÉèÖÃ¿ª»ú×ÔÆô£¬ÎŞĞè´¦Àí¡£", vbInformation, "EdgeDL-PC"
 End If
