@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（手机版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.69
+// @version      6.8.70
+// @changelog   2026-12-08 6.8.70 竖排折列改以屏幕底部为准（不再到播放条就折）：单列容量只按字号+字距估算，列间距不再让每列提前折；字号一变立即重排，放大字号改为多折列、绝不溢出屏幕；整块按实测高度贴屏幕底，并做稳定跟踪补正首帧高度偏差；竖排自动转横排改落屏幕左下/右下角（居中则底部居中），仍遵循横排对齐/最大宽度/缩字规则
 // @changelog   2026-12-05 6.8.69 竖排多列列盒：重排后立即切 flex、列盒状态纳入样式缓存，第二列起真正贴列底不再从列顶往下排；文本未变时不再每 2 秒重排列盒
 // @changelog   2026-12-05 6.8.68 剧名自带系列数字不补零、不剥离（如王牌对王牌2、奔跑吧3）；仅 2 位及以上紧贴数字仍作集数；集/EP 继续补零
 // @changelog   2026-12-05 6.8.67 仅剧集数（含EP）补零：第01集/EP01；第N季、第N期不补零且完整保留；三位以下数字仍合一汉字位；其余规则不变
@@ -918,8 +919,7 @@
     let lastLayoutBase = '';
     let perColShrink = 0;   // 实测溢出后每列再少排几格
     let verifyGuard = false;
-    let clampRafPending = false;
-    let clampRecheckDepth = 0;
+    let settleTimer = null;
     let lastClampHeight = 0;
     let lastClampFs = 0;
 
@@ -977,23 +977,18 @@
     function scheduleClampRecheck(fs, h) {
         lastClampHeight = h;
         lastClampFs = fs;
-        if (clampRafPending) return;
-        clampRafPending = true;
-        let done = false;
-        const settle = function () {
-            if (done) return;
-            done = true;
-            clampRafPending = false;
-            if (!titleEl) return;
+        if (settleTimer) return;
+        let tries = 0;
+        const tick = function () {
+            if (!titleEl) { settleTimer = null; return; }
             const h2 = titleEl.getBoundingClientRect().height || 0;
-            try { titleEl.dataset.epH2 = Math.round(h2) + '/' + Math.round(lastClampHeight); } catch (e) {}
-            if (Math.abs(h2 - lastClampHeight) <= 2) return;
-            if (clampRecheckDepth >= 4) return;
-            clampRecheckDepth += 1;
-            applyTitleStyle(true);
+            if (Math.abs(h2 - lastClampHeight) <= 2) { settleTimer = null; return; }
+            lastClampHeight = h2;
+            clampVerticalTitleTop(lastClampFs);
+            if (++tries >= 12) { settleTimer = null; return; }
+            settleTimer = setTimeout(tick, 140);
         };
-        requestAnimationFrame(function () { requestAnimationFrame(settle); });
-        setTimeout(settle, 360);
+        settleTimer = setTimeout(tick, 120);
     }
 
 
@@ -1047,11 +1042,6 @@
         titleEl.style.bottom = 'auto';
         titleEl.style.transform = 'none';
         titleEl.dataset.epTopClamped = '1';
-        try {
-            var _d = JSON.parse(titleEl.dataset.epDbg2 || '[]');
-            _d.push([Math.round(h), Math.round(top), Math.round(avail), Math.round(vh)]);
-            titleEl.dataset.epDbg2 = JSON.stringify(_d.slice(-8));
-        } catch (e) {}
         scheduleClampRecheck(fs, h);
     }
 
