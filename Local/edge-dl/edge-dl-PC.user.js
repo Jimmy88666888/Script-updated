@@ -1,14 +1,15 @@
 // ==UserScript==
 // @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
 // @namespace    local.edge-userscripts/edge-dl
-// @version      1.2.7
+// @version      1.2.8
 // @changelog   1.2.1 增加 PotPlayer 作为可选下载后端
 // @changelog   1.2.2 加入悬浮按钮入口（fab）
 // @changelog   1.2.3 修复悬浮按钮相关问题（fabfix）
 // @changelog   1.2.4 下载器选择与接管流程修订
 // @changelog   2026-12-02 1.2.5 电脑版并入 Local/edge-dl 双端目录，版本号去掉 -fabfix 后缀（1.2.4）；版本号升 1 触发客户端自动更新
 // @changelog   2026-12-02 1.2.6 补全 1.2.1–1.2.4 历版改动说明
-// @changelog   2026-12-08 1.2.7 修复“所有外部下载方式都显示未检测到”：选择面板区分助手离线/未配对并可直接重试、配对、重扫后端；面板版本号改为读取脚本版本
+// @changelog   2026-12-08 1.2.7 修复“所有外部下载方式都显示未检测到”：选择面板显示助手状态并可直接重试、配对、重扫后端；版本号来自脚本头部
+// @changelog   2026-12-08 1.2.8 同一台电脑多个 Edge 配置文件（登录账户）时，用户 2 面板全灰：区分“助手离线 / 助手在线但脚本无本机权限 / 助手在线但本站未配对”，并在面板里直接重试、配对、重扫后端；助手遇其他账户占用端口时自动换端口
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/icon.svg
@@ -158,7 +159,7 @@
                 return String(GM_info.script.version);
             }
         } catch (_) { }
-        return '1.2.7';
+        return '1.2.8';
     })();
 
     // 本地助手默认地址（可用菜单命令修改）
