@@ -915,6 +915,25 @@
     }
 
     let lastLayoutKey = '';
+    let clampRafPending = false;
+    let lastClampHeight = 0;
+    let lastClampFs = 0;
+
+    // 首帧量高度时，内联字位（.evt-ep-digits）与字体度量可能还没定稿，
+    // 高度会比最终值少一截。下一帧再量一次，变了就重新定位，保证列底真的贴住屏幕底。
+    function scheduleClampRecheck(fs, h) {
+        lastClampHeight = h;
+        lastClampFs = fs;
+        if (clampRafPending) return;
+        clampRafPending = true;
+        requestAnimationFrame(function () {
+            clampRafPending = false;
+            if (!titleEl) return;
+            const h2 = titleEl.getBoundingClientRect().height || 0;
+            if (Math.abs(h2 - lastClampHeight) <= 2) return;
+            clampVerticalTitleTop(lastClampFs);
+        });
+    }
     let lastLayoutBase = '';
     let perColShrink = 0;   // 实测溢出后每列再少排几格
     let verifyGuard = false;
@@ -988,6 +1007,7 @@
             titleEl.style.bottom = (oyPx === 0 ? '0px' : (-oyPx) + 'px');
             titleEl.style.transform = 'none';
             titleEl.dataset.epTopClamped = '1';
+            lastClampHeight = 0;
             return;
         }
 
@@ -1019,6 +1039,7 @@
         titleEl.style.bottom = 'auto';
         titleEl.style.transform = 'none';
         titleEl.dataset.epTopClamped = '1';
+        scheduleClampRecheck(fs, h);
     }
 
     function applyTitleStyle(forcePaint) {
