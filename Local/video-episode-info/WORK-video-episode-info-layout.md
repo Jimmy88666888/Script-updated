@@ -16,6 +16,7 @@
 - r4（must，delivery）：改动落到仓库 `Local/video-episode-info/` 的 PC 端脚本（`video-episode-info-PC.user.js`），沿用既有版本号/`@changelog` 约定，PC 与 mobile 双端版本号保持一致。
 - r5（ideal，delivery）：`tools/gen-docs.mjs` 重建的 `updates.json`/`README.md`/`docs` 镜像同步。
 - r6（must，content_quality，2026-12-08 追加）：以前版本已出现过的剧名/站点也要按新脚本生效，不能继续沿用旧排版（旧版存在站点键的固定列数与关闭合并会让新折列引擎失效）。
+- r7（must，content_quality，2026-12-08 追加）：竖排屏幕顶部上限阈值缩小 20px（实际是 45px → 25px），顶部边距与横排/单列 CSS max-height 一并对齐。
 
 ## 环境理解
 - 仓库 `D:\script`（GitHub Jimmy88666888/Script-updated）；源码在 `Local/video-episode-info/`，发布镜像在 `docs/scripts/Local/video-episode-info/`，由 `tools/gen-docs.mjs` 生成。
