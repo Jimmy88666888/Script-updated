@@ -43,7 +43,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 APP_NAME = "EdgeDL-PC"
 IS_WIN = os.name == "nt"
 
@@ -1015,7 +1015,8 @@ def try_pair(origin: str, code: str) -> bool:
     # 更不能把空来源写成"信任一切站点"。
     if not origin or not origin.startswith(("http://", "https://", "chrome-extension://",
                                            "moz-extension://", "ms-browser-extension://",
-                                           "edge-extension://")):
+                                           "edge-extension://", "extension://",
+                                           "safari-web-extension://")):
         log(f"拒绝配对请求，来源异常: {origin or '(空)'}")
         return False
     with PAIR_LOCK:
@@ -1070,12 +1071,18 @@ class Handler(BaseHTTPRequestHandler):
         o = self.headers.get("Origin") or ""
         if not o:
             return True  # 本机命令行 / 非浏览器调用
+        if self._authed():
+            # 已持有令牌就等同于已配对：脚本升级/扩展 ID 变化后 Origin 形式可能变，
+            # 不该因此把整套后端清单一起锁死（令牌才是真正的凭证）。
+            return True
         with PAIR_LOCK:
             if o in TRUSTED_ORIGINS or "*" in TRUSTED_ORIGINS:
                 return True
         if not CFG.get("allow_extension_origins", True):
             return False
-        if re.match(r"^(chrome|moz|ms-browser|edge)-extension://[a-z0-9]{24,40}$", o, re.I):
+        # 各家扩展源不统一：chrome-extension:// / moz-extension:// / ms-browser-extension://
+        # / extension://（新版 Edge 及部分内核会省略前缀）/ safari-web-extension://
+        if re.match(r"^(?:[a-z][a-z0-9-]*-)?extension://[a-z0-9.-]{16,64}$", o, re.I):
             return True
         return o in (CFG.get("allow_origins") or [])
 
@@ -1087,6 +1094,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers",
                          "Content-Type, X-EdgeDL-Token, Access-Control-Request-Private-Network")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        # Chrome/Edge 的 Private Network Access：https 页面访问 127.0.0.1 时，
+        # 预检必须显式允许，否则请求会被浏览器直接掐掉（脚本只会看到“助手未响应”）。
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Max-Age", "600")
         self.send_header("Vary", "Origin")
         # 新版 Edge/Chrome 的本地网络访问（Private Network Access）预检要求：
@@ -1112,6 +1123,7 @@ class Handler(BaseHTTPRequestHandler):
         # 真正的保护在 do_GET/do_POST 的 origin + token 校验上。
         self.send_response(204)
         self._cors(self.headers.get("Origin") or "")
+        self.send_header("Access-Control-Max-Age", "600")
         self.send_header("Content-Length", "0")
         self.end_headers()
 
