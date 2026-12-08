@@ -931,6 +931,26 @@
 
     let lastLayoutKey = '';
     let layoutElRef = null;
+    // v6.8.72：竖向定位跟着真实盒子走 —— 高度一变（字体定稿、列数变化、切集重排）就重新贴底。
+    // 之前靠「定时再量一次」，手机端首帧高度偏小时会漏掉，整块偏高、列底悬空。
+    let roGuard = false;
+    function watchTitleSize() {
+        if (!titleEl || typeof ResizeObserver !== 'function') return;
+        if (titleEl.__etsRO) return;
+        try {
+            const ro = new ResizeObserver(function () {
+                if (roGuard || !titleEl || effectiveLayout() !== 'vertical') return;
+                const h = titleEl.getBoundingClientRect().height || 0;
+                if (!h || Math.abs(h - lastClampHeight) <= 2) return;
+                lastClampHeight = h;
+                roGuard = true;
+                try { clampVerticalTitleTop(currentTitleFs); } finally { roGuard = false; }
+            });
+            ro.observe(titleEl);
+            titleEl.__etsRO = ro;
+        } catch (e) {}
+    }
+
     let settleTimer = null;
     let lastClampHeight = 0;
     let lastClampFs = 0;
@@ -1353,6 +1373,8 @@
             delete titleEl.dataset.epTopClamped;
             fitHorizontalTitle(fs);
         }
+        // v6.8.72：盒子高度后续再变（字体/列数定稿）时也要重新贴底
+        watchTitleSize();
     }
 
     // v6.8.51：横排到行数上限后不再往下堆行，逐步（每次 1px，最低 10px）缩小字号，
