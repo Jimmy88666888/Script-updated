@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（手机版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.70
+// @version      6.8.71
+// @changelog   2026-12-08 6.8.71 修「更新后老站点/老剧名还按旧排版」：旧版存在站点键里的固定列数与关闭合并集数会让新折列引擎失效，一次性恢复为自动列数+合并显示（字号/位置/列间距/主题保留）；标题元素重建时清零布局指纹，避免剧名偶发空白
 // @changelog   2026-12-08 6.8.70 竖排折列改以屏幕底部为准（不再到播放条就折）：单列容量只按字号+字距估算，列间距不再让每列提前折；字号一变立即重排，放大字号改为多折列、绝不溢出屏幕；整块按实测高度贴屏幕底，并做稳定跟踪补正首帧高度偏差；竖排自动转横排改落屏幕左下/右下角（居中则底部居中），仍遵循横排对齐/最大宽度/缩字规则
 // @changelog   2026-12-05 6.8.69 竖排多列列盒：重排后立即切 flex、列盒状态纳入样式缓存，第二列起真正贴列底不再从列顶往下排；文本未变时不再每 2 秒重排列盒
 // @changelog   2026-12-05 6.8.68 剧名自带系列数字不补零、不剥离（如王牌对王牌2、奔跑吧3）；仅 2 位及以上紧贴数字仍作集数；集/EP 继续补零
@@ -546,6 +547,17 @@
             if (!merged.avatarFsMigratedAll) {
                 merged.avatarFullscreenOnly = false;
                 merged.avatarFsMigratedAll = true;
+                merged._needsSave = true;
+            }
+        } catch (e) {}
+        // v6.8.71：竖排折列改以「屏幕底部」为准后，旧版本存在站点键里的「固定列数」与
+        // 「关闭合并集数」会让新引擎整段失效（老站点/老剧名看着还是旧排版）。
+        // 一次性把这两项恢复成新默认；字号、位置、列间距、主题等观感设置原样保留。
+        try {
+            if (merged.layoutMigrated70 !== true) {
+                merged.columns = 'auto';
+                merged.compactEp = true;
+                merged.layoutMigrated70 = true;
                 merged._needsSave = true;
             }
         } catch (e) {}
