@@ -1132,6 +1132,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/health":
             d = discover()
             base = {"ok": True, "name": APP_NAME, "version": VERSION, "pid": os.getpid()}
+            if not self.headers.get("Origin"):
+                # 只对本机进程（CLI / 另一个助手实例）暴露账户名，避免网页指纹识别
+                base["user"] = current_user()
             if not self._origin_allowed():
                 # 不向未授信来源泄露本机程序路径与后端清单
                 base["restricted"] = True
@@ -1221,6 +1224,49 @@ def current_user() -> str:
     return (os.environ.get("USERNAME") or os.environ.get("USER") or "").strip()
 
 
+def pid_owner(pid: int) -> str:
+    """查某个进程属于哪个 Windows 账户（只用于判断端口上是不是自己的助手）。"""
+    if not pid:
+        return ""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        TOKEN_QUERY = 0x0008
+        TokenUser = 1
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        adv = ctypes.WinDLL("advapi32", use_last_error=True)
+        h = k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+        if not h:
+            return ""
+        tok = wintypes.HANDLE()
+        try:
+            if not adv.OpenProcessToken(h, TOKEN_QUERY, ctypes.byref(tok)):
+                return ""
+            size = wintypes.DWORD(0)
+            adv.GetTokenInformation(tok, TokenUser, None, 0, ctypes.byref(size))
+            if not size.value:
+                return ""
+            buf = ctypes.create_string_buffer(size.value)
+            if not adv.GetTokenInformation(tok, TokenUser, buf, size, ctypes.byref(size)):
+                return ""
+            sid = ctypes.cast(buf, ctypes.POINTER(ctypes.c_void_p))[0]  # TOKEN_USER.Sid
+            name = ctypes.create_unicode_buffer(256)
+            dsize = wintypes.DWORD(256)
+            domain = ctypes.create_unicode_buffer(256)
+            dlen = wintypes.DWORD(256)
+            use = wintypes.DWORD(0)
+            ok = adv.LookupAccountSidW(None, sid, name, ctypes.byref(dsize),
+                                       domain, ctypes.byref(dlen), ctypes.byref(use))
+            return name.value if ok else ""
+        finally:
+            if tok:
+                k32.CloseHandle(tok)
+            k32.CloseHandle(h)
+    except Exception:
+        return ""
+
+
 def probe_helper(host: str, port: int) -> dict:
     """读同机另一个助手实例的 /health（不带 Origin，本机调用直接放行）。"""
     try:
@@ -1272,7 +1318,7 @@ def main() -> int:
     host, port = CFG.get("host", "127.0.0.1"), int(CFG.get("port", 47631))
     if port_in_use(host, port):
         other = probe_helper(host, port)
-        other_user = str(other.get("user") or "")
+        other_user = str(other.get("user") or "") or pid_owner(int(other.get("pid") or 0))
         me = current_user()
         if other_user and me and other_user.lower() == me.lower():
             log(f"助手已在 {host}:{port} 运行（本账户 {me}），本次退出")
@@ -1280,8 +1326,8 @@ def main() -> int:
                               "user": me}, ensure_ascii=False))
             return 0
         if not other_user:
-            # 旧版助手没有 user 字段，无法判断是不是同一个账户，不能贸然挤占端口
-            log(f"端口 {host}:{port} 已被另一个助手进程占用（旧版，未上报账户名）。"
+            # 旧版助手没上报账户名，进程信息也读不到，不能贸然挤占端口
+            log(f"端口 {host}:{port} 已被另一个助手进程占用（账户未知）。"
                 f"若是别的 Windows 账户的助手，请在本账户 config.json 里改 port 后再启动。")
             print(f"端口 {host}:{port} 已被占用（来源账户未知）", file=sys.stderr)
             return 1
@@ -1295,7 +1341,7 @@ def main() -> int:
         save_config(CFG)
         log(f"端口 {host}:{port} 属于另一个 Windows 账户 {other_user}，"
             f"本账户已自动改用 {host}:{new_port}（已写入 config.json）。"
-            f"请在脚本菜单「设置助手地址」里填 http://{host}:{new_port}")
+            f"请在脚本菜单「多账户：扫描并绑定本账户助手」里完成绑定")
         port = new_port
 
     httpd = ThreadingHTTPServer((host, port), Handler)
