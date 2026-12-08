@@ -18,6 +18,7 @@
 - r6（must，content_quality，2026-12-08 追加）：以前版本已出现过的剧名/站点也要按新脚本生效，不能继续沿用旧排版（旧版存在站点键的固定列数与关闭合并会让新折列引擎失效）。
 - r7（must，content_quality，2026-12-08 追加）：竖排屏幕顶部上限阈值缩小 20px（实际是 45px → 25px），顶部边距与横排/单列 CSS max-height 一并对齐。
 - r8（must，content_quality，2026-12-08 追加）：切页面/切全屏/换集时不得先在画面中间闪一段小字号，应直接以正确位置与字号出现。
+- r9（must，delivery，2026-12-08 追加）：两个月脚本的头部改动说明精简，只留最近 5 次描述。
 
 ## 环境理解
 - 仓库 `D:\script`（GitHub Jimmy88666888/Script-updated）；源码在 `Local/video-episode-info/`，发布镜像在 `docs/scripts/Local/video-episode-info/`，由 `tools/gen-docs.mjs` 生成。
@@ -35,6 +36,11 @@
 - [x] 实现竖排自动转横排落屏幕底部左/右下角
 - [x] 用 headless Edge 实测：多字号折列几何、列底是否贴屏幕底、自动横排落角
 - [x] 双端同步 + `node --check` + 版本号/changelog + `gen-docs` 重建
+
+### 改动说明精简（6.8.74 / 0.6.21）
+- 剧集：@changelog 35 条 → 5 条（新增「精简」条目 + 6.8.73/72/71/70）；头部原超长 @description（v4.1–v6.8.x 逐版历史）改为一句功能描述。
+- 时间：@changelog 9 条 → 5 条（0.6.21 新条 + 0.6.20/19/18/17，按版本号取最近 4 条，原顺序不严格）；@description 逐版历史行删除，保留 4 条功能描述。
+- 双端 4 个文件 `node --check` 通过；`updates.json`/`README.md`/`docs` 镜像已到 6.8.74 与 0.6.21；旧版归档 6.8.73 / 0.6.20。
 
 ### 未解决项与下一步
 - 双端 6.8.72：顶部阈值 25px 已落地，旧版归档 6.8.71 已修正（原先错取了 6.8.72 内容，改从提交 b8ab525 提取）。
