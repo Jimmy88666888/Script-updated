@@ -555,7 +555,6 @@
       clearInterval(fsEmuTimer);
       fsEmuTimer = 0;
     }
-    root.classList.remove('uwr-fsmedia');
     if (fsEmuStyle === null) media.removeAttribute('style');
     else media.setAttribute('style', fsEmuStyle);
     fsEmuStyle = null;
@@ -594,7 +593,6 @@
     s.setProperty('background', '#000', 'important');
     s.setProperty('z-index', '2147483646', 'important');
     document.documentElement.appendChild(root);
-    root.classList.add('uwr-fsmedia');
     setStatus('播放器全屏已改为整屏显示：悬浮面板可正常使用，按 Esc 退出全屏。');
     fsEmuTimer = setInterval(() => {
       if (!fsEmuMedia) return;
