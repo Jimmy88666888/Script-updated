@@ -1087,14 +1087,15 @@
         // 打开即刷新助手状态；不阻塞面板出现
         helperStatus().then(h => {
             if (!settingsEl) return;
-            if (!h) { status.textContent = '助手未响应：' + helper; return; }
+            if (!h) { status.textContent = '助手未响应（' + helper + '）。' + HELPER_START_HINT; return; }
+            if (h.restricted) { status.textContent = '助手在线，但当前站点未与助手配对，读不到下载器清单。点「重新配对」输入配对码。'; return; }
             const b = h.backends || {};
             const marks = ['MDM' + (b.mdm ? '✓' : '✗'), 'IDM' + (b.idm ? '✓' : '✗'),
                 'BitComet' + (b.bitcomet ? '✓' : '✗'), 'aria2' + (b.aria2 ? '✓' : '✗'),
                 'yt-dlp' + (b.ytdlp ? '✓' : '✗'), '播放器:' + ((b.player || []).join('/') || '无')];
             status.textContent = '助手 v' + (h.version || '?') + ' 在线 · ' + marks.join('  ');
         }).catch(() => {
-            if (settingsEl) status.textContent = '助手未响应：' + helper;
+            if (settingsEl) status.textContent = '助手未响应（' + helper + '）。' + HELPER_START_HINT;
         });
 
         card.addEventListener('click', async (e) => {
@@ -1801,10 +1802,19 @@
      * ===================================================================== */
 
     async function menuSelfTest() {
-        const h = await helperStatus();
+        let h = await helperStatus();
         if (!h) {
-            toast('本地助手没有响应（' + helperBase() + '）。双击「启动本地助手.bat」后再刷新页面。', 'error', 6000);
+            toast('本地助手没有响应（' + helperBase() + '）。' + HELPER_START_HINT, 'error', 6000);
             return;
+        }
+        if (h.restricted) {
+            const ok = await handshake(true, true);
+            h = await helperStatus();
+            if (!ok || !h || h.restricted) {
+                toast('助手在线但拒绝本页来源，请用「与本地助手配对 / 重连」输入配对码（或把 ' +
+                    (location.origin || '本站来源') + ' 加进助手配置 allow_origins）', 'error', 7000);
+                return;
+            }
         }
         const b = h.backends || {};
         const line = ['MDM' + (b.mdm ? '✓' : '✗'), 'IDM' + (b.idm ? '✓' : '✗'), 'BitComet' + (b.bitcomet ? '✓' : '✗'),
