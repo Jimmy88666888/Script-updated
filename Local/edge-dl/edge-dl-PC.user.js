@@ -742,11 +742,18 @@
     const HELPER_START_HINT = '双击脚本目录里的 tools\\启动本地助手.bat（或 tools\\静默后台启动.vbs），再点「重新检测」。';
     let lastPairPromptAt = 0;
 
-    // 统一探测：down=助手没启动 / untrusted=助手在线但本站未配对 / ok=可读后端清单
+    // 统一探测：down=助手没启动 / blocked=助手在线但油猴没放行本机请求 /
+    // untrusted=助手在线但本站未配对 / ok=可读后端清单
     async function probeHelper(opts) {
         const interactive = !!(opts && opts.interactive);
         let h = await helperStatus();
-        if (h && h.restricted && interactive && Date.now() - lastPairPromptAt > 20000) {
+        if (!h) {
+            // GM 请求失败时再用页面 fetch 探一次：能通说明助手活着，是脚本权限没放行
+            const viaPage = await pageHealth();
+            if (viaPage) return { state: 'blocked', health: viaPage };
+            return { state: 'down' };
+        }
+        if (h.restricted && interactive && Date.now() - lastPairPromptAt > 20000) {
             lastPairPromptAt = Date.now();
             await handshake(true, true);          // force：走握手，必要时弹配对码
             h = await helperStatus();
@@ -754,6 +761,20 @@
         if (!h) return { state: 'down' };
         if (h.restricted) return { state: 'untrusted', health: h };
         return { state: 'ok', health: h, backends: h.backends || {} };
+    }
+
+    // 页面上下文直连助手（不经过 GM_xmlhttpRequest），只用来判断助手是否真的在线
+    async function pageHealth() {
+        try {
+            const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+            const t = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) { } }, 1500) : 0;
+            const r = await fetch(helperBase() + '/health', {
+                cache: 'no-store', mode: 'cors', signal: ctrl ? ctrl.signal : undefined,
+            });
+            if (t) clearTimeout(t);
+            const j = await r.json().catch(() => null);
+            return (j && j.name === 'EdgeDL-PC') ? j : null;
+        } catch (_) { return null; }
     }
 
     // 让助手强制重扫本机程序（装/卸下载器后无需重启助手）
@@ -821,8 +842,14 @@
                         '<button class="edgedlpc-mini" data-act="recheck">重新检测</button>';
                 } else if (probe.state === 'untrusted') {
                     statusEl.dataset.type = 'warn';
-                    statusEl.innerHTML = '<span class="txt">助手在线，但当前站点还没和助手配对，读不到下载器清单。</span>' +
+                    statusEl.innerHTML = '<span class="txt">助手在线，但当前站点还没和助手配对，读不到下载器清单。' +
+                        '配对码在 %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt 第一行。</span>' +
                         '<button class="edgedlpc-mini" data-act="pair">输入配对码</button>' +
+                        '<button class="edgedlpc-mini" data-act="recheck">重新检测</button>';
+                } else if (probe.state === 'blocked') {
+                    statusEl.dataset.type = 'error';
+                    statusEl.innerHTML = '<span class="txt">助手在线，但脚本的本机访问被拦了（GM 请求失败），读不到清单。' +
+                        '请到 Tampermonkey 管理面板给本脚本放行 127.0.0.1 的跨域访问（脚本头部 @connect）。</span>' +
                         '<button class="edgedlpc-mini" data-act="recheck">重新检测</button>';
                 } else {
                     statusEl.dataset.type = 'error';
@@ -838,7 +865,8 @@
                 gridEl.innerHTML = BACKENDS.map(b => {
                     const on = backendAvailable(b.key, probe.backends);
                     const off = okState && !on;
-                    const sub = okState ? (on ? b.hint : '未检测到') : (probe.state === 'down' ? '助手离线' : '未配对');
+                    const unknownText = { down: '助手离线', untrusted: '未配对', blocked: '权限未放行' }[probe.state] || '未检测';
+                    const sub = okState ? (on ? b.hint : '未检测到') : unknownText;
                     return '<button class="edgedlpc-opt' + (off ? ' edgedlpc-off' : '') + (def === b.key ? ' sel' : '') +
                         '" data-k="' + b.key + '" ' + (off ? 'disabled' : '') +
                         ' title="' + esc(off ? '未检测到该程序' : b.hint) + '">' +
@@ -1085,10 +1113,21 @@
         card.querySelector('.edgedlpc-settings-close').addEventListener('click', done);
 
         // 打开即刷新助手状态；不阻塞面板出现
-        helperStatus().then(h => {
+        probeHelper().then(p => {
             if (!settingsEl) return;
-            if (!h) { status.textContent = '助手未响应（' + helper + '）。' + HELPER_START_HINT; return; }
-            if (h.restricted) { status.textContent = '助手在线，但当前站点未与助手配对，读不到下载器清单。点「重新配对」输入配对码。'; return; }
+            if (p.state === 'down') {
+                status.textContent = '助手未响应（' + helper + '）。' + HELPER_START_HINT;
+                return;
+            }
+            if (p.state === 'blocked') {
+                status.textContent = '助手在线，但脚本的本机访问被拦了：请在 Tampermonkey 里给本脚本放行 127.0.0.1（@connect）。';
+                return;
+            }
+            if (p.state === 'untrusted') {
+                status.textContent = '助手在线，但当前站点还没配对（配对码：%LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt 第一行）。点「重新配对」。';
+                return;
+            }
+            const h = p.health || {};
             const b = h.backends || {};
             const marks = ['MDM' + (b.mdm ? '✓' : '✗'), 'IDM' + (b.idm ? '✓' : '✗'),
                 'BitComet' + (b.bitcomet ? '✓' : '✗'), 'aria2' + (b.aria2 ? '✓' : '✗'),
@@ -1804,6 +1843,10 @@
     async function menuSelfTest() {
         let h = await helperStatus();
         if (!h) {
+            if (await pageHealth()) {
+                toast('助手在线，但脚本的本机访问被拦了：到 Tampermonkey 管理面板给本脚本放行 127.0.0.1（@connect）后重试', 'error', 7000);
+                return;
+            }
             toast('本地助手没有响应（' + helperBase() + '）。' + HELPER_START_HINT, 'error', 6000);
             return;
         }
