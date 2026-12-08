@@ -286,10 +286,11 @@
     async function pairWithCode(code) {
         try {
             const c = code || prompt(
-                '本地助手不信任当前页面来源，需要输入 6 位配对码。\n\n' +
-                '取得方式（二选一）：\n' +
-                '  1. 双击运行「查看助手信息.bat」，抄写里面的配对码\n' +
-                '  2. 打开文件 %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt 第一行',
+                '本地助手不信任当前页面来源，需要输入 6 位配对码（一次性，配对后永久有效）。\n\n' +
+                '取得方式：\n' +
+                '  1. 打开 %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt，抄第一行\n' +
+                '  2. 或在助手目录运行 python edge-dl-pc-helper.py --show-token\n\n' +
+                '注：同一台电脑的多个 Edge 配置文件（登录账户）存储互相独立，各自配对一次即可。',
                 store(PAIR_CODE_KEY, ''));
             if (!c) return false;
             const r = await rawXhr('POST', '/pair', { code: String(c).trim() },
