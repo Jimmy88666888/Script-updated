@@ -1,13 +1,14 @@
 // ==UserScript==
 // @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
 // @namespace    local.edge-userscripts/edge-dl
-// @version      1.2.6
+// @version      1.2.7
 // @changelog   1.2.1 增加 PotPlayer 作为可选下载后端
 // @changelog   1.2.2 加入悬浮按钮入口（fab）
 // @changelog   1.2.3 修复悬浮按钮相关问题（fabfix）
 // @changelog   1.2.4 下载器选择与接管流程修订
 // @changelog   2026-12-02 1.2.5 电脑版并入 Local/edge-dl 双端目录，版本号去掉 -fabfix 后缀（1.2.4）；版本号升 1 触发客户端自动更新
 // @changelog   2026-12-02 1.2.6 补全 1.2.1–1.2.4 历版改动说明
+// @changelog   2026-12-08 1.2.7 修复“所有外部下载方式都显示未检测到”：选择面板区分助手离线/未配对并可直接重试、配对、重扫后端；面板版本号改为读取脚本版本
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/icon.svg
@@ -151,7 +152,14 @@
      * 0. 常量与配置
      * ===================================================================== */
 
-    const VER = '1.2.3-fabfix';
+    const VER = (() => {
+        try {
+            if (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) {
+                return String(GM_info.script.version);
+            }
+        } catch (_) { }
+        return '1.2.7';
+    })();
 
     // 本地助手默认地址（可用菜单命令修改）
     const HELPER_KEY = 'edgedlpc-helper-base';
@@ -637,7 +645,7 @@
             '.edgedlpc-toast[data-type="ok"]{background:rgba(6,95,70,.95)}',
             '.edgedlpc-mask{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.42);backdrop-filter:blur(14px);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;animation:edpc-fade .16s ease both;}',
             '.edgedlpc-card{background:#fff;color:#222;border-radius:16px;padding:18px;width:min(430px,92vw);box-shadow:0 18px 48px rgba(0,0,0,.35);animation:edpc-up .2s cubic-bezier(0,0,.2,1) both;}',
-            '@media (prefers-color-scheme:dark){.edgedlpc-card{background:#232324;color:#f2f2f2;}.edgedlpc-opt{background:#313133!important;color:#f2f2f2!important;}.edgedlpc-opt:hover{background:#3d3d40!important;}.edgedlpc-card h3{color:#fafafa!important;}.edgedlpc-sub{color:#a1a1a6!important;}}',
+            '@media (prefers-color-scheme:dark){.edgedlpc-card{background:#232324;color:#f2f2f2;}.edgedlpc-opt{background:#313133!important;color:#f2f2f2!important;}.edgedlpc-opt:hover{background:#3d3d40!important;}.edgedlpc-card h3{color:#fafafa!important;}.edgedlpc-sub{color:#a1a1a6!important;}.edgedlpc-status{background:#2c2c2e;color:#d4d4d8;}.edgedlpc-status[data-type="ok"]{background:rgba(34,197,94,.18);color:#86efac;}.edgedlpc-status[data-type="warn"]{background:rgba(245,158,11,.18);color:#fcd34d;}.edgedlpc-status[data-type="error"]{background:rgba(239,68,68,.18);color:#fca5a5;}.edgedlpc-mini{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:inherit;}.edgedlpc-mini:hover{background:rgba(255,255,255,.2);}}',
             '.edgedlpc-card h3{margin:0 0 4px;font-size:16px;font-weight:600;}',
             '.edgedlpc-sub{font-size:12px;color:#767676;margin-bottom:14px;word-break:break-all;line-height:1.5;}',
             '.edgedlpc-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}',
@@ -648,6 +656,13 @@
             '.edgedlpc-opt b{display:block;font-weight:600;}',
             '.edgedlpc-opt i{display:block;font-style:normal;font-size:11px;opacity:.66;margin-top:2px;}',
             '.edgedlpc-off{opacity:.4;cursor:not-allowed!important;}',
+            '.edgedlpc-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:500 11.5px/1.5 inherit;padding:9px 11px;border-radius:10px;margin-bottom:11px;background:#f4f4f5;color:#52525b;}',
+            '.edgedlpc-status .txt{flex:1 1 100%;word-break:break-word;}',
+            '.edgedlpc-status[data-type="ok"]{background:rgba(34,197,94,.12);color:#15803d;}',
+            '.edgedlpc-status[data-type="warn"]{background:rgba(245,158,11,.16);color:#b45309;}',
+            '.edgedlpc-status[data-type="error"]{background:rgba(239,68,68,.12);color:#b91c1c;}',
+            '.edgedlpc-mini{flex:none;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.8);color:inherit;font:600 11.5px/1.2 inherit;padding:5px 9px;border-radius:8px;cursor:pointer;}',
+            '.edgedlpc-mini:hover{background:#fff;}',
             '.edgedlpc-foot{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:12.5px;}',
             '.edgedlpc-cancel{background:none;border:none;color:#8a8a8e;font:inherit;cursor:pointer;padding:6px 4px;}',
             '.edgedlpc-ver{position:absolute;top:12px;right:14px;font:600 9.5px ui-monospace,Consolas,monospace;color:#9a9a9e;}',

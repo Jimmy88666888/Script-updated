@@ -1863,7 +1863,7 @@
     "file": "Local/edge-dl/edge-dl-PC.user.js",
     "platform": "pc",
     "name": "EdgeDL-PC（电脑版下载接管 + 媒体嗅探）",
-    "version": "1.2.6",
+    "version": "1.2.7",
     "author": "Jackson Smith",
     "license": "Apache-2.0",
     "namespace": "local.edge-userscripts/edge-dl",
