@@ -17,6 +17,7 @@
 - r5（ideal，delivery）：`tools/gen-docs.mjs` 重建的 `updates.json`/`README.md`/`docs` 镜像同步。
 - r6（must，content_quality，2026-12-08 追加）：以前版本已出现过的剧名/站点也要按新脚本生效，不能继续沿用旧排版（旧版存在站点键的固定列数与关闭合并会让新折列引擎失效）。
 - r7（must，content_quality，2026-12-08 追加）：竖排屏幕顶部上限阈值缩小 20px（实际是 45px → 25px），顶部边距与横排/单列 CSS max-height 一并对齐。
+- r8（must，content_quality，2026-12-08 追加）：切页面/切全屏/换集时不得先在画面中间闪一段小字号，应直接以正确位置与字号出现。
 
 ## 环境理解
 - 仓库 `D:\script`（GitHub Jimmy88666888/Script-updated）；源码在 `Local/video-episode-info/`，发布镜像在 `docs/scripts/Local/video-episode-info/`，由 `tools/gen-docs.mjs` 生成。
@@ -53,6 +54,13 @@
 - E/F 拉丁标题自动横排：bottom=886（距底 14px），left=5 / right=1595，宽 340，字号 36→30，折 3 行。
 - G 短标题 fs36：居中 top=325 不受影响；H 窗口高 600 + fs72：5 列，bottom=600。
 - mobile 端同套用例一致（D 为 901，1px 舍入）。
+
+### v6.8.73 实测数据（切页/全屏/换集闪烁，headless Edge 1600×900）
+- 终态无回归：36px 两列 top=62 / bottom=900 / 列高 798+464，与 6.8.72 一致。
+- 换集（同源、仅集号变）：一次探测内即更新，不额外延迟。
+- 换站/换剧（不同前缀且更短）：需连续两拍（~0.5s）才切换，期间旧标题保持不动；实测 +120ms 未变、+520ms 已切换。
+- `overlayHasText` 初值改 false：挂载初期不再出现空框（原实现首帧会在画面中间渲染 32×40 空框）。
+- 局限：真实站点的「半截剧名/站点名」瞬态无法在静态注入页复现，此项靠门控规则与切换实测间接验证。
 
 ### v6.8.72 实测数据（顶部阈值 45→25px，headless Edge 1600×900）
 - 列容量变多：26px/列间距 18、原 25 字/列 → 现 26 字/列（832px 高），整块 top=28、bottom=900。
