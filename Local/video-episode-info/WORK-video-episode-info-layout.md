@@ -1,0 +1,47 @@
+# 剧集显示脚本竖排折列与自动横排优化
+
+## 任务要求
+
+### 用户原始 QUERY
+> D:\script仓库内的剧集显示脚本 优化一下 1让它不随播放条为准  而以屏幕底部为准 例如第一列占满到屏幕后再折列而不是到播放条就折列 还有不管字体大小都遵循  不能是字小的到屏幕底折列 放大字号后就溢出屏幕 应该是放大字号后放不下折到其他列 
+> 2 竖排显示遇到需要自动转横排时 自动落到右下角或左下角遵循横排规则
+
+### 明确调整
+无
+
+### 需求清单
+- r1（must，content_quality）：竖排折列基准改为屏幕底部（整屏可视高度），不参考播放条/播放器控件；第一列排满到屏幕底再折下一列。
+- r2（must，content_quality）：折列规则与字号无关且始终成立——字号小时同样排到屏幕底再折列；放大字号后不允许溢出屏幕，放不下应折到更多列（屏宽放不下才缩字号）。
+- r3（must，content_quality）：竖排因内容需要自动转横排时（拉丁标题/长数字串/阿拉伯文等），自动落到左下角或右下角（按左/右位置），并继续遵循横排规则（对齐、最大宽度、折行、字号收缩）。
+- r4（must，delivery）：改动落到仓库 `Local/video-episode-info/` 的 PC 端脚本（`video-episode-info-PC.user.js`），沿用既有版本号/`@changelog` 约定，PC 与 mobile 双端版本号保持一致。
+- r5（ideal，delivery）：`tools/gen-docs.mjs` 重建的 `updates.json`/`README.md`/`docs` 镜像同步。
+
+## 环境理解
+- 仓库 `D:\script`（GitHub Jimmy88666888/Script-updated）；源码在 `Local/video-episode-info/`，发布镜像在 `docs/scripts/Local/video-episode-info/`，由 `tools/gen-docs.mjs` 生成。
+- 当前版本 6.8.69，PC `video-episode-info-PC.user.js`（4860 行）与 mobile（结构同构，行号略差）。
+- 关键实现位置：`verticalStep()`(846/840)、`clampVerticalTitleTop()`(874)、`computeTitleFontSize()`(2773)、`renderTitleParts()`(3032)、`applyTitleStyle()`(938)、`updateTitle()`(3236)。
+- 折列提前到播放条的根因（已核对）：`renderTitleParts` 用 `stepNow = fs + columnGap`（列宽）当字格步进，实际步进是 `fs + letter-spacing(6/4)`；列间距越大，单列估算字数越少 → 每列提前结束。
+- 放大字号溢出的根因：`computeTitleFontSize` 只在固定列/合并模式下一次性缩字号（factor 下限 0.7、字号下限 16），字号变大后不重算列数；`updateTitle` 文本未变时提前返回，字号变化不触发重新切列。
+- 本机可用 headless Edge：`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`；node v22.22.3。可用注入式测试页 + `--screenshot` / `--dump-dom` 实测折列几何。
+
+## 规划及进度
+
+### 当前计划
+- [x] 读取 PC/mobile 脚本，定位折列、字号、定位、横排分支实现
+- [ ] 实现竖排「屏幕底部」折列引擎（统一字格步进、按当前字号重排、屏宽约束迭代缩字号、实测兜底）
+- [ ] 实现竖排自动转横排落屏幕底部左/右下角
+- [ ] 用 headless Edge 实测：多字号折列几何、列底是否贴屏幕底、自动横排落角
+- [ ] 双端同步 + `node --check` + 版本号/changelog + `gen-docs` 重建
+
+### 未解决项与下一步
+- 待实现后实测；再决定是否推送远端（用户未明确要求推送）。
+
+## 关键证据及证据分析
+- `renderTitleParts` 旧代码：`const stepNow = fsNow + gapNow; const usableNow = innerHeight - 45 - 0 - 40; perColNow = floor(usableNow/stepNow*0.98)` → 与 CSS `line-height: fs+gap`（列宽）、字形推进 `fs+letter-spacing` 混淆。
+- `updateTitle` 文本未变早退；`applyTitleStyle` 内无重新切列 → 字号改动不生效。
+
+## 工具使用与问题反馈
+- `bash` 工具偶发 `SandboxManager protocol error (ws_closed_before_terminal)`，需重试或改用 read/grep/edit 工具。
+
+## 中间产物与文档
+- 待生成 headless 测试页与截图。
