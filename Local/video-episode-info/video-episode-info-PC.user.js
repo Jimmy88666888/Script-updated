@@ -927,12 +927,13 @@
             config.centerRestCols === false ? 0 : 1,
             config.verticalDir === 'rl' ? 'rl' : 'lr',
             config.layout,
+            effectiveLayout(text) === 'vertical' ? 'v' : 'h',
             text || ''].join('|');
     }
 
-    // 竖排列盒重排：字号 / 屏高 / 屏宽 / 列间距 / 列数模式 / 文本任一变化都按新参数重新切列。
-    // 首列始终按「屏幕底部」满列切分，所以放大字号只会多折一列，不会把字顶出屏幕。
-    function relayoutVerticalIfNeeded(fs, text, title, episode) {
+    // 标题重排（横排/竖排共用）：字号 / 屏高 / 屏宽 / 列间距 / 列数模式 / 文本任一变化都按新参数重新切列。
+    // 竖排首列始终按「屏幕底部」满列切分，所以放大字号只会多折一列，不会把字顶出屏幕。
+    function relayoutTitleIfNeeded(fs, text, title, episode) {
         if (!titleEl) return;
         const base = verticalLayoutBaseKey(fs, text);
         if (base !== lastLayoutBase) {
@@ -996,6 +997,11 @@
         if (h >= avail) {
             // 整块已经和屏幕（扣掉顶部边距）一样高：第一列直接顶到上边距
             top = marginTop;
+        } else if (top < marginTop && oy >= 20 && oy < 85) {
+            // v6.8.70：多列整块比「居中」位置还高时，一律以屏幕底部为准 —— 底边贴住屏幕底，
+            // 上面留多少就多少，保证列底真正排到屏幕最后（不再悬在播放条上方）。
+            top = vh - marginBottom - h;
+            if (top < marginTop) top = marginTop;
         } else {
             const maxTop = vh - marginBottom - h;
             if (top > maxTop) top = maxTop;
@@ -1041,7 +1047,7 @@
         const fs = computeTitleFontSize(isVertical, textNow);
         currentTitleFs = fs;
         // v6.8.70：字号一变就按新字号重新切列（首列按屏幕底部满列），放大字号只会多折列、不会溢出屏幕
-        if (isVertical) relayoutVerticalIfNeeded(fs, textNow, partsNow.title, partsNow.episode);
+        relayoutTitleIfNeeded(fs, textNow, partsNow.title, partsNow.episode);
         applyEpisodeFontSize();
 
         // v6.8.41：竖排单列可用高度：顶端 45px ～ 底端 0px（max-height: 100vh-45px）。
