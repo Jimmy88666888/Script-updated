@@ -1453,6 +1453,11 @@
         timeBar.title = "点击隐藏本视频的时间条（10 分钟后自动恢复）";
         timeBar.style.cssText = [
             "z-index: 101",
+            // 0.6.20：未定位前先别露脸 —— 没有 left/top 的绝对定位元素会落在父容器的静态位置（播放器常居中），
+            // 字号也还没套用，于是切换页面/全屏/换集时会先在画面中间闪一小段默认小字号。
+            "display: none",
+            "left: 0",
+            "top: 0",
             "margin: 0",
             "padding: 2px 8px",
             "border-radius: 4px",
@@ -1515,6 +1520,12 @@
         if (!video || !timeBar) return;
         const box = getPlacement(video, timeBar);
         const width = box.width;
+        // 0.6.20：视频还没量出尺寸（换页/换集瞬间）就不排版也不显示，等下一拍量到再露出
+        if (!(width > 0)) {
+            timeBar.__vtPlaced = false;
+            if (timeBar.style.display !== "none") timeBar.style.display = "none";
+            return;
+        }
         const space = width <= 200 ? 6 : 10;
 
         // 手机上封顶 22px：窄屏按宽度算出来的字号常常偏大，多时区多行会盖住半个画面
@@ -1562,6 +1573,9 @@
         }
         timeBar.style.right = "auto";
         timeBar.style.left = Math.round(leftPos) + "px";
+        // 排版完成后才显示：避免未定位的节点先在静态位置（画面中间）露一下默认小字号
+        timeBar.__vtPlaced = true;
+        timeBar.style.display = "block";
     }
 
     // 改变时间标签样式
@@ -1592,8 +1606,8 @@
         const shouldHide = hideTimeBar === true || (fs === false && (fullShow === true || inlineShow === false));
         if (shouldHide) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
-        } else if (timeBar.style.display !== "block") {
-            timeBar.style.display = "block";
+            timeBar.__vtPlaced = false;
+            return;
         }
 
         // 状态没变就不重算位置/字号：1 秒一次的循环里再重复写十几个样式属性会很浪费
@@ -1603,8 +1617,14 @@
             fontStyle, fontCustom, onlineFont ? 1 : 0,
             fontColor, bgColor, barOpacity, showStroke ? 1 : 0, strokeColor,
             fontSize_min, fontSize_small, fontSize_medium, fontSize_large, fontSize_max].join("|");
-        if (element.__vtSig === sig) return;
-        element.__vtSig = sig;
+        // 0.6.20：指纹记在「时间条节点」上，而不是 video 上。
+        // 站点换容器 / 换集 / 切全屏后时间条会被重建，而 video 上的旧指纹照样相等，
+        // 旧实现直接 return，新节点就停在未排版状态（画面中间 + 默认小字号），等尺寸变化才恢复。
+        if (timeBar.__vtSig === sig && timeBar.__vtPlaced) {
+            if (timeBar.style.display !== "block") timeBar.style.display = "block";
+            return;
+        }
+        timeBar.__vtSig = sig;
         applyTagStyle(element, timeBar);
     }
 
