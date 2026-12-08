@@ -43,7 +43,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 APP_NAME = "EdgeDL-PC"
 IS_WIN = os.name == "nt"
 
