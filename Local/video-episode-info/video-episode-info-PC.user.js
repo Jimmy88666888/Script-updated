@@ -915,33 +915,31 @@
     }
 
     let lastLayoutKey = '';
-    let clampRafPending = false;
-    let clampRecheckDepth = 0;
+    let settleTimer = null;
     let lastClampHeight = 0;
     let lastClampFs = 0;
 
     // 首帧量高度时，内联字位（.evt-ep-digits）与字体度量可能还没定稿，
     // 高度会比最终值少一截（表现为整块位置偏高、列底悬空）。
     // 布局稳定后再量一次：高度变了就整套重排重定位，保证列底真的贴住屏幕底。
+    // 首帧量高度时，内联字位（.evt-ep-digits）与字体度量可能还在逐帧定稿，
+    // 高度会比最终值少一截（表现为整块位置偏高、列底悬空在播放条上方）。
+    // 这里做一小段「稳定跟踪」：每 140ms 量一次，高度还在变就重新定位，直到连续一帧不再变化。
     function scheduleClampRecheck(fs, h) {
         lastClampHeight = h;
         lastClampFs = fs;
-        if (clampRafPending) return;
-        clampRafPending = true;
-        let done = false;
-        const settle = function () {
-            if (done) return;
-            done = true;
-            clampRafPending = false;
-            if (!titleEl) return;
+        if (settleTimer) return;
+        let tries = 0;
+        const tick = function () {
+            if (!titleEl) { settleTimer = null; return; }
             const h2 = titleEl.getBoundingClientRect().height || 0;
-            if (Math.abs(h2 - lastClampHeight) <= 2) return;
-            if (clampRecheckDepth >= 4) return;
-            clampRecheckDepth += 1;
-            applyTitleStyle(true);
+            if (Math.abs(h2 - lastClampHeight) <= 2) { settleTimer = null; return; }
+            lastClampHeight = h2;
+            clampVerticalTitleTop(lastClampFs);
+            if (++tries >= 12) { settleTimer = null; return; }
+            settleTimer = setTimeout(tick, 140);
         };
-        requestAnimationFrame(function () { requestAnimationFrame(settle); });
-        setTimeout(settle, 360);
+        settleTimer = setTimeout(tick, 120);
     }
     let lastLayoutBase = '';
     let perColShrink = 0;   // 实测溢出后每列再少排几格
