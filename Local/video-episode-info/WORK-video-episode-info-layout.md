@@ -28,20 +28,30 @@
 
 ### 当前计划
 - [x] 读取 PC/mobile 脚本，定位折列、字号、定位、横排分支实现
-- [ ] 实现竖排「屏幕底部」折列引擎（统一字格步进、按当前字号重排、屏宽约束迭代缩字号、实测兜底）
-- [ ] 实现竖排自动转横排落屏幕底部左/右下角
-- [ ] 用 headless Edge 实测：多字号折列几何、列底是否贴屏幕底、自动横排落角
-- [ ] 双端同步 + `node --check` + 版本号/changelog + `gen-docs` 重建
+- [x] 实现竖排「屏幕底部」折列引擎（统一字格步进、按当前字号重排、屏宽约束迭代缩字号、实测兜底）
+- [x] 实现竖排自动转横排落屏幕底部左/右下角
+- [x] 用 headless Edge 实测：多字号折列几何、列底是否贴屏幕底、自动横排落角
+- [x] 双端同步 + `node --check` + 版本号/changelog + `gen-docs` 重建
 
 ### 未解决项与下一步
-- 待实现后实测；再决定是否推送远端（用户未明确要求推送）。
+- 本地已由 auto-push 提交：HEAD `fef561d`，双端 6.8.70；`main` 领先 `origin/main` 12 个提交，尚未推送远端（用户未明确要求推送）。
+- 真机站点观感待用户自查（本脚本已通过注入式 headless 实测几何）。
 
 ## 关键证据及证据分析
 - `renderTitleParts` 旧代码：`const stepNow = fsNow + gapNow; const usableNow = innerHeight - 45 - 0 - 40; perColNow = floor(usableNow/stepNow*0.98)` → 与 CSS `line-height: fs+gap`（列宽）、字形推进 `fs+letter-spacing` 混淆。
 - `updateTitle` 文本未变早退；`applyTitleStyle` 内无重新切列 → 字号改动不生效。
 
+### v6.8.70 实测数据（headless Edge，1600×900 / 1280×600）
+- A 长中文标题 fs36：2 列，列高 798/464，列底 880，整块 bottom=900（贴屏幕底）。
+- B 同标题 fs72（放大字号）：3 列，列高 780/780/782，整块 bottom=900，无溢出。
+- C fs18：单列，整块 bottom=900；D gap=18 fs26：2 列，bottom=900（修好「列间距让每列提前折」）。
+- E/F 拉丁标题自动横排：bottom=886（距底 14px），left=5 / right=1595，宽 340，字号 36→30，折 3 行。
+- G 短标题 fs36：居中 top=325 不受影响；H 窗口高 600 + fs72：5 列，bottom=600。
+- mobile 端同套用例一致（D 为 901，1px 舍入）。
+
 ## 工具使用与问题反馈
 - `bash` 工具偶发 `SandboxManager protocol error (ws_closed_before_terminal)`，需重试或改用 read/grep/edit 工具。
 
 ## 中间产物与文档
-- 待生成 headless 测试页与截图。
+- `C:\Users\super\AppData\Local\Temp\ets-test\`：build.mjs（把脚本注入 harness.html）、harness-m.html、runner.mjs（CDP 批量量测+截图）、results.json/results-m.json 及 A_fs36.png、B_fs72.png、E_latin_L.png 等截图。
+- 交付脚本：`Local/video-episode-info/video-episode-info-PC.user.js`、`video-episode-info-mobile.user.js`（6.8.70）；旧版归档 `archive/6.8.69.user.js`、`archive/6.8.69-mobile.user.js`。
