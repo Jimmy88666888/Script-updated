@@ -916,6 +916,7 @@
     }
 
     let lastLayoutKey = '';
+    let layoutElRef = null;
     let settleTimer = null;
     let lastClampHeight = 0;
     let lastClampFs = 0;
