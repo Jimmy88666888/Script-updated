@@ -1255,8 +1255,15 @@ def pid_owner(pid: int) -> str:
             dsize = wintypes.DWORD(256)
             domain = ctypes.create_unicode_buffer(256)
             dlen = wintypes.DWORD(256)
-            use = wintypes.DWORD(0)
-            ok = adv.LookupAccountSidW(None, sid, name, ctypes.byref(dsize),
+            use = ctypes.c_int(0)
+            adv.LookupAccountSidW.argtypes = [
+                wintypes.LPCWSTR, ctypes.c_void_p,
+                wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD),
+                wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD),
+                ctypes.POINTER(ctypes.c_int),
+            ]
+            adv.LookupAccountSidW.restype = wintypes.BOOL
+            ok = adv.LookupAccountSidW(None, ctypes.c_void_p(sid), name, ctypes.byref(dsize),
                                        domain, ctypes.byref(dlen), ctypes.byref(use))
             return name.value if ok else ""
         finally:
