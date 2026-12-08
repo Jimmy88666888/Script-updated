@@ -1,13 +1,14 @@
 // ==UserScript==
 // @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
 // @namespace    local.edge-userscripts/edge-dl
-// @version      1.2.6
+// @version      1.2.7
 // @changelog   1.2.1 增加 PotPlayer 作为可选下载后端
 // @changelog   1.2.2 加入悬浮按钮入口（fab）
 // @changelog   1.2.3 修复悬浮按钮相关问题（fabfix）
 // @changelog   1.2.4 下载器选择与接管流程修订
 // @changelog   2026-12-02 1.2.5 电脑版并入 Local/edge-dl 双端目录，版本号去掉 -fabfix 后缀（1.2.4）；版本号升 1 触发客户端自动更新
 // @changelog   2026-12-02 1.2.6 补全 1.2.1–1.2.4 历版改动说明
+// @changelog   2026-12-08 1.2.7 修复“所有外部下载方式都显示未检测到”：选择面板区分助手离线/未配对并可直接重试、配对、重扫后端；面板版本号改为读取脚本版本
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/icon.svg
@@ -151,7 +152,14 @@
      * 0. 常量与配置
      * ===================================================================== */
 
-    const VER = '1.2.3-fabfix';
+    const VER = (() => {
+        try {
+            if (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) {
+                return String(GM_info.script.version);
+            }
+        } catch (_) { }
+        return '1.2.7';
+    })();
 
     // 本地助手默认地址（可用菜单命令修改）
     const HELPER_KEY = 'edgedlpc-helper-base';
@@ -637,7 +645,7 @@
             '.edgedlpc-toast[data-type="ok"]{background:rgba(6,95,70,.95)}',
             '.edgedlpc-mask{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.42);backdrop-filter:blur(14px);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;animation:edpc-fade .16s ease both;}',
             '.edgedlpc-card{background:#fff;color:#222;border-radius:16px;padding:18px;width:min(430px,92vw);box-shadow:0 18px 48px rgba(0,0,0,.35);animation:edpc-up .2s cubic-bezier(0,0,.2,1) both;}',
-            '@media (prefers-color-scheme:dark){.edgedlpc-card{background:#232324;color:#f2f2f2;}.edgedlpc-opt{background:#313133!important;color:#f2f2f2!important;}.edgedlpc-opt:hover{background:#3d3d40!important;}.edgedlpc-card h3{color:#fafafa!important;}.edgedlpc-sub{color:#a1a1a6!important;}}',
+            '@media (prefers-color-scheme:dark){.edgedlpc-card{background:#232324;color:#f2f2f2;}.edgedlpc-opt{background:#313133!important;color:#f2f2f2!important;}.edgedlpc-opt:hover{background:#3d3d40!important;}.edgedlpc-card h3{color:#fafafa!important;}.edgedlpc-sub{color:#a1a1a6!important;}.edgedlpc-status{background:#2c2c2e;color:#d4d4d8;}.edgedlpc-status[data-type="ok"]{background:rgba(34,197,94,.18);color:#86efac;}.edgedlpc-status[data-type="warn"]{background:rgba(245,158,11,.18);color:#fcd34d;}.edgedlpc-status[data-type="error"]{background:rgba(239,68,68,.18);color:#fca5a5;}.edgedlpc-mini{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:inherit;}.edgedlpc-mini:hover{background:rgba(255,255,255,.2);}}',
             '.edgedlpc-card h3{margin:0 0 4px;font-size:16px;font-weight:600;}',
             '.edgedlpc-sub{font-size:12px;color:#767676;margin-bottom:14px;word-break:break-all;line-height:1.5;}',
             '.edgedlpc-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}',
@@ -648,6 +656,13 @@
             '.edgedlpc-opt b{display:block;font-weight:600;}',
             '.edgedlpc-opt i{display:block;font-style:normal;font-size:11px;opacity:.66;margin-top:2px;}',
             '.edgedlpc-off{opacity:.4;cursor:not-allowed!important;}',
+            '.edgedlpc-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:500 11.5px/1.5 inherit;padding:9px 11px;border-radius:10px;margin-bottom:11px;background:#f4f4f5;color:#52525b;}',
+            '.edgedlpc-status .txt{flex:1 1 100%;word-break:break-word;}',
+            '.edgedlpc-status[data-type="ok"]{background:rgba(34,197,94,.12);color:#15803d;}',
+            '.edgedlpc-status[data-type="warn"]{background:rgba(245,158,11,.16);color:#b45309;}',
+            '.edgedlpc-status[data-type="error"]{background:rgba(239,68,68,.12);color:#b91c1c;}',
+            '.edgedlpc-mini{flex:none;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.8);color:inherit;font:600 11.5px/1.2 inherit;padding:5px 9px;border-radius:8px;cursor:pointer;}',
+            '.edgedlpc-mini:hover{background:#fff;}',
             '.edgedlpc-foot{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:12.5px;}',
             '.edgedlpc-cancel{background:none;border:none;color:#8a8a8e;font:inherit;cursor:pointer;padding:6px 4px;}',
             '.edgedlpc-ver{position:absolute;top:12px;right:14px;font:600 9.5px ui-monospace,Consolas,monospace;color:#9a9a9e;}',
@@ -724,40 +739,65 @@
     }
 
     // ---- 后端选择面板 ----
-    let backendCache = null;
+    const HELPER_START_HINT = '双击脚本目录里的 tools\\启动本地助手.bat（或 tools\\静默后台启动.vbs），再点「重新检测」。';
+    let lastPairPromptAt = 0;
+
+    // 统一探测：down=助手没启动 / untrusted=助手在线但本站未配对 / ok=可读后端清单
+    async function probeHelper(opts) {
+        const interactive = !!(opts && opts.interactive);
+        let h = await helperStatus();
+        if (h && h.restricted && interactive && Date.now() - lastPairPromptAt > 20000) {
+            lastPairPromptAt = Date.now();
+            await handshake(true, true);          // force：走握手，必要时弹配对码
+            h = await helperStatus();
+        }
+        if (!h) return { state: 'down' };
+        if (h.restricted) return { state: 'untrusted', health: h };
+        return { state: 'ok', health: h, backends: h.backends || {} };
+    }
+
+    // 让助手强制重扫本机程序（装/卸下载器后无需重启助手）
+    async function recheckHelper() {
+        try { await api('/selftest', {}); } catch (_) { /* 状态由 probe 决定 */ }
+        return await probeHelper({ interactive: true });
+    }
+
+    function backendAvailable(key, backends) {
+        if (key === 'browser' || key === 'copy') return true;
+        const b = backends || {};
+        if (key === 'mdm') return !!b.mdm;
+        if (key === 'mdm-cli') return !!b.mdm_cli;
+        return !!b[key];
+    }
 
     async function pickBackend(pageUrl, force) {
         if (!force) {
             const def = store(DEFAULT_BACKEND_KEY, '');
             if (def) return def;
         }
-        if (!backendCache) backendCache = await handshake();
-        const health = await helperStatus();
-        const avail = (health && health.backends) || {};
+        let probe = await probeHelper({ interactive: true });
         return new Promise((resolve) => {
             injectStyle();
             const host = document.createElement('div');
             host.className = 'edgedlpc-mask';
-            const def = store(DEFAULT_BACKEND_KEY, '');
             const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             host.innerHTML =
                 '<div class="edgedlpc-card" style="position:relative">' +
-                '<span class="edgedlpc-ver">EdgeDL-PC v' + VER + '</span>' +
+                '<span class="edgedlpc-ver">EdgeDL-PC v' + esc(VER) + '</span>' +
                 '<h3>选择下载方式</h3>' +
                 '<div class="edgedlpc-sub">' + esc((pageUrl || '').slice(0, 130)) + '</div>' +
-                '<div class="edgedlpc-grid">' +
-                BACKENDS.map(b => {
-                    const on = (b.key === 'browser' || b.key === 'copy') ? true : !!avail[b.key.replace('-cli', '')] || (b.key === 'mdm-cli' && !!avail.mdm_cli);
-                    return '<button class="edgedlpc-opt' + (on ? '' : ' edgedlpc-off') + (def === b.key ? ' sel' : '') +
-                        '" data-k="' + b.key + '" ' + (on ? '' : 'disabled') + ' title="' + esc(on ? b.hint : '未检测到该程序') + '">' +
-                        '<img src="' + (ICONS[b.key === 'mdm-cli' ? 'mdm-cli' : b.key] || ICONS.browser) + '"><span><b>' + esc(b.short) + '</b><i>' + esc(on ? b.hint : '未检测到') + '</i></span></button>';
-                }).join('') +
-                '</div>' +
+                '<div class="edgedlpc-status" id="edpc-status"></div>' +
+                '<div class="edgedlpc-grid" id="edpc-grid"></div>' +
                 '<div class="edgedlpc-foot">' +
-                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="edpc-def"' + (def ? ' checked' : '') + '>记住为默认</label>' +
+                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="edpc-def">记住为默认</label>' +
                 '<button class="edgedlpc-cancel">取消（Esc）</button>' +
                 '</div></div>';
             document.documentElement.appendChild(host);
+
+            const statusEl = host.querySelector('#edpc-status');
+            const gridEl = host.querySelector('#edpc-grid');
+            const defBox = host.querySelector('#edpc-def');
+            let firstGridRender = true;
 
             const onKey = (e) => { if (e.key === 'Escape') done(null); };
             const done = (k) => {
@@ -768,13 +808,74 @@
             document.addEventListener('keydown', onKey, true);
             host.addEventListener('click', (e) => { if (e.target === host) done(null); });
             host.querySelector('.edgedlpc-cancel').addEventListener('click', () => done(null));
-            host.querySelectorAll('.edgedlpc-opt').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const k = btn.dataset.k;
-                    if (host.querySelector('#edpc-def').checked) save(DEFAULT_BACKEND_KEY, k);
-                    done(k);
+
+            function renderStatus() {
+                if (probe.state === 'ok') {
+                    const b = probe.backends || {};
+                    const found = BACKENDS
+                        .filter(x => x.key !== 'browser' && x.key !== 'copy' && backendAvailable(x.key, b))
+                        .map(x => x.short).join(' / ');
+                    statusEl.dataset.type = found ? 'ok' : 'warn';
+                    statusEl.innerHTML = '<span class="txt">助手 v' + esc((probe.health || {}).version || '?') + ' 在线 · ' +
+                        (found ? '已检测到：' + esc(found) : '没有检测到任何外部下载器，安装后点「重新检测」') + '</span>' +
+                        '<button class="edgedlpc-mini" data-act="recheck">重新检测</button>';
+                } else if (probe.state === 'untrusted') {
+                    statusEl.dataset.type = 'warn';
+                    statusEl.innerHTML = '<span class="txt">助手在线，但当前站点还没和助手配对，读不到下载器清单。</span>' +
+                        '<button class="edgedlpc-mini" data-act="pair">输入配对码</button>' +
+                        '<button class="edgedlpc-mini" data-act="recheck">重新检测</button>';
+                } else {
+                    statusEl.dataset.type = 'error';
+                    statusEl.innerHTML = '<span class="txt">本地助手没有运行，外部下载器都用不了。' + HELPER_START_HINT + '</span>' +
+                        '<button class="edgedlpc-mini" data-act="recheck">重新检测</button>';
+                }
+            }
+
+            function renderGrid() {
+                const def = store(DEFAULT_BACKEND_KEY, '');
+                if (firstGridRender) { defBox.checked = !!def; firstGridRender = false; }
+                const okState = probe.state === 'ok';
+                gridEl.innerHTML = BACKENDS.map(b => {
+                    const on = backendAvailable(b.key, probe.backends);
+                    const off = okState && !on;
+                    const sub = okState ? (on ? b.hint : '未检测到') : (probe.state === 'down' ? '助手离线' : '未配对');
+                    return '<button class="edgedlpc-opt' + (off ? ' edgedlpc-off' : '') + (def === b.key ? ' sel' : '') +
+                        '" data-k="' + b.key + '" ' + (off ? 'disabled' : '') +
+                        ' title="' + esc(off ? '未检测到该程序' : b.hint) + '">' +
+                        '<img src="' + (ICONS[b.key] || ICONS.browser) + '"><span><b>' + esc(b.short) + '</b><i>' + esc(sub) + '</i></span></button>';
+                }).join('');
+                gridEl.querySelectorAll('.edgedlpc-opt').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const k = btn.dataset.k;
+                        if (defBox.checked) save(DEFAULT_BACKEND_KEY, k);
+                        done(k);
+                    });
                 });
+            }
+
+            host.addEventListener('click', async (e) => {
+                const act = e.target.closest('[data-act]') && e.target.closest('[data-act]').dataset.act;
+                if (!act) return;
+                e.preventDefault();
+                if (act === 'recheck') {
+                    statusEl.dataset.type = 'warn';
+                    statusEl.innerHTML = '<span class="txt">正在重新检测本机下载器…</span>';
+                    probe = await recheckHelper();
+                    renderStatus();
+                    renderGrid();
+                } else if (act === 'pair') {
+                    token = '';
+                    save(TOKEN_KEY, '');
+                    handshakeTried = true;
+                    const ok = await pairWithCode();
+                    probe = await probeHelper({ interactive: ok });
+                    renderStatus();
+                    renderGrid();
+                }
             });
+
+            renderStatus();
+            renderGrid();
         });
     }
 
@@ -986,14 +1087,15 @@
         // 打开即刷新助手状态；不阻塞面板出现
         helperStatus().then(h => {
             if (!settingsEl) return;
-            if (!h) { status.textContent = '助手未响应：' + helper; return; }
+            if (!h) { status.textContent = '助手未响应（' + helper + '）。' + HELPER_START_HINT; return; }
+            if (h.restricted) { status.textContent = '助手在线，但当前站点未与助手配对，读不到下载器清单。点「重新配对」输入配对码。'; return; }
             const b = h.backends || {};
             const marks = ['MDM' + (b.mdm ? '✓' : '✗'), 'IDM' + (b.idm ? '✓' : '✗'),
                 'BitComet' + (b.bitcomet ? '✓' : '✗'), 'aria2' + (b.aria2 ? '✓' : '✗'),
                 'yt-dlp' + (b.ytdlp ? '✓' : '✗'), '播放器:' + ((b.player || []).join('/') || '无')];
             status.textContent = '助手 v' + (h.version || '?') + ' 在线 · ' + marks.join('  ');
         }).catch(() => {
-            if (settingsEl) status.textContent = '助手未响应：' + helper;
+            if (settingsEl) status.textContent = '助手未响应（' + helper + '）。' + HELPER_START_HINT;
         });
 
         card.addEventListener('click', async (e) => {
@@ -1700,18 +1802,28 @@
      * ===================================================================== */
 
     async function menuSelfTest() {
-        const h = await helperStatus();
+        let h = await helperStatus();
         if (!h) {
-            toast('本地助手没有响应（' + helperBase() + '）。双击「启动本地助手.bat」后再刷新页面。', 'error', 6000);
+            toast('本地助手没有响应（' + helperBase() + '）。' + HELPER_START_HINT, 'error', 6000);
             return;
+        }
+        if (h.restricted) {
+            const ok = await handshake(true, true);
+            h = await helperStatus();
+            if (!ok || !h || h.restricted) {
+                toast('助手在线但拒绝本页来源，请用「与本地助手配对 / 重连」输入配对码（或把 ' +
+                    (location.origin || '本站来源') + ' 加进助手配置 allow_origins）', 'error', 7000);
+                return;
+            }
         }
         const b = h.backends || {};
         const line = ['MDM' + (b.mdm ? '✓' : '✗'), 'IDM' + (b.idm ? '✓' : '✗'), 'BitComet' + (b.bitcomet ? '✓' : '✗'),
         'aria2' + (b.aria2 ? '✓' : '✗'), 'yt-dlp' + (b.ytdlp ? '✓' : '✗'), 'ffmpeg' + (b.ffmpeg ? '✓' : '✗'),
             '播放器:' + ((b.player || []).join('/') || '无')].join('  ');
-        const ok = await handshake(true);
-        toast('助手 v' + (h.version || '?') + ' 在线 · 令牌' + (ok ? '已获取' : '被拒（把本站加入助手 allow_origins）') + ' · ' + line,
-            ok ? 'ok' : 'error', 7000);
+        if (!token) await handshake(true);
+        const hasToken = !!token;
+        toast('助手 v' + (h.version || '?') + ' 在线 · 令牌' + (hasToken ? '已持有' : '未持有（点「重新配对」）') + ' · ' + line,
+            hasToken ? 'ok' : 'error', 7000);
     }
 
     async function sniffAndDownload() {
