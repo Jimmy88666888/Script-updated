@@ -1125,15 +1125,21 @@
                 transform: translateX(-50%) !important;
                 text-align: center !important;`;
             }
-            // v6.8.35：自动横排（非中文/夹英文）时整体再下移 15px
-            const autoH = (config.layout === 'vertical' && !isVertical);
-            // v6.8.49：横排阈值整体再下移 10px
-            const oyPxH = oyPx + (autoH ? 15 : 0) + 10;
-            const vAlign = nearBottom
-                ? `top: auto !important;
+            // v6.8.70：自动转横排不再按下移到画面中部，直接落屏幕底部左下 / 右下角（居中则底部居中）；
+            // 显式横排（layout=horizontal）仍按 offsetY 百分比定位，行为不变。
+            const oyPxH = oyPx + 10;
+            let vAlign;
+            if (autoH) {
+                const bottomPx = Math.max(0, 14 - oyPx);
+                vAlign = `top: auto !important;
+                bottom: calc(${safeBottom} + ${bottomPx}px) !important;`;
+            } else {
+                vAlign = nearBottom
+                    ? `top: auto !important;
                 bottom: calc(${Math.max(0, 100 - oy)}% + ${safeBottom} + ${-oyPxH}px) !important;`
-                : `top: calc(${oy}% + ${safeTop} + ${oyPxH}px) !important;
+                    : `top: calc(${oy}% + ${safeTop} + ${oyPxH}px) !important;
                 bottom: auto !important;`;
+            }
             // v6.8.6：靠左/靠右横排收窄最大宽度，避免横条伸到画面中部挡住字幕；居中仍可用较宽区域
             const hMaxW = (pos === 'left' || pos === 'right')
                 ? 'min(36vw, 340px)'
@@ -1283,6 +1289,8 @@
 
         if (isVertical) {
             clampVerticalTitleTop(fs);
+            // v6.8.70：实测高度兜底 —— 字格估算与真实字体度量有偏差时少排一格重切，绝不让字溢出屏幕底
+            verifyVerticalFit(fs);
         } else {
             delete titleEl.dataset.epTopClamped;
             fitHorizontalTitle(fs);
@@ -1293,10 +1301,11 @@
     // 直到整条标题（含集数）完整落在视口内，不再被裁掉或压到播放条以外。
     function fitHorizontalTitle(fs) {
         if (!titleEl) return;
-        const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+        const vh = viewportHeight();
         if (!vh) return;
         const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
-        const nearBottom = oy >= 78;
+        // v6.8.70：自动转横排是贴屏幕底部放的，文字往上长 —— 溢出方向按「顶部」判断
+        const nearBottom = oy >= 78 || config.layout === 'vertical';
         const base = Math.round(fs);
         let cur = base;
         const minFs = 10;
@@ -3117,7 +3126,7 @@
     // 渲染：合并模式下整块只有一个 span（单列；超长剧名由 max-height 自动折成多列）；
     // 关闭合并则保留旧行为：剧名 span + 换行 + 集数 span，各用各的字号。
     // v6.8.20：合并模式下两位集数用 .evt-ep-digits 包住，CSS 压成 1 个汉字字位。
-    function renderTitleParts(title, episode) {
+    function renderTitleParts(title, episode, fsOverride) {
         if (!titleEl) return;
         while (titleEl.firstChild) titleEl.removeChild(titleEl.firstChild);
         layoutColsMode = false;
@@ -3126,11 +3135,10 @@
             // v6.8.0：固定列数时按列数均分；单列会把多余换行去掉
             const colsFixed = columnCountResolved();
             const isVert = effectiveLayout(text) === 'vertical';
-            const fsNow = currentTitleFs || 24;
-            const gapNow = Math.max(0, Number(config.columnGap) || 0);
-            const stepNow = fsNow + gapNow; // 与 CSS line-height(fs+列间距) 对齐，按真实行高估算单列容量
-            const usableNow = Math.max(40, (window.innerHeight || 0) - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - 40);
-            const perColNow = Math.max(1, Math.floor((usableNow / stepNow) * 0.98));
+            const fsNow = Math.round(fsOverride || currentTitleFs || 24);
+            // v6.8.70：单列容量以「屏幕底部」为折列线算，每列都排满到屏幕底再折下一列。
+            // 旧写法把列宽（字号 + 列间距）当字格步进，列间距越大每列越短，折列点就落在播放条上方。
+            const perColNow = verticalColCapacity(fsNow, text);
 
             // v6.8.60：集数独立成列；剧名主体按列容量装满到底再换列，集数两位压成一个汉字字位
             let mainText = text, epRaw = '', epKind = '';
@@ -3363,9 +3371,11 @@
             stableWrapFallback = false;
             titleWrapFallback = false;
         }
-        renderTitleParts(title, episode);
-        lastRenderedDomText = titleEl.textContent; // v6.8.69：记录本次渲染后的 DOM 文本
-        applyTitleStyle(); // v6.8.69：重排可能把单列切成多列列盒，立即重绘让容器切到 flex，第二列起才会贴列底
+        // v6.8.70：文本切列与样式在 applyTitleStyle 内按「最终字号」一次完成
+        // （字号变化也会触发重新切列，放大字号不再溢出屏幕）
+        lastRenderedDomText = null;
+        applyTitleStyle();
+        lastRenderedDomText = titleEl.textContent;
         contentChangedAt = Date.now(); // 沉浸淡出重新计时
         // 只在“原本已有内容 → 换成新内容”时重播，避免首次识别出来也闪一下
         if (hadRealText && nowHasText && config.replayOnEpisodeChange) playEntranceAnimation();
