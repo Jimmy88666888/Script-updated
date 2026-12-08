@@ -1349,7 +1349,7 @@ def main() -> int:
         save_config(CFG)
         log(f"端口 {host}:{port} 属于另一个 Windows 账户 {other_user}，"
             f"本账户已自动改用 {host}:{new_port}（已写入 config.json）。"
-            f"请在脚本菜单「多账户：扫描并绑定本账户助手」里完成绑定")
+            f"请在脚本菜单「设置助手地址」里填 http://{host}:{new_port}，再配对一次")
         port = new_port
 
     httpd = ThreadingHTTPServer((host, port), Handler)
