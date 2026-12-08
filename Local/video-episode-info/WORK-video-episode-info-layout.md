@@ -35,8 +35,8 @@
 - [x] 双端同步 + `node --check` + 版本号/changelog + `gen-docs` 重建
 
 ### 未解决项与下一步
-- 双端已升到 6.8.71（旧站点配置迁移 + 元素重建重排修正），headless 实测通过。
-- `main` 领先 `origin/main`，尚未推送远端；用户若通过 @updateURL 更新，需先推送才能拿到新版本。
+- 双端 6.8.71 已完成并已存在于远端（见下方推送结论）。
+- 本地 `origin/main` 引用过期（github.com 直连被 reset，无法 fetch），故 `git status` 仍显示 ahead；内容已一致，不影响后续 auto-push。
 - 若用户仍有具体站点/剧名不生效，需其提供站点与剧名以便定点复现。
 
 ## 关键证据及证据分析
@@ -51,8 +51,15 @@
 - G 短标题 fs36：居中 top=325 不受影响；H 窗口高 600 + fs72：5 列，bottom=600。
 - mobile 端同套用例一致（D 为 901，1px 舍入）。
 
+### 推送结论（2026-12-08 04:0x）
+- `git push origin main` 失败：`Recv failure: Connection was reset`（github.com 直连不通）。
+- `node tools/push-api.mjs` 返回：远端 main `28261b1` tree `c4893f2…`，「新增/修改 0，删除 0，本地 HEAD 与远端内容一致，无需推送」。
+- 本地 `git rev-parse HEAD^{tree}` = `c4893f26991d7e6f54e8f7230b9f33966247e0f2`，与远端 tree 完全相同 → 逐文件内容一致（含 6.8.71、archive/6.8.70、updates.json、docs）。
+- 远端最新提交为 `auto: update userscripts 2026-12-08 03:55:38`（auto-push 已通过 Git Data API 推送成功）。
+- api.github.com 可达；raw.githubusercontent.com 本次 ECONNRESET。
+
 ## 工具使用与问题反馈
-- `bash` 工具偶发 `SandboxManager protocol error (ws_closed_before_terminal)`，需重试或改用 read/grep/edit 工具。
+- `bash` 工具偶发 `SandboxManager protocol error (ws_closed_before_terminal)` 与删除守卫（`rm -rf` 需 deletion_plan），需重试或改用 read/grep/edit 工具。
 
 ## 中间产物与文档
 - `C:\Users\super\AppData\Local\Temp\ets-test\`：build.mjs（把脚本注入 harness.html）、harness-m.html、runner.mjs（CDP 批量量测+截图）、results.json/results-m.json 及 A_fs36.png、B_fs72.png、E_latin_L.png 等截图。
