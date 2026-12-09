@@ -1,15 +1,15 @@
 // ==UserScript==
 // @name         EdgeDL 下载接管（电脑版）
 // @namespace    local.edge-userscripts/edge-dl
-// @version      3.0.0
+// @version      3.1.0
+// @changelog   2026-12-09 3.1.0 修正 @icon 指向迁移后的 scripts/Local/edge-dl/icon.svg（旧路径 edge-dl-pc 已 404）
 // @changelog   2026-12-09 3.0.0 更名「EdgeDL 下载接管（电脑版）」，与手机版统一到 3.x 版本线（本次 3.0.0，后续 3.1.0 起）；重写简介，变动说明只留最新 5 条
 // @changelog   2026-12-08 1.2.8 同一台电脑多个 Edge 配置文件（登录账户）时，用户 2 面板全灰：区分“助手离线 / 助手在线但脚本无本机权限 / 助手在线但本站未配对”，并在面板里直接重试、配对、重扫后端；助手遇其他账户占用端口时自动换端口
 // @changelog   2026-12-08 1.2.7 修复“所有外部下载方式都显示未检测到”：选择面板显示助手状态并可直接重试、配对、重扫后端；版本号来自脚本头部
 // @changelog   2026-12-02 1.2.6 补全 1.2.1–1.2.4 历版改动说明
-// @changelog   2026-12-02 1.2.5 电脑版并入 Local/edge-dl 双端目录，版本号去掉 -fabfix 后缀（1.2.4）；版本号升 1 触发客户端自动更新
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
-// @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/icon.svg
+// @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/icon.svg
 // @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。3.0.0 起更名「EdgeDL 下载接管（电脑版）」，与手机版共用 3.x 版本线。
 // @author       Jackson Smith
 // @match        *://*/*
@@ -156,7 +156,7 @@
                 return String(GM_info.script.version);
             }
         } catch (_) { }
-        return '3.0.0';
+        return '3.1.0';
     })();
 
     // 本地助手默认地址（可用菜单命令修改）
