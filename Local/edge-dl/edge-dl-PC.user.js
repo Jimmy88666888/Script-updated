@@ -1,19 +1,16 @@
 // ==UserScript==
-// @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
+// @name         EdgeDL 下载接管（电脑版）
 // @namespace    local.edge-userscripts/edge-dl
-// @version      1.2.8
-// @changelog   1.2.1 增加 PotPlayer 作为可选下载后端
-// @changelog   1.2.2 加入悬浮按钮入口（fab）
-// @changelog   1.2.3 修复悬浮按钮相关问题（fabfix）
-// @changelog   1.2.4 下载器选择与接管流程修订
-// @changelog   2026-12-02 1.2.5 电脑版并入 Local/edge-dl 双端目录，版本号去掉 -fabfix 后缀（1.2.4）；版本号升 1 触发客户端自动更新
-// @changelog   2026-12-02 1.2.6 补全 1.2.1–1.2.4 历版改动说明
-// @changelog   2026-12-08 1.2.7 修复“所有外部下载方式都显示未检测到”：选择面板显示助手状态并可直接重试、配对、重扫后端；版本号来自脚本头部
+// @version      3.0.0
+// @changelog   2026-12-09 3.0.0 更名「EdgeDL 下载接管（电脑版）」，与手机版统一到 3.x 版本线（本次 3.0.0，后续 3.1.0 起）；重写简介，变动说明只留最新 5 条
 // @changelog   2026-12-08 1.2.8 同一台电脑多个 Edge 配置文件（登录账户）时，用户 2 面板全灰：区分“助手离线 / 助手在线但脚本无本机权限 / 助手在线但本站未配对”，并在面板里直接重试、配对、重扫后端；助手遇其他账户占用端口时自动换端口
+// @changelog   2026-12-08 1.2.7 修复“所有外部下载方式都显示未检测到”：选择面板显示助手状态并可直接重试、配对、重扫后端；版本号来自脚本头部
+// @changelog   2026-12-02 1.2.6 补全 1.2.1–1.2.4 历版改动说明
+// @changelog   2026-12-02 1.2.5 电脑版并入 Local/edge-dl 双端目录，版本号去掉 -fabfix 后缀（1.2.4）；版本号升 1 触发客户端自动更新
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl-pc/icon.svg
-// @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。1.2.3：设置悬浮按钮与暗色控制面板；修复宿主页大字号样式导致设置按钮字被放大、溢出。
+// @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。3.0.0 起更名「EdgeDL 下载接管（电脑版）」，与手机版共用 3.x 版本线。
 // @author       Jackson Smith
 // @match        *://*/*
 // @grant        GM_registerMenuCommand
@@ -159,7 +156,7 @@
                 return String(GM_info.script.version);
             }
         } catch (_) { }
-        return '1.2.8';
+        return '3.0.0';
     })();
 
     // 本地助手默认地址（可用菜单命令修改）
@@ -806,7 +803,7 @@
             const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             host.innerHTML =
                 '<div class="edgedlpc-card" style="position:relative">' +
-                '<span class="edgedlpc-ver">EdgeDL-PC v' + esc(VER) + '</span>' +
+                '<span class="edgedlpc-ver">EdgeDL 下载接管 v' + esc(VER) + '</span>' +
                 '<h3>选择下载方式</h3>' +
                 '<div class="edgedlpc-sub">' + esc((pageUrl || '').slice(0, 130)) + '</div>' +
                 '<div class="edgedlpc-status" id="edpc-status"></div>' +
@@ -1067,7 +1064,7 @@
             '<div class="edgedlpc-card edgedlpc-settings-card" style="position:relative">' +
             '<div class="edgedlpc-settings-head">' +
             '<div class="edgedlpc-settings-mark">' + icon + '</div>' +
-            '<div class="edgedlpc-settings-title">EdgeDL-PC 控制面板<small>v' + esc(VER) + ' · 下载接管 / 媒体嗅探 / 设置</small></div>' +
+            '<div class="edgedlpc-settings-title">EdgeDL 下载接管 控制面板<small>v' + esc(VER) + ' · 下载接管 / 媒体嗅探 / 设置</small></div>' +
             '<button class="edgedlpc-settings-close" title="关闭">×</button>' +
             '</div>' +
             '<div class="edgedlpc-settings-body">' +
@@ -1194,7 +1191,7 @@
         el.id = 'edgedlpc-fab';
         el.className = 'edgedlpc-fab';
         el.setAttribute('role', 'button');
-        el.setAttribute('aria-label', '打开 EdgeDL-PC 控制面板');
+        el.setAttribute('aria-label', '打开 EdgeDL 下载接管 控制面板');
         el.innerHTML = FAB_MAIN_ICON + '<span class="edgedlpc-fab-lock"></span>';
         (document.body || document.documentElement).appendChild(el);
         fabEl = el;
@@ -1762,7 +1759,7 @@
     function buildFloatButton(target, isVideo) {
         const btn = document.createElement('div');
         btn.className = 'edgedlpc-float';
-        btn.title = isVideo ? '下载视频（EdgeDL-PC）' : '下载图片（EdgeDL-PC）';
+        btn.title = isVideo ? '下载视频（EdgeDL 下载接管）' : '下载图片（EdgeDL 下载接管）';
         btn.style.background = isVideo ? 'rgba(220,38,38,.88)' : 'rgba(0,0,0,.68)';
         btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
 
