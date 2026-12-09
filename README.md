@@ -105,7 +105,7 @@ LICENSE
 
 少数脚本依赖本机程序，放在对应脚本目录的 `tools/` 下，不参与上面的脚本清单：
 
-- `Local/edge-dl-pc/tools/` — EdgeDL-PC 本地助手（Python，仅监听 `127.0.0.1:47631`），把网页下载请求转交给 MDM / IDM / aria2 / yt-dlp 并回传进度。详见该目录的 `README.md`。
+- `Local/edge-dl/tools/` — EdgeDL 下载接管（电脑版）的本地助手（Python，仅监听 `127.0.0.1:47631`），把网页下载请求转交给 MDM / IDM / aria2 / yt-dlp 并回传进度。详见该目录的 `README.md`。
 
 ## 变更记录
 
