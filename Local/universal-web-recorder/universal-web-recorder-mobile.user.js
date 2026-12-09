@@ -375,10 +375,11 @@
           <button id="uwr-shot" type="button">截图</button>
         </div>
         <div class="uwr-row uwr-seg" id="uwr-shotseg">
-          <span class="uwr-lab">截图范围</span>
+          <span class="uwr-lab">截录范围</span>
           <button type="button" data-shot="tab">标签页</button>
           <button type="button" data-shot="window">窗口</button>
           <button type="button" data-shot="screen">屏幕</button>
+          <button type="button" data-shot="video" title="只截录页面视频本身，不含悬浮面板与网页浮层">视频画面</button>
         </div>
         <div class="uwr-row">
           <button id="uwr-snap" class="uwr-ghost" type="button">网页快照</button>
