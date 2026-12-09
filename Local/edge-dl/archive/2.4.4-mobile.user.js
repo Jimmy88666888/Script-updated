@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         EdgeDL（手机版）
+// @name         EdgeDL 下载接管（手机版）
 // @namespace    local.edge-userscripts/edge-dl
 // @version      2.4.4
 // @changelog   2.4.1 加入悬浮按钮（Fab）与 EdgeDL 设置面板，支持位置/尺寸/锁定配置

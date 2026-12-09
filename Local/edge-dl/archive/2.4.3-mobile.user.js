@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         EdgeDL（手机版）
+// @name         EdgeDL 下载接管（手机版）
 // @namespace    local.edge-userscripts/edge-dl
 // @version      2.4.3
 // @changelog   2026-12-02 2.4.3 手机版并入 Local/edge-dl 双端目录，脚本名加「（手机版）」，版本号去掉 -fab 后缀（2.4.2）；版本号升 1 触发客户端自动更新

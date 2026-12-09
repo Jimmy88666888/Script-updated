@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         EdgeDL（手机版）
+// @name         EdgeDL 下载接管（手机版）
 // @namespace    local.edge-userscripts/edge-dl
 // @version      2.4.2
 // @description  让 Android Edge 支持调用外部下载器接管下载任务（1DM/1DM+/ADM/ABDM/FDM/BitComet/YTDLnis + 标题/图片/VLC + 敏感页排除 + 复制链接）+ 图片悬浮下载。2.4.0：新增 BitComet（磁力直开、HTTP 分享兜底），修复 Location 拦截死代码、intent 特殊字符、fallback、误判与文件名后缀等问题。2.4.1：新增可拖动、可锁定的设置悬浮按钮，点击直接打开脚本控制面板。

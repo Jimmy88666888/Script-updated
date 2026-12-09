@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
+// @name         EdgeDL 下载接管（电脑版）
 // @namespace    local.edge-userscripts/edge-dl
 // @version      1.2.6
 // @changelog   1.2.1 增加 PotPlayer 作为可选下载后端

@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
+// @name         EdgeDL 下载接管（电脑版）
 // @namespace    local.edge-userscripts/edge-dl
 // @version      1.2.5
 // @changelog   2026-12-02 1.2.5 电脑版并入 Local/edge-dl 双端目录，版本号去掉 -fabfix 后缀（1.2.4）；版本号升 1 触发客户端自动更新

@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         EdgeDL-PC（电脑版下载接管 + 媒体嗅探）
+// @name         EdgeDL 下载接管（电脑版）
 // @namespace    local.edgedl-pc
 // @version      1.1.0-pc
 // @updateURL    https://cdn.jsdelivr.net/gh/Jimmy88666888/Script-updated@main/Local/edge-dl-pc/edge-dl-pc.user.js
