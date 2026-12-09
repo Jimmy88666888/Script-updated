@@ -1522,23 +1522,41 @@
     const ctx = canvas.getContext('2d');
     const stream = canvas.captureStream(30);
     let timer = 0;
+    let rvfcId = 0;
+    let currentVideo = first;
     let stopped = false;
     let sourceAudio = null;
-    const draw = () => {
+    // 优先用 requestVideoFrameCallback：视频每出一帧就画一次，切到后台标签页也不会被
+    // setInterval 节流成 1 帧/秒；不支持时退回 30fps 定时绘制。
+    const paint = video => {
+      if (!video || video.readyState < 2) return;
+      const width = video.videoWidth || 0;
+      const height = video.videoHeight || 0;
+      if (!width || !height) return;
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      try { ctx.drawImage(video, 0, 0, canvas.width, canvas.height); } catch (err) { /* 切换瞬间跳过该帧 */ }
+    };
+    const hasRVFC = typeof first.requestVideoFrameCallback === 'function';
+    const pump = () => {
       if (stopped) return;
       const video = pickVideoElement() || first;
-      if (video && video.readyState >= 2) {
-        const width = video.videoWidth || 0;
-        const height = video.videoHeight || 0;
-        if (width && height && (canvas.width !== width || canvas.height !== height)) {
-          canvas.width = width;
-          canvas.height = height;
+      if (video !== currentVideo) {
+        if (hasRVFC && currentVideo && typeof currentVideo.cancelVideoFrameCallback === 'function') {
+          try { currentVideo.cancelVideoFrameCallback(rvfcId); } catch (err) { /* ignore */ }
         }
-        try { ctx.drawImage(video, 0, 0, canvas.width, canvas.height); } catch (err) { /* 切换瞬间跳过该帧 */ }
+        currentVideo = video;
+      }
+      paint(video);
+      if (typeof video.requestVideoFrameCallback === 'function') {
+        rvfcId = video.requestVideoFrameCallback(pump);
+      } else if (!timer) {
+        timer = window.setInterval(pump, 1000 / 30);
       }
     };
-    draw();
-    timer = window.setInterval(draw, 1000 / 30);
+    pump();
     if (wantAudio) {
       try {
         const pull = first.captureStream || first.mozCaptureStream;
@@ -1557,6 +1575,10 @@
         stopped = true;
         if (timer) window.clearInterval(timer);
         timer = 0;
+        if (rvfcId && currentVideo && typeof currentVideo.cancelVideoFrameCallback === 'function') {
+          try { currentVideo.cancelVideoFrameCallback(rvfcId); } catch (err) { /* ignore */ }
+        }
+        rvfcId = 0;
         if (sourceAudio) sourceAudio.getTracks().forEach(track => track.stop());
         sourceAudio = null;
       }
