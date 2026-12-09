@@ -1841,12 +1841,12 @@
   {
     "file": "Local/edge-dl/edge-dl-mobile.user.js",
     "platform": "mobile",
-    "name": "EdgeDL（手机版）",
+    "name": "EdgeDL 下载接管（手机版）",
     "version": "3.0.0",
     "author": "Jackson Smith",
     "license": "Apache-2.0",
     "namespace": "local.edge-userscripts/edge-dl",
-    "description": "让 Android Edge 支持调用外部下载器接管下载任务（1DM/1DM+/ADM/ABDM/FDM/BitComet/YTDLnis + 标题/图片/VLC + 敏感页排除 + 复制链接）+ 图片悬浮下载。2.4.0：新增 BitComet（磁力直开、HTTP 分享兜底），修复 Location 拦截死代码、intent 特殊字符、fallback、误判与文件名后缀等问题。2.4.1：新增可拖动、可锁定的设置悬浮按钮，点击直接打开脚本控制面板。",
+    "description": "让 Android Edge 支持调用外部下载器接管下载任务（1DM/1DM+/ADM/ABDM/FDM/BitComet/YTDLnis + 标题/图片/VLC + 敏感页排除 + 复制链接）+ 图片悬浮下载。3.0.0 起更名「EdgeDL 下载接管（手机版）」，与电脑版共用 3.x 版本线。",
     "upstream": "",
     "upstream_install": "",
     "match": [
@@ -1862,12 +1862,12 @@
   {
     "file": "Local/edge-dl/edge-dl-PC.user.js",
     "platform": "pc",
-    "name": "EdgeDL-PC（电脑版下载接管 + 媒体嗅探）",
+    "name": "EdgeDL 下载接管（电脑版）",
     "version": "3.0.0",
     "author": "Jackson Smith",
     "license": "Apache-2.0",
     "namespace": "local.edge-userscripts/edge-dl",
-    "description": "让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。1.2.3：设置悬浮按钮与暗色控制面板；修复宿主页大字号样式导致设置按钮字被放大、溢出。",
+    "description": "让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。3.0.0 起更名「EdgeDL 下载接管（电脑版）」，与手机版共用 3.x 版本线。",
     "upstream": "",
     "upstream_install": "",
     "match": [
