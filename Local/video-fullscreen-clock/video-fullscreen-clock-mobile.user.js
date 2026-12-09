@@ -2,7 +2,7 @@
 // @name         视频全屏显示时间（手机版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
 // @version      1.0.0
-// @changelog   2026-12-09 1.0.0 底部多时区条：每项禁止内部换行并按最宽文本固定宽度，末尾时区不再在相邻两行之间横跳；版本号进位到 1.0.0
+// @changelog   2026-12-09 1.0.0 顶部时间条与底部多时区条都按最宽文本固定宽度：顶部条放得下就不折行，底部条每项禁止内部换行，末尾时间不再在相邻两行之间横跳；版本号进位到 1.0.0
 // @changelog   2026-12-08 0.6.21 精简改动说明：只保留最近 5 次 @changelog，清理头部的逐版本历史描述
 // @changelog   2026-12-08 0.6.20 修切页面/切全屏/换集后先在画面中间停一会默认小字号：位置指纹从 video 改记在时间条节点上（节点被重建也会立即重排）；新建节点先 display:none 且不写 left/top，排版完成才显示；视频未量出尺寸时不排版不显示
 // @changelog   2026-12-04 0.6.19 底部多时区条新增独立的「底部条字号」（0=自动，沿用「较小」字号并封顶），颜色/透明度/虚影/字体仍沿用通用设置
@@ -2242,6 +2242,7 @@
             var video = videoList[i];
             if (!video.__vtTimer) continue;
             video.__vtTimer.textContent = text;
+            fixTagWidth(video.__vtTimer, text);
             changeTag(video);
         }
         updateBottomBar(new Date());
