@@ -2,6 +2,10 @@
 <#
   油猴脚本目录自动推送到 GitHub
 
+  推送通道：api.github.com（Git Data API）。本机 git push 走 github.com:443 会被重置、
+  SSH 私钥目录也不可读，所以推送统一调用 tools/push-api.mjs（以远端 head 为父提交快进），
+  收件箱远端核验与状态查询同样直读 API，不依赖本地 refs/remotes/<remote>/<branch>。
+
   常用命令：
     powershell -ExecutionPolicy Bypass -File auto-push.ps1 -Mode start     # 后台启动实时监控
     powershell -ExecutionPolicy Bypass -File auto-push.ps1 -Mode status   # 查看状态与日志
@@ -726,13 +730,80 @@ function Ingest-Inbox {
     }
 }
 
+# ---- GitHub Git Data API：守护脚本的唯一推送通道 ----
+# 本机 git push（https 与 ssh）都会被重置或拒权，所以推送、远端核验、状态查询
+# 全部直连 api.github.com：推送交给 tools/push-api.mjs（以远端 head 为父提交快进），
+# 核验用远端 tree 里的 blob 哈希，不再依赖可能过期的 refs/remotes/<remote>/<branch>。
+$script:RemoteCache = $null
+$script:LastApiError = ''
+
+function Invoke-GitHubApi {
+    param([string]$ApiPath, [string]$Method = 'GET', [string]$Body = $null)
+    $tok = if ($env:GH_TOKEN) { $env:GH_TOKEN.Trim() } else { Get-GitHubToken }
+    if (-not $tok) { $script:LastApiError = '缺少 GitHub 令牌（GH_TOKEN 或 .gh-token）'; return $null }
+    $headers = @{
+        Authorization = 'Bearer ' + $tok
+        'User-Agent'  = 'dumate-autopush'
+        Accept        = 'application/vnd.github+json'
+    }
+    $uri = 'https://api.github.com' + $ApiPath
+    try {
+        if ($Body) {
+            return Invoke-RestMethod -Uri $uri -Method $Method -Headers $headers -Body $Body -ContentType 'application/json; charset=utf-8' -TimeoutSec 90
+        }
+        return Invoke-RestMethod -Uri $uri -Method $Method -Headers $headers -TimeoutSec 90
+    } catch {
+        $script:LastApiError = $_.Exception.Message
+        return $null
+    }
+}
+
+# 远端分支快照：head 提交、tree 哈希、路径 -> blob 哈希。60 秒内复用，避免频繁打 API
+function Get-RemoteSnapshot {
+    param([switch]$Refresh)
+    $slug = Get-RepoSlug
+    if (-not $slug) { $script:LastApiError = '远程地址不是 GitHub 仓库'; return $null }
+    if (-not $Refresh -and $script:RemoteCache -and (([datetime]::Now - $script:RemoteCache.Time).TotalSeconds -lt 60)) {
+        return $script:RemoteCache
+    }
+    $commit = Invoke-GitHubApi ('/repos/' + $slug + '/commits/' + $Branch)
+    if (-not $commit) { return $null }
+    $treeSha = [string]$commit.commit.tree.sha
+    $tree = Invoke-GitHubApi ('/repos/' + $slug + '/git/trees/' + $treeSha + '?recursive=1')
+    if (-not $tree) { return $null }
+    $map = @{}
+    foreach ($e in @($tree.tree)) {
+        if ($e.type -eq 'blob') { $map[[string]$e.path] = [string]$e.sha }
+    }
+    $script:RemoteCache = @{ Sha = [string]$commit.sha; Tree = $treeSha; Map = $map; Time = [datetime]::Now }
+    return $script:RemoteCache
+}
+
+# 推送本地 HEAD：调用 push-api.mjs，以远端 head 为父提交建 commit 后快进，不改写本地历史
+function Invoke-ApiPush {
+    param([string]$Message)
+    $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+    if (-not $nodeCmd) { return @{ Ok = $false; Out = @('未找到 node，无法走 API 推送，提交已保留在本地') } }
+    $apiScript = Join-Path $RepoPath 'tools/push-api.mjs'
+    if (-not (Test-Path -LiteralPath $apiScript)) { return @{ Ok = $false; Out = @('未找到 ' + $apiScript + '，提交已保留在本地') } }
+    if (-not $env:GH_TOKEN) {
+        $tok = Get-GitHubToken
+        if ($tok) { $env:GH_TOKEN = $tok }
+    }
+    $raw = & $nodeCmd.Source $apiScript --message $Message 2>&1
+    $code = $LASTEXITCODE
+    $script:RemoteCache = $null      # 远端已变，作废旧快照
+    $lines = @($raw | ForEach-Object { [string]$_ })
+    return @{ Ok = ($code -eq 0); Out = $lines }
+}
+
 # 清理：收件箱原件只有在“远端已保存完全相同内容”时才删除。
 # 判据用收件箱文件自身的哈希对比远端 blob——若用户刚放入更新版而它还没推上去，
 # 两者不一致，绝不删除，杜绝“本地删了但新版没上传”的数据丢失。
 function Purge-VerifiedInbox {
     if (-not (Test-Path -LiteralPath $InboxPath)) { return }
-    $ref = RunGit @('rev-parse', '--verify', ('refs/remotes/' + $RemoteName + '/' + $Branch))
-    if ($ref.Code -ne 0) { return }   # 还没有远端跟踪引用，不删任何东西
+    $snap = Get-RemoteSnapshot -Refresh
+    if (-not $snap) { return }   # 取不到远端快照（网络或令牌问题）就不删任何东西
     foreach ($f in @(Get-ChildItem -LiteralPath $InboxPath -File -Force -ErrorAction SilentlyContinue)) {
         if ($f.Name -notlike '*.js') { continue }
         if (([datetime]::Now - $f.LastWriteTime).TotalSeconds -lt 5) { continue }
@@ -740,11 +811,11 @@ function Purge-VerifiedInbox {
         $fText = [System.IO.File]::ReadAllText($f.FullName, [System.Text.Encoding]::UTF8)
         $destPath = Resolve-ScriptPath -FileName $f.Name -Text $fText
         $relPath = $destPath.Substring($RepoPath.Length + 1).Replace('\', '/')
-        $remoteHash = RunGit @('rev-parse', ($RemoteName + '/' + $Branch + ':' + $relPath))
-        if ($remoteHash.Code -ne 0) { continue }          # 远端没有这个文件：未上传，保留
+        $remoteHash = [string]$snap.Map[$relPath]
+        if (-not $remoteHash) { continue }                 # 远端没有这个文件：未上传，保留
         $inboxBlob = RunGit @('hash-object', '--', $f.FullName)
         if ($inboxBlob.Code -ne 0) { continue }
-        if ($inboxBlob.Out[0].Trim() -ne $remoteHash.Out[0].Trim()) { continue }  # 远端内容不同：保留
+        if ($inboxBlob.Out[0].Trim() -ne $remoteHash) { continue }  # 远端内容不同：保留
         try {
             Remove-Item -LiteralPath $f.FullName -Force
             Write-Log ('远端核验一致，收件箱原件已删除：' + $f.Name)
@@ -831,38 +902,15 @@ function Invoke-Sync {
                 break
             }
 
-            $push = RunGit @('push', $RemoteName, ('HEAD:' + $Branch))
-            if ($push.Code -eq 0) {
-                Write-Log ('已推送到 ' + $RemoteName + '/' + $Branch)
-                Write-MirrorPublishNote
-                break
-            }
-
-            # 本机直推 github.com:443 常被重置：改为走 Git Data API（tools/push-api.mjs）。
-            # 它以远端 head 为父提交建单个 commit 后快进，不改写本地历史，也不会再触发 rebase 冲突。
-            Write-Log ('直推失败，改用 Git Data API 推送。输出 ' + (($push.Out | Select-Object -Last 1) -join ' / ')) 'WARN'
-            $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
-            if (-not $nodeCmd) {
-                Write-Log '未找到 node，无法走 API 推送，提交已保留在本地，下一轮变动会自动重试' 'ERROR'
-                break
-            }
-            $apiScript = Join-Path $RepoPath 'tools/push-api.mjs'
-            if (-not (Test-Path -LiteralPath $apiScript)) {
-                Write-Log ('未找到 ' + $apiScript + '，提交已保留在本地') 'ERROR'
-                break
-            }
-            if (-not $env:GH_TOKEN) {
-                $tok = Get-GitHubToken
-                if ($tok) { $env:GH_TOKEN = $tok }
-                else { Write-Log '未找到 GitHub 令牌（GH_TOKEN 或 .gh-token），API 推送可能失败' 'WARN' }
-            }
-            $apiOut = & $nodeCmd.Source $apiScript --message $msg 2>&1
-            if ($LASTEXITCODE -eq 0) {
+            # 本机直推 github.com:443 会被重置、SSH 私钥目录也不可读，
+            # 推送统一走 Git Data API：以远端 head 为父提交建 commit 后快进，不改写本地历史。
+            $api = Invoke-ApiPush -Message $msg
+            if ($api.Ok) {
                 Write-Log ('已通过 API 推送到 ' + $RemoteName + '/' + $Branch)
                 Write-MirrorPublishNote
                 break
             }
-            Write-Log ('API 推送失败：' + (($apiOut | Select-Object -Last 2) -join ' / ')) 'ERROR'
+            Write-Log ('API 推送失败：' + (($api.Out | Select-Object -Last 2) -join ' / ')) 'ERROR'
             break
 
             if (-not $st.Pending) { break }
@@ -974,20 +1022,23 @@ function Start-HiddenWatcher {
     return $null
 }
 function Push-Only {
-    # 保活补推：只做 push，不碰工作区与暂存区，避免和监控进程争抢 git 索引锁
+    # 保活补推：只走 API 推送本地 HEAD，不碰工作区与暂存区，避免和监控进程争抢 git 索引锁
     if ($NoPush) { return }
     $url = RunGitOk @('remote', 'get-url', $RemoteName)
     if (-not $url) { return }
-    # 无论有没有待推提交，都先清理此前推送成功但没删掉的收件箱原件
+    # 无论有没有待推内容，都先清理此前推送成功但没删掉的收件箱原件
     Purge-VerifiedInbox
-    $ahead = RunGit @('rev-list', '--count', ($RemoteName + '/' + $Branch + '..HEAD'))
-    if ($ahead.Code -eq 0 -and $ahead.Out[0] -eq '0') { return }
-    $push = RunGit @('push', $RemoteName, ('HEAD:' + $Branch))
-    if ($push.Code -eq 0) {
-        Write-Log '保活补推成功，漏推的提交已同步到 GitHub'
+    # 本地 HEAD 的 tree 与远端一致就没有待推内容。比较 tree 而不是本地提交数：
+    # API 推送会在远端重建提交，本地 refs/remotes/<remote>/<branch> 永远追不上远端 SHA。
+    $localTree = RunGitOk @('rev-parse', 'HEAD^{tree}')
+    $snap = Get-RemoteSnapshot -Refresh
+    if ($localTree -and $snap -and $localTree.Out[0].Trim() -eq $snap.Tree) { return }
+    $api = Invoke-ApiPush -Message ('auto: sync userscripts ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
+    if ($api.Ok) {
+        Write-Log '保活补推成功，本地内容已同步到 GitHub'
         Purge-VerifiedInbox
     } else {
-        Write-Log ('补推未成功（网络或远端变化）：' + (($push.Out | Select-Object -Last 1))) 'WARN'
+        Write-Log ('补推未成功（网络或令牌）：' + (($api.Out | Select-Object -Last 1))) 'WARN'
     }
 }
 
@@ -1216,10 +1267,15 @@ switch ($Mode) {
             if ($head) { Write-Host ('最新提交：' + $head.Out[0]) }
             $porcelain = RunGit @('status', '--porcelain')
             Write-Host ('待提交文件：' + @($porcelain.Out | Where-Object { $_ }).Count + ' 个')
-            $ahead = RunGit @('rev-list', '--count', ($RemoteName + '/' + $Branch + '..HEAD'))
-            if ($ahead.Code -eq 0) { Write-Host ('领先远端：' + $ahead.Out[0] + ' 个提交') }
-            $behind = RunGit @('rev-list', '--count', ('HEAD..' + $RemoteName + '/' + $Branch))
-            if ($behind.Code -eq 0) { Write-Host ('落后远端：' + $behind.Out[0] + ' 个提交') }
+            $snap = Get-RemoteSnapshot -Refresh
+            if ($snap) {
+                Write-Host ('远端 ' + $Branch + '：' + $snap.Sha + '（API 通道）')
+                $localTree = RunGit @('rev-parse', 'HEAD^{tree}')
+                $same = ($localTree.Code -eq 0 -and $localTree.Out[0].Trim() -eq $snap.Tree)
+                Write-Host ('内容同步：' + $(if ($same) { '已与远端一致' } else { '本地有未推送改动' }))
+            } else {
+                Write-Host ('远端 ' + $Branch + '：无法读取（api.github.com 不可达或缺少令牌）' + $script:LastApiError)
+            }
         }
         if (Test-Path -LiteralPath $LogFile) {
             Write-Host '--- 最近 10 条日志 ---'
