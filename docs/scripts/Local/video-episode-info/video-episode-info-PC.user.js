@@ -1,21 +1,19 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.77
+// @version      10.0.0
+// @changelog   2026-12-09 10.0.0 修竖排多列：部分剧名折到第二列后短列未落底（仍顶对齐），改用 margin-top/bottom:auto 强化交叉轴底对齐，字序仍从上到下
 // @changelog   2026-12-09 6.8.77 竖排方向：仅符号可走 mixed；符号内/旁的文字与数字始终直立（与默认竖立一致），不再因关闭「数字竖立」把字母数字一起横躺
 // @changelog   2026-12-09 6.8.76 修竖排剧名末尾输入光标闪烁：标题层禁止编辑/焦点，caret-color 透明，user-select 禁用
 // @changelog   2026-12-09 6.8.75 修复 YouTube 设置面板打不开：兼容 Trusted Types/CSP（innerHTML 被拦时用策略/DOMParser 写入）；菜单强制打开；悬浮头像被摘掉自动重建；面板控件绑定空值保护
 // @changelog   2026-12-08 6.8.74 精简改动说明：只保留最近 5 次 @changelog，清理头部的逐版本历史描述
 // @changelog   2026-12-08 6.8.73 修切页面/切全屏/换集瞬间先在画面中间闪一段小字号：识别结果加「稳定度门控」（同一部剧/变完整立即生效，可疑收缩或换站文本需连续两次一致），切换后 4~5 秒内以 260ms 快速探测；挂载初期不再渲染空框，避免空框停在画面中间
-// @changelog   2026-12-08 6.8.72 竖排顶部上限阈值再上提 20px（顶 45px → 25px）：列容量、整块定位与单列 max-height 统一按 100vh-25px 计算，每列可多排一行到底
-// @changelog   2026-12-08 6.8.71 修「更新后老站点/老剧名还按旧排版」：旧版存在站点键里的固定列数与关闭合并集数会让新折列引擎失效，一次性恢复为自动列数+合并显示（字号/位置/列间距/主题保留）；标题元素重建时清零布局指纹，避免剧名偶发空白
-// @changelog   2026-12-08 6.8.70 竖排折列改以屏幕底部为准（不再到播放条就折）：单列容量只按字号+字距估算，列间距不再让每列提前折；字号一变立即重排，放大字号改为多折列、绝不溢出屏幕；整块按实测高度贴屏幕底，并做稳定跟踪补正首帧高度偏差；竖排自动转横排改落屏幕左下/右下角（居中则底部居中），仍遵循横排对齐/最大宽度/缩字规则
-// @description  竖排/横排显示剧名+集数，带设置面板、主题、快捷键、全屏适配、按站配置、移动端触摸适配；历史改动见 @changelog
+// @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 
 
 
 // @author       Jackson Smith
-// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2232%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2243%22%20text-anchor%3D%22middle%22%20font-size%3D%2236%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C%2Ftext%3E%3C%2Fsvg%3E
+// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
 // @match        *://*/*
 // @noframes
 // @grant        GM_registerMenuCommand
@@ -3316,7 +3314,8 @@
                         'min-width:1.05em',
                         'white-space:pre',
                         'text-align:inherit',
-                        i === 0 ? 'align-self:center' : 'align-self:flex-end',
+                        // 用 margin auto 强化交叉轴对齐，避免部分剧名在 writing-mode:vertical 下 align-self 未把短列推到底
+                        i === 0 ? 'align-self:center;margin-top:auto;margin-bottom:auto' : 'align-self:flex-end;margin-top:auto',
                     ].join(';');
                     // 最后一列：先放剧名文字，再追加压缩后的集数，避免集数单起一列
                     if (i === colTexts.length - 1 && epRaw) {

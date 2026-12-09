@@ -1,26 +1,16 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      1.4.21
+// @version      2.0.0
+// @changelog   2026-12-09 2.0.0 强化非字幕过滤：弹幕/弹幕层、屏幕弹窗/Toast/提示条、菜单语言列表等不再进入字幕显示与样式套用；简介与改动说明精简，仅保留最近 5 期
 // @changelog   2026-12-09 1.4.21 全站覆盖层双语修复：所有启用「进度条下方/贴底」的站点（爱奇艺/腾讯WeTV/优酷/B站等）每帧重扫多轨并合并显示；MutationObserver 监听所有字幕层，避免只跟一条轨
 // @changelog   2026-12-09 1.4.20 爱奇艺覆盖层：双语/多轨时合并所有有文字的字幕层（避免只剩英文、中文被一并隐藏）；评分优先含汉字的层
 // @changelog   2026-12-09 1.4.19 爱奇艺国内站：覆盖层模式下字幕可贴屏幕底（不再被播放器下方紧贴的推荐流/选集卡在播放条附近）；增强 iqp-player 宿主识别；国际版 iq.com 行为保持不变
 // @changelog   2026-12-09 1.4.18 全站通用：字幕设置菜单/语言列表（No Subtitle、中文、English 等）不套用字幕样式；B站/优酷/爱奇艺/iyf 国际版与 WeTV 同一套 UI 排除与占位过滤
 // @changelog   2026-12-09 1.4.17 WeTV：字幕菜单项（No Subtitle/中文/英文等）不再套用字幕样式；强制写回与 CSS 均排除 menu/panel/list/setting 内节点，只作用于真正的字幕显示层
-// @changelog   2026-12-09 1.4.16 腾讯国际版 WeTV：过滤「No Subtitle」占位节点（不再被强制放大盖住真字幕）；txp 强制样式只作用于真实字幕行；CSS 隐藏占位文案
-// @changelog   2026-12-09 1.4.15 多站特殊适配：B站国际 bilibili.tv、优酷国际 youku.tv、腾讯/WeTV、爱奇艺/iq.com、iyf.tv·kubb.tv·ondemandchina 补齐白名单/档案/CSS/强制写回；iyf 系 vg-player 字幕层；定位层轮询扩展到优酷·腾讯·爱奇艺容器
-// @changelog   2026-12-09 1.4.14 修复「打开面板失败」：兼容 YouTube Trusted Types/CSP（innerHTML 被拦时改用 DOMParser/策略写入）；面板控件绑定全部空值保护；失败时仍尽量显示空壳面板
-// @changelog   2026-12-09 1.4.13 修复油猴菜单点「打开面板」无反应、悬浮「字」不出现：菜单改为强制打开（不 toggle）；自动恢复被关掉的悬浮按钮；YouTube 等站定期看门狗重建被摘掉的 FAB；openPanel 全程 try/catch 失败会 toast
-// @changelog   2026-12-09 1.4.12 修复 YouTube 设置面板关不掉/打不开：Esc 与点外部关闭；面板内点击 stopPropagation 防站点抢事件；关闭按钮 pointerdown+click 双绑；打开时强制挂回顶层并确保 display
-// @changelog   2026-12-09 1.4.11 与电脑版对齐：YouTube 特殊适配——定位层轮询写回 bottom、补齐 rollup/scroll/top 选择器、站点档案加入 YouTube、去掉会拆散多段拼接圆角的 border-radius 强写
-// @changelog   2026-12-08 1.4.10 脚本更名「视频字幕外挂调节（手机版）」，与电脑版同步版本号；改动说明按精简要求只保留最近 5 期，更早的记录交给 Git 历史
-// @changelog   2026-12-07 1.4.9 与电脑版对齐：下方有无正文代替底色亮度判定——没有正文就一路贴到屏幕底，只有真排着简介/选集/推荐流才收在正文上沿；判定块限定为文档流里且有文字或图片的块，纯背景填充层不再把字幕顶回来
-// @changelog   2026-12-07 1.4.8 与电脑版对齐：黑区下沿不再被「跳过广告/意见反馈/小窗播放」这类浮层按钮截断（只认文档流里成块的页面内容），黑条通到屏幕底就贴底；覆盖层落位后量一次真实 rect 反推修正，播放器子树带 transform / 全屏缩放时不再整体偏移；竖屏/窄画面被塞进横向播放器时按播放器宽度排，不再挤成一字一列；原生文本层本身兜底隐藏，避免出现两份字幕
-// @changelog   2026-12-07 1.4.7 与电脑版对齐：爱奇艺/腾讯等站定位基准从「video 元素框」改成「object-fit 后的真实画面底边」，字幕从画面底边向下取「画面外黑区」（播放器底/屏幕底，下方有推荐流等内容时止于内容上沿），贴黑区下沿 6px——竖屏播放页能落进播放器下方黑条，全屏/横屏黑区通到屏幕底即贴底；外挂字幕与站点字幕覆盖层两条路径同步
-// @changelog   2026-12-06 1.4.6 版本号与电脑版同步；本版只改电脑版（爱奇艺字幕不再靠播放栏、始终贴屏幕底部），手机版功能未变
-// @description  手机/平板触摸优化版：底部抽屉面板、大号控件；调节页面内视频字幕（字号/颜色/描边/背景/位置/透明度）；仅在有效视频页启用；排除搜索/社交/短视频/电商/新闻/办公/网银/AI 等非长视频站。
+// @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
 // @author       Jackson Smith
-// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%231a1a1a%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-size%3D%2228%22%20font-weight%3D%22700%22%20fill%3D%22%23f5f5f5%22%20font-family%3D%22system-ui%2Csans-serif%22%3E字%3C%2Ftext%3E%3C%2Fsvg%3E
+// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22ring%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22bar%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c4b5fd%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23ring%29%22%20stroke-width%3D%222.2%22/%3E%20%3C%21--%20subtitle%20bars%20--%3E%20%3Crect%20x%3D%2214%22%20y%3D%2216%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.95%22/%3E%20%3Crect%20x%3D%2218%22%20y%3D%2225%22%20width%3D%2228%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.7%22/%3E%20%3C%21--%20big%20%E5%AD%97%20--%3E%20%3Ctext%20x%3D%2232%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2222%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%AD%97%3C/text%3E%20%3C/svg%3E
 // @match        *://*/*
 // @noframes
 // @grant        GM_getValue
@@ -1266,11 +1256,11 @@ aa-videoplayer .vjs-text-track-cue > div,
 
     // ---------- 爱奇艺字幕层精细适配 ----------
     // UI 控件前缀：含 iqp-pop（语言/格式设置弹层）、subtitle-lang 等，绝不能当台词层
-    const IQ_UI_RE = /(btn|button|menu|setting|switch|select|slider|icon|logo|tip|popup|pop-|list|control|feedback|lang)/i;
+    const IQ_UI_RE = /(btn|button|menu|setting|switch|select|slider|icon|logo|tip|toast|notice|alert|popup|pop-|list|control|feedback|lang|modal|dialog|tooltip|notify)/i;
     // 非字幕语义：标题 / 推荐流 / 简介 / 评论 / 作者等，播放器外命中即重罚，避免被当成字幕层
-    const NON_SUB_RE = /(feed|ellipsis|recommend|related|rank|hot-list|comment|danmu|danmaku|bullet|video-title|play-title|drama-name|episode-title|desc|description|intro|summary|author|nickname|nick|avatar|share)/i;
+    const NON_SUB_RE = /(feed|ellipsis|recommend|related|rank|hot-list|comment|danmu|danmaku|barrage|bullet|dm-|dmitem|video-title|play-title|drama-name|episode-title|desc|description|intro|summary|author|nickname|nick|avatar|share|toast|notice|alert|tip-layer|floating|mask|overlay-tip|screen-tip)/i;
     // 爱奇艺「字幕设置」弹层：没台词时/点控制栏「字幕」会弹出，整页语言列表带 subtitle 类名，必须整枝排除
-    const IQ_POP_RE = /iqp-pop|pop-subtitle|subtitle-lang|subtitle-setting|subtitle-format|subtitle-font/i;
+    const IQ_POP_RE = /iqp-pop|pop-subtitle|subtitle-lang|subtitle-setting|subtitle-format|subtitle-font|danmaku|danmu|barrage|bpx-player-row-dm|bilibili-player-video-danmaku/i;
 
     /** 当前 video 的播放器宿主（找不到返回 null）；合格字幕层必须落在它内部 */
     function currentPlayerHost() {
@@ -1401,6 +1391,8 @@ aa-videoplayer .vjs-text-track-cue > div,
             const sig = String(el.className || '') + ' ' + String(el.id || '');
             // 语言/格式设置弹层：即使漏过 candidates 过滤，这里也直接打成负分
             if (IQ_POP_RE.test(sig) || IQ_UI_RE.test(sig)) return -999;
+            // 弹幕层 / 屏幕弹窗即使落在播放器内也直接排除
+            if (/danmu|danmaku|barrage|bullet|bpx-player-row-dm|toast|notice|alert|tooltip|notify|tip-layer/i.test(sig)) return -999;
             if (String(el.textContent || '').trim()) s += 200;
             if (/[\u4e00-\u9fff]/.test(String(el.textContent || ''))) s += 35;
             if (profile.mark && profile.mark.test(sig)) s += 40;
@@ -2180,25 +2172,30 @@ aa-videoplayer .vjs-text-track-cue > div,
                 '[class*="txp-setting"], [class*="txp_setting"], ' +
                 '[class*="txp-control"], [class*="txp_control"], ' +
                 '[class*="txp-player-ctrl"], [class*="player-ctrl"], ' +
-                // B站 bpx
+                // B站 bpx / 弹幕
                 '[class*="bpx-player-ctrl"], [class*="bpx-player-setting"], ' +
                 '[class*="bpx-player-panel"], [class*="bui-select"], ' +
                 '[class*="bpx-player-ctrl-subtitle"], ' +
+                '[class*="bpx-player-row-dm"], [class*="bilibili-player-video-danmaku"], ' +
+                '[class*="danmaku"], [class*="danmu"], [class*="barrage"], [class*="bullet-screen"], ' +
                 // 爱奇艺 iqp / intl
                 '[class*="iqp-menu"], [class*="iqp-panel"], [class*="iqp-setting"], ' +
                 '[class*="iqp-ctrl"], [class*="iqp-mb-c-"], ' +
                 // 优酷
                 '[class*="yk-ctrl"], [class*="controlbar"], [class*="h5-ctrl"], ' +
+                // 通用弹窗 / Toast / 提示
+                '[class*="toast"], [class*="notice"], [class*="alert"], [class*="tooltip"], ' +
+                '[class*="notify"], [class*="tip-layer"], [class*="floating-msg"], ' +
                 // 通用 / iyf / video.js
                 '[class*="subtitle-menu"], [class*="subtitle_menu"], ' +
                 '[class*="caption-menu"], [class*="vjs-menu"], [class*="vjs-menu-item"], ' +
                 '[class*="lang-list"], [class*="language-list"], [class*="language-item"], ' +
                 '[class*="setting-panel"], [class*="settings-panel"], ' +
-                '[role="menu"], [role="listbox"], [role="dialog"], [role="listitem"]'
+                '[role="menu"], [role="listbox"], [role="dialog"], [role="listitem"], [role="alert"]'
             )) return true;
             const cls = String(el.className || '') + ' ' + String((el.parentElement && el.parentElement.className) || '');
             // 明确是菜单项/选项，且不是字幕文本层
-            if (/menu|panel|setting|control|listbox|dropdown|select|btn|button|tab|item-label|menu-item|vjs-menu/i.test(cls) &&
+            if (/menu|panel|setting|control|listbox|dropdown|select|btn|button|tab|item-label|menu-item|vjs-menu|danmu|danmaku|barrage|toast|notice|alert|tooltip|notify/i.test(cls) &&
                 !/subtitle-text|subtitles-container|caption-window|caption-segment|text-track-cue|bpx-player-subtitle-panel-text|iqp-subtitle-text/i.test(cls)) {
                 if (/item|option|label|menu|panel|setting|ctrl/i.test(cls)) return true;
             }
@@ -3174,6 +3171,9 @@ aa-videoplayer .vjs-text-track-cue > div,
             for (let j = 0; j < list.length; j++) {
                 const el = list[j];
                 if (el.closest && el.closest('#vsa-local-sub')) continue; // 本脚本自己的层单独算
+                if (typeof isSubUiChrome === 'function' && isSubUiChrome(el)) continue; // 菜单/弹幕/弹窗
+                const sig = String(el.className || '') + ' ' + String(el.id || '');
+                if (/danmu|danmaku|barrage|bullet|toast|notice|alert|tooltip|notify/i.test(sig)) continue;
                 const txt = (el.textContent || '').trim();
                 if (!txt) continue;
                 const r = el.getBoundingClientRect();
