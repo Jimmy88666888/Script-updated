@@ -1,7 +1,10 @@
 // ==UserScript==
 // @name         视频剧集信息显示（手机版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      6.8.74
+// @version      6.8.77
+// @changelog   2026-12-09 6.8.77 竖排方向：仅符号可走 mixed；符号内/旁的文字与数字始终直立（与默认竖立一致），不再因关闭「数字竖立」把字母数字一起横躺
+// @changelog   2026-12-09 6.8.76 修竖排剧名末尾输入光标闪烁：标题层禁止编辑/焦点，caret-color 透明，user-select 禁用
+// @changelog   2026-12-09 6.8.75 修复 YouTube 设置面板打不开：兼容 Trusted Types/CSP（innerHTML 被拦时用策略/DOMParser 写入）；菜单强制打开；悬浮头像被摘掉自动重建；面板控件绑定空值保护
 // @changelog   2026-12-08 6.8.74 精简改动说明：只保留最近 5 次 @changelog，清理头部的逐版本历史描述
 // @changelog   2026-12-08 6.8.73 修切页面/切全屏/换集瞬间先在画面中间闪一段小字号：识别结果加「稳定度门控」（同一部剧/变完整立即生效，可疑收缩或换站文本需连续两次一致），切换后 4~5 秒内以 260ms 快速探测；挂载初期不再渲染空框，避免空框停在画面中间
 // @changelog   2026-12-08 6.8.72 竖排顶部上限阈值再上提 20px（顶 45px → 25px）：列容量、整块定位与单列 max-height 统一按 100vh-25px 计算，每列可多排一行到底
@@ -410,7 +413,7 @@
         hotkeySettings: 'Alt+S',
         perSite: true,
         preset: '', // '' = 未套用预设；手动调整后变 'custom'
-        uprightDigits: true, // 竖排时数字/字母逐字直立；false 则整体旋转90°横躺
+        uprightDigits: true, // 竖排：true=全部直立；false=仅纯符号可 mixed，文字/数字仍直立
         sliderLocks: {}, // 设置面板滑杆锁定（防误触）
         verticalDir: 'lr', // 竖排换列方向：lr=从左到右(vertical-lr)，rl=从右到左(vertical-rl)；横排忽略
         episodeFontSize: 0, // 集数字号(px)，0 = 自动取剧名的 70%
@@ -780,6 +783,20 @@
         if (titleEl) titleEl.remove();
         titleEl = document.createElement('div');
         titleEl.id = 'episode-vertical-title';
+        // 禁止变成可编辑焦点：竖排末尾否则会闪系统输入光标
+        titleEl.setAttribute('contenteditable', 'false');
+        titleEl.setAttribute('spellcheck', 'false');
+        titleEl.setAttribute('tabindex', '-1');
+        titleEl.setAttribute('aria-readonly', 'true');
+        titleEl.addEventListener('focus', function (e) {
+            try { e.target.blur(); } catch (err) {}
+        }, true);
+        titleEl.addEventListener('mousedown', function (e) {
+            // 允许拖动手势以外的场景不抢焦点
+            if (e && e.detail > 0) {
+                try { e.preventDefault(); } catch (err) {}
+            }
+        }, true);
         document.body.appendChild(titleEl);
         updateTitle();      // 先确定内容，再决定显不显示，避免空框闪一下再消失
         applyTitleStyle();
@@ -847,6 +864,67 @@
             .replace(/([·•])\s*\1+/g, '$1')
             .replace(/\s+([,，、;；:：])/g, '$1');
         return s.trim();
+    }
+
+    /** 是否为「纯符号」码位（不含字母数字与汉字） */
+    function isPureSymbolChar(ch) {
+        if (!ch) return false;
+        const cp = ch.codePointAt(0) || 0;
+        // 汉字 / 假名 / 韩文
+        if (cp >= 0x2e80 && cp <= 0x9fff) return false;
+        if (cp >= 0xf900 && cp <= 0xfaff) return false;
+        if (cp >= 0x3040 && cp <= 0x30ff) return false;
+        if (cp >= 0xac00 && cp <= 0xd7af) return false;
+        // 字母数字
+        if (/[A-Za-z0-9]/.test(ch)) return false;
+        // 全角字母数字
+        if (cp >= 0xff10 && cp <= 0xff19) return false;
+        if (cp >= 0xff21 && cp <= 0xff3a) return false;
+        if (cp >= 0xff41 && cp <= 0xff5a) return false;
+        // 空白不算符号横躺
+        if (/\s/.test(ch) || cp === 0x3000) return false;
+        return true;
+    }
+
+    /**
+     * 竖排写入：文字/数字始终 upright；仅当 uprightDigits===false 时，纯符号用 mixed。
+     * 符号内侧的字与数字不横躺，延续默认竖立。
+     */
+    function appendVerticalOrientedText(container, text) {
+        const s = String(text == null ? '' : text);
+        if (!s) return;
+        const symMixed = config.layout === 'vertical' && config.uprightDigits === false;
+        if (!symMixed) {
+            container.appendChild(document.createTextNode(s));
+            return;
+        }
+        let buf = '';
+        let bufSym = null; // null | true | false
+        const flush = () => {
+            if (!buf) return;
+            if (bufSym) {
+                const span = document.createElement('span');
+                span.className = 'evt-sym';
+                span.style.cssText = 'text-orientation:mixed;font-weight:inherit;color:inherit;';
+                span.textContent = buf;
+                container.appendChild(span);
+            } else {
+                const span = document.createElement('span');
+                span.className = 'evt-text';
+                span.style.cssText = 'text-orientation:upright;font-weight:inherit;color:inherit;';
+                span.textContent = buf;
+                container.appendChild(span);
+            }
+            buf = '';
+            bufSym = null;
+        };
+        for (const ch of Array.from(s)) {
+            const sym = isPureSymbolChar(ch);
+            if (bufSym === null) { bufSym = sym; buf = ch; }
+            else if (bufSym === sym) { buf += ch; }
+            else { flush(); bufSym = sym; buf = ch; }
+        }
+        flush();
     }
 
     // v6.8.40：竖排单列极限 —— 底 0px（原 5）
@@ -1280,7 +1358,7 @@
             box-sizing: border-box !important;
             max-width: ${isVertical ? '78vw' : ((pos === 'left' || pos === 'right') ? 'min(36vw, 340px)' : 'min(72vw, 560px)')};
             writing-mode: ${isVertical ? (config.verticalDir === 'rl' ? 'vertical-rl' : 'vertical-lr') : 'horizontal-tb'} !important;
-            text-orientation: ${(isVertical && !config.uprightDigits) ? 'mixed' : 'upright'} !important;
+            text-orientation: upright !important; /* 文字数字默认直立；仅 .evt-sym 在关闭竖立时用 mixed */
             font-size: ${fs}px !important;
             line-height: ${isVertical ? fs + (Number(config.columnGap) || 0) : Math.round(fs * 1.35)}px;
             font-weight: ${config.fontWeight} !important;
@@ -1291,6 +1369,11 @@
                 ? '999px'
                 : (pos === 'left' ? '0 12px 12px 0' : '12px 0 0 12px')} !important;
             pointer-events: ${interactive ? 'auto' : 'none'};
+            caret-color: transparent !important;
+            -webkit-user-select: none !important;
+            user-select: none !important;
+            outline: none !important;
+            cursor: default !important;
             z-index: ${baseZ} !important;
             letter-spacing: ${isVertical ? (latinMode ? 4 : 6) : 2}px;
             ${isVertical && latinMode ? `min-width: ${fs + 10}px;` : ''}
@@ -3228,7 +3311,7 @@
                         if (ct) col.appendChild(document.createTextNode(ct));
                         appendEpCell(col, epRaw, epKind);
                     } else {
-                        col.textContent = ct;
+                        if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.textContent = ct;
                     }
                     titleEl.appendChild(col);
                 });
@@ -3326,7 +3409,7 @@
                     ].filter(Boolean).join(';');
                     span.appendChild(epSpan);
                 } else {
-                    span.textContent = outText;
+                    if (config.layout === 'vertical') appendVerticalOrientedText(span, outText); else span.textContent = outText;
                 }
                 titleEl.appendChild(span);
             }
@@ -3338,7 +3421,9 @@
         if (showTitle) {
             const t = document.createElement('span');
             t.className = 'evt-title';
-            t.textContent = tidyTitleSymbols(title);
+            const titleStr = tidyTitleSymbols(title);
+            if (config.layout === 'vertical') appendVerticalOrientedText(t, titleStr);
+            else t.textContent = titleStr;
             titleEl.appendChild(t);
         }
         // 竖排用换行分两列；横排单行，用间隔符，避免 nowrap 把集数裁掉
@@ -3818,6 +3903,37 @@
 
     // 面板显隐：初始 display 来自样式表（none），只看内联 style 会判错，
     // 首次点击头像/快捷键时统一按计算样式判断，避免“点一下没反应、要点两下”。
+
+    /** YouTube Trusted Types / CSP 会拦截直接 innerHTML，导致「创建设置面板失败」 */
+    function etsSetHTML(el, html) {
+        if (!el) return false;
+        try {
+            el.innerHTML = html;
+            return true;
+        } catch (e1) { /* Trusted Types */ }
+        try {
+            if (window.trustedTypes && typeof trustedTypes.createPolicy === 'function') {
+                const name = 'ets_' + Math.random().toString(36).slice(2, 8);
+                const policy = trustedTypes.createPolicy(name, { createHTML: (s) => s });
+                el.innerHTML = policy.createHTML(html);
+                return true;
+            }
+        } catch (e2) { /* ignore */ }
+        try {
+            const doc = new DOMParser().parseFromString('<div id="ets-parse-root">' + html + '</div>', 'text/html');
+            const root = doc.getElementById('ets-parse-root') || doc.body;
+            while (el.firstChild) el.removeChild(el.firstChild);
+            const nodes = root ? Array.from(root.childNodes) : [];
+            for (let i = 0; i < nodes.length; i++) {
+                el.appendChild(document.importNode(nodes[i], true));
+            }
+            return el.childNodes.length > 0;
+        } catch (e3) {
+            try { console.error('[ets] etsSetHTML', e3); } catch (e4) {}
+            return false;
+        }
+    }
+
     function isPanelVisible() {
         if (!panelEl) return false;
         if (panelEl.style.display === 'block') return true;
@@ -3872,6 +3988,11 @@
             if (!started) {
                 try { start(); } catch (e) {}
             }
+            // 菜单强制打开时顺带恢复被关掉的悬浮入口
+            if (forceShow && config.showFloatingSettings === false) {
+                config.showFloatingSettings = true;
+                try { saveConfig(); } catch (e) {}
+            }
             // 节点被页面摘掉时必须重建
             if (!panelEl || !panelEl.isConnected) {
                 try { createPanel(); } catch (e1) {
@@ -3881,6 +4002,11 @@
             }
             const show = forceShow !== false;
             if (show) {
+                // 确保头像入口也在
+                try {
+                    if (!gearEl || !gearEl.isConnected) createGearButton();
+                    else applyAvatarStyle();
+                } catch (e) {}
                 // 尽量挂到 html，规避 player 容器 overflow/transform
                 let host = document.documentElement || document.body;
                 try {
@@ -3958,7 +4084,7 @@
 
         panelEl = document.createElement('div');
         panelEl.id = 'episode-title-settings-panel';
-        panelEl.innerHTML = `
+        const panelHTML = `
             <div class="ets-header">
                 <span>📺 显示设置</span>
                 <span class="ets-close">✕</span>
@@ -4062,7 +4188,7 @@
                 <label><input type="checkbox" id="ets-autoHideFullscreen"> 全屏时隐藏标题（默认关闭 = 全屏也显示）</label>
                 <label><input type="checkbox" id="ets-fullscreenOnly"> 仅全屏时显示标题（窗口模式隐藏）</label>
                 <label><input type="checkbox" id="ets-touchMode"> 启用触摸手势</label>
-                <label><input type="checkbox" id="ets-uprightDigits"> 数字竖立显示（不横躺）</label>
+                <label><input type="checkbox" id="ets-uprightDigits"> 数字/字母竖立（关闭时仅符号可横躺，文字数字仍直立）</label>
                 <label><input type="checkbox" id="ets-centerRestCols"> 首列居中，其余列靠列底对齐</label>
                 <label>竖排换列方向</label>
                 <select id="ets-verticalDir">
@@ -4097,6 +4223,9 @@
                 <div class="ets-site-info">当前站点: ${location.hostname}　存储: ${gmStoreReady() ? '油猴存储' : 'localStorage'}</div>
             </div>
         `;
+        if (!etsSetHTML(panelEl, panelHTML)) {
+            throw new Error('写入设置面板 DOM 失败（站点可能限制了 innerHTML）');
+        }
 
         // 移除旧样式
         const oldStyle = document.getElementById('episode-title-panel-style');
@@ -4290,9 +4419,12 @@
             };
         });
 
-        panelEl.querySelector('#ets-preset-pc').onclick = () => applyPreset('pc');
-        panelEl.querySelector('#ets-preset-mobile').onclick = () => applyPreset('mobile');
-        panelEl.querySelector('#ets-preset-minimal').onclick = () => applyPreset('minimal');
+        const presetPc = panelEl.querySelector('#ets-preset-pc');
+        if (presetPc) presetPc.onclick = () => applyPreset('pc');
+        const presetMobile = panelEl.querySelector('#ets-preset-mobile');
+        if (presetMobile) presetMobile.onclick = () => applyPreset('mobile');
+        const presetMinimal = panelEl.querySelector('#ets-preset-minimal');
+        if (presetMinimal) presetMinimal.onclick = () => applyPreset('minimal');
         // 任何滑杆/开关/下拉被手动改动，即视为自定义配置
         panelEl.addEventListener('input', markCustomPreset);
         panelEl.addEventListener('change', markCustomPreset);
@@ -4965,8 +5097,22 @@
         };
 
         add('📺 打开设置面板', () => {
-            const ok = openSettingsPanel(true);
+            let ok = false;
+            try { ok = openSettingsPanel(true); } catch (err) {
+                try { showToast('打开设置失败: ' + (err && err.message ? err.message : err)); } catch (e) {}
+                return;
+            }
             try { showToast(ok ? '已打开设置' : '打开设置失败，请刷新页面重试'); } catch (e) {}
+        });
+        add('👁 显示悬浮设置按钮', () => {
+            config.showFloatingSettings = true;
+            config.avatarFullscreenOnly = false;
+            saveConfig();
+            try {
+                if (!gearEl || !gearEl.isConnected) createGearButton();
+                else applyAvatarStyle();
+            } catch (e) {}
+            try { showToast('已显示悬浮设置按钮'); } catch (e) {}
         });
 
         add(config.enabled ? '⏸ 关闭剧集显示' : '▶️ 开启剧集显示', () => {
@@ -5036,6 +5182,15 @@
         setInterval(updateTitle, 2000);
         // 全屏 / 伪全屏兜底校准：事件丢失、播放器重建容器、iframe 抢焦点时都能自愈
         setInterval(() => syncOverlay(false), 1000);
+        // YouTube SPA 可能摘掉悬浮头像：每 2 秒补回
+        if (!window.__etsGearWatch) {
+            window.__etsGearWatch = setInterval(() => {
+                try {
+                    if (config.showFloatingSettings === false) return;
+                    if (!gearEl || !gearEl.isConnected) createGearButton();
+                } catch (e) { /* ignore */ }
+            }, 2000);
+        }
     }
 
     // ============ 启动闸门：全站注入，但只在真的有视频的页面启用 ============
