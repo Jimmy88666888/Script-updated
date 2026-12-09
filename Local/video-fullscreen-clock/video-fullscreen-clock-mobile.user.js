@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         视频全屏显示时间（手机版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      0.6.21
+// @version      1.0.0
+// @changelog   2026-12-09 1.0.0 底部多时区条：每项禁止内部换行并按最宽文本固定宽度，末尾时区不再在相邻两行之间横跳；版本号进位到 1.0.0
 // @changelog   2026-12-08 0.6.21 精简改动说明：只保留最近 5 次 @changelog，清理头部的逐版本历史描述
 // @changelog   2026-12-08 0.6.20 修切页面/切全屏/换集后先在画面中间停一会默认小字号：位置指纹从 video 改记在时间条节点上（节点被重建也会立即重排）；新建节点先 display:none 且不写 left/top，排版完成才显示；视频未量出尺寸时不排版不显示
 // @changelog   2026-12-04 0.6.19 底部多时区条新增独立的「底部条字号」（0=自动，沿用「较小」字号并封顶），颜色/透明度/虚影/字体仍沿用通用设置
 // @changelog   2026-12-04 0.6.18 网页内嵌视频（Instagram / Reddit / Bilibili / YouTube 首页 feed、Reels / Shorts）也能显示时间条；画中画（PiP）状态不再显示；新增「网页/内嵌视频显示」开关与独立的「网页字号」；颜色/位置/字体等仍走通用设置
-// @changelog   2026-12-03 0.6.17 全屏兼容：站点对 <video> 本身请求全屏时（央视频等）改由其播放器容器全屏，修复全屏后视频时间条不可见
+
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整。
 // @description  因为大多数视频全屏后就看不到时间了，要看时间还得退出全屏，看到有的播放器全屏播放时可以在右上角显示一个系统当前时间，这种方式很不错，所以决定给视频网站也做一个这样的增强。这个脚本的作用只有一个，就是在视频左上角显示一个系统时间，方便全屏看视频期间随时了解时间。
 // @description        带「☁」的字体按需联网加载（只下载当前选中那一款，失败自动回退系统字体），可切换字体源、可填自定义字体名与自定义字体CSS
@@ -2099,6 +2100,7 @@
             let span = bar.childNodes[i];
             if (!span) {
                 span = document.createElement("span");
+                span.style.whiteSpace = "nowrap";
                 bar.appendChild(span);
             }
             const text = zoneLineText(zone, date);
@@ -2107,19 +2109,61 @@
         if (bar.style.display !== "flex") bar.style.display = "flex";
         const sig = [fontColor, bgColor, barOpacity, fontStyle, fontCustom, onlineFont ? 1 : 0,
             showStroke ? 1 : 0, strokeColor, fontSize_small, bottomFontSize].join("|");
-        if (bar.__vtSig === sig) return;
-        bar.__vtSig = sig;
-        bar.style.fontSize = (bottomFontSize > 0 ? bottomFontSize : Math.min(fontSize_small, IS_MOBILE ? 15 : 20)) + "px";
-        bar.style.fontFamily = fontStack(fontStyle);
-        bar.style.color = fontColor;
-        bar.style.opacity = barOpacity;
-        if (showStroke) {
-            bar.style.textShadow = buildGlow(strokeColor);
-            bar.style.backgroundColor = "rgba(0,0,0,0.55)";
-        } else {
-            bar.style.textShadow = "none";
-            bar.style.backgroundColor = parseColor(bgColor).a > 0 ? bgColor : "rgba(0,0,0,0.55)";
+        if (bar.__vtSig !== sig) {
+            bar.__vtSig = sig;
+            bar.style.fontSize = (bottomFontSize > 0 ? bottomFontSize : Math.min(fontSize_small, IS_MOBILE ? 15 : 20)) + "px";
+            bar.style.fontFamily = fontStack(fontStyle);
+            bar.style.color = fontColor;
+            bar.style.opacity = barOpacity;
+            if (showStroke) {
+                bar.style.textShadow = buildGlow(strokeColor);
+                bar.style.backgroundColor = "rgba(0,0,0,0.55)";
+            } else {
+                bar.style.textShadow = "none";
+                bar.style.backgroundColor = parseColor(bgColor).a > 0 ? bgColor : "rgba(0,0,0,0.55)";
+            }
+            if (document.fonts && document.fonts.ready && !bar.__vtFontHooked) {
+                bar.__vtFontHooked = true;
+                document.fonts.ready.then(function () {
+                    if (bottomBarEl) bottomBarEl.__vtFontSig = "";
+                }).catch(function () {});
+            }
         }
+        fixBottomBarWidths(bar, zones, [bar.style.fontSize, fontStack(fontStyle), onlineFont ? 1 : 0].join("|"));
+    }
+
+    // 底部条横跳的根因：每项文本里的秒数与温度每秒都在变，比例字体的数字宽度随之变化，
+    // 总宽压在容器宽度边缘时 flex-wrap 就逐秒翻转，末尾时区在两行之间来回跳。
+    // 解法：给每项测一次「最宽可能文本」（数字全换成 8）并锁死 min-width，总宽稳定后换行位置自然稳定。
+    function bottomBarProbe(text) {
+        return String(text || "").replace(/\d/g, "8");
+    }
+    function fixBottomBarWidths(bar, zones, fontSig) {
+        if (bar.__vtFontSig !== fontSig) {
+            bar.__vtFontSig = fontSig;
+            Array.prototype.forEach.call(bar.childNodes, function (span) {
+                if (span && span.style) {
+                    span.style.minWidth = "";
+                    span.__vtProbe = "";
+                }
+            });
+        }
+        const barWidth = bar.clientWidth || 0;
+        zones.forEach(function (zone, i) {
+            const span = bar.childNodes[i];
+            if (!span || !span.style) return;
+            const current = span.textContent || "";
+            const probe = bottomBarProbe(current);
+            if (span.__vtProbe === probe) return;
+            span.__vtProbe = probe;
+            span.textContent = probe;
+            const width = Math.ceil(span.getBoundingClientRect().width);
+            span.textContent = current;
+            // 窄屏上单项本身就比容器宽时不锁宽度，宁可换行也不横向溢出屏幕
+            if (barWidth && width > barWidth) return;
+            const previous = parseFloat(span.style.minWidth) || 0;
+            if (width > previous) span.style.minWidth = width + "px";
+        });
     }
 
     // 设置计时器
