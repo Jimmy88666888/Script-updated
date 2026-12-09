@@ -1558,6 +1558,43 @@
         timeBar.style.display = "block";
     }
 
+    // 顶部时间条也会横跳：它用 pre-wrap + maxWidth，多时区每行宽度随秒数变化，
+    // 恰在 maxWidth 边缘时某一行就在「折到下一行」和「挤回上一行」之间来回翻。
+    // 解法：按最宽可能文本（数字换成 8）量宽并锁 min-width，画面放得下就干脆不换行。
+    function fixTagWidth(timeBar, text) {
+        if (!timeBar) return;
+        const probe = String(text || "").replace(/\d/g, "8");
+        const key = [probe, timeBar.style.fontSize, timeBar.style.fontFamily, timeBar.style.maxWidth].join("|");
+        if (timeBar.__vtWKey === key) return;
+        if (timeBar.style.display === "none") {
+            timeBar.__vtWKey = "";
+            return;
+        }
+        const maxWidth = parseFloat(timeBar.style.maxWidth) || 0;
+        const previousWidth = parseFloat(timeBar.style.minWidth) || 0;
+        const current = timeBar.textContent;
+        timeBar.style.whiteSpace = "pre";
+        timeBar.style.minWidth = "";
+        timeBar.textContent = probe;
+        const probeWidth = Math.ceil(timeBar.offsetWidth || timeBar.scrollWidth || 0);
+        timeBar.textContent = current;
+        if (!probeWidth) {
+            timeBar.__vtWKey = "";
+            return;
+        }
+        timeBar.__vtWKey = key;
+        if (!maxWidth || probeWidth <= maxWidth) {
+            timeBar.style.whiteSpace = "pre";
+            timeBar.style.minWidth = probeWidth + "px";
+        } else {
+            timeBar.style.whiteSpace = "pre-wrap";
+            timeBar.style.minWidth = "";
+        }
+        if (Math.abs((parseFloat(timeBar.style.minWidth) || 0) - previousWidth) > 0.5) {
+            timeBar.__vtSig = "";   // 宽度变了，居中/右对齐需要按新宽度重新定位
+        }
+    }
+
     // 改变时间标签样式
     function changeTag(element) {
         // 只用 video 自己的时间条：同一容器里有多个 video（预览小窗、列表页）时，
@@ -2181,6 +2218,7 @@
                     if (timeBar.textContent !== text) {
                         timeBar.textContent = text;
                     }
+                    fixTagWidth(timeBar, text);
                     changeTag(video);
                     if (timeBar.style.display !== "none") anyVisible = true;
                 }

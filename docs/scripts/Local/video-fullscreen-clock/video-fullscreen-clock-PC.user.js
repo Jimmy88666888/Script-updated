@@ -2,7 +2,7 @@
 // @name         视频全屏显示时间（电脑版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
 // @version      1.0.0
-// @changelog   2026-12-09 1.0.0 底部多时区条：每项禁止内部换行并按最宽文本固定宽度，末尾时区不再在相邻两行之间横跳；版本号进位到 1.0.0
+// @changelog   2026-12-09 1.0.0 顶部时间条与底部多时区条都按最宽文本固定宽度：顶部条放得下就不折行，底部条每项禁止内部换行，末尾时间不再在相邻两行之间横跳；版本号进位到 1.0.0
 // @changelog   2026-12-08 0.6.21 精简改动说明：只保留最近 5 次 @changelog，清理头部的逐版本历史描述
 // @changelog   2026-12-08 0.6.20 修切页面/切全屏/换集后先在画面中间停一会默认小字号：位置指纹从 video 改记在时间条节点上（节点被重建也会立即重排）；新建节点先 display:none 且不写 left/top，排版完成才显示；视频未量出尺寸时不排版不显示
 // @changelog   2026-12-04 0.6.19 底部多时区条新增独立的「底部条字号」（0=自动，沿用「较小」字号并封顶），颜色/透明度/虚影/字体仍沿用通用设置
@@ -1558,6 +1558,43 @@
         timeBar.style.display = "block";
     }
 
+    // 顶部时间条也会横跳：它用 pre-wrap + maxWidth，多时区每行宽度随秒数变化，
+    // 恰在 maxWidth 边缘时某一行就在「折到下一行」和「挤回上一行」之间来回翻。
+    // 解法：按最宽可能文本（数字换成 8）量宽并锁 min-width，画面放得下就干脆不换行。
+    function fixTagWidth(timeBar, text) {
+        if (!timeBar) return;
+        const probe = String(text || "").replace(/\d/g, "8");
+        const key = [probe, timeBar.style.fontSize, timeBar.style.fontFamily, timeBar.style.maxWidth].join("|");
+        if (timeBar.__vtWKey === key) return;
+        if (timeBar.style.display === "none") {
+            timeBar.__vtWKey = "";
+            return;
+        }
+        const maxWidth = parseFloat(timeBar.style.maxWidth) || 0;
+        const previousWidth = parseFloat(timeBar.style.minWidth) || 0;
+        const current = timeBar.textContent;
+        timeBar.style.whiteSpace = "pre";
+        timeBar.style.minWidth = "";
+        timeBar.textContent = probe;
+        const probeWidth = Math.ceil(timeBar.offsetWidth || timeBar.scrollWidth || 0);
+        timeBar.textContent = current;
+        if (!probeWidth) {
+            timeBar.__vtWKey = "";
+            return;
+        }
+        timeBar.__vtWKey = key;
+        if (!maxWidth || probeWidth <= maxWidth) {
+            timeBar.style.whiteSpace = "pre";
+            timeBar.style.minWidth = probeWidth + "px";
+        } else {
+            timeBar.style.whiteSpace = "pre-wrap";
+            timeBar.style.minWidth = "";
+        }
+        if (Math.abs((parseFloat(timeBar.style.minWidth) || 0) - previousWidth) > 0.5) {
+            timeBar.__vtSig = "";   // 宽度变了，居中/右对齐需要按新宽度重新定位
+        }
+    }
+
     // 改变时间标签样式
     function changeTag(element) {
         // 只用 video 自己的时间条：同一容器里有多个 video（预览小窗、列表页）时，
@@ -2181,6 +2218,7 @@
                     if (timeBar.textContent !== text) {
                         timeBar.textContent = text;
                     }
+                    fixTagWidth(timeBar, text);
                     changeTag(video);
                     if (timeBar.style.display !== "none") anyVisible = true;
                 }
@@ -2204,6 +2242,7 @@
             var video = videoList[i];
             if (!video.__vtTimer) continue;
             video.__vtTimer.textContent = text;
+            fixTagWidth(video.__vtTimer, text);
             changeTag(video);
         }
         updateBottomBar(new Date());
