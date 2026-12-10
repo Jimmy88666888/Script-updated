@@ -388,21 +388,15 @@
     function rainbowBackgroundCss(isVertical, pillStyle) {
         const grad = rainbowGradientCss(isVertical);
         const size = isVertical ? '100% 300%' : '300% 100%';
-        if (/gradient\(/i.test(pillStyle)) {
-            return `background-image: ${grad}, ${pillStyle};
+        // 纯色药丸也包成一层渐变：background-clip 对 background-color 同样生效，
+        // 只把颜色写在 background-color 上会被裁进字芯，药丸底就丢了。
+        const pill = /gradient\(/i.test(pillStyle) ? pillStyle : `linear-gradient(${pillStyle}, ${pillStyle})`;
+        return `background-image: ${grad}, ${pill};
             background-repeat: no-repeat, no-repeat;
             background-size: ${size}, 100% 100%;
             background-position: 0% 0%, 0% 0%;
             background-clip: text, border-box;
             -webkit-background-clip: text, border-box;`;
-        }
-        return `background-image: ${grad};
-            background-color: ${pillStyle};
-            background-repeat: no-repeat;
-            background-size: ${size};
-            background-position: 0% 0%;
-            background-clip: text;
-            -webkit-background-clip: text;`;
     }
 
     // 让渐变缓慢流动：只改 background-position，不重写整段样式
@@ -410,7 +404,7 @@
     function tickRainbow() {
         if (!config.rainbowText || !titleEl) return;
         const phase = (Date.now() % RAINBOW_PERIOD) / RAINBOW_PERIOD;
-        const p = (phase * 200).toFixed(1) + '%';
+        const p = (phase * 100).toFixed(1) + '%';
         const isVert = /^vertical/.test(String(titleEl.style.writingMode || ''));
         titleEl.style.setProperty('background-position', isVert ? `0% ${p}, 0% 0%` : `${p} 0%, 0% 0%`, 'important');
     }
