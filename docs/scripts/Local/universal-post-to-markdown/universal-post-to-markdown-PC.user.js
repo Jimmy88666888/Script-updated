@@ -1,13 +1,15 @@
 // ==UserScript==
 // @name         Markdown（电脑版）
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.1.0
+// @version      3.2.0
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。帖旁悬浮导出；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；电脑端支持 ZIP/同名文件夹/浏览器直下。
-// @changelog   2026-12-10 3.1.0 【大版本】全站分区分站视频适配与多视频合并；Reddit 优先 fallback 防卡顿；文件名作者+标题；changelog 精简为近 5 期并补充脚本简介
-// @changelog   2026-12-10 3.0.31 【Reddit】优先 fallback_url 音画一体，拒绝 m3u8/mpd，DASH 附带音轨下载
-// @changelog   2026-12-10 3.0.30 【命名】下载文件名改为「作者 - 标题」，取消自定义文件夹名弹窗
-// @changelog   2026-12-10 3.0.29 【多视频】全站详情页 mergeAllPageVideos（FB/X/TT/微博/小红书/Threads/Reddit/IG）
-// @changelog   2026-12-10 3.0.28 【IG】轮播逐页收视频 + JSON video_versions/carousel_media 全量挖掘
+// @changelog   2026-12-10 3.2.0 【版本】与手机版对齐 3.2.0；版本规则见脚本头说明（无功能变更）
+// @changelog   2026-12-10 3.1.9 【Reddit】全路径走 API fallback_url + HQ 候选；文件夹/ZIP/直下均用 fetchRedditVideoBlob；按 v.redd.it id 去重只留高清
+// @changelog   2026-12-10 3.1.8 【Reddit】v.redd.it 强制 Referer=reddit.com，禁止裸链下载（修复 AccessDenied）；拒绝 XML 错误页
+// @changelog   2026-12-10 3.1.7 【Reddit】帖子 .json 官方 fallback_url；禁止预览 DASH 直下
+// @changelog   2026-12-10 3.1.6 【Reddit】拒绝 DASH_96/240 预览流
+// @changelog   2026-12-10 3.1.5 【视频下载】补收视频 + GM 回退
+// @changelog   2026-12-10 3.1.0 【大版本】分站视频与多视频合并
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*
@@ -166,7 +168,12 @@
  * 脚本简介
  *   在社交与内容站点一键导出当前帖为 Markdown，并下载图片/视频。
  *   电脑版侧重：分站视频识别、多视频合并、浏览器直下/ZIP/同名文件夹、作者-标题命名。
- * 近 5 期：见上方 @changelog（3.0.28–3.1.0）
+ *
+ * 版本号规则（主.次.修订，每位 0–9，单循环，满 10 向前进位）
+ *   · 修订位 0→1→…→9，下一档进位到次版本并清零修订（如 3.1.9 → 3.2.0）
+ *   · 次版本同理，满 10 进位主版本（如 3.9.9 → 4.0.0）
+ *   · 功能/兼容性变化升次版本；小修复升修订；重大架构升主版本
+ * 近几期：见上方 @changelog
  * =========================================================================== */
 
 /* ==== 本地化内嵌依赖（开始） ==== */
@@ -2148,17 +2155,89 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         return out;
     }
 
-    /** 视频对象列表按 url 去重（保持顺序） */
+    /** 是否 Reddit 低清/预览 DASH（1fps 小图类） */
+    function isRedditLowQualityUrl(u) {
+        const s = String(u || "");
+        if (/DASH_(24|36|48|96|150|220|240)(\.mp4)?/i.test(s)) return true;
+        if (/\/DASH_96|\/DASH_240|\/DASH_220/i.test(s)) return true;
+        const m = s.match(/DASH_(\d+)/i);
+        if (m && parseInt(m[1], 10) > 0 && parseInt(m[1], 10) < 360) return true;
+        return false;
+    }
+
+    /** Reddit v.redd.it 质量分：越高越好；fallback 优先 */
+    function redditUrlQualityScore(u) {
+        const s = String(u || "");
+        if (isRedditLowQualityUrl(s)) return -100;
+        if (/source=fallback/i.test(s) || /fallback/i.test(s)) {
+            const m = s.match(/DASH_(\d+)/i);
+            const h = m ? (parseInt(m[1], 10) || 720) : 720;
+            return 200 + h;
+        }
+        const m = s.match(/DASH_(\d+)/i);
+        if (m) {
+            const h = parseInt(m[1], 10) || 0;
+            if (h >= 1080) return 100;
+            if (h >= 720) return 90;
+            if (h >= 480) return 70;
+            if (h >= 360) return 50;
+            return -50;
+        }
+        if (/v\.redd\.it/i.test(s) && /\.mp4/i.test(s)) return 60;
+        return 10;
+    }
+
+    /** 视频对象列表去重：普通按 url；Reddit 同一 v.redd.it id 只留最高清，并合并候选 */
     function dedupeVideos(list) {
         const out = [];
         const seen = new Set();
+        const byRedditId = new Map();
         (list || []).forEach(v => {
             if (!v || !v.url) return;
-            const key = String(v.url).split("?")[0];
+            const url = String(v.url);
+            if (/^blob:/i.test(url) || isRedditLowQualityUrl(url)) {
+                // 低清/blob 先跳过，后面若没有更好的再考虑
+                return;
+            }
+            const idm = url.match(/v\.redd\.it\/([A-Za-z0-9]+)/i);
+            if (idm) {
+                const id = idm[1];
+                const score = redditUrlQualityScore(url);
+                const prev = byRedditId.get(id);
+                const cands = new Set([...(v._redditCandidates || []), url]);
+                if (prev) {
+                    (prev._redditCandidates || []).forEach(x => cands.add(x));
+                    cands.add(prev.url);
+                }
+                if (!prev || score > redditUrlQualityScore(prev.url)) {
+                    const nv = Object.assign({}, v, { url: url });
+                    nv._redditCandidates = Array.from(cands).filter(u => !isRedditLowQualityUrl(u))
+                        .sort((a, b) => redditUrlQualityScore(b) - redditUrlQualityScore(a));
+                    if (!nv.audioUrl) nv.audioUrl = "https://v.redd.it/" + id + "/DASH_audio.mp4";
+                    byRedditId.set(id, nv);
+                } else {
+                    prev._redditCandidates = Array.from(cands).filter(u => !isRedditLowQualityUrl(u))
+                        .sort((a, b) => redditUrlQualityScore(b) - redditUrlQualityScore(a));
+                }
+                return;
+            }
+            const key = url.split("?")[0];
             if (seen.has(key)) return;
             seen.add(key);
             out.push(v);
         });
+        // 若全部被滤成空，回退：仍保留非 blob 项（避免无视频）
+        if (!byRedditId.size && !out.length) {
+            (list || []).forEach(v => {
+                if (!v || !v.url || /^blob:/i.test(v.url)) return;
+                const key = String(v.url).split("?")[0];
+                if (seen.has(key)) return;
+                seen.add(key);
+                out.push(v);
+            });
+            return out;
+        }
+        byRedditId.forEach(v => out.push(v));
         return out;
     }
 
@@ -2465,8 +2544,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
         // 1) 全页 HTML / 内联 JSON
         try {
-            const html = (document.documentElement && document.documentElement.innerHTML) || "";
-            pickAllVideoUrlsFromText(html.slice(0, 2500000), 12).forEach(push);
+            let html = "";
+            if (isSinglePostContext()) html = (document.documentElement && document.documentElement.innerHTML) || "";
+            if (html) pickAllVideoUrlsFromText(html.slice(0, 2500000), 12).forEach(push);
             // X 专用
             const tw = html.match(/https:\/\/video\.twimg\.com\/[^"'\\\s<>]+\.mp4[^"'\\\s<>]*/gi) || [];
             tw.forEach(push);
@@ -2626,23 +2706,116 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
 
     /** 把页面挖到的多条真链合并进 data.videos（不覆盖已有非 blob 直链） */
-    async function mergeAllPageVideos(data) {
-        if (!data) return data;
-        if (!Array.isArray(data.videos)) data.videos = [];
+    function pruneNeighborMedia(data, scopeEl) {
+        // 仅信息流裁剪「明确属于相邻帖」的媒体；拿不准则保留，避免同帖收录不全
+        if (!data || isSinglePostContext()) return data;
+        const root = (scopeEl && scopeEl.querySelectorAll) ? scopeEl : null;
+        if (!root || root === document.body || root === document.documentElement) return data;
+
+        let selfHtml = "";
+        try { selfHtml = (root.outerHTML || "").slice(0, 900000); } catch (_) {}
+        const selfLow = selfHtml.toLowerCase();
+
+        // 相邻卡片 HTML（同级 article / post）
+        let neighborHtml = "";
         try {
-            const more = await findAllRealVideosForPage([data.url, location.href].filter(Boolean));
-            more.forEach(u => {
-                if (!u) return;
-                const key = u.split("?")[0];
-                if (data.videos.some(v => v && v.url && String(v.url).split("?")[0] === key)) return;
-                data.videos.push({ url: u, poster: "" });
+            const parent = root.parentElement;
+            if (parent && parent.querySelectorAll) {
+                const nodes = parent.querySelectorAll(
+                    'article, [role="article"], shreddit-post, [data-testid="cellInnerDiv"], [data-pressable-container="true"]'
+                );
+                nodes.forEach(n => {
+                    if (!n || n === root) return;
+                    if (root.contains(n) || n.contains(root)) return;
+                    try { neighborHtml += (n.outerHTML || "").slice(0, 200000); } catch (_) {}
+                });
+            }
+        } catch (_) {}
+        const neiLow = neighborHtml.toLowerCase();
+
+        function urlHits(u, htmlLow, htmlRaw) {
+            if (!u || !htmlLow) return false;
+            try {
+                const path = new URL(u, location.href).pathname;
+                const parts = path.split("/").filter(Boolean);
+                const tail = parts.slice(-2).join("/");
+                const file = parts[parts.length - 1] || "";
+                if (file.length > 10 && htmlLow.indexOf(file.toLowerCase()) >= 0) return true;
+                if (tail && htmlLow.indexOf(tail.toLowerCase()) >= 0) return true;
+                if (path.length > 12 && htmlLow.indexOf(path.toLowerCase()) >= 0) return true;
+            } catch (_) {}
+            return htmlRaw && htmlRaw.indexOf(String(u).slice(0, 64)) >= 0;
+        }
+
+        // 视频：blob / 已从 blob 升级 / 仅在本卡出现 → 保留；仅在相邻卡出现 → 丢弃；两边都没有 → 保留（多为本帖真链）
+        if (Array.isArray(data.videos) && data.videos.length) {
+            const keep = [];
+            data.videos.forEach(v => {
+                if (!v || !v.url) return;
+                const u = String(v.url);
+                if (/^blob:/i.test(u) || v.blobUrl || v.unresolved === false && v.blobUrl) {
+                    keep.push(v);
+                    return;
+                }
+                if (v.blobUrl) { keep.push(v); return; }
+                const inSelf = urlHits(u, selfLow, selfHtml);
+                const inNei = neighborHtml ? urlHits(u, neiLow, neighborHtml) : false;
+                if (inNei && !inSelf) return; // 明确相邻帖
+                keep.push(v);
             });
-            data.videos = dedupeVideos(data.videos).slice(0, 10);
-        } catch (e) {
-            console.warn("[UPMD] mergeAllPageVideos", e);
+            // 仅当异常膨胀（>8）时截断，避免误伤同帖多视频
+            data.videos = keep.slice(0, 8);
+            if (data.videos.length !== (data.videos && keep.length)) {
+                /* no-op */
+            }
+            console.log("[UPMD] prune videos keep", data.videos.length, "/ in", keep.length);
+        }
+
+        // 图片：仅丢「在相邻卡且不在本卡」的；本卡轮播图全部保留
+        if (Array.isArray(data.images) && data.images.length > 2 && neighborHtml) {
+            const imgs = data.images.filter(u => {
+                if (!u) return false;
+                const inSelf = urlHits(u, selfLow, selfHtml);
+                const inNei = urlHits(u, neiLow, neighborHtml);
+                if (inNei && !inSelf) return false;
+                return true;
+            });
+            if (imgs.length) data.images = imgs.slice(0, 30);
         }
         return data;
     }
+
+    async function mergeAllPageVideos(data, scopeEl) {
+        if (!data) return data;
+        if (!Array.isArray(data.videos)) data.videos = [];
+        try {
+            // Reddit 即使在 /comments/ 详情页也不能扫整页（侧栏/相关帖会污染）
+            const single = isSinglePostContext() && platform !== "reddit";
+            let more = [];
+            if (single) {
+                more = await findAllRealVideosForPage(null);
+            } else {
+                const root = (scopeEl && scopeEl.outerHTML && scopeEl !== document.body) ? scopeEl : null;
+                const html = root ? (root.outerHTML || "").slice(0, 600000) : "";
+                if (html && typeof pickAllVideoUrlsFromText === "function") {
+                    more = pickAllVideoUrlsFromText(html, platform === "reddit" ? 4 : 8);
+                }
+            }
+            more.forEach(u => {
+                if (!u) return;
+                const key = String(u).split("?")[0];
+                if (data.videos.some(v => v && v.url && String(v.url).split("?")[0] === key)) return;
+                data.videos.push({ url: u, poster: "" });
+            });
+            if (typeof dedupeVideos === "function") data.videos = dedupeVideos(data.videos).slice(0, 10);
+            else data.videos = data.videos.slice(0, 10);
+        } catch (e) {
+            console.warn("[UPMD] mergeAllPageVideos", e);
+        }
+        try { pruneNeighborMedia(data, scopeEl); } catch (_) {}
+        return data;
+    }
+
 
     async function upgradeBlobVideos(data) {
         if (!data || !Array.isArray(data.videos) || !data.videos.length) return data;
@@ -2910,16 +3083,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             pushVideo(u, "");
         });
 
-        // 2) meta og:video（单帖页很有用）
-        document.querySelectorAll(
-            'meta[property="og:video"], meta[property="og:video:url"], meta[property="og:video:secure_url"], meta[name="twitter:player:stream"]'
-        ).forEach(m => {
-            const u = (m.content || m.getAttribute("content") || "").trim();
-            if (u && !/^blob:/i.test(u)) {
-                const posterMeta = document.querySelector('meta[property="og:image"], meta[name="twitter:image"]');
-                pushVideo(u, posterMeta && posterMeta.content ? posterMeta.content : "");
-            }
-        });
+        // 2) meta og:video —— 仅单帖详情页使用，信息流禁用（防止整页 og 串到相邻帖）
+        const allowPageMeta = (typeof isSinglePostContext === "function" && isSinglePostContext());
+        if (allowPageMeta) {
+            document.querySelectorAll(
+                'meta[property="og:video"], meta[property="og:video:url"], meta[property="og:video:secure_url"], meta[name="twitter:player:stream"]'
+            ).forEach(m => {
+                const u = (m.content || m.getAttribute("content") || "").trim();
+                if (u && !/^blob:/i.test(u)) {
+                    const posterMeta = document.querySelector('meta[property="og:image"], meta[name="twitter:image"]');
+                    if (typeof pushVideo === "function") pushVideo(u, posterMeta && posterMeta.content ? posterMeta.content : "");
+                    else if (!seen.has(u)) {
+                        seen.add(u);
+                        videos.push({ url: absUrl(u), poster: posterMeta && posterMeta.content ? absUrl(posterMeta.content) : "" });
+                    }
+                }
+            });
+        }
 
         // 3) X / Twitter 专用：从 JSON / HTML 挖 video.twimg.com
         if (platform === "x") {
@@ -3403,83 +3583,96 @@ https://github.com/nodeca/pako/blob/main/LICENSE
      * 避免只下到 DASH 无音轨分片导致播放卡顿/无声。
      */
     function collectRedditVideoUrls(scope, videos, seen, pushVideo) {
-        const root = (scope && scope.querySelectorAll) ? scope : document;
-        const candidates = []; // { url, score, audioUrl }
+        // 严格只扫当前 scope；拒绝 DASH_96/240 等预览流（1fps 小图）
+        const root = (scope && scope.querySelectorAll) ? scope : null;
+        if (!root || root === document.body || root === document.documentElement) {
+            console.log("[UPMD] Reddit videos: skip unbound scope");
+            return;
+        }
+        const cands = [];
 
-        function addCand(raw, score, audioUrl) {
-            if (!raw || typeof raw !== "string") return;
-            let u = decodeJsUrl(String(raw).trim()).replace(/&amp;/g, "&");
-            u = u.split(/["'\s<>]/)[0];
-            if (!u || !/^https?:\/\//i.test(u)) return;
-            // 明确拒绝播放列表 / 清单（存成 mp4 会严重卡顿或无法播）
-            if (/\.(mpd|m3u8)(\?|$)/i.test(u) || /\/HLSPlaylist|\/DASHPlaylist|playlist/i.test(u)) return;
-            if (/preview\.redd\.it|external-preview/i.test(u) && !/\.mp4/i.test(u)) return;
-            if (candidates.some(c => c.url.split("?")[0] === u.split("?")[0])) return;
-            candidates.push({ url: u, score: score || 1, audioUrl: audioUrl || "" });
+        function qualityScore(u) {
+            const m = String(u).match(/DASH_(\d+)/i);
+            if (m) {
+                const h = parseInt(m[1], 10) || 0;
+                if (h > 0 && h < 360) return -100; // 预览垃圾
+                if (h >= 1080) return 100;
+                if (h >= 720) return 90;
+                if (h >= 480) return 70;
+                if (h >= 360) return 50;
+                return -50;
+            }
+            if (/fallback/i.test(u)) return 95;
+            if (/v\.redd\.it/i.test(u) && /\.mp4/i.test(u)) return 60;
+            return 10;
         }
 
-        // A) 页面 JSON：reddit_video.fallback_url / dash_url / hls_url
+        function add(raw, bonus) {
+            if (!raw || typeof raw !== "string") return;
+            let u = String(raw).trim();
+            try { if (typeof decodeJsUrl === "function") u = decodeJsUrl(u); } catch (_) {}
+            u = u.replace(/&amp;/g, "&").split(/["'\s<>]/)[0];
+            if (!/^https?:\/\//i.test(u)) return;
+            if (/\.(mpd|m3u8)(\?|$)|HLSPlaylist|DASHPlaylist/i.test(u)) return;
+            if (/preview\.redd\.it|external-preview|thumbs\./i.test(u)) return;
+            // 明确拒绝低清预览轨
+            if (/DASH_(24|36|48|96|150|220|240)(\.mp4)?/i.test(u)) return;
+            if (/\/DASH_96|\/DASH_240|\/DASH_220/i.test(u)) return;
+            const qs = qualityScore(u) + (bonus || 0);
+            if (qs < 0) return;
+            if (cands.some(c => c.url.split("?")[0] === u.split("?")[0])) return;
+            cands.push({ url: u, score: qs });
+        }
+
+        let html = "";
+        try { html = (root.outerHTML || "").slice(0, 900000); } catch (_) {}
+        // 详情页：仅补充含本帖 id 的 script
         try {
-            const texts = [];
-            root.querySelectorAll("script, shreddit-post, shreddit-player").forEach(n => {
-                const t = (n.textContent || "") + " " + (n.outerHTML || "");
-                if (/reddit_video|fallback_url|v\.redd\.it/i.test(t)) texts.push(t.slice(0, 500000));
-            });
-            texts.push((document.documentElement.innerHTML || "").slice(0, 1500000));
-            const blob = texts.join("\n");
-            // fallback_url 最高优先（通常含音轨）
-            const fb = blob.matchAll(/"fallback_url"\s*:\s*"(https:[^"]+)"/gi);
-            for (const m of fb) addCand(m[1], 100, "");
-            // 完整 progressive 直链
-            const mp4s = blob.matchAll(/https:\/\/v\.redd\.it\/[A-Za-z0-9]+\/[^"'\s\\]*\.mp4[^"'\s\\]*/gi);
-            for (const m of mp4s) {
-                const u = m[0];
-                let score = 40;
-                if (/fallback/i.test(u)) score = 95;
-                else if (/DASH_1080/i.test(u)) score = 70;
-                else if (/DASH_720/i.test(u)) score = 60;
-                else if (/DASH_480/i.test(u)) score = 50;
-                else if (/DASH_360|DASH_240/i.test(u)) score = 30;
-                else if (/audio/i.test(u)) score = 5; // 音轨单独记
-                addCand(u, score, "");
+            const postId = (root.getAttribute && (root.getAttribute("id") || root.getAttribute("post-id") || "")) || "";
+            const pid = String(postId).replace(/^t3_/, "");
+            if (pid || /\/comments\//i.test(location.pathname)) {
+                document.querySelectorAll("script").forEach(sc => {
+                    const t = sc.textContent || "";
+                    if (t.length < 80 || t.length > 1200000) return;
+                    if (pid && t.indexOf(pid) < 0 && !/"reddit_video"/i.test(t)) return;
+                    if (!/reddit_video|fallback_url|v\.redd\.it/i.test(t)) return;
+                    html += "\n" + t.slice(0, 350000);
+                });
             }
-            // 从 v.redd.it/ID 推导：优先尝试带音的 fallback 风格，再高分辨率 DASH
+        } catch (_) {}
+
+        try {
+            for (const m of html.matchAll(/"fallback_url"\s*:\s*"(https:[^"]+)"/gi)) add(m[1], 20);
+            for (const m of html.matchAll(/"height"\s*:\s*(\d+)[\s\S]{0,80}"fallback_url"\s*:\s*"(https:[^"]+)"/gi)) {
+                const h = parseInt(m[1], 10) || 0;
+                add(m[2], h >= 720 ? 30 : 0);
+            }
+            for (const m of html.matchAll(/https:\/\/v\.redd\.it\/[A-Za-z0-9]+\/DASH_\d+\.mp4[^"'\\\s]*/gi)) add(m[0], 0);
+
             const ids = new Set();
-            (blob.match(/https:\/\/v\.redd\.it\/([A-Za-z0-9]+)/gi) || []).forEach(x => {
+            (html.match(/https?:\/\/v\.redd\.it\/([A-Za-z0-9]+)/gi) || []).forEach(x => {
                 const id = (x.match(/v\.redd\.it\/([A-Za-z0-9]+)/i) || [])[1];
                 if (id) ids.add(id);
             });
-            ids.forEach(id => {
-                const base = "https://v.redd.it/" + id;
-                // Reddit 常见 progressive（部分帖 fallback 即此路径）
-                addCand(base + "/DASH_720.mp4?source=fallback", 75, base + "/DASH_audio.mp4");
-                addCand(base + "/DASH_480.mp4?source=fallback", 55, base + "/DASH_audio.mp4");
-                addCand(base + "/DASH_1080.mp4?source=fallback", 80, base + "/DASH_audio.mp4");
-            });
-        } catch (e) { console.warn("[UPMD] reddit json scan", e); }
-
-        // B) DOM
-        try {
-            root.querySelectorAll('a[href*="v.redd.it"], source[src*="v.redd.it"], video').forEach(a => {
-                const u = a.currentSrc || a.src || a.getAttribute("src") || a.getAttribute("href") || a.href || "";
-                if (u) addCand(u, 35, "");
-            });
-            root.querySelectorAll("shreddit-player").forEach(el => {
-                ["src", "preview"].forEach(a => {
-                    const v = el.getAttribute(a) || "";
-                    if (v) addCand(v, 45, "");
+            root.querySelectorAll("shreddit-player, source, video, a[href*='v.redd.it']").forEach(el => {
+                ["src", "href"].forEach(a => {
+                    const v = el[a] || (el.getAttribute && el.getAttribute(a)) || "";
+                    if (/v\.redd\.it/i.test(v)) {
+                        const id = (v.match(/v\.redd\.it\/([A-Za-z0-9]+)/i) || [])[1];
+                        if (id) ids.add(id);
+                        add(v, 0);
+                    }
                 });
-                const pj = el.getAttribute("packaged-media-json") || "";
+                const pj = el.getAttribute && el.getAttribute("packaged-media-json");
                 if (pj) {
                     try {
                         const j = JSON.parse(pj);
                         const walk = (o, d) => {
                             if (!o || d > 8) return;
-                            if (typeof o === "string" && /v\.redd\.it|\.mp4/i.test(o)) addCand(o, 65, "");
-                            if (Array.isArray(o)) o.forEach(x => walk(x, d + 1));
+                            if (typeof o === "string") add(o, 0);
+                            else if (Array.isArray(o)) o.forEach(x => walk(x, d + 1));
                             else if (typeof o === "object") {
-                                if (o.fallback_url) addCand(o.fallback_url, 100, "");
-                                if (o.dash_url) { /* skip mpd */ }
+                                if (o.fallback_url) add(o.fallback_url, 25);
                                 for (const k in o) walk(o[k], d + 1);
                             }
                         };
@@ -3487,48 +3680,46 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     } catch (_) {}
                 }
             });
-        } catch (_) {}
+            // 主动构造高清地址（不构造 96/240）
+            ids.forEach(id => {
+                const b = "https://v.redd.it/" + id;
+                add(b + "/DASH_1080.mp4?source=fallback", 15);
+                add(b + "/DASH_720.mp4?source=fallback", 15);
+                add(b + "/DASH_480.mp4?source=fallback", 5);
+                add(b + "/DASH_1080.mp4", 10);
+                add(b + "/DASH_720.mp4", 10);
+            });
+        } catch (e) { console.warn("[UPMD] reddit collect", e); }
 
-        // 排序：fallback / 高分优先；同 id 只留一条视频 + 可选音轨
-        candidates.sort((a, b) => b.score - a.score);
-        const usedId = new Set();
+        cands.sort((a, b) => b.score - a.score);
+        const used = new Set();
         let kept = 0;
-        candidates.forEach(c => {
-            if (kept >= 4) return;
-            if (/audio/i.test(c.url) && !/fallback/i.test(c.url)) return; // 音轨不单独当主视频
+        cands.forEach(c => {
+            if (kept >= 2) return;
+            if (/audio/i.test(c.url) && !/fallback/i.test(c.url)) return;
             const idm = c.url.match(/v\.redd\.it\/([A-Za-z0-9]+)/i);
             const id = idm ? idm[1] : c.url.split("?")[0];
-            if (usedId.has(id)) return;
-            usedId.add(id);
-            // 为 DASH 无音轨附带 audioUrl 提示（下载层可另存）
-            let audioUrl = c.audioUrl || "";
-            if (!audioUrl && /\/DASH_\d+\.mp4/i.test(c.url) && idm) {
-                audioUrl = "https://v.redd.it/" + idm[1] + "/DASH_audio.mp4";
-            }
+            if (used.has(id)) return;
+            used.add(id);
+            const audioUrl2 = idm ? ("https://v.redd.it/" + idm[1] + "/DASH_audio.mp4") : "";
             if (typeof pushVideo === "function") {
                 pushVideo(c.url, "");
-                // 把音轨挂到最后一条 video 对象上
-                if (audioUrl && videos.length) {
+                if (videos.length) {
                     const last = videos[videos.length - 1];
-                    if (last && last.url === c.url || (last && String(last.url).indexOf(idm ? idm[1] : "") >= 0)) {
-                        last.audioUrl = audioUrl;
-                    } else {
-                        // pushVideo 可能做了 absUrl，按 pathname 匹配
-                        for (let i = videos.length - 1; i >= 0; i--) {
-                            if (videos[i] && videos[i].url && videos[i].url.indexOf(id) >= 0) {
-                                videos[i].audioUrl = audioUrl;
-                                break;
-                            }
-                        }
+                    if (last) {
+                        last.audioUrl = audioUrl2;
+                        last._redditCandidates = cands
+                            .filter(x => {
+                                const m = x.url.match(/v\.redd\.it\/([A-Za-z0-9]+)/i);
+                                return m && m[1] === id && x.score >= 50;
+                            })
+                            .map(x => x.url);
                     }
                 }
-            } else if (!seen.has(c.url)) {
-                seen.add(c.url);
-                videos.push({ url: absUrl(c.url), poster: "", audioUrl: audioUrl || "" });
             }
             kept++;
         });
-        if (kept) console.log("[UPMD] Reddit videos (prefer fallback):", kept, candidates.slice(0, 3).map(c => c.score + " " + c.url.slice(0, 80)));
+        if (kept) console.log("[UPMD] Reddit HQ videos", kept, cands.slice(0, 4).map(c => c.score + " " + c.url.slice(0, 70)));
     }
 
     function collectInstagramVideoUrls(scope, videos, seen, pushVideo) {
@@ -3662,7 +3853,109 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         return out;
     }
 
+
+    /**
+     * 将点击元素收束到「单帖卡片」根节点，避免信息流相邻帖的图/视频被一并收录。
+     */
+    function resolvePostRoot(el) {
+        const body = document.body;
+        if (!el || el === body || el === document.documentElement) {
+            // 无点击目标时：单帖页用主内容，信息流用视口内最佳帖
+            try {
+                const best = (typeof findBestPost === "function") ? findBestPost() : null;
+                if (best && best !== body) return best;
+            } catch (_) {}
+            el = body;
+        }
+        try {
+            if (platform === "x") {
+                const a = el.closest && el.closest('article[data-testid="tweet"]');
+                if (a) return a;
+                const art = el.closest && el.closest("article");
+                if (art) return art;
+            } else if (platform === "threads") {
+                const a = el.closest && (el.closest('[data-pressable-container="true"]') || el.closest('div[role="article"]'));
+                if (a) return a;
+            } else if (platform === "reddit") {
+                const a = el.closest && (el.closest("shreddit-post") || el.closest("[data-testid='post-container']") || el.closest(".Post") || el.closest("article"));
+                if (a) return a;
+            } else if (platform === "instagram") {
+                const dlg = el.closest && el.closest('[role="dialog"]');
+                if (dlg) {
+                    const art = dlg.querySelector("article");
+                    return art || dlg;
+                }
+                const a = el.closest && el.closest("article");
+                if (a) return a;
+            } else if (platform === "facebook") {
+                const dlg = el.closest && el.closest('[role="dialog"]');
+                if (dlg) {
+                    const art = dlg.querySelector('div[role="article"]');
+                    return art || dlg;
+                }
+                const a = el.closest && el.closest('div[role="article"]');
+                if (a) return a;
+            } else if (platform === "tiktok") {
+                const a = el.closest && (el.closest('[data-e2e="recommend-list-item-container"]') || el.closest('div[class*="DivItemContainer"]') || el.closest("article"));
+                if (a) return a;
+            } else if (platform === "weibo") {
+                const a = el.closest && (el.closest(".vue-recycle-scroller__item-view") || el.closest(".wb-item") || el.closest(".card-wrap") || el.closest("article") || el.closest(".Feed_body"));
+                if (a) return a;
+            } else if (platform === "xiaohongshu") {
+                const a = el.closest && (el.closest("section.note-item") || el.closest(".note-item") || el.closest(".feed-card") || el.closest("article"));
+                if (a) return a;
+            } else if (platform === "telegram") {
+                const a = el.closest && (el.closest(".tgme_widget_message") || el.closest(".message") || el.closest("article"));
+                if (a) return a;
+            } else if (platform === "zhihu") {
+                const a = el.closest && (el.closest(".List-item") || el.closest(".Card") || el.closest("article") || el.closest(".ContentItem"));
+                if (a) return a;
+            } else if (platform === "pinterest") {
+                const a = el.closest && (el.closest("[data-test-id='pin']") || el.closest("div[data-grid-item]") || el.closest("article"));
+                if (a) return a;
+            } else if (platform === "csdn") {
+                const a = el.closest && (el.closest("#content_views") || el.closest(".blog-content-box") || el.closest("article"));
+                if (a) return a;
+            }
+        } catch (_) {}
+        // 通用：最近的 article / role=article
+        try {
+            const g = el.closest && (el.closest('div[role="article"]') || el.closest("article") || el.closest("li") || el.closest("section"));
+            if (g && g !== body && (g.querySelector("video, img, [data-testid]") || g.innerText.length > 20)) return g;
+        } catch (_) {}
+        return el;
+    }
+
+    /** 是否像「单帖详情页」（可用 og:video / 全页 JSON）；信息流则禁止扫整页 */
+    function isSinglePostContext() {
+        const p = location.pathname || "";
+        const h = location.href || "";
+        if (platform === "x") return /\/status\/\d+/i.test(p);
+        if (platform === "threads") return /\/post\//i.test(p);
+        if (platform === "reddit") return /\/comments\//i.test(p);
+        if (platform === "instagram") return /\/(p|reel|reels|tv)\//i.test(p);
+        if (platform === "facebook") {
+            return /\/(posts|videos|watch|reel|reels|photo|permalink)\//i.test(p)
+                || /story_fbid=|pfbid|permalink\.php|\/fbid=/i.test(h)
+                || !!document.querySelector('[role="dialog"] article, [role="dialog"] [role="article"]');
+        }
+        if (platform === "tiktok") return /\/video\/\d+/i.test(p) || /\/@[^/]+\/video\//i.test(p);
+        if (platform === "weibo") return /\/detail\/|weibo\.com\/\d+\/[A-Za-z0-9]+|m\.weibo\.cn\/(status|detail|comment)\//i.test(h);
+        if (platform === "xiaohongshu") return /\/explore\/|\/discovery\/item\/|\/item\//i.test(p);
+        if (platform === "zhihu") return /\/question\/|\/p\/|\/answer\/|\/zvideo\//i.test(p);
+        if (platform === "pinterest") return /\/pin\//i.test(p);
+        if (platform === "dailymotion") return /\/video\//i.test(p);
+        if (platform === "telegram") return /\/s\//i.test(p) || /t\.me\/[^/]+\/\d+/i.test(h);
+        if (platform === "csdn") return /\/article\/details\//i.test(p);
+        // 有主内容对话框时也当详情
+        try {
+            if (document.querySelector('[role="dialog"] article, [role="dialog"] [data-testid="tweet"]')) return true;
+        } catch (_) {}
+        return false;
+    }
+
     async function extractFromElement(el) {
+        el = resolvePostRoot(el);
         let res;
         if (platform === "x") res = extractX(el);
         else if (platform === "threads") res = extractThreads(el);
@@ -3680,7 +3973,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         else res = extractGeneric(el);
         const data = await res;
         // 全站：详情页多视频合并（IG/FB/X/微博/小红书/TT…）
-        try { await mergeAllPageVideos(data); } catch (e) { console.warn("[UPMD] merge videos", e); }
+        try { await mergeAllPageVideos(data, el); } catch (e) { console.warn("[UPMD] merge videos", e); }
+        try { pruneNeighborMedia(data, el); } catch (e) { console.warn("[UPMD] prune", e); }
         // 所有站点统一收口：blob: 视频换成真实 MP4（桌面版 IG/FB 全是 MSE blob）
         try { await upgradeBlobVideos(data); } catch (e) { console.warn("[UPMD] video upgrade", e); }
         return data;
@@ -3895,11 +4189,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             root.querySelectorAll("img").forEach(img => addImg(img.src || img.currentSrc));
             root.querySelectorAll('a[href*="i.redd.it"], a[href*="preview.redd.it"]').forEach(a => addImg(a.href));
         }
-        if (!images.length) {
-            document.querySelectorAll("img").forEach(img => {
-                if (img.getBoundingClientRect().width > 100) addImg(img.src);
-            });
-        }
+        // 禁止扫整页 img，避免相邻帖图片
 
         const links = [];
         if (root.querySelectorAll) {
@@ -3942,7 +4232,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     function enrichReddit(data, el) {
         if (!data) return data;
-        const scope = (el && el.closest && el.closest("shreddit-post")) || el || document;
+        const scope = (el && el.closest && el.closest("shreddit-post")) || el || null;
+        if (!scope || !scope.querySelectorAll) return data;
         if (!(data.images || []).length) {
             const more = [];
             if (scope.querySelectorAll) {
@@ -3955,19 +4246,32 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             }
             if (more.length) data.images = more;
         }
-        // 补视频：shreddit-player / v.redd.it
-        if (!(data.videos || []).length && scope.querySelectorAll) {
-            const vids = [];
-            const seen = new Set();
-            scope.querySelectorAll("video, source, shreddit-player, a[href*='v.redd.it']").forEach(n => {
-                let u = n.currentSrc || n.src || n.getAttribute("src") || n.getAttribute("href") || "";
-                if (!u && n.getAttribute) u = n.getAttribute("packaged-media-json") || "";
-                if (u && /v\.redd\.it|redd\.it|\.mp4/i.test(u) && !seen.has(u)) {
-                    seen.add(u);
-                    vids.push({ url: absUrl(u), poster: "" });
+        // 补视频：优先 collectRedditVideoUrls（HQ fallback），再 DOM
+        {
+            const vids = Array.isArray(data.videos) ? data.videos.slice() : [];
+            const seen = new Set(vids.map(x => x && x.url).filter(Boolean));
+            function pushVideo(raw, poster) {
+                if (!raw || seen.has(raw)) return;
+                if (isRedditLowQualityUrl(raw)) return;
+                seen.add(raw);
+                vids.push({ url: absUrl(raw), poster: poster || "" });
+            }
+            try {
+                if (typeof collectRedditVideoUrls === "function") {
+                    collectRedditVideoUrls(scope, vids, seen, pushVideo);
                 }
-            });
-            if (vids.length) data.videos = vids;
+            } catch (e) { console.warn("[UPMD] enrichReddit collect", e); }
+            if (!vids.length && scope.querySelectorAll) {
+                scope.querySelectorAll("video, source, shreddit-player, a[href*='v.redd.it']").forEach(n => {
+                    let u = n.currentSrc || n.src || n.getAttribute("src") || n.getAttribute("href") || "";
+                    if (!u && n.getAttribute) u = n.getAttribute("packaged-media-json") || "";
+                    if (u && /v\.redd\.it|\.mp4/i.test(u) && !seen.has(u) && !isRedditLowQualityUrl(u)) {
+                        seen.add(u);
+                        vids.push({ url: absUrl(u), poster: "" });
+                    }
+                });
+            }
+            if (vids.length) data.videos = dedupeVideos(vids);
         }
         return data;
     }
@@ -5175,8 +5479,21 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             const opt = {
                 method: "GET", url, responseType: "blob", timeout: timeoutMs,
                 onload: finish((res) => {
-                    if (res.status >= 200 && res.status < 300 && res.response) resolve(res.response);
-                    else reject(new Error("GM HTTP " + res.status));
+                    if (!(res.status >= 200 && res.status < 300 && res.response)) {
+                        reject(new Error("GM HTTP " + res.status));
+                        return;
+                    }
+                    const blob = res.response;
+                    const ct = String((res.responseHeaders || "").match(/content-type:\s*([^;\s]+)/i)?.[1] || blob.type || "").toLowerCase();
+                    // v.redd.it AccessDenied 常返回 XML
+                    if (ct.indexOf("xml") >= 0 || ct.indexOf("text/html") >= 0 || ct.indexOf("text/plain") >= 0) {
+                        // 小体积文本基本是错误页
+                        if (!blob.size || blob.size < 50000) {
+                            reject(new Error("GM 非媒体 " + ct + " " + blob.size));
+                            return;
+                        }
+                    }
+                    resolve(blob);
                 }),
                 onerror: finish(() => reject(new Error("GM 网络错误"))),
                 ontimeout: finish(() => reject(new Error("GM 超时")))
@@ -5245,7 +5562,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
         // 实测结论（Edge + 油猴 5.x）：GM_xhr 走的是标签页渲染进程，能通过浏览器 VPN，188ms 拿到 974KB；
         // 页面 fetch 反而被 CDN 的 CORS 挡（Failed to fetch，2.5–4.8s）。所以 GM 第一，页面 fetch 兜底。
-        const all = [
+        const redditVideo = /v\.redd\.it/i.test(url);
+        const all = redditVideo ? [
+            // v.redd.it 无 Referer 会 AccessDenied；必须先带 reddit.com
+            { name: "GM+RedditReferer", fn: () => (typeof GM_xmlhttpRequest === "function"
+                ? fetchViaGm(url, msGm, {
+                    "Referer": "https://www.reddit.com/",
+                    "Origin": "https://www.reddit.com",
+                    "Accept": "*/*"
+                })
+                : Promise.reject(new Error("无 GM_xmlhttpRequest"))) },
+            { name: "GM+PageReferer", fn: () => (typeof GM_xmlhttpRequest === "function"
+                ? fetchViaGm(url, msGm, {
+                    "Referer": (location.origin || "https://www.reddit.com") + "/",
+                    "Accept": "*/*"
+                })
+                : Promise.reject(new Error("无 GM_xmlhttpRequest"))) }
+        ] : [
             { name: "GM", fn: () => (typeof GM_xmlhttpRequest === "function" ? fetchViaGm(url, msGm) : Promise.reject(new Error("无 GM_xmlhttpRequest"))) },
             { name: "页面 fetch", fn: () => fetchViaPage(url, msPage) },
             { name: "GM+Referer", fn: () => (typeof GM_xmlhttpRequest === "function"
@@ -5447,20 +5780,52 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             showToast("打包视频 " + (i + 1) + "/" + vids.length + "…");
             const label = vids.length === 1 ? workName : workName + "_" + pad2(i + 1);
             try {
-                const blob = await fetchBlob(v.url, 90000);
-                const ext = extFromBlob(blob, v.url) || "mp4";
+                let blob = null, fromUrl = v.url;
+                if (platform === "reddit" || /v\.redd\.it/i.test(String(v.url || ""))) {
+                    const got = await fetchRedditVideoBlob(v, 180000, data);
+                    if (got && got.blob) { blob = got.blob; fromUrl = got.url || v.url; }
+                }
+                if (!blob) {
+                    // 非 Reddit 或 API 失败：禁止对已知低清预览再直下
+                    if (isRedditLowQualityUrl(v.url)) throw new Error("仅预览流，已跳过");
+                    blob = await fetchBlob(v.url, 90000);
+                }
+                // Reddit：拒绝过小文件（预览/错误页）
+                if (/v\.redd\.it/i.test(String(fromUrl)) && blob && blob.size < 400000) {
+                    throw new Error("视频过小 " + blob.size + "（疑似预览）");
+                }
+                const ext = extFromBlob(blob, fromUrl) || "mp4";
                 const fn = label + "." + ext;
                 if (zipBytes + blob.size > ZIP_SOFT_LIMIT) {
                     spillCount++;
-                    vidInfo.push({ file: fn, url: v.url, bytes: blob.size, mode: "spill" });
+                    vidInfo.push({ file: fn, url: fromUrl, bytes: blob.size, mode: "spill" });
                     saved.push({ blob, file: fn });
                 } else {
                     vidFolder.file(fn, blob, { compression: "STORE" });
                     zipVideos[v.url] = { file: "videos/" + fn, poster: "" };
-                    vidInfo.push({ file: "videos/" + fn, url: v.url, bytes: blob.size });
+                    vidInfo.push({ file: "videos/" + fn, url: fromUrl, bytes: blob.size });
                     zipBytes += blob.size;
                     saved.push({ blob, file: "videos/" + fn });
                     vok++;
+                }
+                // 若有独立音轨且主文件可能无音，尝试附带
+                if (v.audioUrl && !/^blob:/i.test(v.audioUrl) && (platform === "reddit" || /v\.redd\.it/i.test(String(fromUrl)))) {
+                    try {
+                        const ab = await fetchBlob(v.audioUrl, 60000);
+                        if (ab && ab.size > 5000) {
+                            const at = (ab.type || "").toLowerCase();
+                            if (at.indexOf("text") < 0 && at.indexOf("xml") < 0) {
+                                const afn = label + "_音频.mp4";
+                                if (vidFolder && zipBytes + ab.size <= ZIP_SOFT_LIMIT) {
+                                    vidFolder.file(afn, ab, { compression: "STORE" });
+                                    zipBytes += ab.size;
+                                    saved.push({ blob: ab, file: "videos/" + afn });
+                                } else {
+                                    saved.push({ blob: ab, file: afn });
+                                }
+                            }
+                        }
+                    } catch (_) {}
                 }
                 // 封面：优先复用 images/ 里同一张；否则单张小图（也受预算约束）
                 if (v.poster && isDirectMediaUrl(v.poster)) {
@@ -5908,13 +6273,32 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             showToast("写入视频 " + (i + 1) + "/" + vids.length + "…");
             const label = vids.length === 1 ? workName : workName + "_" + pad2(i + 1);
             try {
-                const blob = await fetchBlob(v.url, 90000);
-                const ext = extFromBlob(blob, v.url) || "mp4";
+                let blob = null, fromUrl = v.url;
+                if (platform === "reddit" || /v\.redd\.it/i.test(String(v.url || ""))) {
+                    const got = await fetchRedditVideoBlob(v, 180000, data);
+                    if (got && got.blob) { blob = got.blob; fromUrl = got.url || v.url; }
+                }
+                if (!blob) {
+                    if (isRedditLowQualityUrl(v.url)) throw new Error("仅预览流，已跳过");
+                    blob = await fetchBlob(v.url, 90000);
+                }
+                if (/v\.redd\.it/i.test(String(fromUrl)) && blob && blob.size < 400000) {
+                    throw new Error("视频过小 " + blob.size + "（疑似预览）");
+                }
+                const ext = extFromBlob(blob, fromUrl) || "mp4";
                 const fn = label + "." + ext;
                 await writeBlobToDir(vidDir, fn, blob);
                 zipVideos[v.url] = { file: "videos/" + fn, poster: "" };
-                vidInfo.push({ file: "videos/" + fn, url: v.url, bytes: blob.size });
+                vidInfo.push({ file: "videos/" + fn, url: fromUrl, bytes: blob.size });
                 vok++;
+                if (v.audioUrl && !/^blob:/i.test(v.audioUrl) && (platform === "reddit" || /v\.redd\.it/i.test(String(fromUrl)))) {
+                    try {
+                        const ab = await fetchBlob(v.audioUrl, 60000);
+                        if (ab && ab.size > 5000 && (ab.type || "").indexOf("text") < 0) {
+                            await writeBlobToDir(vidDir, label + "_音频.mp4", ab);
+                        }
+                    } catch (_) {}
+                }
                 if (v.poster && isDirectMediaUrl(v.poster)) {
                     try {
                         const pblob = await fetchBlob(v.poster, 15000);
@@ -6589,8 +6973,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             showToast(`收纳视频 ${i + 1}/${vids.length}…`);
             const label = vids.length === 1 ? workName : workName + "_" + pad2(i + 1);
             try {
-                const blob = await fetchBlob(v.url, 90000);
-                const ext = extFromBlob(blob, v.url) || "mp4";
+                let blob = null, fromUrl = v.url;
+                if (platform === "reddit" || /v\.redd\.it/i.test(String(v.url || ""))) {
+                    const got = await fetchRedditVideoBlob(v, 180000, data);
+                    if (got && got.blob) { blob = got.blob; fromUrl = got.url || v.url; }
+                }
+                if (!blob) {
+                    if (isRedditLowQualityUrl(v.url)) throw new Error("仅预览流");
+                    blob = await fetchBlob(v.url, 90000);
+                }
+                if (/v\.redd\.it/i.test(String(fromUrl)) && blob.size < 400000) {
+                    throw new Error("视频过小 " + blob.size);
+                }
+                const ext = extFromBlob(blob, fromUrl) || "mp4";
                 const fn = label + "." + ext;
                 vidFolder.file(fn, blob, { compression: "STORE" });
                 zipBytes += blob.size;
@@ -6662,6 +7057,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
 
     async function downloadZip(data) {
+        try { data = await ensureVideosForDownload(data); } catch (_) {}
         // 电脑端：只产出一个同名文件夹压缩包，不再散落 MD/图片/视频
         if (isDesktopClient()) {
             await downloadFolderPackage(data);
@@ -6861,6 +7257,237 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         return new Promise(r => setTimeout(r, ms));
     }
 
+    
+    /** Reddit：尝试多条候选链，拒绝过小文件（预览/错误页常 < 300KB） */
+/** 从帖子 JSON 取官方 reddit_video（高清 fallback），最可靠 */
+    async function resolveRedditVideoFromApi(data, videoObj) {
+        const urls = [];
+        const push = (u) => {
+            if (!u || typeof u !== "string") return;
+            u = String(u).split("?")[0] + (String(u).indexOf("?") >= 0 ? String(u).slice(String(u).indexOf("?")) : "");
+            if (!/^https?:\/\//i.test(u)) return;
+            if (/DASH_(24|36|48|96|150|220|240)/i.test(u)) return;
+            if (urls.indexOf(u) >= 0) return;
+            urls.push(u);
+        };
+        const candidates = [];
+        try {
+            let postId = "";
+            if (data && data.statusId) postId = String(data.statusId).replace(/^t3_/, "");
+            if (!postId && data && data.url) {
+                const m = String(data.url).match(/\/comments\/([a-z0-9]+)/i);
+                if (m) postId = m[1];
+            }
+            if (!postId) {
+                const m = (location.pathname || "").match(/\/comments\/([a-z0-9]+)/i);
+                if (m) postId = m[1];
+            }
+            if (!postId && videoObj && videoObj.url) {
+                // 无 id 时仍用 v.redd.it 构造
+            }
+            const apiUrls = [];
+            if (postId) {
+                apiUrls.push("https://www.reddit.com/comments/" + postId + ".json?raw_json=1");
+                apiUrls.push("https://old.reddit.com/comments/" + postId + ".json?raw_json=1");
+            }
+            if (data && data.url && /reddit\.com/i.test(data.url)) {
+                let u = String(data.url).split("?")[0].replace(/\/$/, "") + ".json?raw_json=1";
+                apiUrls.push(u);
+            }
+            for (const api of apiUrls) {
+                try {
+                    const text = await new Promise((resolve, reject) => {
+                        if (typeof GM_xmlhttpRequest === "function") {
+                            GM_xmlhttpRequest({
+                                method: "GET",
+                                url: api,
+                                headers: {
+                                    "Accept": "application/json",
+                                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+                                },
+                                timeout: 20000,
+                                onload: (res) => {
+                                    if (res.status >= 200 && res.status < 300) resolve(res.responseText || "");
+                                    else reject(new Error("HTTP " + res.status));
+                                },
+                                onerror: () => reject(new Error("net")),
+                                ontimeout: () => reject(new Error("timeout"))
+                            });
+                        } else {
+                            fetch(api, { credentials: "include", headers: { "Accept": "application/json" } })
+                                .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+                                .then(resolve).catch(reject);
+                        }
+                    });
+                    if (!text || text.length < 20) continue;
+                    let j;
+                    try { j = JSON.parse(text); } catch (_) { continue; }
+                    const found = [];
+                    const pushRv = (rv) => {
+                        if (!rv || !rv.fallback_url) return;
+                        const url = String(rv.fallback_url).replace(/&amp;/g, "&");
+                        if (!/v\.redd\.it/i.test(url)) return;
+                        if ((rv.height || 0) && rv.height < 360) return;
+                        found.push({
+                            url,
+                            height: rv.height || 0,
+                            width: rv.width || 0,
+                            duration: rv.duration || 0,
+                            isGif: !!rv.is_gif
+                        });
+                    };
+                    // 主帖优先（listing[0].children[0]）
+                    try {
+                        const post = j[0].data.children[0].data;
+                        pushRv(post.media && post.media.reddit_video);
+                        pushRv(post.secure_media && post.secure_media.reddit_video);
+                        pushRv(post.preview && post.preview.reddit_video_preview);
+                        // gallery / reddit_video in media_metadata 不走此路径
+                        if (post.crosspost_parent_list && post.crosspost_parent_list[0]) {
+                            const cp = post.crosspost_parent_list[0];
+                            pushRv(cp.media && cp.media.reddit_video);
+                            pushRv(cp.secure_media && cp.secure_media.reddit_video);
+                        }
+                    } catch (_) {}
+                    // 主帖没有再浅扫（不进 replies）
+                    if (!found.length) {
+                        const walk = (o, d) => {
+                            if (!o || d > 8) return;
+                            if (Array.isArray(o)) return o.slice(0, 20).forEach(x => walk(x, d + 1));
+                            if (typeof o !== "object") return;
+                            if (o.reddit_video) pushRv(o.reddit_video);
+                            if (o.fallback_url && o.height) pushRv(o);
+                            for (const k in o) {
+                                if (k === "replies" || k === "comments") continue;
+                                walk(o[k], d + 1);
+                            }
+                        };
+                        walk(j, 0);
+                    }
+                    found.sort((a, b) => (b.height || 0) - (a.height || 0));
+                    found.forEach(f => {
+                        if (f.height && f.height < 360) return;
+                        push(f.url);
+                        candidates.push(f);
+                    });
+                    if (urls.length) {
+                        console.log("[UPMD] reddit API videos", found.map(f => f.height + "p " + f.url.slice(0, 70)));
+                        break;
+                    }
+                } catch (e) {
+                    console.warn("[UPMD] reddit api", api.slice(0, 60), e && e.message);
+                }
+            }
+        } catch (e) {
+            console.warn("[UPMD] resolveRedditVideoFromApi", e);
+        }
+        // 补充构造高清（fallback 音画一体优先；绝不构造 96/240）
+        const idm = (videoObj && videoObj.url && String(videoObj.url).match(/v\.redd\.it\/([A-Za-z0-9]+)/i))
+            || (urls[0] && String(urls[0]).match(/v\.redd\.it\/([A-Za-z0-9]+)/i));
+        if (idm) {
+            const b = "https://v.redd.it/" + idm[1];
+            [
+                "DASH_1080.mp4?source=fallback",
+                "DASH_720.mp4?source=fallback",
+                "DASH_480.mp4?source=fallback",
+                "DASH_360.mp4?source=fallback",
+                "DASH_1080.mp4",
+                "DASH_720.mp4",
+                "DASH_480.mp4"
+            ].forEach(p => push(b + "/" + p));
+        }
+        // 候选先于原始 DOM 链（DOM 常是预览）
+        (videoObj && videoObj._redditCandidates || []).forEach(push);
+        if (videoObj && videoObj.url && !isRedditLowQualityUrl(videoObj.url)) push(videoObj.url);
+        // 按质量重排：fallback / 高分辨率优先
+        urls.sort((a, b) => redditUrlQualityScore(b) - redditUrlQualityScore(a));
+        return { urls, meta: candidates[0] || null };
+    }
+
+    async function fetchRedditVideoBlob(videoObj, timeoutMs, data) {
+        timeoutMs = timeoutMs || 180000;
+        const resolved = await resolveRedditVideoFromApi(data || null, videoObj);
+        let urls = (resolved && resolved.urls) || [];
+        // 再并入 videoObj 上的候选
+        const extra = [];
+        if (videoObj && videoObj.url) extra.push(videoObj.url);
+        (videoObj && videoObj._redditCandidates || []).forEach(u => extra.push(u));
+        extra.forEach(u => {
+            if (!u || typeof u !== "string") return;
+            if (isRedditLowQualityUrl(u)) return;
+            if (urls.indexOf(u) < 0) urls.push(u);
+        });
+        urls = urls.filter(u => u && !isRedditLowQualityUrl(u));
+        urls.sort((a, b) => redditUrlQualityScore(b) - redditUrlQualityScore(a));
+        // 去重
+        const seenU = new Set();
+        urls = urls.filter(u => {
+            const k = String(u).split("?")[0];
+            if (seenU.has(k)) return false;
+            seenU.add(k);
+            return true;
+        });
+        console.log("[UPMD] reddit try urls", urls.map(u => redditUrlQualityScore(u) + " " + u.slice(0, 80)));
+
+        let best = null;
+        for (const u of urls) {
+            try {
+                const blob = await fetchBlob(u, timeoutMs);
+                if (!blob || !blob.size) continue;
+                const t = (blob.type || "").toLowerCase();
+                if (t.indexOf("text/") === 0 || t.indexOf("html") >= 0 || t.indexOf("json") >= 0 || t.indexOf("xml") >= 0) continue;
+                // 预览/错误页通常 < 400KB；fallback HQ 一般更大
+                if (blob.size < 400000) {
+                    console.warn("[UPMD] reddit skip small", blob.size, u.slice(0, 90));
+                    if (!best || blob.size > best.blob.size) best = { blob, url: u };
+                    continue;
+                }
+                console.log("[UPMD] reddit HQ saved", (blob.size / 1024 / 1024).toFixed(2) + "MB", u.slice(0, 90));
+                return { blob, url: u };
+            } catch (e) {
+                console.warn("[UPMD] reddit fetch fail", u.slice(0, 70), e && e.message);
+            }
+        }
+        // 最后手段：若 best >= 150KB 且不是明确低清 URL，仍可能可用（极短视频）
+        if (best && best.blob && best.blob.size >= 150000 && !isRedditLowQualityUrl(best.url)) {
+            console.warn("[UPMD] reddit using best-effort", best.blob.size, String(best.url).slice(0, 80));
+            return best;
+        }
+        return null; // 不返回预览级小文件
+    }
+
+    /** 下载前若没有可用视频 URL，按当前帖再收集一次 */
+async function ensureVideosForDownload(data) {
+        if (!data) return data;
+        if (!Array.isArray(data.videos)) data.videos = [];
+        const usable = data.videos.filter(v => v && v.url && !/^blob:/i.test(v.url));
+        if (usable.length) return data;
+        try {
+            const el = (typeof currentPostEl !== "undefined" && currentPostEl)
+                || (typeof resolvePostRoot === "function" ? resolvePostRoot(null) : null);
+            const root = (typeof resolvePostRoot === "function") ? resolvePostRoot(el) : el;
+            if (root && typeof collectVideos === "function") {
+                const more = collectVideos(root) || [];
+                more.forEach(v => {
+                    if (!v || !v.url) return;
+                    if (!data.videos.some(x => x && x.url === v.url)) data.videos.push(v);
+                });
+            }
+            if (typeof mergeAllPageVideos === "function") {
+                await mergeAllPageVideos(data, root || el);
+            }
+            if (typeof upgradeBlobVideos === "function") {
+                await upgradeBlobVideos(data);
+            }
+            if (Array.isArray(data.videos) && data.videos.length) {
+                data.videos = dedupeVideos(data.videos);
+            }
+        } catch (e) {
+            console.warn("[UPMD] ensureVideosForDownload", e);
+        }
+        return data;
+    }
+
     async function downloadImagesOnly(data) {
         // 一律浏览器直下：优先 fetch 拿字节再 <a download>，避免 GM_download 跨域「没有权限」
         // 以及服务器返回 HTML/文本却被存成「视频xx.txt」的问题
@@ -6923,41 +7550,87 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 console.warn("[UPMD] skip unresolved blob video", i);
                 continue;
             }
+            
             const vlabel = vids.length === 1 ? workName : workName + "_视频" + pad2(i + 1);
             showToast("下载视频 " + (i + 1) + "/" + vids.length + "…");
             let saved = false;
-            // 1) 先 fetch 字节（带 GM/Referer 兜底），确认是媒体再落盘 —— 避免权限错误与假 txt
+            const tryUrls = [];
+            const pushU = (u) => {
+                if (!u || typeof u !== "string" || /^blob:/i.test(u)) return;
+                if (tryUrls.indexOf(u) < 0) tryUrls.push(u);
+            };
+            pushU(v.url);
+            (v._redditCandidates || []).forEach(pushU);
+            // 去掉预览级 DASH，禁止后续 GM_download 再存 96p
+            for (let ti = tryUrls.length - 1; ti >= 0; ti--) {
+                if (/DASH_(24|36|48|96|150|220|240)/i.test(tryUrls[ti])) tryUrls.splice(ti, 1);
+            }
+
+            // 1) 尝试取字节（Reddit 多候选）
             try {
-                const blob = await fetchBlob(v.url, 90000);
-                if (isLikelyMediaBlob(blob, "video")) {
-                    let ext = extFromBlob(blob, v.url) || "mp4";
+                let blob = null;
+                let fromUrl = v.url;
+                if (platform === "reddit" || /v\.redd\.it/i.test(String(v.url || ""))) {
+                    const got = await fetchRedditVideoBlob(v, 180000, data);
+                    if (got && got.blob) {
+                        blob = got.blob;
+                        fromUrl = got.url || v.url;
+                        if (got.url) pushU(got.url);
+                    }
+                }
+                if (!blob && v.url && !/^blob:/i.test(v.url)) {
+                    try { blob = await fetchBlob(v.url, 90000); } catch (_) {}
+                }
+                const okBlob = blob && isLikelyMediaBlob(blob, "video") &&
+                    !( /v\.redd\.it/i.test(String(fromUrl)) && blob.size < 500000 );
+                if (okBlob) {
+                    let ext = extFromBlob(blob, fromUrl) || "mp4";
                     if (ext === "jpg" || ext === "png" || ext === "txt" || ext === "html") ext = "mp4";
                     triggerDownload(blob, vlabel + "." + ext);
                     saved = true;
                     vok++;
-                    // Reddit DASH 常无音轨：若有 audioUrl 则另存音频，便于本地合并
                     if (v.audioUrl && !/^blob:/i.test(v.audioUrl)) {
                         try {
                             const ab = await fetchBlob(v.audioUrl, 60000);
-                            if (ab && ab.size > 1000 && (ab.type || "").indexOf("text") < 0) {
+                            if (ab && ab.size > 5000 && (ab.type || "").indexOf("text") < 0) {
                                 triggerDownload(ab, vlabel + "_音频.mp4");
-                                await sleep(400);
                             }
-                        } catch (ae) { console.warn("[UPMD] reddit audio", ae); }
+                        } catch (_) {}
                     }
-                } else {
-                    console.warn("[UPMD] video response not media", blob && blob.type, blob && blob.size);
                 }
             } catch (e) {
                 console.warn("[UPMD] video fetch", e);
             }
-            // 2) fetch 失败再试 URL 直下（锚点，不走 GM，减少「没有权限」）
+
+            // 2) 取字节失败：对每条候选走 GM_download / 直链（不要 preferAnchor，跨域锚点常下不了文件）
             if (!saved) {
+                for (const u of tryUrls) {
+                    if (/DASH_(24|36|48|96|150|220|240)/i.test(u)) continue;
+                    if (/v\.redd\.it/i.test(u)) {
+                        // 禁止对 v.redd.it 裸链 GM_download/锚点：无 Referer 会 AccessDenied
+                        continue;
+                    }
+                    try {
+                        triggerDownload(u, vlabel + ".mp4", { preferAnchor: false });
+                        saved = true;
+                        vok++;
+                        console.log("[UPMD] video URL download triggered", u.slice(0, 80));
+                        break;
+                    } catch (_) {}
+                }
+            }
+            if (!saved && v.url && !/^blob:/i.test(v.url) && !/v\.redd\.it/i.test(String(v.url))) {
                 try {
                     triggerDownload(v.url, vlabel + ".mp4", { preferAnchor: true });
-                    vok++;
                     saved = true;
+                    vok++;
                 } catch (_) { fail++; }
+            } else if (!saved) {
+                fail++;
+                console.warn("[UPMD] video give up", v.url && String(v.url).slice(0, 80));
+                if (platform === "reddit" || /v\.redd\.it/i.test(String(v && v.url || ""))) {
+                    try { showToast("Reddit 视频被 CDN 拒绝（需 Referer）。请在已登录的帖子页重试，或检查控制台", 4500); } catch (_) {}
+                }
             }
             await sleep(isAndroid() ? 900 : 500);
 
