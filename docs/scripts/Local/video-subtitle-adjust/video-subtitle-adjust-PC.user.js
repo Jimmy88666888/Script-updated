@@ -1,13 +1,12 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.0
+// @version      2.0.1
+// @changelog   2026-12-10 2.0.1 取消画面上的「硬字幕/软字幕」角标（默认不再往画面挂类型标签，面板里的判断结果保留）；改为播放页右上角常驻状态徽标，直接显示当前页面（含全屏）外挂字幕显示「开/关」，随启用开关、仅全屏时启用、进出全屏实时更新
 // @changelog   2026-12-09 2.0.0 强化非字幕过滤：弹幕/弹幕层、屏幕弹窗/Toast/提示条、菜单语言列表等不再进入字幕显示与样式套用；简介与改动说明精简，仅保留最近 5 期
 // @changelog   2026-12-09 1.4.21 全站覆盖层双语修复：所有启用「进度条下方/贴底」的站点（爱奇艺/腾讯WeTV/优酷/B站等）每帧重扫多轨并合并显示；MutationObserver 监听所有字幕层，避免只跟一条轨
 // @changelog   2026-12-09 1.4.20 爱奇艺覆盖层：双语/多轨时合并所有有文字的字幕层（避免只剩英文、中文被一并隐藏）；评分优先含汉字的层
 // @changelog   2026-12-09 1.4.19 爱奇艺国内站：覆盖层模式下字幕可贴屏幕底（不再被播放器下方紧贴的推荐流/选集卡在播放条附近）；增强 iqp-player 宿主识别；国际版 iq.com 行为保持不变
-// @changelog   2026-12-09 1.4.18 全站通用：字幕设置菜单/语言列表（No Subtitle、中文、English 等）不套用字幕样式；B站/优酷/爱奇艺/iyf 国际版与 WeTV 同一套 UI 排除与占位过滤
-// @changelog   2026-12-09 1.4.17 WeTV：字幕菜单项（No Subtitle/中文/英文等）不再套用字幕样式；强制写回与 CSS 均排除 menu/panel/list/setting 内节点，只作用于真正的字幕显示层
 // @description  调节页面视频字幕（字号/颜色/描边/背景/位置/透明度）；自动排除弹幕、屏幕弹窗、菜单与占位文案，仅作用于真字幕层；仅在有效长视频页启用。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22ring%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22bar%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c4b5fd%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23ring%29%22%20stroke-width%3D%222.2%22/%3E%20%3C%21--%20subtitle%20bars%20--%3E%20%3Crect%20x%3D%2214%22%20y%3D%2216%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.95%22/%3E%20%3Crect%20x%3D%2218%22%20y%3D%2225%22%20width%3D%2228%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.7%22/%3E%20%3C%21--%20big%20%E5%AD%97%20--%3E%20%3Ctext%20x%3D%2232%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2222%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%AD%97%3C/text%3E%20%3C/svg%3E
@@ -474,7 +473,6 @@
         autoSearch: true,      // 打开面板时自动搜索在线字幕；同剧同站只搜一次
         osApiKey: '',          // OpenSubtitles API Key：只存本机（GM/本地存储），不写进脚本
         fabPos: null,          // 悬浮按钮拖动后的位置 { left, top }；null 用默认右上角
-        subTypeBadge: false,   // 画面左上角标显示「软字幕/硬字幕」；面板内的判断结果始终显示
     };
 
     const SITE_STORAGE_KEY = 'video_subtitle_adjust_site_v1';
@@ -728,7 +726,7 @@
 
     function mountUiChrome() {
         const host = getUiHost();
-        [panelEl, fabEl, document.getElementById('vsa-toast'), document.getElementById('vsa-subtype-badge')].forEach(function (el) {
+        [panelEl, fabEl, document.getElementById('vsa-toast'), document.getElementById('vsa-sub-state')].forEach(function (el) {
             if (el && (el.parentElement !== host || !el.isConnected)) {
                 try { host.appendChild(el); } catch (e) {}
             }
@@ -2455,8 +2453,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         try { ensureFab(); syncToFullscreen(); } catch (e) { /* ignore */ }
         // 本地外挂字幕覆盖层跟随视频位置（切集 / 进出全屏 / resize 都会走这里）
         try { repositionLocal(); } catch (e) { /* ignore */ }
-        // 字幕类型角标跟随视频（关掉开关时不显示）
-        try { placeSubTypeBadge(); } catch (e) { /* ignore */ }
+        // 外挂字幕状态徽标跟随视频（无视频时自动隐藏）
+        try { refreshSubStateBadge(); } catch (e) { /* ignore */ }
     }
 
     function ensureObserver() {
@@ -2495,7 +2493,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         });
         // 滚动时角标跟着视频走：applyStyle 只在 DOM 变动时触发，滚动不一定有变动
         window.addEventListener('scroll', () => {
-            try { placeSubTypeBadge(); } catch (e) { /* ignore */ }
+            try { refreshSubStateBadge(); } catch (e) { /* ignore */ }
             // 覆盖层是 fixed 定位，页面滚动后要按视频新位置重新贴一次
             try { tuneSubLayer(); } catch (e) { /* ignore */ }
         }, true);
@@ -3222,7 +3220,6 @@ aa-videoplayer .vjs-text-track-cue > div,
     function setSubType(kind, detail) {
         subType = { kind: kind, detail: detail || '', at: Date.now() };
         refreshPanelSubType();
-        ensureSubTypeBadge();
     }
 
     /** 站点字幕层：节点要有可见文字，且位置压在视频画面范围内，避免把正文/弹幕当字幕 */
@@ -3407,46 +3404,47 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (d) d.textContent = subType.detail || '';
     }
 
-    function removeSubTypeBadge() {
-        const el = document.getElementById('vsa-subtype-badge');
-        if (el) { try { el.remove(); } catch (e) { /* ignore */ } }
+    // ==================== 外挂字幕状态角标（v2.0.1） ====================
+    // 画面上的「软字幕/硬字幕」角标已取消；改为在播放页右上角常驻一枚小徽标，
+    // 直接回答「当前页面（含全屏）外挂字幕显示到底开没开」。
+    let subStateBadgeEl = null;
+
+    function subStateOn() {
+        if (!config.enabled) return false;
+        if (config.fullscreenOnly && !isFullscreen()) return false;
+        return true;
     }
 
-    function placeSubTypeBadge() {
-        const el = document.getElementById('vsa-subtype-badge');
-        if (!el) return;
+    function refreshSubStateBadge() {
         const v = pickVideo();
-        if (!v) { el.style.display = 'none'; return; }
-        const r = v.getBoundingClientRect();
-        if (r.width < 40 || r.height < 40 || r.bottom < 0 || r.top > (window.innerHeight || 0)) {
-            el.style.display = 'none';
+        if (!v && !isFullscreen()) {
+            if (subStateBadgeEl) subStateBadgeEl.style.display = 'none';
             return;
         }
-        el.style.display = 'block';
-        el.style.left = Math.round(Math.max(6, r.left + 10)) + 'px';
-        el.style.top = Math.round(Math.max(6, r.top + 10)) + 'px';
-    }
-
-    function ensureSubTypeBadge() {
-        if (!config.subTypeBadge || subType.kind === 'unknown') { removeSubTypeBadge(); return; }
-        let el = document.getElementById('vsa-subtype-badge');
-        if (!el) {
-            el = document.createElement('div');
-            el.id = 'vsa-subtype-badge';
-            el.style.cssText = [
-                'position:fixed', 'z-index:2147483644', 'pointer-events:none',
-                'padding:2px 8px', 'border-radius:999px',
-                'font:700 12px system-ui,-apple-system,"Segoe UI",sans-serif',
-                'background:rgba(0,0,0,.62)', 'border:1px solid rgba(255,255,255,.28)',
-                'letter-spacing:.02em',
-            ].join(';');
-            document.documentElement.appendChild(el);
+        if (!subStateBadgeEl || !subStateBadgeEl.isConnected) {
+            subStateBadgeEl = document.getElementById('vsa-sub-state');
+            if (!subStateBadgeEl) {
+                subStateBadgeEl = document.createElement('div');
+                subStateBadgeEl.id = 'vsa-sub-state';
+                subStateBadgeEl.style.cssText = [
+                    'position:fixed', 'right:12px', 'top:12px', 'z-index:2147483644',
+                    'pointer-events:none', 'padding:3px 9px', 'border-radius:999px',
+                    'font:700 12px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif',
+                    'background:rgba(0,0,0,.62)', 'border:1px solid rgba(255,255,255,.26)',
+                    'letter-spacing:.02em', 'white-space:nowrap',
+                ].join(';');
+                document.documentElement.appendChild(subStateBadgeEl);
+            }
         }
-        const meta = SUB_KIND_META[subType.kind] || SUB_KIND_META.unknown;
-        el.textContent = meta.text;
-        el.style.color = meta.color;
+        const on = subStateOn();
+        const label = on ? '外挂字幕 · 开' : '外挂字幕 · 关';
+        if (subStateBadgeEl.textContent !== label) subStateBadgeEl.textContent = label;
+        const color = on ? '#7cf1a6' : 'rgba(255,255,255,.72)';
+        const border = on ? 'rgba(124,241,166,.6)' : 'rgba(255,255,255,.26)';
+        if (subStateBadgeEl.style.color !== color) subStateBadgeEl.style.color = color;
+        if (subStateBadgeEl.style.borderColor !== border) subStateBadgeEl.style.borderColor = border;
+        if (subStateBadgeEl.style.display !== 'block') subStateBadgeEl.style.display = 'block';
         try { mountUiChrome(); } catch (e) { /* ignore */ }
-        placeSubTypeBadge();
     }
 
     /** 面板贴在悬浮按钮下方展开（按钮被拖走后面板也跟着走）；下方放不下时自动翻到按钮上方 */
@@ -3589,7 +3587,6 @@ aa-videoplayer .vjs-text-track-cue > div,
                 <label><input type="checkbox" id="vsa-cropbars"> 去四周黑边·裁切铺满（上下/左右黑边均生效，外圈空隙一并压掉）</label>
                 <label><input type="checkbox" id="vsa-fabhidden"> 隐藏页面设置悬浮按钮</label>
                 <label><input type="checkbox" id="vsa-fablocked"> 锁定悬浮按钮位置（锁定后不可拖动）</label>
-                <label><input type="checkbox" id="vsa-subtypebadge"> 画面左上角标显示字幕类型（软/硬）</label>
                 <label><input type="checkbox" id="vsa-persit"> 当前站点单独配置（<span id="vsa-sitekey"></span>）</label>
                 <label class="vsa-hint" style="opacity:.75">勾选后，本站在面板里改的外观只记在本站；未单独配置的站点仍用全局设置。</label>
 
@@ -3849,16 +3846,6 @@ aa-videoplayer .vjs-text-track-cue > div,
         // 字幕类型：手动重判 / 角标开关
         const stDetect = panelEl.querySelector('#vsa-subtypedetect');
         if (stDetect) stDetect.onclick = () => { detectSubType(); };
-        const stBadgeBox = panelEl.querySelector('#vsa-subtypebadge');
-        if (stBadgeBox) {
-            stBadgeBox.checked = !!config.subTypeBadge;
-            stBadgeBox.onchange = (e) => {
-                config.subTypeBadge = e.target.checked;
-                saveConfig();
-                ensureSubTypeBadge();
-                toast(config.subTypeBadge ? '画面角标已显示字幕类型' : '已关闭画面角标');
-            };
-        }
 
         // 本地外挂字幕：选文件 → 解码（UTF-8/GBK）→ 解析 → 叠加到当前视频
         // 在线字幕：自动识别剧名 → 打开字幕站搜索 / 直链拉取
