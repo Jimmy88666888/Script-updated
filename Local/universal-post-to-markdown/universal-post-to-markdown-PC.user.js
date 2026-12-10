@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Markdown（电脑版）
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.0.19
+// @version      3.0.21
 // @changelog   3.0.10 导出附带图片/视频的本地文件与外链双份路径，并生成文件清单 txt
 // @changelog   3.0.11 精简悬浮按钮选择器与导出流程（4221→4156 行）
 // @changelog   2026-12-02 3.0.12 电脑版文件名加 -PC、脚本名加「（电脑版）」；版本号升 1 触发客户端自动更新
@@ -12,7 +12,9 @@
 // @changelog   2026-12-03 3.0.17 【总开关】支持拖动定位（松手保存）、长按/菜单锁定位置、隐藏总开关；油猴菜单可再显示与重置位置
 // @changelog   2026-12-03 3.0.18 【严重修复】脚本完全无法启动：rebuildMenu 在 MASTER_* 常量初始化前调用触发 TDZ ReferenceError，已延后刷新菜单
 // @changelog   2026-12-03 3.0.19 【说明 + 合并 3.0.20–3.0.32】补全 3.0.14–3.0.18 改动说明；约定后续版本继续在 @changelog 与文首 CHANGELOG 块记录。本版把 3.0.20–3.0.32 合并为一条：本机下载（去/回外部下载器，可回选 Aria2 / MDM / yt-dlp）、打包改 streamFiles+看门狗（不再 120s 硬砍、超 250MB 单独落盘）、Blob 走 <a download> 与「保存成本机文件夹」、取字节三级兜底（GM→页面 fetch→GM+Referer）与打包自检、IG/FB 懒加载图与 blob/MSE 视频真实 MP4 挖掘（video_versions/data-store/og:video/帖子页 HTML）、【视频始终下不了】根因修复：取字节预算不再硬砍成 GM 8s / 页面 12s / 20s，视频统一 90s
-// @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮；电脑版菜单自适应、Alt+M 快捷键；3.0.8 电脑端同名文件夹 + 媒体分类打包；3.0.20 本机直连下载，去除外部下载器；3.0.21 可选 Aria2 / MDM / yt-dlp；3.0.22 打包超时修复；3.0.23 直写文件夹；3.0.24 取字节兜底 + 打包自检；3.0.25 媒体失效即浏览器直下；3.0.26 取字节改走页面出口；3.0.27 IG blob 媒体 + 扩大解析范围；3.0.28 媒体识别过滤 + GM 优先；3.0.29 对齐移动端严格作用域）
+// @changelog   2026-12-10 3.0.20 【视频识别强化】collectVideos 全面加强：多 source/data-* 属性、父级 data-video、scope 内 HTML/脚本扫常见 CDN MP4（twimg/ig/fb/reddit/tiktok/weibo/xhs 等），解决「只能识别到图片、识别不到视频」
+// @changelog   2026-12-10 3.0.21 【媒体分类打包】修「只打包视频/图片却只出 MD」：downloadMediaPackage 对齐同名文件夹逻辑——成功取到的进 ZIP，ZIP 失败则逐文件落盘，全部取失败则浏览器直下，绝不再静默只存 Markdown
+// @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮；电脑版菜单自适应、Alt+M 快捷键；3.0.8 电脑端同名文件夹 + 媒体分类打包；3.0.20 视频识别强化；3.0.21 媒体分类打包失败时逐文件落盘/浏览器直下，不再只出 MD）
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*
@@ -2518,45 +2520,141 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
 
     // ---------- extract ----------
-    /** Collect playable video URLs + posters from a scope. Skips blob: (not downloadable). */
+    /**
+     * Collect playable video URLs + posters from a scope.
+     * 强化版：DOM video/source + data-* + og:video + scope 内常见 CDN MP4 扫描。
+     * blob: 也会收集（后续 upgradeBlobVideos 换真链）。
+     */
     function collectVideos(scope) {
         const videos = [];
         const seen = new Set();
         const root = (scope && scope.querySelectorAll) ? scope : document;
 
-        // 1) DOM <video> / <source> (non-blob)
+        function pushVideo(rawUrl, poster) {
+            if (!rawUrl || typeof rawUrl !== "string") return;
+            let u = String(rawUrl).trim();
+            if (!u || u.length < 8) return;
+            // 解码常见转义
+            u = u.replace(/\\u002F/gi, "/").replace(/\\\//g, "/").replace(/&amp;/g, "&");
+            if (seen.has(u)) return;
+            // 允许 blob: 与 http(s)
+            if (!/^blob:/i.test(u) && !/^https?:\/\//i.test(u)) {
+                try { u = absUrl(u); } catch (_) { return; }
+            }
+            if (!u) return;
+            if (seen.has(u)) return;
+            // 过滤明显不是视频的垃圾链接
+            if (isJunkMediaUrl(u)) return;
+            // 对非 blob，尽量确认是媒体或已知 CDN
+            if (!/^blob:/i.test(u) && !isDirectMediaUrl(u) && !/\.(mp4|webm|mov|m4v|m3u8)(\?|$)/i.test(u)) {
+                // 仍允许常见视频 CDN 主机
+                try {
+                    const h = new URL(u).hostname;
+                    if (!/video\.|cdn|scontent|fbcdn|twimg|redd\.it|tiktok|byte|weibo|xhs|xhscdn|sinaimg|dmcdn/i.test(h)) return;
+                } catch (_) { return; }
+            }
+            seen.add(u);
+            videos.push({
+                url: /^blob:/i.test(u) ? u : absUrl(u),
+                poster: poster ? absUrl(String(poster).trim()) : ""
+            });
+        }
+
+        // 1) DOM <video> 及其所有 <source>
         root.querySelectorAll("video").forEach(v => {
-            let src = v.currentSrc || v.src || "";
-            if (!src) {
-                const s = v.querySelector("source");
-                if (s) src = s.src || s.getAttribute("src") || "";
-            }
-            const poster = v.poster || v.getAttribute("poster") || "";
-            // blob: 也要（IG/Threads 播放器用 blob:，同源可由页面 fetch 读取）
-            if (src && !seen.has(src)) {
-                seen.add(src);
-                videos.push({ url: absUrl(src), poster: poster ? absUrl(poster) : "" });
-            }
-        });
-
-        // 2) meta og:video (page-level, useful for single-post pages)
-        document.querySelectorAll(
-            'meta[property="og:video"], meta[property="og:video:url"], meta[property="og:video:secure_url"]'
-        ).forEach(m => {
-            const u = (m.content || "").trim();
-            if (u && !/^blob:/i.test(u) && !seen.has(u)) {
-                seen.add(u);
-                const posterMeta = document.querySelector('meta[property="og:image"]');
-                videos.push({
-                    url: absUrl(u),
-                    poster: posterMeta && posterMeta.content ? absUrl(posterMeta.content) : ""
+            const poster = v.poster || v.getAttribute("poster") || v.getAttribute("data-poster") || "";
+            // currentSrc / src
+            pushVideo(v.currentSrc || v.src || "", poster);
+            // 所有 source
+            v.querySelectorAll("source").forEach(s => {
+                pushVideo(s.src || s.getAttribute("src") || s.getAttribute("data-src") || "", poster);
+            });
+            // 常见 data 属性
+            ["data-src", "data-video", "data-video-url", "data-mp4", "data-url", "data-original"].forEach(attr => {
+                pushVideo(v.getAttribute(attr) || "", poster);
+            });
+            // 父级有时挂着真地址
+            let p = v.parentElement;
+            for (let i = 0; i < 3 && p; i++) {
+                ["data-video", "data-video-url", "data-src", "data-mp4", "data-store"].forEach(attr => {
+                    const val = p.getAttribute(attr) || "";
+                    if (val && /mp4|video|playable|blob:/i.test(val)) {
+                        // data-store 可能是 JSON
+                        if (attr === "data-store" && val.length > 30) {
+                            const picked = pickVideoUrlFromText(val);
+                            if (picked) pushVideo(picked, poster);
+                        } else {
+                            pushVideo(val, poster);
+                        }
+                    }
                 });
+                p = p.parentElement;
             }
         });
 
-        // 3) X / Twitter: page often only exposes blob: on <video>; real MP4s live in embedded JSON / HTML
+        // 1b) 独立的 <source> 或带 data-video 的节点
+        root.querySelectorAll("source[src], [data-video-url], [data-video], [data-mp4], [data-src-video]").forEach(el => {
+            const u = el.getAttribute("src") ||
+                el.getAttribute("data-video-url") ||
+                el.getAttribute("data-video") ||
+                el.getAttribute("data-mp4") ||
+                el.getAttribute("data-src-video") || "";
+            pushVideo(u, "");
+        });
+
+        // 2) meta og:video（单帖页很有用）
+        document.querySelectorAll(
+            'meta[property="og:video"], meta[property="og:video:url"], meta[property="og:video:secure_url"], meta[name="twitter:player:stream"]'
+        ).forEach(m => {
+            const u = (m.content || m.getAttribute("content") || "").trim();
+            if (u && !/^blob:/i.test(u)) {
+                const posterMeta = document.querySelector('meta[property="og:image"], meta[name="twitter:image"]');
+                pushVideo(u, posterMeta && posterMeta.content ? posterMeta.content : "");
+            }
+        });
+
+        // 3) X / Twitter 专用：从 JSON / HTML 挖 video.twimg.com
         if (platform === "x") {
             collectXVideoUrls(scope, videos, seen);
+        }
+
+        // 4) 若仍无视频，对当前 scope 做一次轻量 HTML/脚本扫描（覆盖懒加载与序列化数据）
+        //    只在 videos 为空时启用，避免大页面扫全站造成误检
+        if (videos.length === 0 && root && root !== document) {
+            try {
+                const html = (root.outerHTML || root.innerHTML || "").slice(0, 800000);
+                const patterns = [
+                    // 通用 mp4
+                    /https?:\/\/[^"'\\\s<>]{12,300}\.(?:mp4|webm|mov|m4v)(?:\?[^"'\\\s<>]*)?/gi,
+                    // 转义形式
+                    /https?:\\\/\\\/[^"'\\\s<>]{12,300}\.(?:mp4|webm)(?:\\\/|[^"'\\\s<>])*/gi,
+                    // 已知 CDN 关键字
+                    /https?:\/\/[^"'\\\s<>]*(?:video\.twimg|v\.redd\.it|cdninstagram|scontent|fbcdn|tiktokcdn|byteoversea|xhscdn|weibocdn|sinaimg|dmcdn|akamai)[^"'\\\s<>]*\.(?:mp4|webm|m3u8)[^"'\\\s<>]*/gi
+                ];
+                patterns.forEach(re => {
+                    const matches = html.match(re) || [];
+                    matches.forEach(raw => {
+                        let u = raw.replace(/\\u002F/gi, "/").replace(/\\\//g, "/").replace(/\\/g, "");
+                        // 截断到第一个奇怪字符
+                        u = u.split(/["'\s<>]/)[0];
+                        if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u) || /video\.twimg|v\.redd\.it|cdninstagram|fbcdn|tiktokcdn/i.test(u)) {
+                            pushVideo(u, "");
+                        }
+                    });
+                });
+            } catch (e) {
+                console.warn("[UPMD] collectVideos HTML scan", e);
+            }
+        }
+
+        // 5) Reddit 等站点：补充 v.redd.it / preview 等（scope 内 a[href]）
+        if (videos.length === 0 || platform === "reddit") {
+            try {
+                root.querySelectorAll('a[href*="v.redd.it"], a[href*=".mp4"], a[href*="packaged-media"]').forEach(a => {
+                    const href = a.getAttribute("href") || a.href || "";
+                    if (/\.mp4|v\.redd\.it|packaged-media/i.test(href)) pushVideo(href, "");
+                });
+            } catch (_) {}
         }
 
         return videos;
@@ -3688,13 +3786,32 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         document.querySelectorAll("video").forEach(v => {
             if (v.poster && !images.includes(v.poster)) images.push(v.poster);
             const src = v.currentSrc || v.src;
-            if (src && !/^blob:/i.test(src) && !videos.some(x => x.url === src)) {
-                videos.push({ url: absUrl(src), poster: v.poster || "" });
+            // 接受 blob:，后续 upgradeBlobVideos / 下载层会处理；直链优先
+            if (src && !videos.some(x => x.url === src)) {
+                videos.push({ url: /^blob:/i.test(src) ? src : absUrl(src), poster: v.poster || "" });
             }
         });
         if (ogVideo && ogVideo.content && !videos.some(x => x.url === ogVideo.content)) {
             videos.push({ url: ogVideo.content, poster: (ogImage && ogImage.content) || "" });
         }
+        // 若 JSON item 里有 playAddr / downloadAddr，优先用真链
+        try {
+            if (item && item.video) {
+                const vv = item.video;
+                const candidates = [
+                    vv.playAddr, vv.downloadAddr, vv.play_addr, vv.download_addr,
+                    (vv.bitrateInfo && vv.bitrateInfo[0] && (vv.bitrateInfo[0].PlayAddr || vv.bitrateInfo[0].playAddr)),
+                    (vv.playAddr && vv.playAddr.url_list && vv.playAddr.url_list[0]),
+                    (vv.downloadAddr && vv.downloadAddr.url_list && vv.downloadAddr.url_list[0])
+                ].filter(Boolean);
+                candidates.forEach(c => {
+                    let u = typeof c === "string" ? c : (c.url_list && c.url_list[0]) || c.Url || "";
+                    if (u && /^https?:/i.test(u) && !videos.some(x => x.url === u)) {
+                        videos.unshift({ url: u, poster: (vv.cover || vv.origin_cover || (ogImage && ogImage.content) || "") });
+                    }
+                });
+            }
+        } catch (_) {}
         const images2 = mergeVideoPosters(images, videos);
         const pageUrl = (function () {
             const fromEl = pickPermalinkFromEl(el);
@@ -4404,9 +4521,17 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         // 视频：逐个取（大文件不并发），超预算同样拆出去
         for (let i = 0; i < vids.length; i++) {
             const v = vids[i];
-            if (!v || !v.url || !isDirectMediaUrl(v.url)) {
+            if (!v || !v.url) {
                 vfail++;
-                failed.push({ kind: "视频", url: (v && v.url) || "", reason: "不是可下载的媒体直链（blob / 网页链接）" });
+                failed.push({ kind: "视频", url: "", reason: "无 URL" });
+                continue;
+            }
+            const looksMedia = isDirectMediaUrl(v.url) ||
+                /\.(mp4|webm|mov|m4v)(\?|$)/i.test(v.url) ||
+                /video\.|cdn|scontent|fbcdn|twimg|redd\.it|tiktok|byte|xhscdn|weibocdn/i.test(v.url);
+            if (!looksMedia && !/^blob:/i.test(v.url)) {
+                vfail++;
+                failed.push({ kind: "视频", url: v.url, reason: "不像可下载的媒体直链（网页链接）" });
                 continue;
             }
             showToast("打包视频 " + (i + 1) + "/" + vids.length + "…");
@@ -4946,12 +5071,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const items = [];
         const map = {};
         (imgs || []).slice(0, 40).forEach((u, i) => {
+            if (!u || /^blob:/i.test(u)) return; // blob 无法用 <a download> 跨上下文稳定落盘
             const n = workName + "_" + pad2(i + 1) + "." + (extGuessFromUrl(u, "image") || "jpg");
             items.push({ url: u, name: n });
             map[u] = n;
         });
-        (vids || []).slice(0, 6).forEach((v, i) => {
-            if (!v || !v.url || !isDirectMediaUrl(v.url)) return;
+        (vids || []).slice(0, 8).forEach((v, i) => {
+            if (!v || !v.url || /^blob:/i.test(v.url)) return;
+            // 放宽：直链或看起来像媒体 CDN 都尝试
+            const looks = isDirectMediaUrl(v.url) ||
+                /\.(mp4|webm|mov|m4v)(\?|$)/i.test(v.url) ||
+                /video\.|cdn|scontent|fbcdn|twimg|redd\.it|tiktok|byte|xhscdn|weibocdn/i.test(v.url);
+            if (!looks) return;
             const n = (vids.length === 1 ? workName : workName + "_" + pad2(i + 1)) + "." + (extGuessFromUrl(v.url, "video") || "mp4");
             items.push({ url: v.url, name: n });
             map[v.url] = n;
@@ -4962,10 +5093,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             triggerDownload(it.url, it.name);
             await sleep(450);
         }
-        if (data) {
+        // 媒体分类打包场景下默认不强制再出 MD，避免「只出了 MD」的错觉；调用方需要时自己存
+        if (data && Object.keys(map).length) {
             try {
                 const md = "\ufeff" + buildMarkdown(data, map, {});
-                triggerDownload(new Blob([md], { type: "text/markdown;charset=utf-8" }), workName + "_带本地图.md");
+                // 仅写剪贴板，不触发下载，防止用户以为「只下了 MD」
+                saveMarkdownFile(md, workName, { clipboardOnly: true });
             } catch (_) {}
         }
         return items.length;
@@ -5466,7 +5599,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     async function downloadMediaPackage(data) {
         if (typeof JSZip === "undefined") {
-            showToast("JSZip 未加载，无法媒体分类打包");
+            showToast("JSZip 未加载，改为逐个下载媒体", 3500);
+            const workName = sanitizeFilename(data.title || data.folderName || "post", 80);
+            const imgs = dedupeUrls(data.images || []);
+            const vids = dedupeVideos(data.videos || []);
+            if (!imgs.length && !vids.length) { showToast("没有检测到图片或视频"); return; }
+            await browserSaveMediaFallback(imgs, vids, workName, data);
             return;
         }
         const workName = sanitizeFilename(data.title || data.folderName || "post", 80)
@@ -5487,30 +5625,49 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             .replace(/:large|:orig|:small|:thumb/gi, "");
         let ok = 0, fail = 0, vok = 0, vfail = 0;
         let zipBytes = 0;
+        const saved = [];   // 成功取到的 { blob, file }，ZIP 失败时逐个落盘
+        const failed = [];
 
-        showToast(`正在分类打包媒体：${zipName}`, 4000);
+        showToast(`正在分类打包媒体：${zipName}（图 ${imgs.length} · 视频 ${vids.length}）`, 4000);
 
+        // 图片
         for (let i = 0; i < imgs.length; i++) {
             showToast(`收纳图片 ${i + 1}/${imgs.length}…`);
-            try {
-                const blob = await fetchBlob(imgs[i], 20000);
+            let blob = null, lastErr = null;
+            for (let attempt = 0; attempt < 2 && !blob; attempt++) {
+                try { blob = await fetchBlob(imgs[i], 20000); } catch (e) { lastErr = e; }
+            }
+            if (!blob) {
+                fail++;
+                failed.push({ kind: "图片", url: imgs[i], reason: (lastErr && lastErr.message) || "下载失败" });
+                console.warn("[UPMD] media zip img", lastErr);
+            } else {
                 const ext = extFromBlob(blob, imgs[i]);
                 const fn = pad2(i + 1) + "." + ext;
                 imgFolder.file(fn, blob, { compression: "STORE" });
                 zipBytes += blob.size;
                 imagePathByKey.set(mediaKey(imgs[i]), "images/" + fn);
+                saved.push({ blob, file: "images/" + fn });
                 ok++;
-            } catch (e) {
-                fail++;
-                console.warn("[UPMD] media zip img", e);
             }
-            await sleep(150);
+            await sleep(120);
         }
 
+        // 视频：放宽判定——blob / 直链都尝试；取不到再记失败
         for (let i = 0; i < vids.length; i++) {
             const v = vids[i];
-            if (!v || !v.url || !isDirectMediaUrl(v.url)) {
+            if (!v || !v.url) {
                 vfail++;
+                failed.push({ kind: "视频", url: "", reason: "无 URL" });
+                continue;
+            }
+            // blob: 或明显不是媒体的网页链接才跳过尝试
+            const looksMedia = isDirectMediaUrl(v.url) ||
+                /\.(mp4|webm|mov|m4v)(\?|$)/i.test(v.url) ||
+                /video\.|cdn|scontent|fbcdn|twimg|redd\.it|tiktok|byte|xhscdn|weibocdn/i.test(v.url);
+            if (!looksMedia && !/^blob:/i.test(v.url)) {
+                vfail++;
+                failed.push({ kind: "视频", url: v.url, reason: "不像可下载的媒体直链" });
                 continue;
             }
             showToast(`收纳视频 ${i + 1}/${vids.length}…`);
@@ -5521,29 +5678,61 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 const fn = label + "." + ext;
                 vidFolder.file(fn, blob, { compression: "STORE" });
                 zipBytes += blob.size;
+                saved.push({ blob, file: "videos/" + fn });
                 vok++;
-                if (v.poster && isDirectMediaUrl(v.poster) && !imgs.some(u => mediaKey(u) === mediaKey(v.poster))) {
+                if (v.poster && (isDirectMediaUrl(v.poster) || /\.(jpe?g|png|webp)(\?|$)/i.test(v.poster)) &&
+                    !imgs.some(u => mediaKey(u) === mediaKey(v.poster))) {
                     try {
                         const pblob = await fetchBlob(v.poster, 15000);
                         const pext = extFromBlob(pblob, v.poster);
-                        vidFolder.file(label + "_预览." + pext, pblob, { compression: "STORE" });
+                        const pfn = label + "_预览." + pext;
+                        vidFolder.file(pfn, pblob, { compression: "STORE" });
                         zipBytes += pblob.size;
+                        saved.push({ blob: pblob, file: "videos/" + pfn });
                     } catch (_) {}
                 }
             } catch (e) {
                 vfail++;
+                failed.push({ kind: "视频", url: v.url, reason: (e && e.message) || "下载失败" });
                 console.warn("[UPMD] media zip video", e);
             }
             await sleep(150);
         }
 
-        let content;
+        // 一个都没取到：不产出空包，改为浏览器直下 + 说明
+        if ((imgs.length + vids.length) > 0 && (ok + vok) === 0) {
+            console.warn("[UPMD] media package all failed", failed);
+            const reasons = failed.slice(0, 3).map(f => f.kind + "：" + f.reason).join("；");
+            const handed = await browserSaveMediaFallback(imgs, vids, workName, data);
+            showToast(
+                "媒体字节取不到（" + (reasons || "未知") + "）：" +
+                (handed ? "已改为浏览器直下 " + handed + " 个" : "请到帖子详情页再试或用 yt-dlp") +
+                "（本次不会只留 MD）",
+                9000
+            );
+            return;
+        }
+
+        let content = null;
         try {
             content = await generateZipBlob(zip, zipBytes);
         } catch (e) {
             console.warn("[UPMD] media zip failed", e);
-            showToast("媒体打包失败：" + ((e && e.message) || "未知原因") + "；已改为保存 Markdown（媒体可用外链）", 5000);
-            saveMarkdownFile("\ufeff" + buildMarkdown(data, {}, {}), workName);
+            content = null;
+        }
+
+        if (!content) {
+            // 兜底：已取到的文件逐个保存，绝不只出 MD
+            for (const s of saved) {
+                const base = s.file.replace(/^(images|videos)\//, "").replace(/\//g, "_");
+                const flat = (base.indexOf(workName) === 0) ? base : (workName + "_" + base);
+                triggerDownload(s.blob, flat);
+                await sleep(280);
+            }
+            showToast(
+                "ZIP 生成失败：已改为逐文件保存 " + saved.length + " 个媒体（图 " + ok + " · 视频 " + vok + "）",
+                7000
+            );
             return;
         }
 
@@ -5551,8 +5740,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const parts = [];
         if (imgs.length) parts.push(`图片 ${ok}/${imgs.length} → images/`);
         if (vids.length) parts.push(`视频 ${vok}/${vids.length} → videos/`);
+        if (fail || vfail) parts.push("失败 " + (fail + vfail));
         showToast(`✅ 已生成 ${zipName}.zip；解压即按格式分目录（${parts.join(" · ") || "无媒体"}）`, 6000);
-        console.log("[UPMD] media package", { zipName, imgs: imgs.length, ok, fail, vids: vids.length, vok, vfail });
+        console.log("[UPMD] media package", { zipName, imgs: imgs.length, ok, fail, vids: vids.length, vok, vfail, saved: saved.length });
     }
 
     async function downloadZip(data) {
