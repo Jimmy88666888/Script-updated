@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         视频全屏显示时间（手机版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.0
+// @version      1.0.1
+// @changelog   2026-12-10 1.0.1 新增「炫彩渐变字」：时间/日期/天气整条文字改用多色渐变（七彩/霓虹/极光/晚霞/流金 5 套配色，6s 循环流动），顶部时间条、网页悬浮时钟、底部多时区条同时生效；开启后忽略「前景色/虚影色」，改用投影保证压在画面上依然清晰
 // @changelog   2026-12-09 1.0.0 顶部时间条与底部多时区条都按最宽文本固定宽度：顶部条放得下就不折行，底部条每项禁止内部换行，末尾时间不再在相邻两行之间横跳；版本号进位到 1.0.0
 // @changelog   2026-12-08 0.6.21 精简改动说明：只保留最近 5 次 @changelog，清理头部的逐版本历史描述
 // @changelog   2026-12-08 0.6.20 修切页面/切全屏/换集后先在画面中间停一会默认小字号：位置指纹从 video 改记在时间条节点上（节点被重建也会立即重排）；新建节点先 display:none 且不写 left/top，排版完成才显示；视频未量出尺寸时不排版不显示
 // @changelog   2026-12-04 0.6.19 底部多时区条新增独立的「底部条字号」（0=自动，沿用「较小」字号并封顶），颜色/透明度/虚影/字体仍沿用通用设置
-// @changelog   2026-12-04 0.6.18 网页内嵌视频（Instagram / Reddit / Bilibili / YouTube 首页 feed、Reels / Shorts）也能显示时间条；画中画（PiP）状态不再显示；新增「网页/内嵌视频显示」开关与独立的「网页字号」；颜色/位置/字体等仍走通用设置
 
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整。
 // @description  因为大多数视频全屏后就看不到时间了，要看时间还得退出全屏，看到有的播放器全屏播放时可以在右上角显示一个系统当前时间，这种方式很不错，所以决定给视频网站也做一个这样的增强。这个脚本的作用只有一个，就是在视频左上角显示一个系统时间，方便全屏看视频期间随时了解时间。
@@ -131,6 +131,65 @@
     // style 元素用 textContent 塞 CSS 即可，既避开 TrustedHTML，也不需要 innerHTML
     style.textContent = css;
     (document.head || document.documentElement).appendChild(style);
+    // ============ 炫彩渐变字（v1.0.1） ============
+    // 时间文字画成多色渐变：第一层渐变按 text 裁切只染字芯，第二层透明占位层按 border-box，
+    // 这样元素自己的 backgroundColor（时间条底色）仍然铺满整条，不会被一起裁进字里。
+    const RAINBOW_PALETTES = {
+        rainbow: { name: "七彩", stops: ["#ff2d55", "#ff9f0a", "#ffd60a", "#32d74b", "#0a84ff", "#5e5ce6", "#ff2d55"] },
+        neon: { name: "霓虹", stops: ["#00e5ff", "#00ff9d", "#c6ff00", "#ff00d4", "#00e5ff"] },
+        aurora: { name: "极光", stops: ["#00c6ff", "#7f5bff", "#00ffc6", "#d6f7ff", "#00c6ff"] },
+        sunset: { name: "晚霞", stops: ["#ff512f", "#f09819", "#ffd194", "#ff7a45", "#ff512f"] },
+        gold: { name: "流金", stops: ["#ffe259", "#ffa751", "#ffd86f", "#c99700", "#ffe259"] },
+    };
+
+    function rainbowGradientCss() {
+        const p = RAINBOW_PALETTES[rainbowStyle] || RAINBOW_PALETTES.rainbow;
+        const n = Math.max(2, p.stops.length);
+        const stops = p.stops.map(function (c, i) {
+            return c + " " + Math.round((i / (n - 1)) * 100) + "%";
+        }).join(", ");
+        return "linear-gradient(90deg, " + stops + ")";
+    }
+
+    // 渐变字单独一个 style 标签：不动原来那一大段 css，改坏了也只影响这一条
+    const rainbowStyleTag = document.createElement("style");
+    rainbowStyleTag.textContent = [
+        ".vtc-rainbow {",
+        "  background-image: var(--vtc-rainbow), linear-gradient(transparent, transparent) !important;",
+        "  background-repeat: no-repeat, no-repeat !important;",
+        "  background-size: 300% 100%, 100% 100% !important;",
+        "  background-clip: text, border-box !important;",
+        "  -webkit-background-clip: text, border-box !important;",
+        "  color: transparent !important;",
+        "  -webkit-text-fill-color: transparent !important;",
+        "  text-shadow: none !important;",
+        "  animation: vtc-rainbow-flow 6s linear infinite !important;",
+        "  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.75));",
+        "}",
+        "@keyframes vtc-rainbow-flow {",
+        "  0% { background-position: 0% 0%, 0% 0%; }",
+        "  100% { background-position: 100% 0%, 0% 0%; }",
+        "}",
+        "@media (prefers-reduced-motion: reduce) { .vtc-rainbow { animation: none !important; } }",
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(rainbowStyleTag);
+
+    // 开/关渐变字：元素自带的 color / textShadow 由上面那条 CSS（!important）接管
+    function applyRainbow(el, on) {
+        if (!el) return;
+        if (!on) {
+            if (el.classList && el.classList.contains("vtc-rainbow")) {
+                el.classList.remove("vtc-rainbow");
+                el.style.removeProperty("--vtc-rainbow");
+            }
+            return;
+        }
+        if (el.style.getPropertyValue("--vtc-rainbow") !== rainbowGradientCss()) {
+            el.style.setProperty("--vtc-rainbow", rainbowGradientCss());
+        }
+        if (!el.classList.contains("vtc-rainbow")) el.classList.add("vtc-rainbow");
+    }
+
 
     // Your code here...
     // let timerInterval = 0;
@@ -158,6 +217,8 @@
     let pageFontSize = GM_getValue("page_font");//0.6.18：网页页面时间显示独立字号（非全屏时用，0=按画幅自动）
     let bottomFontSize = GM_getValue("bottom_font");//0.6.19：底部多时区条独立字号（0=自动，沿用「较小」字号并封顶）
     let bottomBarOn = GM_getValue("bottom_bar");//页面底部多时区时间条
+    let rainbowText = GM_getValue("rainbow_text");//炫彩渐变字（v1.0.1）
+    let rainbowStyle = GM_getValue("rainbow_style");//渐变配色：rainbow/neon/aurora/sunset/gold
     let weatherShow = GM_getValue("show_weather");//显示实时天气
     let showDate = GM_getValue("show_date");//显示日期（年-月-日）
     let showWeekday = GM_getValue("show_weekday");//显示星期
@@ -362,6 +423,8 @@
     pageFontSize = (pageFontSize == undefined)?16:pageFontSize;
     bottomFontSize = (bottomFontSize == undefined || isNaN(Number(bottomFontSize)))?0:Number(bottomFontSize);
     bottomBarOn = (bottomBarOn == undefined)?true:bottomBarOn;
+    rainbowText = (rainbowText == undefined)?false:rainbowText;
+    if (!RAINBOW_PALETTES[rainbowStyle]) rainbowStyle = "rainbow";
     weatherShow = (weatherShow == undefined)?true:weatherShow;
     showDate = (showDate == undefined)?true:showDate;
     showWeekday = (showWeekday == undefined)?true:showWeekday;
@@ -806,6 +869,8 @@
                 class="vts-opacity-input-number" step="1" min="0" max="255" value="255"><br>
             <label title="整体透明度(范围0-1,可以为小数)">全局透明度💬：</label><input type="number" name="opacity" id="vts-opacity"
                 class="vts-input-number" step="0.05" min="0" max="1" value="0.85"><br>
+            <label title="把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」"><input type="checkbox" name="rainbow" id="vts-rainbow"> 炫彩渐变字</label>
+            <select id="vts-rainbow-style" class="vts-input"><option value="rainbow">七彩</option><option value="neon">霓虹</option><option value="aurora">极光</option><option value="sunset">晚霞</option><option value="gold">流金</option></select><br>
         </fieldset>
     </div>
     <div id="vts-submit">
@@ -871,6 +936,8 @@
         settingBox.querySelector("#vts-bg-opacity").addEventListener("input",function(){radioChange(this.value,'bg-opacity')});
         settingBox.querySelector("#vts-stroke-color").addEventListener("input",function(){radioChange(this.value,'stroke-color')});
         settingBox.querySelector("#vts-stroke-opacity").addEventListener("input",function(){radioChange(this.value,'stroke-opacity')});
+        settingBox.querySelector("#vts-rainbow").addEventListener("change",function(){radioChange(this.checked,'rainbow')});
+        settingBox.querySelector("#vts-rainbow-style").addEventListener("change",function(){radioChange(this.value,'rainbow-style')});
         settingBox.querySelector("#vts-opacity").addEventListener("input",function(){radioChange(this.value,'opacity')});
 
         settingBox.querySelector("#vts-general-check4").addEventListener("change",function(){radioChange(this.checked,'webclock')});
@@ -995,6 +1062,8 @@
         settingBox.querySelector("#vts-opacity").value = barOpacity;
         settingBox.querySelector("#vts-stroke-color").value = strokeColor.substring(0,7);
         settingBox.querySelector("#vts-stroke-opacity").value = parseInt(strokeColor.substring(7),16);
+        settingBox.querySelector("#vts-rainbow").checked = !!rainbowText;
+        settingBox.querySelector("#vts-rainbow-style").value = RAINBOW_PALETTES[rainbowStyle] ? rainbowStyle : "rainbow";
     }
 
     function radioChange(params,type) {
@@ -1009,6 +1078,14 @@
         }
         if(type=="show-stroke"){
             showStroke = params;
+        }
+        if(type=="rainbow"){
+            rainbowText = params;
+            settingBox.querySelector("#vts-save").classList.remove("disable");
+        }
+        if(type=="rainbow-style"){
+            rainbowStyle = params;
+            settingBox.querySelector("#vts-save").classList.remove("disable");
         }
         if(type=="webclock"){
             webClock = params;
@@ -1230,6 +1307,8 @@
 
         GM_setValue("time_offset",timeOffset);
         GM_setValue("stroke_color",strokeColor);
+        GM_setValue("rainbow_text",rainbowText);
+        GM_setValue("rainbow_style",rainbowStyle);
 
         //fontSize = document.querySelector("#vts-font-size-number").value;
         // fontStyle = document.querySelector("#vts-font-style-name").value;
@@ -1247,7 +1326,7 @@
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -1346,6 +1425,8 @@
         pageFontSize = 16;
         bottomFontSize = 0;
         bottomBarOn = true;
+        rainbowText = false;
+        rainbowStyle = "rainbow";
         weatherShow = true;
         showDate = true;
         showWeekday = true;
@@ -1530,6 +1611,7 @@
             timeBar.style.backgroundColor = bgColor;
             timeBar.style.fontWeight = "400";
         }
+        applyRainbow(timeBar, rainbowText);
         if (width > 0) {
             timeBar.style.maxWidth = Math.max(0, width - space * 2) + "px";
         }
@@ -2043,7 +2125,8 @@
         if (clock.textContent !== text) clock.textContent = text;
         if (clock.style.display !== "block") clock.style.display = "block";
         const sig = [fontColor, bgColor, barOpacity, fontStyle, fontCustom, onlineFont ? 1 : 0,
-            showStroke ? 1 : 0, strokeColor, pos, fontSize_small, pageFontSize].join("|");
+            showStroke ? 1 : 0, strokeColor, pos, fontSize_small, pageFontSize,
+            rainbowText ? 1 : 0, rainbowStyle].join("|");
         if (clock.__vtSig === sig) return;
         clock.__vtSig = sig;
         // 0.6.18：网页时钟也用独立的「网页字号」
@@ -2059,6 +2142,7 @@
         clock.style.textShadow = showStroke ? buildGlow(strokeColor) : "none";
         // 网页上底色亮的情况很常见，给一层淡黑底保证可读（自己在设置里改过背景色则用你的）
         clock.style.backgroundColor = parseColor(bgColor).a > 0 ? bgColor : "rgba(0,0,0,0.65)";
+        applyRainbow(clock, rainbowText);
         clock.style.top = IS_MOBILE ? "calc(10px + " + SAFE_TOP + ")" : "12px";
         if (pos === 0) {
             clock.style.left = IS_MOBILE ? "calc(12px + " + SAFE_LEFT + ")" : "16px";
@@ -2145,7 +2229,8 @@
         });
         if (bar.style.display !== "flex") bar.style.display = "flex";
         const sig = [fontColor, bgColor, barOpacity, fontStyle, fontCustom, onlineFont ? 1 : 0,
-            showStroke ? 1 : 0, strokeColor, fontSize_small, bottomFontSize].join("|");
+            showStroke ? 1 : 0, strokeColor, fontSize_small, bottomFontSize,
+            rainbowText ? 1 : 0, rainbowStyle].join("|");
         if (bar.__vtSig !== sig) {
             bar.__vtSig = sig;
             bar.style.fontSize = (bottomFontSize > 0 ? bottomFontSize : Math.min(fontSize_small, IS_MOBILE ? 15 : 20)) + "px";
@@ -2159,6 +2244,7 @@
                 bar.style.textShadow = "none";
                 bar.style.backgroundColor = parseColor(bgColor).a > 0 ? bgColor : "rgba(0,0,0,0.55)";
             }
+            applyRainbow(bar, rainbowText);
             if (document.fonts && document.fonts.ready && !bar.__vtFontHooked) {
                 bar.__vtFontHooked = true;
                 document.fonts.ready.then(function () {
