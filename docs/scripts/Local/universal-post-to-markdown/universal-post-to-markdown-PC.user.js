@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Markdown（电脑版）
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.0.21
+// @version      3.0.22
 // @changelog   3.0.10 导出附带图片/视频的本地文件与外链双份路径，并生成文件清单 txt
 // @changelog   3.0.11 精简悬浮按钮选择器与导出流程（4221→4156 行）
 // @changelog   2026-12-02 3.0.12 电脑版文件名加 -PC、脚本名加「（电脑版）」；版本号升 1 触发客户端自动更新
@@ -14,7 +14,8 @@
 // @changelog   2026-12-03 3.0.19 【说明 + 合并 3.0.20–3.0.32】补全 3.0.14–3.0.18 改动说明；约定后续版本继续在 @changelog 与文首 CHANGELOG 块记录。本版把 3.0.20–3.0.32 合并为一条：本机下载（去/回外部下载器，可回选 Aria2 / MDM / yt-dlp）、打包改 streamFiles+看门狗（不再 120s 硬砍、超 250MB 单独落盘）、Blob 走 <a download> 与「保存成本机文件夹」、取字节三级兜底（GM→页面 fetch→GM+Referer）与打包自检、IG/FB 懒加载图与 blob/MSE 视频真实 MP4 挖掘（video_versions/data-store/og:video/帖子页 HTML）、【视频始终下不了】根因修复：取字节预算不再硬砍成 GM 8s / 页面 12s / 20s，视频统一 90s
 // @changelog   2026-12-10 3.0.20 【视频识别强化】collectVideos 全面加强：多 source/data-* 属性、父级 data-video、scope 内 HTML/脚本扫常见 CDN MP4（twimg/ig/fb/reddit/tiktok/weibo/xhs 等），解决「只能识别到图片、识别不到视频」
 // @changelog   2026-12-10 3.0.21 【媒体分类打包】修「只打包视频/图片却只出 MD」：downloadMediaPackage 对齐同名文件夹逻辑——成功取到的进 ZIP，ZIP 失败则逐文件落盘，全部取失败则浏览器直下，绝不再静默只存 Markdown
-// @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮；电脑版菜单自适应、Alt+M 快捷键；3.0.8 电脑端同名文件夹 + 媒体分类打包；3.0.20 视频识别强化；3.0.21 媒体分类打包失败时逐文件落盘/浏览器直下，不再只出 MD）
+// @changelog   2026-12-10 3.0.22 【Facebook 视频专项】新增 collectFacebookVideoUrls：挖 data-store / playable_url / browser_native_hd_url / videoDeliveryLegacyFields / 内联 JSON / og:video；放宽 upgradeBlobVideos 的 FB 永久链接匹配；视频卡片自动上扩对话框作用域
+// @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮；电脑版菜单自适应、Alt+M 快捷键；3.0.8 同名文件夹 + 媒体分类打包；3.0.20 视频识别强化；3.0.21 媒体打包兜底；3.0.22 Facebook 视频专项：playable_url/data-store/browser_native 挖掘）
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*
@@ -2248,37 +2249,46 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     /**
      * 从 HTML / 内联 JSON 里挑一条「能直接下的 MP4」：
-     * FB 的 playable_url(_quality_hd) / browser_native_hd_url，IG 的 video_url，Reddit 的 fallback_url
+     * FB 的 playable_url(_quality_hd) / browser_native_hd_url / dash 周边，IG 的 video_url，Reddit 的 fallback_url
      */
     function pickVideoUrlFromText(text) {
         if (!text) return "";
         const pats = [
             /"playable_url_quality_hd"\s*:\s*"(https[^"]+)"/i,
             /"browser_native_hd_url"\s*:\s*"(https[^"]+)"/i,
-            /"playable_url"\s*:\s*"(https[^"]+)"/i,
             /"browser_native_sd_url"\s*:\s*"(https[^"]+)"/i,
+            /"playable_url"\s*:\s*"(https[^"]+)"/i,
             /"hd_src(?:_no_logo)?"\s*:\s*"(https[^"]+)"/i,
             /"sd_src(?:_no_logo)?"\s*:\s*"(https[^"]+)"/i,
             /"video_url"\s*:\s*"(https[^"]+)"/i,
             /"video_src"\s*:\s*"(https[^"]+)"/i,
-            /"fallback_url"\s*:\s*"(https[^"]+)"/i
+            /"fallback_url"\s*:\s*"(https[^"]+)"/i,
+            // FB Reels / 新版 feed 常见字段
+            /"videoDeliveryLegacyFields"\s*:\s*\{[^}]{0,800}?"browser_native_hd_url"\s*:\s*"(https[^"]+)"/i,
+            /"videoDeliveryLegacyFields"\s*:\s*\{[^}]{0,800}?"browser_native_sd_url"\s*:\s*"(https[^"]+)"/i,
+            /"videoDeliveryResponseFragment"[\s\S]{0,1200}?"browser_native_hd_url"\s*:\s*"(https[^"]+)"/i,
+            /"progressive_url"\s*:\s*"(https[^"]+\.mp4[^"]*)"/i,
+            /"src"\s*:\s*"(https:\/\/[^"]+\.mp4[^"]*)"/i
         ];
         for (const re of pats) {
             const m = text.match(re);
             if (m && m[1]) {
                 const u = decodeJsUrl(m[1]);
-                if (/^https?:\/\//i.test(u)) return u;
+                if (/^https?:\/\//i.test(u) && !/dash_mpd|manifest|\.mpd/i.test(u)) return u;
             }
         }
-        // IG 新版把视频藏在 video_versions 数组里：{"type":101,"width":..,"url":"https://...mp4?..."}
+        // IG 新版把视频藏在 video_versions 数组里
         const decoded = decodeJsUrl(text);
-        const vv = decoded.match(/"video_versions"\s*:\s*\[[^\]]{0,600}?"url"\s*:\s*"(https[^"]+)"/i);
+        const vv = decoded.match(/"video_versions"\s*:\s*\[[^\]]{0,800}?"url"\s*:\s*"(https[^"]+)"/i);
         if (vv && vv[1]) return vv[1];
-        // 最后一招：整段文本里出现的 MP4 直链（CDN 域名优先，其次任意 .mp4）
+        // FB 有时只有 base_url + 分片，优先找完整 progressive mp4
         const mp4s = decoded.match(/https?:\/\/[^\s"'<>\\)]+\.mp4(?:[^\s"'<>\\\\)]{0,400})?/gi) || [];
-        const cdn = mp4s.find(x => /cdninstagram|scontent|fbcdn|fbsbx|video\.xx/i.test(x));
+        const cdn = mp4s.find(x => /cdninstagram|scontent|fbcdn|fbsbx|video\.xx|fbcdn\.net|video\.f/i.test(x) && !/dash|init|segment/i.test(x));
         if (cdn) return cdn;
-        if (mp4s.length) return mp4s[0];
+        if (mp4s.length) {
+            const clean = mp4s.find(x => !/dash|init|segment|\.mpd/i.test(x));
+            if (clean) return clean;
+        }
         return "";
     }
 
@@ -2405,22 +2415,49 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     async function upgradeBlobVideos(data) {
         if (!data || !Array.isArray(data.videos) || !data.videos.length) return data;
         const blobs = data.videos.filter(v => v && /^blob:/i.test(String(v.url || "")));
-        if (!blobs.length) return data;
+        // 没有 blob 但全是非直链时也尝试挖一次（FB 偶发只挂了网页链接）
+        const needUpgrade = blobs.length > 0 ||
+            (platform === "facebook" && data.videos.every(v => v && !/\.mp4(\?|$)/i.test(String(v.url || ""))));
+        if (!needUpgrade) return data;
         // 卡片帖（首页 feed）的 og:video 不在当前页，改抓它自己的帖子页
         const permalinks = [];
         const pushPerma = u => {
             if (!u || typeof u !== "string") return;
-            if (!/(instagram\.com|facebook\.com|fb\.watch)\/(p|reel|reels|tv|videos|watch)\//i.test(u)) return;
-            if (!permalinks.includes(u)) permalinks.push(u.split("?")[0]);
+            const s = u.split("?")[0].split("#")[0];
+            // IG
+            if (/(instagram\.com)\/(p|reel|reels|tv)\//i.test(s)) {
+                if (!permalinks.includes(s)) permalinks.push(s);
+                return;
+            }
+            // FB：posts / videos / watch / reel / story_fbid / pfbid
+            if (/(facebook\.com|fb\.com|fb\.watch)/i.test(s) &&
+                /(\/posts\/|\/videos\/|\/watch\/|\/reel\/|\/reels\/|story_fbid=|pfbid|permalink\.php)/i.test(s + (u.includes("?") ? u.slice(u.indexOf("?")) : ""))) {
+                if (!permalinks.includes(s) && !permalinks.includes(u.split("#")[0])) {
+                    permalinks.push(/story_fbid=|pfbid|permalink\.php/i.test(u) ? u.split("#")[0] : s);
+                }
+            }
         };
         pushPerma(data.url);
         (data.links || []).forEach(pushPerma);
+        // 当前页本身也是候选
+        if (/facebook\.com|fb\.watch/i.test(location.hostname)) {
+            pushPerma(location.href);
+        }
         const real = await findRealVideoForPage(permalinks);
         if (real) {
             data.videos.forEach(v => {
-                if (v && /^blob:/i.test(String(v.url || ""))) { v.blobUrl = v.url; v.url = real; }
+                if (!v || !v.url) return;
+                if (/^blob:/i.test(String(v.url)) || !/\.mp4(\?|$)/i.test(String(v.url))) {
+                    v.blobUrl = /^blob:/i.test(String(v.url)) ? v.url : (v.blobUrl || "");
+                    v.url = real;
+                    v.unresolved = false;
+                }
             });
-            if (Array.isArray(data.links)) data.links = data.links.map(l => (/^blob:/i.test(String(l)) ? real : l));
+            if (Array.isArray(data.links)) {
+                data.links = data.links.map(l => (/^blob:/i.test(String(l)) ? real : l));
+                if (!data.links.includes(real)) data.links.unshift(real);
+            }
+            console.log("[UPMD] upgradeBlobVideos →", real.slice(0, 100));
         } else {
             data.videos.forEach(v => { if (v && /^blob:/i.test(String(v.url || ""))) v.unresolved = true; });
         }
@@ -2616,6 +2653,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         // 3) X / Twitter 专用：从 JSON / HTML 挖 video.twimg.com
         if (platform === "x") {
             collectXVideoUrls(scope, videos, seen);
+        }
+
+        // 3b) Facebook 专用：桌面版几乎全是 MSE blob，真链在 playable_url / data-store / 内联 JSON
+        if (platform === "facebook") {
+            collectFacebookVideoUrls(scope, videos, seen, pushVideo);
         }
 
         // 4) 若仍无视频，对当前 scope 做一次轻量 HTML/脚本扫描（覆盖懒加载与序列化数据）
@@ -2823,6 +2865,155 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
         if (best.length) {
             console.log("[UPMD] X videos found (deduped):", best.map(b => (b.quality || "") + " " + b.url.slice(0, 70)));
+        }
+    }
+
+    /**
+     * Facebook 专用视频挖掘（桌面版几乎全是 MSE blob:）。
+     * 来源优先级：
+     *  1) 当前 scope / 对话框内 data-store、data-video-url
+     *  2) 页面 script 内联 JSON（playable_url / browser_native_*）
+     *  3) document HTML 中的 fbcdn / scontent .mp4
+     *  4) og:video（单帖页）
+     * 结果直接 push 进 videos；blob 仍保留，交给 upgradeBlobVideos 换真链。
+     */
+    function collectFacebookVideoUrls(scope, videos, seen, pushVideo) {
+        const root = (scope && scope.querySelectorAll) ? scope : document;
+        const candidates = []; // { url, score }
+
+        function add(raw, score) {
+            if (!raw || typeof raw !== "string") return;
+            let u = decodeJsUrl(String(raw).trim());
+            u = u.replace(/\\u002F/gi, "/").replace(/\\\//g, "/").split(/["'\s<>]/)[0];
+            if (!u || !/^https?:\/\//i.test(u)) return;
+            if (/dash_mpd|\.mpd|manifest|segment|init\.mp4/i.test(u)) return; // 跳过 DASH 分片
+            if (!/\.mp4(\?|$)/i.test(u) && !/fbcdn|scontent|fbsbx|video\.xx|video\.f/i.test(u)) return;
+            if (seen.has(u) || candidates.some(c => c.url === u)) return;
+            candidates.push({ url: u, score: score || 1 });
+        }
+
+        // A) data-store / data-video 挂在节点上的 JSON（Feed 卡片常见）
+        try {
+            const nodes = root.querySelectorAll(
+                "[data-store],[data-video-url],[data-src-video],[data-video],[data-sigil]"
+            );
+            const n = Math.min(nodes.length, 120);
+            for (let i = 0; i < n; i++) {
+                const nd = nodes[i];
+                for (const a of nd.getAttributeNames()) {
+                    const v = nd.getAttribute(a) || "";
+                    if (v.length < 30) continue;
+                    if (/playable_url|browser_native|hd_src|sd_src|\.mp4|video_url/i.test(v)) {
+                        const picked = pickVideoUrlFromText(v);
+                        if (picked) add(picked, 10);
+                        // 直接扫属性里的 mp4
+                        const ms = v.match(/https?:[^"'\s]+\.mp4[^"'\s]*/gi) || [];
+                        ms.forEach(x => add(x, 6));
+                    }
+                }
+            }
+        } catch (e) { console.warn("[UPMD] FB data-store scan", e); }
+
+        // B) 对话框 / 文章内的 script 文本（React 序列化）
+        try {
+            const scripts = [];
+            root.querySelectorAll("script").forEach(sc => scripts.push(sc));
+            // 对话框外也可能有全局 script，补扫有限数量
+            if (scripts.length < 8) {
+                document.querySelectorAll("script:not([src])").forEach(sc => {
+                    if (scripts.length >= 40) return;
+                    const t = sc.textContent || "";
+                    if (t.length > 80 && /playable_url|browser_native|videoDelivery|hd_src|\.mp4/i.test(t)) {
+                        scripts.push(sc);
+                    }
+                });
+            }
+            scripts.forEach(sc => {
+                const t = sc.textContent || sc.innerText || "";
+                if (t.length < 80 || t.length > 3e6) return;
+                if (!/playable_url|browser_native|videoDelivery|hd_src|sd_src|\.mp4|fbcdn|scontent/i.test(t)) return;
+                const picked = pickVideoUrlFromText(t);
+                if (picked) add(picked, 12);
+                const ms = t.match(/https?:\\\/\\\/[^"']+\.mp4[^"']*|https:\/\/[^"'\s]+\.mp4[^"'\s]*/gi) || [];
+                ms.forEach(x => add(x, 5));
+            });
+        } catch (e) { console.warn("[UPMD] FB script scan", e); }
+
+        // C) scope HTML 全文（限长度）
+        try {
+            const html = (root.outerHTML || root.innerHTML || "").slice(0, 900000);
+            if (/playable_url|browser_native|\.mp4/i.test(html)) {
+                const picked = pickVideoUrlFromText(html);
+                if (picked) add(picked, 8);
+                const ms = html.match(/https?:\/\/[^"'\\\s<>]{10,280}\.mp4(?:\?[^"'\\\s<>]*)?/gi) || [];
+                ms.forEach(x => {
+                    if (/fbcdn|scontent|fbsbx|video\.xx|video\.f/i.test(x)) add(x, 4);
+                });
+            }
+        } catch (_) {}
+
+        // D) og:video（单帖 / watch / reel 页）
+        try {
+            document.querySelectorAll(
+                'meta[property="og:video"], meta[property="og:video:url"], meta[property="og:video:secure_url"]'
+            ).forEach(m => {
+                const u = (m.content || "").trim();
+                if (u && !/^blob:/i.test(u)) add(u, 9);
+            });
+        } catch (_) {}
+
+        // E) 页面级 HTML 再扫一次（Feed 卡片 JSON 有时只在 body 级）
+        if (candidates.length === 0) {
+            try {
+                const html = (document.documentElement && document.documentElement.innerHTML) || "";
+                const slice = html.slice(0, 1500000);
+                const picked = pickVideoUrlFromText(slice);
+                if (picked) add(picked, 7);
+            } catch (_) {}
+        }
+
+        // 取最高分的几条（同一帖一般 1 个视频）
+        candidates.sort((a, b) => b.score - a.score);
+        const best = [];
+        const seenPath = new Set();
+        candidates.forEach(c => {
+            if (best.length >= 3) return;
+            let key = c.url;
+            try { key = new URL(c.url).pathname.replace(/\/$/, ""); } catch (_) {}
+            if (seenPath.has(key)) return;
+            seenPath.add(key);
+            best.push(c);
+        });
+
+        // 封面：视频旁的大图或 og:image
+        let poster = "";
+        try {
+            const thumb = root.querySelector(
+                'img[src*="scontent"][src*="s960"], img[src*="scontent"][src*="s720"], video[poster], img[src*="fbcdn"]'
+            );
+            if (thumb) {
+                poster = (thumb.poster || thumb.currentSrc || thumb.src || "").trim();
+                if (/^blob:|data:/i.test(poster) || isJunkMediaUrl(poster)) poster = "";
+            }
+            if (!poster) {
+                const og = document.querySelector('meta[property="og:image"]');
+                if (og && og.content) poster = og.content;
+            }
+        } catch (_) {}
+
+        best.forEach(c => {
+            if (typeof pushVideo === "function") {
+                pushVideo(c.url, poster);
+            } else if (!seen.has(c.url)) {
+                seen.add(c.url);
+                videos.push({ url: absUrl(c.url), poster: poster ? absUrl(poster) : "" });
+            }
+        });
+
+        if (best.length) {
+            console.log("[UPMD] FB videos found:", best.map(b => b.score + " " + b.url.slice(0, 90)));
+        } else {
+            console.log("[UPMD] FB videos: none in static scan（将依赖 upgradeBlobVideos / og）");
         }
     }
 
@@ -3526,7 +3717,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             ? new Date(parseInt(timeA.getAttribute("data-utime"), 10) * 1000).toISOString()
             : (timeA.getAttribute("title") || textOf(timeA));
 
-        const videos = collectVideos(root);
+        // 视频帖：若卡片里已有 <video> 但 collect 仍空，向上扩一层（对话框 / 播放器容器常在 article 外）
+        let videoRoot = root;
+        if (!root.querySelector("video") && el && el.closest) {
+            const outer = el.closest('[role="dialog"]') || el.closest('[data-pagelet]') || el.parentElement;
+            if (outer && outer !== root) videoRoot = outer;
+        }
+        let videos = collectVideos(videoRoot);
+        // 仍没有真链时，再对整页做一次 FB 专用扫描（Feed 里 JSON 常不在卡片内）
+        if (!videos.some(v => v.url && !/^blob:/i.test(v.url))) {
+            const seen = new Set(videos.map(v => v.url));
+            collectFacebookVideoUrls(document.body, videos, seen, null);
+            // 合并去重
+            videos = dedupeVideos(videos.concat(
+                // collectFacebook 已 push 进 videos；上面只是再扫一遍
+                []
+            ));
+        }
         // 视频贴：只留视频与封面，别把头像/相邻帖子的图当成这条帖子的图
         if (videos.length && images.length > 2) {
             const posters = videos.map(v => v.poster).filter(p => p && !/^blob:/i.test(p));
@@ -3544,11 +3751,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (fromEl) {
             url = fromEl;
         } else {
-            const permalink = root.querySelector('a[href*="/posts/"], a[href*="permalink"], a[href*="/videos/"], a[href*="/reel/"], a[href*="pfbid"]');
+            const permalink = root.querySelector(
+                'a[href*="/posts/"], a[href*="permalink"], a[href*="/videos/"], a[href*="/reel/"], a[href*="/watch/"], a[href*="pfbid"], a[href*="story_fbid"]'
+            );
             if (permalink) {
                 const href = permalink.getAttribute("href") || "";
                 url = /story_fbid=|pfbid|permalink\.php/i.test(href) ? absUrl(href.split("#")[0]) : absUrl(href.split("?")[0]);
             }
+        }
+        // watch / reel / videos 单页：pathname 本身就是 permalink
+        if (/facebook\.com|fb\.watch/i.test(location.hostname) &&
+            /\/(watch|reel|reels|videos)\//i.test(location.pathname)) {
+            url = location.href.split("?")[0].split("#")[0];
         }
         const idm = url.match(/\/posts\/(\d+)/) || url.match(/story_fbid=(\d+)/) || url.match(/\/videos\/(\d+)/) ||
             url.match(/\/reel\/(\d+)/) || url.match(/pfbid0([A-Za-z0-9]+)/);

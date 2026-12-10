@@ -1995,7 +1995,7 @@
     "file": "Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js",
     "platform": "pc",
     "name": "Markdown（电脑版）",
-    "version": "3.0.21",
+    "version": "3.0.22",
     "author": "Jackson Smith",
     "license": "MIT",
     "namespace": "local.edge-userscripts/universal-post-to-markdown",
