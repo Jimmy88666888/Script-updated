@@ -1,18 +1,13 @@
 // ==UserScript==
 // @name         Markdown（手机版）
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.0.19
-// @changelog   3.0.10 导出附带图片/视频的本地文件与外链双份路径，并生成文件清单 txt
-// @changelog   3.0.11 精简悬浮按钮选择器与导出流程（3885→3828 行）
-// @changelog   2026-12-02 3.0.12 手机版脚本名加「（手机版）」，与电脑版同目录成对；版本号升 1 触发客户端自动更新
-// @changelog   2026-12-02 3.0.13 补全 3.0.10–3.0.11 历版改动说明
-// @changelog   2026-12-03 3.0.14 【修复】面板「开启/关闭悬浮」只弹 Toast、页面无反应：去掉误写的全局 display:none，内联按钮改用 body.upmd-fab-off 统一显隐
-// @changelog   2026-12-03 3.0.15 【设置】油猴插件面板与页内设置拆成「开启悬浮」「关闭悬浮」两项，隐藏后仍可从扩展菜单恢复
-// @changelog   2026-12-03 3.0.16 【总开关】恢复右下角醒目 FAB（开启⚡/关闭🚫）控制全页头像旁悬浮；内联图标 📄→⬇；总开关关闭内联后仍常驻
-// @changelog   2026-12-03 3.0.17 【总开关】支持拖动定位（松手保存）、长按/菜单锁定位置、隐藏总开关；油猴菜单可再显示与重置位置
-// @changelog   2026-12-03 3.0.18 【严重修复】脚本完全无法启动：rebuildMenu 在 MASTER_* 常量初始化前调用触发 TDZ ReferenceError，已延后刷新菜单
-// @changelog   2026-12-03 3.0.19 【说明】补全 3.0.14–3.0.18 改动说明；约定后续版本继续在 @changelog 与文首 CHANGELOG 块记录
-// @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮）
+// @version      3.1.0
+// @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。手机端帖旁悬浮/总开关；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下并可推 1DM。
+// @changelog   2026-12-10 3.1.0 【大版本】全站分区分站视频适配与多视频合并；Reddit 优先 fallback 防卡顿；文件名作者+标题；与电脑版对齐；changelog 精简为近 5 期并补充脚本简介
+// @changelog   2026-12-10 3.0.31 【Reddit】优先 fallback_url 音画一体，拒绝 m3u8/mpd，DASH 附带音轨下载
+// @changelog   2026-12-10 3.0.30 【命名】下载文件名改为「作者 - 标题」
+// @changelog   2026-12-10 3.0.29 【多视频】全站详情页多视频合并
+// @changelog   2026-12-10 3.0.28 【IG/分站】轮播与分区视频挖掘补全
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*
@@ -168,37 +163,11 @@
 // ==/UserScript==
 
 /* =============================================================================
- * CHANGELOG（详细说明 · 与上方 @changelog 同步维护）
- * 约定：自 3.0.18 起，每次改动必须：
- *   1) @version 递增
- *   2) 增加一条 // @changelog   YYYY-MM-DD x.y.z …
- *   3) 在本 CHANGELOG 块追加对应小节（可与 @changelog 同文或更细）
- * ---------------------------------------------------------------------------
- * 3.0.14  修复悬浮开关无效
- *   - 根因：CSS 将 .upmd-inline-btn 永久 display:none !important
- *   - 处理：为内联按钮补全可见样式；用 body.upmd-fab-off 控制显隐
- *
- * 3.0.15  插件面板可单独开/关
- *   - 油猴菜单、页内设置均拆为「开启」「关闭」两项
- *   - 关闭帖子旁按钮后，仍可从扩展菜单重新开启
- *
- * 3.0.16  右下角总开关 + 新图标
- *   - 总开关 FAB：⚡ 表示帖子旁悬浮开启，🚫 表示已关闭（可点恢复）
- *   - 头像旁内联按钮图标由 📄 改为 ⬇
- *   - 关闭内联时总开关仍显示，避免无法恢复
- *
- * 3.0.17  总开关可移动 / 锁定 / 隐藏
- *   - 未锁定时可拖动，松手写入 GM（upmd_master_pos）
- *   - 长按约 0.65s 或菜单切换锁定（upmd_master_locked）
- *   - 可隐藏总开关（upmd_master_hidden）；油猴菜单「显示总开关」恢复
- *   - 支持重置到右下角默认位置
- *
- * 3.0.18  修复无法启动
- *   - 根因：rebuildMenu() 在 const MASTER_* 初始化前执行 → TDZ ReferenceError
- *   - 处理：去掉过早的 rebuildMenu；待总开关逻辑初始化后再刷新菜单
- *
- * 3.0.19  文档
- *   - 补全 3.0.14–3.0.18 说明；明确后续版本必须同步写 @changelog 与本块
+ * 脚本简介
+ *   手机浏览器（油猴）下一键导出当前帖为 Markdown，并下载图片/视频。
+ *   支持 X/Threads/Reddit/IG/FB/Pinterest/TikTok/TG/微博/小红书/CSDN/知乎等；
+ *   分站视频识别、多视频合并、Reddit 防卡顿、作者-标题命名；可选推送 1DM。
+ * 近 5 期：见上方 @changelog（3.0.28–3.1.0）
  * =========================================================================== */
 /* ==== 本地化内嵌依赖（开始） ==== */
 /* JSZip 3.10.1（MIT License, (c) Stuart Knightley）内嵌，去 CDN 依赖 */
@@ -1874,7 +1843,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                             showToast("解析失败");
                             return;
                         }
-                        const workName = sanitizeFilename(data.title || data.folderName || "post", 80);
+                        const workName = buildWorkName(data, 80);
                         try {
                             const localNames = (data.images || []).map((src, i) => {
                                 const ext = ((src.match(/\.(png|jpe?g|webp|gif)(?:\?|$)/i) || [])[1] || "jpg")
@@ -2366,10 +2335,39 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             }
         });
 
-        // 3) X / Twitter: page often only exposes blob: on <video>; real MP4s live in embedded JSON / HTML
-        if (platform === "x") {
-            collectXVideoUrls(scope, videos, seen);
+        // 3) 分站视频挖掘
+        function pushVideo(raw, poster) {
+            if (!raw) return;
+            let u = decodeJsUrl(String(raw).trim()).split(/["'\s<>]/)[0];
+            if (!u) return;
+            if (!/^blob:/i.test(u) && !/^https?:/i.test(u)) {
+                try { u = absUrl(u); } catch (_) { return; }
+            }
+            if (seen.has(u)) return;
+            if (/\.mpd|m3u8|playlist/i.test(u)) return;
+            seen.add(u);
+            videos.push({ url: /^blob:/i.test(u) ? u : absUrl(u), poster: poster ? absUrl(poster) : "" });
         }
+        // 允许收集 blob（后续可提示无法保存）
+        root.querySelectorAll("video").forEach(v => {
+            const src = v.currentSrc || v.src || "";
+            if (src && /^blob:/i.test(src) && !seen.has(src)) {
+                seen.add(src);
+                videos.push({ url: src, poster: v.poster ? absUrl(v.poster) : "" });
+            }
+        });
+        if (platform === "x") collectXVideoUrls(scope, videos, seen);
+        else if (platform === "facebook") collectFacebookVideoUrls(scope, videos, seen, pushVideo);
+        else if (platform === "reddit") collectRedditVideoUrls(scope, videos, seen, pushVideo);
+        else if (platform === "instagram") collectInstagramVideoUrls(scope, videos, seen, pushVideo);
+        else if (platform === "threads") collectThreadsVideoUrls(scope, videos, seen, pushVideo);
+        else if (platform === "tiktok") collectTikTokVideoUrls(scope, videos, seen, pushVideo);
+        else if (platform === "weibo") collectWeiboVideoUrls(scope, videos, seen, pushVideo);
+        else if (platform === "xiaohongshu") collectXhsVideoUrls(scope, videos, seen, pushVideo);
+        else if (platform === "telegram") collectTelegramVideoUrls(scope, videos, seen, pushVideo);
+        else if (platform === "pinterest") collectPinterestVideoUrls(scope, videos, seen, pushVideo);
+        else if (platform === "zhihu") collectZhihuVideoUrls(scope, videos, seen, pushVideo);
+        else if (platform === "dailymotion") collectDailymotionVideoUrls(scope, videos, seen, pushVideo);
 
         return videos;
     }
@@ -2523,7 +2521,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             if (!prev || c.score > prev.score) byMedia.set(key, c);
         });
         // 同一推文通常只有 1 个视频（偶尔 2）；只取最高质量的前 2 个不同 media
-        const best = Array.from(byMedia.values()).sort((a, b) => b.score - a.score).slice(0, 2);
+        const best = Array.from(byMedia.values()).sort((a, b) => b.score - a.score).slice(0, 6);
 
         best.forEach(c => {
             if (seen.has(c.url)) return;
@@ -2540,6 +2538,337 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
     }
 
+
+    function decodeJsUrl(v) {
+        return String(v || "")
+            .replace(/\\u0026/gi, "&")
+            .replace(/\\u003D/gi, "=")
+            .replace(/\\u002F/gi, "/")
+            .replace(/\\\//g, "/")
+            .replace(/&amp;/g, "&");
+    }
+
+    function pickVideoUrlFromText(text) {
+        if (!text) return "";
+        const pats = [
+            /"fallback_url"\s*:\s*"(https[^"]+)"/i,
+            /"playable_url_quality_hd"\s*:\s*"(https[^"]+)"/i,
+            /"browser_native_hd_url"\s*:\s*"(https[^"]+)"/i,
+            /"playable_url"\s*:\s*"(https[^"]+)"/i,
+            /"video_url"\s*:\s*"(https[^"]+)"/i
+        ];
+        for (const re of pats) {
+            const m = text.match(re);
+            if (m && m[1]) {
+                const u = decodeJsUrl(m[1]);
+                if (/^https?:\/\//i.test(u) && !/\.mpd|m3u8/i.test(u)) return u;
+            }
+        }
+        const decoded = decodeJsUrl(text);
+        const mp4s = decoded.match(/https?:\/\/[^\s"'<>\\)]+\.mp4(?:[^\s"'<>\\)]{0,400})?/gi) || [];
+        const cdn = mp4s.find(x => /cdninstagram|scontent|fbcdn|v\.redd\.it|video\.twimg|tiktokcdn|xhscdn|weibocdn/i.test(x));
+        return cdn || mp4s[0] || "";
+    }
+
+    function pickAllVideoUrlsFromText(text, limit) {
+        limit = Math.max(1, Math.min(12, limit || 6));
+        if (!text) return [];
+        const out = [];
+        const seen = new Set();
+        const push = (raw) => {
+            if (!raw) return;
+            let u = decodeJsUrl(String(raw)).split(/["'\s<>]/)[0];
+            if (!/^https?:\/\//i.test(u)) return;
+            if (/dash_mpd|\.mpd|m3u8|segment|init\.mp4/i.test(u)) return;
+            const k = u.split("?")[0];
+            if (seen.has(k)) return;
+            seen.add(k);
+            out.push(u);
+        };
+        try {
+            (text.match(/"video_versions"\s*:\s*\[[^\]]{0,4000}\]/gi) || []).forEach(block => {
+                const urls = [];
+                const re = /"url"\s*:\s*"(https[^"]+)"/gi;
+                let m;
+                while ((m = re.exec(block))) urls.push(decodeJsUrl(m[1]));
+                urls.sort((a, b) => b.length - a.length);
+                if (urls[0]) push(urls[0]);
+            });
+        } catch (_) {}
+        const fieldRe = /"(?:fallback_url|playable_url_quality_hd|browser_native_hd_url|playable_url|video_url)"\s*:\s*"(https[^"]+)"/gi;
+        let m;
+        while ((m = fieldRe.exec(text)) && out.length < limit) push(m[1]);
+        const mp4s = decodeJsUrl(text).match(/https?:\/\/[^\s"'<>\\)]+\.mp4(?:[^\s"'<>\\)]{0,400})?/gi) || [];
+        for (const x of mp4s) {
+            if (out.length >= limit) break;
+            if (!/dash|init|segment|\.mpd/i.test(x)) push(x);
+        }
+        return out.slice(0, limit);
+    }
+
+    function collectCdnVideosInScope(scope, videos, seen, pushVideo, hostRe, maxN) {
+        const root = (scope && scope.querySelectorAll) ? scope : document;
+        maxN = maxN || 6;
+        const found = [];
+        const add = (raw, score) => {
+            if (!raw || typeof raw !== "string") return;
+            let u = decodeJsUrl(String(raw).trim()).split(/["'\s<>]/)[0];
+            if (!u || !/^https?:\/\//i.test(u)) return;
+            if (/\.mpd|m3u8|playlist/i.test(u)) return;
+            if (hostRe && !hostRe.test(u)) return;
+            if (seen.has(u) || found.some(x => x.url === u)) return;
+            found.push({ url: u, score: score || 1 });
+        };
+        try {
+            root.querySelectorAll("video").forEach(v => {
+                const src = v.currentSrc || v.src || "";
+                if (src && !/^blob:/i.test(src)) add(src, 8);
+                v.querySelectorAll("source").forEach(s => {
+                    const ssrc = s.src || s.getAttribute("src") || "";
+                    if (ssrc && !/^blob:/i.test(ssrc)) add(ssrc, 7);
+                });
+            });
+            const html = (root.outerHTML || root.innerHTML || "").slice(0, 500000);
+            (html.match(/https?:\/\/[^"'\\\s<>]{10,320}\.mp4(?:\?[^"'\\\s<>]*)?/gi) || []).forEach(x => add(x, 4));
+        } catch (_) {}
+        found.sort((a, b) => b.score - a.score);
+        const pathSeen = new Set();
+        let n = 0;
+        found.forEach(c => {
+            if (n >= maxN) return;
+            let key = c.url.split("?")[0];
+            try { key = new URL(c.url).pathname; } catch (_) {}
+            if (pathSeen.has(key)) return;
+            pathSeen.add(key);
+            if (typeof pushVideo === "function") pushVideo(c.url, "");
+            else if (!seen.has(c.url)) {
+                seen.add(c.url);
+                videos.push({ url: absUrl(c.url), poster: "" });
+            }
+            n++;
+        });
+        return n;
+    }
+
+    function collectFacebookVideoUrls(scope, videos, seen, pushVideo) {
+        const root = (scope && scope.querySelectorAll) ? scope : document;
+        try {
+            root.querySelectorAll("[data-store],[data-video-url],[data-video]").forEach(nd => {
+                for (const a of nd.getAttributeNames()) {
+                    const v = nd.getAttribute(a) || "";
+                    if (v.length > 40 && /playable_url|browser_native|\.mp4/i.test(v)) {
+                        pickAllVideoUrlsFromText(v, 4).forEach(u => {
+                            if (typeof pushVideo === "function") pushVideo(u, "");
+                        });
+                    }
+                }
+            });
+            const html = (root.outerHTML || "").slice(0, 600000);
+            pickAllVideoUrlsFromText(html, 6).forEach(u => {
+                if (/fbcdn|scontent|\.mp4/i.test(u) && typeof pushVideo === "function") pushVideo(u, "");
+            });
+        } catch (e) { console.warn("[UPMD] FB mobile videos", e); }
+    }
+
+    function collectRedditVideoUrls(scope, videos, seen, pushVideo) {
+        const root = (scope && scope.querySelectorAll) ? scope : document;
+        const cands = [];
+        const add = (raw, score) => {
+            if (!raw) return;
+            let u = decodeJsUrl(String(raw)).replace(/&amp;/g, "&").split(/["'\s<>]/)[0];
+            if (!/^https?:\/\//i.test(u)) return;
+            if (/\.(mpd|m3u8)(\?|$)|HLSPlaylist|DASHPlaylist/i.test(u)) return;
+            if (cands.some(c => c.url.split("?")[0] === u.split("?")[0])) return;
+            cands.push({ url: u, score: score || 1 });
+        };
+        try {
+            const html = ((root.outerHTML || "") + "\n" + (document.documentElement.innerHTML || "")).slice(0, 1500000);
+            (html.matchAll(/"fallback_url"\s*:\s*"(https:[^"]+)"/gi) || []).forEach(m => add(m[1], 100));
+            (html.match(/https:\/\/v\.redd\.it\/[A-Za-z0-9]+\/[^"'\\\s]*\.mp4[^"'\\\s]*/gi) || []).forEach(u => {
+                let s = 40;
+                if (/fallback/i.test(u)) s = 95;
+                else if (/DASH_1080/i.test(u)) s = 70;
+                else if (/DASH_720/i.test(u)) s = 60;
+                else if (/audio/i.test(u)) s = 5;
+                add(u, s);
+            });
+            const ids = new Set();
+            (html.match(/https:\/\/v\.redd\.it\/([A-Za-z0-9]+)/gi) || []).forEach(x => {
+                const id = (x.match(/v\.redd\.it\/([A-Za-z0-9]+)/i) || [])[1];
+                if (id) ids.add(id);
+            });
+            ids.forEach(id => {
+                const b = "https://v.redd.it/" + id;
+                add(b + "/DASH_720.mp4?source=fallback", 75);
+                add(b + "/DASH_1080.mp4?source=fallback", 80);
+            });
+            root.querySelectorAll("shreddit-player, source, a[href*='v.redd.it'], video").forEach(el => {
+                const u = el.currentSrc || el.src || el.getAttribute("src") || el.getAttribute("href") || "";
+                if (u) add(u, 35);
+            });
+        } catch (e) { console.warn("[UPMD] reddit mobile", e); }
+        cands.sort((a, b) => b.score - a.score);
+        const used = new Set();
+        let kept = 0;
+        cands.forEach(c => {
+            if (kept >= 4) return;
+            if (/audio/i.test(c.url) && !/fallback/i.test(c.url)) return;
+            const idm = c.url.match(/v\.redd\.it\/([A-Za-z0-9]+)/i);
+            const id = idm ? idm[1] : c.url.split("?")[0];
+            if (used.has(id)) return;
+            used.add(id);
+            const audioUrl = (idm && /\/DASH_\d+\.mp4/i.test(c.url)) ? ("https://v.redd.it/" + idm[1] + "/DASH_audio.mp4") : "";
+            if (typeof pushVideo === "function") {
+                pushVideo(c.url, "");
+                if (audioUrl && videos.length) {
+                    for (let i = videos.length - 1; i >= 0; i--) {
+                        if (videos[i] && String(videos[i].url).indexOf(id) >= 0) {
+                            videos[i].audioUrl = audioUrl;
+                            break;
+                        }
+                    }
+                }
+            } else if (!seen.has(c.url)) {
+                seen.add(c.url);
+                videos.push({ url: absUrl(c.url), poster: "", audioUrl });
+            }
+            kept++;
+        });
+        if (kept) console.log("[UPMD] Reddit mobile videos", kept);
+    }
+
+    function collectInstagramVideoUrls(scope, videos, seen, pushVideo) {
+        collectCdnVideosInScope(scope, videos, seen, pushVideo, /cdninstagram|scontent|fbcdn/i, 6);
+        try {
+            pickAllVideoUrlsFromText(((scope && scope.outerHTML) || "").slice(0, 400000), 6).forEach(u => {
+                if (/cdninstagram|scontent|fbcdn/i.test(u) && typeof pushVideo === "function") pushVideo(u, "");
+            });
+        } catch (_) {}
+    }
+
+    function collectThreadsVideoUrls(scope, videos, seen, pushVideo) {
+        collectCdnVideosInScope(scope, videos, seen, pushVideo, /cdninstagram|scontent|fbcdn|threads/i, 6);
+    }
+
+    function collectTikTokVideoUrls(scope, videos, seen, pushVideo) {
+        collectCdnVideosInScope(scope, videos, seen, pushVideo, /tiktokcdn|byteoversea|ibytedtos|tiktok/i, 4);
+    }
+
+    function collectWeiboVideoUrls(scope, videos, seen, pushVideo) {
+        collectCdnVideosInScope(scope, videos, seen, pushVideo, /sinaimg|weibocdn|video\.weibo|miaopai/i, 6);
+        try {
+            pickAllVideoUrlsFromText(((scope && scope.outerHTML) || "").slice(0, 400000), 6).forEach(u => {
+                if (/sina|weibo|miaopai/i.test(u) && typeof pushVideo === "function") pushVideo(u, "");
+            });
+        } catch (_) {}
+    }
+
+    function collectXhsVideoUrls(scope, videos, seen, pushVideo) {
+        collectCdnVideosInScope(scope, videos, seen, pushVideo, /xhscdn|xiaohongshu|sns-video/i, 6);
+    }
+
+    function collectTelegramVideoUrls(scope, videos, seen, pushVideo) {
+        collectCdnVideosInScope(scope, videos, seen, pushVideo, /telegram|telesco\.pe/i, 6);
+    }
+
+    function collectPinterestVideoUrls(scope, videos, seen, pushVideo) {
+        collectCdnVideosInScope(scope, videos, seen, pushVideo, /pinimg|pinterest/i, 4);
+        try {
+            document.querySelectorAll('meta[property="og:video"]').forEach(m => {
+                if (m.content && typeof pushVideo === "function") pushVideo(m.content, "");
+            });
+        } catch (_) {}
+    }
+
+    function collectZhihuVideoUrls(scope, videos, seen, pushVideo) {
+        collectCdnVideosInScope(scope, videos, seen, pushVideo, /zhimg|zhihu/i, 6);
+    }
+
+    function collectDailymotionVideoUrls(scope, videos, seen, pushVideo) {
+        collectCdnVideosInScope(scope, videos, seen, pushVideo, /dmcdn|dailymotion/i, 3);
+    }
+
+    async function findAllRealVideosForPage() {
+        const list = [];
+        const seen = new Set();
+        const push = (u) => {
+            if (!u) return;
+            u = decodeJsUrl(u).split(/["'\s]/)[0];
+            if (!/^https?:\/\//i.test(u) || !/\.mp4|v\.redd\.it|video\.twimg/i.test(u)) return;
+            if (/\.mpd|m3u8/i.test(u)) return;
+            const k = u.split("?")[0];
+            if (seen.has(k)) return;
+            seen.add(k);
+            list.push(u);
+        };
+        try {
+            pickAllVideoUrlsFromText((document.documentElement.innerHTML || "").slice(0, 2000000), 12).forEach(push);
+        } catch (_) {}
+        if (/instagram\.com/i.test(location.hostname)) {
+            const sc = (location.pathname.match(/\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/) || [])[1];
+            if (sc) {
+                try {
+                    const w = (typeof unsafeWindow !== "undefined" && unsafeWindow) ? unsafeWindow : window;
+                    const r = await w.fetch("https://www.instagram.com/p/" + sc + "/?__a=1&__d=dis", {
+                        credentials: "include", cache: "no-store",
+                        headers: { "x-ig-app-id": "936619743392459", "Accept": "application/json" }
+                    });
+                    if (r.ok) {
+                        const j = await r.json();
+                        const walk = (o, d) => {
+                            if (!o || d > 10) return;
+                            if (Array.isArray(o)) return o.forEach(x => walk(x, d + 1));
+                            if (typeof o !== "object") return;
+                            if (Array.isArray(o.video_versions)) {
+                                let best = null, bw = 0;
+                                o.video_versions.forEach(x => {
+                                    if (x && x.url && (x.width || 0) >= bw) { bw = x.width || 0; best = x.url; }
+                                });
+                                if (best) push(best);
+                            }
+                            if (Array.isArray(o.carousel_media)) o.carousel_media.forEach(cm => walk(cm, d + 1));
+                            for (const k in o) {
+                                if (k === "video_versions" || k === "carousel_media") continue;
+                                walk(o[k], d + 1);
+                            }
+                        };
+                        walk(j, 0);
+                    }
+                } catch (_) {}
+            }
+        }
+        if (list.length) console.log("[UPMD] findAllRealVideos mobile:", list.length);
+        return list;
+    }
+
+    async function mergeAllPageVideos(data) {
+        if (!data) return data;
+        if (!Array.isArray(data.videos)) data.videos = [];
+        try {
+            const more = await findAllRealVideosForPage();
+            more.forEach(u => {
+                if (!data.videos.some(v => v && v.url && String(v.url).split("?")[0] === u.split("?")[0])) {
+                    data.videos.push({ url: u, poster: "" });
+                }
+            });
+            data.videos = dedupeVideos(data.videos).slice(0, 10);
+        } catch (e) { console.warn("[UPMD] mergeAllPageVideos", e); }
+        return data;
+    }
+
+    function buildWorkName(data, max) {
+        max = max || 80;
+        if (!data) return "post";
+        const author = String(data.author || data.handle || "").replace(/^@/, "").replace(/\s+/g, " ").trim();
+        let title = String(data.title || "").replace(/\s+/g, " ").trim();
+        if (!title) {
+            const t2 = String(data.text || "").replace(/\s+/g, " ").trim();
+            title = t2 ? t2.slice(0, 40) : "";
+        }
+        let name = (author && title) ? (author + " - " + title) : (author || title || data.folderName || "post");
+        return sanitizeFilename(name, max) || "post";
+    }
+
     /** Ensure posters of videos also appear in images list. */
     function mergeVideoPosters(images, videos) {
         const out = Array.isArray(images) ? images.slice() : [];
@@ -2550,20 +2879,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
 
     async function extractFromElement(el) {
-        if (platform === "x") return extractX(el);
-        if (platform === "threads") return extractThreads(el);
-        if (platform === "reddit") return extractReddit(el);
-        if (platform === "instagram") return await extractInstagram(el);
-        if (platform === "facebook") return extractFacebook(el);
-        if (platform === "pinterest") return extractPinterest(el);
-        if (platform === "dailymotion") return extractDailymotion(el);
-        if (platform === "tiktok") return extractTikTok(el);
-        if (platform === "telegram") return extractTelegram(el);
-        if (platform === "weibo") return extractWeibo(el);
-        if (platform === "xiaohongshu") return extractXiaohongshu(el);
-        if (platform === "csdn") return extractCsdn(el);
-        if (platform === "zhihu") return extractZhihu(el);
-        return extractGeneric(el);
+        let data;
+        if (platform === "x") data = extractX(el);
+        else if (platform === "threads") data = extractThreads(el);
+        else if (platform === "reddit") data = extractReddit(el);
+        else if (platform === "instagram") data = await extractInstagram(el);
+        else if (platform === "facebook") data = extractFacebook(el);
+        else if (platform === "pinterest") data = extractPinterest(el);
+        else if (platform === "dailymotion") data = extractDailymotion(el);
+        else if (platform === "tiktok") data = extractTikTok(el);
+        else if (platform === "telegram") data = extractTelegram(el);
+        else if (platform === "weibo") data = extractWeibo(el);
+        else if (platform === "xiaohongshu") data = extractXiaohongshu(el);
+        else if (platform === "csdn") data = extractCsdn(el);
+        else if (platform === "zhihu") data = extractZhihu(el);
+        else data = extractGeneric(el);
+        try { await mergeAllPageVideos(data); } catch (e) { console.warn("[UPMD] merge", e); }
+        return data;
     }
 
     function extractX(article) {
@@ -3845,7 +4177,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     localBase = String(localImages[i]).replace(/^\.\//, "").split("/").pop();
                 } else if (localImages === true || localImages == null) {
                     // 与下载逻辑一致的命名：单图=作品名，多图=作品名_01
-                    const work = sanitizeFilename(data.title || data.folderName || "post", 80);
+                    const work = buildWorkName(data, 80);
                     const ext = (remote.match(/\.(png|jpe?g|webp|gif)(?:\?|$)/i) || [, "jpg"])[1]
                         .toLowerCase().replace("jpeg", "jpg");
                     localBase = data.images.length === 1
@@ -3868,7 +4200,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             lines.push("");
             data.videos.forEach((v, i) => {
                 const n = i + 1;
-                const work = sanitizeFilename(data.title || data.folderName || "post", 80);
+                const work = buildWorkName(data, 80);
                 const vlabel = data.videos.length === 1 ? work : work + "_视频" + pad2(n);
                 // 本地文件名约定 + 外链
                 if (v.poster) {
@@ -3935,8 +4267,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     async function downloadZip(data) {
         // 顺序：先写好「本地+外链」MD → 浏览器本地下载全部媒体
         // 1DM 仅作为「额外推送」且只推媒体直链，不再替代浏览器下载
-        const workName = sanitizeFilename(data.title || data.folderName || "post", 80);
-        const base = sanitizeFilename(data.folderName || data.title || "post");
+        const workName = buildWorkName(data, 80);
+        const base = buildWorkName(data, 80);
         // 图片 / 视频 URL 去重，避免同一文件触发多次下载确认
         const imgs = dedupeUrls(data.images || []);
         const vids = dedupeVideos(data.videos || []);
@@ -4128,7 +4460,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
 
     async function downloadImagesOnly(data) {
-        const workName = sanitizeFilename(data.title || data.folderName || "post", 80);
+        const workName = buildWorkName(data, 80);
         const imgs = dedupeUrls(data.images || []);
         const vids = dedupeVideos(data.videos || []);
         if (!imgs.length && !vids.length) { showToast("没有检测到图片或视频"); return; }
@@ -4162,9 +4494,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             showToast(`下载视频 ${i + 1}/${vids.length}…`);
             try {
                 if (isDirectMediaUrl(v.url)) {
-                    // 直链直接下，避免长时间 fetch
                     triggerDownload(v.url, vlabel + ".mp4", { also1DM: also1DM });
                     vok++;
+                    if (v.audioUrl && isDirectMediaUrl(v.audioUrl)) {
+                        try {
+                            triggerDownload(v.audioUrl, vlabel + "_音频.mp4", { also1DM: also1DM });
+                            await sleep(400);
+                        } catch (_) {}
+                    }
                     await sleep(isAndroid() ? 600 : 400);
                 } else {
                     try {

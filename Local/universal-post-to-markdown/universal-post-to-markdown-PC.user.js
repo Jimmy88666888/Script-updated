@@ -1,28 +1,13 @@
 // ==UserScript==
 // @name         Markdown（电脑版）
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.0.29
-// @changelog   3.0.10 导出附带图片/视频的本地文件与外链双份路径，并生成文件清单 txt
-// @changelog   3.0.11 精简悬浮按钮选择器与导出流程（4221→4156 行）
-// @changelog   2026-12-02 3.0.12 电脑版文件名加 -PC、脚本名加「（电脑版）」；版本号升 1 触发客户端自动更新
-// @changelog   2026-12-02 3.0.13 补全 3.0.10–3.0.11 历版改动说明
-// @changelog   2026-12-03 3.0.14 【修复】面板「开启/关闭悬浮」只弹 Toast、页面无反应：去掉误写的全局 display:none，内联按钮改用 body.upmd-fab-off 统一显隐
-// @changelog   2026-12-03 3.0.15 【设置】油猴插件面板与页内设置拆成「开启悬浮」「关闭悬浮」两项，隐藏后仍可从扩展菜单恢复
-// @changelog   2026-12-03 3.0.16 【总开关】恢复右下角醒目 FAB（开启⚡/关闭🚫）控制全页头像旁悬浮；内联图标 📄→⬇；总开关关闭内联后仍常驻
-// @changelog   2026-12-03 3.0.17 【总开关】支持拖动定位（松手保存）、长按/菜单锁定位置、隐藏总开关；油猴菜单可再显示与重置位置
-// @changelog   2026-12-03 3.0.18 【严重修复】脚本完全无法启动：rebuildMenu 在 MASTER_* 常量初始化前调用触发 TDZ ReferenceError，已延后刷新菜单
-// @changelog   2026-12-03 3.0.19 【说明 + 合并 3.0.20–3.0.32】补全 3.0.14–3.0.18 改动说明；约定后续版本继续在 @changelog 与文首 CHANGELOG 块记录。本版把 3.0.20–3.0.32 合并为一条：本机下载（去/回外部下载器，可回选 Aria2 / MDM / yt-dlp）、打包改 streamFiles+看门狗（不再 120s 硬砍、超 250MB 单独落盘）、Blob 走 <a download> 与「保存成本机文件夹」、取字节三级兜底（GM→页面 fetch→GM+Referer）与打包自检、IG/FB 懒加载图与 blob/MSE 视频真实 MP4 挖掘（video_versions/data-store/og:video/帖子页 HTML）、【视频始终下不了】根因修复：取字节预算不再硬砍成 GM 8s / 页面 12s / 20s，视频统一 90s
-// @changelog   2026-12-10 3.0.20 【视频识别强化】collectVideos 全面加强：多 source/data-* 属性、父级 data-video、scope 内 HTML/脚本扫常见 CDN MP4（twimg/ig/fb/reddit/tiktok/weibo/xhs 等），解决「只能识别到图片、识别不到视频」
-// @changelog   2026-12-10 3.0.21 【媒体分类打包】修「只打包视频/图片却只出 MD」：downloadMediaPackage 对齐同名文件夹逻辑——成功取到的进 ZIP，ZIP 失败则逐文件落盘，全部取失败则浏览器直下，绝不再静默只存 Markdown
-// @changelog   2026-12-10 3.0.22 【Facebook 视频专项】新增 collectFacebookVideoUrls：挖 data-store / playable_url / browser_native_hd_url / videoDeliveryLegacyFields / 内联 JSON / og:video；放宽 upgradeBlobVideos 的 FB 永久链接匹配；视频卡片自动上扩对话框作用域
-// @changelog   2026-12-10 3.0.23 【Facebook 作用域】视频严格锁在当前帖卡片/对话框内：禁止扫 document.body 与全局 script；Feed 默认只保留 1 条视频，避免相邻帖视频被一并下载
-// @changelog   2026-12-10 3.0.24 【多视频】帖内多视频全部识别（X/FB 上限 6，按 scope 内 <video> 数）；upgradeBlobVideos 一对一替换不再共用一条链；【文件夹】导出 ZIP/同名文件夹/媒体打包前弹出自定义文件夹名
-// @changelog   2026-12-10 3.0.25 【全站分区适配】为 Threads/Reddit/IG/TikTok/微博/小红书/TG/Pinterest/知乎/Dailymotion 增加独立视频挖掘（CDN+scope HTML，严格锁当前帖）；collectVideos 按 platform 分发
-// @changelog   2026-12-10 3.0.26 【媒体下载】「媒体分类打包」改为浏览器逐文件直下，不再生成 images/videos ZIP
-// @changelog   2026-12-10 3.0.27 【直下修复】视频优先 fetch 字节再保存，校验 MIME/大小避免存成 .txt；跨域改锚点下载，缓解 Android Edge「没有权限」
-// @changelog   2026-12-10 3.0.28 【多视频·详情页】IG 轮播逐页收视频 + JSON video_versions/carousel_media 全量挖掘；upgradeBlobVideos 用多真链一对一替换
-// @changelog   2026-12-10 3.0.29 【多视频·全站】findAllRealVideosForPage 覆盖 FB/X/TT/微博/小红书/Threads/Reddit；extractFromElement 统一 mergeAllPageVideos
-// @description  X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG + 微博/小红书/CSDN/知乎 导出 MD+图片/视频（每条旁悬浮按钮；电脑版菜单自适应、Alt+M 快捷键；3.0.8 同名文件夹 + 媒体分类打包；3.0.20 视频识别强化；3.0.21 媒体打包兜底；3.0.22 FB 视频专项；3.0.23 FB 作用域；3.0.24 多视频+文件夹名；3.0.25 全站分区视频；3.0.26 媒体浏览器直下；3.0.27 无权限/假 txt；3.0.28 IG 多视频；3.0.29 全站详情页多视频合并）
+// @version      3.1.0
+// @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。帖旁悬浮导出；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；电脑端支持 ZIP/同名文件夹/浏览器直下。
+// @changelog   2026-12-10 3.1.0 【大版本】全站分区分站视频适配与多视频合并；Reddit 优先 fallback 防卡顿；文件名作者+标题；changelog 精简为近 5 期并补充脚本简介
+// @changelog   2026-12-10 3.0.31 【Reddit】优先 fallback_url 音画一体，拒绝 m3u8/mpd，DASH 附带音轨下载
+// @changelog   2026-12-10 3.0.30 【命名】下载文件名改为「作者 - 标题」，取消自定义文件夹名弹窗
+// @changelog   2026-12-10 3.0.29 【多视频】全站详情页 mergeAllPageVideos（FB/X/TT/微博/小红书/Threads/Reddit/IG）
+// @changelog   2026-12-10 3.0.28 【IG】轮播逐页收视频 + JSON video_versions/carousel_media 全量挖掘
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*
@@ -178,47 +163,12 @@
 // ==/UserScript==
 
 /* =============================================================================
- * CHANGELOG（详细说明 · 与上方 @changelog 同步维护）
- * 约定：自 3.0.18 起，每次改动必须：
- *   1) @version 递增
- *   2) 增加一条 // @changelog   YYYY-MM-DD x.y.z …
- *   3) 在本 CHANGELOG 块追加对应小节（可与 @changelog 同文或更细）
- * ---------------------------------------------------------------------------
- * 3.0.14  修复悬浮开关无效
- *   - 根因：CSS 将 .upmd-inline-btn 永久 display:none !important
- *   - 处理：为内联按钮补全可见样式；用 body.upmd-fab-off 控制显隐
- *
- * 3.0.15  插件面板可单独开/关
- *   - 油猴菜单、页内设置均拆为「开启」「关闭」两项
- *   - 关闭帖子旁按钮后，仍可从扩展菜单重新开启
- *
- * 3.0.16  右下角总开关 + 新图标
- *   - 总开关 FAB：⚡ 表示帖子旁悬浮开启，🚫 表示已关闭（可点恢复）
- *   - 头像旁内联按钮图标由 📄 改为 ⬇
- *   - 关闭内联时总开关仍显示，避免无法恢复
- *
- * 3.0.17  总开关可移动 / 锁定 / 隐藏
- *   - 未锁定时可拖动，松手写入 GM（upmd_master_pos）
- *   - 长按约 0.65s 或菜单切换锁定（upmd_master_locked）
- *   - 可隐藏总开关（upmd_master_hidden）；油猴菜单「显示总开关」恢复
- *   - 支持重置到右下角默认位置
- *
- * 3.0.18  修复无法启动
- *   - 根因：rebuildMenu() 在 const MASTER_* 初始化前执行 → TDZ ReferenceError
- *   - 处理：去掉过早的 rebuildMenu；待总开关逻辑初始化后再刷新菜单
- *
- * 3.0.19  文档
- *   - 补全 3.0.14–3.0.18 说明；明确后续版本必须同步写 @changelog 与本块
- *
- *   - 3.0.20–3.0.32 并入本版（合并记录，按主题）：
- *     · 下载：去掉失效的 1DM/YTDLnis 入口 → 本机落盘；可回选 Aria2 / MDM / yt-dlp；新增「Markdown 另存到本机」
- *     · 打包：streamFiles + 进度看门狗（不再 120s 硬砍）；超 250MB 单独落盘；补 文件清单.txt
- *     · 落盘：Blob 走 <a download>；新增「保存成本机文件夹」（showDirectoryPicker 直写 images/videos/MD）
- *     · 取字节：三级兜底（GM → 页面 fetch → GM+Referer，保留各级原因）+「打包自检」；同一出口连败 3 次跳过
- *     · 识别：接受 blob: 媒体、root 无媒体时逐层扩大；接受 data-src/srcset；过滤站内 UI 图标与小图；视频贴只留视频+封面
- *     · 视频真链：IG/FB 桌面版 <video> 为 blob:（MSE），改从 video_versions / data-store / og:video / 帖子页 HTML 挖 MP4
- *     · 【视频始终下不了】根因修复：取字节预算不再被硬砍成 GM 8s / 页面 12s / 上限 20s，视频统一 90s
+ * 脚本简介
+ *   在社交与内容站点一键导出当前帖为 Markdown，并下载图片/视频。
+ *   电脑版侧重：分站视频识别、多视频合并、浏览器直下/ZIP/同名文件夹、作者-标题命名。
+ * 近 5 期：见上方 @changelog（3.0.28–3.1.0）
  * =========================================================================== */
+
 /* ==== 本地化内嵌依赖（开始） ==== */
 /* JSZip 3.10.1（MIT License, (c) Stuart Knightley）内嵌，去 CDN 依赖 */
 /*!
@@ -439,7 +389,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div style="padding:6px 12px 4px;font-size:11px;color:#94a3b8;user-select:none">本地</div>
         <button data-action="save-folder">📁 保存成本机文件夹（图片+视频+MD）</button>
         <button data-action="diag-pack">🩺 打包自检（看卡在哪一步）</button>
-        <button data-action="rename-folder">📁 自定义文件夹名…</button>
         <button data-action="zip">📦 打包同名文件夹（MD + 媒体 + 清单）</button>
         <button data-action="md">📝 仅下载 Markdown</button>
         <button data-action="imgs">🖼️ 浏览器直下图片/视频</button>
@@ -2069,24 +2018,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     return;
                 }
 
-                // 自定义文件夹名
-                if (action === "rename-folder") {
-                    await applyCustomFolderName(currentData);
-                    if (currentData._customFolder) showToast("文件夹名已设为：" + currentData._customFolder, 3000);
-                    else showToast("已取消", 1500);
-                    return;
-                }
-
-                // 会生成文件夹 / ZIP 的操作：先弹出自定义名（可取消则中止）
-                const folderActions = { "save-folder": 1, "local-pack": 1, "zip": 1, "imgs": 1 };
-                if (folderActions[action]) {
-                    const def = sanitizeFilename(currentData.folderName || currentData.title || "post", 80);
-                    const name = await showFolderNameDialog(def);
-                    if (name == null) { showToast("已取消", 1500); return; }
-                    currentData.folderName = name;
-                    currentData._customFolder = name;
-                }
-
                 // 本机下载（替代已移除的外部下载器 1DM / YTDLnis）
                 if (action === "save-folder") { await saveFolderToDisk(currentData); return; }
                 if (action === "diag-pack") { await runPackDiagnostics(currentData); return; }
@@ -2102,7 +2033,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
                 if (action === "zip") await downloadZip(currentData);
                 else if (action === "md") {
-                    const mdName = sanitizeFilename(currentData.title || currentData.folderName || "post", 80);
+                    const mdName = buildWorkName(currentData, 80);
                     const wantTxt = isAndroid() || platform === "facebook";
                     saveMarkdownFile("\ufeff" + buildMarkdown(currentData, null), mdName, { withTxt: wantTxt });
                     showToast("✅ Markdown 已触发（.md" + (wantTxt ? " + 一份.txt" : "") + "）+ 已复制剪贴板：" + mdName, 4000);
@@ -2134,6 +2065,34 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (!u) return "";
         try { return new URL(u, location.href).href; } catch { return u; }
     }
+    /**
+     * 下载/打包文件名前缀：作者 + 帖子标题（无则回退 handle / folderName / post）
+     */
+    function buildWorkName(data, max) {
+        max = max || 80;
+        if (!data) return "post";
+        const author = String(data.author || data.handle || "")
+            .replace(/^@/, "")
+            .replace(/\s+/g, " ")
+            .trim();
+        let title = String(data.title || "")
+            .replace(/\s+/g, " ")
+            .trim();
+        // 标题与作者重复时去掉重复段
+        if (title && author && (title === author || title.indexOf(author) === 0)) {
+            const rest = title.slice(author.length).replace(/^[\s\-_|:：]+/, "");
+            if (rest) title = rest;
+        }
+        if (!title) {
+            const t2 = String(data.text || "").replace(/\s+/g, " ").trim();
+            title = t2 ? t2.slice(0, 40) : "";
+        }
+        let name = "";
+        if (author && title) name = author + " - " + title;
+        else name = author || title || data.folderName || data.statusId || "post";
+        return sanitizeFilename(name, max) || "post";
+    }
+
     function sanitizeFilename(name, max = 60) {
         return String(name || "post")
             .replace(/[\\/:*?"<>|\x00-\x1f]/g, "_")
@@ -3439,30 +3398,137 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (n) console.log("[UPMD] Threads videos:", n);
     }
 
+    /**
+     * Reddit 视频：优先 reddit_video.fallback_url（音画一体 progressive）。
+     * 避免只下到 DASH 无音轨分片导致播放卡顿/无声。
+     */
     function collectRedditVideoUrls(scope, videos, seen, pushVideo) {
         const root = (scope && scope.querySelectorAll) ? scope : document;
-        // v.redd.it / packager / HLS fallback
+        const candidates = []; // { url, score, audioUrl }
+
+        function addCand(raw, score, audioUrl) {
+            if (!raw || typeof raw !== "string") return;
+            let u = decodeJsUrl(String(raw).trim()).replace(/&amp;/g, "&");
+            u = u.split(/["'\s<>]/)[0];
+            if (!u || !/^https?:\/\//i.test(u)) return;
+            // 明确拒绝播放列表 / 清单（存成 mp4 会严重卡顿或无法播）
+            if (/\.(mpd|m3u8)(\?|$)/i.test(u) || /\/HLSPlaylist|\/DASHPlaylist|playlist/i.test(u)) return;
+            if (/preview\.redd\.it|external-preview/i.test(u) && !/\.mp4/i.test(u)) return;
+            if (candidates.some(c => c.url.split("?")[0] === u.split("?")[0])) return;
+            candidates.push({ url: u, score: score || 1, audioUrl: audioUrl || "" });
+        }
+
+        // A) 页面 JSON：reddit_video.fallback_url / dash_url / hls_url
         try {
-            root.querySelectorAll('a[href*="v.redd.it"], a[href*="packaged-media"], source[src*="v.redd.it"]').forEach(a => {
-                const u = a.getAttribute("href") || a.getAttribute("src") || a.href || "";
-                if (u && typeof pushVideo === "function") {
-                    // 优先 DASH 旁的 720/1080 渐进式若可见
-                    pushVideo(u, "");
+            const texts = [];
+            root.querySelectorAll("script, shreddit-post, shreddit-player").forEach(n => {
+                const t = (n.textContent || "") + " " + (n.outerHTML || "");
+                if (/reddit_video|fallback_url|v\.redd\.it/i.test(t)) texts.push(t.slice(0, 500000));
+            });
+            texts.push((document.documentElement.innerHTML || "").slice(0, 1500000));
+            const blob = texts.join("\n");
+            // fallback_url 最高优先（通常含音轨）
+            const fb = blob.matchAll(/"fallback_url"\s*:\s*"(https:[^"]+)"/gi);
+            for (const m of fb) addCand(m[1], 100, "");
+            // 完整 progressive 直链
+            const mp4s = blob.matchAll(/https:\/\/v\.redd\.it\/[A-Za-z0-9]+\/[^"'\s\\]*\.mp4[^"'\s\\]*/gi);
+            for (const m of mp4s) {
+                const u = m[0];
+                let score = 40;
+                if (/fallback/i.test(u)) score = 95;
+                else if (/DASH_1080/i.test(u)) score = 70;
+                else if (/DASH_720/i.test(u)) score = 60;
+                else if (/DASH_480/i.test(u)) score = 50;
+                else if (/DASH_360|DASH_240/i.test(u)) score = 30;
+                else if (/audio/i.test(u)) score = 5; // 音轨单独记
+                addCand(u, score, "");
+            }
+            // 从 v.redd.it/ID 推导：优先尝试带音的 fallback 风格，再高分辨率 DASH
+            const ids = new Set();
+            (blob.match(/https:\/\/v\.redd\.it\/([A-Za-z0-9]+)/gi) || []).forEach(x => {
+                const id = (x.match(/v\.redd\.it\/([A-Za-z0-9]+)/i) || [])[1];
+                if (id) ids.add(id);
+            });
+            ids.forEach(id => {
+                const base = "https://v.redd.it/" + id;
+                // Reddit 常见 progressive（部分帖 fallback 即此路径）
+                addCand(base + "/DASH_720.mp4?source=fallback", 75, base + "/DASH_audio.mp4");
+                addCand(base + "/DASH_480.mp4?source=fallback", 55, base + "/DASH_audio.mp4");
+                addCand(base + "/DASH_1080.mp4?source=fallback", 80, base + "/DASH_audio.mp4");
+            });
+        } catch (e) { console.warn("[UPMD] reddit json scan", e); }
+
+        // B) DOM
+        try {
+            root.querySelectorAll('a[href*="v.redd.it"], source[src*="v.redd.it"], video').forEach(a => {
+                const u = a.currentSrc || a.src || a.getAttribute("src") || a.getAttribute("href") || a.href || "";
+                if (u) addCand(u, 35, "");
+            });
+            root.querySelectorAll("shreddit-player").forEach(el => {
+                ["src", "preview"].forEach(a => {
+                    const v = el.getAttribute(a) || "";
+                    if (v) addCand(v, 45, "");
+                });
+                const pj = el.getAttribute("packaged-media-json") || "";
+                if (pj) {
+                    try {
+                        const j = JSON.parse(pj);
+                        const walk = (o, d) => {
+                            if (!o || d > 8) return;
+                            if (typeof o === "string" && /v\.redd\.it|\.mp4/i.test(o)) addCand(o, 65, "");
+                            if (Array.isArray(o)) o.forEach(x => walk(x, d + 1));
+                            else if (typeof o === "object") {
+                                if (o.fallback_url) addCand(o.fallback_url, 100, "");
+                                if (o.dash_url) { /* skip mpd */ }
+                                for (const k in o) walk(o[k], d + 1);
+                            }
+                        };
+                        walk(j, 0);
+                    } catch (_) {}
                 }
             });
         } catch (_) {}
-        const n = collectCdnVideosInScope(scope, videos, seen, pushVideo,
-            /v\.redd\.it|redd\.it|redditmedia|preview\.redd/i, 6);
-        // shreddit-player 属性
-        try {
-            root.querySelectorAll("shreddit-player, shreddit-aspect-ratio").forEach(el => {
-                ["src", "preview", "packaged-media-json"].forEach(a => {
-                    const v = el.getAttribute(a) || "";
-                    if (/v\.redd\.it|\.mp4/i.test(v) && typeof pushVideo === "function") pushVideo(v, "");
-                });
-            });
-        } catch (_) {}
-        if (n) console.log("[UPMD] Reddit videos:", n);
+
+        // 排序：fallback / 高分优先；同 id 只留一条视频 + 可选音轨
+        candidates.sort((a, b) => b.score - a.score);
+        const usedId = new Set();
+        let kept = 0;
+        candidates.forEach(c => {
+            if (kept >= 4) return;
+            if (/audio/i.test(c.url) && !/fallback/i.test(c.url)) return; // 音轨不单独当主视频
+            const idm = c.url.match(/v\.redd\.it\/([A-Za-z0-9]+)/i);
+            const id = idm ? idm[1] : c.url.split("?")[0];
+            if (usedId.has(id)) return;
+            usedId.add(id);
+            // 为 DASH 无音轨附带 audioUrl 提示（下载层可另存）
+            let audioUrl = c.audioUrl || "";
+            if (!audioUrl && /\/DASH_\d+\.mp4/i.test(c.url) && idm) {
+                audioUrl = "https://v.redd.it/" + idm[1] + "/DASH_audio.mp4";
+            }
+            if (typeof pushVideo === "function") {
+                pushVideo(c.url, "");
+                // 把音轨挂到最后一条 video 对象上
+                if (audioUrl && videos.length) {
+                    const last = videos[videos.length - 1];
+                    if (last && last.url === c.url || (last && String(last.url).indexOf(idm ? idm[1] : "") >= 0)) {
+                        last.audioUrl = audioUrl;
+                    } else {
+                        // pushVideo 可能做了 absUrl，按 pathname 匹配
+                        for (let i = videos.length - 1; i >= 0; i--) {
+                            if (videos[i] && videos[i].url && videos[i].url.indexOf(id) >= 0) {
+                                videos[i].audioUrl = audioUrl;
+                                break;
+                            }
+                        }
+                    }
+                }
+            } else if (!seen.has(c.url)) {
+                seen.add(c.url);
+                videos.push({ url: absUrl(c.url), poster: "", audioUrl: audioUrl || "" });
+            }
+            kept++;
+        });
+        if (kept) console.log("[UPMD] Reddit videos (prefer fallback):", kept, candidates.slice(0, 3).map(c => c.score + " " + c.url.slice(0, 80)));
     }
 
     function collectInstagramVideoUrls(scope, videos, seen, pushVideo) {
@@ -5037,7 +5103,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     localBase = String(localImages[i]).replace(/^\.\//, "").replace(/\\/g, "/");
                 } else if (localImages === true || localImages == null) {
                     // 与下载逻辑一致的命名：单图=作品名，多图=作品名_01
-                    const work = sanitizeFilename(data.title || data.folderName || "post", 80);
+                    const work = buildWorkName(data, 80);
                     const ext = (remote.match(/\.(png|jpe?g|webp|gif)(?:\?|$)/i) || [, "jpg"])[1]
                         .toLowerCase().replace("jpeg", "jpg");
                     localBase = data.images.length === 1
@@ -5060,7 +5126,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             lines.push("");
             data.videos.forEach((v, i) => {
                 const n = i + 1;
-                const work = sanitizeFilename(data.title || data.folderName || "post", 80);
+                const work = buildWorkName(data, 80);
                 const vlabel = data.videos.length === 1 ? work : work + "_视频" + pad2(n);
                 // localVideos 为目录模式映射（URL → { file, poster }）；未命中时不写本地约定，避免指向不存在的文件
                 const videoLocal = localVideos
@@ -5303,10 +5369,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     async function downloadFolderPackage(data) {
         if (typeof JSZip === "undefined") {
             showToast("JSZip 未加载，改为直接保存 Markdown", 3500);
-            saveMarkdownFile("\ufeff" + buildMarkdown(data, {}, {}), sanitizeFilename(data.title || data.folderName || "post", 80));
+            saveMarkdownFile("\ufeff" + buildMarkdown(data, {}, {}), buildWorkName(data, 80));
             return;
         }
-        const workName = sanitizeFilename(data.title || data.folderName || "post", 80)
+        const workName = buildWorkName(data, 80)
             .replace(/^[. ]+|[. ]+$/g, "") || "post";
         const imgs = dedupeUrls(data.images || []);
         const vids = dedupeVideos(data.videos || []);
@@ -5631,7 +5697,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
      * 📥 下载全部媒体到本机（图片 + 视频 + MD + 清单），不依赖外部 App。
      */
     async function downloadAllLocal(data) {
-        const workName = sanitizeFilename(data.title || data.folderName || "post", 80)
+        const workName = buildWorkName(data, 80)
             .replace(/^[. ]+|[. ]+$/g, "") || "post";
         const imgs = dedupeUrls(data.images || []);
         const vids = dedupeVideos(data.videos || []);
@@ -5689,7 +5755,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
      * ① showSaveFilePicker 直接写盘；② 退化为 GM_download 的「另存为」；③ 再退化为默认路径下载。
      */
     async function saveMarkdownToLocal(data) {
-        const workName = sanitizeFilename(data.title || data.folderName || "post", 80)
+        const workName = buildWorkName(data, 80)
             .replace(/^[. ]+|[. ]+$/g, "") || "post";
         const md = markdownForLocal(data, null, null);
         try {
@@ -5786,7 +5852,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             return;
         }
 
-        const workName = sanitizeFilename(data.title || data.folderName || "post", 80)
+        const workName = buildWorkName(data, 80)
             .replace(/^[. ]+|[. ]+$/g, "") || "post";
         const imgs = dedupeUrls(data.images || []);
         const vids = dedupeVideos(data.videos || []);
@@ -5954,90 +6020,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
      * 自定义文件夹/文件名前缀弹窗。
      * @returns {Promise<string|null>} 确认返回名字，取消返回 null
      */
-    function showFolderNameDialog(defaultName) {
-        return new Promise((resolve) => {
-            let dlg = document.getElementById("upmd-folder-dlg");
-            if (dlg) dlg.remove();
-            dlg = document.createElement("div");
-            dlg.id = "upmd-folder-dlg";
-            const def = sanitizeFilename(defaultName || "post", 80);
-            dlg.innerHTML = `
-            <style>
-                #upmd-folder-dlg { position: fixed; inset: 0; z-index: 2147483100; background: rgba(2,6,23,.72);
-                    display: flex; align-items: center; justify-content: center; padding: 16px;
-                    font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
-                #upmd-folder-dlg .box { width: min(420px, 100%); background: #0f172a; color: #e2e8f0;
-                    border: 1px solid #334155; border-radius: 14px; padding: 16px 18px; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
-                #upmd-folder-dlg h3 { margin: 0 0 6px; font-size: 15px; color: #f8fafc; }
-                #upmd-folder-dlg .tip { font-size: 12px; color: #94a3b8; margin-bottom: 10px; }
-                #upmd-folder-dlg input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px;
-                    border: 1px solid #475569; background: #0b1220; color: #f1f5f9; font-size: 13px; outline: none; }
-                #upmd-folder-dlg input:focus { border-color: #38bdf8; }
-                #upmd-folder-dlg .btns { display: flex; gap: 8px; margin-top: 14px; }
-                #upmd-folder-dlg button { flex: 1; min-height: 36px; border-radius: 8px; border: 1px solid #334155;
-                    cursor: pointer; font-size: 13px; }
-                #upmd-folder-dlg .ok { background: #0284c7; color: #fff; border-color: #0ea5e9; }
-                #upmd-folder-dlg .cancel { background: #1e293b; color: #e2e8f0; }
-            </style>
-            <div class="box">
-                <h3>自定义文件夹名</h3>
-                <div class="tip">将用于 ZIP / 同名文件夹 / 媒体文件名前缀（非法字符会自动清理）</div>
-                <input type="text" id="upmd-folder-input" maxlength="120" value="${def.replace(/"/g, "&quot;")}">
-                <div class="btns">
-                    <button type="button" class="cancel" data-fold="cancel">取消</button>
-                    <button type="button" class="ok" data-fold="ok">确定</button>
-                </div>
-            </div>`;
-            const finish = (val) => {
-                try { dlg.remove(); } catch (_) {}
-                resolve(val);
-            };
-            dlg.addEventListener("click", (ev) => {
-                if (ev.target === dlg) { finish(null); return; }
-                const act = ev.target && ev.target.getAttribute("data-fold");
-                if (act === "cancel") finish(null);
-                if (act === "ok") {
-                    const input = dlg.querySelector("#upmd-folder-input");
-                    const raw = (input && input.value || "").trim() || def;
-                    finish(sanitizeFilename(raw, 80) || def);
-                }
-            });
-            dlg.addEventListener("keydown", (ev) => {
-                if (ev.key === "Escape") { ev.preventDefault(); finish(null); }
-                if (ev.key === "Enter") {
-                    ev.preventDefault();
-                    const input = dlg.querySelector("#upmd-folder-input");
-                    const raw = (input && input.value || "").trim() || def;
-                    finish(sanitizeFilename(raw, 80) || def);
-                }
-            });
-            document.body.appendChild(dlg);
-            setTimeout(() => {
-                const input = dlg.querySelector("#upmd-folder-input");
-                if (input) { input.focus(); input.select(); }
-            }, 30);
-        });
-    }
-
     /** 导出前可选改名：写入 data.folderName，并同步 title（若用户改过） */
-    async function applyCustomFolderName(data) {
-        if (!data) return data;
-        const def = sanitizeFilename(data.folderName || data.title || "post", 80);
-        const name = await showFolderNameDialog(def);
-        if (name) {
-            data.folderName = name;
-            // 不强制改 title，但若 title 与旧 folder 相同则同步，便于 MD 文件名
-            const oldTitle = sanitizeFilename(data.title || "", 80);
-            if (!data.title || oldTitle === def || oldTitle === sanitizeFilename(data.title || "", 80)) {
-                // 仅当用户明确改名时用文件夹名作为展示前缀参考
-                data._customFolder = name;
-            }
-            data._customFolder = name;
-            console.log("[UPMD] custom folder:", name);
-        }
-        return data;
-    }
-
     function showTextDialog(title, text, hint) {
         let dlg = document.getElementById("upmd-textdlg");
         if (dlg) dlg.remove();
@@ -6259,7 +6242,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     /** 把帖子里的媒体整理成「可交付」列表（文件名与 MD 引用一致） */
     function mediaForHandoff(data) {
-        const workName = sanitizeFilename(data.title || data.folderName || "post", 80)
+        const workName = buildWorkName(data, 80)
             .replace(/^[. ]+|[. ]+$/g, "") || "post";
         const imgs = dedupeUrls(data.images || []);
         const vids = dedupeVideos(data.videos || []).filter(v => v && v.url && !/^blob:/i.test(v.url));
@@ -6533,14 +6516,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     async function downloadMediaPackage(data) {
         if (typeof JSZip === "undefined") {
             showToast("JSZip 未加载，改为逐个下载媒体", 3500);
-            const workName = sanitizeFilename(data.title || data.folderName || "post", 80);
+            const workName = buildWorkName(data, 80);
             const imgs = dedupeUrls(data.images || []);
             const vids = dedupeVideos(data.videos || []);
             if (!imgs.length && !vids.length) { showToast("没有检测到图片或视频"); return; }
             await browserSaveMediaFallback(imgs, vids, workName, data);
             return;
         }
-        const workName = sanitizeFilename(data.title || data.folderName || "post", 80)
+        const workName = buildWorkName(data, 80)
             .replace(/^[. ]+|[. ]+$/g, "") || "post";
         const imgs = dedupeUrls(data.images || []);
         const vids = dedupeVideos(data.videos || []);
@@ -6687,8 +6670,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         // 手机端保持原有逐个下载行为
         // 顺序：先写好「本地+外链」MD → 浏览器本地下载全部媒体
         // 电脑版：全部走本机下载，不经过任何外部下载器
-        const workName = sanitizeFilename(data.title || data.folderName || "post", 80);
-        const base = sanitizeFilename(data.folderName || data.title || "post");
+        const workName = buildWorkName(data, 80);
+        const base = buildWorkName(data, 80);
         // 图片 / 视频 URL 去重，避免同一文件触发多次下载确认
         const imgs = dedupeUrls(data.images || []);
         const vids = dedupeVideos(data.videos || []);
@@ -6881,10 +6864,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     async function downloadImagesOnly(data) {
         // 一律浏览器直下：优先 fetch 拿字节再 <a download>，避免 GM_download 跨域「没有权限」
         // 以及服务器返回 HTML/文本却被存成「视频xx.txt」的问题
-        const workName = sanitizeFilename(
-            (data && (data._customFolder || data.folderName || data.title)) || "post",
-            80
-        );
+        const workName = buildWorkName(data, 80);
         const imgs = dedupeUrls((data && data.images) || []);
         const vids = dedupeVideos((data && data.videos) || []);
         if (!imgs.length && !vids.length) {
@@ -6955,6 +6935,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     triggerDownload(blob, vlabel + "." + ext);
                     saved = true;
                     vok++;
+                    // Reddit DASH 常无音轨：若有 audioUrl 则另存音频，便于本地合并
+                    if (v.audioUrl && !/^blob:/i.test(v.audioUrl)) {
+                        try {
+                            const ab = await fetchBlob(v.audioUrl, 60000);
+                            if (ab && ab.size > 1000 && (ab.type || "").indexOf("text") < 0) {
+                                triggerDownload(ab, vlabel + "_音频.mp4");
+                                await sleep(400);
+                            }
+                        } catch (ae) { console.warn("[UPMD] reddit audio", ae); }
+                    }
                 } else {
                     console.warn("[UPMD] video response not media", blob && blob.type, blob && blob.size);
                 }
