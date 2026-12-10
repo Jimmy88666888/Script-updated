@@ -1,13 +1,12 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.0.0
+// @version      10.0.1
+// @changelog   2026-12-10 10.0.1 新增「炫彩渐变字」：剧名/集数改用多色渐变渲染，内置七彩/霓虹/极光/晚霞/流金 5 套配色，渐变按 6s 循环流动；用「渐变层裁字 + 药丸层裁盒」的多层背景实现，竖排走 180°、横排走 90°，开启后原描边换成投影，压在画面上依然清晰
 // @changelog   2026-12-09 10.0.0 修竖排多列：部分剧名折到第二列后短列未落底（仍顶对齐），改用 margin-top/bottom:auto 强化交叉轴底对齐，字序仍从上到下
 // @changelog   2026-12-09 6.8.77 竖排方向：仅符号可走 mixed；符号内/旁的文字与数字始终直立（与默认竖立一致），不再因关闭「数字竖立」把字母数字一起横躺
 // @changelog   2026-12-09 6.8.76 修竖排剧名末尾输入光标闪烁：标题层禁止编辑/焦点，caret-color 透明，user-select 禁用
 // @changelog   2026-12-09 6.8.75 修复 YouTube 设置面板打不开：兼容 Trusted Types/CSP（innerHTML 被拦时用策略/DOMParser 写入）；菜单强制打开；悬浮头像被摘掉自动重建；面板控件绑定空值保护
-// @changelog   2026-12-08 6.8.74 精简改动说明：只保留最近 5 次 @changelog，清理头部的逐版本历史描述
-// @changelog   2026-12-08 6.8.73 修切页面/切全屏/换集瞬间先在画面中间闪一段小字号：识别结果加「稳定度门控」（同一部剧/变完整立即生效，可疑收缩或换站文本需连续两次一致），切换后 4~5 秒内以 260ms 快速探测；挂载初期不再渲染空框，避免空框停在画面中间
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 
 
@@ -360,6 +359,71 @@
         },
     };
 
+    // ============ 炫彩渐变字（v10.0.1） ============
+    // 文字本身画成多色渐变：渐变层铺满标题盒、用 background-clip:text 只染字形，
+    // 药丸底作为第二层按 border-box 裁切 —— 两层写在同一个 background 里，互不抢位。
+    const RAINBOW_PALETTES = {
+        rainbow: { name: '七彩', stops: ['#ff2d55', '#ff9f0a', '#ffd60a', '#32d74b', '#0a84ff', '#5e5ce6', '#ff2d55'] },
+        neon: { name: '霓虹', stops: ['#00e5ff', '#00ff9d', '#c6ff00', '#ff00d4', '#00e5ff'] },
+        aurora: { name: '极光', stops: ['#00c6ff', '#7f5bff', '#00ffc6', '#d6f7ff', '#00c6ff'] },
+        sunset: { name: '晚霞', stops: ['#ff512f', '#f09819', '#ffd194', '#ff7a45', '#ff512f'] },
+        gold: { name: '流金', stops: ['#ffe259', '#ffa751', '#ffd86f', '#c99700', '#ffe259'] },
+    };
+    const RAINBOW_PERIOD = 6000; // 渐变流动一轮的周期(ms)
+
+    function rainbowPalette() {
+        return RAINBOW_PALETTES[config.rainbowStyle] || RAINBOW_PALETTES.rainbow;
+    }
+
+    // 竖排走 180°（自上而下），横排走 90°（自左而右）
+    function rainbowGradientCss(isVertical) {
+        const p = rainbowPalette();
+        const n = Math.max(2, p.stops.length);
+        const stops = p.stops.map((c, i) => `${c} ${Math.round((i / (n - 1)) * 100)}%`).join(', ');
+        return `linear-gradient(${isVertical ? '180deg' : '90deg'}, ${stops})`;
+    }
+
+    // 一段完整 background 声明：渐变层在上（裁到文字），药丸层在下（裁到盒子）。
+    // 药丸可能是渐变（霓虹/赛博朋克这类主题）也可能是纯色（默认/极简），分开处理。
+    function rainbowBackgroundCss(isVertical, pillStyle) {
+        const grad = rainbowGradientCss(isVertical);
+        const size = isVertical ? '100% 300%' : '300% 100%';
+        if (/gradient\(/i.test(pillStyle)) {
+            return `background-image: ${grad}, ${pillStyle};
+            background-repeat: no-repeat, no-repeat;
+            background-size: ${size}, 100% 100%;
+            background-position: 0% 0%, 0% 0%;
+            background-clip: text, border-box;
+            -webkit-background-clip: text, border-box;`;
+        }
+        return `background-image: ${grad};
+            background-color: ${pillStyle};
+            background-repeat: no-repeat;
+            background-size: ${size};
+            background-position: 0% 0%;
+            background-clip: text;
+            -webkit-background-clip: text;`;
+    }
+
+    // 让渐变缓慢流动：只改 background-position，不重写整段样式
+    let rainbowTimer = null;
+    function tickRainbow() {
+        if (!config.rainbowText || !titleEl) return;
+        const phase = (Date.now() % RAINBOW_PERIOD) / RAINBOW_PERIOD;
+        const p = (phase * 200).toFixed(1) + '%';
+        const isVert = /^vertical/.test(String(titleEl.style.writingMode || ''));
+        titleEl.style.setProperty('background-position', isVert ? `0% ${p}, 0% 0%` : `${p} 0%, 0% 0%`, 'important');
+    }
+    function ensureRainbowTicker() {
+        if (rainbowTimer) return;
+        rainbowTimer = setInterval(tickRainbow, 120);
+    }
+    function stopRainbowTicker() {
+        if (!rainbowTimer) return;
+        clearInterval(rainbowTimer);
+        rainbowTimer = null;
+    }
+
     // ============ 一键预设 ============
     // 只覆盖“显示相关”参数；左右位置、启用开关、自定义文字、快捷键属于用户习惯，预设一律不碰。
     const PRESETS = {
@@ -400,6 +464,9 @@
         offsetYPx: 0, // 垂直像素偏移，正数下移、负数上移；与百分比叠加，方便贴顶/贴底微调
         offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；横排相对居中位置，竖排相对贴边位置
         theme: 'default',
+        // v10.0.1：炫彩渐变字。开启后文字用多色流动渐变，忽略「文字颜色」与主题描边
+        rainbowText: false,
+        rainbowStyle: 'rainbow',
         animation: true,
         // v4.1：默认关闭“全屏自动隐藏”。旧版默认 true 会让全屏必然不显示，
         // 而全屏检测又存在误判（见 isFullscreen 注释），两者叠加直接导致“全屏不显示”。
@@ -1192,6 +1259,7 @@
             visible ? 1 : 0, paintOpacity, isFS ? 1 : 0, isVertical ? 1 : 0,
             fs, textLen, fixedColsForCss || 0, titleWrapFallback ? 1 : 0, layoutColsMode ? 1 : 0,
             config.position, config.theme, config.color, config.fontWeight,
+            config.rainbowText ? 1 : 0, config.rainbowStyle || '',
             config.offsetY, config.offsetYPx, config.offsetXPx, config.bgOpacity,
             latinMode ? 1 : 0, config.orientation || '',
         ].join('|');
@@ -1216,6 +1284,15 @@
         } else {
             bgStyle = `${theme.bgFrom}${config.bgOpacity})`;
         }
+        const rainbowOn = !!config.rainbowText;
+        const rainbowBgCSS = rainbowOn ? rainbowBackgroundCss(isVertical, bgStyle) : `background: ${bgStyle} !important;`;
+        const rainbowFgCSS = rainbowOn
+            ? 'color: transparent !important; -webkit-text-fill-color: transparent !important;'
+            : `color: ${config.color} !important;`;
+        const rainbowShadowCSS = rainbowOn
+            ? 'text-shadow: none !important; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.75)) !important;'
+            : `text-shadow: ${theme.textShadow} !important;`;
+        if (rainbowOn) ensureRainbowTicker(); else stopRainbowTicker();
 
         const safeLeft = 'env(safe-area-inset-left, 0px)';
         const safeRight = 'env(safe-area-inset-right, 0px)';
@@ -1368,8 +1445,8 @@
             font-size: ${fs}px !important;
             line-height: ${isVertical ? fs + (Number(config.columnGap) || 0) : Math.round(fs * 1.35)}px;
             font-weight: ${config.fontWeight} !important;
-            color: ${config.color} !important;
-            background: ${bgStyle} !important;
+            ${rainbowFgCSS}
+            ${rainbowBgCSS}
             padding: ${isVertical ? '20px 8px' : '8px 16px'} !important;
             border-radius: ${!isVertical || pos === 'center'
                 ? '999px'
@@ -1385,7 +1462,7 @@
             ${isVertical && latinMode ? `min-width: ${fs + 10}px;` : ''}
             white-space: ${isVertical ? (verticalAutoWrap ? 'pre-wrap' : 'pre') : 'pre-wrap'}; /* 自动/单列允许自动折列；固定多列用 pre */
             ${isVertical ? (latinMode ? 'overflow-wrap: break-word; word-break: keep-all; line-break: strict;' : 'overflow-wrap: anywhere; word-break: normal; line-break: normal;') : ''} /* v6.8.30：拉丁不拆词 */
-            text-shadow: ${theme.textShadow} !important;
+            ${rainbowShadowCSS}
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
             transition: opacity 0.4s ease; /* v6.8.33：仅透明度过渡，避免 writing-mode 动画导致不显示 */
             display: ${visible ? (layoutColsMode ? 'flex' : 'block') : 'none'};
@@ -4116,6 +4193,11 @@
 
                 <label>文字颜色</label>
                 <input type="color" id="ets-color" value="${config.color}">
+                <label><input type="checkbox" id="ets-rainbow"> 炫彩渐变字（多色流动，覆盖文字颜色）</label>
+                <label>渐变配色</label>
+                <select id="ets-rainbowStyle">
+                    ${Object.entries(RAINBOW_PALETTES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
+                </select>
 
                 <label>背景透明度: <span id="ets-bgOpacity-val">${config.bgOpacity}</span></label>
                 <input type="range" id="ets-bgOpacity" min="0" max="1" step="0.05" value="${config.bgOpacity}">
@@ -4276,6 +4358,28 @@
         const colorEl = panelEl.querySelector('#ets-color');
 
         colorEl.onchange = () => { config.color = colorEl.value; saveConfig(); applyTitleStyle(); };
+        const rbEl = panelEl.querySelector('#ets-rainbow');
+        const rbStyleEl = panelEl.querySelector('#ets-rainbowStyle');
+        if (rbEl) {
+            rbEl.checked = !!config.rainbowText;
+            if (rbStyleEl) rbStyleEl.disabled = !rbEl.checked;
+            if (colorEl) colorEl.disabled = rbEl.checked;
+            rbEl.onchange = () => {
+                config.rainbowText = rbEl.checked;
+                if (rbStyleEl) rbStyleEl.disabled = !rbEl.checked;
+                if (colorEl) colorEl.disabled = rbEl.checked;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+        if (rbStyleEl) {
+            rbStyleEl.value = RAINBOW_PALETTES[config.rainbowStyle] ? config.rainbowStyle : 'rainbow';
+            rbStyleEl.onchange = () => {
+                config.rainbowStyle = rbStyleEl.value;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
 
         const bgEl = panelEl.querySelector('#ets-bgOpacity');
         const bgVal = panelEl.querySelector('#ets-bgOpacity-val');
