@@ -1884,7 +1884,7 @@
     "file": "Local/html5-video/html5-video-mobile.user.js",
     "platform": "mobile",
     "name": "HTML5视频播放工具（手机版）",
-    "version": "72.20",
+    "version": "100.0.0",
     "author": "Jackson Smith",
     "license": "MIT",
     "namespace": "local.edge-userscripts/html5-video",
