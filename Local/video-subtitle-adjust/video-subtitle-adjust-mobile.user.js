@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.4
+// @version      2.0.6
+// @changelog   2026-12-11 2.0.6 全局：使用外挂字幕后隐藏原生软字幕/插件CC/站点自带字幕层与 textTracks；有硬字幕时加深外挂不透明度以便盖住；仅原生硬字幕且无CC/站点软字幕时不改动画面
+// @changelog   2026-12-11 2.0.5 ①全局：有自带/插件 CC（captions 轨或站点 DOM 字幕层）时优先启用 CC，再回退原生 subtitles 轨；②YouTube 强化：扩展电影页 caption 选择器与强制写回、findPlayerHost 识别 html5-video-player/container，去黑边对 YT 容器黑边更敏感，原生 CC 更易被样式接管
 // @changelog   2026-12-10 2.0.4 修「明明是软字幕、外挂字幕也在显示，徽标却报关」：状态判定补上脚本自己的接管证据——tuneSubLayer 摸到带文字的字幕层、或覆盖层取到台词，都记一次「活」（12 秒内有效）；站点字幕层选择器不在软字幕探测名单里时也能认出来
 // @changelog   2026-12-10 2.0.3 状态徽标改按「这页真有没有可显示的外挂字幕」判：结构层扫不到字幕轨/字幕层（硬字幕、纯画面）时显示「外挂字幕 · 关（硬字幕）」或「关（无软字幕）」，不再因为总开关打开就报「开」；加载本地/在线外挂字幕后立即转「开」
 // @changelog   2026-12-10 2.0.2 修全屏看不到右上角状态徽标：徽标改挂进顶层层（popover manual），进/出全屏时重新入栈一次，压在全屏元素之上；<video> 自身全屏、播放器容器带 transform 时都不再被挡；另加 1 秒补偿刷新
-// @changelog   2026-12-10 2.0.1 取消画面上的「硬字幕/软字幕」角标（默认不再往画面挂类型标签，面板里的判断结果保留）；改为播放页右上角常驻状态徽标，直接显示当前页面（含全屏）外挂字幕显示「开/关」，随启用开关、仅全屏时启用、进出全屏实时更新
-// @changelog   2026-12-09 2.0.0 强化非字幕过滤：弹幕/弹幕层、屏幕弹窗/Toast/提示条、菜单语言列表等不再进入字幕显示与样式套用；简介与改动说明精简，仅保留最近 5 期
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22ring%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22bar%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c4b5fd%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23ring%29%22%20stroke-width%3D%222.2%22/%3E%20%3C%21--%20subtitle%20bars%20--%3E%20%3Crect%20x%3D%2214%22%20y%3D%2216%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.95%22/%3E%20%3Crect%20x%3D%2218%22%20y%3D%2225%22%20width%3D%2228%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.7%22/%3E%20%3C%21--%20big%20%E5%AD%97%20--%3E%20%3Ctext%20x%3D%2232%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2222%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%AD%97%3C/text%3E%20%3C/svg%3E
@@ -762,8 +762,13 @@
     /** 生成同时覆盖 ::cue 与常见播放器字幕节点的 CSS（分站点，避免误伤控件） */
     function buildCSS() {
         const { fs, fw, color, textShadow, bg, bottom, op, ls, lh, maxW } = styleVars();
+        // 外挂在用时加深不透明度，便于盖住硬字幕；无外挂时仍用面板设定值
+        const localOp = (typeof localCues !== 'undefined' && localCues && localCues.length)
+            ? Math.max(op, 0.95)
+            : op;
 
         // 本地外挂字幕覆盖层：独立于站点字幕，样式与本脚本同一口径；关闭样式覆盖时也保留可读
+        // 使用外挂时通过 [data-vsa-localhide] / html.vsa-local-on 隐藏站点软字幕与原生 cue
         const localSub = `
 #vsa-local-sub {
     position: fixed; z-index: 2147483644; pointer-events: none; display: none;
@@ -776,12 +781,27 @@
     font-weight: ${fw} !important;
     color: ${color} !important;
     text-shadow: ${textShadow} !important;
-    opacity: ${op} !important;
+    opacity: ${localOp} !important;
     line-height: ${lh} !important;
     letter-spacing: ${ls}px !important;
     background: ${bg} !important;
     border-radius: 4px !important;
     padding: 2px 8px !important;
+}
+[data-vsa-localhide="1"] {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+html.vsa-local-on video::-webkit-media-text-track-display,
+html.vsa-local-on video::-webkit-media-text-track-container {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+}
+html.vsa-local-on video::cue {
+    opacity: 0 !important;
+    color: transparent !important;
 }
 `.trim();
 
@@ -917,7 +937,8 @@ span.bili-subtitle-x-subtitle-panel-text,
         // bottom 仍用 !important 覆盖，并在 1200ms 轮询里同步写回（YT 控制栏显隐会改 inline bottom）。
         const youtube = `
 .html5-video-player .ytp-caption-window-container,
-.ytp-caption-window-container {
+.ytp-caption-window-container,
+.html5-video-player .caption-window-container {
     pointer-events: none !important;
     visibility: visible !important;
     opacity: 1 !important;
@@ -927,9 +948,13 @@ span.bili-subtitle-x-subtitle-panel-text,
 .html5-video-player .ytp-caption-window-rollup,
 .html5-video-player .ytp-caption-window-scroll,
 .html5-video-player .ytp-caption-window,
+.html5-video-player .ytp-caption-window-imsc,
 .html5-video-player .caption-window,
+.html5-video-player .caption-window-imsc,
 .ytp-caption-window-bottom,
-.ytp-caption-window {
+.ytp-caption-window,
+.ytp-caption-window-imsc,
+.caption-window {
     bottom: ${subBottom} !important;
     margin-bottom: 0 !important;
     max-width: ${maxW}% !important;
@@ -943,8 +968,11 @@ span.bili-subtitle-x-subtitle-panel-text,
 .html5-video-player .captions-text span,
 .html5-video-player .caption-window span,
 .html5-video-player .ytp-caption-window span,
+.html5-video-player .ytp-caption-window-imsc span,
+.html5-video-player .caption-window-imsc span,
 .ytp-caption-segment,
-.caption-visual-line {
+.caption-visual-line,
+.ytp-caption-window-imsc .ytp-caption-segment {
     ${textTypo}
     ${boxBg}
     white-space: pre-wrap !important;
@@ -1939,9 +1967,11 @@ aa-videoplayer .vjs-text-track-cue > div,
         while (el && el !== document.body && el !== document.documentElement && steps < 8) {
             const cls = String(el.className || '').toLowerCase();
             const id = String(el.id || '').toLowerCase();
-            if (/player|video-wrap|video-box|media-box|player-container|player-wrapper|vjs-|html5-video|bpx-player|txp-|iqp-|xgplayer|dplayer|artplayer|flashbox/.test(cls + ' ' + id)) {
+            if (/player|video-wrap|video-box|media-box|player-container|player-wrapper|vjs-|html5-video|html5-video-player|html5-video-container|ytp-|bpx-player|txp-|iqp-|xgplayer|dplayer|artplayer|flashbox/.test(cls + ' ' + id)) {
                 best = el;
                 if (/iqp-player|flashbox|iqp-player-container/.test(cls + ' ' + id)) break;
+                // YouTube：优先落到 .html5-video-player（电影页/剧场模式也在这一层）
+                if (/html5-video-player|ytp-player/.test(cls + ' ' + id)) break;
                 if (!/iqiyi|iq\.com/i.test(location.hostname || '')) break;
             }
             const r = el.getBoundingClientRect();
@@ -2382,19 +2412,34 @@ aa-videoplayer .vjs-text-track-cue > div,
         } catch (e) { /* ignore */ }
         // 电影黑边：按开关决定是否裁切铺满（关掉/离开全屏立即还原原始 object-fit）
         try { applyCrop(); } catch (e) { /* ignore */ }
-        // 同步改 video 上 textTracks 的 mode（确保显示）
-        document.querySelectorAll('video').forEach((v) => {
-            try {
-                const tracks = v.textTracks;
-                if (!tracks) return;
-                for (let i = 0; i < tracks.length; i++) {
-                    const t = tracks[i];
-                    if (t.kind === 'subtitles' || t.kind === 'captions') {
+        // 外挂在用：持续隐藏站点软字幕 / textTracks；无外挂时再按 CC 优先规则打开轨
+        if (typeof localCues !== 'undefined' && localCues && localCues.length) {
+            try { syncLocalOverSiteSoft(); } catch (e) { /* ignore */ }
+        } else {
+            // 全局规则：优先 CC（kind=captions），再回退原生 subtitles 轨
+            document.querySelectorAll('video').forEach((v) => {
+                try {
+                    const tracks = v.textTracks;
+                    if (!tracks) return;
+                    const captions = [];
+                    const subs = [];
+                    for (let i = 0; i < tracks.length; i++) {
+                        const t = tracks[i];
+                        if (!t) continue;
+                        if (t.kind === 'captions') captions.push(t);
+                        else if (t.kind === 'subtitles') subs.push(t);
+                    }
+                    const ordered = captions.length ? captions.concat(subs) : subs;
+                    for (let i = 0; i < ordered.length; i++) {
+                        const t = ordered[i];
                         if (config.enabled && t.mode === 'disabled') t.mode = 'showing';
                     }
-                }
-            } catch (e) { /* ignore */ }
-        });
+                } catch (e) { /* ignore */ }
+            });
+            if (typeof localHideSoftActive !== 'undefined' && localHideSoftActive) {
+                try { applyLocalHideSoft(false); } catch (e) { /* ignore */ }
+            }
+        }
         // 播放器重绘可能搬走注入的按钮/面板：兜底重建，并跟随全屏容器
         try { ensureFab(); syncToFullscreen(); } catch (e) { /* ignore */ }
         // 本地外挂字幕覆盖层跟随视频位置（切集 / 进出全屏 / resize 都会走这里）
@@ -2462,6 +2507,8 @@ aa-videoplayer .vjs-text-track-cue > div,
             const forceStyle = (el) => {
                 try {
                     if (isSubUiChrome(el)) return;
+                    if (el.getAttribute && el.getAttribute('data-vsa-localhide') === '1') return;
+                    if (el.closest && el.closest('[data-vsa-localhide="1"]')) return;
                     if (isSubPlaceholderText(el)) {
                         try {
                             el.setAttribute('data-vsa-ph', '1');
@@ -2484,8 +2531,12 @@ aa-videoplayer .vjs-text-track-cue > div,
             };
             // YouTube：只强制字号/颜色/描边/背景，不动 opacity / transform / width（避免 CC 消失）
             // 也不强写 border-radius：多段 segment 相邻时 YT 用圆角拼接成一条，强写会拆开
+            // 电影页/IMSC 等额外覆盖 .ytp-caption-window-imsc / .caption-window-imsc
             document.querySelectorAll(
-                '.ytp-caption-segment, .caption-visual-line, .captions-text span, .ytp-caption-window span'
+                '.ytp-caption-segment, .caption-visual-line, .captions-text span, ' +
+                '.ytp-caption-window span, .ytp-caption-window-imsc span, ' +
+                '.caption-window span, .caption-window-imsc span, ' +
+                '.html5-video-player .ytp-caption-segment, .html5-video-player .caption-visual-line'
             ).forEach((el) => {
                 try {
                     const s = el.style;
@@ -2498,6 +2549,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                     s.setProperty('line-height', String(lh), 'important');
                     s.setProperty('padding', '2px 8px', 'important');
                     s.setProperty('visibility', 'visible', 'important');
+                    s.setProperty('white-space', 'pre-wrap', 'important');
                 } catch (e) { /* ignore */ }
             });
             // B站（含 bili-subtitle-x 与 panel-text；国际站同系）
@@ -2557,7 +2609,9 @@ aa-videoplayer .vjs-text-track-cue > div,
             document.querySelectorAll(
                 '.bpx-player-subtitle-panel-position, .bpx-player-subtitle-panel-position[data-position="bottom"], ' +
                 '.html5-video-player .ytp-caption-window-bottom, .html5-video-player .ytp-caption-window, ' +
-                '.html5-video-player .caption-window, .ytp-caption-window-bottom, .ytp-caption-window, ' +
+                '.html5-video-player .ytp-caption-window-imsc, .html5-video-player .caption-window, ' +
+                '.html5-video-player .caption-window-imsc, .ytp-caption-window-bottom, .ytp-caption-window, ' +
+                '.ytp-caption-window-imsc, .caption-window, ' +
                 '.subtitle-container, .youku-subtitle, .yk-subtitle, .h5-subtitle, ' +
                 '.txp-subtitles, .txp-subtitles-container, .txp_subtitles, .txp_subtitles_container, ' +
                 '.txp-subtitle-container, .txp_subtitle_container, ' +
@@ -3042,6 +3096,10 @@ aa-videoplayer .vjs-text-track-cue > div,
         localRaf = 0;
         const video = pickVideo();
         if (!video || !localCues.length) { hideLocal(); return; }
+        // SPA 可能重建字幕层，外挂在用时周期性再藏一次站点软字幕
+        if (!localHideSoftActive || (Date.now() % 1500 < 50)) {
+            try { syncLocalOverSiteSoft(); } catch (e) { /* ignore */ }
+        }
         const layer = ensureLocalLayer(video);
         const line = layer.querySelector('.vsa-sub-line');
         const t = video.currentTime;
@@ -3085,14 +3143,97 @@ aa-videoplayer .vjs-text-track-cue > div,
         localTick();
     }
 
+    // ---------- 外挂优先：隐藏站点软字幕 / 插件 CC / 原生 textTracks ----------
+    // 规则：加载外挂后隐藏所有可分离软字幕；硬字幕无法隐藏时靠加深外挂不透明度盖住；
+    // 仅原生硬字幕且无 CC/站点软字幕时不改动画面（无外挂时本来就不会走这里）。
+    const SITE_SOFT_LAYER_SEL = [
+        '.ytp-caption-window-container', '.ytp-caption-window', '.caption-window',
+        '.ytp-caption-window-imsc', '.caption-window-imsc', '.caption-window-container',
+        '.bpx-player-subtitle-panel', '.bpx-player-subtitle-panel-position',
+        '.bpx-player-subtitle-wrap', '.bpx-player-subtitle-area',
+        '.bilibili-player-video-subtitle', '.bili-subtitle-x-subtitle-panel',
+        '.iqp-subtitle', '#subtitleContainer', '[data-player-hook="subtitles"]',
+        '.intl-subtitle',
+        '.txp-subtitles', '.txp-subtitles-container', '.txp_subtitles', '.txp_subtitles_container',
+        '.txp-subtitle-container', '.txp_subtitle_container',
+        '.subtitle-container', '.youku-subtitle', '.yk-subtitle', '.h5-subtitle',
+        '.vjs-text-track-display', '.jw-text-track-container', '.jw-text-track-display',
+        '.dplayer-subtitle', '.xgplayer-subtitle', '.art-subtitle',
+        '#captionsComponent', '.captions-component',
+        '.plyr__captions', '.mejs__captions-layer', '.mejs-captions-layer',
+        '.fp-captions', '.shaka-text-container',
+    ].join(',');
+
+    let localHideSoftActive = false;
+
+    function applyLocalHideSoft(on) {
+        on = !!on;
+        localHideSoftActive = on;
+        try {
+            document.documentElement.classList.toggle('vsa-local-on', on);
+        } catch (e) { /* ignore */ }
+        try {
+            document.querySelectorAll(SITE_SOFT_LAYER_SEL).forEach((el) => {
+                if (!el || !el.isConnected) return;
+                if (el.id === 'vsa-local-sub' || el.id === 'vsa-iq-mirror') return;
+                if (el.closest && (el.closest('#vsa-local-sub') || el.closest('#vsa-iq-mirror'))) return;
+                if (typeof isSubUiChrome === 'function' && isSubUiChrome(el)) return;
+                if (on) {
+                    el.setAttribute('data-vsa-localhide', '1');
+                    el.style.setProperty('visibility', 'hidden', 'important');
+                    el.style.setProperty('opacity', '0', 'important');
+                } else if (el.getAttribute('data-vsa-localhide') === '1') {
+                    el.style.removeProperty('visibility');
+                    el.style.removeProperty('opacity');
+                    el.removeAttribute('data-vsa-localhide');
+                }
+            });
+        } catch (e) { /* ignore */ }
+        document.querySelectorAll('video').forEach((v) => {
+            try {
+                const tracks = v.textTracks;
+                if (!tracks) return;
+                for (let i = 0; i < tracks.length; i++) {
+                    const t = tracks[i];
+                    if (!t || (t.kind !== 'subtitles' && t.kind !== 'captions')) continue;
+                    if (on) {
+                        if (t.mode !== 'disabled' && t.mode !== 'hidden') t.__vsaPrevMode = t.mode;
+                        try { t.mode = 'hidden'; } catch (e2) { try { t.mode = 'disabled'; } catch (e3) {} }
+                    } else {
+                        const prev = t.__vsaPrevMode || 'showing';
+                        try {
+                            if (t.mode === 'hidden' || t.mode === 'disabled') t.mode = prev;
+                        } catch (e2) { /* ignore */ }
+                        try { delete t.__vsaPrevMode; } catch (e3) {}
+                    }
+                }
+            } catch (e) { /* ignore */ }
+        });
+        if (on) {
+            try { clearIqMirror(); } catch (e) { /* ignore */ }
+        }
+    }
+
+    function syncLocalOverSiteSoft() {
+        applyLocalHideSoft(!!(localCues && localCues.length));
+    }
+
     function setLocalCues(cues, name) {
         localCues = cues || [];
         localName = name || '';
         localKey = '';
         if (localRaf) { cancelAnimationFrame(localRaf); localRaf = 0; }
-        if (!localCues.length) { hideLocal(); refreshPanelSubstatus(); return; }
+        if (!localCues.length) {
+            hideLocal();
+            applyLocalHideSoft(false);
+            try { applyStyle(); } catch (e) { /* ignore */ }
+            refreshPanelSubstatus();
+            return;
+        }
         const video = pickVideo();
         if (video) bindLocalVideo(video);
+        applyLocalHideSoft(true);
+        try { applyStyle(); } catch (e) { /* ignore */ }
         localTick();
         refreshPanelSubstatus();
     }
@@ -3103,6 +3244,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         localKey = '';
         if (localRaf) { cancelAnimationFrame(localRaf); localRaf = 0; }
         if (localEl) { localEl.remove(); localEl = null; }
+        applyLocalHideSoft(false);
+        try { applyStyle(); } catch (e) { /* ignore */ }
         refreshPanelSubstatus();
         toast('已清除本地字幕');
     }
@@ -3144,6 +3287,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         '.bpx-player-subtitle-panel-text', '.bpx-player-subtitle-panel span',
         'span.bili-subtitle-x-subtitle-panel-text', '.bili-subtitle-x-subtitle-panel-text',
         '.html5-video-player .ytp-caption-segment', '.html5-video-player .caption-window span',
+        '.html5-video-player .ytp-caption-window-imsc span', '.ytp-caption-window-imsc span',
+        '.caption-window-imsc span', '.ytp-caption-segment',
         '.vjs-text-track-cue', '.jw-text-track-cue', '.dplayer-subtitle', '.xgplayer-subtitle',
         '.iqp-subtitle-text', '.txp-subtitles', '.youku-subtitle', '.art-subtitle',
         '.fp-captions', '.plyr__caption', '.mejs-captions-text', '.shaka-text-container span',

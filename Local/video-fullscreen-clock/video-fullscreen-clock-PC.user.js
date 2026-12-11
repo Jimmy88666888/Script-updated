@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频全屏显示时间（电脑版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.1
+// @version      1.0.2
+// @changelog   2026-12-11 1.0.2 全屏态顶部时间条改为贴屏幕顶端固定（position:fixed，按视口宽定位/字号），不随视频画幅/黑边偏移；全屏时底部多时区条同步贴屏幕底显示（挂到 fullscreenElement 内）；YouTube 识别 ytp-fullscreen 伪全屏并特殊适配
 // @changelog   2026-12-10 1.0.1 新增「炫彩渐变字」：时间/日期/天气整条文字改用多色渐变（七彩/霓虹/极光/晚霞/流金 5 套配色，6s 循环流动），顶部时间条、网页悬浮时钟、底部多时区条同时生效；开启后忽略「前景色/虚影色」，改用投影保证压在画面上依然清晰
 // @changelog   2026-12-09 1.0.0 顶部时间条与底部多时区条都按最宽文本固定宽度：顶部条放得下就不折行，底部条每项禁止内部换行，末尾时间不再在相邻两行之间横跳；版本号进位到 1.0.0
 // @changelog   2026-12-08 0.6.21 精简改动说明：只保留最近 5 次 @changelog，清理头部的逐版本历史描述
@@ -1443,6 +1444,11 @@
      * [isFullscreen 判断浏览器是否全屏]
      * @return [全屏则返回当前调用全屏的元素,不全屏返回false]
      */
+    function isYoutubeHost() {
+        try {
+            return /(?:^|\.)youtube\.com$|(?:^|\.)youtu\.be$|(?:^|\.)youtube-nocookie\.com$/i.test(location.hostname || "");
+        } catch (e) { return false; }
+    }
     function isFullscreen(){
         if (document.fullscreenElement    ||
             document.msFullscreenElement  ||
@@ -1456,7 +1462,21 @@
                 if (vids[i].webkitDisplayingFullscreen) return true;
             }
         }
+        // YouTube：播放器 class 伪全屏（部分端/嵌入页不全走 Fullscreen API）
+        if (isYoutubeHost()) {
+            try {
+                if (document.querySelector(".html5-video-player.ytp-fullscreen, .html5-main-video.ytp-fullscreen, ytd-player[fullscreen], ytd-app[fullscreen]")) return true;
+            } catch (e) {}
+        }
         return false;
+    }
+    function fullscreenRoot() {
+        return document.fullscreenElement
+            || document.webkitFullscreenElement
+            || document.msFullscreenElement
+            || document.mozFullScreenElement
+            || (isYoutubeHost() && document.querySelector(".html5-video-player.ytp-fullscreen"))
+            || null;
     }
 
     // 0.6.18：画中画（PiP）状态下画中画窗口只渲染 video 本身，页面里的时间条既看不到也没意义
@@ -1579,8 +1599,20 @@
     // 统一计算并套用时间条的样式和位置
     function applyTagStyle(video, timeBar) {
         if (!video || !timeBar) return;
-        const box = getPlacement(video, timeBar);
-        const width = box.width;
+        const fs = !!isFullscreen();
+        var box, width;
+        // 1.0.2：全屏态贴屏幕顶端固定，按视口宽定位，不跟视频画幅/黑边走
+        if (fs) {
+            const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+            const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+            width = vw;
+            box = { left: 0, top: 0, width: vw, height: vh };
+            timeBar.style.position = "fixed";
+        } else {
+            box = getPlacement(video, timeBar);
+            width = box.width;
+            timeBar.style.position = "absolute";
+        }
         // 0.6.20：视频还没量出尺寸（换页/换集瞬间）就不排版也不显示，等下一拍量到再露出
         if (!(width > 0)) {
             timeBar.__vtPlaced = false;
@@ -1593,7 +1625,7 @@
         var tagFontSize = fontSizeFor(width);
         if (IS_MOBILE) tagFontSize = Math.min(tagFontSize, 22);
         // 0.6.18：网页页面/内嵌视频（非全屏）用独立的「网页字号」，0 表示仍按画幅自动
-        if (!isFullscreen()) {
+        if (!fs) {
             var pageFs = Number(pageFontSize) || 0;
             tagFontSize = pageFs > 0 ? pageFs : Math.min(tagFontSize, IS_MOBILE ? 18 : 22);
         }
@@ -1616,7 +1648,14 @@
             timeBar.style.maxWidth = Math.max(0, width - space * 2) + "px";
         }
 
-        timeBar.style.top = (box.top + pos_top_space) + "px";
+        if (fs) {
+            // 贴屏幕顶端（含刘海安全区），不随播放器/视频 offset 变化
+            timeBar.style.top = IS_MOBILE
+                ? ("calc(" + pos_top_space + "px + " + SAFE_TOP + ")")
+                : (pos_top_space + "px");
+        } else {
+            timeBar.style.top = (box.top + pos_top_space) + "px";
+        }
 
         const tagWidth = timeBar.offsetWidth || 0;
         let leftPos;
@@ -1710,7 +1749,8 @@
         }
 
         // 状态没变就不重算位置/字号：1 秒一次的循环里再重复写十几个样式属性会很浪费
-        const sig = [element.offsetWidth, element.offsetHeight, element.offsetLeft, element.offsetTop, fs ? 1 : 0,
+        // 1.0.2：全屏态指纹改用视口尺寸，避免视频黑边/画幅变化误触发或漏触发重排
+        const sig = [fs ? ((window.innerWidth || 0) + "x" + (window.innerHeight || 0)) : (element.offsetWidth + "x" + element.offsetHeight + "x" + element.offsetLeft + "x" + element.offsetTop), fs ? 1 : 0,
             inlineShow ? 1 : 0, pageFontSize,
             pos, pos_top_space, pos_transverse_space,
             fontStyle, fontCustom, onlineFont ? 1 : 0,
@@ -2158,12 +2198,9 @@
 
     // ---- 页面底部多时区时间条 ----
     let bottomBarEl = null;
-    function getBottomBarEl() {
-        if (bottomBarEl && document.contains(bottomBarEl)) return bottomBarEl;
-        if (!document.body) return null;
-        bottomBarEl = document.createElement("div");
-        bottomBarEl.id = "vt-bottom-zones";
-        bottomBarEl.style.cssText = [
+    let fsBottomBarEl = null;
+    function bottomBarCssText() {
+        return [
             "position: fixed",
             "left: 0",
             "right: 0",
@@ -2182,8 +2219,34 @@
             "user-select: none",
             "text-align: center"
         ].join(";") + ";";
+    }
+    function getBottomBarEl() {
+        if (bottomBarEl && document.contains(bottomBarEl)) return bottomBarEl;
+        if (!document.body) return null;
+        bottomBarEl = document.createElement("div");
+        bottomBarEl.id = "vt-bottom-zones";
+        bottomBarEl.style.cssText = bottomBarCssText();
         document.body.appendChild(bottomBarEl);
         return bottomBarEl;
+    }
+    // 1.0.2：全屏时 body 上的固定条在 element fullscreen 里不可见，挂到 fullscreenRoot 内并贴底
+    function getFsBottomBarEl(host) {
+        if (!host) return null;
+        if (fsBottomBarEl && document.contains(fsBottomBarEl) && fsBottomBarEl.parentNode === host) {
+            return fsBottomBarEl;
+        }
+        if (fsBottomBarEl && fsBottomBarEl.parentNode) {
+            try { fsBottomBarEl.parentNode.removeChild(fsBottomBarEl); } catch (e) {}
+        }
+        fsBottomBarEl = document.createElement("div");
+        fsBottomBarEl.id = "vt-bottom-zones-fs";
+        fsBottomBarEl.style.cssText = bottomBarCssText();
+        try {
+            host.appendChild(fsBottomBarEl);
+        } catch (e) {
+            return null;
+        }
+        return fsBottomBarEl;
     }
 
     // 底部条里一段 = 一个时区：「名称 年-月-日 周几 时:分:秒 天气」
@@ -2204,16 +2267,7 @@
         return parts.join(" ").replace(/\s+/g, " ").trim();
     }
 
-    function updateBottomBar(date) {
-        if (!document.body) return;
-        // 关闭功能、隐藏时间条、原生全屏、设置窗口打开时不显示
-        // 注意：不因设置窗口打开而隐藏，否则编辑时区时看不到实时效果
-        const hidden = !bottomBarOn || hideTimeBar || isFullscreen();
-        if (hidden) {
-            if (bottomBarEl) bottomBarEl.style.display = "none";
-            return;
-        }
-        const bar = getBottomBarEl();
+    function paintBottomBar(bar, date, fontHookTarget) {
         if (!bar) return;
         const zones = getZones();
         while (bar.childNodes.length > zones.length) bar.removeChild(bar.lastChild);
@@ -2248,11 +2302,35 @@
             if (document.fonts && document.fonts.ready && !bar.__vtFontHooked) {
                 bar.__vtFontHooked = true;
                 document.fonts.ready.then(function () {
-                    if (bottomBarEl) bottomBarEl.__vtFontSig = "";
+                    if (fontHookTarget) fontHookTarget.__vtFontSig = "";
                 }).catch(function () {});
             }
         }
         fixBottomBarWidths(bar, zones, [bar.style.fontSize, fontStack(fontStyle), onlineFont ? 1 : 0].join("|"));
+    }
+    function updateBottomBar(date) {
+        if (!document.body) return;
+        // 关闭功能、隐藏时间条时不显示
+        // 注意：不因设置窗口打开而隐藏，否则编辑时区时看不到实时效果
+        const off = !bottomBarOn || hideTimeBar;
+        const fs = !!isFullscreen();
+        // 页面常驻底栏：非全屏时显示
+        if (off || fs) {
+            if (bottomBarEl) bottomBarEl.style.display = "none";
+        } else {
+            paintBottomBar(getBottomBarEl(), date, bottomBarEl);
+        }
+        // 1.0.2：全屏底栏贴屏幕底，挂到 fullscreenRoot（标准全屏或 YouTube ytp-fullscreen）
+        if (off || !fs) {
+            if (fsBottomBarEl) fsBottomBarEl.style.display = "none";
+            return;
+        }
+        const host = fullscreenRoot();
+        if (!host) {
+            if (fsBottomBarEl) fsBottomBarEl.style.display = "none";
+            return;
+        }
+        paintBottomBar(getFsBottomBarEl(host), date, fsBottomBarEl);
     }
 
     // 底部条横跳的根因：每项文本里的秒数与温度每秒都在变，比例字体的数字宽度随之变化，
