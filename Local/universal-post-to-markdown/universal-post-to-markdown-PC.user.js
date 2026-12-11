@@ -1,8 +1,22 @@
 // ==UserScript==
 // @name         Markdown（电脑版）
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.2.0
+// @version      3.2.14
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。帖旁悬浮导出；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；电脑端支持 ZIP/同名文件夹/浏览器直下。
+// @changelog   2026-12-10 3.2.14 【Facebook】防串帖：有 post/video id 时禁止无条件挑链；去掉 recent 缓存兜底；全局 script 仅 ID 窗口内取 playable_url
+// @changelog   2026-12-10 3.2.13 【Threads】短视频：本卡识别播放器 UI；用帖子 shortcode 在脚本中按 ID 取 video_versions（防串帖）；有视频指示时不再只当图片
+// @changelog   2026-12-10 3.2.12 【Threads】禁止全页脚本/缓存串帖，仅本卡 DOM+HTML，信息流最多 1 条视频；【Facebook】过滤 audio 轨与 audio/mp4，优先 browser_native_hd / playable_url_quality_hd 有画面链
+// @changelog   2026-12-10 3.2.11 【Threads】视频识别：收集 blob 并扫 video_versions/脚本/og:video；unsafeWindow 缓存 cdninstagram 真链；不再只扫非 blob CDN
+// @changelog   2026-12-10 3.2.10 【Facebook】CSP 会拦 inline script 注入：改为 unsafeWindow 直接补丁页面 XHR/fetch + blob: 脚本兜底；保证下刷 GraphQL 能进缓存
+// @changelog   2026-12-10 3.2.9 【Facebook】关键修复：网络钩子注入到页面上下文（油猴沙箱原钩不到 GraphQL）；页面→脚本同步缓存；导出前合并 page cache + Performance
+// @changelog   2026-12-10 3.2.8 【Facebook】信息流下刷识别：hook XHR/fetch/Performance 缓存 playable_url 并按 video_id 绑定；缺链时扫 Resource Timing；下载优先完整 oe/oh 签名链并多组头重试，403 升级同 path 缓存链
+// @changelog   2026-12-10 3.2.7 【紧急】修复 3.2.6 正则字面量语法错误导致脚本无法运行
+// @changelog   2026-12-10 3.2.6 【Facebook】针对 oe=false 导致 403：优先完整签名链（oe/oh）；同 path 自动升级为带 oe 的长链；403 时复制直链并新标签打开；提示文案不再说「无权限」
+// @changelog   2026-12-10 3.2.5 【Facebook】CDN 403：多组 Referer/Accept 重试；GM anonymous:false；失败时复制直链到剪贴板并提示；修复失败仍显示 vok=1
+// @changelog   2026-12-10 3.2.4 【Facebook】视频下载改为「GM 取字节→blob 落盘」为主，不再把失败的 GM_download 计为成功；加强按 video_id 扫全页 HTML；避免 chrome-extension://invalid
+// @changelog   2026-12-10 3.2.3 【Facebook】修复 CDN 视频下载 CORS/403：fbcdn 走 GM_xmlhttpRequest 并强制 Referer/Origin=facebook.com；跳过会失败的 credentials page fetch；GM_download 同步带 Referer
+// @changelog   2026-12-10 3.2.2 【Facebook】修复视频「Bad URL hash」：提取时保留完整 CDN 签名 query（不再截断长 URL）；加强文件名清理减少 Edge「没有权限」；放宽 MP4 匹配长度
+// @changelog   2026-12-10 3.2.1 【Facebook】优化信息流视频识别：滚动后的帖子通过 post/video ID 关联全局 data-store/script 中的 playable_url，解决仅页首 2-3 条有视频、往下拉全部失败的问题；增加祖先节点与邻近节点扫描
 // @changelog   2026-12-10 3.2.0 【版本】与手机版对齐 3.2.0；版本规则见脚本头说明（无功能变更）
 // @changelog   2026-12-10 3.1.9 【Reddit】全路径走 API fallback_url + HQ 候选；文件夹/ZIP/直下均用 fetchRedditVideoBlob；按 v.redd.it id 去重只留高清
 // @changelog   2026-12-10 3.1.8 【Reddit】v.redd.it 强制 Referer=reddit.com，禁止裸链下载（修复 AccessDenied）；拒绝 XML 错误页
@@ -86,6 +100,7 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
+// @grant        unsafeWindow
 // @connect      *
 // @run-at       document-idle
 // @license      MIT
@@ -212,7 +227,399 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     else if (/(^|\.)csdn\.net$/i.test(host)) platform = "csdn";
     else if (/(^|\.)zhihu\.com$/i.test(host)) platform = "zhihu";
 
-    console.log("[UPMD] v3.0.19 boot", { host, platform, href: location.href, JSZip: typeof JSZip });
+    console.log("[UPMD] v3.2.14 boot", { host, platform, href: location.href, JSZip: typeof JSZip });
+
+    /* ========== Facebook 视频网络缓存（解决信息流下刷无 playable_url） ========== */
+    const FB_VIDEO_CACHE = {
+        byId: new Map(),   // id -> [{ url, score, ts }]
+        byPath: new Map(), // pathname -> { url, score, ts }
+        recent: [],        // 最近抓到的 URL（无 id 时兜底）
+        maxPerId: 6,
+        maxRecent: 40
+    };
+
+    function fbUrlScore(u) {
+        if (!u || typeof u !== "string") return 0;
+        let s = 1;
+        if (/[?&]oe=/i.test(u)) s += 12;
+        if (/[?&]oh=/i.test(u)) s += 6;
+        if (/[?&]efg=/i.test(u)) s += 2;
+        if (/[?&]_nc_/i.test(u)) s += 1;
+        if (/hd_src|quality_hd|browser_native_hd|1080|720/i.test(u)) s += 4;
+        if (u.length > 180) s += 2;
+        if (u.length > 280) s += 1;
+        return s;
+    }
+
+    function fbNormalizeUrl(raw) {
+        if (!raw || typeof raw !== "string") return "";
+        let u = String(raw).trim();
+        u = u.replace(/\\u002F/gi, "/").replace(/\\\//g, "/")
+            .replace(/\\u0026/gi, "&").replace(/\\u003d/gi, "=").replace(/\\u003D/gi, "=")
+            .replace(/&amp;/g, "&").replace(/&#38;/g, "&");
+        const m = u.match(/https?:\/\/[^\s"'<>\\]+/i);
+        u = m ? m[0] : u.split(/["'\s<>]/)[0];
+        u = u.replace(/[\\,;]+$/, "");
+        if (!/^https?:\/\//i.test(u)) return "";
+        if (/dash_mpd|\.mpd|manifest|segment|init\.mp4|m3u8/i.test(u) && !/\.mp4(\?|$)/i.test(u)) return "";
+        if (!/\.mp4(\?|$)/i.test(u) && !/fbcdn|scontent|fbsbx|video\.xx|video\.f/i.test(u)) return "";
+        if (/fbcdn|scontent|fbsbx|video\.xx|video\.f/i.test(u) && u.length < 80) return "";
+        return u;
+    }
+
+    function fbPathKey(u) {
+        try { return new URL(u).pathname.replace(/\/$/, ""); } catch (_) {
+            return String(u || "").split("?")[0];
+        }
+    }
+
+    function fbCachePut(url, ids) {
+        url = fbNormalizeUrl(url);
+        if (!url) return;
+        if (/audio_only|_audio|\/audio\/|AUDIO_ONLY|dash_audio/i.test(url) && !/video/i.test(url)) return;
+        const score = fbUrlScore(url);
+        const path = fbPathKey(url);
+        const prev = FB_VIDEO_CACHE.byPath.get(path);
+        if (!prev || score >= prev.score) {
+            FB_VIDEO_CACHE.byPath.set(path, { url, score, ts: Date.now() });
+        }
+        const idArr = Array.isArray(ids) ? ids : (ids ? [ids] : []);
+        idArr.forEach(id => {
+            if (!id) return;
+            id = String(id);
+            let list = FB_VIDEO_CACHE.byId.get(id) || [];
+            const exist = list.find(x => fbPathKey(x.url) === path);
+            if (exist) {
+                if (score > exist.score) { exist.url = url; exist.score = score; exist.ts = Date.now(); }
+            } else {
+                list.push({ url, score, ts: Date.now() });
+            }
+            list.sort((a, b) => b.score - a.score);
+            if (list.length > FB_VIDEO_CACHE.maxPerId) list = list.slice(0, FB_VIDEO_CACHE.maxPerId);
+            FB_VIDEO_CACHE.byId.set(id, list);
+        });
+        // recent
+        if (!FB_VIDEO_CACHE.recent.some(x => fbPathKey(x.url) === path)) {
+            FB_VIDEO_CACHE.recent.unshift({ url, score, ts: Date.now() });
+            if (FB_VIDEO_CACHE.recent.length > FB_VIDEO_CACHE.maxRecent) FB_VIDEO_CACHE.recent.pop();
+        } else {
+            const r = FB_VIDEO_CACHE.recent.find(x => fbPathKey(x.url) === path);
+            if (r && score > r.score) { r.url = url; r.score = score; }
+        }
+    }
+
+    function fbIngestText(text) {
+        if (!text || typeof text !== "string" || text.length < 40) return 0;
+        if (!/playable_url|browser_native|hd_src|sd_src|fbcdn|\.mp4/i.test(text)) return 0;
+        let added = 0;
+        // 带字段名的高质量 URL
+        const fieldRe = /["']?(?:playable_url(?:_quality_hd)?|browser_native_(?:hd|sd)_url|hd_src(?:_no_ratelimit)?|sd_src(?:_no_ratelimit)?|video_available_hd|progressive_url)\s*["']?\s*[=:]\s*["']?(https?:[^"'\s\\]{40,2000})/gi;
+        let m;
+        while ((m = fieldRe.exec(text))) {
+            const u = fbNormalizeUrl(m[1]);
+            if (!u) continue;
+            // 在字段附近找 id
+            const start = Math.max(0, m.index - 500);
+            const win = text.slice(start, m.index + m[0].length + 500);
+            const ids = [];
+            const idRe = /["']?(?:video_id|videoId|story_fbid|post_id|media_id)\s*["']?\s*[=:]\s*["']?(\d{8,})/gi;
+            let im;
+            while ((im = idRe.exec(win))) ids.push(im[1]);
+            // 也抓裸数字长 id（慎用：仅窗口内）
+            const bare = win.match(/\b(\d{10,20})\b/g) || [];
+            bare.forEach(x => { if (ids.indexOf(x) < 0) ids.push(x); });
+            fbCachePut(u, ids);
+            added++;
+        }
+        // 泛匹配 fbcdn mp4
+        const mp4Re = /https?:\/\/[^\s"'<>\\]*?(?:fbcdn\.net|scontent[^"'\\\s<>]*|fbsbx\.com)[^\s"'<>\\]*\.mp4(?:\?[^\s"'<>\\]*)?/gi;
+        while ((m = mp4Re.exec(text))) {
+            const u = fbNormalizeUrl(m[0]);
+            if (!u) continue;
+            const start = Math.max(0, m.index - 400);
+            const win = text.slice(start, m.index + m[0].length + 400);
+            const ids = [];
+            const idRe = /["']?(?:video_id|videoId|story_fbid|post_id|media_id)\s*["']?\s*[=:]\s*["']?(\d{8,})/gi;
+            let im;
+            while ((im = idRe.exec(win))) ids.push(im[1]);
+            fbCachePut(u, ids);
+            added++;
+        }
+        return added;
+    }
+
+    function fbLookupByIds(idList) {
+        const out = [];
+        const seen = new Set();
+        (idList || []).forEach(id => {
+            const list = FB_VIDEO_CACHE.byId.get(String(id)) || [];
+            list.forEach(item => {
+                const k = fbPathKey(item.url);
+                if (seen.has(k)) return;
+                seen.add(k);
+                out.push(item);
+            });
+        });
+        out.sort((a, b) => b.score - a.score);
+        return out;
+    }
+
+    function fbBestUrlForPath(pathOrUrl) {
+        const path = fbPathKey(pathOrUrl);
+        const hit = FB_VIDEO_CACHE.byPath.get(path);
+        return hit ? hit.url : "";
+    }
+
+    function fbScanPerformanceEntries() {
+        try {
+            const entries = performance.getEntriesByType("resource") || [];
+            for (let i = entries.length - 1; i >= 0 && i > entries.length - 120; i--) {
+                const n = entries[i] && entries[i].name;
+                if (n && /fbcdn|scontent|fbsbx|cdninstagram/i.test(n) && /\.mp4/i.test(n)) {
+                    fbCachePut(n, []);
+                }
+            }
+        } catch (_) {}
+    }
+
+    function fbPullPageCache() {
+        try {
+            const pw = (typeof unsafeWindow !== "undefined" && unsafeWindow) ? unsafeWindow : window;
+            const bag = pw.__UPMD_FB_NET__;
+            if (!bag || !Array.isArray(bag.queue)) return 0;
+            let n = 0;
+            const items = bag.queue.splice(0, bag.queue.length);
+            items.forEach(it => {
+                if (!it) return;
+                if (it.url) {
+                    fbCachePut(it.url, it.ids || []);
+                    n++;
+                } else if (it.text) {
+                    n += fbIngestText(it.text) || 0;
+                }
+            });
+            return n;
+        } catch (_) { return 0; }
+    }
+
+    function installFbNetworkHooks() {
+        if (platform !== "facebook" && platform !== "threads") return;
+        if (window.__upmdFbHooksInstalled) return;
+        window.__upmdFbHooksInstalled = true;
+
+        // 初始 HTML
+        try {
+            const html = (document.documentElement && document.documentElement.innerHTML) || "";
+            if (html.length > 200) {
+                const n = fbIngestText(html.slice(0, 2500000));
+                if (n) console.log("[UPMD] FB cache seed from HTML:", n);
+            }
+        } catch (_) {}
+
+        const pw = (typeof unsafeWindow !== "undefined" && unsafeWindow) ? unsafeWindow : window;
+        try {
+            pw.__UPMD_FB_NET__ = pw.__UPMD_FB_NET__ || { queue: [] };
+        } catch (_) {}
+
+        function pagePush(item) {
+            try {
+                const bag = pw.__UPMD_FB_NET__ || (pw.__UPMD_FB_NET__ = { queue: [] });
+                bag.queue.push(item);
+                if (bag.queue.length > 200) bag.queue.splice(0, bag.queue.length - 200);
+            } catch (_) {}
+        }
+        function looksVideo(t) {
+            return t && t.length > 80 && /playable_url|browser_native|fbcdn|\.mp4|video_id|hd_src|sd_src/i.test(t);
+        }
+        function ingestText(t) {
+            if (!looksVideo(t)) return;
+            // 脚本侧直接消化（不依赖 page queue），更稳
+            try { fbIngestText(t); } catch (_) {}
+            pagePush({ text: String(t).slice(0, 3000000), ts: Date.now() });
+        }
+        function ingestUrl(u) {
+            if (!u || typeof u !== "string") return;
+            if (/fbcdn|scontent|fbsbx|cdninstagram/i.test(u) && /\.mp4/i.test(u)) {
+                try { fbCachePut(u, []); } catch (_) {}
+                pagePush({ url: u, ids: [], ts: Date.now() });
+            }
+        }
+
+        let hooked = false;
+
+        // ★ 主路径：直接补丁页面 window 上的 XHR/fetch（不插 inline script，躲过 CSP）
+        try {
+            const XHR = pw.XMLHttpRequest;
+            if (XHR && XHR.prototype && !XHR.prototype.__upmdOpenHooked) {
+                const XO = XHR.prototype.open;
+                const XS = XHR.prototype.send;
+                XHR.prototype.open = function (method, url) {
+                    try { this.__upmdUrl = url; } catch (_) {}
+                    return XO.apply(this, arguments);
+                };
+                XHR.prototype.send = function () {
+                    try {
+                        this.addEventListener("load", function () {
+                            try {
+                                const u = String(this.__upmdUrl || "");
+                                ingestUrl(u);
+                                const rt = this.responseType || "";
+                                let text = "";
+                                if (!rt || rt === "" || rt === "text" || rt === "json") {
+                                    try { text = this.responseText || ""; } catch (_) {}
+                                    if (!text && this.response) {
+                                        if (typeof this.response === "string") text = this.response;
+                                        else try { text = JSON.stringify(this.response); } catch (_) {}
+                                    }
+                                }
+                                if (looksVideo(text)) ingestText(text);
+                            } catch (_) {}
+                        });
+                    } catch (_) {}
+                    return XS.apply(this, arguments);
+                };
+                try { XHR.prototype.__upmdOpenHooked = true; } catch (_) {}
+                hooked = true;
+                console.log("[UPMD] FB XHR hooked via unsafeWindow");
+            }
+        } catch (e) {
+            console.warn("[UPMD] FB unsafeWindow XHR hook failed", e);
+        }
+
+        try {
+            if (pw.fetch && !pw.__upmdFetchHooked) {
+                const ofetch = pw.fetch.bind(pw);
+                pw.fetch = function () {
+                    const args = arguments;
+                    const req = args[0];
+                    const url = (typeof req === "string") ? req : (req && req.url) || "";
+                    return ofetch.apply(pw, args).then(function (res) {
+                        try {
+                            ingestUrl(url);
+                            let ct = "";
+                            try { ct = (res.headers && res.headers.get && res.headers.get("content-type")) || ""; } catch (_) {}
+                            if (/json|text|javascript/i.test(ct) || /graphql|\/api\/|video/i.test(String(url))) {
+                                res.clone().text().then(function (t) {
+                                    if (looksVideo(t)) ingestText(t);
+                                }).catch(function () {});
+                            }
+                        } catch (_) {}
+                        return res;
+                    });
+                };
+                try { pw.__upmdFetchHooked = true; } catch (_) {}
+                hooked = true;
+                console.log("[UPMD] FB fetch hooked via unsafeWindow");
+            }
+        } catch (e) {
+            console.warn("[UPMD] FB unsafeWindow fetch hook failed", e);
+        }
+
+        // 兜底：CSP 允许 blob: 时用 blob URL 脚本注入（inline 会被 Facebook 拦）
+        if (!hooked) {
+            try {
+                const code = "(" + function () {
+                    if (window.__UPMD_FB_PAGE_HOOK__) return;
+                    window.__UPMD_FB_PAGE_HOOK__ = true;
+                    window.__UPMD_FB_NET__ = window.__UPMD_FB_NET__ || { queue: [] };
+                    var Q = window.__UPMD_FB_NET__.queue;
+                    function pushItem(item) {
+                        try { Q.push(item); if (Q.length > 200) Q.splice(0, Q.length - 200); } catch (e) {}
+                    }
+                    function looks(t) {
+                        return t && t.length > 80 && /playable_url|browser_native|fbcdn|\.mp4|video_id|hd_src|sd_src/i.test(t);
+                    }
+                    try {
+                        var XO = XMLHttpRequest.prototype.open;
+                        var XS = XMLHttpRequest.prototype.send;
+                        XMLHttpRequest.prototype.open = function (method, url) {
+                            try { this.__upmdUrl = url; } catch (e) {}
+                            return XO.apply(this, arguments);
+                        };
+                        XMLHttpRequest.prototype.send = function () {
+                            try {
+                                this.addEventListener("load", function () {
+                                    try {
+                                        var u = String(this.__upmdUrl || "");
+                                        if (/fbcdn|scontent|fbsbx/i.test(u) && /\.mp4/i.test(u)) pushItem({ url: u, ids: [], ts: Date.now() });
+                                        var rt = this.responseType || "";
+                                        var text = "";
+                                        if (!rt || rt === "" || rt === "text" || rt === "json") {
+                                            try { text = this.responseText || ""; } catch (e1) {}
+                                        }
+                                        if (looks(text)) pushItem({ text: text.slice(0, 3000000), ts: Date.now() });
+                                    } catch (e2) {}
+                                });
+                            } catch (e3) {}
+                            return XS.apply(this, arguments);
+                        };
+                    } catch (e) {}
+                    try {
+                        var ofetch = window.fetch;
+                        if (typeof ofetch === "function") {
+                            window.fetch = function () {
+                                var args = arguments;
+                                var req = args[0];
+                                var url = (typeof req === "string") ? req : (req && req.url) || "";
+                                return ofetch.apply(this, args).then(function (res) {
+                                    try {
+                                        if (/fbcdn|scontent|fbsbx/i.test(url) && /\.mp4/i.test(url)) pushItem({ url: url, ids: [], ts: Date.now() });
+                                        var ct = "";
+                                        try { ct = (res.headers && res.headers.get && res.headers.get("content-type")) || ""; } catch (e5) {}
+                                        if (/json|text|javascript/i.test(ct) || /graphql|\/api\//i.test(String(url))) {
+                                            res.clone().text().then(function (t) {
+                                                if (looks(t)) pushItem({ text: t.slice(0, 3000000), ts: Date.now() });
+                                            }).catch(function () {});
+                                        }
+                                    } catch (e6) {}
+                                    return res;
+                                });
+                            };
+                        }
+                    } catch (e) {}
+                } + ")();";
+                const blob = new Blob([code], { type: "text/javascript" });
+                const url = URL.createObjectURL(blob);
+                const s = document.createElement("script");
+                s.src = url;
+                s.onload = function () { try { URL.revokeObjectURL(url); } catch (_) {} };
+                (document.documentElement || document.head).appendChild(s);
+                console.log("[UPMD] FB blob: script inject attempted");
+            } catch (e) {
+                console.warn("[UPMD] FB blob inject failed", e);
+            }
+        }
+
+        // Performance（脚本侧可读到部分 resource）
+        try {
+            if (typeof PerformanceObserver === "function") {
+                const po = new PerformanceObserver((list) => {
+                    try {
+                        list.getEntries().forEach(en => {
+                            if (en && en.name) ingestUrl(en.name);
+                        });
+                    } catch (_) {}
+                });
+                po.observe({ entryTypes: ["resource"] });
+            }
+        } catch (_) {}
+
+        const pull = () => {
+            try {
+                const n = fbPullPageCache();
+                if (n) console.log("[UPMD] FB page cache merged", n, "ids=", FB_VIDEO_CACHE.byId.size, "paths=", FB_VIDEO_CACHE.byPath.size);
+            } catch (_) {}
+            try { fbScanPerformanceEntries(); } catch (_) {}
+        };
+        pull();
+        setInterval(pull, 2000);
+        console.log("[UPMD] FB network hooks installed (unsafeWindow=" + hooked + ")");
+    }
+
+    try { installFbNetworkHooks(); } catch (e) { console.warn("[UPMD] installFbNetworkHooks", e); }
+
+
+
 
     GM_addStyle(`
         /* 内联悬浮按钮（帖子旁）—— 默认可见；关闭时由 body.upmd-fab-off 隐藏 */
@@ -2101,11 +2508,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
 
     function sanitizeFilename(name, max = 60) {
-        return String(name || "post")
-            .replace(/[\\/:*?"<>|\x00-\x1f]/g, "_")
+        // Edge / 中文系统对文件名更敏感：去掉 emoji、替换符、控制符、引号
+        let s = String(name || "post")
+            .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "") // 代理对 emoji
+            .replace(/[\u2600-\u27BF\uFE0F]/g, "")           // 杂项符号
+            .replace(/\uFFFD|\?{2,}/g, "")                     // 已损坏的 ???
+            .replace(/[\\/:*?"<>|\x00-\x1f\u200b-\u200f\u2028-\u202f]/g, "_")
+            .replace(/[\uFF00-\uFFEF]/g, "")
+            .replace(/[.。]+$/g, "")
             .replace(/\s+/g, " ")
-            .trim()
-            .slice(0, max) || "post";
+            .trim();
+        if (s.length > max) s = s.slice(0, max).replace(/\s+\S*$/, "").trim();
+        return s || "post";
     }
     function pad2(n) { return String(n).padStart(2, "0"); }
     function todayStr() {
@@ -2346,7 +2760,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const vv = decoded.match(/"video_versions"\s*:\s*\[[^\]]{0,800}?"url"\s*:\s*"(https[^"]+)"/i);
         if (vv && vv[1]) return vv[1];
         // FB 有时只有 base_url + 分片，优先找完整 progressive mp4
-        const mp4s = decoded.match(/https?:\/\/[^\s"'<>\\)]+\.mp4(?:[^\s"'<>\\\\)]{0,400})?/gi) || [];
+        const mp4s = decoded.match(/https?:\/\/[^\s"'<>\\)]+\.mp4(?:[^\s"'<>\\\\)]{0,1000})?/gi) || [];
         const cdn = mp4s.find(x => /cdninstagram|scontent|fbcdn|fbsbx|video\.xx|fbcdn\.net|video\.f/i.test(x) && !/dash|init|segment/i.test(x));
         if (cdn) return cdn;
         if (mp4s.length) {
@@ -2393,7 +2807,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         let m;
         while ((m = fieldRe.exec(text)) && out.length < limit) push(m[1]);
         const decoded = decodeJsUrl(text);
-        const mp4s = decoded.match(/https?:\/\/[^\s"'<>\\)]+\.mp4(?:[^\s"'<>\\)]{0,400})?/gi) || [];
+        const mp4s = decoded.match(/https?:\/\/[^\s"'<>\\)]+\.mp4(?:[^\s"'<>\\)]{0,1000})?/gi) || [];
         for (const x of mp4s) {
             if (out.length >= limit) break;
             if (/dash|init|segment|\.mpd/i.test(x)) continue;
@@ -2532,10 +2946,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const seen = new Set();
         const push = (u) => {
             if (!u || typeof u !== "string") return;
-            u = decodeJsUrl(u).split(/["'\s]/)[0];
+            u = decodeJsUrl(u);
+            // 保留完整 query（FB CDN 签名参数很长）
+            const m = u.match(/https?:\/\/[^\s"'<>\\]+/i);
+            u = m ? m[0] : u.split(/["'\s]/)[0];
+            u = u.replace(/[\\,;]+$/, "").replace(/&amp;/g, "&");
             if (!/^https?:\/\//i.test(u)) return;
-            if (!/\.mp4(\?|$)/i.test(u) && !/video\.twimg|v\.redd\.it|tiktokcdn|xhscdn|weibocdn/i.test(u)) return;
+            if (!/\.mp4(\?|$)/i.test(u) && !/video\.twimg|v\.redd\.it|tiktokcdn|xhscdn|weibocdn|fbcdn|scontent/i.test(u)) return;
             if (/dash_mpd|\.mpd|manifest|segment|init\.mp4/i.test(u)) return;
+            // FB 过短 URL 基本是截断的废链
+            if (/fbcdn|scontent|fbsbx/i.test(u) && u.length < 80) return;
             const k = u.split("?")[0];
             if (seen.has(k)) return;
             seen.add(k);
@@ -2836,6 +3256,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 if (!permalinks.includes(s)) permalinks.push(s);
                 return;
             }
+            if (/threads\.(com|net)\//i.test(s) && /\/(post|t)\//i.test(s)) {
+                if (!permalinks.includes(s)) permalinks.push(s);
+                return;
+            }
             if (/(facebook\.com|fb\.com|fb\.watch)/i.test(s) &&
                 /(\/posts\/|\/videos\/|\/watch\/|\/reel\/|\/reels\/|story_fbid=|pfbid|permalink\.php)/i.test(u)) {
                 const full = /story_fbid=|pfbid|permalink\.php/i.test(u) ? u.split("#")[0] : s;
@@ -2986,16 +3410,26 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         } catch (e) {
             console.warn("[UPMD] save md", e);
         }
-        // 3) 仅在明确要求时再下 .txt（Edge Android 部分环境 .md 会被吞）
+        // 3) 仅在明确要求时再下 .txt（Edge Android / Facebook 部分环境 .md 会被吞）
         //    默认不再每次都下，避免出现两份 txt
+        //    Facebook 上 Edge 对 text/plain blob 偶发「没有权限」，改用更保守的延迟 + octet-stream 兜底
         if (opts.withTxt && (isAndroid() || platform === "facebook")) {
             try {
                 setTimeout(() => {
-                    triggerDownload(
-                        new Blob([withBom], { type: "text/plain;charset=utf-8" }),
-                        name + ".txt"
-                    );
-                }, 500);
+                    try {
+                        triggerDownload(
+                            new Blob([withBom], { type: "text/plain;charset=utf-8" }),
+                            name + ".txt"
+                        );
+                    } catch (e1) {
+                        try {
+                            triggerDownload(
+                                new Blob([withBom], { type: "application/octet-stream" }),
+                                name + ".txt"
+                            );
+                        } catch (_) {}
+                    }
+                }, 700);
             } catch (_) {}
         }
     }
@@ -3138,9 +3572,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 const html = (root.outerHTML || root.innerHTML || "").slice(0, 800000);
                 const patterns = [
                     // 通用 mp4
-                    /https?:\/\/[^"'\\\s<>]{12,300}\.(?:mp4|webm|mov|m4v)(?:\?[^"'\\\s<>]*)?/gi,
+                    /https?:\/\/[^"'\\\s<>]{12,1200}\.(?:mp4|webm|mov|m4v)(?:\?[^"'\\\s<>]*)?/gi,
                     // 转义形式
-                    /https?:\\\/\\\/[^"'\\\s<>]{12,300}\.(?:mp4|webm)(?:\\\/|[^"'\\\s<>])*/gi,
+                    /https?:\\\/\\\/[^"'\\\s<>]{12,1200}\.(?:mp4|webm)(?:\\\/|[^"'\\\s<>])*/gi,
                     // 已知 CDN 关键字
                     /https?:\/\/[^"'\\\s<>]*(?:video\.twimg|v\.redd\.it|cdninstagram|scontent|fbcdn|tiktokcdn|byteoversea|xhscdn|weibocdn|sinaimg|dmcdn|akamai)[^"'\\\s<>]*\.(?:mp4|webm|m3u8)[^"'\\\s<>]*/gi
                 ];
@@ -3356,12 +3790,45 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         function add(raw, score) {
             if (!raw || typeof raw !== "string") return;
             let u = decodeJsUrl(String(raw).trim());
-            u = u.replace(/\\u002F/gi, "/").replace(/\\\//g, "/").split(/["'\s<>]/)[0];
+            // 先还原转义，再尽量保留完整 query（FB CDN 签名参数很长，截断会 Bad URL hash）
+            u = u.replace(/\\u002F/gi, "/").replace(/\\\//g, "/")
+                .replace(/\\u0026/gi, "&").replace(/\\u003d/gi, "=").replace(/\\u003D/gi, "=")
+                .replace(/&amp;/g, "&").replace(/&#38;/g, "&").replace(/%3D/gi, "=").replace(/%26/g, "&");
+            // 只在真正的引号/空白/尖括号处截断，不要用过短长度限制
+            const m = u.match(/https?:\/\/[^\s"'<>\\]+/i);
+            u = m ? m[0] : u.split(/["'\s<>]/)[0];
+            // 去掉尾部常见残留（不要误伤 query）
+            u = u.replace(/[\\,;]+$/, "");
             if (!u || !/^https?:\/\//i.test(u)) return;
             if (/dash_mpd|\.mpd|manifest|segment|init\.mp4/i.test(u)) return;
             if (!/\.mp4(\?|$)/i.test(u) && !/fbcdn|scontent|fbsbx|video\.xx|video\.f/i.test(u)) return;
+            // 纯音频轨不要（会导致「只有声音没有画面」）
+            if (/audio_only|\/audio\/|_audio|AUDIO_ONLY|audio\/mp4|dash_audio|\baudio\b/i.test(u) && !/video/i.test(u)) return;
+            if (/[?&]bytestart=|[?&]byteend=/i.test(u) && /audio/i.test(u)) return;
+            // FB 视频 URL 必须带签名参数才有效；过短的直接丢弃
+            if (/fbcdn|scontent|fbsbx|video\.xx|video\.f/i.test(u) && u.length < 80) return;
+            // 完整签名加分：oe= 过期时间 + oh= 校验和 是 CDN 放行的关键
+            let bonus = 0;
+            if (/[?&]oe=/i.test(u)) bonus += 8;
+            if (/[?&]oh=/i.test(u)) bonus += 4;
+            if (/[?&]efg=/i.test(u)) bonus += 2;
+            if (/[?&]_nc_/i.test(u)) bonus += 1;
+            // 有画面 progressive 加分；疑似音轨扣分
+            if (/browser_native_hd|playable_url_quality_hd|hd_src/i.test(u)) bonus += 6;
+            if (/browser_native_sd|playable_url(?!_quality)/i.test(u)) bonus += 2;
+            if (/audio|AUDIO|_audio/i.test(u)) bonus -= 30;
+            const finalScore = (score || 1) + bonus;
+            // 同 path 保留更高分（优先带 oe 的完整链）
+            const pathKey = (() => { try { return new URL(u).pathname; } catch (_) { return u.split("?")[0]; } })();
+            const exist = candidates.find(c => {
+                try { return new URL(c.url).pathname === pathKey; } catch (_) { return c.url.split("?")[0] === pathKey; }
+            });
+            if (exist) {
+                if (finalScore > exist.score) { exist.url = u; exist.score = finalScore; }
+                return;
+            }
             if (seen.has(u) || candidates.some(c => c.url === u)) return;
-            candidates.push({ url: u, score: score || 1 });
+            candidates.push({ url: u, score: finalScore });
         }
 
         // 0) scope 内 <video> 数量，用于限制本帖视频条数
@@ -3378,37 +3845,152 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             });
         } catch (_) {}
 
+        // 收集本帖可能的 video_id / story_fbid / post id，用于后续全局匹配（解决信息流滚动后 JSON 不在卡片内的问题）
+        const postIds = new Set();
+        try {
+            // 链接中的 ID
+            root.querySelectorAll('a[href]').forEach(a => {
+                const href = a.getAttribute("href") || a.href || "";
+                const m1 = href.match(/\/(?:videos|reel|reels|watch)\/(\d{8,})/i);
+                if (m1) postIds.add(m1[1]);
+                const m2 = href.match(/story_fbid=(\d{8,})/i);
+                if (m2) postIds.add(m2[1]);
+                const m3 = href.match(/\/posts\/(?:pfbid0?[A-Za-z0-9]+|(\d{8,}))/i);
+                if (m3 && m3[1]) postIds.add(m3[1]);
+                const m4 = href.match(/[?&]v=(\d{8,})/i);
+                if (m4) postIds.add(m4[1]);
+                const m5 = href.match(/pfbid0([A-Za-z0-9]{10,})/i);
+                if (m5) postIds.add(m5[1]);
+            });
+            // data 属性 / 文本中常见 video_id
+            const idRe = /(?:video_id|videoId|story_fbid|post_id|story_id|media_id)["'\s:=]+(\d{8,})/gi;
+            const scanText = (root.outerHTML || root.innerHTML || "").slice(0, 400000);
+            let mm;
+            while ((mm = idRe.exec(scanText))) postIds.add(mm[1]);
+            // video 元素自身
+            root.querySelectorAll("video").forEach(v => {
+                ["data-video-id", "data-id", "id", "data-store"].forEach(attr => {
+                    const val = v.getAttribute(attr) || "";
+                    const m = val.match(/(\d{10,})/);
+                    if (m) postIds.add(m[1]);
+                });
+            });
+        } catch (_) {}
+        const idList = Array.from(postIds).filter(id => id && id.length >= 8);
+
+        // 0b) 网络缓存：仅按本帖 id 命中，禁止用「最近一条」顶替（会串帖）
+        try {
+            if (typeof fbPullPageCache === "function") fbPullPageCache();
+            fbScanPerformanceEntries();
+            if (idList.length && typeof fbLookupByIds === "function") {
+                const cached = fbLookupByIds(idList) || [];
+                cached.forEach(item => {
+                    if (item && item.url) add(item.url, 22 + (item.score || 0));
+                });
+                if (cached.length) {
+                    console.log("[UPMD] FB cache hit ids=" + idList.join(",") + " urls=" + cached.length,
+                        cached.map(c => c.score + " " + String(c.url).slice(0, 70)));
+                }
+            }
+            // 故意不做：无 id 时取 FB_VIDEO_CACHE.recent —— 信息流必串帖
+        } catch (e) { console.warn("[UPMD] FB cache lookup", e); }
+
+        // 辅助：从大文本中按 ID 关联提取 playable_url（优先高清）
+        // ★ 有 idList 时：禁止对整段 text 无条件 pick（大 script 里会捡到别人的视频）
+        function addFromTextWithIds(text, baseScore) {
+            if (!text || text.length < 50) return;
+            if (idList.length) {
+                idList.forEach(id => {
+                    const re = new RegExp(".{0,500}" + id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ".{0,1000}", "gi");
+                    let m;
+                    let n = 0;
+                    while ((m = re.exec(text)) && n < 10) {
+                        n++;
+                        const window = m[0];
+                        if (!/playable_url|browser_native|hd_src|sd_src|\.mp4|fbcdn|scontent/i.test(window)) continue;
+                        // 窗口内必须同时有 id 与媒体迹象
+                        if (window.indexOf(id) < 0) continue;
+                        const p = pickVideoUrlFromText(window);
+                        if (p) add(p, baseScore + 8);
+                        const ms = window.match(/https?:[^"'\s]{20,1500}\.mp4[^"'\s]*/gi) || [];
+                        ms.forEach(x => {
+                            if (/fbcdn|scontent|fbsbx|video\.xx|video\.f/i.test(x) && !/audio_only|_audio|dash_audio/i.test(x)) {
+                                add(x, baseScore + 5);
+                            }
+                        });
+                        // 字段名优先
+                        const fieldRe = /["']?(?:playable_url(?:_quality_hd)?|browser_native_(?:hd|sd)_url|hd_src(?:_no_ratelimit)?|sd_src(?:_no_ratelimit)?)\s*["']?\s*[=:]\s*["']?(https?:[^"'\s]{40,2000})/gi;
+                        let fm;
+                        while ((fm = fieldRe.exec(window))) {
+                            add(fm[1], baseScore + 10);
+                        }
+                    }
+                });
+                return;
+            }
+            // 无本帖 ID：仅允许很短的文本（本卡 data-store），禁止大脚本盲扫
+            if (text.length > 12000) return;
+            const picked = pickVideoUrlFromText(text);
+            if (picked) add(picked, baseScore);
+            const ms = text.match(/https?:\/\/[^"'\\\s<>]{20,1200}\.mp4(?:\?[^"'\\\s<>]*)?/gi) || [];
+            ms.forEach(x => {
+                if (/fbcdn|scontent|fbsbx|video\.xx|video\.f/i.test(x) && !/dash|init|segment|audio/i.test(x)) add(x, baseScore - 2);
+            });
+        }
+
         // A) 仅 scope 内 data-store / data-video
         try {
             const nodes = root.querySelectorAll(
                 "[data-store],[data-video-url],[data-src-video],[data-video],[data-sigil]"
             );
-            const n = Math.min(nodes.length, 80);
+            const n = Math.min(nodes.length, 120);
             for (let i = 0; i < n; i++) {
                 const nd = nodes[i];
                 for (const a of nd.getAttributeNames()) {
                     const v = nd.getAttribute(a) || "";
                     if (v.length < 30) continue;
-                    if (/playable_url|browser_native|hd_src|sd_src|\.mp4|video_url/i.test(v)) {
-                        const picked = pickVideoUrlFromText(v);
-                        if (picked) add(picked, 14);
-                        const ms = v.match(/https?:[^"'\s]+\.mp4[^"'\s]*/gi) || [];
-                        ms.forEach(x => add(x, 8));
+                    if (/playable_url|browser_native|hd_src|sd_src|\.mp4|video_url|videoDelivery/i.test(v)) {
+                        addFromTextWithIds(v, 14);
                     }
                 }
             }
         } catch (e) { console.warn("[UPMD] FB data-store scan", e); }
 
-        // B) 仅 scope 内 script（禁止扫全局，防止相邻帖）
+        // A2) 向上扫描祖先节点的 data-store（FB 常把 JSON 挂在外层）
+        if (scoped && root.parentElement) {
+            try {
+                let p = root.parentElement;
+                for (let up = 0; up < 6 && p && p !== document.body; up++) {
+                    for (const a of (p.getAttributeNames ? p.getAttributeNames() : [])) {
+                        const v = p.getAttribute(a) || "";
+                        if (v.length > 40 && /playable_url|browser_native|hd_src|sd_src|\.mp4|video_url/i.test(v)) {
+                            addFromTextWithIds(v, 13);
+                        }
+                    }
+                    // 兄弟节点有时也挂着
+                    if (p.children) {
+                        Array.from(p.children).slice(0, 8).forEach(sib => {
+                            if (sib === root) return;
+                            for (const a of (sib.getAttributeNames ? sib.getAttributeNames() : [])) {
+                                const v = sib.getAttribute(a) || "";
+                                if (v.length > 40 && /playable_url|browser_native|\.mp4/i.test(v)) {
+                                    addFromTextWithIds(v, 11);
+                                }
+                            }
+                        });
+                    }
+                    p = p.parentElement;
+                }
+            } catch (_) {}
+        }
+
+        // B) 仅 scope 内 script
         try {
             root.querySelectorAll("script").forEach(sc => {
                 const t = sc.textContent || sc.innerText || "";
                 if (t.length < 80 || t.length > 1.5e6) return;
                 if (!/playable_url|browser_native|videoDelivery|hd_src|sd_src|\.mp4|fbcdn|scontent/i.test(t)) return;
-                const picked = pickVideoUrlFromText(t);
-                if (picked) add(picked, 12);
-                const ms = t.match(/https?:\\\/\\\/[^"']+\.mp4[^"']*|https:\/\/[^"'\s]+\.mp4[^"'\s]*/gi) || [];
-                ms.forEach(x => add(x, 5));
+                addFromTextWithIds(t, 12);
             });
         } catch (e) { console.warn("[UPMD] FB script scan", e); }
 
@@ -3416,12 +3998,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         try {
             const html = (root.outerHTML || root.innerHTML || "").slice(0, 600000);
             if (/playable_url|browser_native|\.mp4/i.test(html)) {
-                const picked = pickVideoUrlFromText(html);
-                if (picked) add(picked, 10);
-                const ms = html.match(/https?:\/\/[^"'\\\s<>]{10,280}\.mp4(?:\?[^"'\\\s<>]*)?/gi) || [];
-                ms.forEach(x => {
-                    if (/fbcdn|scontent|fbsbx|video\.xx|video\.f/i.test(x)) add(x, 4);
-                });
+                addFromTextWithIds(html, 10);
             }
         } catch (_) {}
 
@@ -3437,7 +4014,78 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             } catch (_) {}
         }
 
-        // E) 页面级兜底：仅单帖页且 scope 内完全没挖到
+        // E) 全局扫描（带 ID 过滤）：解决「往下拉后卡片内无 JSON」问题
+        //    只在 scoped 且（有 ID 或 candidates 仍空）时启用，避免串帖
+        // 仅当已有本帖 id，或本卡尚无候选且单帖页时，才做全局补充
+        if (scoped && (idList.length > 0 || (candidates.length === 0 && isSinglePostPage))) {
+            try {
+                // 全页 data-store
+                const nodes = document.querySelectorAll(
+                    "[data-store],[data-video-url],[data-src-video],[data-video]"
+                );
+                const n = Math.min(nodes.length, 300);
+                for (let i = 0; i < n; i++) {
+                    const nd = nodes[i];
+                    // 优先只看与当前卡片有交集或相近的节点，减少误匹配
+                    let near = false;
+                    try {
+                        if (root.contains(nd) || nd.contains(root)) near = true;
+                        else {
+                            const nr = nd.getBoundingClientRect();
+                            const rr = root.getBoundingClientRect();
+                            // 垂直方向重叠或距离 < 400px
+                            if (nr.bottom > rr.top - 400 && nr.top < rr.bottom + 400) near = true;
+                        }
+                    } catch (_) { near = true; }
+                    if (!near && idList.length === 0) continue;
+
+                    for (const a of nd.getAttributeNames()) {
+                        const v = nd.getAttribute(a) || "";
+                        if (v.length < 40) continue;
+                        if (/playable_url|browser_native|hd_src|sd_src|\.mp4|video_url|videoDelivery/i.test(v)) {
+                            // 有 ID 时强制匹配
+                            if (idList.length) {
+                                const hasId = idList.some(id => v.indexOf(id) !== -1);
+                                if (hasId) addFromTextWithIds(v, 15);
+                                // 有本帖 id 却不含 id 的 data-store：一律跳过，防串帖
+                            } else if (near && v.length < 20000) {
+                                addFromTextWithIds(v, 9);
+                            }
+                        }
+                    }
+                }
+            } catch (e) { console.warn("[UPMD] FB global data-store", e); }
+
+            // 全页 script（仅当有明确 ID 时，防串帖）
+            if (idList.length > 0) {
+                try {
+                    document.querySelectorAll("script:not([src])").forEach(sc => {
+                        const t = sc.textContent || "";
+                        if (t.length < 100 || t.length > 2e6) return;
+                        if (!idList.some(id => t.indexOf(id) !== -1)) return;
+                        if (!/playable_url|browser_native|videoDelivery|hd_src|\.mp4/i.test(t)) return;
+                        addFromTextWithIds(t, 14);
+                    });
+                } catch (e) { console.warn("[UPMD] FB global script", e); }
+
+                // 整页 HTML 按 ID 窗口再扫一遍（Relay/Comet 有时把 JSON 嵌在超大 script 外）
+                try {
+                    const html = (document.documentElement && document.documentElement.innerHTML) || "";
+                    idList.forEach(id => {
+                        const re = new RegExp(".{0,600}" + id + ".{0,1200}", "gi");
+                        let m, n = 0;
+                        while ((m = re.exec(html)) && n < 8) {
+                            n++;
+                            if (/playable_url|browser_native|hd_src|sd_src|\.mp4/i.test(m[0])) {
+                                addFromTextWithIds(m[0], 16);
+                            }
+                        }
+                    });
+                } catch (e) { console.warn("[UPMD] FB html id window", e); }
+            }
+        }
+
+        // F) 单帖页兜底
         if (candidates.length === 0 && isSinglePostPage) {
             try {
                 const html = (document.documentElement && document.documentElement.innerHTML) || "";
@@ -3446,10 +4094,47 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             } catch (_) {}
         }
 
+        // 对缺少 oe=/oh= 的候选：先查网络缓存同 path 完整链
+        try {
+            candidates.forEach(c => {
+                if (/[?&]oe=/i.test(c.url) && /[?&]oh=/i.test(c.url)) return;
+                const better = (typeof fbBestUrlForPath === "function") ? fbBestUrlForPath(c.url) : "";
+                if (better && better.length > c.url.length && (/[?&]oe=/i.test(better) || /[?&]oh=/i.test(better))) {
+                    console.log("[UPMD] FB URL upgraded from cache", c.url.length, "->", better.length);
+                    c.url = better;
+                    c.score += 12;
+                }
+            });
+        } catch (e) { console.warn("[UPMD] FB cache path upgrade", e); }
+
+        // 对缺少 oe=/oh= 的候选，尝试从整页 HTML 找回同 path 的完整签名链
+        try {
+            const html = (document.documentElement && document.documentElement.innerHTML) || "";
+            candidates.forEach(c => {
+                if (/[?&]oe=/i.test(c.url) && /[?&]oh=/i.test(c.url)) return;
+                let pathPart = "";
+                try { pathPart = new URL(c.url).pathname; } catch (_) { return; }
+                if (!pathPart || pathPart.length < 10) return;
+                const esc = pathPart.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                const re = new RegExp("https?:\\/\\/[^\\s\"'<>\\\\]{0,120}" + esc + "[^\\s\"'<>\\\\]{0,1000}", "i");
+                const m = html.match(re);
+                if (m && m[0] && m[0].length > c.url.length) {
+                    let full = decodeJsUrl(m[0]).replace(/&amp;/g, "&");
+                    const m2 = full.match(new RegExp("https?:\\/\\/[^\\s\"'<>\\\\]+", "i"));
+                    if (m2) full = m2[0];
+                    if (/[?&]oe=/i.test(full) || full.length > c.url.length + 20) {
+                        console.log("[UPMD] FB URL upgraded with oe/oh", c.url.length, "->", full.length);
+                        c.url = full;
+                        c.score += 10;
+                    }
+                }
+            });
+        } catch (e) { console.warn("[UPMD] FB url upgrade", e); }
+
         candidates.sort((a, b) => b.score - a.score);
-        // Feed 卡片默认 1 条；scope 内多个 video 最多 2；单帖页最多 2
-        const maxKeep = Math.min(6, Math.max(domVideoCount || 0, isSinglePostPage ? 2 : 1, candidates.length ? 1 : 0) || 1);
-        // 以 scope 内真实 <video> 数为主，最多 6 条，避免只留第一条
+        // Feed 卡片默认 1 条；scope 内多个 video 最多 2；单帖页最多 2；有明确多 video 时放宽
+        // 信息流强制 1 条，降低串帖后「下到别人视频」的概率；单帖最多 2
+        const maxKeep = isSinglePostPage ? Math.min(2, Math.max(domVideoCount || 1, 1)) : 1;
         const best = [];
         const seenPath = new Set();
         candidates.forEach(c => {
@@ -3491,15 +4176,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         });
 
         if (best.length) {
-            console.log("[UPMD] FB videos found (scoped=" + scoped + ", max=" + maxKeep + "):",
+            console.log("[UPMD] FB videos found (scoped=" + scoped + ", ids=" + idList.length + ", max=" + maxKeep + "):",
                 best.map(b => b.score + " " + b.url.slice(0, 90)));
         } else {
-            console.log("[UPMD] FB videos: none in scope（将依赖 DOM blob + upgradeBlobVideos）");
+            console.log("[UPMD] FB videos: none in scope（将依赖 DOM blob + upgradeBlobVideos） ids=" + idList.join(",") + " cacheIds=" + (FB_VIDEO_CACHE && FB_VIDEO_CACHE.byId ? FB_VIDEO_CACHE.byId.size : 0) + " cachePaths=" + (FB_VIDEO_CACHE && FB_VIDEO_CACHE.byPath ? FB_VIDEO_CACHE.byPath.size : 0));
         }
     }
-
-
-    /** 通用：在 scope 内按 CDN/扩展名扫 MP4，限量去重 */
     function collectCdnVideosInScope(scope, videos, seen, pushVideo, hostRe, maxN) {
         const root = (scope && scope.querySelectorAll) ? scope : document;
         maxN = maxN || 6;
@@ -3530,10 +4212,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         } catch (_) {}
         try {
             const html = (root.outerHTML || root.innerHTML || "").slice(0, 500000);
-            const mp4s = html.match(/https?:\/\/[^"'\\\s<>]{10,320}\.mp4(?:\?[^"'\\\s<>]*)?/gi) || [];
+            const mp4s = html.match(/https?:\/\/[^"'\\\s<>]{20,1200}\.mp4(?:\?[^"'\\\s<>]*)?/gi) || [];
             mp4s.forEach(x => add(x, 4));
             // 转义形式
-            const esc = html.match(/https?:\\\/\\\/[^"'\\\s<>]{10,320}\.mp4[^"'\\\s<>]*/gi) || [];
+            const esc = html.match(/https?:\\\/\\\/[^"'\\\s<>]{20,1200}\.mp4[^"'\\\s<>]*/gi) || [];
             esc.forEach(x => add(x, 3));
         } catch (_) {}
         found.sort((a, b) => b.score - a.score);
@@ -3563,19 +4245,216 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
 
     function collectThreadsVideoUrls(scope, videos, seen, pushVideo) {
-        // Threads 与 IG CDN 同源，卡片内 video 常为 blob
-        const n = collectCdnVideosInScope(scope, videos, seen, pushVideo,
-            /cdninstagram|scontent|fbcdn|threads/i, 6);
-        // 单帖页 og:video
-        if (n === 0 && /\/post\//i.test(location.pathname)) {
+        // 本卡优先；短视频常只有封面图 + 播放按钮，真链在页面 JSON（用 shortcode 绑定防串帖）
+        const root = (scope && scope.querySelectorAll) ? scope : null;
+        if (!root || root === document.body || root === document.documentElement) {
+            console.log("[UPMD] Threads videos: skip unbound scope");
+            return;
+        }
+        const isSingle = /\/post\//i.test(location.pathname) || /\/t\//i.test(location.pathname);
+        const maxKeep = isSingle ? 2 : 1;
+        const candidates = []; // { url, score }
+        const pathSeen = new Set();
+
+        // 本帖 shortcode（/post/xxxxx 或 /t/xxxxx）
+        const codes = new Set();
+        try {
+            const pushCode = (href) => {
+                if (!href) return;
+                const m = String(href).match(/\/(?:post|t)\/([A-Za-z0-9_-]{5,})/i);
+                if (m) codes.add(m[1]);
+            };
+            root.querySelectorAll("a[href]").forEach(a => pushCode(a.getAttribute("href") || a.href || ""));
+            if (isSingle) {
+                pushCode(location.pathname);
+                const og = document.querySelector('meta[property="og:url"]');
+                if (og && og.content) pushCode(og.content);
+            }
+        } catch (_) {}
+        const codeList = Array.from(codes);
+
+        // 本卡是否像视频帖（有播放器 UI）
+        let looksVideo = false;
+        try {
+            if (root.querySelector("video")) looksVideo = true;
+            if (root.querySelector('[aria-label*="Play" i], [aria-label*="播放"], [aria-label*="Video" i], [aria-label*="视频"]')) looksVideo = true;
+            // 常见播放按钮 svg / 圆形遮罩
+            root.querySelectorAll("svg, [role='button']").forEach(el => {
+                const al = (el.getAttribute("aria-label") || "") + (el.getAttribute("title") || "");
+                if (/play|播放|video|视频/i.test(al)) looksVideo = true;
+            });
+            // poster 图常见在 video 容器里
+            if (root.querySelector('img[src*="scontent"][src*="stp"], img[alt*="Video" i]')) {
+                // 弱信号，不单独成立
+            }
+            const htmlHint = (root.outerHTML || "").slice(0, 80000);
+            if (/"media_type"\s*:\s*2\b|"product_type"\s*:\s*"clips"|"is_video"\s*:\s*true|video_versions/i.test(htmlHint)) {
+                looksVideo = true;
+            }
+        } catch (_) {}
+
+        function scoreUrl(u) {
+            let s = 1;
+            if (/\.mp4(\?|$)/i.test(u)) s += 4;
+            if (/cdninstagram/i.test(u)) s += 2;
+            if (/scontent|fbcdn/i.test(u)) s += 1;
+            if (u.length > 140) s += 1;
+            if (/audio|AUDIO|_audio|audio_only/i.test(u)) s -= 50;
+            return s;
+        }
+        function add(raw, bonus) {
+            if (!raw || typeof raw !== "string") return;
+            let u = String(raw).trim();
+            try { if (typeof decodeJsUrl === "function") u = decodeJsUrl(u); } catch (_) {}
+            u = u.replace(/\\u002F/gi, "/").replace(/\\\//g, "/").replace(/&amp;/g, "&");
+            if (/^blob:/i.test(u)) {
+                if (pathSeen.has(u)) return;
+                pathSeen.add(u);
+                candidates.push({ url: u, score: (bonus || 0) + 1 });
+                return;
+            }
+            const m = u.match(/https?:\/\/[^\s"'<>\\]+/i);
+            u = m ? m[0] : u.split(/["'\s<>]/)[0];
+            if (!/^https?:\/\//i.test(u)) return;
+            if (/dash_mpd|\.mpd|manifest|segment|init\.mp4|m3u8/i.test(u) && !/\.mp4(\?|$)/i.test(u)) return;
+            if (/audio|AUDIO|_audio|audio_only/i.test(u)) return;
+            if (!/\.mp4(\?|$)/i.test(u) && !/cdninstagram|scontent|fbcdn|fbsbx/i.test(u)) return;
+            let key = u.split("?")[0];
+            try { key = new URL(u).pathname; } catch (_) {}
+            const sc = scoreUrl(u) + (bonus || 0);
+            const exist = candidates.find(c => {
+                try { return new URL(c.url).pathname === key; } catch (_) { return c.url.split("?")[0] === key; }
+            });
+            if (exist) {
+                if (sc > exist.score) { exist.url = u; exist.score = sc; }
+                return;
+            }
+            if (pathSeen.has(key)) return;
+            pathSeen.add(key);
+            candidates.push({ url: u, score: sc });
+        }
+
+        // 1) 本卡 video / source（含 blob）
+        try {
+            root.querySelectorAll("video").forEach(v => {
+                looksVideo = true;
+                const src = v.currentSrc || v.src || "";
+                if (src) add(src, /^blob:/i.test(src) ? 4 : 10);
+                v.querySelectorAll("source").forEach(s => {
+                    const ssrc = s.src || s.getAttribute("src") || "";
+                    if (ssrc) add(ssrc, 9);
+                });
+            });
+        } catch (_) {}
+
+        // 2) 本卡 HTML：video_versions / media_type
+        try {
+            const html = (root.outerHTML || root.innerHTML || "").slice(0, 500000);
+            const vvBlocks = html.match(/"video_versions"\s*:\s*\[[^\]]{0,8000}\]/gi) || [];
+            vvBlocks.forEach(block => {
+                looksVideo = true;
+                let best = "";
+                (block.match(/https?:[^"\\]+/gi) || []).forEach(u => {
+                    u = u.replace(/\\u002F/gi, "/").replace(/\\\//g, "/");
+                    if (/audio|_audio|audio_only/i.test(u)) return;
+                    if (/\.mp4/i.test(u) && /cdninstagram|scontent|fbcdn/i.test(u)) {
+                        if (u.length > best.length) best = u;
+                    }
+                });
+                if (best) add(best, 14);
+            });
+            if (typeof pickAllVideoUrlsFromText === "function") {
+                pickAllVideoUrlsFromText(html, 4).forEach(u => {
+                    if (/cdninstagram|scontent|fbcdn/i.test(u) && !/audio|_audio/i.test(u)) add(u, 7);
+                });
+            }
+        } catch (e) { console.warn("[UPMD] Threads scope html", e); }
+
+        // 3) 用 shortcode 在全页 script 中「定点」取链（必须含本帖 code，避免相邻帖）
+        if (codeList.length) {
             try {
-                document.querySelectorAll('meta[property="og:video"], meta[property="og:video:url"]').forEach(m => {
+                document.querySelectorAll("script:not([src])").forEach(sc => {
+                    const t = sc.textContent || "";
+                    if (t.length < 80 || t.length > 2.5e6) return;
+                    if (!codeList.some(c => t.indexOf(c) !== -1)) return;
+                    if (!/video_versions|\.mp4|cdninstagram/i.test(t)) return;
+                    codeList.forEach(code => {
+                        // 以 code 为中心开窗口
+                        let idx = 0;
+                        let guard = 0;
+                        while (guard++ < 6) {
+                            const p = t.indexOf(code, idx);
+                            if (p < 0) break;
+                            idx = p + code.length;
+                            const win = t.slice(Math.max(0, p - 500), Math.min(t.length, p + 8000));
+                            if (!/video_versions|\.mp4/i.test(win)) continue;
+                            looksVideo = true;
+                            const vvBlocks = win.match(/"video_versions"\s*:\s*\[[^\]]{0,8000}\]/gi) || [];
+                            if (vvBlocks.length) {
+                                vvBlocks.forEach(block => {
+                                    let best = "";
+                                    (block.match(/https?:[^"\\]+/gi) || []).forEach(u => {
+                                        u = u.replace(/\\u002F/gi, "/").replace(/\\\//g, "/");
+                                        if (/audio|_audio|audio_only/i.test(u)) return;
+                                        if (/\.mp4/i.test(u) && /cdninstagram|scontent|fbcdn/i.test(u)) {
+                                            if (u.length > best.length) best = u;
+                                        }
+                                    });
+                                    if (best) add(best, 16);
+                                });
+                            } else if (typeof pickAllVideoUrlsFromText === "function") {
+                                pickAllVideoUrlsFromText(win, 3).forEach(u => {
+                                    if (/cdninstagram|scontent|fbcdn/i.test(u) && /\.mp4/i.test(u) && !/audio|_audio/i.test(u)) {
+                                        add(u, 12);
+                                    }
+                                });
+                            }
+                        }
+                    });
+                });
+            } catch (e) { console.warn("[UPMD] Threads code-gated script", e); }
+        }
+
+        // 4) 单帖页 og:video
+        if (isSingle) {
+            try {
+                document.querySelectorAll('meta[property="og:video"], meta[property="og:video:url"], meta[property="og:video:secure_url"]').forEach(m => {
                     const u = (m.content || "").trim();
-                    if (u && !/^blob:/i.test(u) && typeof pushVideo === "function") pushVideo(u, "");
+                    if (u && !/^blob:/i.test(u) && !/audio|_audio/i.test(u)) {
+                        looksVideo = true;
+                        add(u, 11);
+                    }
                 });
             } catch (_) {}
         }
-        if (n) console.log("[UPMD] Threads videos:", n);
+
+        candidates.sort((a, b) => b.score - a.score);
+        const https = candidates.filter(c => /^https?:/i.test(c.url));
+        const blobs = candidates.filter(c => /^blob:/i.test(c.url));
+        let pick = (https.length ? https : blobs).slice(0, maxKeep);
+
+        // 看起来是视频但还没有候选：占位 blob 空，至少别只留下封面当「纯图片」
+        // 若有 poster 图且 looksVideo，仍尽量从本卡 img 不当最终视频
+        let poster = "";
+        try {
+            const v = root.querySelector("video[poster]");
+            if (v && v.poster && !/^blob:|data:/i.test(v.poster)) poster = v.poster;
+            if (!poster) {
+                const img = root.querySelector('img[src*="scontent"], img[src*="cdninstagram"]');
+                if (img) poster = img.currentSrc || img.src || "";
+            }
+        } catch (_) {}
+
+        pick.forEach(c => {
+            if (typeof pushVideo === "function") pushVideo(c.url, poster);
+        });
+
+        if (pick.length) {
+            console.log("[UPMD] Threads videos (scoped max=" + maxKeep + ", codes=" + codeList.join(",") + ", looksVideo=" + looksVideo + "):",
+                pick.map(c => c.score + " " + String(c.url).slice(0, 70)));
+        } else {
+            console.log("[UPMD] Threads videos: none (codes=" + codeList.join(",") + ", looksVideo=" + looksVideo + ")");
+        }
     }
 
     /**
@@ -4092,7 +4971,24 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         (el.querySelectorAll ? el : document).querySelectorAll('a[href^="http"]').forEach(a => {
             if (!/threads\.(com|net)|instagram\.com|facebook\.com/i.test(a.href) && !links.includes(a.href)) links.push(a.href);
         });
-        const videos = collectVideos(el);
+        let videos = collectVideos(el);
+        // 短视频帖：封面图很像普通图；若卡内有播放器但无视频链，再扫一次（collect 内已按 shortcode）
+        try {
+            const root = (el && el.querySelectorAll) ? el : document;
+            const hasPlayer = !!(root.querySelector && (root.querySelector("video") ||
+                root.querySelector('[aria-label*="Play" i], [aria-label*="播放"], [aria-label*="Video" i]')));
+            if (hasPlayer && (!videos || !videos.length) && typeof collectThreadsVideoUrls === "function") {
+                const seen2 = new Set();
+                const more = [];
+                const push2 = (u, p) => {
+                    if (!u || seen2.has(u)) return;
+                    seen2.add(u);
+                    more.push({ url: u, poster: p || "" });
+                };
+                collectThreadsVideoUrls(root, more, seen2, push2);
+                if (more.length) videos = more;
+            }
+        } catch (_) {}
         const images2 = mergeVideoPosters(images, videos);
         let url = location.href.split("?")[0];
         let statusId = "";
@@ -5478,8 +6374,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             const finish = (fn) => (arg) => { if (done) return; done = true; clearTimeout(timer); fn(arg); };
             const opt = {
                 method: "GET", url, responseType: "blob", timeout: timeoutMs,
+                // 允许携带该域 cookie（部分 CDN 会话绑定）
+                anonymous: false,
                 onload: finish((res) => {
                     if (!(res.status >= 200 && res.status < 300 && res.response)) {
+                        if (res.status === 403 || res.status === 401) {
+                            const rh = String(res.responseHeaders || "").slice(0, 300);
+                            console.warn("[UPMD] GM " + res.status + " headers:", rh);
+                        }
                         reject(new Error("GM HTTP " + res.status));
                         return;
                     }
@@ -5563,6 +6465,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         // 实测结论（Edge + 油猴 5.x）：GM_xhr 走的是标签页渲染进程，能通过浏览器 VPN，188ms 拿到 974KB；
         // 页面 fetch 反而被 CDN 的 CORS 挡（Failed to fetch，2.5–4.8s）。所以 GM 第一，页面 fetch 兜底。
         const redditVideo = /v\.redd\.it/i.test(url);
+        const fbVideo = /fbcdn\.net|scontent|fbsbx|video\.xx|video-.*\.fbcdn|video\.f[0-9]/i.test(url);
         const all = redditVideo ? [
             // v.redd.it 无 Referer 会 AccessDenied；必须先带 reddit.com
             { name: "GM+RedditReferer", fn: () => (typeof GM_xmlhttpRequest === "function"
@@ -5578,6 +6481,24 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     "Accept": "*/*"
                 })
                 : Promise.reject(new Error("无 GM_xmlhttpRequest"))) }
+        ] : fbVideo ? [
+            // Facebook CDN：page fetch + credentials 会被 CORS/403；必须走 GM 并带 facebook.com Referer
+            { name: "GM+FBReferer", fn: () => (typeof GM_xmlhttpRequest === "function"
+                ? fetchViaGm(url, msGm, {
+                    "Referer": "https://www.facebook.com/",
+                    "Origin": "https://www.facebook.com",
+                    "Accept": "*/*"
+                })
+                : Promise.reject(new Error("无 GM_xmlhttpRequest"))) },
+            { name: "GM+PageReferer", fn: () => (typeof GM_xmlhttpRequest === "function"
+                ? fetchViaGm(url, msGm, {
+                    "Referer": (location.origin || "https://www.facebook.com") + "/",
+                    "Origin": location.origin || "https://www.facebook.com",
+                    "Accept": "*/*"
+                })
+                : Promise.reject(new Error("无 GM_xmlhttpRequest"))) },
+            { name: "GM", fn: () => (typeof GM_xmlhttpRequest === "function" ? fetchViaGm(url, msGm) : Promise.reject(new Error("无 GM_xmlhttpRequest"))) }
+            // 故意不走页面 fetch（credentials:include 对 fbcdn 必 CORS 失败）
         ] : [
             { name: "GM", fn: () => (typeof GM_xmlhttpRequest === "function" ? fetchViaGm(url, msGm) : Promise.reject(new Error("无 GM_xmlhttpRequest"))) },
             { name: "页面 fetch", fn: () => fetchViaPage(url, msPage) },
@@ -7506,10 +8427,16 @@ async function ensureVideosForDownload(data) {
             if (!blob || !blob.size) return false;
             const t = (blob.type || "").toLowerCase();
             if (kind === "video") {
-                if (t.indexOf("video/") === 0 || t.indexOf("mp4") >= 0 || t.indexOf("webm") >= 0) return true;
+                // 纯音频不要（FB 有时会下到 audio/mp4）
+                if (t.indexOf("audio/") === 0) return false;
+                if (t.indexOf("video/") === 0 || t.indexOf("mp4") >= 0 || t.indexOf("webm") >= 0) {
+                    // audio/mp4 已在上面拦；video/mp4 通过
+                    // 过小且声明为 mp4 仍可能是音轨：低于 200KB 且像音频命名时拒绝由上层 URL 判断
+                    return true;
+                }
                 // 无 type 时：视频通常较大；过小的 text/html 当失败
                 if (t.indexOf("text/") === 0 || t.indexOf("json") >= 0 || t.indexOf("html") >= 0) return false;
-                return blob.size > 80000;
+                return blob.size > 200000;
             }
             if (t.indexOf("image/") === 0) return true;
             if (t.indexOf("text/") === 0 || t.indexOf("html") >= 0) return false;
@@ -7566,7 +8493,7 @@ async function ensureVideosForDownload(data) {
                 if (/DASH_(24|36|48|96|150|220|240)/i.test(tryUrls[ti])) tryUrls.splice(ti, 1);
             }
 
-            // 1) 尝试取字节（Reddit 多候选）
+            // 1) 尝试取字节（Reddit / Facebook 必须先拿到真实 blob，不能只靠 GM_download URL）
             try {
                 let blob = null;
                 let fromUrl = v.url;
@@ -7578,10 +8505,102 @@ async function ensureVideosForDownload(data) {
                         if (got.url) pushU(got.url);
                     }
                 }
-                if (!blob && v.url && !/^blob:/i.test(v.url)) {
+                // Facebook：逐个候选用多种 GM 头组合拉字节（page fetch 必 CORS 失败）
+                if (!blob) {
+                    const isFbUrl = (u) => /fbcdn\.net|scontent|fbsbx|video\.xx|video-.*\.fbcdn|video\.f[0-9]/i.test(String(u || ""));
+                    const candidates = tryUrls.length ? tryUrls : (v.url ? [v.url] : []);
+                    const fbHeaderSets = [
+                        {
+                            "Referer": "https://www.facebook.com/",
+                            "Origin": "https://www.facebook.com",
+                            "Accept": "video/mp4,video/*;q=0.9,*/*;q=0.5",
+                            "User-Agent": navigator.userAgent
+                        },
+                        {
+                            "Referer": "https://www.facebook.com/",
+                            "Origin": "https://www.facebook.com",
+                            "Accept": "*/*",
+                            "User-Agent": navigator.userAgent
+                        },
+                        {
+                            "Referer": location.href.split("#")[0],
+                            "Origin": location.origin || "https://www.facebook.com",
+                            "Accept": "*/*"
+                        },
+                        {
+                            "Referer": "https://m.facebook.com/",
+                            "Origin": "https://m.facebook.com",
+                            "Accept": "video/mp4,*/*;q=0.8"
+                        },
+                        {
+                            "Referer": "https://www.facebook.com/",
+                            "Accept": "*/*"
+                        }
+                    ];
+                    // 优先带完整签名的候选；同 path 用缓存升级
+                    try {
+                        for (let ti = 0; ti < tryUrls.length; ti++) {
+                            const better = (typeof fbBestUrlForPath === "function") ? fbBestUrlForPath(tryUrls[ti]) : "";
+                            if (better && better !== tryUrls[ti] && better.length > tryUrls[ti].length) {
+                                tryUrls[ti] = better;
+                            }
+                        }
+                        tryUrls.sort((a, b) => {
+                            const sa = (/[?&]oe=/i.test(a) ? 10 : 0) + (/[?&]oh=/i.test(a) ? 5 : 0) + Math.min(5, (a.length / 80) | 0);
+                            const sb = (/[?&]oe=/i.test(b) ? 10 : 0) + (/[?&]oh=/i.test(b) ? 5 : 0) + Math.min(5, (b.length / 80) | 0);
+                            return sb - sa;
+                        });
+                    } catch (_) {}
+                    for (const u of candidates) {
+                        if (/^blob:/i.test(u) || /DASH_(24|36|48|96|150|220|240)/i.test(u)) continue;
+                        if (/audio_only|_audio|\/audio\/|AUDIO_ONLY/i.test(u)) continue;
+                        try {
+                            if (isFbUrl(u) && typeof GM_xmlhttpRequest === "function") {
+                                // 诊断：签名参数是否完整
+                                const hasOe = /[?&]oe=/i.test(u) || /[?&]oe%3d/i.test(u);
+                                const hasOh = /[?&]oh=/i.test(u) || /[?&]oh%3d/i.test(u);
+                                const hasHash = /[?&](?:hash|_nc_ht|_nc_cat|efg)=/i.test(u);
+                                console.log("[UPMD] FB candidate", u.length + "B", "oe=" + hasOe, "oh=" + hasOh, "sig=" + hasHash, u.slice(0, 120));
+                                if (u.length < 100) {
+                                    console.warn("[UPMD] FB URL 过短，可能被截断");
+                                }
+                                let lastErr = null;
+                                for (const hdrs of fbHeaderSets) {
+                                    try {
+                                        blob = await fetchViaGm(u, 120000, hdrs);
+                                        if (blob && isLikelyMediaBlob(blob, "video")) {
+                                            fromUrl = u;
+                                            lastErr = null;
+                                            break;
+                                        }
+                                        blob = null;
+                                    } catch (e) {
+                                        lastErr = e;
+                                        blob = null;
+                                    }
+                                }
+                                if (lastErr && !blob) throw lastErr;
+                            } else {
+                                blob = await fetchBlob(u, 90000);
+                            }
+                            if (blob && isLikelyMediaBlob(blob, "video")) {
+                                fromUrl = u;
+                                break;
+                            }
+                            blob = null;
+                        } catch (e) {
+                            console.warn("[UPMD] video candidate fail", String(u).slice(0, 70), e && e.message);
+                            blob = null;
+                        }
+                    }
+                }
+                if (!blob && v.url && !/^blob:/i.test(v.url) && !/fbcdn|scontent|fbsbx/i.test(v.url)) {
                     try { blob = await fetchBlob(v.url, 90000); } catch (_) {}
                 }
-                const okBlob = blob && isLikelyMediaBlob(blob, "video") &&
+                const ct = (blob && blob.type || "").toLowerCase();
+                const isAudioOnly = ct.indexOf("audio/") === 0 ||
+                    (/audio_only|_audio|\/audio\/|AUDIO_ONLY|dash_audio/i.test(String(fromUrl)) && !/\/video|video\//i.test(String(fromUrl)));
+                const okBlob = blob && isLikelyMediaBlob(blob, "video") && !isAudioOnly &&
                     !( /v\.redd\.it/i.test(String(fromUrl)) && blob.size < 500000 );
                 if (okBlob) {
                     let ext = extFromBlob(blob, fromUrl) || "mp4";
@@ -7589,7 +8608,9 @@ async function ensureVideosForDownload(data) {
                     triggerDownload(blob, vlabel + "." + ext);
                     saved = true;
                     vok++;
-                    if (v.audioUrl && !/^blob:/i.test(v.audioUrl)) {
+                    console.log("[UPMD] video blob saved", (blob.size / 1024 / 1024).toFixed(2) + "MB", "type=" + ct, String(fromUrl).slice(0, 80));
+                    // Reddit 等站点才另存音轨；FB progressive 应为音画一体
+                    if (v.audioUrl && !/^blob:/i.test(v.audioUrl) && (platform === "reddit" || /v\.redd\.it/i.test(String(fromUrl)))) {
                         try {
                             const ab = await fetchBlob(v.audioUrl, 60000);
                             if (ab && ab.size > 5000 && (ab.type || "").indexOf("text") < 0) {
@@ -7597,17 +8618,22 @@ async function ensureVideosForDownload(data) {
                             }
                         } catch (_) {}
                     }
+                } else if (blob && isAudioOnly) {
+                    console.warn("[UPMD] skip audio-only blob", blob.size, ct, String(fromUrl).slice(0, 80));
+                    blob = null;
                 }
             } catch (e) {
                 console.warn("[UPMD] video fetch", e);
             }
 
-            // 2) 取字节失败：对每条候选走 GM_download / 直链（不要 preferAnchor，跨域锚点常下不了文件）
+            // 2) 取字节失败：非 FB 才尝试 GM_download 直链；FB CDN 的 GM_download 在 Edge 上常 unknown/invalid
             if (!saved) {
                 for (const u of tryUrls) {
                     if (/DASH_(24|36|48|96|150|220|240)/i.test(u)) continue;
-                    if (/v\.redd\.it/i.test(u)) {
-                        // 禁止对 v.redd.it 裸链 GM_download/锚点：无 Referer 会 AccessDenied
+                    if (/v\.redd\.it/i.test(u)) continue;
+                    if (/fbcdn\.net|scontent|fbsbx|video\.xx|video-.*\.fbcdn|video\.f[0-9]/i.test(u)) {
+                        // Facebook：已在上面用 GM xhr 拉过，直链 GM_download 易失败，不再重复计数
+                        console.warn("[UPMD] FB video blob 拉取失败，跳过 GM_download 直链", String(u).slice(0, 80));
                         continue;
                     }
                     try {
@@ -7619,7 +8645,8 @@ async function ensureVideosForDownload(data) {
                     } catch (_) {}
                 }
             }
-            if (!saved && v.url && !/^blob:/i.test(v.url) && !/v\.redd\.it/i.test(String(v.url))) {
+            if (!saved && v.url && !/^blob:/i.test(v.url) && !/v\.redd\.it/i.test(String(v.url))
+                && !/fbcdn\.net|scontent|fbsbx|video\.xx|video-.*\.fbcdn|video\.f[0-9]/i.test(String(v.url))) {
                 try {
                     triggerDownload(v.url, vlabel + ".mp4", { preferAnchor: true });
                     saved = true;
@@ -7627,9 +8654,27 @@ async function ensureVideosForDownload(data) {
                 } catch (_) { fail++; }
             } else if (!saved) {
                 fail++;
-                console.warn("[UPMD] video give up", v.url && String(v.url).slice(0, 80));
+                console.warn("[UPMD] video give up", v.url && String(v.url).slice(0, 120));
                 if (platform === "reddit" || /v\.redd\.it/i.test(String(v && v.url || ""))) {
                     try { showToast("Reddit 视频被 CDN 拒绝（需 Referer）。请在已登录的帖子页重试，或检查控制台", 4500); } catch (_) {}
+                }
+                if (platform === "facebook" || /fbcdn|scontent|fbsbx/i.test(String(v && v.url || ""))) {
+                    try {
+                        const u = String(v.url || "");
+                        if (u && /^https?:/i.test(u)) {
+                            try { if (typeof GM_setClipboard === "function") GM_setClipboard(u); } catch (_) {}
+                            // 新标签打开：浏览器媒体栈有时能播，用户可另存为
+                            try { window.open(u, "_blank", "noopener"); } catch (_) {}
+                            const missingOe = !/[?&]oe=/i.test(u);
+                            showToast(
+                                "Facebook CDN 403" + (missingOe ? "（链接缺少 oe 签名）" : "") +
+                                "：已复制直链并尝试新标签打开。可另存为或改用 yt-dlp",
+                                7000
+                            );
+                        } else {
+                            showToast("Facebook 视频 CDN 拒绝下载（403）。请打开帖子详情页重试，或改用 yt-dlp", 5000);
+                        }
+                    } catch (_) {}
                 }
             }
             await sleep(isAndroid() ? 900 : 500);
@@ -7655,8 +8700,8 @@ async function ensureVideosForDownload(data) {
         if (fail) parts.push("跳过/失败 " + fail);
         showToast(
             (ok + vok)
-                ? ("✅ 已触发下载：" + parts.join(" · ") + (fail ? "（失败项多为 blob 或无权限链）" : ""))
-                : ("未下到媒体" + (fail ? "（" + fail + " 个失败，可到帖子详情页重试）" : "")),
+                ? ("✅ 已触发下载：" + parts.join(" · ") + (fail ? "（部分失败：FB 视频若 403 已复制直链到剪贴板）" : ""))
+                : ("未下到媒体" + (fail ? "（" + fail + " 个失败；FB 可到详情页重试或用剪贴板直链）" : "")),
             7000
         );
         console.log("[UPMD] browser direct media", { ok, vok, fail, imgs: imgs.length, vids: vids.length });
