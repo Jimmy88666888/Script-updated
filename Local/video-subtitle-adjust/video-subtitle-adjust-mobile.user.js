@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.2
+// @version      2.0.3
+// @changelog   2026-12-10 2.0.3 状态徽标改按「这页真有没有可显示的外挂字幕」判：结构层扫不到字幕轨/字幕层（硬字幕、纯画面）时显示「外挂字幕 · 关（硬字幕）」或「关（无软字幕）」，不再因为总开关打开就报「开」；加载本地/在线外挂字幕后立即转「开」
 // @changelog   2026-12-10 2.0.2 修全屏看不到右上角状态徽标：徽标改挂进顶层层（popover manual），进/出全屏时重新入栈一次，压在全屏元素之上；<video> 自身全屏、播放器容器带 transform 时都不再被挡；另加 1 秒补偿刷新
 // @changelog   2026-12-10 2.0.1 取消画面上的「硬字幕/软字幕」角标（默认不再往画面挂类型标签，面板里的判断结果保留）；改为播放页右上角常驻状态徽标，直接显示当前页面（含全屏）外挂字幕显示「开/关」，随启用开关、仅全屏时启用、进出全屏实时更新
 // @changelog   2026-12-09 2.0.0 强化非字幕过滤：弹幕/弹幕层、屏幕弹窗/Toast/提示条、菜单语言列表等不再进入字幕显示与样式套用；简介与改动说明精简，仅保留最近 5 期
 // @changelog   2026-12-09 1.4.21 全站覆盖层双语修复：所有启用「进度条下方/贴底」的站点（爱奇艺/腾讯WeTV/优酷/B站等）每帧重扫多轨并合并显示；MutationObserver 监听所有字幕层，避免只跟一条轨
-// @changelog   2026-12-09 1.4.20 爱奇艺覆盖层：双语/多轨时合并所有有文字的字幕层（避免只剩英文、中文被一并隐藏）；评分优先含汉字的层
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22ring%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22bar%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c4b5fd%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23ring%29%22%20stroke-width%3D%222.2%22/%3E%20%3C%21--%20subtitle%20bars%20--%3E%20%3Crect%20x%3D%2214%22%20y%3D%2216%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.95%22/%3E%20%3Crect%20x%3D%2218%22%20y%3D%2225%22%20width%3D%2228%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.7%22/%3E%20%3C%21--%20big%20%E5%AD%97%20--%3E%20%3Ctext%20x%3D%2232%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2222%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%AD%97%3C/text%3E%20%3C/svg%3E
@@ -3352,10 +3352,28 @@ aa-videoplayer .vjs-text-track-cue > div,
     let subStateLastFs = null;      // 上一拍的全屏状态，用来判断「刚进全屏」要重新入栈
     let subStateTimer = null;
 
-    function subStateOn() {
-        if (!config.enabled) return false;
-        if (config.fullscreenOnly && !isFullscreen()) return false;
-        return true;
+    // v2.0.3：判断依据从「总开关开没开」改成「这页到底有没有可显示的外挂字幕」。
+    // 硬字幕/纯画面没有字幕轨、也没有站点字幕层，脚本改了也没东西可显示，徽标不能再报「开」。
+    let subStateSoft = null;        // 最近一次结构层结论：true=有软字幕/外挂字幕源
+    let subStateSoftAt = 0;
+
+    function subStateSoftNow(now) {
+        // softSubSignals 要扫字幕轨与 DOM 字幕层，1.5 秒内复用上次结果
+        if (subStateSoft !== null && now - subStateSoftAt < 1500) return subStateSoft;
+        let sig = [];
+        try { sig = softSubSignals() || []; } catch (e) { sig = []; }
+        subStateSoft = !!(sig && sig.length);
+        subStateSoftAt = now;
+        return subStateSoft;
+    }
+
+    function subStateInfo() {
+        if (!config.enabled) return { on: false, reason: '' };
+        if (config.fullscreenOnly && !isFullscreen()) return { on: false, reason: '' };
+        if (!subStateSoftNow(Date.now())) {
+            return { on: false, reason: subType.kind === 'hard' ? '硬字幕' : '无软字幕' };
+        }
+        return { on: true, reason: '' };
     }
 
     function ensureSubStateBadgeEl() {
@@ -3423,8 +3441,9 @@ aa-videoplayer .vjs-text-track-cue > div,
         }
         const el = ensureSubStateBadgeEl();
 
-        const on = subStateOn();
-        const label = on ? '外挂字幕 · 开' : '外挂字幕 · 关';
+        const info = subStateInfo();
+        const on = info.on;
+        const label = on ? '外挂字幕 · 开' : (info.reason ? '外挂字幕 · 关（' + info.reason + '）' : '外挂字幕 · 关');
         if (el.textContent !== label) el.textContent = label;
         const color = on ? '#7cf1a6' : 'rgba(255,255,255,.72)';
         const border = on ? 'rgba(124,241,166,.6)' : 'rgba(255,255,255,.26)';
