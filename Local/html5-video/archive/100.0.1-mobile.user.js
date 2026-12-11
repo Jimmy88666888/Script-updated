@@ -6,7 +6,8 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
-// @version      100.0.1
+// @version      100.0.2
+// @changelog   2026-12-11 100.0.2 迷你进度条加粗 50%：半屏 2px → 3px，全屏 3px → 4.5px，原生全屏 4px → 6px
 // @changelog   2026-12-11 100.0.1 版本号与电脑版同步为 100.0.1（本版功能不变，仅跟版；电脑版新增画面比例与缩放快捷键 G / ] / [ / \）；手机端原有「画面: 铺满裁切 / 暴力拉伸 / 原始比例」按钮与双指缩放已覆盖同等能力
 // @changelog   2026-12-11 100.0.0 版本号与电脑版同步为 100.0.0；迷你进度条新增「位置：顶部/底部」设置（半屏贴视频上/下沿，全屏贴屏幕边），与电脑版贴边进度条同一套选项，可即时预览并保存
 // @changelog   2026-12-04 72.20 版本号与电脑版同步为 72.20（本版功能不变，仅跟版；电脑版新增全屏触摸板手势）
@@ -1635,21 +1636,21 @@
     const getUICss = (S, uid, isNativeFull = false) => {
         const TS = S > 1.0 ? S * 0.75 : S;  
         const FS = S > 1.0 ? S * 0.5 : 1.0; 
-        const nativeProgStyle = isNativeFull ? `height: 4px !important; bottom: env(safe-area-inset-bottom, 2px) !important;` : ``;
+        const nativeProgStyle = isNativeFull ? `height: 6px !important; bottom: env(safe-area-inset-bottom, 2px) !important;` : ``;
 
         const offX = `calc(${10 * S}px + var(--gt-margin-x, 0px))`;
         const fsOffX = `calc(20px + var(--gt-margin-x, 0px))`;
 
         return `
         #${uid} { position: absolute !important; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none !important; z-index: 2147483647 !important; }
-        #${uid} .gt-mini-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: 2px; background: rgba(255,255,255,0.15); z-index: 2147483640; pointer-events: none; overflow: hidden; transition: height 0.2s, opacity 0.3s; box-shadow: 0 -1px 1px rgba(0,0,0,0.2); ${nativeProgStyle} opacity: var(--gt-pb-opacity, 0.9) !important; display: var(--gt-pb-display-w, block) !important; }
+        #${uid} .gt-mini-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: rgba(255,255,255,0.15); z-index: 2147483640; pointer-events: none; overflow: hidden; transition: height 0.2s, opacity 0.3s; box-shadow: 0 -1px 1px rgba(0,0,0,0.2); ${nativeProgStyle} opacity: var(--gt-pb-opacity, 0.9) !important; display: var(--gt-pb-display-w, block) !important; }
         #${uid} .gt-mini-progress .gt-ab-marker-a, #${uid} .gt-mini-progress .gt-ab-marker-b { position: absolute; top: -1px; width: 3px; height: calc(100% + 2px); background: var(--gt-ab-color, #00FFCC) !important; border-radius: 2px; z-index: 30; pointer-events: none; box-shadow: 0 0 6px var(--gt-ab-color, #00FFCC) !important; transition: left 0.1s; }
         
         #${uid} .gt-mini-progress .gt-buffer { position: absolute; height: 100%; left: 0; top: 0; width: 0%; transition: width 0.2s linear; z-index: 15; background: rgba(255,255,255,0.4) !important; border-right: 1px solid rgba(255,255,255,0.9); box-shadow: 1px 0 3px rgba(0,0,0,0.5); pointer-events: none; }
         #${uid} .gt-mini-progress .gt-fill { position: relative; height: 100%; width: 0%; transition: width 0.1s linear; z-index: 20; background: var(--gt-pb-color, ${CFG.progressBarColor}) !important; box-shadow: 0 0 4px var(--gt-pb-color, ${CFG.progressBarColor}) !important; }
         #${uid} .gt-mini-progress .gt-seek-marker { position: absolute; top: -1px; width: 2px; height: calc(100% + 2px); background: #fff !important; z-index: 25; pointer-events: none; box-shadow: 0 0 6px #fff !important; transition: left 0.1s, opacity 0.2s; }
 
-        :fullscreen #${uid} .gt-mini-progress, .gt-fullscreen-active #${uid} .gt-mini-progress { height: 3px !important; display: var(--gt-pb-display-f, block) !important; }
+        :fullscreen #${uid} .gt-mini-progress, .gt-fullscreen-active #${uid} .gt-mini-progress { height: 4.5px !important; display: var(--gt-pb-display-f, block) !important; }
         #${uid} .gt-mini-progress.gt-pos-top { top: 0 !important; bottom: auto !important; box-shadow: 0 1px 1px rgba(0,0,0,0.2) !important; }
         
         #${uid} .gt-lock-shield { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2147483645; background: rgba(0,0,0,0); touch-action: none; display: none; pointer-events: auto; }

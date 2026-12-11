@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.7
+// @version      2.0.8
+// @changelog   2026-12-12 2.0.8 修面板内点击/拖动全部失效：拦截站点事件误用捕获阶段 stopPropagation，把面板自己的按钮和滑块事件一起拦死（点保存没反应、进度条拖不动）
 // @changelog   2026-12-11 2.0.7 外挂字幕状态徽标改到右下角，并美化：毛玻璃底、状态圆点、开/关配色与轻阴影
 // @changelog   2026-12-11 2.0.6 全局：使用外挂字幕后隐藏原生软字幕/插件CC/站点自带字幕层与 textTracks；有硬字幕时加深外挂不透明度以便盖住；仅原生硬字幕且无CC/站点软字幕时不改动画面
 // @changelog   2026-12-11 2.0.5 ①全局：有自带/插件 CC（captions 轨或站点 DOM 字幕层）时优先启用 CC，再回退原生 subtitles 轨；②YouTube 强化：扩展电影页 caption 选择器与强制写回、findPlayerHost 识别 html5-video-player/container，去黑边对 YT 容器黑边更敏感，原生 CC 更易被样式接管
@@ -4103,10 +4104,12 @@ aa-videoplayer .vjs-text-track-cue > div,
             el.addEventListener('pointerdown', go, true);
         };
         bindClose(panelEl.querySelector('.vsa-close'));
-        // YouTube 等站会在 document 上抢 click：面板内事件先停掉，避免点选项时面板被误关或焦点被扯走
-        panelEl.addEventListener('mousedown', (e) => { try { e.stopPropagation(); } catch (err) {} }, true);
-        panelEl.addEventListener('pointerdown', (e) => { try { e.stopPropagation(); } catch (err) {} }, true);
-        panelEl.addEventListener('click', (e) => { try { e.stopPropagation(); } catch (err) {} }, true);
+        // YouTube 等站会在 document 上抢 click：面板内事件不外泄，避免点选项时面板被误关或焦点被扯走。
+        // 必须挂在冒泡阶段：捕获阶段 stopPropagation 会让事件根本到不了按钮/滑块本身，
+        // 表现为「点保存没反应、进度条拖不动」（2.0.8 修复）
+        ['touchstart', 'pointerdown', 'mousedown', 'click'].forEach((type) => {
+            panelEl.addEventListener(type, (e) => { try { e.stopPropagation(); } catch (err) {} }, false);
+        });
         const enEl = panelEl.querySelector('#vsa-enabled');
         if (enEl) enEl.checked = !!config.enabled;
         const fwEl = panelEl.querySelector('#vsa-fontWeight');

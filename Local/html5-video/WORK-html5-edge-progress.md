@@ -18,6 +18,7 @@
 - r7（ideal，delivery）：旧版归档、`tools/gen-docs.mjs` 重建 `updates.json`/`README.md`/`docs` 镜像。
 - r8（must，content_quality）：电脑版新增画面比例与缩放——可拉伸画面并铺满屏幕（适应屏幕 / 铺满裁切 / 拉伸铺满）、放大缩小（0.5–3 倍）、一键复位，并设快捷键。
 - r9（must，delivery）：双端版本号继续同步升到 `100.0.1`（手机端仅跟版），旧版 100.0.0 归档并重建 `docs`/`updates.json`/`README`。
+- r10（must，delivery）：双端进度条粗细各自加粗 50%（PC 默认 4px→6px；手机 半屏 2px→3px、全屏 3px→4.5px、原生全屏 4px→6px），双端升 `100.0.2`。
 
 ## 环境理解
 - `Local/html5-video/`：PC 端（`72.20`，快捷键型，无悬浮面板）；移动端（`72.20`，含综合控制面板与迷你进度条 `.gt-mini-progress`）。
@@ -55,6 +56,10 @@
 - 实测（headless Edge，`probe.mjs`）：按 G 后 `video` 变为 `position:fixed; inset:0; width:100vw; height:100vh; z-index:2147483000`，`getBoundingClientRect` = `0,0,1256,708`，即实测填满视口；`object-fit` 依次 `contain → cover → fill`（对应 适应屏幕 / 铺满裁切 / 拉伸铺满），再按 G 回原始时 `style.cssText` 长度归 0（站点原样式完整还原）。
 - 缩放：`]` 两次 → `scale(1.2)`，`[` 三次 → `scale(0.9)`，上限 3 / 下限 0.5 均夹紧；`\` 复位清空 `transform`。HUD 文案「画面模式: …」「缩放 xx%」正确；菜单【画面】四项与 H 面板「画面与缩放」分组均存在。
 - 手机端对照：`gt-fit-btn` 已提供 铺满裁切（cover）/ 暴力拉伸（fill）/ 原始比例（contain），配合双指缩放平移，能力对齐，未改动功能。
+
+## 进度条加粗（第三轮）证据
+- PC：`height()` 默认值与兑底值 `4` → `6`；实测条 `inline/computed` 均为 `6px`，菜单文案「高度（当前 6px）」；菜单改为 8 后即时 `8px`、改回 6 为 `6px`（1–12px 可调不变）。
+- 手机：`.gt-mini-progress` 基准 `2px → 3px`；`:fullscreen / .gt-fullscreen-active` 规则 `3px → 4.5px`；原生全屏兑底 `height:4px → 6px`。实测：普通容器内（`mobile-wrap.html`）计算高度 `3px`、层 `position:absolute`；视频直挂 body（判为原生媒体页）时为 `6px`；样式表中同时存在 `4.5px` 与 `6px` 规则。
 
 ## 中间产物与文档
 - `C:/Users/super/AppData/Local/Temp/h5pb-test/`：`template.html`、`pc.js`/`mobile.js` 副本、`pc.html`/`mobile.html`、`test.mjs`（PC 全项）、`test-mobile-panel.mjs`（移动端面板）。均为临时验证材料，不交付。
