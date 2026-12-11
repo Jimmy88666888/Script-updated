@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.3
+// @version      2.0.4
+// @changelog   2026-12-10 2.0.4 修「明明是软字幕、外挂字幕也在显示，徽标却报关」：状态判定补上脚本自己的接管证据——tuneSubLayer 摸到带文字的字幕层、或覆盖层取到台词，都记一次「活」（12 秒内有效）；站点字幕层选择器不在软字幕探测名单里时也能认出来
 // @changelog   2026-12-10 2.0.3 状态徽标改按「这页真有没有可显示的外挂字幕」判：结构层扫不到字幕轨/字幕层（硬字幕、纯画面）时显示「外挂字幕 · 关（硬字幕）」或「关（无软字幕）」，不再因为总开关打开就报「开」；加载本地/在线外挂字幕后立即转「开」
 // @changelog   2026-12-10 2.0.2 修全屏看不到右上角状态徽标：徽标改挂进顶层层（popover manual），进/出全屏时重新入栈一次，压在全屏元素之上；<video> 自身全屏、播放器容器带 transform 时都不再被挡；另加 1 秒补偿刷新
 // @changelog   2026-12-10 2.0.1 取消画面上的「硬字幕/软字幕」角标（默认不再往画面挂类型标签，面板里的判断结果保留）；改为播放页右上角常驻状态徽标，直接显示当前页面（含全屏）外挂字幕显示「开/关」，随启用开关、仅全屏时启用、进出全屏实时更新
 // @changelog   2026-12-09 2.0.0 强化非字幕过滤：弹幕/弹幕层、屏幕弹窗/Toast/提示条、菜单语言列表等不再进入字幕显示与样式套用；简介与改动说明精简，仅保留最近 5 期
-// @changelog   2026-12-09 1.4.21 全站覆盖层双语修复：所有启用「进度条下方/贴底」的站点（爱奇艺/腾讯WeTV/优酷/B站等）每帧重扫多轨并合并显示；MutationObserver 监听所有字幕层，避免只跟一条轨
 // @description  调节页面视频字幕（字号/颜色/描边/背景/位置/透明度）；自动排除弹幕、屏幕弹窗、菜单与占位文案，仅作用于真字幕层；仅在有效长视频页启用。
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22ring%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22bar%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c4b5fd%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23ring%29%22%20stroke-width%3D%222.2%22/%3E%20%3C%21--%20subtitle%20bars%20--%3E%20%3Crect%20x%3D%2214%22%20y%3D%2216%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.95%22/%3E%20%3Crect%20x%3D%2218%22%20y%3D%2225%22%20width%3D%2228%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.7%22/%3E%20%3C%21--%20big%20%E5%AD%97%20--%3E%20%3Ctext%20x%3D%2232%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2222%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%AD%97%3C/text%3E%20%3C/svg%3E
@@ -2020,6 +2020,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             line.textContent = text;
         }
         iqMirrorEl.style.display = 'block';
+        markSubLive(text);             // 覆盖层真取到台词了，同样是「有外挂字幕可显示」的硬证据
         iqMirrorWorks = true;          // 取到过文字，之后可以放心把原生层藏起来
         iqHideSources(true);
     }
@@ -2155,6 +2156,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         }
         const layer = findSubLayer(profile);
         if (!layer) { clearIqMirror(); return; }
+        markSubLive(layer);   // 接管到字幕层就记一笔，右上角徽标据此认「有外挂字幕可显示」
         if (belowBarOn(profile)) { applyBelowBar(layer, profile); return; }
         clearIqMirror();
         // 覆盖层关闭时的爱奇艺：还需要「原位内联定位」兜底（它的字幕层是铺满整屏的遮罩）
@@ -3420,13 +3422,26 @@ aa-videoplayer .vjs-text-track-cue > div,
     // 硬字幕/纯画面没有字幕轨、也没有站点字幕层，脚本改了也没东西可显示，徽标不能再报「开」。
     let subStateSoft = null;        // 最近一次结构层结论：true=有软字幕/外挂字幕源
     let subStateSoftAt = 0;
+    let subLiveAt = 0;              // 本脚本最近一次真的接管到「带文字的字幕层」的时间
+
+    // v2.0.4：站点字幕层的选择器不一定都落在软字幕探测名单里，光靠结构扫会漏判。
+    // 只要本脚本自己接管到带文字的字幕层（含覆盖层取到台词），就记一次「活」，12 秒内有效——
+    // 台词间隙、短暂停顿时不会闪回「关」，换成硬字幕页 12 秒后自然落回「关」。
+    function markSubLive(elOrText) {
+        let t = '';
+        try {
+            t = (elOrText && typeof elOrText === 'object') ? (elOrText.textContent || '') : String(elOrText || '');
+        } catch (e) { t = ''; }
+        if (t.trim()) subLiveAt = Date.now();
+    }
 
     function subStateSoftNow(now) {
         // softSubSignals 要扫字幕轨与 DOM 字幕层，1.5 秒内复用上次结果
         if (subStateSoft !== null && now - subStateSoftAt < 1500) return subStateSoft;
         let sig = [];
         try { sig = softSubSignals() || []; } catch (e) { sig = []; }
-        subStateSoft = !!(sig && sig.length);
+        const justLive = !!subLiveAt && (now - subLiveAt < 12000);
+        subStateSoft = !!((sig && sig.length) || justLive);
         subStateSoftAt = now;
         return subStateSoft;
     }
