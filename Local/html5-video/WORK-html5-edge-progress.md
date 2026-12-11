@@ -16,6 +16,8 @@
 - r5（must，delivery）：完成后与移动端同步（`html5-video-mobile.user.js` 具备同等能力与同一套设置项）。
 - r6（must，delivery）：PC 与 mobile 版本号统一升为 `100.0.0`，补 `@changelog`。
 - r7（ideal，delivery）：旧版归档、`tools/gen-docs.mjs` 重建 `updates.json`/`README.md`/`docs` 镜像。
+- r8（must，content_quality）：电脑版新增画面比例与缩放——可拉伸画面并铺满屏幕（适应屏幕 / 铺满裁切 / 拉伸铺满）、放大缩小（0.5–3 倍）、一键复位，并设快捷键。
+- r9（must，delivery）：双端版本号继续同步升到 `100.0.1`（手机端仅跟版），旧版 100.0.0 归档并重建 `docs`/`updates.json`/`README`。
 
 ## 环境理解
 - `Local/html5-video/`：PC 端（`72.20`，快捷键型，无悬浮面板）；移动端（`72.20`，含综合控制面板与迷你进度条 `.gt-mini-progress`）。
@@ -34,7 +36,8 @@
 - [x] 归档旧版 + gen-docs + 交付
 
 ### 未解决项与下一步
-- 无阻塞。仅提示：菜单里显示的状态文案在改配置后需刷新页面才更新（生效本身是即时的）。
+- 本轮（画面比例与缩放）已完成：`videoFit` 模块（快捷键 G / ] / [ / \），油猴菜单【画面】四项，H 面板新增「画面与缩放」分组；手机端原有「铺满裁切 / 暴力拉伸 / 原始比例」按钮与双指缩放已覆盖同等能力，仅跟版升号。
+- 仅提示：菜单里的「当前:xx」文案改配置后要刷新页面才更新（生效本身即时）。
 
 ## 关键证据及证据分析
 - PC 实现：新增 `edgeProgress` 模块（`html5-video-PC.user.js`，位于 `hidePlugins()` 之后、`__GT_VIDEO_SITE_RE` 之前），`__gtBootPlayer()` 内 `try{ edgeProgress.init() }` 启动；键 `gt_edge_progress_on/pos/color/height`（默认 开/底部/#FF6699/4px）。
@@ -47,6 +50,11 @@
 ## 工具使用与问题反馈
 - bash 直接读脚本中文会输出 Base64 乱码，改用 read/grep 工具读取；写文件用 edit 工具（UTF-8 正常）。
 - `gen-docs.mjs` 写 `updates.json` 偶发 `EPERM`（auto-push 占用），sleep 后重跑即成功。
+
+## 画面比例与缩放（第二轮）证据
+- 实测（headless Edge，`probe.mjs`）：按 G 后 `video` 变为 `position:fixed; inset:0; width:100vw; height:100vh; z-index:2147483000`，`getBoundingClientRect` = `0,0,1256,708`，即实测填满视口；`object-fit` 依次 `contain → cover → fill`（对应 适应屏幕 / 铺满裁切 / 拉伸铺满），再按 G 回原始时 `style.cssText` 长度归 0（站点原样式完整还原）。
+- 缩放：`]` 两次 → `scale(1.2)`，`[` 三次 → `scale(0.9)`，上限 3 / 下限 0.5 均夹紧；`\` 复位清空 `transform`。HUD 文案「画面模式: …」「缩放 xx%」正确；菜单【画面】四项与 H 面板「画面与缩放」分组均存在。
+- 手机端对照：`gt-fit-btn` 已提供 铺满裁切（cover）/ 暴力拉伸（fill）/ 原始比例（contain），配合双指缩放平移，能力对齐，未改动功能。
 
 ## 中间产物与文档
 - `C:/Users/super/AppData/Local/Temp/h5pb-test/`：`template.html`、`pc.js`/`mobile.js` 副本、`pc.html`/`mobile.html`、`test.mjs`（PC 全项）、`test-mobile-panel.mjs`（移动端面板）。均为临时验证材料，不交付。
