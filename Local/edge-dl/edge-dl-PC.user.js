@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         EdgeDL 下载接管（电脑版）
 // @namespace    local.edge-userscripts/edge-dl
-// @version      3.1.1
+// @version      3.1.2
+// @changelog   2026-12-11 3.1.2 修复 YouTube 上仍不显示按钮：Trusted Types 兜底不再只依赖 DOMParser，补 createHTMLDocument 无 CSP 文档解析路径（沙箱内 DOMParser 不可用时）
 // @changelog   2026-12-11 3.1.1 修复 YouTube 电脑端不启用：YouTube 强制 Trusted Types 会拦掉 innerHTML，浮动按钮/控制面板/任务列表改为 TT 兜底注入（DOMParser 解析后导入节点），其余行为不变
 // @changelog   2026-12-09 3.1.0 修正 @icon 指向迁移后的 scripts/Local/edge-dl/icon.svg（旧路径 edge-dl-pc 已 404）
 // @changelog   2026-12-09 3.0.0 更名「EdgeDL 下载接管（电脑版）」，与手机版统一到 3.x 版本线（本次 3.0.0，后续 3.1.0 起）；重写简介，变动说明只留最新 5 条
 // @changelog   2026-12-08 1.2.8 同一台电脑多个 Edge 配置文件（登录账户）时，用户 2 面板全灰：区分“助手离线 / 助手在线但脚本无本机权限 / 助手在线但本站未配对”，并在面板里直接重试、配对、重扫后端；助手遇其他账户占用端口时自动换端口
-// @changelog   2026-12-08 1.2.7 修复“所有外部下载方式都显示未检测到”：选择面板显示助手状态并可直接重试、配对、重扫后端；版本号来自脚本头部
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/icon.svg
@@ -153,9 +153,18 @@
      * 其余行为与原生一致（读取仍走原生 getter）。
      * ==================================================================== */
     const __ttDesc = (() => { try { return Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'); } catch (_) { return null; } })();
-    const __ttFallback = (el, html) => {
+const __ttFallback = (el, html) => {
         try {
-            const doc = new DOMParser().parseFromString('<!doctype html><body>' + String(html) + '</body>', 'text/html');
+            const s = String(html);
+            let doc = null;
+            try {
+                if (typeof DOMParser === 'function') doc = new DOMParser().parseFromString('<!doctype html><body>' + s + '</body>', 'text/html');
+            } catch (_) { doc = null; }
+            if (!doc || !doc.body) {
+                // YouTube 环境下沙箱里的 DOMParser 可能不可用：新建文档没有 CSP/Trusted Types 限制，可安全写入
+                doc = document.implementation.createHTMLDocument('');
+                doc.body.innerHTML = s;
+            }
             el.replaceChildren.apply(el, Array.prototype.map.call(doc.body.childNodes, n => document.importNode(n, true)));
             return true;
         } catch (err) {
