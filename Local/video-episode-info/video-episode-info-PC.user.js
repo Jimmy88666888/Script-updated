@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.0.1
+// @version      10.0.2
+// @changelog   2026-12-12 10.0.2 修 YouTube 设置面板空壳：Trusted Types 下 etsSetHTML 可能“成功”但内容为 0 节点；打开时检测 childElementCount===0 强制重建；写入后严格校验子节点；失败时纯 DOM 兜底面板（不碰 innerHTML）
 // @changelog   2026-12-10 10.0.1 新增「炫彩渐变字」：剧名/集数改用多色渐变渲染，内置七彩/霓虹/极光/晚霞/流金 5 套配色，渐变按 6s 循环流动；用「渐变层裁字 + 药丸层裁盒」的多层背景实现，竖排走 180°、横排走 90°，开启后原描边换成投影，压在画面上依然清晰
 // @changelog   2026-12-09 10.0.0 修竖排多列：部分剧名折到第二列后短列未落底（仍顶对齐），改用 margin-top/bottom:auto 强化交叉轴底对齐，字序仍从上到下
 // @changelog   2026-12-09 6.8.77 竖排方向：仅符号可走 mixed；符号内/旁的文字与数字始终直立（与默认竖立一致），不再因关闭「数字竖立」把字母数字一起横躺
@@ -3957,31 +3958,56 @@
     /** YouTube Trusted Types / CSP 会拦截直接 innerHTML，导致「创建设置面板失败」 */
     function etsSetHTML(el, html) {
         if (!el) return false;
+        // 先清空，避免半写入状态
+        try { while (el.firstChild) el.removeChild(el.firstChild); } catch (e0) {}
+
+        // 1) 直接 innerHTML（多数站点可用）
         try {
             el.innerHTML = html;
-            return true;
+            if (el.childNodes.length > 0) return true;
         } catch (e1) { /* Trusted Types */ }
+
+        // 2) Trusted Types 策略
         try {
             if (window.trustedTypes && typeof trustedTypes.createPolicy === 'function') {
-                const name = 'ets_' + Math.random().toString(36).slice(2, 8);
-                const policy = trustedTypes.createPolicy(name, { createHTML: (s) => s });
-                el.innerHTML = policy.createHTML(html);
-                return true;
+                let policy = null;
+                const tryNames = ['ets_' + Math.random().toString(36).slice(2, 8), 'ets_html', 'default'];
+                for (let ni = 0; ni < tryNames.length && !policy; ni++) {
+                    try {
+                        policy = trustedTypes.createPolicy(tryNames[ni], { createHTML: (s) => s });
+                    } catch (eName) { /* 名字冲突或策略被拒 */ }
+                }
+                if (policy) {
+                    el.innerHTML = policy.createHTML(html);
+                    if (el.childNodes.length > 0) return true;
+                }
             }
         } catch (e2) { /* ignore */ }
+
+        // 3) DOMParser + importNode（不触碰 live document 的 innerHTML）
         try {
             const doc = new DOMParser().parseFromString('<div id="ets-parse-root">' + html + '</div>', 'text/html');
             const root = doc.getElementById('ets-parse-root') || doc.body;
-            while (el.firstChild) el.removeChild(el.firstChild);
             const nodes = root ? Array.from(root.childNodes) : [];
             for (let i = 0; i < nodes.length; i++) {
                 el.appendChild(document.importNode(nodes[i], true));
             }
-            return el.childNodes.length > 0;
+            if (el.childNodes.length > 0) return true;
         } catch (e3) {
-            try { console.error('[ets] etsSetHTML', e3); } catch (e4) {}
-            return false;
+            try { console.error('[ets] etsSetHTML DOMParser', e3); } catch (e4) {}
         }
+
+        // 4) Range.createContextualFragment（部分环境比 innerHTML 宽松）
+        try {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const frag = range.createContextualFragment(html);
+            el.appendChild(frag);
+            if (el.childNodes.length > 0) return true;
+        } catch (e5) { /* ignore */ }
+
+        try { console.warn('[ets] etsSetHTML: 所有写入方式均失败（Trusted Types 过严）'); } catch (e6) {}
+        return false;
     }
 
     function isPanelVisible() {
@@ -4043,10 +4069,20 @@
                 config.showFloatingSettings = true;
                 try { saveConfig(); } catch (e) {}
             }
-            // 节点被页面摘掉时必须重建
-            if (!panelEl || !panelEl.isConnected) {
+            // 节点被页面摘掉，或内容被 Trusted Types 清空时必须重建
+            if (!panelEl || !panelEl.isConnected || panelEl.childElementCount === 0) {
                 try { createPanel(); } catch (e1) {
                     try { showToast('创建设置面板失败: ' + (e1 && e1.message)); } catch (e2) {}
+                    // 最后兜底：纯 DOM 最小面板
+                    try { etsBuildEmergencyPanel(); } catch (e3) {}
+                    if (!panelEl || panelEl.childElementCount === 0) return false;
+                }
+            }
+            // 二次校验：createPanel 成功返回但内容仍为空（TT 静默清空）
+            if (panelEl && panelEl.childElementCount === 0) {
+                try { etsBuildEmergencyPanel(); } catch (e4) {}
+                if (!panelEl || panelEl.childElementCount === 0) {
+                    try { showToast('设置面板内容写入失败（Trusted Types）'); } catch (e5) {}
                     return false;
                 }
             }
@@ -4080,6 +4116,7 @@
                     'right:20px',
                     'left:auto',
                     'width:280px',
+                    'min-height:120px',
                     'max-width:calc(100vw - 24px)',
                     'max-height:calc(100vh - 24px)',
                     'background:rgba(20,20,20,0.96)',
@@ -4090,7 +4127,7 @@
                     'font-size:13px',
                     'font-family:"Microsoft YaHei",sans-serif',
                     'box-sizing:border-box',
-                    'overflow:hidden',
+                    'overflow:auto',
                     'transform:translateZ(0)',
                 ].map(s => s + ' !important').join(';');
                 if (gearEl) {
@@ -4126,6 +4163,87 @@
             panelEl.style.display = 'none';
             try { applyAvatarStyle(); } catch (e) {}
         }
+    }
+
+    /** Trusted Types 过严时的纯 DOM 兜底面板（不使用 innerHTML） */
+    function etsBuildEmergencyPanel() {
+        try {
+            if (panelEl && panelEl.parentNode) panelEl.remove();
+        } catch (e) {}
+        panelEl = document.createElement('div');
+        panelEl.id = 'episode-title-settings-panel';
+
+        const header = document.createElement('div');
+        header.className = 'ets-header';
+        header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.15);font-weight:bold;';
+        const titleSpan = document.createElement('span');
+        titleSpan.textContent = '📺 显示设置';
+        const closeSpan = document.createElement('span');
+        closeSpan.className = 'ets-close';
+        closeSpan.textContent = '✕';
+        closeSpan.style.cssText = 'cursor:pointer;opacity:0.7;';
+        closeSpan.onclick = function () { try { setPanelVisible(false); } catch (e) { panelEl.style.display = 'none'; } };
+        header.appendChild(titleSpan);
+        header.appendChild(closeSpan);
+
+        const body = document.createElement('div');
+        body.className = 'ets-body';
+        body.style.cssText = 'padding:14px 16px;font-size:13px;line-height:1.55;';
+
+        const tip = document.createElement('div');
+        tip.style.cssText = 'margin-bottom:12px;opacity:0.85;font-size:12px;';
+        tip.textContent = 'YouTube Trusted Types 拦截了完整面板写入。这是精简兜底版，基础开关仍可用。';
+        body.appendChild(tip);
+
+        function addCheck(id, label, checked, onChange) {
+            const lab = document.createElement('label');
+            lab.style.cssText = 'display:block;margin:10px 0;';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.id = id;
+            cb.checked = !!checked;
+            cb.onchange = onChange;
+            lab.appendChild(cb);
+            lab.appendChild(document.createTextNode(' ' + label));
+            body.appendChild(lab);
+            return cb;
+        }
+
+        addCheck('ets-enabled', '启用显示', config.enabled !== false, function () {
+            config.enabled = this.checked;
+            try { saveConfig(); applyTitleStyle(); updateTitle(); } catch (e) {}
+        });
+        addCheck('ets-perSite', '按网站独立配置', !!config.perSite, function () {
+            config.perSite = this.checked;
+            try { saveConfig(); } catch (e) {}
+        });
+        addCheck('ets-showFloatingSettings', '显示页面悬浮设置按钮', config.showFloatingSettings !== false, function () {
+            config.showFloatingSettings = this.checked;
+            try { saveConfig(); applyAvatarStyle(); } catch (e) {}
+        });
+
+        const saveBtn = document.createElement('button');
+        saveBtn.textContent = '保存设置';
+        saveBtn.style.cssText = 'width:100%;margin-top:14px;padding:10px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:8px;color:#eee;cursor:pointer;';
+        saveBtn.onclick = function () {
+            try { saveConfig(); showToast('已保存'); } catch (e) { alert('保存失败'); }
+        };
+        body.appendChild(saveBtn);
+
+        const foot = document.createElement('div');
+        foot.style.cssText = 'margin-top:10px;font-size:11px;opacity:0.55;';
+        foot.textContent = '完整面板需脚本更新后才能恢复。可先用此兜底版开关显示。';
+        body.appendChild(foot);
+
+        panelEl.appendChild(header);
+        panelEl.appendChild(body);
+
+        try {
+            (document.documentElement || document.body).appendChild(panelEl);
+        } catch (e) {
+            try { document.body.appendChild(panelEl); } catch (e2) {}
+        }
+        return panelEl.childElementCount > 0;
     }
 
     function createPanel() {

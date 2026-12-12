@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.8
+// @version      2.0.9
+// @changelog   2026-12-12 2.0.9 修 YouTube 设置面板空壳：Trusted Types 下 vsaSetHTML 可能“成功”但内容为 0 节点；打开时检测 childElementCount===0 强制重建；写入后严格校验子节点；失败时纯 DOM 兜底面板
 // @changelog   2026-12-12 2.0.8 修面板内点击/拖动全部失效：拦截站点事件误用捕获阶段 stopPropagation，把面板自己的按钮和滑块事件一起拦死（点保存没反应、进度条拖不动）
 // @changelog   2026-12-11 2.0.7 外挂字幕状态徽标改到右下角，并美化：毛玻璃底、状态圆点、开/关配色与轻阴影
 // @changelog   2026-12-11 2.0.6 全局：使用外挂字幕后隐藏原生软字幕/插件CC/站点自带字幕层与 textTracks；有硬字幕时加深外挂不透明度以便盖住；仅原生硬字幕且无CC/站点软字幕时不改动画面
@@ -3753,33 +3754,51 @@ aa-videoplayer .vjs-text-track-cue > div,
     /** YouTube 等站启用 Trusted Types 时直接赋 innerHTML 会抛错，导致「打开面板失败」 */
     function vsaSetHTML(el, html) {
         if (!el) return false;
+        try { while (el.firstChild) el.removeChild(el.firstChild); } catch (e0) {}
+
         try {
             el.innerHTML = html;
-            return true;
+            if (el.childNodes.length > 0) return true;
         } catch (e1) { /* Trusted Types / CSP */ }
+
         try {
             if (window.trustedTypes && typeof trustedTypes.createPolicy === 'function') {
-                const name = 'vsa_' + Math.random().toString(36).slice(2, 8);
-                const policy = trustedTypes.createPolicy(name, {
-                    createHTML: (s) => s,
-                });
-                el.innerHTML = policy.createHTML(html);
-                return true;
+                let policy = null;
+                const tryNames = ['vsa_' + Math.random().toString(36).slice(2, 8), 'vsa_html', 'default'];
+                for (let ni = 0; ni < tryNames.length && !policy; ni++) {
+                    try {
+                        policy = trustedTypes.createPolicy(tryNames[ni], { createHTML: (s) => s });
+                    } catch (eName) {}
+                }
+                if (policy) {
+                    el.innerHTML = policy.createHTML(html);
+                    if (el.childNodes.length > 0) return true;
+                }
             }
         } catch (e2) { /* policy name clash or blocked */ }
+
         try {
             const doc = new DOMParser().parseFromString('<div id="vsa-parse-root">' + html + '</div>', 'text/html');
             const root = doc.getElementById('vsa-parse-root') || doc.body;
-            while (el.firstChild) el.removeChild(el.firstChild);
             const nodes = root ? Array.from(root.childNodes) : [];
             for (let i = 0; i < nodes.length; i++) {
                 el.appendChild(document.importNode(nodes[i], true));
             }
-            return el.childNodes.length > 0;
+            if (el.childNodes.length > 0) return true;
         } catch (e3) {
-            try { console.error('[vsa] vsaSetHTML', e3); } catch (e4) {}
-            return false;
+            try { console.error('[vsa] vsaSetHTML DOMParser', e3); } catch (e4) {}
         }
+
+        try {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const frag = range.createContextualFragment(html);
+            el.appendChild(frag);
+            if (el.childNodes.length > 0) return true;
+        } catch (e5) {}
+
+        try { console.warn('[vsa] vsaSetHTML: 所有写入方式均失败（Trusted Types 过严）'); } catch (e6) {}
+        return false;
     }
 
     function isPanelOpen() {
@@ -3800,6 +3819,107 @@ aa-videoplayer .vjs-text-track-cue > div,
         }
     }
 
+    /** Trusted Types 过严时的纯 DOM 兜底面板（不使用 innerHTML） */
+    function vsaBuildEmergencyPanel() {
+        try {
+            if (panelEl && panelEl.parentNode) panelEl.remove();
+        } catch (e) {}
+        panelEl = document.createElement('div');
+        panelEl.id = (typeof PANEL_ID !== 'undefined' ? PANEL_ID : 'vsa-settings-panel');
+
+        const hd = document.createElement('div');
+        hd.className = 'vsa-hd';
+        hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.12);font-weight:600;';
+        const title = document.createElement('span');
+        title.textContent = '字幕调节';
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'vsa-close';
+        closeBtn.textContent = '×';
+        closeBtn.title = '关闭';
+        closeBtn.style.cssText = 'background:none;border:0;color:#eee;font-size:18px;cursor:pointer;opacity:0.8;';
+        closeBtn.onclick = function () { try { closePanel(); } catch (e) { panelEl.style.display = 'none'; } };
+        hd.appendChild(title);
+        hd.appendChild(closeBtn);
+
+        const body = document.createElement('div');
+        body.style.cssText = 'padding:14px 16px;font-size:13px;line-height:1.55;';
+
+        const tip = document.createElement('div');
+        tip.style.cssText = 'margin-bottom:12px;opacity:0.85;font-size:12px;';
+        tip.textContent = 'YouTube Trusted Types 拦截了完整面板写入。这是精简兜底版，基础开关仍可用。';
+        body.appendChild(tip);
+
+        function addCheck(id, label, checked, onChange) {
+            const lab = document.createElement('label');
+            lab.style.cssText = 'display:block;margin:10px 0;';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.id = id;
+            cb.checked = !!checked;
+            cb.onchange = onChange;
+            lab.appendChild(cb);
+            lab.appendChild(document.createTextNode(' ' + label));
+            body.appendChild(lab);
+            return cb;
+        }
+
+        addCheck('vsa-enabled', '启用样式覆盖', config.enabled !== false, function () {
+            config.enabled = this.checked;
+            try { saveConfig(); applyStyle(); } catch (e) {}
+        });
+        addCheck('vsa-fabhidden', '隐藏页面设置悬浮按钮', config.fabVisible === false, function () {
+            config.fabVisible = !this.checked;
+            try { saveConfig(); ensureFab(); } catch (e) {}
+        });
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.textContent = '保存设置';
+        saveBtn.style.cssText = 'width:100%;margin-top:14px;padding:10px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:8px;color:#eee;cursor:pointer;';
+        saveBtn.onclick = function () {
+            try { saveConfig(); toast('已保存'); } catch (e) { alert('保存失败'); }
+        };
+        body.appendChild(saveBtn);
+
+        const foot = document.createElement('div');
+        foot.style.cssText = 'margin-top:10px;font-size:11px;opacity:0.55;';
+        foot.textContent = '完整面板需脚本更新后才能恢复。可先用此兜底版开关显示。';
+        body.appendChild(foot);
+
+        panelEl.appendChild(hd);
+        panelEl.appendChild(body);
+
+        panelEl.style.cssText = [
+            'position:fixed',
+            'display:block',
+            'visibility:visible',
+            'opacity:1',
+            'z-index:2147483646',
+            'right:16px',
+            'top:92px',
+            'width:min(320px, calc(100vw - 24px))',
+            'min-height:160px',
+            'max-height:min(78vh, calc(100vh - 108px))',
+            'overflow:auto',
+            'background:rgba(22,22,24,0.96)',
+            'color:#f2f2f2',
+            'border:1px solid rgba(255,255,255,0.12)',
+            'border-radius:12px',
+            'box-shadow:0 12px 40px rgba(0,0,0,0.45)',
+            'font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif',
+            'pointer-events:auto',
+            'box-sizing:border-box'
+        ].join(';');
+
+        try {
+            (document.documentElement || document.body).appendChild(panelEl);
+        } catch (e) {
+            try { document.body.appendChild(panelEl); } catch (e2) {}
+        }
+        return panelEl.childElementCount > 0;
+    }
+
     /** force=true：菜单/快捷键强制打开（不 toggle）；默认点击悬浮钮仍可 toggle */
     function openPanel(force) {
         try {
@@ -3810,13 +3930,14 @@ aa-videoplayer .vjs-text-track-cue > div,
             }
             try { ensureFab(); } catch (e) { /* ignore */ }
 
-            // 已被站点摘掉的旧节点：丢掉引用，走新建
-            if (panelEl && !panelEl.isConnected) panelEl = null;
-            if (panelEl && panelEl.isConnected) {
+            // 已被站点摘掉的旧节点，或内容被 Trusted Types 清空：丢掉引用，走新建
+            if (panelEl && (!panelEl.isConnected || panelEl.childElementCount === 0)) panelEl = null;
+            if (panelEl && panelEl.isConnected && panelEl.childElementCount > 0) {
                 if (!force && isPanelOpen()) { closePanel(); return; }
                 panelEl.style.display = 'block';
                 panelEl.style.visibility = 'visible';
                 panelEl.style.opacity = '1';
+                try { panelEl.style.setProperty('min-height', '120px', 'important'); } catch (e) {}
                 try { mountUiChrome(); } catch (e) { /* ignore */ }
                 // 挂到当前顶层（全屏时尤其重要）
                 try {
@@ -3953,9 +4074,18 @@ aa-videoplayer .vjs-text-track-cue > div,
             </div>
         `;
         if (!vsaSetHTML(panelEl, panelHTML)) {
-            throw new Error('写入面板 DOM 失败（站点可能限制了 innerHTML）');
+            // Trusted Types 过严：走纯 DOM 兜底，保证至少能开面板
+            try {
+                if (!vsaBuildEmergencyPanel()) {
+                    throw new Error('写入面板 DOM 失败（站点可能限制了 innerHTML）');
+                }
+            } catch (eEm) {
+                throw new Error('写入面板 DOM 失败（站点可能限制了 innerHTML）');
+            }
         }
-        document.documentElement.appendChild(panelEl);
+        try { document.documentElement.appendChild(panelEl); } catch (eApp) {
+            try { document.body.appendChild(panelEl); } catch (eApp2) {}
+        }
         try { mountUiChrome(); } catch (e) {}
 
         // 面板样式只建一次：原来每次「恢复默认」都重新 append，重复点几次会堆出一串 <style>
