@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         EdgeDL 下载接管（电脑版）
 // @namespace    local.edge-userscripts/edge-dl
-// @version      3.1.2
+// @version      3.1.4
+// @changelog   2026-12-12 3.1.4 YouTube：强化 TT 注入；FAB 注入失败不再中断菜单/快捷键；init 各模块 try/catch 隔离
 // @changelog   2026-12-11 3.1.2 修复 YouTube 上仍不显示按钮：Trusted Types 兜底不再只依赖 DOMParser，补 createHTMLDocument 无 CSP 文档解析路径（沙箱内 DOMParser 不可用时）
 // @changelog   2026-12-11 3.1.1 修复 YouTube 电脑端不启用：YouTube 强制 Trusted Types 会拦掉 innerHTML，浮动按钮/控制面板/任务列表改为 TT 兜底注入（DOMParser 解析后导入节点），其余行为不变
 // @changelog   2026-12-09 3.1.0 修正 @icon 指向迁移后的 scripts/Local/edge-dl/icon.svg（旧路径 edge-dl-pc 已 404）
@@ -146,26 +147,79 @@
 (function () {
     'use strict';
 
-    /* ==== Trusted Types 兜底 ====
-     * YouTube 自 2024-07 起强制 require-trusted-types-for 'script'：把字符串直接赋给 innerHTML
-     * 会被浏览器拦截并抛 TypeError，UI 建不出来，脚本在 YouTube 上就“不启用”。
-     * 这里给 innerHTML 挂一层透明兜底：先走原生赋值，被拦时改用 DOMParser 解析后导入节点，
-     * 其余行为与原生一致（读取仍走原生 getter）。
+    /* ==== Trusted Types 兜底（YouTube 等站点） ====
+     * require-trusted-types-for 'script' 会拦掉字符串赋给 innerHTML。
+     * 优先级：createPolicy → 原生 setter → DOMParser 导入节点 → 沙箱 iframe 解析。
      * ==================================================================== */
     const __ttDesc = (() => { try { return Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'); } catch (_) { return null; } })();
-const __ttFallback = (el, html) => {
+    const __ttEnsurePolicy = () => {
         try {
-            const s = String(html);
-            let doc = null;
-            try {
-                if (typeof DOMParser === 'function') doc = new DOMParser().parseFromString('<!doctype html><body>' + s + '</body>', 'text/html');
-            } catch (_) { doc = null; }
-            if (!doc || !doc.body) {
-                // YouTube 环境下沙箱里的 DOMParser 可能不可用：新建文档没有 CSP/Trusted Types 限制，可安全写入
-                doc = document.implementation.createHTMLDocument('');
-                doc.body.innerHTML = s;
+            if (window.__gmTTPolicy) return window.__gmTTPolicy;
+            if (window.trustedTypes && typeof trustedTypes.createPolicy === 'function') {
+                const name = 'gm_tt_' + Math.random().toString(36).slice(2, 10);
+                window.__gmTTPolicy = trustedTypes.createPolicy(name, {
+                    createHTML: s => s,
+                    createScript: s => s,
+                    createScriptURL: s => s
+                });
+                return window.__gmTTPolicy;
             }
-            el.replaceChildren.apply(el, Array.prototype.map.call(doc.body.childNodes, n => document.importNode(n, true)));
+        } catch (_) {}
+        return null;
+    };
+    const __ttApplyNodes = (el, nodes) => {
+        if (typeof el.replaceChildren === 'function') el.replaceChildren.apply(el, nodes);
+        else {
+            while (el.firstChild) el.removeChild(el.firstChild);
+            for (let i = 0; i < nodes.length; i++) el.appendChild(nodes[i]);
+        }
+    };
+    const __ttParseNodes = (html) => {
+        const s = String(html == null ? '' : html);
+        try {
+            if (typeof DOMParser === 'function') {
+                const doc = new DOMParser().parseFromString('<!doctype html><html><body>' + s + '</body></html>', 'text/html');
+                if (doc && doc.body) {
+                    return Array.prototype.map.call(doc.body.childNodes, n => document.importNode(n, true));
+                }
+            }
+        } catch (_) {}
+        try {
+            const ifr = document.createElement('iframe');
+            ifr.setAttribute('sandbox', 'allow-same-origin');
+            ifr.style.cssText = 'position:fixed!important;left:-99999px!important;width:0!important;height:0!important;opacity:0!important;border:0!important;pointer-events:none!important';
+            (document.documentElement || document.body).appendChild(ifr);
+            try {
+                const iwin = ifr.contentWindow;
+                if (iwin && typeof iwin.DOMParser === 'function') {
+                    const doc = new iwin.DOMParser().parseFromString('<!doctype html><body>' + s + '</body>', 'text/html');
+                    if (doc && doc.body) {
+                        return Array.prototype.map.call(doc.body.childNodes, n => document.importNode(n, true));
+                    }
+                }
+                const idoc = ifr.contentDocument;
+                if (idoc && idoc.body) {
+                    const pol = __ttEnsurePolicy();
+                    if (pol) {
+                        try { idoc.body.innerHTML = pol.createHTML(s); } catch (_) {}
+                    } else if (__ttDesc && typeof __ttDesc.set === 'function') {
+                        try { __ttDesc.set.call(idoc.body, s); } catch (_) {}
+                    }
+                    if (idoc.body.childNodes && idoc.body.childNodes.length) {
+                        return Array.prototype.map.call(idoc.body.childNodes, n => document.importNode(n, true));
+                    }
+                }
+            } finally {
+                try { ifr.remove(); } catch (_) {}
+            }
+        } catch (_) {}
+        return null;
+    };
+    const __ttFallback = (el, html) => {
+        try {
+            const nodes = __ttParseNodes(html);
+            if (!nodes) return false;
+            __ttApplyNodes(el, nodes);
             return true;
         } catch (err) {
             console.warn('[TT] HTML 注入失败', err);
@@ -174,10 +228,22 @@ const __ttFallback = (el, html) => {
     };
     const __ttHTML = (el, html) => {
         if (!el) return false;
+        const s = String(html == null ? '' : html);
+        try {
+            const pol = __ttEnsurePolicy();
+            if (pol) {
+                if (__ttDesc && __ttDesc.set) {
+                    __ttDesc.set.call(el, pol.createHTML(s));
+                    return true;
+                }
+                el.innerHTML = pol.createHTML(s);
+                return true;
+            }
+        } catch (_) {}
         if (__ttDesc && __ttDesc.set) {
-            try { __ttDesc.set.call(el, html); return true; } catch (_) { }
+            try { __ttDesc.set.call(el, s); return true; } catch (_) {}
         }
-        return __ttFallback(el, html);
+        return __ttFallback(el, s);
     };
     (() => {
         if (!__ttDesc || !__ttDesc.set || __ttDesc.set.__ttSafe) return;
@@ -187,8 +253,9 @@ const __ttFallback = (el, html) => {
             Object.defineProperty(Element.prototype, 'innerHTML', {
                 get: __ttDesc.get, set: set, enumerable: !!__ttDesc.enumerable, configurable: true
             });
-        } catch (_) { }
+        } catch (_) {}
     })();
+
 
 
     /* =====================================================================
@@ -1237,19 +1304,27 @@ const __ttFallback = (el, html) => {
         el.className = 'edgedlpc-fab';
         el.setAttribute('role', 'button');
         el.setAttribute('aria-label', '打开 EdgeDL 下载接管 控制面板');
-        __ttHTML(el, FAB_MAIN_ICON + '<span class="edgedlpc-fab-lock"></span>');
+        if (!__ttHTML(el, FAB_MAIN_ICON + '<span class="edgedlpc-fab-lock"></span>')) {
+            el.textContent = '';
+            const lock = document.createElement('span');
+            lock.className = 'edgedlpc-fab-lock';
+            el.appendChild(lock);
+            console.warn('[EdgeDL] FAB HTML 注入失败，已降级为纯 DOM 节点');
+        }
         (document.body || document.documentElement).appendChild(el);
         fabEl = el;
         applyFabPos();
         updateFabLock();
 
         const badge = el.querySelector('.edgedlpc-fab-lock');
-        badge.addEventListener('pointerdown', (e) => e.stopPropagation());
-        badge.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleFabLock();
-        });
+        if (badge) {
+            badge.addEventListener('pointerdown', (e) => e.stopPropagation());
+            badge.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleFabLock();
+            });
+        }
 
         el.addEventListener('contextmenu', (e) => {
             e.preventDefault();
@@ -2003,11 +2078,11 @@ const __ttFallback = (el, html) => {
     function init() {
         injectStyle();
         document.addEventListener('click', handleClick, true);
-        attachNavigationGuard();
-        attachFloatLayer();
-        attachFab();
-        registerMenu();
-        bindShortcuts();
+        try { attachNavigationGuard(); } catch (err) { console.warn('[EdgeDL] navigation guard', err); }
+        try { attachFloatLayer(); } catch (err) { console.warn('[EdgeDL] float layer', err); }
+        try { attachFab(); } catch (err) { console.warn('[EdgeDL] fab', err); }
+        try { registerMenu(); } catch (err) { console.warn('[EdgeDL] menu', err); }
+        try { bindShortcuts(); } catch (err) { console.warn('[EdgeDL] shortcuts', err); }
         // 预热握手，让第一次下载不用等；失败时静默
         setTimeout(() => { void handshake(); }, 800);
     }
