@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.0.8
+// @version      10.0.9
+// @changelog   2026-12-12 10.0.9 超大字号（>65px）适配末列合并：阈值放到 3 个汉字位、缩幅上限放到 75%，大字号下「02集/EP02」短尾巴同样并进前一列（实测 80px 时每列只剩 9 格，2 格阈值几乎触发不到）
 // @changelog   2026-12-12 10.0.8 竖排末列短尾巴合并：前几列排满屏底后，最后一列只剩两个汉字位内（如「02集」「EP02」）时自动略缩字号并进前一列，不再单起一列
 // @changelog   2026-12-12 10.0.7 旧站已存位置不再挡住新规则：一次性迁移 offsetYPx 上移 15px，并恢复 centerRestCols（爱奇艺/iq.com 等按站配置生效）
 // @changelog   2026-12-12 10.0.6 竖排标题距顶端全局上移 15px（VERT_MARGIN_TOP 25→10）
@@ -951,8 +952,13 @@
     // 前几列已经排满到屏幕底，折出来的最后一列只剩两个汉字位以内（「02集」「EP02」这种），
     // 单独占一列很扎眼 —— 自动把字号往下微缩，让这点尾巴并进前一列（整体少一列）。
     // 只微缩：最多缩到原字号的 80%（且不低于 12px），缩到下限还装不下就保留原来那一列。
+    // v10.0.9：超大字号（>65px）每列只剩 9~12 格，末列 3 格已是明显短尾巴；
+    // 同时合并一格要缩的相对比例也更大，所以阈值与缩幅上限单独放宽。
     const TAIL_MERGE_MAX_CELLS = 2;
+    const TAIL_MERGE_MAX_CELLS_BIG = 3;
+    const TAIL_MERGE_BIG_FS = 65;
     const TAIL_MERGE_MIN_RATIO = 0.8;
+    const TAIL_MERGE_MIN_RATIO_BIG = 0.75;
     let tailMergeApplied = false;
     let tailMergeWas = false;
     function mergeShortTailColumn(fs, text) {
@@ -961,14 +967,16 @@
         if (!raw || isMostlyLatinTitle(raw)) return fs;
         const cells = verticalPlanCells(raw);
         if (cells < 2) return fs;
-        const minFs = Math.max(12, Math.ceil(fs * TAIL_MERGE_MIN_RATIO));
+        const big = fs >= TAIL_MERGE_BIG_FS;
+        const maxTail = big ? TAIL_MERGE_MAX_CELLS_BIG : TAIL_MERGE_MAX_CELLS;
+        const minFs = Math.max(12, Math.ceil(fs * (big ? TAIL_MERGE_MIN_RATIO_BIG : TAIL_MERGE_MIN_RATIO)));
         let cur = fs;
         for (let round = 0; round < 3; round++) {
             const perCol = verticalColCapacity(cur, raw);
             const need = Math.max(1, Math.ceil(cells / perCol));
             if (need < 2) break;                        // 已经一列装下
             const tail = cells - perCol * (need - 1);   // 最后一列实际占几格
-            if (tail > TAIL_MERGE_MAX_CELLS) break;     // 尾巴不短，保持原折列
+            if (tail > maxTail) break;                  // 尾巴不短，保持原折列
             const target = Math.ceil(cells / (need - 1)); // 少一列所需的单列格数
             let next = cur;
             let guard = 0;
