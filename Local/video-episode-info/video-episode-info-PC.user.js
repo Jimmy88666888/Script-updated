@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.0.2
+// @version      10.0.3
+// @changelog   2026-12-12 10.0.3 ①修【抗战经典剧】川军铁誓01 类标题：【类型标签】不再当剧名，优先取】后剧名+集数；过滤「必看/推荐」前缀 ②竖排多列短列真正落底：列盒按首列定高，其余列 margin-top:auto 生效 ③竖排最多4列、横排最多6列
 // @changelog   2026-12-12 10.0.2 修 YouTube 设置面板空壳：Trusted Types 下 etsSetHTML 可能“成功”但内容为 0 节点；打开时检测 childElementCount===0 强制重建；写入后严格校验子节点；失败时纯 DOM 兜底面板（不碰 innerHTML）
 // @changelog   2026-12-10 10.0.1 新增「炫彩渐变字」：剧名/集数改用多色渐变渲染，内置七彩/霓虹/极光/晚霞/流金 5 套配色，渐变按 6s 循环流动；用「渐变层裁字 + 药丸层裁盒」的多层背景实现，竖排走 180°、横排走 90°，开启后原描边换成投影，压在画面上依然清晰
 // @changelog   2026-12-09 10.0.0 修竖排多列：部分剧名折到第二列后短列未落底（仍顶对齐），改用 margin-top/bottom:auto 强化交叉轴底对齐，字序仍从上到下
@@ -2032,15 +2033,20 @@
         return t;
     }
 
-    const GENRE_OR_MARKETING = /^(最新|爆款|热播|必看|推荐|高清|超清|蓝光|免费|在线|独家|独播|正片|完整版|全集|合集|预告|花絮|片花|剧情|战争|动作|動作|爱情|悬疑|喜剧|恐怖|科幻|纪录片|电影|電影|大片|电视剧|网剧|综艺|动漫|短剧|案|犯罪|枪战|槍戰|犯罪动作|犯罪動作|犯罪动作电影|犯罪動作電影|动作电影|動作電影|动作大片|動作大片|最新动作大片|最新動作大片|华语电影|華語電影)$/i;
+    const GENRE_OR_MARKETING = /^(最新|爆款|热播|必看|推荐|高清|超清|蓝光|免费|在线|独家|独播|正片|完整版|全集|合集|预告|花絮|片花|剧情|战争|动作|動作|爱情|悬疑|喜剧|恐怖|科幻|纪录片|电影|電影|大片|电视剧|网剧|综艺|动漫|短剧|案|犯罪|枪战|槍戰|犯罪动作|犯罪動作|犯罪动作电影|犯罪動作電影|动作电影|動作電影|动作大片|動作大片|最新动作大片|最新動作大片|华语电影|華語電影|抗战经典剧|抗戰經典劇|经典剧|經典劇|军旅剧|軍旅劇|谍战剧|諜戰劇|年代剧|年代劇|都市剧|都市劇|古装剧|古裝劇|历史剧|歷史劇|必看推荐|必看推薦)$/i;
 
     function isGenreOrMarketing(s) {
         const t = String(s || '').trim();
         if (!t) return true;
         if (GENRE_OR_MARKETING.test(t)) return true;
-        if (/^(最新|爆款|热播)?(犯罪|动作|動作|爱情|悬疑|喜剧|战争|科幻|枪战|槍戰)*(电影|電影|大片|电视剧|网剧)?$/i.test(t) && t.length <= 12) return true;
-        if (/(电影|電影|大片|电视剧|动作|動作|犯罪)/.test(t) && !/\d/.test(t) && t.length <= 10 && !/[的之与和]/.test(t)) {
-            const stripped = t.replace(/最新|爆款|热播|犯罪|动作|動作|爱情|悬疑|喜剧|战争|枪战|槍戰|电影|電影|大片|电视剧|华语|華語/g, '');
+        // 「必看/推荐/热播」+ 类型词 整段也算营销（必看抗战经典剧）
+        if (/^(必看|推荐|熱播|热播|爆款|最新)+/.test(t) && t.length <= 14 && !/\d/.test(t)) {
+            const rest = t.replace(/^(必看|推荐|熱播|热播|爆款|最新)+/, '');
+            if (!rest || GENRE_OR_MARKETING.test(rest) || /经典剧|經典劇|军旅|谍战|諜戰|年代|都市|古装|古裝|历史|歷史|电视剧|電視劇/.test(rest)) return true;
+        }
+        if (/^(最新|爆款|热播)?(犯罪|动作|動作|爱情|悬疑|喜剧|战争|科幻|枪战|槍戰|抗战|抗戰)*(电影|電影|大片|电视剧|网剧|经典剧|經典劇)?$/i.test(t) && t.length <= 12) return true;
+        if (/(电影|電影|大片|电视剧|动作|動作|犯罪|经典剧|經典劇)/.test(t) && !/\d/.test(t) && t.length <= 10 && !/[的之与和]/.test(t)) {
+            const stripped = t.replace(/最新|爆款|热播|必看|推荐|犯罪|动作|動作|爱情|悬疑|喜剧|战争|枪战|槍戰|电影|電影|大片|电视剧|华语|華語|经典剧|經典劇|抗战|抗戰/g, '');
             if (!stripped || stripped.length <= 1) return true;
         }
         return false;
@@ -2213,10 +2219,21 @@
                 return { title, episode: episode || ('第' + n + '集') };
             }
         }
+        // 【类型/节目壳】若后面还有「中文剧名+集数」，不要把括号内当剧名提前返回
         m = t.match(/【\s*([\u4e00-\u9fff]{2,20})(?:\s+[A-Za-z][^】]*)?】/);
         if (m) {
             const title = m[1].trim();
-            if (title.length >= 2 && !isJunkName(title) && !isGenreOrMarketing(title) && !/最新|爆款|热播|超好看|电视剧|電視劇|军旅|谍战|諜戰|首播|犯罪|悬疑/.test(title)) {
+            const after = t.slice(m.index + m[0].length);
+            const afterTitleEp = after.match(/^\s*([\u4e00-\u9fff]{2,16})\s*(?:EP|Ep|E)?\s*0*(\d{1,3})\b/i)
+                || after.match(/^\s*([\u4e00-\u9fff]{2,16})0*(\d{1,3})(?=\D|$)/);
+            if (afterTitleEp) {
+                const tn = afterTitleEp[1].trim();
+                const n = parseInt(afterTitleEp[2], 10);
+                if (tn.length >= 2 && n >= 1 && n <= 800 && !isJunkName(tn) && !isGenreOrMarketing(tn)) {
+                    return { title: tn, episode: episode || ('第' + n + '集') };
+                }
+            }
+            if (title.length >= 2 && !isJunkName(title) && !isGenreOrMarketing(title) && !/最新|爆款|热播|超好看|电视剧|電視劇|军旅|谍战|諜戰|首播|犯罪|悬疑|经典剧|經典劇|抗战|抗戰/.test(title)) {
                 return { title, episode };
             }
         }
@@ -2232,8 +2249,8 @@
             }
         }
 
-        // 3) 】后：中文名 + 可选 /英文 + 集数
-        m = t.match(/】\s*([\u4e00-\u9fff]{2,16})(?:\s*[\/／]\s*[A-Za-z][A-Za-z0-9\s:\-]{0,28})?(?:\s+(?:The\s+)?[A-Za-z][A-Za-z0-9:\s]{0,36})?\s+0*(\d{1,3})(?=\D|$)/);
+        // 3) 】后：中文名 + 可选 /英文 + 集数（支持「川军铁誓01」无空格粘连）
+        m = t.match(/】\s*([\u4e00-\u9fff]{2,16})(?:\s*[\/／]\s*[A-Za-z][A-Za-z0-9\s:\-]{0,28})?(?:\s+(?:The\s+)?[A-Za-z][A-Za-z0-9:\s]{0,36})?(?:\s+)?0*(\d{1,3})(?=\D|$)/);
         if (m) {
             const title = m[1].trim();
             const n = parseInt(m[2], 10);
@@ -2967,7 +2984,13 @@
         const v = String(config.columns == null ? 'auto' : config.columns);
         if (v === 'auto' || v === '') return 0;
         const n = parseInt(v, 10);
-        return n >= 1 && n <= 4 ? n : 0;
+        const maxC = (config.layout === 'horizontal') ? 6 : 4;
+        return n >= 1 && n <= maxC ? n : 0;
+    }
+
+    /** 自动折列时的硬上限：竖排 4 列、横排 6 列 */
+    function maxAutoColumns() {
+        return (config.layout === 'horizontal') ? 6 : 4;
     }
 
     // 把整段文字按目标列数均分，用换行强制分列（竖排 vertical-rl 下 \n 即换列）
@@ -3362,7 +3385,7 @@
                 mainCols = splitTextIntoColumns(mainText, colsFixed, perColNow);
             } else if (isVert) {
                 const cells = verticalCellCount(mainText) + (epRaw ? (epKind === 'tag' ? 2 : 1) : 0);
-                const need = Math.max(1, Math.ceil(cells / perColNow));
+                const need = Math.min(maxAutoColumns(), Math.max(1, Math.ceil(cells / perColNow)));
                 mainCols = need > 1 ? splitTextIntoColumns(mainText, need, perColNow) : mainText;
             } else {
                 mainCols = mainText;
@@ -3375,8 +3398,9 @@
             // 压缩后的 EP/数字追加到最后一列，避免集数独自占一列。
             if (restColAlign && colTexts.length >= 2) {
                 // 多列竖排拆成独立列盒——首列垂直居中，其余列靠列底对齐。
-                // 列内字序保持从上到下不颠倒；固定列与自动折列统一走列盒。
+                // 关键：容器必须有明确交叉轴尺寸，margin-top:auto 才有剩余空间可推到底。
                 layoutColsMode = true;
+                const colEls = [];
                 colTexts.forEach((ct, i) => {
                     const col = document.createElement('span');
                     col.className = 'evt-col' + (i === 0 ? ' evt-col-first' : ' evt-col-rest');
@@ -3386,17 +3410,43 @@
                         'min-width:1.05em',
                         'white-space:pre',
                         'text-align:inherit',
-                        // 用 margin auto 强化交叉轴对齐，避免部分剧名在 writing-mode:vertical 下 align-self 未把短列推到底
-                        i === 0 ? 'align-self:center;margin-top:auto;margin-bottom:auto' : 'align-self:flex-end;margin-top:auto',
+                        'box-sizing:border-box',
+                        i === 0 ? 'align-self:stretch' : 'align-self:stretch',
                     ].join(';');
-                    // 最后一列：先放剧名文字，再追加压缩后的集数，避免集数单起一列
                     if (i === colTexts.length - 1 && epRaw) {
-                        if (ct) col.appendChild(document.createTextNode(ct));
+                        if (ct) {
+                            if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.appendChild(document.createTextNode(ct));
+                        }
                         appendEpCell(col, epRaw, epKind);
                     } else {
                         if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.textContent = ct;
                     }
                     titleEl.appendChild(col);
+                    colEls.push(col);
+                });
+                // 布局后：以最高列高度作为容器高度，短列内部用 padding/margin 推到底
+                requestAnimationFrame(() => {
+                    try {
+                        let maxH = 0;
+                        colEls.forEach(c => { maxH = Math.max(maxH, c.offsetHeight || 0); });
+                        if (maxH < 8) return;
+                        titleEl.style.setProperty('min-height', maxH + 'px', 'important');
+                        titleEl.style.setProperty('height', maxH + 'px', 'important');
+                        titleEl.style.setProperty('align-items', 'stretch', 'important');
+                        colEls.forEach((c, i) => {
+                            const h = c.offsetHeight || 0;
+                            if (i === 0) {
+                                // 首列：垂直居中
+                                const pad = Math.max(0, (maxH - h) / 2);
+                                c.style.marginTop = pad + 'px';
+                                c.style.marginBottom = pad + 'px';
+                            } else {
+                                // 其余列（含集数）：落底
+                                c.style.marginTop = Math.max(0, maxH - h) + 'px';
+                                c.style.marginBottom = '0';
+                            }
+                        });
+                    } catch (e) {}
                 });
                 applyEpisodeFontSize();
                 return;
