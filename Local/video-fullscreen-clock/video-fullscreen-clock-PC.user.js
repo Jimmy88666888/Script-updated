@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频全屏显示时间（电脑版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.2
+// @version      1.0.3
+// @changelog   2026-12-12 1.0.3 底部多时区条背景固定纯透明：不再跟随全局「背景色 / 背景透明度」，压在网页或视频上只剩一行字（全屏贴底那条同享）
 // @changelog   2026-12-11 1.0.2 全屏态顶部时间条改为贴屏幕顶端固定（position:fixed，按视口宽定位/字号），不随视频画幅/黑边偏移；全屏时底部多时区条同步贴屏幕底显示（挂到 fullscreenElement 内）；YouTube 识别 ytp-fullscreen 伪全屏并特殊适配
 // @changelog   2026-12-10 1.0.1 新增「炫彩渐变字」：时间/日期/天气整条文字改用多色渐变（七彩/霓虹/极光/晚霞/流金 5 套配色，6s 循环流动），顶部时间条、网页悬浮时钟、底部多时区条同时生效；开启后忽略「前景色/虚影色」，改用投影保证压在画面上依然清晰
 // @changelog   2026-12-09 1.0.0 顶部时间条与底部多时区条都按最宽文本固定宽度：顶部条放得下就不折行，底部条每项禁止内部换行，末尾时间不再在相邻两行之间横跳；版本号进位到 1.0.0
@@ -2282,7 +2283,8 @@
             if (span.textContent !== text) span.textContent = text;
         });
         if (bar.style.display !== "flex") bar.style.display = "flex";
-        const sig = [fontColor, bgColor, barOpacity, fontStyle, fontCustom, onlineFont ? 1 : 0,
+        // v1.0.3：底部条背景固定纯透明，不跟全局「背景色 / 背景透明度」，样式签名也不再包含 bgColor
+        const sig = [fontColor, barOpacity, fontStyle, fontCustom, onlineFont ? 1 : 0,
             showStroke ? 1 : 0, strokeColor, fontSize_small, bottomFontSize,
             rainbowText ? 1 : 0, rainbowStyle].join("|");
         if (bar.__vtSig !== sig) {
@@ -2291,12 +2293,11 @@
             bar.style.fontFamily = fontStack(fontStyle);
             bar.style.color = fontColor;
             bar.style.opacity = barOpacity;
+            bar.style.backgroundColor = "transparent";
             if (showStroke) {
                 bar.style.textShadow = buildGlow(strokeColor);
-                bar.style.backgroundColor = "rgba(0,0,0,0.55)";
             } else {
                 bar.style.textShadow = "none";
-                bar.style.backgroundColor = parseColor(bgColor).a > 0 ? bgColor : "rgba(0,0,0,0.55)";
             }
             applyRainbow(bar, rainbowText);
             if (document.fonts && document.fonts.ready && !bar.__vtFontHooked) {
