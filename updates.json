@@ -2082,7 +2082,7 @@
     "file": "Local/video-episode-info/video-episode-info-PC.user.js",
     "platform": "pc",
     "name": "视频剧集信息显示（电脑版）",
-    "version": "10.0.3",
+    "version": "10.0.4",
     "author": "Jackson Smith",
     "license": "",
     "namespace": "local.edge-userscripts/video-episode-info",

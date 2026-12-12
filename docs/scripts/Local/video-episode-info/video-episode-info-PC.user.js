@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.0.3
+// @version      10.0.4
+// @changelog   2026-12-12 10.0.4 竖排多列落底整体优化：writing-mode 下改用物理 translateY 对齐；双 rAF + 延迟复测，第二列及之后稳定贴底，首列仍居中
 // @changelog   2026-12-12 10.0.3 ①修【抗战经典剧】川军铁誓01 类标题：【类型标签】不再当剧名，优先取】后剧名+集数；过滤「必看/推荐」前缀 ②竖排多列短列真正落底：列盒按首列定高，其余列 margin-top:auto 生效 ③竖排最多4列、横排最多6列
 // @changelog   2026-12-12 10.0.2 修 YouTube 设置面板空壳：Trusted Types 下 etsSetHTML 可能“成功”但内容为 0 节点；打开时检测 childElementCount===0 强制重建；写入后严格校验子节点；失败时纯 DOM 兜底面板（不碰 innerHTML）
 // @changelog   2026-12-10 10.0.1 新增「炫彩渐变字」：剧名/集数改用多色渐变渲染，内置七彩/霓虹/极光/晚霞/流金 5 套配色，渐变按 6s 循环流动；用「渐变层裁字 + 药丸层裁盒」的多层背景实现，竖排走 180°、横排走 90°，开启后原描边换成投影，压在画面上依然清晰
@@ -1462,7 +1463,7 @@
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
             transition: opacity 0.4s ease; /* v6.8.33：仅透明度过渡，避免 writing-mode 动画导致不显示 */
             display: ${visible ? (layoutColsMode ? 'flex' : 'block') : 'none'};
-            ${layoutColsMode ? `flex-direction:column !important; align-items:flex-start !important; gap:${Math.max(0, Number(config.columnGap) || 0)}px !important;` : ''}
+            ${layoutColsMode ? `flex-direction:column !important; align-items:flex-end !important; gap:${Math.max(0, Number(config.columnGap) || 0)}px !important;` : ''}
             opacity: ${paintOpacity};
             max-height: ${maxHeightCSS};
             overflow: ${isVertical ? 'visible' : 'hidden'};
@@ -2993,6 +2994,58 @@
         return (config.layout === 'horizontal') ? 6 : 4;
     }
 
+    /**
+     * 竖排多列落底对齐（writing-mode:vertical 下 margin/align-self 不可靠）
+     * - 用物理坐标 getBoundingClientRect + translateY
+     * - 首列垂直居中，第 2 列及之后贴底
+     * - 双 rAF + 短延迟复测，等字体/字号落地后再量
+     */
+    function alignVerticalColumnsBottom(host, colEls) {
+        if (!host || !colEls || !colEls.length) return;
+        const measureAndAlign = () => {
+            try {
+                if (!host.isConnected) return;
+                colEls.forEach((c) => {
+                    if (!c) return;
+                    c.style.transform = '';
+                    c.style.marginTop = '0';
+                    c.style.marginBottom = '0';
+                    c.style.paddingTop = '0';
+                });
+                void host.offsetHeight;
+                let maxH = 0;
+                const heights = colEls.map((c) => {
+                    if (!c || !c.isConnected) return 0;
+                    const h = Math.round(c.getBoundingClientRect().height);
+                    if (h > maxH) maxH = h;
+                    return h;
+                });
+                if (maxH < 8) return;
+                host.style.setProperty('min-height', maxH + 'px', 'important');
+                colEls.forEach((c, i) => {
+                    if (!c) return;
+                    const h = heights[i] || 0;
+                    const gap = maxH - h;
+                    if (gap <= 1) {
+                        c.style.transform = 'none';
+                        return;
+                    }
+                    if (i === 0) {
+                        c.style.transform = 'translateY(' + (gap / 2) + 'px)';
+                    } else {
+                        c.style.transform = 'translateY(' + gap + 'px)';
+                    }
+                });
+            } catch (e) { /* ignore */ }
+        };
+        requestAnimationFrame(() => {
+            requestAnimationFrame(measureAndAlign);
+            setTimeout(measureAndAlign, 40);
+            setTimeout(measureAndAlign, 120);
+            setTimeout(measureAndAlign, 280);
+        });
+    }
+
     // 把整段文字按目标列数均分，用换行强制分列（竖排 vertical-rl 下 \n 即换列）
     function splitTextIntoColumns(text, cols, perCol) {
         const flat = String(text || '').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
@@ -3397,8 +3450,7 @@
             // v6.8.64：集数不再单独起列。仅当剧名本身需要多列时才走列盒；
             // 压缩后的 EP/数字追加到最后一列，避免集数独自占一列。
             if (restColAlign && colTexts.length >= 2) {
-                // 多列竖排拆成独立列盒——首列垂直居中，其余列靠列底对齐。
-                // 关键：容器必须有明确交叉轴尺寸，margin-top:auto 才有剩余空间可推到底。
+                // 多列竖排：独立列盒 + 物理 translateY 落底（writing-mode 下 flex/margin 不可靠）
                 layoutColsMode = true;
                 const colEls = [];
                 colTexts.forEach((ct, i) => {
@@ -3411,7 +3463,7 @@
                         'white-space:pre',
                         'text-align:inherit',
                         'box-sizing:border-box',
-                        i === 0 ? 'align-self:stretch' : 'align-self:stretch',
+                        'will-change:transform',
                     ].join(';');
                     if (i === colTexts.length - 1 && epRaw) {
                         if (ct) {
@@ -3424,31 +3476,11 @@
                     titleEl.appendChild(col);
                     colEls.push(col);
                 });
-                // 布局后：以最高列高度作为容器高度，短列内部用 padding/margin 推到底
-                requestAnimationFrame(() => {
-                    try {
-                        let maxH = 0;
-                        colEls.forEach(c => { maxH = Math.max(maxH, c.offsetHeight || 0); });
-                        if (maxH < 8) return;
-                        titleEl.style.setProperty('min-height', maxH + 'px', 'important');
-                        titleEl.style.setProperty('height', maxH + 'px', 'important');
-                        titleEl.style.setProperty('align-items', 'stretch', 'important');
-                        colEls.forEach((c, i) => {
-                            const h = c.offsetHeight || 0;
-                            if (i === 0) {
-                                // 首列：垂直居中
-                                const pad = Math.max(0, (maxH - h) / 2);
-                                c.style.marginTop = pad + 'px';
-                                c.style.marginBottom = pad + 'px';
-                            } else {
-                                // 其余列（含集数）：落底
-                                c.style.marginTop = Math.max(0, maxH - h) + 'px';
-                                c.style.marginBottom = '0';
-                            }
-                        });
-                    } catch (e) {}
-                });
+                alignVerticalColumnsBottom(titleEl, colEls);
                 applyEpisodeFontSize();
+                try {
+                    requestAnimationFrame(() => alignVerticalColumnsBottom(titleEl, colEls));
+                } catch (e) {}
                 return;
             }
             layoutColsMode = false;
