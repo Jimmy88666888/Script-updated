@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.0.10
+// @version      10.0.11
+// @changelog   2026-12-12 10.0.11 竖排内边距收紧：底部 20px→4px（VERT_PAD_Y 40→24），文字压到屏幕最底、直贴播放条上沿；列容量同步放宽 16px
 // @changelog   2026-12-12 10.0.10 剧集标题压到播放条上：YouTube 标题层级抬到控制条之上（页面 45→65、全屏 90→95，仍低于抬到 100 的官方 CC，不挡字幕），自动转横排底距 14px→6px；整块仍以视口底为准，不为播放条让位
 // @changelog   2026-12-12 10.0.9 超大字号（>65px）适配末列合并：阈值放到 3 个汉字位、缩幅上限放到 75%，大字号下「02集/EP02」短尾巴同样并进前一列（实测 80px 时每列只剩 9 格，2 格阈值几乎触发不到）
 // @changelog   2026-12-12 10.0.8 竖排末列短尾巴合并：前几列排满屏底后，最后一列只剩两个汉字位内（如「02集」「EP02」）时自动略缩字号并进前一列，不再单起一列
@@ -1077,7 +1078,8 @@
     // v6.8.70：「到哪儿折列」一律以屏幕底部为界（整屏可视高度），不参考播放条 / 控制条 / 选集条。
     // 列内步进只由字号 + 字距决定（与 CSS letter-spacing 一致），列宽才是 line-height（字号 + 列间距），
     // 两者混用会让每列提前折、第一列永远到不了屏幕底。
-    const VERT_PAD_Y = 40; // padding: 20px 8px
+    // v10.0.11：底部内边距 20→4px，文字压到屏幕最底；常量与 CSS 同源（上 20 + 下 4）
+    const VERT_PAD_Y = 24; // padding: 20px 8px 4px
 
     function viewportHeight() {
         try {
@@ -1527,7 +1529,7 @@
             font-weight: ${config.fontWeight} !important;
             ${rainbowFgCSS}
             ${rainbowBgCSS}
-            padding: ${isVertical ? '20px 8px' : '8px 16px'} !important;
+            padding: ${isVertical ? '20px 8px 4px' : '8px 16px'} !important;
             border-radius: ${!isVertical || pos === 'center'
                 ? '999px'
                 : (pos === 'left' ? '0 12px 12px 0' : '12px 0 0 12px')} !important;
