@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（手机版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.0.3
+// @version      10.0.4
+// @changelog   2026-12-12 10.0.4 与电脑版同步：剧集标题压到播放条上——YouTube 层级抬到控制条之上（页面 45→65、全屏 90→95，仍低于官方 CC 100），自动转横排底距 14px→6px，以视口底为准
 // @changelog   2026-12-12 10.0.3 与电脑版同步：超大字号（>65px）适配末列合并——阈值放到 3 个汉字位、缩幅上限放到 75%，大字号下短尾巴同样并进前一列
 // @changelog   2026-12-12 10.0.2 与电脑版同步：竖排末列「两个汉字位」合并——前一列排满屏底后，最后一列只剩「02集」「EP02」这类短尾巴时自动略缩字号并进前一列，不再单起一列
 // @changelog   2026-12-10 10.0.1 与电脑版同步：新增「炫彩渐变字」（七彩/霓虹/极光/晚霞/流金 5 套配色，6s 循环流动）；多层背景实现，竖排 180°、横排 90°，开启后描边换投影
@@ -1385,7 +1386,8 @@
             const oyPxH = oyPx + 10;
             let vAlign;
             if (autoH) {
-                const bottomPx = Math.max(0, 14 - oyPx);
+                // v10.0.4：以屏幕底为准（不避让播放条），底距 14px→6px
+                const bottomPx = Math.max(0, 6 - oyPx);
                 vAlign = `top: auto !important;
                 bottom: calc(${safeBottom} + ${bottomPx}px) !important;`;
             } else {
@@ -1421,8 +1423,9 @@
 
         // v6.8.35：YouTube 降低叠层，避免盖住官方 CC（.ytp-caption-window-container）
         const isYt = /youtube\.com$|youtu\.be$/i.test(location.hostname);
+        // v10.0.4：压到播放条上——YouTube 页面控制条 z-index≈60，45 会被压住；全屏 90→95，仍低于官方 CC 100
         const baseZ = isYt
-            ? (isFS ? 90 : 45)
+            ? (isFS ? 95 : 65)
             : (isFS ? 2147483647 : 99998);
 
         // 竖排：左/右贴边，居中则水平居中；高位置用 bottom 锚定。

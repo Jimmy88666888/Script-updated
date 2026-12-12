@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.0.9
+// @version      10.0.10
+// @changelog   2026-12-12 10.0.10 剧集标题压到播放条上：YouTube 标题层级抬到控制条之上（页面 45→65、全屏 90→95，仍低于抬到 100 的官方 CC，不挡字幕），自动转横排底距 14px→6px；整块仍以视口底为准，不为播放条让位
 // @changelog   2026-12-12 10.0.9 超大字号（>65px）适配末列合并：阈值放到 3 个汉字位、缩幅上限放到 75%，大字号下「02集/EP02」短尾巴同样并进前一列（实测 80px 时每列只剩 9 格，2 格阈值几乎触发不到）
 // @changelog   2026-12-12 10.0.8 竖排末列短尾巴合并：前几列排满屏底后，最后一列只剩两个汉字位内（如「02集」「EP02」）时自动略缩字号并进前一列，不再单起一列
 // @changelog   2026-12-12 10.0.7 旧站已存位置不再挡住新规则：一次性迁移 offsetYPx 上移 15px，并恢复 centerRestCols（爱奇艺/iq.com 等按站配置生效）
@@ -1412,7 +1413,8 @@
             const oyPxH = oyPx + 10;
             let vAlign;
             if (autoH) {
-                const bottomPx = Math.max(0, 14 - oyPx);
+                // v10.0.10：以屏幕底为准（不避让播放条），底距 14px→6px
+                const bottomPx = Math.max(0, 6 - oyPx);
                 vAlign = `top: auto !important;
                 bottom: calc(${safeBottom} + ${bottomPx}px) !important;`;
             } else {
@@ -1447,9 +1449,11 @@
         }
 
         // v6.8.35：YouTube 降低叠层，避免盖住官方 CC（.ytp-caption-window-container）
+        // v10.0.10：但要压在播放条上——YouTube 页面控制条 z-index≈60，原来 45 会被压住；
+        // 全屏 90→95 同样抬到控制条之上，仍低于脚本抬到 100 的官方 CC，不挡字幕。
         const isYt = /youtube\.com$|youtu\.be$/i.test(location.hostname);
         const baseZ = isYt
-            ? (isFS ? 90 : 45)
+            ? (isFS ? 95 : 65)
             : (isFS ? 2147483647 : 99998);
 
         // 竖排：左/右贴边，居中则水平居中；高位置用 bottom 锚定。
