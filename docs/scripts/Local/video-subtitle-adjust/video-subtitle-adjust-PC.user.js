@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.9
+// @version      2.0.10
+// @changelog   2026-12-12 2.0.10 修外挂字幕开启后仍显示站点 CC：1.2s 轮询把 caption 层 visibility 强写成 visible，抵消 data-vsa-localhide；外挂在用时跳过站点字幕强制写回并持续 re-hide；隐藏样式补 display:none，textTrack 优先 disabled
 // @changelog   2026-12-12 2.0.9 修 YouTube 设置面板空壳：Trusted Types 下 vsaSetHTML 可能“成功”但内容为 0 节点；打开时检测 childElementCount===0 强制重建；写入后严格校验子节点；失败时纯 DOM 兜底面板
 // @changelog   2026-12-12 2.0.8 修面板内点击/拖动全部失效：拦截站点事件误用捕获阶段 stopPropagation，把面板自己的按钮和滑块事件一起拦死（点保存没反应、进度条拖不动）
 // @changelog   2026-12-11 2.0.7 外挂字幕状态徽标改到右下角，并美化：毛玻璃底、状态圆点、开/关配色与轻阴影
@@ -804,6 +805,7 @@
     visibility: hidden !important;
     opacity: 0 !important;
     pointer-events: none !important;
+    display: none !important;
 }
 html.vsa-local-on video::-webkit-media-text-track-display,
 html.vsa-local-on video::-webkit-media-text-track-container {
@@ -2567,6 +2569,11 @@ aa-videoplayer .vjs-text-track-cue > div,
         // YouTube / B站 会写行内 font-size/color 等，纯 CSS !important 偶发输；轮询强制写回本脚本口径
         setInterval(() => {
             if (!config.enabled || (config.fullscreenOnly && !isFullscreen())) return;
+            // 外挂在用：不要再给站点 CC/软字幕强制写 visibility:visible / 字号，否则会抵消 hide
+            if (typeof localCues !== 'undefined' && localCues && localCues.length) {
+                try { syncLocalOverSiteSoft(); } catch (e) { /* ignore */ }
+                return;
+            }
             const { fs, fw, color, textShadow, bg, op, lh } = styleVars();
             const forceStyle = (el) => {
                 try {
@@ -2685,6 +2692,8 @@ aa-videoplayer .vjs-text-track-cue > div,
                 'vg-player .vjs-text-track-display, aa-videoplayer .vjs-text-track-display, .vjs-text-track-display'
             ).forEach((el) => {
                 try {
+                    if (el.getAttribute && el.getAttribute('data-vsa-localhide') === '1') return;
+                    if (el.closest && el.closest('[data-vsa-localhide="1"]')) return;
                     el.style.setProperty('bottom', posBottom, 'important');
                     el.style.setProperty('margin-bottom', '0', 'important');
                     el.style.setProperty('visibility', 'visible', 'important');
@@ -3248,9 +3257,11 @@ aa-videoplayer .vjs-text-track-cue > div,
                     el.setAttribute('data-vsa-localhide', '1');
                     el.style.setProperty('visibility', 'hidden', 'important');
                     el.style.setProperty('opacity', '0', 'important');
+                    el.style.setProperty('display', 'none', 'important');
                 } else if (el.getAttribute('data-vsa-localhide') === '1') {
                     el.style.removeProperty('visibility');
                     el.style.removeProperty('opacity');
+                    el.style.removeProperty('display');
                     el.removeAttribute('data-vsa-localhide');
                 }
             });
@@ -3264,7 +3275,8 @@ aa-videoplayer .vjs-text-track-cue > div,
                     if (!t || (t.kind !== 'subtitles' && t.kind !== 'captions')) continue;
                     if (on) {
                         if (t.mode !== 'disabled' && t.mode !== 'hidden') t.__vsaPrevMode = t.mode;
-                        try { t.mode = 'hidden'; } catch (e2) { try { t.mode = 'disabled'; } catch (e3) {} }
+                        // disabled 比 hidden 更稳：部分播放器仍会渲染 mode=hidden 的 cue
+                        try { t.mode = 'disabled'; } catch (e2) { try { t.mode = 'hidden'; } catch (e3) {} }
                     } else {
                         const prev = t.__vsaPrevMode || 'showing';
                         try {
