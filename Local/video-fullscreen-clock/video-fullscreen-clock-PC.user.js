@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频全屏显示时间（电脑版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.4
+// @version      1.0.5
+// @changelog   2026-12-12 1.0.5 顶部时间条也改「向两侧延伸」：多时区横向并排成多列、单行不折行，居中从中心向两侧展开、靠右向左延伸、靠左向右延伸，字序一律从左到右；放不下先缩字号，缩到下限才回多行
 // @changelog   2026-12-12 1.0.4 底部多时区条改「单行居中」：以屏幕中心为锚点向左右两侧延展，不再多行堆在中间；一行放不下先按总宽缩字号，缩到下限才回退换行
 // @changelog   2026-12-12 1.0.3 底部多时区条背景固定纯透明：不再跟随全局「背景色 / 背景透明度」，压在网页或视频上只剩一行字（全屏贴底那条同享）
 // @changelog   2026-12-11 1.0.2 全屏态顶部时间条改为贴屏幕顶端固定（position:fixed，按视口宽定位/字号），不随视频画幅/黑边偏移；全屏时底部多时区条同步贴屏幕底显示（挂到 fullscreenElement 内）；YouTube 识别 ytp-fullscreen 伪全屏并特殊适配
@@ -1547,6 +1548,7 @@
             "line-height: 1.15em",
             "user-select: none",
             "white-space: pre-wrap",
+            "direction: ltr",
             "height: min-content",
             "letter-spacing: 0.5px",
             "position: absolute",
@@ -1631,7 +1633,14 @@
             var pageFs = Number(pageFontSize) || 0;
             tagFontSize = pageFs > 0 ? pageFs : Math.min(tagFontSize, IS_MOBILE ? 18 : 22);
         }
+        if (width > 0) {
+            timeBar.style.maxWidth = Math.max(0, width - space * 2) + "px";
+        }
+        // v1.0.5：多时区横向单列、按锚点向两侧延伸；超宽先缩字号（下限基准 55%/9px），缩到下限才回多行
+        const fitRes = fitTagSingleLine(timeBar, tagFontSize, Math.max(0, width - space * 2));
+        tagFontSize = fitRes.fs;
         timeBar.style.fontSize = tagFontSize + "px";
+        timeBar.style.direction = "ltr";
         timeBar.style.color = fontColor;
         timeBar.style.opacity = barOpacity;
         timeBar.style.fontFamily = fontStack(fontStyle);
@@ -1646,9 +1655,6 @@
             timeBar.style.fontWeight = "400";
         }
         applyRainbow(timeBar, rainbowText);
-        if (width > 0) {
-            timeBar.style.maxWidth = Math.max(0, width - space * 2) + "px";
-        }
 
         if (fs) {
             // 贴屏幕顶端（含刘海安全区），不随播放器/视频 offset 变化
@@ -1679,6 +1685,48 @@
         // 排版完成后才显示：避免未定位的节点先在静态位置（画面中间）露一下默认小字号
         timeBar.__vtPlaced = true;
         timeBar.style.display = "block";
+    }
+
+    // v1.0.5：顶部条「多列向两侧延伸」适配——多时区横向单行，放不下时先缩字号；
+    // 缩到下限（基准 55%，不低于 9px）仍放不下才回到多行。按 probe（数字全 8）量最宽宽度，
+    // 保证秒数跳动不会让宽度来回变。隐藏态临时显形测量（visibility:hidden，不会闪）。
+    function fitTagSingleLine(el, baseFs, avail) {
+        const base = Math.max(1, Math.round(Number(baseFs) || 12));
+        if (!el || !avail) return { fs: base, single: false };
+        const wasHidden = el.style.display === "none";
+        if (wasHidden) {
+            el.style.display = "block";
+            el.style.visibility = "hidden";
+        }
+        const current = el.textContent || "";
+        const probe = current.replace(/\d/g, "8");
+        const minFs = Math.max(9, Math.round(base * 0.55));
+        let fs = base, single = false, probeWidth = 0;
+        el.style.whiteSpace = "pre";
+        el.style.minWidth = "";
+        el.textContent = probe;
+        for (let i = 0; i < 6; i++) {
+            el.style.fontSize = fs + "px";
+            probeWidth = Math.ceil(el.offsetWidth || el.scrollWidth || 0);
+            if (!probeWidth) break;
+            if (probeWidth <= avail + 1) { single = true; break; }
+            const next = Math.max(minFs, Math.floor(fs * Math.min(0.96, avail / probeWidth)));
+            if (next >= fs) break;
+            fs = next;
+        }
+        el.textContent = current;
+        if (wasHidden) el.style.visibility = "";
+        if (single) {
+            el.style.whiteSpace = "pre";
+            el.style.minWidth = probeWidth ? probeWidth + "px" : "";
+            el.style.fontSize = fs + "px";
+            return { fs: fs, single: true };
+        }
+        // 缩到下限仍放不下：回到基准字号，允许折行（宁可多行也不裁字）
+        el.style.whiteSpace = "pre-wrap";
+        el.style.minWidth = "";
+        el.style.fontSize = base + "px";
+        return { fs: base, single: false };
     }
 
     // 顶部时间条也会横跳：它用 pre-wrap + maxWidth，多时区每行宽度随秒数变化，
@@ -1757,7 +1805,9 @@
             pos, pos_top_space, pos_transverse_space,
             fontStyle, fontCustom, onlineFont ? 1 : 0,
             fontColor, bgColor, barOpacity, showStroke ? 1 : 0, strokeColor,
-            fontSize_min, fontSize_small, fontSize_medium, fontSize_large, fontSize_max].join("|");
+            fontSize_min, fontSize_small, fontSize_medium, fontSize_large, fontSize_max,
+            // v1.0.5：文本（时区数量/格式）变了也要重排，否则字号适配不更新
+            String(timeBar.textContent || "").replace(/\d/g, "8")].join("|");
         // 0.6.20：指纹记在「时间条节点」上，而不是 video 上。
         // 站点换容器 / 换集 / 切全屏后时间条会被重建，而 video 上的旧指纹照样相等，
         // 旧实现直接 return，新节点就停在未排版状态（画面中间 + 默认小字号），等尺寸变化才恢复。
@@ -2133,6 +2183,13 @@
         return getZones().map(function (zone) { return zoneLineText(zone, date); }).join("\n");
     }
 
+    // v1.0.5：顶部时间条专用——多时区横向并排成多列（全角空格分隔），单行不折行，
+    // 这样居中时从中心向两侧展开、靠右时向左延伸、靠左时向右延伸，字序仍是从左到右。
+    // 网页悬浮时钟仍用 formatClock（多行），互不影响。
+    function formatClockInline(date) {
+        return getZones().map(function (zone) { return zoneLineText(zone, date); }).join("　");
+    }
+
     // ---- 网页悬浮时钟（没有视频时也能看时间）----
     let pageClock = null;
     function getPageClock() {
@@ -2417,16 +2474,17 @@
         function tick(){
             if (!document.hidden) {
                 var text = formatClock(new Date());
+                var tagText = formatClockInline(new Date());
                 var anyVisible = false;
                 var videoList = document.getElementsByTagName('video');
                 for (var i = 0; i < videoList.length; i++) {
                     var video = videoList[i];
                     var timeBar = ensureTimer(video);
                     if (!timeBar) continue;
-                    if (timeBar.textContent !== text) {
-                        timeBar.textContent = text;
+                    if (timeBar.textContent !== tagText) {
+                        timeBar.textContent = tagText;
                     }
-                    fixTagWidth(timeBar, text);
+                    fixTagWidth(timeBar, tagText);
                     changeTag(video);
                     if (timeBar.style.display !== "none") anyVisible = true;
                 }
@@ -2445,12 +2503,13 @@
         if (document.hidden || vtTick === null) return;
         // 不打断原有定时器，只补一次立即刷新
         var text = formatClock(new Date());
+        var tagText = formatClockInline(new Date());
         var videoList = document.getElementsByTagName('video');
         for (var i = 0; i < videoList.length; i++) {
             var video = videoList[i];
             if (!video.__vtTimer) continue;
-            video.__vtTimer.textContent = text;
-            fixTagWidth(video.__vtTimer, text);
+            video.__vtTimer.textContent = tagText;
+            fixTagWidth(video.__vtTimer, tagText);
             changeTag(video);
         }
         updateBottomBar(new Date());
