@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频全屏显示时间（电脑版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.3
+// @version      1.0.4
+// @changelog   2026-12-12 1.0.4 底部多时区条改「单行居中」：以屏幕中心为锚点向左右两侧延展，不再多行堆在中间；一行放不下先按总宽缩字号，缩到下限才回退换行
 // @changelog   2026-12-12 1.0.3 底部多时区条背景固定纯透明：不再跟随全局「背景色 / 背景透明度」，压在网页或视频上只剩一行字（全屏贴底那条同享）
 // @changelog   2026-12-11 1.0.2 全屏态顶部时间条改为贴屏幕顶端固定（position:fixed，按视口宽定位/字号），不随视频画幅/黑边偏移；全屏时底部多时区条同步贴屏幕底显示（挂到 fullscreenElement 内）；YouTube 识别 ytp-fullscreen 伪全屏并特殊适配
 // @changelog   2026-12-10 1.0.1 新增「炫彩渐变字」：时间/日期/天气整条文字改用多色渐变（七彩/霓虹/极光/晚霞/流金 5 套配色，6s 循环流动），顶部时间条、网页悬浮时钟、底部多时区条同时生效；开启后忽略「前景色/虚影色」，改用投影保证压在画面上依然清晰
@@ -2211,7 +2212,7 @@
             "box-sizing: border-box",
             IS_MOBILE ? "padding: 2px 10px calc(4px + " + SAFE_BOTTOM + ")" : "padding: 2px 14px 3px",
             "display: flex",
-            "flex-wrap: wrap",
+            "flex-wrap: nowrap",
             "justify-content: center",
             "align-items: baseline",
             IS_MOBILE ? "column-gap: 8px" : "column-gap: 14px",
@@ -2279,6 +2280,8 @@
                 span.style.whiteSpace = "nowrap";
                 bar.appendChild(span);
             }
+            // v1.0.4：单行排列，每项按自身宽度占位（不被 flex 压缩），好按总宽定字号
+            span.style.flex = "0 0 auto";
             const text = zoneLineText(zone, date);
             if (span.textContent !== text) span.textContent = text;
         });
@@ -2289,7 +2292,8 @@
             rainbowText ? 1 : 0, rainbowStyle].join("|");
         if (bar.__vtSig !== sig) {
             bar.__vtSig = sig;
-            bar.style.fontSize = (bottomFontSize > 0 ? bottomFontSize : Math.min(fontSize_small, IS_MOBILE ? 15 : 20)) + "px";
+            bar.__vtBaseFs = Math.max(1, Math.round(bottomFontSize > 0 ? bottomFontSize : Math.min(fontSize_small, IS_MOBILE ? 15 : 20)));
+            bar.style.fontSize = bar.__vtBaseFs + "px";
             bar.style.fontFamily = fontStack(fontStyle);
             bar.style.color = fontColor;
             bar.style.opacity = barOpacity;
@@ -2308,6 +2312,11 @@
             }
         }
         fixBottomBarWidths(bar, zones, [bar.style.fontSize, fontStack(fontStyle), onlineFont ? 1 : 0].join("|"));
+        // v1.0.4：整条单行、以屏幕中心为锚点向两侧展开；放不下先缩字号，缩到下限才回退换行
+        const baseFs = bar.__vtBaseFs || parseFloat(bar.style.fontSize) || 12;
+        const fitKey = [baseFs, zones.map(function (z) { return bottomBarProbe(zoneLineText(z, date)); }).join("|"),
+            window.innerWidth || document.documentElement.clientWidth || 0, IS_MOBILE ? 1 : 0].join("||");
+        fitBottomBarLine(bar, baseFs, fitKey);
     }
     function updateBottomBar(date) {
         if (!document.body) return;
@@ -2332,6 +2341,40 @@
             return;
         }
         paintBottomBar(getFsBottomBarEl(host), date, fsBottomBarEl);
+    }
+
+    // v1.0.4：底部条「单行 + 居中」——以屏幕中心为锚点向左右两侧展开，一行放不下时按总宽逐级缩字号
+    // （下限为基准字号的 55%，且不低于 9px）；缩到下限仍放不下（窄屏 / 时区过多）才回退换行，保证不裁字。
+    function fitBottomBarLine(bar, baseFs, key) {
+        if (!bar || !baseFs) return;
+        if (bar.__vtFitKey === key && bar.__vtFitFs > 0) return;
+        const avail = bar.clientWidth || 0;
+        if (!avail) return;
+        bar.__vtFitKey = key;
+        const minFs = Math.max(9, Math.round(baseFs * 0.55));
+        let fs = baseFs;
+        bar.style.flexWrap = "nowrap";
+        for (let round = 0; round < 5; round++) {
+            if (bar.style.fontSize !== fs + "px") bar.style.fontSize = fs + "px";
+            Array.prototype.forEach.call(bar.childNodes, function (span) {
+                if (span && span.style) span.style.minWidth = "";
+            });
+            bar.__vtFontSig = "";
+            fixBottomBarWidths(bar, getZones(), [bar.style.fontSize, fontStack(fontStyle), onlineFont ? 1 : 0].join("|"));
+            const total = bar.scrollWidth || 0;
+            if (total <= avail + 1) {
+                bar.__vtFitFs = fs;
+                return;
+            }
+            const next = Math.max(minFs, Math.floor(fs * Math.min(0.96, avail / total)));
+            if (next >= fs) break;
+            fs = next;
+        }
+        // 缩到下限还放不下：回到基准字号并允许折行
+        bar.style.flexWrap = "wrap";
+        bar.style.fontSize = baseFs + "px";
+        bar.__vtFontSig = "";
+        bar.__vtFitFs = baseFs;
     }
 
     // 底部条横跳的根因：每项文本里的秒数与温度每秒都在变，比例字体的数字宽度随之变化，
