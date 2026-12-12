@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.0.7
+// @version      10.0.8
+// @changelog   2026-12-12 10.0.8 竖排末列短尾巴合并：前几列排满屏底后，最后一列只剩两个汉字位内（如「02集」「EP02」）时自动略缩字号并进前一列，不再单起一列
 // @changelog   2026-12-12 10.0.7 旧站已存位置不再挡住新规则：一次性迁移 offsetYPx 上移 15px，并恢复 centerRestCols（爱奇艺/iq.com 等按站配置生效）
 // @changelog   2026-12-12 10.0.6 竖排标题距顶端全局上移 15px（VERT_MARGIN_TOP 25→10）
 // @changelog   2026-12-12 10.0.5 竖排多列落底加固（爱奇艺/iq.com）：列盒外包水平层 + padding-top 物理推底；applyTitleStyle 后强制复对齐；ResizeObserver 防站点定时刷新冲掉
@@ -925,6 +926,60 @@
     // 竖排沿列轴的步进：中文/全角 6px 字距，拉丁标题压到 4px（与 applyTitleStyle 的 letter-spacing 对齐）
     function verticalStep(fs, text) {
         return Math.max(1, Math.round(fs) + (isMostlyLatinTitle(text) ? 4 : 6));
+    }
+
+    // v10.0.8：把「剧名主体 + 尾部集数（　\u2060EP02 / 第02集 / 02）」拆开。
+    // 字号估算与折列渲染共用这一份，保证两处数的是同一把尺。
+    function splitMainAndEpisode(text) {
+        const raw = String(text == null ? '' : text);
+        let mainText = raw, epRaw = '', epKind = '';
+        const mTag = raw.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*\d{1,4}\s*[集话期章季])$/i);
+        const mNum = !mTag && raw.match(/^(.*?)[\u2009\u00a0　]?\u2060(\d{1,4})$/);
+        if (mTag) { mainText = mTag[1]; epRaw = mTag[2].replace(/\s+/g, ''); epKind = 'tag'; }
+        else if (mNum) { mainText = mNum[1]; epRaw = mNum[2]; epKind = 'num'; }
+        mainText = (mainText || '').replace(/[\u2009\u00a0　\u2060\s]+$/, '').trim();
+        return { mainText: mainText, epRaw: epRaw, epKind: epKind };
+    }
+
+    // 整段显示文本占多少字格（剧名主体 + 集数：EP/第N集 按 2 格，纯数字按 1 格）
+    function verticalPlanCells(text) {
+        const p = splitMainAndEpisode(text);
+        return verticalCellCount(p.mainText) + (p.epRaw ? (p.epKind === 'tag' ? 2 : 1) : 0);
+    }
+
+    // v10.0.8：竖排「末列短尾巴合并」。
+    // 前几列已经排满到屏幕底，折出来的最后一列只剩两个汉字位以内（「02集」「EP02」这种），
+    // 单独占一列很扎眼 —— 自动把字号往下微缩，让这点尾巴并进前一列（整体少一列）。
+    // 只微缩：最多缩到原字号的 80%（且不低于 12px），缩到下限还装不下就保留原来那一列。
+    const TAIL_MERGE_MAX_CELLS = 2;
+    const TAIL_MERGE_MIN_RATIO = 0.8;
+    let tailMergeApplied = false;
+    let tailMergeWas = false;
+    function mergeShortTailColumn(fs, text) {
+        const raw = String(text == null ? '' : text);
+        // 拉丁标题按单词分列，不为了并列去缩字号（可能拆断单词 / 整块缩太多）
+        if (!raw || isMostlyLatinTitle(raw)) return fs;
+        const cells = verticalPlanCells(raw);
+        if (cells < 2) return fs;
+        const minFs = Math.max(12, Math.ceil(fs * TAIL_MERGE_MIN_RATIO));
+        let cur = fs;
+        for (let round = 0; round < 3; round++) {
+            const perCol = verticalColCapacity(cur, raw);
+            const need = Math.max(1, Math.ceil(cells / perCol));
+            if (need < 2) break;                        // 已经一列装下
+            const tail = cells - perCol * (need - 1);   // 最后一列实际占几格
+            if (tail > TAIL_MERGE_MAX_CELLS) break;     // 尾巴不短，保持原折列
+            const target = Math.ceil(cells / (need - 1)); // 少一列所需的单列格数
+            let next = cur;
+            let guard = 0;
+            while (guard++ < 80 && next > minFs) {
+                next -= 1;
+                if (verticalColCapacity(next, raw) >= target) break;
+            }
+            if (next >= cur || verticalColCapacity(next, raw) < target) break; // 缩到下限也放不下，放弃
+            cur = next;
+        }
+        return cur;
     }
 
     // 显示层符号规整：只处理首尾装饰与重复符号，名称里的 · :《》 原样保留。
@@ -3211,6 +3266,8 @@
     }
 
     function computeTitleFontSize(isVertical, textOverride) {
+        // v10.0.8：末列合并标志每帧复位（竖排命中时置位，末尾绕过字号滞后）
+        tailMergeApplied = false;
         // 不每帧清零 wrap 状态：英文长标题在临界高度上会在 1/2 列间来回跳
         // titleWrapFallback 仅在字符数明显变短时复位
         const prevWrap = titleWrapFallback;
@@ -3265,6 +3322,9 @@
                         fs = next;
                     }
                 }
+                // v10.0.8：末列只剩两个汉字位时略缩字号，把这几个字并进前一列
+                const tailMerged = mergeShortTailColumn(fs, raw);
+                if (tailMerged !== fs) { fs = tailMerged; tailMergeApplied = true; }
             } else {
                 const longest = Math.max(1, raw.split('\n').reduce((m, line) => Math.max(m, verticalCellCount(line)), 0));
                 const stepNow = verticalStep(fs, raw);
@@ -3304,11 +3364,15 @@
             if (lenNow > 8) titleWrapFallback = true;
             else stableWrapFallback = false;
         }
-        if (typeof stableTitleFs === 'number' && stableTitleFs > 0 && Math.abs(fs - stableTitleFs) < 2) {
+        if (tailMergeApplied || tailMergeWas) {
+            // v10.0.8：末列合并带来的小幅缩字直接生效，不被「差<2px 回拉」吃掉；恢复时也即时刷新稳定值
+            stableTitleFs = fs;
+        } else if (typeof stableTitleFs === 'number' && stableTitleFs > 0 && Math.abs(fs - stableTitleFs) < 2) {
             fs = stableTitleFs;
         } else {
             stableTitleFs = fs;
         }
+        tailMergeWas = tailMergeApplied;
         return fs;
     }
 
@@ -3485,18 +3549,15 @@
             const perColNow = verticalColCapacity(fsNow, text);
 
             // v6.8.60：集数独立成列；剧名主体按列容量装满到底再换列，集数两位压成一个汉字字位
-            let mainText = text, epRaw = '', epKind = '';
-            const mTag = text.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*\d{1,4}\s*[集话期章季])$/i);
-            const mNum = !mTag && text.match(/^(.*?)[\u2009\u00a0　]?\u2060(\d{1,4})$/);
-            if (mTag) { mainText = mTag[1]; epRaw = mTag[2].replace(/\s+/g, ''); epKind = 'tag'; }
-            else if (mNum) { mainText = mNum[1]; epRaw = mNum[2]; epKind = 'num'; }
-            mainText = (mainText || '').replace(/[\u2009\u00a0　\u2060\s]+$/, '').trim();
+            // v10.0.8：与字号估算共用同一份拆分，保证「字格」口径一致（末列合并才靠得住）
+            const titleParts = splitMainAndEpisode(text);
+            const mainText = titleParts.mainText, epRaw = titleParts.epRaw, epKind = titleParts.epKind;
 
             let mainCols;
             if (colsFixed) {
                 mainCols = splitTextIntoColumns(mainText, colsFixed, perColNow);
             } else if (isVert) {
-                const cells = verticalCellCount(mainText) + (epRaw ? (epKind === 'tag' ? 2 : 1) : 0);
+                const cells = verticalPlanCells(text);
                 const need = Math.min(maxAutoColumns(), Math.max(1, Math.ceil(cells / perColNow)));
                 mainCols = need > 1 ? splitTextIntoColumns(mainText, need, perColNow) : mainText;
             } else {
