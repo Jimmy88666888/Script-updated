@@ -1,7 +1,10 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.0.4
+// @version      10.0.7
+// @changelog   2026-12-12 10.0.7 旧站已存位置不再挡住新规则：一次性迁移 offsetYPx 上移 15px，并恢复 centerRestCols（爱奇艺/iq.com 等按站配置生效）
+// @changelog   2026-12-12 10.0.6 竖排标题距顶端全局上移 15px（VERT_MARGIN_TOP 25→10）
+// @changelog   2026-12-12 10.0.5 竖排多列落底加固（爱奇艺/iq.com）：列盒外包水平层 + padding-top 物理推底；applyTitleStyle 后强制复对齐；ResizeObserver 防站点定时刷新冲掉
 // @changelog   2026-12-12 10.0.4 竖排多列落底整体优化：writing-mode 下改用物理 translateY 对齐；双 rAF + 延迟复测，第二列及之后稳定贴底，首列仍居中
 // @changelog   2026-12-12 10.0.3 ①修【抗战经典剧】川军铁誓01 类标题：【类型标签】不再当剧名，优先取】后剧名+集数；过滤「必看/推荐」前缀 ②竖排多列短列真正落底：列盒按首列定高，其余列 margin-top:auto 生效 ③竖排最多4列、横排最多6列
 // @changelog   2026-12-12 10.0.2 修 YouTube 设置面板空壳：Trusted Types 下 etsSetHTML 可能“成功”但内容为 0 节点；打开时检测 childElementCount===0 强制重建；写入后严格校验子节点；失败时纯 DOM 兜底面板（不碰 innerHTML）
@@ -598,6 +601,19 @@
                 merged._needsSave = true;
             }
         } catch (e) {}
+
+        // v10.0.7：旧站（含爱奇艺/iq.com）已保存的位置会盖住新规则。
+        // 一次性：①垂直像素位置上移 15px ②重新打开「其余列靠列底」③标记完成，之后用户手动改仍尊重。
+        try {
+            if (merged.layoutMigrated107 !== true) {
+                const oyPx = Number(merged.offsetYPx);
+                merged.offsetYPx = (Number.isFinite(oyPx) ? oyPx : 0) - 15;
+                merged.centerRestCols = true;
+                merged.layoutMigrated107 = true;
+                merged._needsSave = true;
+            }
+        } catch (e) {}
+
         return merged;
     }
 
@@ -990,8 +1006,8 @@
     }
 
     // v6.8.40：竖排单列极限 —— 底 0px（原 5）
-    // v6.8.72：顶部上限由 45px 收到 25px（再上提 20px）；列容量与单列 max-height 同源，不再各写一份
-    const VERT_MARGIN_TOP = 25;
+    // v6.8.72：顶部上限由 45px 收到 10px（v10.0.6 再上移 15px）；列容量与单列 max-height 同源，不再各写一份
+    const VERT_MARGIN_TOP = 10; // v10.0.6：相对 25 再上移 15px
     const VERT_MARGIN_BOTTOM = 0;
 
     // v6.8.70：「到哪儿折列」一律以屏幕底部为界（整屏可视高度），不参考播放条 / 控制条 / 选集条。
@@ -1472,6 +1488,10 @@
 
         // 全屏时 overlay 必须待在 fullscreenElement 内部（top layer），
         // 退出全屏再自动搬回 body —— 旧版钉死在 body 是本次 bug 的根因。
+        // 爱奇艺等站频繁重写 cssText 后，立刻按已有列盒复对齐
+        if (layoutColsMode && titleEl && titleEl._etsColEls && titleEl._etsColEls.length >= 2) {
+            try { alignVerticalColumnsBottom(titleEl, titleEl._etsColEls); } catch (e) {}
+        }
         mountOverlays();
         // YouTube 官方 CC：抬高字幕窗，避免被本脚本标题挡住（本脚本不做黑边裁切）
         try {
@@ -3002,51 +3022,90 @@
      */
     function alignVerticalColumnsBottom(host, colEls) {
         if (!host || !colEls || !colEls.length) return;
+        // 记下当前列，供 applyTitleStyle / ResizeObserver 复用
+        try { host._etsColEls = colEls.slice(); } catch (e) {}
+
         const measureAndAlign = () => {
             try {
                 if (!host.isConnected) return;
-                colEls.forEach((c) => {
-                    if (!c) return;
-                    c.style.transform = '';
+                const cols = (host._etsColEls || colEls).filter(function (c) {
+                    return c && c.isConnected;
+                });
+                if (cols.length < 2) return;
+
+                // 先清推底样式，按自然高度测量
+                cols.forEach(function (c) {
+                    c.style.paddingTop = '0';
                     c.style.marginTop = '0';
                     c.style.marginBottom = '0';
-                    c.style.paddingTop = '0';
+                    c.style.transform = 'none';
+                    c.style.height = 'auto';
+                    c.style.minHeight = '0';
                 });
                 void host.offsetHeight;
+
                 let maxH = 0;
-                const heights = colEls.map((c) => {
-                    if (!c || !c.isConnected) return 0;
-                    const h = Math.round(c.getBoundingClientRect().height);
+                const heights = cols.map(function (c) {
+                    // 优先量内部文字盒，避免外层被站点样式撑开
+                    let h = 0;
+                    const inner = c.firstElementChild && c.classList.contains('evt-col-wrap')
+                        ? c.firstElementChild
+                        : c;
+                    try {
+                        h = Math.round(inner.getBoundingClientRect().height);
+                    } catch (e) {
+                        h = inner.offsetHeight || 0;
+                    }
                     if (h > maxH) maxH = h;
                     return h;
                 });
                 if (maxH < 8) return;
+
                 host.style.setProperty('min-height', maxH + 'px', 'important');
-                colEls.forEach((c, i) => {
-                    if (!c) return;
+                // 爱奇艺等站会改写父级 height，再钉一次
+                host.style.setProperty('height', 'auto', 'important');
+
+                cols.forEach(function (c, i) {
                     const h = heights[i] || 0;
-                    const gap = maxH - h;
-                    if (gap <= 1) {
-                        c.style.transform = 'none';
-                        return;
-                    }
+                    const gap = Math.max(0, maxH - h);
+                    // 用 padding-top 推底（比 transform 更抗站点样式覆盖）
                     if (i === 0) {
-                        c.style.transform = 'translateY(' + (gap / 2) + 'px)';
+                        // 首列居中
+                        const half = Math.floor(gap / 2);
+                        c.style.paddingTop = half + 'px';
+                        c.style.boxSizing = 'content-box';
                     } else {
-                        c.style.transform = 'translateY(' + gap + 'px)';
+                        // 第二列及之后：落底
+                        c.style.paddingTop = gap + 'px';
+                        c.style.boxSizing = 'content-box';
                     }
                 });
             } catch (e) { /* ignore */ }
         };
-        requestAnimationFrame(() => {
+
+        requestAnimationFrame(function () {
             requestAnimationFrame(measureAndAlign);
-            setTimeout(measureAndAlign, 40);
-            setTimeout(measureAndAlign, 120);
-            setTimeout(measureAndAlign, 280);
+            setTimeout(measureAndAlign, 32);
+            setTimeout(measureAndAlign, 100);
+            setTimeout(measureAndAlign, 240);
+            setTimeout(measureAndAlign, 500);
         });
+
+        // 尺寸变化（全屏切换、字号变）再对齐一次
+        try {
+            if (typeof ResizeObserver !== 'undefined') {
+                if (host._etsColRO) {
+                    try { host._etsColRO.disconnect(); } catch (e) {}
+                }
+                const ro = new ResizeObserver(function () {
+                    measureAndAlign();
+                });
+                ro.observe(host);
+                host._etsColRO = ro;
+            }
+        } catch (e) {}
     }
 
-    // 把整段文字按目标列数均分，用换行强制分列（竖排 vertical-rl 下 \n 即换列）
     function splitTextIntoColumns(text, cols, perCol) {
         const flat = String(text || '').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
         if (!flat || cols <= 1) return String(text || '').replace(/\s*\n\s*/g, '').trim() || flat;
@@ -3450,7 +3509,7 @@
             // v6.8.64：集数不再单独起列。仅当剧名本身需要多列时才走列盒；
             // 压缩后的 EP/数字追加到最后一列，避免集数独自占一列。
             if (restColAlign && colTexts.length >= 2) {
-                // 多列竖排：独立列盒 + 物理 translateY 落底（writing-mode 下 flex/margin 不可靠）
+                // 多列竖排：列盒 + padding-top 物理落底（爱奇艺/iq.com 会定时重写样式，transform 易被冲掉）
                 layoutColsMode = true;
                 const colEls = [];
                 colTexts.forEach((ct, i) => {
@@ -3462,8 +3521,7 @@
                         'min-width:1.05em',
                         'white-space:pre',
                         'text-align:inherit',
-                        'box-sizing:border-box',
-                        'will-change:transform',
+                        'box-sizing:content-box',
                     ].join(';');
                     if (i === colTexts.length - 1 && epRaw) {
                         if (ct) {
@@ -3479,7 +3537,9 @@
                 alignVerticalColumnsBottom(titleEl, colEls);
                 applyEpisodeFontSize();
                 try {
-                    requestAnimationFrame(() => alignVerticalColumnsBottom(titleEl, colEls));
+                    // 字号落地后再对齐；爱奇艺约 800ms 一轮刷新，500ms 内多测几次
+                    requestAnimationFrame(function () { alignVerticalColumnsBottom(titleEl, colEls); });
+                    setTimeout(function () { alignVerticalColumnsBottom(titleEl, colEls); }, 350);
                 } catch (e) {}
                 return;
             }
