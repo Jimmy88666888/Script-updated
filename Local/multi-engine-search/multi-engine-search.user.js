@@ -2421,12 +2421,16 @@
     if (pagerState.gapTimer) clearTimeout(pagerState.gapTimer);
     pagerState.gapTimer = setTimeout(function () {
       pagerState.gapTimer = null;
-      if (pagerState.stopped || pagerState.done || pagerState.loading) return;
-      // 已经在页面底部（或哨兵进入视区）就继续拉，避免观察器因内容变长而不再触发
+      if (pagerState.stopped || pagerState.done) return;
+      if (pagerState.loading) {
+        scheduleAutoNext();
+        return;
+      }
+      // 已经在页面底部（或哨兵还在观察余量内）就继续拉；观察器只在“进入/离开”时触发，不能只依赖它
       var nearBottom = document.documentElement.scrollHeight - ((window.pageYOffset || 0) + window.innerHeight) < 600;
       var s = document.getElementById('mes-pager-sentinel');
       var top = s ? s.getBoundingClientRect().top : 0;
-      if (nearBottom || (s && top < window.innerHeight + 500)) loadNextPage();
+      if (nearBottom || (s && top < window.innerHeight + 600)) loadNextPage();
     }, Math.max(100, delay || PAGER_GAP_MS));
   }
 
