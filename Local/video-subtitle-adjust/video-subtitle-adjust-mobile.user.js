@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.18
+// @version      2.0.20
+// @changelog   2026-12-13 2.0.20 过滤今日热播类型标签（支持「都市 · 家庭」带空格分隔）；补充常见类型词整行丢弃
+// @changelog   2026-12-13 2.0.19 放宽对白保留：短台词不再误删；仅滤明确轨名/剧名/类型；全滤空时回退最长行防漏句
 // @changelog   2026-12-13 2.0.18 WeTV：过滤剧名后缀（未剪辑版等）与热播标题叠字；覆盖层去重只留一句对白；藏原生时连子节点字体一并压掉
 // @changelog   2026-12-13 2.0.17 WeTV 覆盖层：加强过滤节目标题/类型串（如「出发团…4.0」「爱情·奇幻·古装」），按对白特征打分保留真台词
 // @changelog   2026-12-13 2.0.16 WeTV 独立覆盖层：过滤轨名/类型标签（中文简体、玄幻等），仅在抄到真台词后才藏原生层，避免勾选覆盖层后字幕消失或叠标签
@@ -2308,58 +2310,59 @@ aa-videoplayer .vjs-text-track-cue > div,
      * 覆盖层抄字时必须滤掉，否则要么叠在台词中间，要么被当成「有字」后把真字幕藏掉只剩标签。
      */
     const SUB_TRACK_LABEL_RE = /^\s*(?:no\s*subtitle|no\s*captions?|暂无字幕|无字幕|none|off|closed\s*captions?|cc|english|eng|chinese|chs|cht|simplified|traditional|中文(?:\s*[（(]?[简繁]体?[）)]?)?|简体(?:中文)?|繁体(?:中文)?|繁體(?:中文)?|英文|英语|日文|日语|韩文|韩语|韓文|韓語|泰文|泰语|越南文|越南语|印尼文|印尼语|马来文|馬來文|马来语|葡萄牙文|西班牙文|法文|法语|德文|德语|俄文|俄语|阿拉伯文|玄幻|仙侠|武侠|都市|言情|古装|现代|喜剧|爱情|悬疑|犯罪|动作|科幻|奇幻|剧情|综艺|纪录片|电影|电视剧|动漫)\s*$/i;
-    /** 类型串：爱情·奇幻·古装 / 爱情/奇幻/古装 */
-    const SUB_GENRE_CHAIN_RE = /^(?:[\u4e00-\u9fff]{1,6}[·•‧・\/\|、]){1,}[\u4e00-\u9fff]{1,6}$/;
-    /** 节目标题+版本号：xxx4.0 / xxx 第x季 */
+    /** 类型串：爱情·奇幻·古装 / 都市 · 家庭（允许分隔符两侧空格） */
+    const SUB_GENRE_CHAIN_RE = /^(?:[\u4e00-\u9fff]{1,8}\s*[·•‧・\/\|、]\s*){1,}[\u4e00-\u9fff]{1,8}$/;
+    /** 节目标题+版本号：xxx4.0 / 第x季（整行且无对白语气才当元数据） */
     const SUB_SHOW_META_RE = /(?:\d+\.\d+|第\s*[0-9一二三四五六七八九十]+[季部集])\s*$/;
-    /** 剧名常见后缀：（未剪辑版）（剪辑版）（剧场版）等——WeTV 会叠在字幕上 */
+    /** 剧名后缀：（未剪辑版）等 */
     const SUB_SHOW_SUFFIX_RE = /[（(]\s*(?:未?剪辑|完整|院线|网络|特别|纪念|导演|加长|剧场|电视|番外|精编|修复)\s*版\s*[）)]\s*$/;
+    /**
+     * 仅过滤「一眼就是轨名/类型/剧名」的行。
+     * 短对白（如「走」「好」「什么」）绝不能当标签丢掉——漏句优先于多滤一条元数据。
+     */
     function isTrackLabelLine(s) {
         const t = String(s || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
         if (!t) return true;
         if (SUB_PLACEHOLDER_RE.test(t)) return true;
         if (SUB_TRACK_LABEL_RE.test(t)) return true;
-        // 类型链：爱情·奇幻·古装
+        // 类型链整行：爱情·奇幻·古装 / 都市 · 家庭
         if (SUB_GENRE_CHAIN_RE.test(t)) return true;
-        // 剧名后缀：分手代理（未剪辑版）
+        // 去掉空格后再判一次类型链
+        const compact = t.replace(/\s+/g, '');
+        if (compact !== t && /^(?:[\u4e00-\u9fff]{1,8}[·•‧・\/\|、]){1,}[\u4e00-\u9fff]{1,8}$/.test(compact)) return true;
+        // 剧名后缀整行：分手代理（未剪辑版）
         if (SUB_SHOW_SUFFIX_RE.test(t)) return true;
-        // 极短且无标点的中文标签（≤4 字）多半是类型/轨名
-        if (t.length <= 4 && /^[\u4e00-\u9fff]+$/.test(t)) return true;
-        // 「中文(简体)」类夹杂括号的短标签
+        // 轨名：中文(简体)
         if (t.length <= 12 && /^(中文|English|ENG|CHS|CHT)/i.test(t) && /[（(简繁体體)）]/.test(t)) return true;
-        // 纯类型词用间隔符拼接且无句末语气
-        if (t.length <= 24 && /[·•‧・]/.test(t) && !/[，。！？、…吗呢吧啊呀了嘛]$/.test(t)) return true;
-        // 版本号结尾的标题：出发团抽象派旅居4.0
-        if (SUB_SHOW_META_RE.test(t) && !/[吗呢吧啊呀了嘛，。！？]/.test(t)) return true;
+        // 版本号结尾且整行像标题（较长、无对白语气）——短句不走这条，避免误杀
+        if (t.length >= 8 && SUB_SHOW_META_RE.test(t) && !/[吗呢吧啊呀了嘛，。！？我你他]/.test(t)) return true;
+        // 热播列表常见纯类型词（2～4 字、无语气）：都市/家庭/战斗 等，仅当整行只有这些时丢
+        if (t.length <= 4 && /^[\u4e00-\u9fff]+$/.test(t) && /^(玄幻|奇幻|仙侠|武侠|都市|言情|古装|现代|喜剧|爱情|悬疑|犯罪|动作|科幻|剧情|综艺|家庭|战斗|穿越|重生|甜宠|虐恋|谍战|军旅|年代|青春|校园)$/.test(t)) return true;
         return false;
     }
     function dialogueScore(s) {
         const t = String(s || '').trim();
         if (!t) return -999;
         if (isTrackLabelLine(t)) return -100;
-        let sc = Math.min(t.length, 48);
-        // 对白常见句末/标点/疑问语气
-        if (/[，。！？…—,.!?]/.test(t)) sc += 30;
-        if (/[吗呢吧啊呀了嘛]$/.test(t)) sc += 40;
-        if (/[\u4e00-\u9fff]{2,}/.test(t)) sc += 15;
-        // 含口语动词/代词，更像台词
-        if (/[我你他她它们在是有会能要叫让被给]/.test(t)) sc += 12;
-        // 元数据降权
-        if (SUB_SHOW_META_RE.test(t)) sc -= 55;
-        if (SUB_SHOW_SUFFIX_RE.test(t)) sc -= 70;
-        if (SUB_GENRE_CHAIN_RE.test(t)) sc -= 80;
-        if (/[·•‧・]/.test(t) && t.length <= 28) sc -= 45;
-        // 很短且无任何语气/标点才略降
-        if (t.length <= 5 && !/[吗呢吧啊呀了嘛，。！？]/.test(t)) sc -= 15;
+        // 基础分：有字就给分，短对白也保留
+        let sc = 20 + Math.min(t.length, 40);
+        if (/[，。！？…—,.!?]/.test(t)) sc += 20;
+        if (/[吗呢吧啊呀了嘛]$/.test(t)) sc += 25;
+        if (/[\u4e00-\u9fff]/.test(t)) sc += 10;
+        if (/[我你他她它们在是有会能要叫让被给]/.test(t)) sc += 10;
+        // 元数据降权（已被 isTrackLabelLine 的多数情况直接剔除）
+        if (SUB_SHOW_META_RE.test(t)) sc -= 40;
+        if (SUB_SHOW_SUFFIX_RE.test(t)) sc -= 50;
+        if (SUB_GENRE_CHAIN_RE.test(t)) sc -= 50;
+        if (/[·•‧・]/.test(t) && t.length <= 28) sc -= 30;
         return sc;
     }
-    /** 从多层合并文本里剔掉轨名/类型/剧名，去重后优先保留像对白的行 */
+    /** 去重 + 去掉明确元数据行；有多行时优先对白，但不因「短」丢弃唯一一行 */
     function cleanSubLines(text) {
         if (!text) return '';
         let t = String(text).replace(/\u00a0/g, ' ');
         t = t.replace(/(?:^|\s)(?:中文\s*[（(]?\s*[简繁]体?\s*[）)]?|English|No\s*Subtitle)\s*$/gim, '');
         const lines = t.split(/\n+/).map((s) => s.replace(/[ \t]+/g, ' ').trim()).filter(Boolean);
-        // 去重（WeTV 常把同一句台词复制两份叠在标签旁）
         const seen = new Set();
         const uniq = [];
         lines.forEach((s) => {
@@ -2369,28 +2372,34 @@ aa-videoplayer .vjs-text-track-cue > div,
             uniq.push(s);
         });
         let kept = uniq.filter((s) => !isTrackLabelLine(s));
+        // 全被滤掉时：回退最长「非标签」行；若只剩轨名则保持空白（让原生层自己显示，避免盖成空）
+        if (!kept.length && uniq.length) {
+            const candidates = uniq.filter((s) =>
+                !SUB_PLACEHOLDER_RE.test(s) &&
+                !SUB_GENRE_CHAIN_RE.test(s) &&
+                !SUB_SHOW_SUFFIX_RE.test(s) &&
+                !(s.length <= 12 && /^(中文|English|ENG|CHS|CHT)/i.test(s))
+            ).sort((a, b) => b.length - a.length);
+            if (candidates.length) kept = [candidates[0]];
+        }
         if (kept.length > 1) {
             const scored = kept.map((s) => ({ s, sc: dialogueScore(s) }));
             scored.sort((a, b) => b.sc - a.sc);
-            const best = scored[0] ? scored[0].sc : -999;
-            // 只留最高分那句对白；分差大的标题行一律丢掉
-            const good = scored.filter((x) => x.sc >= 12 && x.sc >= best - 15);
-            if (good.length) kept = [good[0].s]; // 覆盖层单行显示最稳
-            else kept = scored.slice(0, 1).filter((x) => x.sc >= 8).map((x) => x.s);
-        } else if (kept.length === 1 && dialogueScore(kept[0]) < 8) {
-            kept = [];
+            const best = scored[0].sc;
+            // 保留高分行；中英双语可能两行都是对白
+            const good = scored.filter((x) => x.sc >= best - 25 && x.sc >= 15);
+            kept = (good.length ? good : scored.slice(0, 1)).slice(0, 2).map((x) => x.s);
         }
         return kept.join('\n');
     }
-    /** 是否像一句真台词，用于决定是否可以藏原生层 */
+    /** 有可显示文本即可藏原生（短对白也算） */
     function isRealDialogueText(text) {
         const t = cleanSubLines(text);
         if (!t) return false;
-        const best = Math.max.apply(null, t.split('\n').map(dialogueScore));
-        if (best >= 20) return true;
         const compact = t.replace(/\s+/g, '');
-        if (compact.length >= 5 && best >= 12) return true;
-        if (compact.length >= 3 && /[，。！？、…—,.!?]/.test(t)) return true;
+        // 至少 1 个汉字或 2 个字母数字，即视为有效字幕
+        if (/[\u4e00-\u9fff]/.test(compact)) return true;
+        if (compact.length >= 2) return true;
         return false;
     }
     /**

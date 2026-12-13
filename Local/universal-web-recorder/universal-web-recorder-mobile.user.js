@@ -1893,7 +1893,7 @@
   async function snapshotLongPage() {
     const html2canvas = await loadHtml2Canvas();
     const doc = document.documentElement;
-    const width = Math.max(doc.clientWidth, window.innerWidth);
+    const width = Math.max(doc.scrollWidth, doc.clientWidth, window.innerWidth);
     const height = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
     if (!height) throw new Error('页面高度为 0');
     const maxPixels = 90000000;
@@ -1928,7 +1928,8 @@
       setStatus('正在生成图片…');
       await saveCanvas(canvas, '长截屏');
     } catch (err) {
-      handleShotError(err, 'snapshot');
+      console.error('[UWR] long screenshot failed:', err);
+      setStatus('长截屏失败：' + (err && err.message ? err.message : '页面结构过于复杂') + '。可改用「网页快照」或系统截图分段保存。');
     } finally {
       state.shotBusy = false;
       setShotBusy(false);
@@ -2503,6 +2504,7 @@
         state.regionCapture.stop();
         state.regionCapture = null;
       }
+      if (stream) stream.getTracks().forEach(track => track.stop());
       if (state.stream) state.stream.getTracks().forEach(track => track.stop());
       state.stream = null;
       state.recorder = null;
