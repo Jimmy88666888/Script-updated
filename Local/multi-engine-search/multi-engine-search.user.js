@@ -1373,6 +1373,8 @@
     return count;
   }
 
+  var anchorSeen = typeof WeakMap === 'function' ? new WeakMap() : null;
+
   function unwrapSerpLinks(rules) {
     if (!document.body) return 0;
     var scope = serpScope(rules);
@@ -1390,6 +1392,9 @@
       if (a.getAttribute('data-mes-unwrapped') === '1') continue;
       var href = a.getAttribute('href') || '';
       if (!/^https?:\/\//i.test(href)) continue;
+      // 同一个链接只解析一次，页面反复变动时不重复构造 URL
+      if (anchorSeen && anchorSeen.get(a) === href) continue;
+      if (anchorSeen) anchorSeen.set(a, href);
       var now = unwrapKnown(href);
       if (now !== href) {
         a.href = now;
@@ -1509,11 +1514,20 @@
     if (moHandle || !document.body || !serp) return;
     try {
       moHandle = new MutationObserver(function () {
-        if (moTimer) return;
+        if (moTimer || moRuns >= 40) return;
         moTimer = setTimeout(function () {
           moTimer = null;
           moRuns++;
-          if (moRuns > 40) return;
+          // 达到上限后断开，避免页面持续变动时空转
+          if (moRuns >= 40) {
+            try {
+              if (moHandle) moHandle.disconnect();
+            } catch (e) {
+              /* 忽略 */
+            }
+            moHandle = null;
+            return;
+          }
           applySerpFeatures(true);
         }, 900);
       });
@@ -1677,6 +1691,19 @@
     }
   }
 
+  // 翻页去重用的结果指纹：优先用还原后的主链接
+  function resultKey(block) {
+    var a = primaryAnchorOf(block);
+    if (!a) return '';
+    var href = a.getAttribute('href') || '';
+    if (!href) return '';
+    try {
+      return unwrapKnown(abs(href, location.href));
+    } catch (e) {
+      return href;
+    }
+  }
+
   function markFavicons() {
     if (!cfg.favicon || !serp) return 0;
     var blocks = serpBlocks();
@@ -1693,8 +1720,16 @@
       img.height = 16;
       img.alt = '';
       img.loading = 'lazy';
-      img.src = 'https://icons.duckduckgo.com/ip3/' + host + '.ico';
+      img.referrerPolicy = 'no-referrer';
+      // 先用站点自己的 favicon（国内可直连），失败再回退到图标服务
+      img.src = 'https://' + host + '/favicon.ico';
+      var fallback = false;
       img.addEventListener('error', function () {
+        if (!fallback) {
+          fallback = true;
+          img.src = 'https://icons.duckduckgo.com/ip3/' + host + '.ico';
+          return;
+        }
         if (img.parentNode) img.parentNode.removeChild(img);
       });
       var h = b.querySelector('h3, h2');
@@ -1804,7 +1839,7 @@
 
   /* 自动翻页 */
 
-  var pagerState = { started: false, loading: false, pages: 0, nextUrl: '', io: null };
+  var pagerState = { started: false, loading: false, pages: 0, nextUrl: '', io: null, seen: Object.create(null) };
 
   function findNextInDoc(doc) {
     var sels = ['#pnnext', 'a.sb_pagN', '#page a.n', '#pagebar_container a#sogou_next', 'a.next', 'a.pg_next',
@@ -1892,10 +1927,12 @@
       }
       var added = 0;
       for (var i = 0; i < items.length; i++) {
-        if (items[i].querySelector('.mes-idx')) continue;
+        var key = resultKey(items[i]);
+        if (key && pagerState.seen[key]) continue;
         var node = document.importNode(items[i], true);
         node.setAttribute('data-mes-paged', '1');
         target.list.appendChild(node);
+        if (key) pagerState.seen[key] = 1;
         added++;
       }
       pagerState.pages++;
@@ -1918,6 +1955,11 @@
     if (pagerState.started) return;
     if (!pagerTarget()) return;
     pagerState.started = true;
+    pagerState.seen = Object.create(null);
+    serpBlocks().forEach(function (b) {
+      var k = resultKey(b);
+      if (k) pagerState.seen[k] = 1;
+    });
     pagerState.nextUrl = findNextInDoc(document);
     if (!pagerState.nextUrl) return;
     if (typeof IntersectionObserver !== 'function') return;
@@ -2197,7 +2239,7 @@
 
   function syncHotkeyUi() {
     if (!ui) return;
-    ui.fab.title = '多引擎搜索（' + cfg.hotkey + '）';
+    ui.fab.title = L('多引擎搜索（' + cfg.hotkey + '）', 'Multi-Engine Search (' + cfg.hotkey + ')');
     ui.input.placeholder = L('输入关键词，或先在页面选中文字后按 ' + cfg.hotkey,
       'Type keywords, or select text and press ' + cfg.hotkey);
     ui.keyInput.value = cfg.hotkey;
@@ -2999,8 +3041,9 @@
     if (!!ev.shiftKey !== needShift) return false;
     if (!!ev.metaKey !== needMeta) return false;
 
-    if (/^[a-z]$/.test(key)) return ev.code === 'Key' + key.toUpperCase();
-    if (/^[0-9]$/.test(key)) return ev.code === 'Digit' + key;
+    var typed = String(ev.key || '').toLowerCase();
+    if (/^[a-z]$/.test(key)) return ev.code === 'Key' + key.toUpperCase() || typed === key;
+    if (/^[0-9]$/.test(key)) return ev.code === 'Digit' + key || typed === key;
     return String(ev.key || '').toLowerCase() === key;
   }
 
@@ -3043,11 +3086,7 @@
     try {
       if (!/^https?:$/.test(location.protocol)) return true;
       if (isSensitiveHost(location.hostname)) return true;
-      var host = location.hostname.toLowerCase();
-      var isSearch = BUILTINS.some(function (e) {
-        return e.match(host);
-      });
-      if (!isSearch && SENSITIVE_PATH_RE.test(location.pathname)) return true;
+      if (SENSITIVE_PATH_RE.test(location.pathname)) return true;
       if (document.querySelector('input[type="password"]')) return true;
     } catch (e) {
       return false;
@@ -3075,6 +3114,18 @@
 
   function refreshSerp() {
     serp = detectSerp(location.href);
+    // 站内跳转到新的结果页时，重置自动翻页状态
+    if (pagerState.href && pagerState.href !== location.href) {
+      try {
+        if (pagerState.io) pagerState.io.disconnect();
+      } catch (e) {
+        /* 忽略 */
+      }
+      var oldSentinel = document.getElementById('mes-pager-sentinel');
+      if (oldSentinel && oldSentinel.parentNode) oldSentinel.parentNode.removeChild(oldSentinel);
+      pagerState = { started: false, loading: false, pages: 0, nextUrl: '', io: null, seen: Object.create(null), href: location.href };
+    }
+    if (!pagerState.href) pagerState.href = location.href;
     syncChips();
     applyFab();
     if (serp && ui && !ui.input.value) ui.input.value = serp.query;
