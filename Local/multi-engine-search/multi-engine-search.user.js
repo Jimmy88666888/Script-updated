@@ -1722,6 +1722,7 @@
       cfg.clean = DEFAULTS.clean;
       cfg.theme = DEFAULTS.theme;
       cfg.cols = DEFAULTS.cols;
+      cfg.serpCols = DEFAULTS.serpCols;
       saveCfg();
       openMode.value = cfg.openMode;
       showFab.value = cfg.showFab;
@@ -1734,6 +1735,7 @@
       toggleRefs.clean.value = cfg.clean ? '1' : '0';
       themeSel.value = cfg.theme;
       colsSel.value = String(clampCols(cfg.cols));
+      serpColsSel.value = String(clampSerpCols(cfg.serpCols));
       buildChips();
       syncHotkeyUi();
       applyFab();
@@ -1799,6 +1801,7 @@
       el('div', { class: 'mes-sec', text: '外观' }),
       row('暗黑护眼', '仅作用于搜索结果页，可叠加暖色', themeSel),
       row('结果列数', '聚合结果每行显示几列（窄屏自动单列）', colsSel),
+      row('结果页列数', '把搜索结果列表改成多列（窄屏自动单列）', serpColsSel),
       el('div', { class: 'mes-sec', text: '结果页增强' }),
       toggleRow('隐藏搜索广告', '按引擎屏蔽推广与广告块', 'adsFilter'),
       toggleRow('关键词高亮', '在结果标题和摘要里标出搜索词', 'highlight'),
@@ -1841,6 +1844,7 @@
       keyInput: keyInput,
       themeSel: themeSel,
       colsSel: colsSel,
+      serpColsSel: serpColsSel,
       customList: customList
     };
 
@@ -1874,6 +1878,7 @@
     applyFab();
     applyTheme();
     applyCols();
+    applySerpCols();
     setStatus(statusLine());
     return true;
   }
@@ -2188,6 +2193,7 @@
     applyFab();
     if (serp && ui && !ui.input.value) ui.input.value = serp.query;
     applyTheme();
+    applySerpCols();
     applySerpFeatures();
     watchSerp();
   }
@@ -2202,7 +2208,10 @@
     var rsTimer = null;
     window.addEventListener('resize', function () {
       if (rsTimer) clearTimeout(rsTimer);
-      rsTimer = setTimeout(applyCols, 150);
+      rsTimer = setTimeout(function () {
+        applyCols();
+        applySerpCols();
+      }, 150);
     });
     // 页面脚本常在加载后才补内容，稍后再补两轮
     setTimeout(function () {
@@ -2230,6 +2239,7 @@
       queryTokens: queryTokens,
       escapeReg: escapeReg,
       clampCols: clampCols,
+      clampSerpCols: clampSerpCols,
       comboFromEvent: comboFromEvent,
       matchesCombo: matchesCombo,
       trimText: trimText
