@@ -1388,7 +1388,7 @@
       // 右侧贴边翻页面板
       '.mes-rail{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:4px;width:56px;padding:6px 6px;box-sizing:border-box;background:rgba(22,24,30,.94);border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:10px 0 0 10px;box-shadow:0 8px 24px rgba(0,0,0,.28);color:#e6e8ee;font:12px/1.2 -apple-system,"Microsoft YaHei",sans-serif;transition:width .18s ease,padding .18s ease;contain:layout style paint}',
       '.mes-rail *{box-sizing:border-box}',
-      '.mes-rail-hd{display:flex;align-items:center;justify-content:center;gap:3px;padding:0 1px;color:#9aa3b2;font-size:10px;line-height:1}',
+      '.mes-rail-hd{display:flex;align-items:center;justify-content:flex-end;gap:3px;padding:0 1px;height:12px;color:#9aa3b2;font-size:10px;line-height:1}',
       '.mes-rail-page{text-align:center;font-weight:600;font-size:12px;letter-spacing:.5px;color:#cfe0ff;white-space:nowrap;overflow:hidden}',
       '.mes-rail-b{display:block;width:100%;height:28px;border:0;border-radius:7px;background:rgba(255,255,255,.06);color:#dfe4ee;font:13px/1 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;transition:background .12s}',
       '.mes-rail-b:hover{background:rgba(76,141,255,.35);color:#fff}',
@@ -2608,7 +2608,6 @@
       if (railState.min) wrap.classList.add('mes-rail-min');
     });
     var head = el('div', { class: 'mes-rail-hd' }, [
-      el('span', { class: 'mes-rail-grip', text: '翻页' }),
       railBtn('»', L('收起贴边', 'Collapse to edge'), function () { toggleRail(true); }, 'mes-rail-mini')
     ]);
     var page = el('div', { class: 'mes-rail-page', text: '1 / 1', title: L('第 1 / 1 页', 'Page 1 of 1') });
