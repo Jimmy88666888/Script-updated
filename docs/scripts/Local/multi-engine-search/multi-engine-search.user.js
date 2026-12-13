@@ -3064,6 +3064,8 @@
       clampSerpCols: clampSerpCols,
       assessRisk: assessRisk,
       parseDomainInput: parseDomainInput,
+      parseWordInput: parseWordInput,
+      matchKeyword: matchKeyword,
       inDomainList: inDomainList,
       config: cfg,
       I18N: I18N,
