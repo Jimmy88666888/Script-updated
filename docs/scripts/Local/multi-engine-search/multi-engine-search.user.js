@@ -2,10 +2,10 @@
 // @name         多引擎搜索
 // @name:en      Multi-Engine Search
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      1.2.0
+// @version      1.3.0
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
-// @description  一键把关键词分发给多个主流搜索引擎（含自定义引擎），搜索页自动识别关键词、隐藏广告、高亮关键词、还原跳转链接；可后台聚合结果并去重
+// @description  一键把关键词分发给多个主流搜索引擎（含自定义引擎），搜索页自动识别关键词、隐藏广告、高亮关键词、还原跳转链接；支持结果页暗黑护眼与聚合结果多列展示
 // @author       Jimmy
 // @match        *://*/*
 // @run-at       document-end
@@ -33,6 +33,8 @@
 // ==/UserScript==
 
 // 更新日志
+// 1.3.0  2026-12-13  新增暗黑护眼模式（搜索结果页暗色主题，可叠加暖色护眼层，不动原站布局与固定元素）、
+//                    聚合结果 1/2/3 列自适应展示（窄屏自动回落单列，列数增多时面板同步加宽）
 // 1.2.0  2026-12-13  结果页增强：内置引擎广告块隐藏、关键词高亮、跳转链接还原（Google/Bing/Yahoo/DDG
 //                    直接解参，百度/搜狗/360 等异步解析真实地址）、链接与排版清爽模式；
 //                    聚合结果卡片化并加引擎分布标签，点击前自动还原跳转地址
@@ -45,7 +47,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
 
@@ -60,6 +62,8 @@
     highlight: true,
     unredirect: true,
     clean: true,
+    theme: 'none',       // none | dark | warm
+    cols: 2,             // 聚合结果列数 1~3
     custom: [],
     lastQuery: ''
   };
@@ -1064,7 +1068,16 @@
       'mark.mes-hl:first-letter{text-transform:none}',
       'body[data-mes-clean] a[href]{text-decoration:none!important}',
       'body[data-mes-clean] a[href]:hover{text-decoration:underline!important}',
-      'body[data-mes-clean] ::selection{background:rgba(76,141,255,.35)}'
+      'body[data-mes-clean] ::selection{background:rgba(76,141,255,.35)}',
+      'html.mes-dark{background:#0f1216!important;color-scheme:dark}',
+      'html.mes-dark body{background:#0f1216!important;color:#d6dbe4!important}',
+      'html.mes-dark body div,html.mes-dark body section,html.mes-dark body article,html.mes-dark body main,html.mes-dark body aside,html.mes-dark body header,html.mes-dark body footer,html.mes-dark body nav,html.mes-dark body ul,html.mes-dark body ol,html.mes-dark body li,html.mes-dark body table,html.mes-dark body tr,html.mes-dark body td,html.mes-dark body form,html.mes-dark body dl,html.mes-dark body dd{background-color:transparent!important}',
+      'html.mes-dark body p,html.mes-dark body span,html.mes-dark body div,html.mes-dark body li,html.mes-dark body td,html.mes-dark body h1,html.mes-dark body h2,html.mes-dark body h3,html.mes-dark body h4,html.mes-dark body strong,html.mes-dark body b,html.mes-dark body em,html.mes-dark body label,html.mes-dark body cite{color:#d6dbe4!important}',
+      'html.mes-dark body a,html.mes-dark body a *{color:#8fb6ff!important}',
+      'html.mes-dark body a:visited,html.mes-dark body a:visited *{color:#b39ddb!important}',
+      'html.mes-dark body input,html.mes-dark body textarea,html.mes-dark body select,html.mes-dark body button{background:#171c24!important;color:#d6dbe4!important;border-color:#2a313d!important}',
+      'html.mes-dark body img,html.mes-dark body video,html.mes-dark body canvas{opacity:.92}',
+      'html.mes-dark body hr{border-color:#242a35!important}'
     ].join('');
     (document.head || document.documentElement).appendChild(style);
     pageStyle = style;
@@ -1247,6 +1260,52 @@
     }
   }
 
+  // 列数只接受 1~3
+  function clampCols(v) {
+    var n = parseInt(v, 10);
+    if (!n || n < 1) return 1;
+    return n > 3 ? 3 : n;
+  }
+
+  // 暗黑主题只作用在搜索结果页：给 <html> 挂 class，暖色护眼再叠一层不拦点击的暖色蒙版
+  function applyTheme() {
+    var root = document.documentElement;
+    if (!root || !document.body) return;
+    var on = !!serp && (cfg.theme === 'dark' || cfg.theme === 'warm');
+    if (on) {
+      injectPageCss();
+      if (!root.classList.contains('mes-dark')) root.classList.add('mes-dark');
+    } else if (root.classList.contains('mes-dark')) {
+      root.classList.remove('mes-dark');
+    }
+    var warm = on && cfg.theme === 'warm';
+    var layer = document.getElementById('mes-warm');
+    if (warm) {
+      if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'mes-warm';
+        layer.style.cssText = 'position:fixed;inset:0;background:rgba(255,176,72,.12);pointer-events:none;z-index:2147483645';
+        document.body.appendChild(layer);
+      }
+    } else if (layer && layer.parentNode) {
+      layer.parentNode.removeChild(layer);
+    }
+  }
+
+  // 聚合结果列数：窄屏回落单列，多列时同步加宽面板
+  function applyCols() {
+    if (!ui) return;
+    var n = clampCols(cfg.cols);
+    var eff = window.innerWidth < 600 ? 1 : n;
+    ui.list.style.gridTemplateColumns = 'repeat(' + eff + ',minmax(0,1fr))';
+    if (eff > 1) {
+      ui.panel.style.width = eff >= 3 ? 'min(980px,calc(100vw - 32px))' : 'min(760px,calc(100vw - 32px))';
+    } else {
+      ui.panel.style.width = '';
+    }
+    if (ui.colsSel) ui.colsSel.value = String(n);
+  }
+
   /* ------------------------------------------------------------------ *
    * 界面
    * ------------------------------------------------------------------ */
@@ -1288,7 +1347,7 @@
     '.mes-pill{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.5;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.14);color:#aeb6c6}',
     '.mes-pill i{width:6px;height:6px;border-radius:50%;display:block}',
     '.mes-pill.muted{color:#7d8595;border-style:dashed}',
-    '.mes-list{flex:1 1 auto;min-height:0;overflow:auto;padding:0 6px 8px;display:flex;flex-direction:column;gap:6px}',
+    '.mes-list{flex:1 1 auto;min-height:0;overflow:auto;padding:0 6px 8px;display:grid;grid-template-columns:1fr;gap:8px;align-content:start}',
     '.mes-item{display:block;padding:9px 10px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.035);text-decoration:none;color:inherit;transition:background .12s,border-color .12s,transform .12s}',
     '.mes-item:hover{background:rgba(255,255,255,.075);border-color:rgba(122,167,255,.32);transform:translateY(-1px)}',
     '.mes-ititle{display:flex;align-items:flex-start;gap:7px;font-size:13px;color:#dfe9ff;line-height:1.4}',
