@@ -95,6 +95,7 @@
     blockOn: true,       // uBlacklist 兼容的结果屏蔽
     blockRules: '',      // 手动规则，每行一条
     blockSubs: [],       // uBlacklist 订阅 [{ url, on }]
+    subsWifiOnly: true,  // 手机端仅在 WiFi 下自动更新订阅（手动更新不受限）
     autoPager: true,     // 滚动到底自动加载下一页
     directJump: true,    // 外链中继页直达
     custom: [],
@@ -1159,7 +1160,7 @@
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
     if (['auto', 'zh', 'en'].indexOf(cfg.lang) < 0) cfg.lang = 'auto';
     ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy',
-      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'directJump', 'blockOn'].forEach(function (key) {
+      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'directJump', 'blockOn', 'subsWifiOnly'].forEach(function (key) {
       cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
     });
     cfg.blockRules = typeof cfg.blockRules === 'string' ? cfg.blockRules : '';
@@ -2135,7 +2136,24 @@
     return { rules: rules, children: children };
   }
 
+  // 网络类型：桌面浏览器拿不到网络类型时按 WiFi 处理，不拦自动更新
+  function netIsWifi() {
+    try {
+      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!c) return true;
+      var t = String(c.type || '').toLowerCase();
+      if (!t) return true;
+      return t === 'wifi' || t === 'ethernet';
+    } catch (e) {
+      return true;
+    }
+  }
+
   function refreshBlockSubs(force, cb) {
+    if (!force && IS_MOBILE && cfg.subsWifiOnly && !netIsWifi()) {
+      if (cb) cb();
+      return;
+    }
     var subs = (cfg.blockSubs || []).filter(function (s) {
       return s && s.url && s.on !== false;
     });
@@ -3099,6 +3117,7 @@
         el('div', { class: 'mes-row-t', text: '屏蔽规则' }, el('small', { text: '每行一条：*://*.站点/* 或 /正则/ 或裸域名' })),
         el('div', { class: 'mes-blk' }, [blkRulesInput, blkNote])
       ]),
+      IS_MOBILE ? toggleRow('仅 WiFi 下更新订阅', '移动网络下不自动拉取规则，手动「更新订阅」仍可强制刷新', 'subsWifiOnly') : null,
       el('div', { class: 'mes-row' }, [
         el('div', { class: 'mes-row-t', text: '订阅列表' }, el('small', { text: 'uBlacklist 订阅地址，一行一个' })),
         el('div', { class: 'mes-blk' }, [subsInput, blkRefresh])
