@@ -2,10 +2,10 @@
 // @name         多引擎搜索
 // @name:en      Multi-Engine Search
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      1.1.0
+// @version      1.2.0
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
-// @description  一个关键词同时丢给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo / Yahoo / Yandex / Brave / 头条 / 夸克 等主流引擎，支持自定义添加引擎；搜索页自动识别关键词，选中文字快捷键唤起，可后台聚合结果并去重
+// @description  一键把关键词分发给多个主流搜索引擎（含自定义引擎），搜索页自动识别关键词、隐藏广告、高亮关键词、还原跳转链接；可后台聚合结果并去重
 // @author       Jimmy
 // @match        *://*/*
 // @run-at       document-end
@@ -33,6 +33,9 @@
 // ==/UserScript==
 
 // 更新日志
+// 1.2.0  2026-12-13  结果页增强：内置引擎广告块隐藏、关键词高亮、跳转链接还原（Google/Bing/Yahoo/DDG
+//                    直接解参，百度/搜狗/360 等异步解析真实地址）、链接与排版清爽模式；
+//                    聚合结果卡片化并加引擎分布标签，点击前自动还原跳转地址
 // 1.1.0  2026-12-13  新增 Yahoo / Yandex / Brave / Ecosia / Startpage / Qwant / 头条搜索 /
 //                    夸克 / 神马 九个内置引擎；支持自定义引擎（名称 + 地址模板，可增删并持久化），
 //                    未知版面走通用抓取解析；引擎芯片区可滚动；修复一处样式笔误
@@ -42,7 +45,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
 
@@ -53,6 +56,10 @@
     hotkeyOn: true,
     hotkey: 'Alt+S',
     aggLimit: 10,
+    adsFilter: true,
+    highlight: true,
+    unredirect: true,
+    clean: true,
     custom: [],
     lastQuery: ''
   };
@@ -98,6 +105,18 @@
   function trimText(s, max) {
     s = String(s || '').replace(/\s+/g, ' ').trim();
     return s.length > max ? s.slice(0, max) + '…' : s;
+  }
+
+  function safeDecode(s) {
+    try {
+      return decodeURIComponent(s);
+    } catch (e) {
+      return String(s || '');
+    }
+  }
+
+  function escapeReg(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
   // 去掉锚点、www 与常见跟踪参数，用于跨引擎去重
@@ -173,6 +192,149 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * 跳转链接还原
+   * ------------------------------------------------------------------ */
+
+  // 能直接解参的跳转：Google /url?q=、Bing /ck/a?u=、Yahoo RU=、DDG uddg=
+  function unwrapKnown(url) {
+    var u;
+    try {
+      u = new URL(url);
+    } catch (e) {
+      return url;
+    }
+    var h = u.hostname.toLowerCase();
+    var v;
+
+    if (/(^|\.)google\.[a-z.]+$/.test(h) && /^\/url\/?$/.test(u.pathname)) {
+      v = u.searchParams.get('q') || u.searchParams.get('url');
+      if (v) {
+        v = safeDecode(v);
+        if (/^https?:\/\//i.test(v)) return v;
+        if (v.charAt(0) === '/') return 'https://' + u.hostname + v;
+      }
+    }
+
+    if (/(^|\.)bing\.com$/.test(h) && /^\/ck\/a\/?$/.test(u.pathname)) {
+      var b = u.searchParams.get('u');
+      if (b) {
+        var s = b.replace(/^a1/, '').replace(/-/g, '+').replace(/_/g, '/');
+        while (s.length % 4) s += '=';
+        try {
+          var dec = atob(s);
+          if (/^https?:\/\//i.test(dec)) return dec;
+        } catch (e) {
+          /* 忽略 */
+        }
+      }
+    }
+
+    if (/(^|\.)yahoo\.com$/.test(h) && /\/RU=/.test(u.pathname)) {
+      var m = u.pathname.match(/RU=([^/]+)/);
+      if (m) {
+        v = safeDecode(m[1]);
+        if (/^https?:\/\//i.test(v)) return v;
+      }
+    }
+
+    if (/(^|\.)duckduckgo\.com$/.test(h)) {
+      v = u.searchParams.get('uddg');
+      if (v && /^https?:\/\//i.test(v)) return v;
+    }
+
+    return url;
+  }
+
+  // 需要发请求才能拿到真实地址的跳转
+  function isRedirect(url) {
+    try {
+      var u = new URL(url);
+      var h = u.hostname.toLowerCase();
+      var p = u.pathname;
+      if (/(^|\.)baidu\.com$/.test(h) && /^\/link\/?$/.test(p)) return true;
+      if (/(^|\.)sogou\.com$/.test(h) && /^\/link\/?$/.test(p)) return true;
+      if (/(^|\.)so\.com$/.test(h) && /^\/link\/?$/.test(p)) return true;
+      if (/(^|\.)(quark\.sm\.cn|quark\.cn|m\.sm\.cn)$/.test(h) && /\/(link|jump)/.test(p)) return true;
+      if (/(^|\.)toutiao\.com$/.test(h) && /\/jump/.test(p)) return true;
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  var redirectCache = Object.create(null);
+  var redirectQueue = [];
+  var redirectBusy = 0;
+
+  function fetchFinal(url, cb) {
+    if (typeof GM_xmlhttpRequest !== 'function') {
+      cb('');
+      return;
+    }
+    var done = false;
+    function finish(v) {
+      if (done) return;
+      done = true;
+      cb(v || '');
+    }
+    try {
+      GM_xmlhttpRequest({
+        method: 'GET',
+        url: url,
+        timeout: 8000,
+        onload: function (r) {
+          var finalUrl = r.finalUrl || r.responseURL || '';
+          if (finalUrl && finalUrl !== url && /^https?:/i.test(finalUrl)) {
+            finish(finalUrl);
+            return;
+          }
+          var m = String(r.responseText || '').match(/(?:URL=|location\.(?:href|replace)\s*[=(]\s*['"])([^'"\s>]+)/i);
+          if (m && /^https?:/i.test(m[1])) {
+            finish(m[1]);
+            return;
+          }
+          finish('');
+        },
+        onerror: function () {
+          finish('');
+        },
+        ontimeout: function () {
+          finish('');
+        }
+      });
+    } catch (e) {
+      finish('');
+    }
+  }
+
+  function pumpRedirects() {
+    while (redirectBusy < 3 && redirectQueue.length) {
+      (function (job) {
+        redirectBusy++;
+        fetchFinal(job.url, function (real) {
+          redirectBusy--;
+          if (real) redirectCache[job.url] = real;
+          try {
+            job.cb(real);
+          } catch (e) {
+            /* 忽略 */
+          }
+          pumpRedirects();
+        });
+      })(redirectQueue.shift());
+    }
+  }
+
+  function resolveRedirect(url, cb) {
+    if (redirectCache[url]) {
+      cb(redirectCache[url]);
+      return;
+    }
+    redirectQueue.push({ url: url, cb: cb });
+    pumpRedirects();
+  }
+
+  /* ------------------------------------------------------------------ *
    * 内置引擎：搜索地址、聚合地址、结果解析（无 parse 的走 genericParse）
    * ------------------------------------------------------------------ */
 
@@ -192,14 +354,14 @@
       agg: function (q, n) {
         return 'https://www.google.com/search?hl=zh-CN&num=' + (n + 10) + '&q=' + enc(q);
       },
-      parse: function (doc) {
+      parse: function (doc, base) {
         var out = [];
         var h3s = doc.querySelectorAll('#rso a h3, #search a h3, #main a h3');
         for (var i = 0; i < h3s.length; i++) {
           var h3 = h3s[i];
           var a = h3.closest('a[href]');
           if (!a) continue;
-          var url = abs(a.getAttribute('href'), 'https://www.google.com');
+          var url = abs(a.getAttribute('href'), base || 'https://www.google.com');
           if (!/^https?:/i.test(url)) continue;
           var box = h3.closest('div.g') || h3.closest('div[data-hveid]') || h3.parentElement;
           var sn = box ? q1(box, ['.VwiC3b', '.IsZvec', '.aCOpRe', 'span']) : null;
@@ -223,14 +385,14 @@
       agg: function (q, n) {
         return 'https://www.bing.com/search?count=' + (n + 10) + '&setlang=zh-Hans&q=' + enc(q);
       },
-      parse: function (doc) {
+      parse: function (doc, base) {
         var out = [];
         var blocks = doc.querySelectorAll('li.b_algo');
         for (var i = 0; i < blocks.length; i++) {
           var box = blocks[i];
           var a = q1(box, ['h2 a[href]', 'a[href]']);
           if (!a) continue;
-          var url = abs(a.getAttribute('href'), 'https://www.bing.com');
+          var url = abs(a.getAttribute('href'), base || 'https://www.bing.com');
           if (!/^https?:/i.test(url)) continue;
           var sn = q1(box, ['.b_caption p', '.b_algoSlug', '.b_lineclamp2', '.b_lineclamp3', '.b_lineclamp4']);
           out.push({ title: text(a), url: url, snippet: sn ? text(sn) : '' });
@@ -253,14 +415,14 @@
       agg: function (q, n) {
         return 'https://www.baidu.com/s?ie=utf-8&rn=' + (n + 10) + '&wd=' + enc(q);
       },
-      parse: function (doc) {
+      parse: function (doc, base) {
         var out = [];
         var blocks = doc.querySelectorAll('#content_left > div.result, #content_left > div.result-op, #content_left > div.c-container');
         for (var i = 0; i < blocks.length; i++) {
           var box = blocks[i];
           var a = q1(box, ['h3 a[href]', 'a[href]']);
           if (!a) continue;
-          var url = abs(a.getAttribute('href'), 'https://www.baidu.com');
+          var url = abs(a.getAttribute('href'), base || 'https://www.baidu.com');
           if (!/^https?:/i.test(url)) continue;
           var sn = q1(box, ['.c-abstract', '.c-span-last', '.content-right_8Zs40', '.c-color-text', '.c-font-normal']);
           out.push({
@@ -287,14 +449,14 @@
       agg: function (q, n) {
         return 'https://www.sogou.com/web?num=' + (n + 10) + '&query=' + enc(q);
       },
-      parse: function (doc) {
+      parse: function (doc, base) {
         var out = [];
         var blocks = doc.querySelectorAll('div.vrwrap, div.rb, div.result');
         for (var i = 0; i < blocks.length; i++) {
           var box = blocks[i];
           var a = q1(box, ['h3 a[href]', 'a[href]']);
           if (!a) continue;
-          var url = abs(a.getAttribute('href'), 'https://www.sogou.com');
+          var url = abs(a.getAttribute('href'), base || 'https://www.sogou.com');
           if (!/^https?:/i.test(url)) continue;
           var sn = q1(box, ['.text-layout', '.str_info', '.ft', 'div.str-text']);
           out.push({
@@ -321,14 +483,14 @@
       agg: function (q) {
         return 'https://www.so.com/s?pn=1&q=' + enc(q);
       },
-      parse: function (doc) {
+      parse: function (doc, base) {
         var out = [];
         var blocks = doc.querySelectorAll('li.res-list, div.res-list');
         for (var i = 0; i < blocks.length; i++) {
           var box = blocks[i];
           var a = q1(box, ['h3 a[href]', 'h3 a']);
           if (!a) continue;
-          var url = abs(a.getAttribute('href'), 'https://www.so.com');
+          var url = abs(a.getAttribute('href'), base || 'https://www.so.com');
           if (!/^https?:/i.test(url)) continue;
           var sn = q1(box, ['.res-desc', '.res-rich', '.content']);
           out.push({
@@ -355,21 +517,15 @@
       agg: function (q) {
         return 'https://html.duckduckgo.com/html/?q=' + enc(q);
       },
-      parse: function (doc) {
+      parse: function (doc, base) {
         var out = [];
         var blocks = doc.querySelectorAll('div.result');
         for (var i = 0; i < blocks.length; i++) {
           var box = blocks[i];
           var a = q1(box, ['a.result__a', 'a[href]']);
           if (!a) continue;
-          var href = a.getAttribute('href') || '';
-          var url = '';
-          try {
-            var u = new URL(href, 'https://duckduckgo.com/');
-            url = u.searchParams.get('uddg') || u.href;
-          } catch (e) {
-            url = '';
-          }
+          var url = abs(a.getAttribute('href'), base || 'https://duckduckgo.com');
+          url = unwrapKnown(url);
           if (!/^https?:/i.test(url)) continue;
           var sn = q1(box, ['.result__snippet']);
           out.push({ title: text(a), url: url, snippet: sn ? text(sn) : '' });
@@ -392,14 +548,15 @@
       agg: function (q) {
         return 'https://search.yahoo.com/search?p=' + enc(q);
       },
-      parse: function (doc) {
+      parse: function (doc, base) {
         var out = [];
         var blocks = doc.querySelectorAll('div.algo, div.dd.algo, li div.algo');
         for (var i = 0; i < blocks.length; i++) {
           var box = blocks[i];
           var a = q1(box, ['h3 a[href]', 'a[href]']);
           if (!a) continue;
-          var url = abs(a.getAttribute('href'), 'https://search.yahoo.com');
+          var url = abs(a.getAttribute('href'), base || 'https://search.yahoo.com');
+          url = unwrapKnown(url);
           if (!/^https?:/i.test(url)) continue;
           var sn = q1(box, ['.compText', '.aAbs', 'p']);
           out.push({
@@ -426,14 +583,14 @@
       agg: function (q) {
         return 'https://yandex.com/search/?text=' + enc(q);
       },
-      parse: function (doc) {
+      parse: function (doc, base) {
         var out = [];
         var blocks = doc.querySelectorAll('li.serp-item, div.serp-item');
         for (var i = 0; i < blocks.length; i++) {
           var box = blocks[i];
           var a = q1(box, ['h2 a[href]', 'a.OrganicTitle-Link', 'a.Link_theme_normal', 'a[href]']);
           if (!a) continue;
-          var url = abs(a.getAttribute('href'), 'https://yandex.com');
+          var url = abs(a.getAttribute('href'), base || 'https://yandex.com');
           if (!/^https?:/i.test(url)) continue;
           var sn = q1(box, ['.OrganicTextContentSpan', '.TextContainer', '.OrganicSubtitle', 'span']);
           out.push({
@@ -683,6 +840,24 @@
     return null;
   }
 
+  // 搜索词拆成高亮词条：按空白/标点切开、去重、长词优先
+  function queryTokens(q) {
+    var parts = String(q || '').split(/[\s,，、|+\/]+/).filter(function (t) {
+      return t.length >= 1;
+    });
+    var seen = Object.create(null);
+    parts = parts.filter(function (t) {
+      var k = t.toLowerCase();
+      if (seen[k]) return false;
+      seen[k] = true;
+      return true;
+    });
+    parts.sort(function (a, b) {
+      return b.length - a.length;
+    });
+    return parts.slice(0, 8);
+  }
+
   /* ------------------------------------------------------------------ *
    * 配置
    * ------------------------------------------------------------------ */
@@ -723,6 +898,9 @@
     if (['all', 'serp', 'none'].indexOf(cfg.showFab) < 0) cfg.showFab = 'all';
     cfg.aggLimit = Math.min(30, Math.max(5, parseInt(cfg.aggLimit, 10) || 10));
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
+    ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn'].forEach(function (key) {
+      cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
+    });
     return cfg;
   }
 
@@ -807,6 +985,269 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * 结果页增强：广告隐藏 / 关键词高亮 / 链接还原
+   * ------------------------------------------------------------------ */
+
+  var SERP_RULES = {
+    google: {
+      ads: ['#tads', '#tadsb', '#bottomads', '.commercial-unit-desktop-top', '.commercial-unit-desktop-rhs',
+        '.ads-ad', 'div[data-text-ad]', '.uEierd', '#rhs .cu-container'],
+      scope: ['#search', '#rso', '#main']
+    },
+    bing: {
+      ads: ['li.b_ad', '#bads', '.b_ad', '#ads', '.b_adLastChild'],
+      scope: ['#b_results', '#b_content']
+    },
+    baidu: {
+      ads: ['#content_left [data-tuiguang]', '#content_left .ec_wise_ad', '#content_left .ec-tuiguang',
+        '#content_left .ec_result', '.ec-tuiguang', '[class*="ec_tuiguang"]'],
+      scope: ['#content_left', '#content_right']
+    },
+    sogou: {
+      ads: ['[data-ad]', '.ec_ad', '.sogou_ad', '#adblock', '.rb.ec'],
+      scope: ['#main', '#results']
+    },
+    so360: {
+      ads: ['.res-list.ec_ad', '.res-ad', '[data-ad]', '#e_idea_pp', '.so-ad'],
+      scope: ['#main', '#result']
+    },
+    ddg: {
+      ads: ['.result--ad', '.result--ad--small', '.result--sponsored'],
+      scope: ['#links', '.results']
+    },
+    yahoo: {
+      ads: ['.dd.algo .adt', '.algo .adt', '.Ads', '#right'],
+      scope: ['#web', '#left']
+    },
+    yandex: {
+      ads: ['.serp-adv', '.serp-item[data-bem*="adv"]', '.AdvProductGallery', '#adv_top'],
+      scope: ['.content__main', '#search-result']
+    },
+    toutiao: {
+      ads: ['[data-ad]', '.cs-view-ad', '[class*="ad-"]'],
+      scope: ['#root', 'main']
+    },
+    brave: {
+      ads: ['.snippet[data-type="ad"]', '.ad-snippet'],
+      scope: ['#results', 'main']
+    },
+    ecosia: {
+      ads: ['.result--ad', '[data-test-id="ad"]'],
+      scope: ['main']
+    },
+    startpage: {
+      ads: ['.w-gl__result--ad', '.result--ad'],
+      scope: ['#main', 'main']
+    },
+    qwant: {
+      ads: ['.result--ad'],
+      scope: ['main']
+    },
+    quark: {
+      ads: ['.result-ad', '[class*="ad-"]'],
+      scope: ['#app', 'main']
+    },
+    shenma: {
+      ads: ['.result-ad'],
+      scope: ['#app', 'main']
+    }
+  };
+
+  var pageStyle = null;
+
+  function injectPageCss() {
+    if (pageStyle || !document.documentElement) return;
+    var style = document.createElement('style');
+    style.id = 'mes-page-style';
+    style.textContent = [
+      'mark.mes-hl{background:rgba(255,214,102,.55);color:inherit;border-radius:2px;padding:0 1px;box-shadow:0 0 0 1px rgba(255,214,102,.28)}',
+      'mark.mes-hl:first-letter{text-transform:none}',
+      'body[data-mes-clean] a[href]{text-decoration:none!important}',
+      'body[data-mes-clean] a[href]:hover{text-decoration:underline!important}',
+      'body[data-mes-clean] ::selection{background:rgba(76,141,255,.35)}'
+    ].join('');
+    (document.head || document.documentElement).appendChild(style);
+    pageStyle = style;
+  }
+
+  function serpScope(rules) {
+    var sels = (rules && rules.scope) || ['main', '#main', '#content'];
+    for (var i = 0; i < sels.length; i++) {
+      var n = document.querySelector(sels[i]);
+      if (n) return n;
+    }
+    return document.body;
+  }
+
+  function hideAds(rules) {
+    if (!rules || !document.body) return 0;
+    var count = 0;
+    rules.ads.forEach(function (sel) {
+      var list;
+      try {
+        list = document.querySelectorAll(sel);
+      } catch (e) {
+        return;
+      }
+      for (var i = 0; i < list.length; i++) {
+        var node = list[i];
+        if (node.getAttribute('data-mes-ad') === '1') continue;
+        if (node.closest && node.closest('#mes-host')) continue;
+        node.setAttribute('data-mes-ad', '1');
+        node.style.setProperty('display', 'none', 'important');
+        count++;
+      }
+    });
+    return count;
+  }
+
+  function unwrapSerpLinks(rules) {
+    if (!document.body) return 0;
+    var scope = serpScope(rules);
+    if (!scope) return 0;
+    var anchors;
+    try {
+      anchors = scope.querySelectorAll('a[href]');
+    } catch (e) {
+      return 0;
+    }
+    var count = 0;
+    var budget = 80;
+    for (var i = 0; i < anchors.length && i < 600; i++) {
+      var a = anchors[i];
+      if (a.getAttribute('data-mes-unwrapped') === '1') continue;
+      var href = a.getAttribute('href') || '';
+      if (!/^https?:\/\//i.test(href)) continue;
+      var now = unwrapKnown(href);
+      if (now !== href) {
+        a.href = now;
+        a.title = now;
+        a.setAttribute('data-mes-unwrapped', '1');
+        count++;
+        continue;
+      }
+      if (budget > 0 && isRedirect(href)) {
+        a.setAttribute('data-mes-unwrapped', '1');
+        budget--;
+        (function (anchor, raw) {
+          resolveRedirect(raw, function (real) {
+            if (!real) return;
+            anchor.href = real;
+            anchor.title = real;
+            anchor.setAttribute('data-mes-resolved', '1');
+          });
+        })(a, href);
+      }
+    }
+    return count;
+  }
+
+  function runHighlight(rules) {
+    if (!document.body) return 0;
+    var scope = serpScope(rules);
+    if (!scope) return 0;
+    var tokens = queryTokens(serp && serp.query);
+    if (!tokens.length) return 0;
+    var key = tokens.join('|');
+    if (scope.getAttribute('data-mes-hl') === key) return 0;
+    scope.setAttribute('data-mes-hl', key);
+
+    var re = new RegExp('(' + tokens.map(escapeReg).join('|') + ')', 'gi');
+    var walker;
+    try {
+      walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+        acceptNode: function (node) {
+          var p = node.parentNode;
+          if (!p) return NodeFilter.FILTER_REJECT;
+          var tag = p.nodeName;
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'BUTTON') {
+            return NodeFilter.FILTER_REJECT;
+          }
+          if (p.closest && (p.closest('.mes-hl') || p.closest('#mes-host'))) return NodeFilter.FILTER_REJECT;
+          if (p.isContentEditable) return NodeFilter.FILTER_REJECT;
+          if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+          if (node.nodeValue.length > 800) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+    } catch (e) {
+      return 0;
+    }
+
+    var nodes = [];
+    var n;
+    while ((n = walker.nextNode())) {
+      nodes.push(n);
+      if (nodes.length >= 1200) break;
+    }
+
+    var marks = 0;
+    nodes.forEach(function (textNode) {
+      if (marks >= 200) return;
+      if (!textNode.parentNode) return;
+      var src = textNode.nodeValue;
+      re.lastIndex = 0;
+      if (!re.test(src)) return;
+      re.lastIndex = 0;
+      var frag = document.createDocumentFragment();
+      var last = 0;
+      var m;
+      while ((m = re.exec(src)) && marks < 200) {
+        if (m.index > last) frag.appendChild(document.createTextNode(src.slice(last, m.index)));
+        var mark = document.createElement('mark');
+        mark.className = 'mes-hl';
+        mark.textContent = m[0];
+        frag.appendChild(mark);
+        marks++;
+        last = m.index + m[0].length;
+      }
+      if (last < src.length) frag.appendChild(document.createTextNode(src.slice(last)));
+      try {
+        textNode.parentNode.replaceChild(frag, textNode);
+      } catch (e) {
+        /* 节点已被站点改掉，跳过 */
+      }
+    });
+    return marks;
+  }
+
+  function applySerpFeatures(light) {
+    if (!serp || !document.body) return;
+    var rules = SERP_RULES[serp.id] || { ads: [], scope: ['main', '#main', '#content'] };
+    injectPageCss();
+    if (cfg.clean) {
+      if (!document.body.hasAttribute('data-mes-clean')) document.body.setAttribute('data-mes-clean', '1');
+    } else if (document.body.hasAttribute('data-mes-clean')) {
+      document.body.removeAttribute('data-mes-clean');
+    }
+    if (cfg.adsFilter) hideAds(rules);
+    if (cfg.unredirect) unwrapSerpLinks(rules);
+    if (!light && cfg.highlight) runHighlight(rules);
+  }
+
+  var moHandle = null;
+  var moTimer = null;
+  var moRuns = 0;
+
+  function watchSerp() {
+    if (moHandle || !document.body || !serp) return;
+    try {
+      moHandle = new MutationObserver(function () {
+        if (moTimer) return;
+        moTimer = setTimeout(function () {
+          moTimer = null;
+          moRuns++;
+          if (moRuns > 40) return;
+          applySerpFeatures(true);
+        }, 900);
+      });
+      moHandle.observe(document.body, { childList: true, subtree: true });
+    } catch (e) {
+      /* 忽略 */
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
    * 界面
    * ------------------------------------------------------------------ */
 
@@ -843,14 +1284,18 @@
     '.mes-btn[disabled]{opacity:.5;cursor:default}',
     '.mes-status{padding:0 12px 6px;font-size:11px;color:#8b93a5;flex:0 0 auto}',
     '.mes-status.err{color:#ff9a8a}',
-    '.mes-list{flex:1 1 auto;min-height:0;overflow:auto;padding:0 6px 8px}',
-    '.mes-item{display:block;padding:8px;border-radius:9px;text-decoration:none;color:inherit}',
-    '.mes-item:hover{background:rgba(255,255,255,.06)}',
-    '.mes-ititle{display:flex;align-items:center;gap:7px;font-size:13px;color:#dfe9ff;line-height:1.4}',
-    '.mes-ititle b{flex:0 0 auto;font-weight:700;font-size:10px;line-height:16px;height:16px;min-width:16px;text-align:center;border-radius:5px}',
-    '.mes-ititle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.mes-url{font-size:11px;color:#7f8899;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.mes-snip{font-size:12px;color:#9aa3b4;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
+    '.mes-pills{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px;flex:0 0 auto}',
+    '.mes-pill{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.5;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.14);color:#aeb6c6}',
+    '.mes-pill i{width:6px;height:6px;border-radius:50%;display:block}',
+    '.mes-pill.muted{color:#7d8595;border-style:dashed}',
+    '.mes-list{flex:1 1 auto;min-height:0;overflow:auto;padding:0 6px 8px;display:flex;flex-direction:column;gap:6px}',
+    '.mes-item{display:block;padding:9px 10px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.035);text-decoration:none;color:inherit;transition:background .12s,border-color .12s,transform .12s}',
+    '.mes-item:hover{background:rgba(255,255,255,.075);border-color:rgba(122,167,255,.32);transform:translateY(-1px)}',
+    '.mes-ititle{display:flex;align-items:flex-start;gap:7px;font-size:13px;color:#dfe9ff;line-height:1.4}',
+    '.mes-ititle b{flex:0 0 auto;font-weight:700;font-size:10px;line-height:16px;height:16px;min-width:16px;text-align:center;border-radius:5px;margin-top:1px}',
+    '.mes-ititle span{flex:1 1 auto;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal}',
+    '.mes-url{font-size:11px;color:#7f8899;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.mes-snip{font-size:12px;color:#9aa3b4;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
     '.mes-settings{padding:6px 12px 12px;overflow:auto}',
     '.mes-sec{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:#7d8798;letter-spacing:.5px;padding:10px 0 2px}',
     '.mes-sec::after{content:"";flex:1 1 auto;height:1px;background:rgba(255,255,255,.08)}',
@@ -874,6 +1319,7 @@
     '.mes-del{border:0;background:transparent;color:#8892a3;font-size:11px;cursor:pointer;padding:2px 6px;border-radius:6px}',
     '.mes-del:hover{background:rgba(255,120,120,.15);color:#ff9a8a}',
     '.mes-note{font-size:11px;color:#6f7787;padding:8px 2px 0;line-height:1.6}',
+    '.mes-note.err{color:#ff9a8a}',
     '@media (max-width:520px){.mes-panel{right:8px;left:8px;bottom:62px;width:auto;max-height:80vh}.mes-fab{right:10px;bottom:10px;padding:8px 12px}.mes-form .mes-name{flex:0 0 80px}}'
   ].join('');
 
@@ -1039,8 +1485,9 @@
     var actions = el('div', { class: 'mes-actions' }, [go, agg]);
 
     var status = el('div', { class: 'mes-status' });
+    var pills = el('div', { class: 'mes-pills' });
     var list = el('div', { class: 'mes-list' });
-    var searchView = el('div', { class: 'mes-view on' }, [qrow, chips, actions, status, list]);
+    var searchView = el('div', { class: 'mes-view on' }, [qrow, chips, actions, status, pills, list]);
 
     // --- 设置视图 ---
     var openMode = el('select', { class: 'mes-sel' }, [
@@ -1117,6 +1564,23 @@
       return el('div', { class: 'mes-row' }, [t, ctrl]);
     }
 
+    var toggleRefs = {};
+
+    function toggleRow(labelText, hint, key) {
+      var sel = el('select', { class: 'mes-sel' }, [
+        el('option', { value: '1', text: '启用' }),
+        el('option', { value: '0', text: '禁用' })
+      ]);
+      sel.value = cfg[key] ? '1' : '0';
+      sel.addEventListener('change', function () {
+        cfg[key] = sel.value === '1';
+        saveCfg();
+        applySerpFeatures();
+      });
+      toggleRefs[key] = sel;
+      return row(labelText, hint, sel);
+    }
+
     var reset = el('button', { class: 'mes-btn', type: 'button', text: '恢复默认' });
     reset.addEventListener('click', function () {
       cfg.active = DEFAULTS.active.slice();
@@ -1125,15 +1589,24 @@
       cfg.hotkeyOn = DEFAULTS.hotkeyOn;
       cfg.hotkey = DEFAULTS.hotkey;
       cfg.aggLimit = DEFAULTS.aggLimit;
+      cfg.adsFilter = DEFAULTS.adsFilter;
+      cfg.highlight = DEFAULTS.highlight;
+      cfg.unredirect = DEFAULTS.unredirect;
+      cfg.clean = DEFAULTS.clean;
       saveCfg();
       openMode.value = cfg.openMode;
       showFab.value = cfg.showFab;
       hotkeyOn.value = cfg.hotkeyOn ? '1' : '0';
       keyInput.value = cfg.hotkey;
       limit.value = String(cfg.aggLimit);
+      toggleRefs.adsFilter.value = cfg.adsFilter ? '1' : '0';
+      toggleRefs.highlight.value = cfg.highlight ? '1' : '0';
+      toggleRefs.unredirect.value = cfg.unredirect ? '1' : '0';
+      toggleRefs.clean.value = cfg.clean ? '1' : '0';
       buildChips();
       syncHotkeyUi();
       applyFab();
+      applySerpFeatures();
       setStatus(statusLine());
     });
 
@@ -1190,6 +1663,11 @@
       row('快捷键组合', '点一下后按组合键即可改写', keyInput),
       row('聚合条数', '每个引擎最多取多少条', limit),
       row('恢复默认', '重置设置（保留自定义引擎）', reset),
+      el('div', { class: 'mes-sec', text: '结果页增强' }),
+      toggleRow('隐藏搜索广告', '按引擎屏蔽推广与广告块', 'adsFilter'),
+      toggleRow('关键词高亮', '在结果标题和摘要里标出搜索词', 'highlight'),
+      toggleRow('还原跳转链接', 'Google/Bing/百度等跳转还原为真实地址', 'unredirect'),
+      toggleRow('清爽模式', '去掉链接下划线，悬停才显示', 'clean'),
       el('div', { class: 'mes-sec', text: '自定义引擎' }),
       el('div', { class: 'mes-form' }, [cName, cUrl, cAdd]),
       formHint,
@@ -1217,6 +1695,7 @@
       searchView: searchView,
       settingsView: settingsView,
       status: status,
+      pills: pills,
       list: list,
       go: go,
       agg: agg,
@@ -1338,6 +1817,24 @@
    * 聚合查询
    * ------------------------------------------------------------------ */
 
+  function renderPills(groups) {
+    if (!ui) return;
+    var box = ui.pills;
+    box.textContent = '';
+    groups.forEach(function (g) {
+      var muted = !g.items.length;
+      var c = g.engine.color || '#8b93a5';
+      var pill = el('span', {
+        class: 'mes-pill' + (muted ? ' muted' : ''),
+        style: 'border-color:' + (muted ? 'rgba(255,255,255,.14)' : c + '66') + ';color:' + (muted ? '#7d8595' : c)
+      }, [
+        el('i', { style: 'background:' + c }),
+        el('span', { text: g.engine.label + ' ' + (g.items.length || g.note || '0') })
+      ]);
+      box.appendChild(pill);
+    });
+  }
+
   function runAggregate(engines, q) {
     q = String(q || '').replace(/\s+/g, ' ').trim();
     if (!q) {
@@ -1354,6 +1851,7 @@
     ui.go.disabled = true;
     ui.agg.disabled = true;
     ui.list.textContent = '';
+    ui.pills.textContent = '';
     setStatus('正在向 ' + engines.length + ' 个引擎取结果…');
 
     var limit = cfg.aggLimit;
@@ -1375,7 +1873,11 @@
           if (seen[k]) return false;
           seen[k] = true;
           return true;
-        }).slice(0, limit);
+        }).slice(0, limit).map(function (it) {
+          it.url = unwrapKnown(it.url);
+          it.engine = e;
+          return it;
+        });
         if (!items.length) {
           return { engine: e, items: [], note: looksBlocked(r.data) ? '被验证拦截' : '无结果' };
         }
@@ -1390,9 +1892,11 @@
 
       var okGroups = [];
       var parts = [];
+      var total = 0;
       groups.forEach(function (g) {
         if (g.items.length) {
           okGroups.push(g.items);
+          total += g.items.length;
           parts.push(g.engine.label + ' ' + g.items.length);
         } else {
           parts.push(g.engine.label + ' ' + (g.note || '失败'));
@@ -1400,35 +1904,71 @@
       });
 
       var merged = mergeResults(okGroups, Math.min(80, limit * Math.max(1, okGroups.length)));
-      renderResults(merged);
+      renderPills(groups);
+      renderResults(merged, queryTokens(q));
       setStatus((merged.length ? '共 ' + merged.length + ' 条（去重后）' : '没有取到结果') + ' · ' + parts.join(' / '),
         !merged.length);
     });
   }
 
-  function renderResults(items) {
+  // 在自有结果里高亮关键词（不走 innerHTML）
+  function fillHighlight(parent, str, tokens) {
+    var s = String(str || '');
+    if (!tokens || !tokens.length) {
+      parent.textContent = s;
+      return;
+    }
+    var re = new RegExp('(' + tokens.map(escapeReg).join('|') + ')', 'gi');
+    var last = 0;
+    var m;
+    var guard = 0;
+    while ((m = re.exec(s)) && guard++ < 40) {
+      if (m.index > last) parent.appendChild(document.createTextNode(s.slice(last, m.index)));
+      var mark = document.createElement('mark');
+      mark.className = 'mes-hl';
+      mark.textContent = m[0];
+      parent.appendChild(mark);
+      last = m.index + m[0].length;
+      if (m[0].length === 0) re.lastIndex++;
+    }
+    if (last < s.length) parent.appendChild(document.createTextNode(s.slice(last)));
+  }
+
+  function renderResults(items, tokens) {
     if (!ui) return;
     var list = ui.list;
     list.textContent = '';
     if (!items.length) return;
     items.forEach(function (it) {
       var eng = it.engine || null;
+      var titleSpan = el('span', {});
+      fillHighlight(titleSpan, it.title, tokens);
       var titleRow = el('div', { class: 'mes-ititle' }, [
         el('b', {
           style: 'background:' + (eng ? eng.color : '#8b93a5') + ';color:#111418',
           text: eng ? eng.short : '?',
           title: eng ? eng.label : '结果'
         }),
-        el('span', { text: it.title })
+        titleSpan
       ]);
       var row = el('a', { class: 'mes-item', href: it.url, target: '_blank', rel: 'noopener noreferrer' }, [
         titleRow,
         el('div', { class: 'mes-url', text: it.url })
       ]);
-      if (it.snippet) row.appendChild(el('div', { class: 'mes-snip', text: trimText(it.snippet, 180) }));
+      if (it.snippet) {
+        var sn = el('div', { class: 'mes-snip' });
+        fillHighlight(sn, trimText(it.snippet, 180), tokens);
+        row.appendChild(sn);
+      }
       row.addEventListener('click', function (ev) {
         ev.preventDefault();
-        openTab(it.url, true);
+        if (isRedirect(it.url)) {
+          resolveRedirect(it.url, function (real) {
+            openTab(real || it.url, true);
+          });
+        } else {
+          openTab(it.url, true);
+        }
       });
       list.appendChild(row);
     });
@@ -1507,6 +2047,8 @@
     syncChips();
     applyFab();
     if (serp && ui && !ui.input.value) ui.input.value = serp.query;
+    applySerpFeatures();
+    watchSerp();
   }
 
   function init() {
@@ -1516,6 +2058,13 @@
     document.addEventListener('keydown', onKeydown, true);
     window.addEventListener('popstate', refreshSerp);
     window.addEventListener('hashchange', refreshSerp);
+    // 页面脚本常在加载后才补内容，稍后再补两轮
+    setTimeout(function () {
+      if (serp) applySerpFeatures();
+    }, 1600);
+    setTimeout(function () {
+      if (serp) applySerpFeatures();
+    }, 4000);
   }
 
   /* 供离线逻辑测试使用：不触碰 DOM，直接返回纯函数 */
@@ -1523,12 +2072,17 @@
     globalThis.__MES_TEST__.api = {
       DEFAULTS: DEFAULTS,
       BUILTINS: BUILTINS,
+      SERP_RULES: SERP_RULES,
       detectSerp: detectSerp,
       matchCustom: matchCustom,
       applyTemplate: applyTemplate,
       normUrl: normUrl,
       mergeResults: mergeResults,
       genericParse: genericParse,
+      unwrapKnown: unwrapKnown,
+      isRedirect: isRedirect,
+      queryTokens: queryTokens,
+      escapeReg: escapeReg,
       comboFromEvent: comboFromEvent,
       matchesCombo: matchesCombo,
       trimText: trimText
