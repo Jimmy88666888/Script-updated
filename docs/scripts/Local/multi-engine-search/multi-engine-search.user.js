@@ -2479,6 +2479,9 @@
     '.mes-del:hover{background:rgba(255,120,120,.15);color:#ff9a8a}',
     '.mes-note{font-size:11px;color:#6f7787;padding:8px 2px 0;line-height:1.6}',
     '.mes-note.err{color:#ff9a8a}',
+    '.mes-blk{display:flex;flex-direction:column;gap:6px;flex:1 1 220px;min-width:0}',
+    '.mes-blk .mes-input{width:100%;height:auto;min-height:62px;padding:8px 10px;font:12px/1.6 ui-monospace,Consolas,"Microsoft YaHei",monospace;resize:vertical;box-sizing:border-box}',
+    '.mes-blk .mes-btn{align-self:flex-start;height:26px;font-size:11px;padding:0 10px}',
     ':host(.mes-mobile) .mes-panel{left:0;right:0;bottom:0;width:100%!important;max-height:86vh;border-radius:16px 16px 0 0;border-bottom:0}',
     ':host(.mes-mobile) .mes-fab{right:12px;bottom:12px;padding:11px 16px;font-size:14px}',
     ':host(.mes-mobile) .mes-qrow{padding:12px 14px 8px}',
@@ -2848,6 +2851,79 @@
       applySerpFeatures();
     });
 
+    var blkRulesInput = el('textarea', {
+      class: 'mes-input',
+      rows: '4',
+      spellcheck: 'false',
+      placeholder: '*://*.example.com/*\n/^https?:\\/\\/ads\\./'
+    });
+    blkRulesInput.value = cfg.blockRules || '';
+    var blkNote = el('div', { class: 'mes-note' });
+
+    var subsInput = el('textarea', {
+      class: 'mes-input',
+      rows: '3',
+      spellcheck: 'false',
+      placeholder: 'https://example.com/ublacklist.txt'
+    });
+    subsInput.value = (cfg.blockSubs || []).map(function (s) {
+      return s.url;
+    }).join('\n');
+
+    function syncBlkNote() {
+      var c = ensureCompiled();
+      var onSubs = (cfg.blockSubs || []).filter(function (s) {
+        return s.on !== false;
+      }).length;
+      blkNote.textContent = L('规则 ' + c.list.length + ' 条（订阅 ' + onSubs + ' 个）· 本页已折叠 ' + blkNodes.length + ' 条结果',
+        c.list.length + ' rules (' + onSubs + ' subs) · ' + blkNodes.length + ' results collapsed here');
+    }
+
+    blkRulesInput.addEventListener('change', function () {
+      cfg.blockRules = blkRulesInput.value;
+      saveCfg();
+      applySerpFeatures();
+      syncBlkNote();
+    });
+
+    subsInput.addEventListener('change', function () {
+      var prev = {};
+      (cfg.blockSubs || []).forEach(function (s) {
+        prev[s.url] = s;
+      });
+      var urls = String(subsInput.value || '').split(/\r?\n/).map(function (u) {
+        return u.trim();
+      }).filter(function (u) {
+        return /^https?:\/\//i.test(u);
+      });
+      var seen = {};
+      cfg.blockSubs = urls.filter(function (u) {
+        if (seen[u]) return false;
+        seen[u] = 1;
+        return true;
+      }).slice(0, 20).map(function (u) {
+        return { url: u, on: prev[u] ? prev[u].on !== false : true };
+      });
+      subsInput.value = cfg.blockSubs.map(function (s) {
+        return s.url;
+      }).join('\n');
+      saveCfg();
+      refreshBlockSubs(true, function () {
+        syncBlkNote();
+      });
+      syncBlkNote();
+    });
+
+    var blkRefresh = el('button', { class: 'mes-btn', type: 'button', text: '更新订阅' });
+    blkRefresh.addEventListener('click', function () {
+      blkRefresh.disabled = true;
+      refreshBlockSubs(true, function () {
+        blkRefresh.disabled = false;
+        syncBlkNote();
+      });
+    });
+    syncBlkNote();
+
     var reset = el('button', { class: 'mes-btn', type: 'button', text: '恢复默认' });
     reset.addEventListener('click', function () {
       var prevLang = cfg.lang;
@@ -2873,6 +2949,9 @@
       cfg.counter = DEFAULTS.counter;
       cfg.keywordFilterOn = DEFAULTS.keywordFilterOn;
       cfg.keywordFilter = [];
+      cfg.blockOn = DEFAULTS.blockOn;
+      cfg.blockRules = '';
+      cfg.blockSubs = [];
       cfg.autoPager = DEFAULTS.autoPager;
       cfg.directJump = DEFAULTS.directJump;
       saveCfg();
@@ -2890,6 +2969,7 @@
       toggleRefs.favicon.value = cfg.favicon ? '1' : '0';
       toggleRefs.counter.value = cfg.counter ? '1' : '0';
       toggleRefs.keywordFilterOn.value = cfg.keywordFilterOn ? '1' : '0';
+      toggleRefs.blockOn.value = cfg.blockOn ? '1' : '0';
       toggleRefs.autoPager.value = cfg.autoPager ? '1' : '0';
       toggleRefs.directJump.value = cfg.directJump ? '1' : '0';
       themeSel.value = cfg.theme;
@@ -2899,6 +2979,9 @@
       riskInput.value = '';
       allowInput.value = '';
       kwInput.value = '';
+      blkRulesInput.value = '';
+      subsInput.value = '';
+      syncBlkNote();
       buildChips();
       syncHotkeyUi();
       applyFab();
@@ -2982,6 +3065,15 @@
       toggleRow('结果编号', '给结果加序号，翻页后自动续号', 'counter'),
       toggleRow('关键词过滤', '标题或摘要命中屏蔽词时隐藏', 'keywordFilterOn'),
       row('屏蔽词', '逗号分隔，命中标题或摘要即隐藏', kwInput),
+      toggleRow('结果屏蔽（uBlacklist 规则）', '按 uBlacklist 兼容规则折叠命中的结果', 'blockOn'),
+      el('div', { class: 'mes-row' }, [
+        el('div', { class: 'mes-row-t', text: '屏蔽规则' }, el('small', { text: '每行一条：*://*.站点/* 或 /正则/ 或裸域名' })),
+        el('div', { class: 'mes-blk' }, [blkRulesInput, blkNote])
+      ]),
+      el('div', { class: 'mes-row' }, [
+        el('div', { class: 'mes-row-t', text: '订阅列表' }, el('small', { text: 'uBlacklist 订阅地址，一行一个' })),
+        el('div', { class: 'mes-blk' }, [subsInput, blkRefresh])
+      ]),
       toggleRow('自动翻页', '滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'autoPager'),
       el('div', { class: 'mes-sec', text: '页面工具' }),
       toggleRow('外链直达', '知乎/CSDN/掘金/微博等中继页直接跳转', 'directJump'),
@@ -3474,6 +3566,8 @@
     installCopyGuard();
     applyCopyFreedom();
     refreshSerp();
+    // 订阅规则过期时后台补拉，拉完自动重新应用一次
+    refreshBlockSubs(false);
     document.addEventListener('keydown', onKeydown, true);
     window.addEventListener('popstate', refreshSerp);
     window.addEventListener('hashchange', refreshSerp);
