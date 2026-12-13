@@ -998,7 +998,10 @@
     // 显示层符号规整：只处理首尾装饰与重复符号，名称里的 · :《》 原样保留。
     // 尾部的「｜ | · …」会把集数挤到下一列甚至单独占一列，先在这里去掉。
     function tidyTitleSymbols(t) {
+        // 集数标记「　\u2060」（cleanTitle 归一化产物）必须保留，否则集数退化成普通文字、占两格
+        const KEEP_MARK = '\uE000';
         let s = String(t == null ? '' : t)
+            .replace(/\u2009\u2060/g, '\u2009' + KEEP_MARK)
             .replace(/[\u200b-\u200f\u2060\ufeff]/g, '')
             .replace(/[ \t\r\n]+/g, ' ')   // 只压半角空白，保留全角空格字格
             .trim();
@@ -1009,7 +1012,7 @@
             .replace(/\.{3,}/g, '…')
             .replace(/([·•])\s*\1+/g, '$1')
             .replace(/\s+([,，、;；:：])/g, '$1');
-        return s.trim();
+        return s.trim().replace(new RegExp(KEEP_MARK, 'g'), '\u2060');
     }
 
     /** 是否为「纯符号」码位（不含字母数字与汉字） */
