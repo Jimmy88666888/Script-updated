@@ -35,3 +35,6 @@ Thumbs.db
 
 # 本机 GitHub 令牌（不要提交）
 .gh-token
+
+# 本地实测报告（暂不发布）
+Local/multi-engine-search/实测报告-*.md
