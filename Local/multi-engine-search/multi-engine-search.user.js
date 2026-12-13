@@ -1294,7 +1294,12 @@
       'html.mes-freecopy,html.mes-freecopy body,html.mes-freecopy body *{-webkit-user-select:text!important;user-select:text!important}',
       'html.mes-freecopy input,html.mes-freecopy textarea,html.mes-freecopy select{-webkit-user-select:auto!important;user-select:auto!important}',
       '#mes-risk-note{grid-column:1/-1;margin:0 0 12px;padding:8px 12px;border-radius:8px;border:1px dashed rgba(255,110,110,.55);background:rgba(255,110,110,.12);color:#c0392b;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer}',
-      'html.mes-dark #mes-risk-note{color:#ffb3a8;background:rgba(255,110,110,.16);border-color:rgba(255,110,110,.45)}'
+      'html.mes-dark #mes-risk-note{color:#ffb3a8;background:rgba(255,110,110,.16);border-color:rgba(255,110,110,.45)}',
+      '.mes-fav{width:16px;height:16px;border-radius:4px;margin-right:6px;vertical-align:-3px;object-fit:contain}',
+      '.mes-idx{display:inline-block;min-width:18px;height:18px;line-height:18px;padding:0 4px;margin-right:6px;border-radius:5px;background:rgba(76,141,255,.15);color:#4c8dff;font:11px/18px -apple-system,"Microsoft YaHei",sans-serif;text-align:center;vertical-align:1px}',
+      '#mes-kw-note{grid-column:1/-1;margin:0 0 12px;padding:8px 12px;border-radius:8px;border:1px dashed rgba(150,150,150,.5);background:rgba(150,150,150,.12);color:#666;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer}',
+      'html.mes-dark #mes-kw-note{color:#c3cad6;background:rgba(150,160,180,.14)}',
+      '#mes-pager-note{grid-column:1/-1;margin:8px 0;padding:8px;text-align:center;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;color:#7f8899}'
     ].join('');
     (document.head || document.documentElement).appendChild(style);
     pageStyle = style;
@@ -1453,6 +1458,9 @@
     if (cfg.adsFilter) hideAds(rules);
     if (cfg.unredirect) unwrapSerpLinks(rules);
     markRisky();
+    markKeywords();
+    markFavicons();
+    markCounter();
     if (!light && cfg.highlight) runHighlight(rules);
   }
 
@@ -1579,6 +1587,297 @@
     }
     showRiskNote(riskNodes.length, serpScope(SERP_RULES[serp.id] || null));
     return riskNodes.length;
+  }
+
+  /* 结果页：网站图标 / 编号 / 关键词过滤 / 自动翻页 */
+
+  var kwNodes = [];
+
+  var SERP_CONTAINERS = {
+    google: { list: '#rso', item: '#rso > div' },
+    bing: { list: '#b_results', item: 'li.b_algo' },
+    baidu: {
+      list: '#content_left',
+      item: '#content_left > div.result, #content_left > div.result-op, #content_left > div.c-container'
+    },
+    ddg: { list: '#links', item: '.result' }
+  };
+
+  function primaryAnchorOf(block) {
+    return block ? block.querySelector('h3 a[href], h2 a[href], a[href]') : null;
+  }
+
+  function blockHost(block) {
+    var a = primaryAnchorOf(block);
+    if (!a) return '';
+    var href = a.getAttribute('href') || '';
+    if (!/^https?:\/\//i.test(href)) return '';
+    try {
+      return new URL(unwrapKnown(href)).hostname.toLowerCase();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function markFavicons() {
+    if (!cfg.favicon || !serp) return 0;
+    var sels = RISK_BLOCKS[serp.id];
+    if (!sels) return 0;
+    var blocks;
+    try {
+      blocks = document.querySelectorAll(sels);
+    } catch (e) {
+      return 0;
+    }
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (b.getAttribute('data-mes-fav') === '1') continue;
+      var host = blockHost(b);
+      if (!host) continue;
+      b.setAttribute('data-mes-fav', '1');
+      var img = document.createElement('img');
+      img.className = 'mes-fav';
+      img.width = 16;
+      img.height = 16;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.src = 'https://icons.duckduckgo.com/ip3/' + host + '.ico';
+      img.addEventListener('error', function () {
+        if (img.parentNode) img.parentNode.removeChild(img);
+      });
+      var h = b.querySelector('h3, h2');
+      if (h) h.insertBefore(img, h.firstChild);
+      else {
+        var a = primaryAnchorOf(b);
+        if (a) a.insertBefore(img, a.firstChild);
+      }
+    }
+    return 0;
+  }
+
+  function markCounter() {
+    if (!cfg.counter || !serp) return 0;
+    var sels = RISK_BLOCKS[serp.id];
+    if (!sels) return 0;
+    var blocks;
+    try {
+      blocks = document.querySelectorAll(sels);
+    } catch (e) {
+      return 0;
+    }
+    var n = 0;
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (b.getAttribute('data-mes-ad') === '1' || b.style.display === 'none') continue;
+      n++;
+      var idx = b.querySelector('.mes-idx');
+      if (!idx) {
+        idx = document.createElement('span');
+        idx.className = 'mes-idx';
+        var h = b.querySelector('h3, h2');
+        if (h) h.insertBefore(idx, h.firstChild);
+        else b.insertBefore(idx, b.firstChild);
+      }
+      idx.textContent = String(n);
+    }
+    return n;
+  }
+
+  function clearKeywordMarks() {
+    kwNodes.forEach(function (n) {
+      try {
+        n.style.removeProperty('display');
+      } catch (e) {
+        /* 忽略 */
+      }
+      n.removeAttribute('data-mes-kw');
+      n.removeAttribute('data-mes-kw-checked');
+    });
+    kwNodes = [];
+    var note = document.getElementById('mes-kw-note');
+    if (note && note.parentNode) note.parentNode.removeChild(note);
+  }
+
+  function showKwNote(count, scope) {
+    var note = document.getElementById('mes-kw-note');
+    if (!count) {
+      if (note && note.parentNode) note.parentNode.removeChild(note);
+      return;
+    }
+    if (!scope) return;
+    if (!note) {
+      note = document.createElement('div');
+      note.id = 'mes-kw-note';
+      note.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var open = note.getAttribute('data-open') === '1';
+        note.setAttribute('data-open', open ? '0' : '1');
+        kwNodes.forEach(function (n) {
+          if (open) n.style.setProperty('display', 'none', 'important');
+          else n.style.removeProperty('display');
+        });
+        note.textContent = open
+          ? L('已过滤 ' + kwNodes.length + ' 条含屏蔽词的结果 · 点击显示', 'Filtered ' + kwNodes.length + ' results by keyword · click to show')
+          : L('已显示 ' + kwNodes.length + ' 条被过滤结果 · 点击重新隐藏', 'Showing ' + kwNodes.length + ' filtered results · click to hide');
+      });
+    }
+    if (!note.parentNode) {
+      if (scope.firstChild) scope.insertBefore(note, scope.firstChild);
+      else scope.appendChild(note);
+    }
+    if (note.getAttribute('data-open') !== '1') {
+      note.setAttribute('data-open', '0');
+      note.textContent = L('已过滤 ' + count + ' 条含屏蔽词的结果 · 点击显示',
+        'Filtered ' + count + ' results by keyword · click to show');
+    }
+  }
+
+  function markKeywords() {
+    if (!document.body) return 0;
+    var words = cfg.keywordFilter || [];
+    if (!cfg.keywordFilterOn || !words.length || !serp) {
+      clearKeywordMarks();
+      return 0;
+    }
+    var sels = RISK_BLOCKS[serp.id];
+    if (!sels) return 0;
+    var blocks;
+    try {
+      blocks = document.querySelectorAll(sels);
+    } catch (e) {
+      return 0;
+    }
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (b.getAttribute('data-mes-kw-checked') === '1') continue;
+      if (b.getAttribute('data-mes-risk')) continue;
+      b.setAttribute('data-mes-kw-checked', '1');
+      if (matchKeyword(b.textContent, words)) {
+        b.setAttribute('data-mes-kw', '1');
+        b.style.setProperty('display', 'none', 'important');
+        kwNodes.push(b);
+      }
+    }
+    showKwNote(kwNodes.length, serpScope(SERP_RULES[serp.id] || null));
+    return kwNodes.length;
+  }
+
+  /* 自动翻页 */
+
+  var pagerState = { started: false, loading: false, pages: 0, nextUrl: '', io: null };
+
+  function findNextInDoc(doc) {
+    var sels = ['#pnnext', 'a.sb_pagN', '#page a.n', '#pagebar_container a#sogou_next', 'a.next',
+      '.pager__next', '.result--more a', '#links .nav-link'];
+    for (var i = 0; i < sels.length; i++) {
+      var a = doc.querySelector(sels[i]);
+      if (a && a.getAttribute('href')) return abs(a.getAttribute('href'), location.href);
+    }
+    var as = doc.querySelectorAll('a[href]');
+    for (var j = 0; j < as.length; j++) {
+      var t = (as[j].textContent || '').replace(/\s+/g, ' ').trim();
+      if (t && /^(下一页|下頁|Next|次へ|»|›)$/i.test(t)) return abs(as[j].getAttribute('href'), location.href);
+    }
+    return '';
+  }
+
+  function pagerNote(text) {
+    var n = document.getElementById('mes-pager-note');
+    if (!n) {
+      n = document.createElement('div');
+      n.id = 'mes-pager-note';
+      document.body.appendChild(n);
+    }
+    n.textContent = text || '';
+  }
+
+  function pagerStop(msg) {
+    if (pagerState.io) {
+      try {
+        pagerState.io.disconnect();
+      } catch (e) {
+        /* 忽略 */
+      }
+      pagerState.io = null;
+    }
+    var s = document.getElementById('mes-pager-sentinel');
+    if (s && s.parentNode) s.parentNode.removeChild(s);
+    pagerNote(msg || L('已自动翻页 ' + pagerState.pages + ' 页', 'Auto-loaded ' + pagerState.pages + ' page(s)'));
+  }
+
+  function loadNextPage() {
+    if (!serp || pagerState.loading || !pagerState.nextUrl) return;
+    var conf = SERP_CONTAINERS[serp.id];
+    if (!conf) return;
+    if (pagerState.pages >= 5) {
+      pagerStop(L('已自动翻页 5 页（上限）', 'Auto-pager stopped at 5 pages'));
+      return;
+    }
+    pagerState.loading = true;
+    var url = pagerState.nextUrl;
+    fetchText(url, 15000).then(function (r) {
+      pagerState.loading = false;
+      if (!r.ok) {
+        pagerStop(L('自动翻页失败', 'Auto-pager failed'));
+        return;
+      }
+      var doc;
+      try {
+        doc = new DOMParser().parseFromString(r.data, 'text/html');
+      } catch (e) {
+        pagerStop(L('自动翻页失败', 'Auto-pager failed'));
+        return;
+      }
+      var list = document.querySelector(conf.list);
+      var items = doc.querySelectorAll(conf.item);
+      if (!list || !items.length) {
+        pagerStop(L('没有更多结果', 'No more results'));
+        return;
+      }
+      var added = 0;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].querySelector('.mes-idx')) continue;
+        var node = document.importNode(items[i], true);
+        node.setAttribute('data-mes-paged', '1');
+        list.appendChild(node);
+        added++;
+      }
+      pagerState.pages++;
+      pagerState.nextUrl = findNextInDoc(doc);
+      pagerNote(L('已自动翻页 ' + pagerState.pages + ' 页', 'Auto-loaded ' + pagerState.pages + ' page(s)'));
+      if (!added) {
+        pagerStop(L('没有更多结果', 'No more results'));
+        return;
+      }
+      var scope = serpScope(SERP_RULES[serp.id] || null);
+      if (scope) scope.removeAttribute('data-mes-hl');
+      applySerpFeatures(true);
+      applySerpFeatures(false);
+      if (!pagerState.nextUrl) pagerStop(L('已到底部，共翻页 ' + pagerState.pages + ' 页', 'Reached the end after ' + pagerState.pages + ' page(s)'));
+    });
+  }
+
+  function initAutoPager() {
+    if (!cfg.autoPager || !serp || !SERP_CONTAINERS[serp.id] || !document.body) return;
+    if (pagerState.started) return;
+    pagerState.started = true;
+    pagerState.nextUrl = findNextInDoc(document);
+    if (!pagerState.nextUrl) return;
+    if (typeof IntersectionObserver !== 'function') return;
+    var sentinel = document.createElement('div');
+    sentinel.id = 'mes-pager-sentinel';
+    sentinel.style.cssText = 'height:1px';
+    document.body.appendChild(sentinel);
+    try {
+      pagerState.io = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) loadNextPage();
+        }
+      }, { rootMargin: '600px' });
+      pagerState.io.observe(sentinel);
+    } catch (e) {
+      /* 忽略 */
+    }
   }
 
   /* 解除复制限制 */
@@ -2103,6 +2402,20 @@
     allowInput.addEventListener('change', function () {
       cfg.riskAllow = parseDomainInput(allowInput.value);
       allowInput.value = cfg.riskAllow.join(', ');
+      saveCfg();
+      applySerpFeatures();
+    });
+
+    var kwInput = el('input', {
+      class: 'mes-input mes-url-in',
+      type: 'text',
+      placeholder: '扫码, 广告',
+      spellcheck: 'false'
+    });
+    kwInput.value = (cfg.keywordFilter || []).join(', ');
+    kwInput.addEventListener('change', function () {
+      cfg.keywordFilter = parseWordInput(kwInput.value);
+      kwInput.value = cfg.keywordFilter.join(', ');
       saveCfg();
       applySerpFeatures();
     });
@@ -2679,6 +2992,7 @@
     applySerpCols();
     applySerpFeatures();
     watchSerp();
+    initAutoPager();
   }
 
   function init() {
