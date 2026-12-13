@@ -2,12 +2,25 @@
 // @name         多引擎搜索
 // @name:en      Multi-Engine Search
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      1.5.0
+// @version      10.0.0
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
-// @description  一键把关键词分发给多个主流搜索引擎（含自定义引擎），搜索页自动识别关键词、隐藏广告、高亮关键词、还原跳转链接，可拦截可疑域名结果；支持暗黑护眼、结果多列与解除网页复制限制
-// @author       Jimmy
+// @description  多引擎搜索：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
+// @description:en Multi-engine search: dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
+// @author       Jackson Smith
+// @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/icon.svg
+// @icon64       https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/icon.svg
 // @match        *://*/*
+// @exclude      *://localhost/*
+// @exclude      *://127.0.0.1/*
+// @exclude      *://*.local/*
+// @exclude      *://*.internal/*
+// @exclude      *://*.alipay.com/*
+// @exclude      *://*.paypal.com/*
+// @exclude      *://*.stripe.com/*
+// @exclude      *://*.unionpay.com/*
+// @exclude      *://*.icbc.com.cn/*
+// @exclude      *://*.ccb.com/*
 // @run-at       document-end
 // @noframes
 // @grant        GM_getValue
@@ -32,7 +45,10 @@
 // @connect      *
 // ==/UserScript==
 
-// 更新日志
+// 更新日志 / Changelog
+// 10.0.0 2026-12-13  统一双端版本号；作者改为 Jackson Smith，补齐脚本说明与图标；界面支持中英双语（默认跟随系统）；
+//                    新增手机版 multi-engine-search-mobile.user.js（底部抽屉面板、加大触控尺寸、单列布局）；
+//                    新增敏感页保护：@exclude 本机/回环/内网/支付与网银域名，运行时跳过 IP、内网、登录与支付路径及含密码框页面
 // 1.5.0  2026-12-13  结果页拦截可疑域名（IP 直连 / Punycode / 高风险后缀 / 自定义黑名单，命中隐藏并给出
 //                    「已拦截 N 条」提示条可一键展开，白名单可放行；聚合结果同步过滤并计数）；
 //                    解除网页复制限制（放开 user-select、拦截站点对复制/剪切/右键/选中的阻断）
@@ -52,7 +68,8 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.5.0';
+  var VERSION = '10.0.0';
+  var FORCE_MOBILE = false;
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
 
@@ -74,6 +91,7 @@
     riskDomains: [],     // 自定义黑名单
     riskAllow: [],       // 白名单放行
     freeCopy: true,      // 解除复制限制
+    lang: 'auto',        // auto | zh | en
     custom: [],
     lastQuery: ''
   };
@@ -957,6 +975,7 @@
     if (['all', 'serp', 'none'].indexOf(cfg.showFab) < 0) cfg.showFab = 'all';
     cfg.aggLimit = Math.min(30, Math.max(5, parseInt(cfg.aggLimit, 10) || 10));
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
+    if (['auto', 'zh', 'en'].indexOf(cfg.lang) < 0) cfg.lang = 'auto';
     ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy'].forEach(function (key) {
       cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
     });

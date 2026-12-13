@@ -2,12 +2,25 @@
 // @name         多引擎搜索
 // @name:en      Multi-Engine Search
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      1.5.0
+// @version      10.0.0
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
-// @description  一键把关键词分发给多个主流搜索引擎（含自定义引擎），搜索页自动识别关键词、隐藏广告、高亮关键词、还原跳转链接，可拦截可疑域名结果；支持暗黑护眼、结果多列与解除网页复制限制
-// @author       Jimmy
+// @description  多引擎搜索：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
+// @description:en Multi-engine search: dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
+// @author       Jackson Smith
+// @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/icon.svg
+// @icon64       https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/icon.svg
 // @match        *://*/*
+// @exclude      *://localhost/*
+// @exclude      *://127.0.0.1/*
+// @exclude      *://*.local/*
+// @exclude      *://*.internal/*
+// @exclude      *://*.alipay.com/*
+// @exclude      *://*.paypal.com/*
+// @exclude      *://*.stripe.com/*
+// @exclude      *://*.unionpay.com/*
+// @exclude      *://*.icbc.com.cn/*
+// @exclude      *://*.ccb.com/*
 // @run-at       document-end
 // @noframes
 // @grant        GM_getValue
@@ -32,7 +45,10 @@
 // @connect      *
 // ==/UserScript==
 
-// 更新日志
+// 更新日志 / Changelog
+// 10.0.0 2026-12-13  统一双端版本号；作者改为 Jackson Smith，补齐脚本说明与图标；界面支持中英双语（默认跟随系统）；
+//                    新增手机版 multi-engine-search-mobile.user.js（底部抽屉面板、加大触控尺寸、单列布局）；
+//                    新增敏感页保护：@exclude 本机/回环/内网/支付与网银域名，运行时跳过 IP、内网、登录与支付路径及含密码框页面
 // 1.5.0  2026-12-13  结果页拦截可疑域名（IP 直连 / Punycode / 高风险后缀 / 自定义黑名单，命中隐藏并给出
 //                    「已拦截 N 条」提示条可一键展开，白名单可放行；聚合结果同步过滤并计数）；
 //                    解除网页复制限制（放开 user-select、拦截站点对复制/剪切/右键/选中的阻断）
@@ -52,7 +68,8 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.5.0';
+  var VERSION = '10.0.0';
+  var FORCE_MOBILE = false;
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
 
@@ -74,9 +91,99 @@
     riskDomains: [],     // 自定义黑名单
     riskAllow: [],       // 白名单放行
     freeCopy: true,      // 解除复制限制
+    lang: 'auto',        // auto | zh | en
     custom: [],
     lastQuery: ''
   };
+
+  var IS_MOBILE = FORCE_MOBILE ||
+    /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|OpenHarmony/i.test(String(navigator.userAgent || '')) ||
+    (window.innerWidth <= 820);
+
+  /* ------------------------------------------------------------------ *
+   * 中英双语：静态文案走字典，动态文案走 L()
+   * ------------------------------------------------------------------ */
+
+  var I18N_PAIRS = [
+    ['多引擎搜索', 'Multi-Engine Search'], ['多引擎', 'Multi'], ['设置', 'Settings'],
+    ['返回搜索', 'Back to search'], ['关闭面板', 'Close'],
+    ['输入关键词…', 'Type keywords…'], ['并行搜索', 'Search all'], ['聚合查询', 'Aggregate'],
+    ['当前', 'Here'], ['通用', 'General'], ['外观', 'Appearance'], ['结果页增强', 'Results page'],
+    ['页面工具', 'Page tools'], ['自定义引擎', 'Custom engines'],
+    ['语言', 'Language'], ['界面语言，默认跟随系统', 'UI language, follows system by default'],
+    ['跟随系统', 'Auto'], ['中文', 'Chinese'],
+    ['打开方式', 'Open mode'], ['并行搜索时各引擎打开的位置', 'Where engines open when searching all'],
+    ['后台标签', 'Background tab'], ['前台标签', 'Foreground tab'], ['当前页打开', 'Current tab'],
+    ['悬浮按钮', 'Floating button'], ['页面右下角的“多引擎”按钮', 'The “Multi” button at bottom-right'],
+    ['所有页面', 'All pages'], ['仅搜索页', 'Search pages only'], ['隐藏（只用快捷键）', 'Hidden (hotkey only)'],
+    ['快捷键开关', 'Hotkey switch'], ['关闭后只用悬浮按钮', 'Turn off to use the button only'],
+    ['快捷键组合', 'Hotkey combo'], ['点一下后按组合键即可改写', 'Click, then press a combo to change'],
+    ['聚合条数', 'Results per engine'], ['每个引擎最多取多少条', 'Max results kept from each engine'],
+    ['恢复默认', 'Reset'], ['重置设置（保留自定义引擎）', 'Reset settings (custom engines kept)'],
+    ['暗黑护眼', 'Dark mode'], ['仅作用于搜索结果页，可叠加暖色', 'Search pages only, optional warm tint'],
+    ['暗黑模式', 'Dark'], ['暗黑护眼（暖色）', 'Dark (warm)'], ['关闭', 'Off'],
+    ['结果列数', 'Result columns'],
+    ['聚合结果每行显示几列（窄屏自动单列）', 'Columns per row in the panel (single column on narrow screens)'],
+    ['1 列', '1 column'], ['2 列', '2 columns'], ['3 列', '3 columns'],
+    ['结果页列数', 'SERP columns'],
+    ['把搜索结果列表改成多列（窄屏自动单列）', 'Turn the result list into columns (single on narrow screens)'],
+    ['隐藏搜索广告', 'Hide ads'], ['按引擎屏蔽推广与广告块', 'Block ad blocks per engine'],
+    ['关键词高亮', 'Highlight keywords'], ['在结果标题和摘要里标出搜索词', 'Mark query terms in titles and snippets'],
+    ['还原跳转链接', 'Unwrap redirects'],
+    ['Google/Bing/百度等跳转还原为真实地址', 'Resolve Google/Bing/Baidu redirects to real URLs'],
+    ['清爽模式', 'Clean mode'], ['去掉链接下划线，悬停才显示', 'Remove underlines until hover'],
+    ['危险域名拦截', 'Block risky domains'],
+    ['隐藏可疑结果，顶部提示条可展开', 'Hide risky results with an expandable notice'],
+    ['自定义黑名单', 'Custom blocklist'],
+    ['逗号分隔，支持子域与 *. 写法', 'Comma separated, subdomains and *. supported'],
+    ['白名单放行', 'Allowlist'], ['命中的域名不拦截', 'Domains here are never blocked'],
+    ['解除复制限制', 'Free copy'], ['放开选中，放行复制/剪切/右键', 'Allow selection, copy, cut and right-click'],
+    ['名称', 'Name'], ['添加', 'Add'], ['删除', 'Delete'],
+    ['启动', 'On'], ['启用', 'On'], ['禁用', 'Off'],
+    ['还没有自定义引擎，按上面的格式添加一个试试。', 'No custom engines yet — add one above.'],
+    ['地址模板用 {q} 占位，例如 https://www.qwant.com/?q={q}；已内置的引擎不必重复添加。自定义引擎的聚合结果按通用规则抓取，版面复杂时可能只取到部分结果。',
+      'Use {q} as the keyword placeholder, e.g. https://www.qwant.com/?q={q}. Built-in engines need no duplicate entry. Custom engines are parsed generically, so complex layouts may only yield partial results.'],
+    ['提示：聚合查询由脚本后台直接请求各引擎，可能遇到验证或限流，单个引擎失败不影响其他引擎。',
+      'Note: aggregation requests each engine in the background; verification or rate limits may occur, and one failing engine does not affect the others.']
+  ];
+
+  var I18N = {};
+  I18N_PAIRS.forEach(function (p) {
+    I18N[p[0]] = p[1];
+  });
+
+  function isEn() {
+    if (cfg.lang === 'en') return true;
+    if (cfg.lang === 'zh') return false;
+    return !/^zh/i.test(String(navigator.language || 'zh'));
+  }
+
+  function L(zh, en) {
+    return isEn() ? en : zh;
+  }
+
+  // 把影子树里的中文静态文案换成英文（属性里的 placeholder/title 一并处理）
+  function localizeDom(root) {
+    if (!isEn() || !root) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    var n;
+    while ((n = walker.nextNode())) nodes.push(n);
+    nodes.forEach(function (node) {
+      var raw = node.nodeValue;
+      var key = String(raw || '').trim();
+      if (!key) return;
+      var en = I18N[key];
+      if (en && en !== key) node.nodeValue = raw.replace(key, en);
+    });
+    var attrs = root.querySelectorAll('input[placeholder], [title]');
+    for (var i = 0; i < attrs.length; i++) {
+      var ph = attrs[i].getAttribute('placeholder');
+      if (ph && I18N[ph] && I18N[ph] !== ph) attrs[i].setAttribute('placeholder', I18N[ph]);
+      var ti = attrs[i].getAttribute('title');
+      if (ti && I18N[ti] && I18N[ti] !== ti) attrs[i].setAttribute('title', I18N[ti]);
+    }
+  }
 
   /* ------------------------------------------------------------------ *
    * 基础工具
@@ -957,6 +1064,7 @@
     if (['all', 'serp', 'none'].indexOf(cfg.showFab) < 0) cfg.showFab = 'all';
     cfg.aggLimit = Math.min(30, Math.max(5, parseInt(cfg.aggLimit, 10) || 10));
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
+    if (['auto', 'zh', 'en'].indexOf(cfg.lang) < 0) cfg.lang = 'auto';
     ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy'].forEach(function (key) {
       cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
     });
