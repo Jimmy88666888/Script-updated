@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Install page](https://img.shields.io/badge/install-page-2ea44f)](https://jimmy88666888.github.io/Script-updated/)
 
-共 **33** 个用户脚本，顶层按作者归属分两层：`Local/` 收自建与本地改写，`Author/` 收第三方脚本。
+共 **34** 个用户脚本，顶层按作者归属分两层：`Local/` 收自建与本地改写，`Author/` 收第三方脚本。
 每个脚本一个**同名子目录**，目录内放电脑版 `<脚本名>.user.js` 与手机版 `<脚本名>-mobile.user.js`（该脚本没有手机版时就只放一份）。
 
 ## 快速安装
@@ -34,7 +34,7 @@ Author/                    # 第三方脚本收录（24 个，多数为电脑版
   …
 docs/index.html            # GitHub Pages 安装页
 tools/sync.mjs             # 上游同步器
-updates.json               # 机器可读清单（51 条：33 个脚本 × 电脑/手机）
+updates.json               # 机器可读清单（52 条：34 个脚本 × 电脑/手机）
 .github/workflows/sync.yml # 每日上游同步（03:17 UTC）
 auto-push.ps1              # 本地变动自动提交推送（含旧版归档与收件箱摄取）
 LICENSE
@@ -51,10 +51,11 @@ LICENSE
 
 ## 脚本清单
 
-### Local（9 个，自建与本地改写）
+### Local（10 个，自建与本地改写）
 
 | 脚本 | 版本 | 安装 | 位置 |
 | --- | --- | --- | --- |
+| [CloudLink PC](Local/CloudLink/CloudLink-PC.user.js) | 1.0.6 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/CloudLink/CloudLink-PC.user.js ) | `Local/CloudLink/` |
 | [EdgeDL 下载接管（电脑版）](Local/edge-dl/edge-dl-PC.user.js) | 3.1.4 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-mobile.user.js ) | `Local/edge-dl/` |
 | [HTML5视频播放工具（电脑版·增强合并）](Local/html5-video/html5-video-PC.user.js) | 100.0.6 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/html5-video/html5-video-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/html5-video/html5-video-mobile.user.js ) | `Local/html5-video/` |
 | [云链直链助手 手机版](Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js) | 1.2.2 | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js ) | `Local/LinkSwift-CloudLink/` |

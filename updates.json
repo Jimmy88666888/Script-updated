@@ -2214,5 +2214,36 @@
     "update_url": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js",
     "raw": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js",
     "group": "Local"
+  },
+  {
+    "file": "Local/CloudLink/CloudLink-PC.user.js",
+    "platform": "pc",
+    "name": "CloudLink PC",
+    "version": "1.0.6",
+    "author": "Jackson Smith",
+    "license": "MIT",
+    "namespace": "local.edge-userscripts/CloudLink",
+    "description": "国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。",
+    "upstream": "",
+    "upstream_install": "",
+    "match": [
+      "*://drive.google.com/*",
+      "*://drive.usercontent.google.com/*",
+      "*://docs.google.com/*",
+      "*://onedrive.live.com/*",
+      "*://*.onedrive.live.com/*",
+      "*://1drv.ms/*",
+      "*://*.sharepoint.com/*",
+      "*://*.sharepoint.cn/*",
+      "*://www.dropbox.com/*",
+      "*://dropbox.com/*",
+      "*://www.dropboxusercontent.com/*"
+    ],
+    "update_channel": "repo-mirror",
+    "mirror": "jsdelivr",
+    "universal": false,
+    "update_url": "https://jimmy88666888.github.io/Script-updated/scripts/Local/CloudLink/CloudLink-PC.user.js",
+    "raw": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/CloudLink/CloudLink-PC.user.js",
+    "group": "Local"
   }
 ]
