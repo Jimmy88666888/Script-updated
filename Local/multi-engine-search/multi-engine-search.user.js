@@ -2803,7 +2803,91 @@
     }, true);
   }
 
-  // 列数只接受 1~3
+  // 面板主题：只切换 Shadow DOM 里的配色，不影响宿主页面
+  function applyPanelTheme() {
+    if (!ui || !ui.host) return;
+    ui.host.classList.toggle('mes-light', cfg.panelTheme === 'light');
+  }
+
+  // 面板位置：记住拖动后的左上角，窗口变化时拉回可视区
+  function clampPanelPos(x, y) {
+    var w = ui && ui.panel ? ui.panel.offsetWidth || 380 : 380;
+    var h = ui && ui.panel ? ui.panel.offsetHeight || 460 : 460;
+    var maxX = Math.max(8, (window.innerWidth || 1024) - Math.min(w, window.innerWidth - 16) - 8);
+    var maxY = Math.max(8, (window.innerHeight || 768) - Math.min(h, window.innerHeight - 16) - 8);
+    return { x: Math.min(Math.max(8, Math.round(x)), maxX), y: Math.min(Math.max(8, Math.round(y)), maxY) };
+  }
+
+  function applyPanelPos() {
+    if (!ui || !ui.panel) return;
+    var pos = cfg.panelPos;
+    if (!pos) {
+      ui.panel.classList.remove('mes-moved');
+      ui.panel.style.left = '';
+      ui.panel.style.top = '';
+      return;
+    }
+    var p = clampPanelPos(pos.x, pos.y);
+    ui.panel.classList.add('mes-moved');
+    // 手机版面板是底部抽屉，固定位置会和它冲突
+    if (IS_MOBILE) {
+      ui.panel.classList.remove('mes-moved');
+      ui.panel.style.left = '';
+      ui.panel.style.top = '';
+      return;
+    }
+    ui.panel.style.left = p.x + 'px';
+    ui.panel.style.top = p.y + 'px';
+  }
+
+  function setPanelLock(on) {
+    cfg.panelLock = !!on;
+    saveCfg();
+    if (ui && ui.panel) {
+      ui.panel.classList.toggle('mes-locked', cfg.panelLock);
+      if (ui.lockBtn) {
+        ui.lockBtn.classList.toggle('on', cfg.panelLock);
+        ui.lockBtn.title = cfg.panelLock ? L('已锁定位置（点击解锁）', 'Position locked (click to unlock)') : L('锁定面板位置', 'Lock panel position');
+        ui.lockBtn.textContent = cfg.panelLock ? '🔒' : '🔓';
+      }
+    }
+  }
+
+  // 拖拽面板：按住标题栏空白处移动，松开后记住位置
+  function installPanelDrag(panel, head, gear, close) {
+    var drag = null;
+    head.classList.add('mes-drag');
+    head.addEventListener('mousedown', function (ev) {
+      if (cfg.panelLock || IS_MOBILE) return;
+      if (ev.button !== 0) return;
+      var t = ev.target;
+      while (t && t !== head) {
+        if (t === gear || t === close || (t.tagName && /^(BUTTON|INPUT|SELECT|A|KBD)$/.test(t.tagName))) return;
+        t = t.parentNode;
+      }
+      var r = panel.getBoundingClientRect();
+      drag = { dx: ev.clientX - r.left, dy: ev.clientY - r.top };
+      panel.classList.add('mes-moved');
+      panel.style.left = r.left + 'px';
+      panel.style.top = r.top + 'px';
+      ev.preventDefault();
+    });
+    window.addEventListener('mousemove', function (ev) {
+      if (!drag) return;
+      var p = clampPanelPos(ev.clientX - drag.dx, ev.clientY - drag.dy);
+      panel.style.left = p.x + 'px';
+      panel.style.top = p.y + 'px';
+    });
+    window.addEventListener('mouseup', function () {
+      if (!drag) return;
+      drag = null;
+      var r = panel.getBoundingClientRect();
+      cfg.panelPos = clampPanelPos(r.left, r.top);
+      saveCfg();
+    });
+  }
+
+
   function clampCols(v) {
     var n = parseInt(v, 10);
     if (!n || n < 1) return 1;
@@ -2967,6 +3051,43 @@
     '.mes-agg-sec b{display:inline-block;min-width:22px;height:18px;line-height:18px;padding:0 5px;border-radius:5px;font-size:11px;text-align:center}',
     '.mes-agg-sec .mes-agg-sec-t{font-weight:600;color:#c8d3e6}',
     '.mes-agg-sec em{font-style:normal;font-size:11px;color:#7f8899}',
+    ':host(.mes-light) .mes-panel{background:rgba(255,255,255,.985);color:#202124;border-color:rgba(0,0,0,.12);box-shadow:0 18px 50px rgba(0,0,0,.22)}',
+    ':host(.mes-light) .mes-head{border-bottom-color:rgba(0,0,0,.08)}',
+    ':host(.mes-light) .mes-sub{color:#80868b}',
+    ':host(.mes-light) .mes-ibtn{color:#5f6368}',
+    ':host(.mes-light) .mes-ibtn:hover{background:rgba(0,0,0,.06);color:#202124}',
+    ':host(.mes-light) .mes-input{background:#f1f3f4;border-color:#dadce0;color:#202124}',
+    ':host(.mes-light) .mes-input:focus{background:#fff;border-color:#7aa7ff}',
+    ':host(.mes-light) .mes-chip{background:rgba(0,0,0,.03);border-color:rgba(0,0,0,.12);color:#5f6368}',
+    ':host(.mes-light) .mes-chip.on{color:#0b57d0;border-color:rgba(26,86,214,.5);background:rgba(26,86,214,.10)}',
+    ':host(.mes-light) .mes-btn{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.12);color:#202124}',
+    ':host(.mes-light) .mes-btn:hover{background:rgba(0,0,0,.09)}',
+    ':host(.mes-light) .mes-status,:host(.mes-light) .mes-note{color:#5f6368}',
+    ':host(.mes-light) .mes-pill{color:#5f6368;border-color:rgba(0,0,0,.14)}',
+    ':host(.mes-light) .mes-item{background:rgba(0,0,0,.035)}',
+    ':host(.mes-light) .mes-item:hover{background:rgba(0,0,0,.06);border-color:rgba(26,86,214,.3)}',
+    ':host(.mes-light) .mes-ititle{color:#0b3ea8}',
+    ':host(.mes-light) .mes-url{color:#5f6368}',
+    ':host(.mes-light) .mes-snip{color:#3c4043}',
+    ':host(.mes-light) .mes-sec{color:#80868b}',
+    ':host(.mes-light) .mes-sec::after{background:rgba(0,0,0,.08)}',
+    ':host(.mes-light) .mes-row{border-bottom-color:rgba(0,0,0,.06)}',
+    ':host(.mes-light) .mes-sel,:host(.mes-light) .mes-num{background:#f1f3f4;color:#202124;border-color:#dadce0}',
+    ':host(.mes-light) .mes-fab{background:rgba(255,255,255,.96);border-color:rgba(0,0,0,.12);color:#202124;box-shadow:0 6px 22px rgba(0,0,0,.18)}',
+    ':host(.mes-light) .mes-agg-sec .mes-agg-sec-t{color:#3c4043}',
+    ':host(.mes-light) .mes-blk-item{background:rgba(0,0,0,.02)!important;border-color:rgba(0,0,0,.12)}',
+    ':host(.mes-light) .mes-blk-item .mes-blk-t{color:#5f6368}',
+    ':host(.mes-light) .mes-crow b{color:#202124}',
+    '.mes-panel.mes-moved{right:auto;bottom:auto}',
+    '.mes-head.mes-drag{cursor:move;user-select:none;-webkit-user-select:none}',
+    '.mes-panel.mes-locked .mes-head.mes-drag{cursor:default}',
+    '.mes-ibtn.on{background:rgba(122,167,255,.28);color:#fff}',
+    ':host(.mes-light) .mes-ibtn.on{background:rgba(26,86,214,.16);color:#0b57d0}',
+    '.mes-keys{display:flex;flex-direction:column;gap:4px;padding:4px 0 2px}',
+    '.mes-key-row{display:flex;align-items:center;gap:8px;font-size:11px;color:#8b93a5}',
+    '.mes-key-row kbd{flex:0 0 auto;min-width:64px;text-align:center;padding:2px 6px;border-radius:5px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#c8d3e6;font:11px/1.4 ui-monospace,Consolas,monospace}',
+    ':host(.mes-light) .mes-key-row{color:#5f6368}',
+    ':host(.mes-light) .mes-key-row kbd{background:#f1f3f4;border-color:#dadce0;color:#202124}',
     ':host(.mes-mobile) .mes-panel{left:0;right:0;bottom:0;width:100%!important;max-height:86vh;border-radius:16px 16px 0 0;border-bottom:0}',
     ':host(.mes-mobile) .mes-fab{right:12px;bottom:12px;padding:11px 16px;font-size:14px}',
     ':host(.mes-mobile) .mes-qrow{padding:12px 14px 8px}',
@@ -3131,8 +3252,20 @@
     var title = el('span', { class: 'mes-title', text: '多引擎搜索' });
     var sub = el('span', { class: 'mes-sub', text: 'v' + VERSION });
     var gear = el('button', { class: 'mes-ibtn', type: 'button', title: '设置', text: '⚙' });
+    var themeBtn = el('button', {
+      class: 'mes-ibtn' + (cfg.panelTheme === 'light' ? ' on' : ''),
+      type: 'button',
+      title: L('切换面板主题（浅色/深色）', 'Toggle panel theme (light/dark)'),
+      text: '◐'
+    });
+    var lockBtn = el('button', {
+      class: 'mes-ibtn' + (cfg.panelLock ? ' on' : ''),
+      type: 'button',
+      title: cfg.panelLock ? L('已锁定位置（点击解锁）', 'Position locked (click to unlock)') : L('锁定面板位置', 'Lock panel position'),
+      text: cfg.panelLock ? '🔒' : '🔓'
+    });
     var close = el('button', { class: 'mes-ibtn', type: 'button', title: '关闭面板', text: '✕' });
-    var head = el('div', { class: 'mes-head' }, [title, sub, gear, close]);
+    var head = el('div', { class: 'mes-head' }, [title, sub, themeBtn, lockBtn, gear, close]);
 
     var input = el('input', {
       class: 'mes-input',
