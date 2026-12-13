@@ -2,7 +2,7 @@
 // @name         多引擎搜索（手机版）
 // @name:en      Multi-Engine Search (Mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.8.0
+// @version      10.8.1
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @description  多引擎搜索（手机版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -47,7 +47,9 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
-// 10.8.0 2026-12-14  订阅解析器重写：剥掉 # 行内注释/YAML 头/@if 条件，兼容 adblock「||域名^」与 hosts
+// 10.8.1 2026-12-14  设置页新增「脚本总开关」：一键暂停后悬浮按钮、面板、翻页面板与结果页增强全部停用，
+//                    只在右下角留一个「多引擎已暂停 · 点此恢复」的小按钮；恢复后自动刷新
+// 10.8.0 2026-12-13  订阅解析器重写：剥掉 # 行内注释/YAML 头/@if 条件，兼容 adblock「||域名^」与 hosts
 //                    写法，自动去重并限 2 万条；命中的结果标题显示「可疑/已屏蔽」醒目标志并标注来源；
 //                    搜索结果页与聚合结果都能一键拉黑该站；关键词高亮颜色可自选；
 //                    设置新增「配置同步」：导出/导入 JSON，或上传下载到自建 WebDAV 云端
@@ -66,13 +68,14 @@
 (function () {
   'use strict';
 
-  var VERSION = '10.8.0';
+  var VERSION = '10.8.1';
   var FORCE_MOBILE = true;
   var CFG_KEY = 'mes_cfg_v1';
   var MAX_RULES = 20000;   // 单次编译的规则上限，超大订阅只取前 2 万条
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
 
   var DEFAULTS = {
+    enabled: true,       // 脚本总开关；关闭后只留一个恢复按钮
     active: ['google', 'bing', 'baidu', 'sogou', 'so360', 'ddg'],
     openMode: 'bg',      // bg=后台标签 | front=前台标签 | current=当前页
     showFab: 'all',      // all | serp | none
@@ -218,7 +221,14 @@
     ['请先填写同步地址', 'Fill in the sync URL first'],
     ['JSON 解析失败，请检查内容', 'Invalid JSON'],
     ['默认', 'Default'],
-    ['填支持 PUT/GET 的地址，例如坚果云 WebDAV 的文件链接', 'A URL accepting PUT and GET, e.g. a 坚果云 WebDAV file link']
+    ['填支持 PUT/GET 的地址，例如坚果云 WebDAV 的文件链接', 'A URL accepting PUT and GET, e.g. a 坚果云 WebDAV file link'],
+    ['脚本总开关', 'Master switch'],
+    ['关闭后悬浮按钮、面板和结果页增强全部停用，只留右下角一个恢复按钮', 'When off, the button, panel and all page tweaks stop; only a restore button stays at bottom-right'],
+    ['暂停', 'Pause'],
+    ['已暂停，正在刷新…', 'Paused, reloading…'],
+    ['多引擎已暂停 · 点此恢复', 'Multi-search paused · resume'],
+    ['脚本总开关已关闭：悬浮按钮、面板与结果页增强都不会生效', 'Master switch is off: no button, panel or page tweaks'],
+    ['恢复', 'Resume']
   ];
 
   var I18N = {};
@@ -3789,6 +3799,23 @@
       setStatus(statusLine());
     });
 
+    var masterSel = el('select', { class: 'mes-sel' }, [
+      el('option', { value: '1', text: '启用' }),
+      el('option', { value: '0', text: '暂停' })
+    ]);
+    masterSel.value = cfg.enabled ? '1' : '0';
+    masterSel.addEventListener('change', function () {
+      var on = masterSel.value === '1';
+      cfg.enabled = on;
+      saveCfg();
+      if (!on) {
+        toast(L('已暂停，正在刷新…', 'Paused, reloading…'));
+        setTimeout(function () {
+          location.reload();
+        }, 600);
+      }
+    });
+
     var langSel = el('select', { class: 'mes-sel' }, [
       el('option', { value: 'auto', text: '跟随系统' }),
       el('option', { value: 'zh', text: '中文' }),
@@ -4179,6 +4206,7 @@
     var reset = el('button', { class: 'mes-btn', type: 'button', text: '恢复默认' });
     reset.addEventListener('click', function () {
       var prevLang = cfg.lang;
+      cfg.enabled = true;
       cfg.active = DEFAULTS.active.slice();
       cfg.openMode = DEFAULTS.openMode;
       cfg.showFab = DEFAULTS.showFab;
@@ -4242,6 +4270,7 @@
       setPanelLock(cfg.panelLock);
       applyPanelPos();
       langSel.value = cfg.lang;
+      masterSel.value = cfg.enabled ? '1' : '0';
       colsSel.value = String(clampCols(cfg.cols));
       serpColsSel.value = String(clampSerpCols(cfg.serpCols));
       riskInput.value = '';
@@ -4313,6 +4342,7 @@
 
     var settingsView = el('div', { class: 'mes-view mes-settings' }, [
       el('div', { class: 'mes-sec', text: '通用' }),
+      row('脚本总开关', '关闭后悬浮按钮、面板和结果页增强全部停用，只留右下角一个恢复按钮', masterSel),
       row('语言', '界面语言，默认跟随系统', langSel),
       row('打开方式', '并行搜索时各引擎打开的位置', openMode),
       row('悬浮按钮', '页面右下角的“多引擎”按钮', showFab),
@@ -5049,8 +5079,48 @@
     initPagerRail();
   }
 
+  /* 脚本总开关：暂停后只留一个恢复按钮 */
+
+  var PAUSED_ID = 'mes-paused';
+
+  function hidePausedChip() {
+    var n = document.getElementById(PAUSED_ID);
+    if (n && n.parentNode) n.parentNode.removeChild(n);
+  }
+
+  function showPausedChip() {
+    if (!document.body || document.getElementById(PAUSED_ID)) return;
+    var b = document.createElement('button');
+    b.id = PAUSED_ID;
+    b.type = 'button';
+    b.textContent = L('多引擎已暂停 · 点此恢复', 'Multi-search paused · resume');
+    b.title = L('脚本总开关已关闭：悬浮按钮、面板与结果页增强都不会生效', 'Master switch is off: no button, panel or page tweaks');
+    b.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:2147483000;height:28px;padding:0 12px;' +
+      'border:1px solid rgba(0,0,0,.14);border-radius:999px;background:rgba(255,255,255,.94);color:#5f6368;' +
+      'font:12px/26px -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;' +
+      'box-shadow:0 4px 14px rgba(0,0,0,.16);opacity:.72;transition:opacity .15s';
+    b.addEventListener('mouseenter', function () {
+      b.style.opacity = '1';
+    });
+    b.addEventListener('mouseleave', function () {
+      b.style.opacity = '.72';
+    });
+    b.addEventListener('click', function () {
+      cfg.enabled = true;
+      saveCfg();
+      location.reload();
+    });
+    document.body.appendChild(b);
+  }
+
   function init() {
     if (!document.documentElement) return;
+    if (!cfg.enabled) {
+      // 总开关关闭：不建面板、不注入样式、不做任何页面增强
+      showPausedChip();
+      return;
+    }
+    hidePausedChip();
     if (shouldSkipPage()) return;
     if (autoDirectJump()) return;
     if (!buildUI()) return;
