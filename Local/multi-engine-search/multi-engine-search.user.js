@@ -171,7 +171,9 @@
     ['逗号分隔，命中标题或摘要即隐藏', 'Comma separated; matching titles or snippets are hidden'],
     ['自动翻页', 'Auto-pager'],
     ['滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'Load the next page on scroll (Google/Bing/Baidu/DDG)'],
-    ['扫码, 广告', 'scan, ads']
+    ['扫码, 广告', 'scan, ads'],
+    ['外链直达', 'Direct jump'],
+    ['知乎/CSDN/掘金/微博等中继页直接跳转', 'Jump through 知乎/CSDN/掘金/微博 redirect pages straight to the target']
   ];
 
   var I18N = {};
@@ -1926,8 +1928,9 @@
   }
 
   function initAutoPager() {
-    if (!cfg.autoPager || !serp || !SERP_CONTAINERS[serp.id] || !document.body) return;
+    if (!cfg.autoPager || !serp || !document.body) return;
     if (pagerState.started) return;
+    if (!pagerTarget()) return;
     pagerState.started = true;
     pagerState.nextUrl = findNextInDoc(document);
     if (!pagerState.nextUrl) return;
@@ -2514,6 +2517,7 @@
       cfg.keywordFilterOn = DEFAULTS.keywordFilterOn;
       cfg.keywordFilter = [];
       cfg.autoPager = DEFAULTS.autoPager;
+      cfg.directJump = DEFAULTS.directJump;
       saveCfg();
       openMode.value = cfg.openMode;
       showFab.value = cfg.showFab;
@@ -2526,6 +2530,11 @@
       toggleRefs.clean.value = cfg.clean ? '1' : '0';
       toggleRefs.riskFilter.value = cfg.riskFilter ? '1' : '0';
       toggleRefs.freeCopy.value = cfg.freeCopy ? '1' : '0';
+      toggleRefs.favicon.value = cfg.favicon ? '1' : '0';
+      toggleRefs.counter.value = cfg.counter ? '1' : '0';
+      toggleRefs.keywordFilterOn.value = cfg.keywordFilterOn ? '1' : '0';
+      toggleRefs.autoPager.value = cfg.autoPager ? '1' : '0';
+      toggleRefs.directJump.value = cfg.directJump ? '1' : '0';
       themeSel.value = cfg.theme;
       langSel.value = cfg.lang;
       colsSel.value = String(clampCols(cfg.cols));
@@ -2618,6 +2627,7 @@
       row('屏蔽词', '逗号分隔，命中标题或摘要即隐藏', kwInput),
       toggleRow('自动翻页', '滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'autoPager'),
       el('div', { class: 'mes-sec', text: '页面工具' }),
+      toggleRow('外链直达', '知乎/CSDN/掘金/微博等中继页直接跳转', 'directJump'),
       toggleRow('解除复制限制', '放开选中，放行复制/剪切/右键', 'freeCopy'),
       el('div', { class: 'mes-sec', text: '自定义引擎' }),
       el('div', { class: 'mes-form' }, [cName, cUrl, cAdd]),
@@ -3059,6 +3069,20 @@
     return false;
   }
 
+  // 当前页本身就是外链中继页时直接跳到目标地址
+  function autoDirectJump() {
+    if (!cfg.directJump) return false;
+    var target = directTarget(location.href);
+    if (!target || !/^https?:\/\//i.test(target)) return false;
+    if (target === location.href) return false;
+    try {
+      location.replace(target);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   /* ------------------------------------------------------------------ *
    * 初始化
    * ------------------------------------------------------------------ */
@@ -3078,6 +3102,7 @@
   function init() {
     if (!document.documentElement) return;
     if (shouldSkipPage()) return;
+    if (autoDirectJump()) return;
     if (!buildUI()) return;
     injectPageCss();
     installCopyGuard();
@@ -3125,6 +3150,7 @@
       parseDomainInput: parseDomainInput,
       parseWordInput: parseWordInput,
       matchKeyword: matchKeyword,
+      directTarget: directTarget,
       inDomainList: inDomainList,
       config: cfg,
       I18N: I18N,
