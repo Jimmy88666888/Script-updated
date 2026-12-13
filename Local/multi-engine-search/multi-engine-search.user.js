@@ -1389,21 +1389,22 @@
       'html.mes-dark [data-mes-blk="1"]>[data-mes-blk-row]{color:#a8b1c0;background:rgba(160,170,190,.12);border-color:rgba(160,170,190,.4)}',
       'html.mes-dark [data-mes-blk="1"]>[data-mes-blk-row] b{color:#ffb3a8}',
       // 右侧贴边翻页面板
-      '.mes-rail{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:4px;width:56px;padding:6px 6px;box-sizing:border-box;background:rgba(22,24,30,.94);border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:10px 0 0 10px;box-shadow:0 8px 24px rgba(0,0,0,.28);color:#e6e8ee;font:12px/1.2 -apple-system,"Microsoft YaHei",sans-serif;transition:width .18s ease,padding .18s ease;contain:layout style paint}',
+      '.mes-rail{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:4px;width:62px;padding:6px 6px;box-sizing:border-box;background:rgba(22,24,30,.94);border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:10px 0 0 10px;box-shadow:0 8px 24px rgba(0,0,0,.28);color:#e6e8ee;font:12px/1.2 -apple-system,"Microsoft YaHei",sans-serif;transition:width .18s ease,padding .18s ease;contain:layout style paint}',
       '.mes-rail *{box-sizing:border-box}',
       '.mes-rail-hd{display:flex;align-items:center;justify-content:flex-end;gap:3px;padding:0 1px;height:12px;color:#9aa3b2;font-size:10px;line-height:1}',
-      '.mes-rail-page{text-align:center;font-weight:600;font-size:12px;letter-spacing:.5px;color:#cfe0ff;white-space:nowrap;overflow:hidden}',
+      '.mes-rail-page{text-align:center;font-weight:600;font-size:12px;letter-spacing:.5px;color:#cfe0ff;white-space:nowrap;overflow:hidden;cursor:text;border-radius:5px;padding:2px 0}',
+  '.mes-rail-page:hover{background:rgba(76,141,255,.18)}',
       '.mes-rail-b{display:block;width:100%;height:28px;border:0;border-radius:7px;background:rgba(255,255,255,.06);color:#dfe4ee;font:13px/1 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;transition:background .12s}',
       '.mes-rail-b:hover{background:rgba(76,141,255,.35);color:#fff}',
       '.mes-rail-b:active{background:rgba(76,141,255,.55)}',
       '.mes-rail-mini{width:14px;height:14px;font-size:10px;padding:0;background:transparent;color:#8b93a3}',
-      '.mes-rail-jump{width:100%;height:22px;border:0;border-radius:6px;background:rgba(255,255,255,.08);color:#dfe4ee;font:11px/1 -apple-system,"Microsoft YaHei",sans-serif;text-align:center;padding:0 2px;outline:none;-moz-appearance:textfield}',
+      '.mes-rail-jump{width:100%;height:24px;border:0;border-radius:6px;background:rgba(255,255,255,.08);color:#dfe4ee;font:11px/1 -apple-system,"Microsoft YaHei",sans-serif;text-align:center;padding:0 2px;outline:none;-moz-appearance:textfield}',
       '.mes-rail-jump::-webkit-outer-spin-button,.mes-rail-jump::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}',
       '.mes-rail-jump::placeholder{color:#7d8595}',
       '.mes-rail-jump:focus{background:rgba(76,141,255,.25)}',
       '.mes-rail-gripbar{display:none;cursor:pointer;writing-mode:vertical-rl;letter-spacing:1px;text-align:center;color:#9aa3b2;font-size:12px;padding:8px 0}',
       '.mes-rail.mes-rail-min{width:22px;padding:8px 0;gap:0;overflow:hidden}',
-      '.mes-rail.mes-rail-min:hover{width:56px;padding:6px 6px}',
+      '.mes-rail.mes-rail-min:hover{width:62px;padding:6px 6px}',
       '.mes-rail.mes-rail-min .mes-rail-hd,.mes-rail.mes-rail-min .mes-rail-page,.mes-rail.mes-rail-min .mes-rail-jump,.mes-rail.mes-rail-min .mes-rail-b{display:none}',
       '.mes-rail.mes-rail-min .mes-rail-gripbar{display:flex;align-items:center;justify-content:center;height:120px}',
       '.mes-rail.mes-rail-min:hover .mes-rail-gripbar{display:none}',
@@ -2673,7 +2674,7 @@
       type: 'number',
       min: '1',
       step: '1',
-      placeholder: L('跳到第…页', 'Go to page'),
+      placeholder: L('页码', 'Page'),
       title: L('输入页码后回车，可直接跳到第 N 页', 'Type a page number and press Enter')
     });
     jump.addEventListener('keydown', function (ev) {
@@ -2689,6 +2690,11 @@
       updateRail();
     });
     jump.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    page.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      jump.focus();
+      jump.select();
+    });
     var pause = railBtn('⏸', L('暂停自动翻页', 'Pause auto-paging'), function () {
       if (pagerState.started && !pagerState.stopped && !pagerState.done) pagerPause();
       else pagerResume();
