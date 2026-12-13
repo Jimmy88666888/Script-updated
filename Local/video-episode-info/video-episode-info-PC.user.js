@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.1
+// @version      10.1.2
+// @changelog   2026-12-13 10.1.2 修片名尾部数字被削掉（「某某某3」只剩「某某某」）：只在有分隔符或「空格+补零集数」时才剥尾部集数数字，片名自带的 2/3/10 等数字保留
 // @changelog   2026-12-13 10.1.1 标题含超过三位数的长数字/日期时也自动转横排（仍排除 EP 与普通第N期/季）
 // @changelog   2026-12-12 10.0.11 竖排内边距收紧：底部 20px→4px（VERT_PAD_Y 40→24），文字压到屏幕最底、直贴播放条上沿；列容量同步放宽 16px
 // @changelog   2026-12-12 10.0.10 剧集标题压到播放条上：YouTube 标题层级抬到控制条之上（页面 45→65、全屏 90→95，仍低于抬到 100 的官方 CC，不挡字幕），自动转横排底距 14px→6px；整块仍以视口底为准，不为播放条让位
@@ -1836,7 +1837,11 @@
             }
         }
         const candidates = [
-            segs.join('-').replace(NOISE_WORDS, '').replace(RUNTIME_TAIL_RE, '').replace(/(\D)[\s\-]*\d{1,3}$/, '$1'),
+            // 只在「有分隔符」或「空格 + 补零集数」时剥尾部数字：「某某某3」「欢乐颂 3」是片名的一部分，
+            // 旧写法 [\s\-]* 允许零分隔符，会把「某某某3」削成「某某某」。
+            segs.join('-').replace(NOISE_WORDS, '').replace(RUNTIME_TAIL_RE, '')
+                .replace(/(\D)\s*[\-—–_|]+\s*\d{1,3}$/, '$1')
+                .replace(/(\D)\s+0\d{1,2}$/, '$1'),
             base.replace(NOISE_WORDS, '').replace(RUNTIME_TAIL_RE, ''),
             original,
         ];
