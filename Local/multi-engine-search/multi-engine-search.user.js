@@ -2422,10 +2422,11 @@
     pagerState.gapTimer = setTimeout(function () {
       pagerState.gapTimer = null;
       if (pagerState.stopped || pagerState.done || pagerState.loading) return;
+      // 已经在页面底部（或哨兵进入视区）就继续拉，避免观察器因内容变长而不再触发
+      var nearBottom = document.documentElement.scrollHeight - ((window.pageYOffset || 0) + window.innerHeight) < 600;
       var s = document.getElementById('mes-pager-sentinel');
-      if (!s) return;
-      var top = s.getBoundingClientRect().top;
-      if (top < window.innerHeight + 500) loadNextPage();
+      var top = s ? s.getBoundingClientRect().top : 0;
+      if (nearBottom || (s && top < window.innerHeight + 500)) loadNextPage();
     }, Math.max(100, delay || PAGER_GAP_MS));
   }
 
