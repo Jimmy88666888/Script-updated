@@ -3042,7 +3042,136 @@
     }, true);
   }
 
-  // 关键词高亮颜色：把用户选的颜色写成 CSS 变量，页面与面板共用
+  /* 配置导入导出 / 云同步 */
+
+  function b64(str) {
+    try {
+      return btoa(unescape(encodeURIComponent(String(str || ''))));
+    } catch (e) {
+      try {
+        return btoa(String(str || ''));
+      } catch (e2) {
+        return '';
+      }
+    }
+  }
+
+  function httpReq(opts) {
+    return new Promise(function (resolve) {
+      if (typeof GM_xmlhttpRequest !== 'function') {
+        resolve({ ok: false, err: 'unsupported' });
+        return;
+      }
+      try {
+        GM_xmlhttpRequest({
+          method: opts.method || 'GET',
+          url: opts.url,
+          headers: opts.headers || {},
+          data: opts.data,
+          timeout: opts.timeout || 15000,
+          onload: function (r) {
+            resolve({ ok: r.status >= 200 && r.status < 300, status: r.status, data: r.responseText || '' });
+          },
+          onerror: function () {
+            resolve({ ok: false, err: 'network' });
+          },
+          ontimeout: function () {
+            resolve({ ok: false, err: 'timeout' });
+          }
+        });
+      } catch (e) {
+        resolve({ ok: false, err: 'xhr' });
+      }
+    });
+  }
+
+  function exportConfigText() {
+    var out = {};
+    for (var k in DEFAULTS) {
+      if (Object.prototype.hasOwnProperty.call(DEFAULTS, k)) out[k] = cfg[k];
+    }
+    out.syncPass = '';   // 口令只留在本机，不进导出文件
+    out.syncUser = '';
+    return JSON.stringify({
+      app: 'multi-engine-search',
+      version: VERSION,
+      exportedAt: new Date().toISOString(),
+      cfg: out
+    }, null, 2);
+  }
+
+  // 成功返回空串，失败返回提示文案
+  function importConfigText(text) {
+    var data = null;
+    try {
+      data = JSON.parse(String(text || ''));
+    } catch (e) {
+      return L('JSON 解析失败，请检查内容', 'Invalid JSON');
+    }
+    var src = data && data.cfg && typeof data.cfg === 'object' ? data.cfg : (data && typeof data === 'object' ? data : null);
+    if (!src) return L('JSON 解析失败，请检查内容', 'Invalid JSON');
+    var keepPass = cfg.syncPass;
+    var keepUser = cfg.syncUser;
+    for (var k in DEFAULTS) {
+      if (!Object.prototype.hasOwnProperty.call(DEFAULTS, k)) continue;
+      if (src[k] === undefined || src[k] === null) continue;
+      cfg[k] = src[k];
+    }
+    cfg.syncPass = keepPass;
+    cfg.syncUser = keepUser;
+    if (!Array.isArray(cfg.blockSubs)) cfg.blockSubs = [];
+    if (!Array.isArray(cfg.custom)) cfg.custom = [];
+    if (!Array.isArray(cfg.active)) cfg.active = DEFAULTS.active.slice();
+    saveCfg();
+    ensureCompiled();
+    if (ui) rebuildUI();
+    applySerpFeatures();
+    return '';
+  }
+
+  function downloadText(name, text) {
+    try {
+      var blob = new Blob([text], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 5000);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {
+      /* 回退 */
+    }
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+
   function hexToRgba(hex, alpha) {
     var h = String(hex || '').replace('#', '');
     if (h.length === 3) h = h.replace(/(.)/g, '$1$1');
@@ -3200,6 +3329,7 @@
     } else if (layer && layer.parentNode) {
       layer.parentNode.removeChild(layer);
     }
+    applyHlColor();
   }
 
   // 聚合结果列数：窄屏回落单列，多列时同步加宽面板
@@ -3791,6 +3921,28 @@
       applySerpFeatures();
     });
 
+    var hlColor = el('input', {
+      class: 'mes-color',
+      type: 'color',
+      title: '关键词高亮颜色'
+    });
+    hlColor.value = /^#[0-9a-f]{6}$/i.test(cfg.hlColor || '') ? cfg.hlColor : DEFAULTS.hlColor;
+    var hlReset = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '默认' });
+    hlColor.addEventListener('input', function () {
+      cfg.hlColor = hlColor.value;
+      saveCfg();
+      applyHlColor();
+      if (cfg.highlight) applySerpFeatures(true);
+    });
+    hlReset.addEventListener('click', function () {
+      cfg.hlColor = DEFAULTS.hlColor;
+      hlColor.value = cfg.hlColor;
+      saveCfg();
+      applyHlColor();
+      if (cfg.highlight) applySerpFeatures(true);
+    });
+    var hlPick = el('div', { class: 'mes-hl-pick' }, [hlColor, hlReset]);
+
     var blkRulesInput = el('textarea', {
       class: 'mes-input',
       rows: '4',
@@ -3866,6 +4018,147 @@
       });
     });
     syncBlkNote();
+
+    // 配置同步：本地导入导出 + 自建云端（WebDAV 之类支持 PUT/GET 的地址）
+    var exportArea = el('textarea', {
+      class: 'mes-input',
+      rows: '5',
+      spellcheck: 'false',
+      placeholder: '粘贴配置 JSON…'
+    });
+    var btnExport = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '导出配置' });
+    var btnDownload = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '下载' });
+    var btnImport = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '导入这段' });
+    var filePick = el('input', { class: 'mes-file', type: 'file', accept: '.json,application/json' });
+
+    var syncUrl = el('input', {
+      class: 'mes-input mes-url-in',
+      type: 'text',
+      placeholder: 'https://dav.example.com/mes/config.json',
+      spellcheck: 'false'
+    });
+    syncUrl.value = cfg.syncUrl || '';
+    var syncUser = el('input', { class: 'mes-input', type: 'text', placeholder: '用户名', spellcheck: 'false' });
+    syncUser.value = cfg.syncUser || '';
+    var syncPass = el('input', { class: 'mes-input', type: 'password', placeholder: '口令' });
+    syncPass.value = cfg.syncPass || '';
+    var btnUp = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '上传到云' });
+    var btnDown = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '从云恢复' });
+    var syncNote = el('div', { class: 'mes-note' });
+
+    [syncUrl, syncUser, syncPass].forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        cfg.syncUrl = syncUrl.value.trim();
+        cfg.syncUser = syncUser.value.trim();
+        cfg.syncPass = syncPass.value;
+        saveCfg();
+      });
+    });
+
+    btnExport.addEventListener('click', function () {
+      var text = exportConfigText();
+      exportArea.value = text;
+      toast(copyText(text) ? L('已复制到剪贴板', 'Copied') : L('已生成配置，可手动复制', 'Config generated'));
+      try {
+        exportArea.focus();
+        exportArea.select();
+      } catch (e) {
+        /* 忽略 */
+      }
+    });
+
+    btnDownload.addEventListener('click', function () {
+      var ok = downloadText('multi-engine-search-config.json', exportConfigText());
+      toast(ok ? L('已下载配置文件', 'Config file downloaded') : L('当前环境不支持下载', 'Download unavailable'));
+    });
+
+    btnImport.addEventListener('click', function () {
+      var txt = String(exportArea.value || '').trim();
+      if (!txt) {
+        toast(L('请先粘贴配置 JSON', 'Paste config JSON first'));
+        return;
+      }
+      var err = importConfigText(txt);
+      toast(err || L('配置已导入，面板已刷新', 'Config imported'));
+    });
+
+    filePick.addEventListener('change', function () {
+      var f = filePick.files && filePick.files[0];
+      if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function () {
+        var err = importConfigText(String(fr.result || ''));
+        toast(err || L('配置已导入，面板已刷新', 'Config imported'));
+      };
+      fr.onerror = function () {
+        toast(L('读取文件失败', 'Failed to read file'));
+      };
+      fr.readAsText(f);
+      filePick.value = '';
+    });
+
+    function cloudHeaders() {
+      var h = { 'Content-Type': 'application/json; charset=utf-8' };
+      if (cfg.syncUser) h.Authorization = 'Basic ' + b64(cfg.syncUser + ':' + cfg.syncPass);
+      return h;
+    }
+
+    btnUp.addEventListener('click', function () {
+      var url = String(syncUrl.value || '').trim();
+      if (!/^https?:\/\//i.test(url)) {
+        toast(L('请先填写同步地址', 'Fill in the sync URL first'));
+        return;
+      }
+      cfg.syncUrl = url;
+      saveCfg();
+      btnUp.disabled = true;
+      syncNote.textContent = L('正在上传…', 'Uploading…');
+      httpReq({ method: 'PUT', url: url, headers: cloudHeaders(), data: exportConfigText() }).then(function (r) {
+        btnUp.disabled = false;
+        if (r.ok) {
+          syncNote.textContent = L('已上传 ', 'Uploaded ') + new Date().toLocaleTimeString();
+          toast(L('上传成功', 'Uploaded'));
+        } else {
+          syncNote.textContent = L('上传失败：', 'Upload failed: ') + (r.status ? 'HTTP ' + r.status : r.err || '');
+          toast(L('上传失败', 'Upload failed'));
+        }
+      });
+    });
+
+    btnDown.addEventListener('click', function () {
+      var url = String(syncUrl.value || '').trim();
+      if (!/^https?:\/\//i.test(url)) {
+        toast(L('请先填写同步地址', 'Fill in the sync URL first'));
+        return;
+      }
+      cfg.syncUrl = url;
+      saveCfg();
+      btnDown.disabled = true;
+      syncNote.textContent = L('正在读取云端配置…', 'Loading from cloud…');
+      var bust = url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+      httpReq({ method: 'GET', url: bust, headers: cloudHeaders() }).then(function (r) {
+        btnDown.disabled = false;
+        if (!r.ok) {
+          syncNote.textContent = L('读取失败：', 'Load failed: ') + (r.status ? 'HTTP ' + r.status : r.err || '');
+          toast(L('读取失败', 'Load failed'));
+          return;
+        }
+        var err = importConfigText(r.data);
+        if (err) {
+          syncNote.textContent = err;
+          toast(err);
+          return;
+        }
+        toast(L('已从云端恢复配置', 'Restored from cloud'));
+      });
+    });
+
+    var syncBtns = el('div', { class: 'mes-btnrow' }, [btnExport, btnDownload, btnImport, filePick]);
+    var cloudBtns = el('div', { class: 'mes-btnrow' }, [btnUp, btnDown]);
+    var cloudBox = el('div', { class: 'mes-cloud' }, [
+      syncUrl,
+      el('div', { class: 'mes-btnrow' }, [syncUser, syncPass])
+    ]);
 
     var reset = el('button', { class: 'mes-btn', type: 'button', text: '恢复默认' });
     reset.addEventListener('click', function () {
