@@ -2566,6 +2566,8 @@
       var top = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 8;
       if (instant) {
         window.scrollTo(0, Math.max(0, Math.round(top)));
+        pagerState.jumpLabel = want;
+        pagerState.jumpLabelUntil = Date.now() + 2500;
         pagerState.jumpHold = true;
         setTimeout(function () { pagerState.jumpHold = false; }, 700);
       } else {
@@ -2624,6 +2626,7 @@
     if (!r.el || !r.el.isConnected) return;
     var cur = pagerCurrentPage();
     var total = pagerPageCount();
+    if (pagerState.jumpLabel && Date.now() < pagerState.jumpLabelUntil) cur = pagerState.jumpLabel;
     r.page.textContent = cur + ' / ' + total;
     r.page.title = L('第 ' + cur + ' / ' + total + ' 页', 'Page ' + cur + ' of ' + total);
     var running = pagerState.started && !pagerState.stopped && !pagerState.done;
