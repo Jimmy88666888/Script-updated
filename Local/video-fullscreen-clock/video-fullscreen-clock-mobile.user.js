@@ -687,6 +687,11 @@
             max-width: 100%;
             box-sizing: border-box;
         }
+        #vts-general input[type=text] {
+            width: 176px;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
         #vts-submit {
             margin-top: 10px;
             text-align: center;
@@ -956,6 +961,7 @@
         settingBox.querySelector("#vts-bottom-font-size").addEventListener("input",function(){radioChange(this.value,'bottomfont')});
         settingBox.querySelector("#vts-general-check5").addEventListener("change",function(){radioChange(this.checked,'bottombar')});
         settingBox.querySelector("#vts-general-check6").addEventListener("change",function(){radioChange(this.checked,'weather')});
+        settingBox.querySelector("#vts-general-weathercity").addEventListener("change",function(){setWeatherCity(this.value)});
         settingBox.querySelector("#vts-general-check7").addEventListener("change",function(){radioChange(this.checked,'showdate')});
         settingBox.querySelector("#vts-general-check8").addEventListener("change",function(){radioChange(this.checked,'showweekday')});
         settingBox.querySelector("#vts-general-check9").addEventListener("change",function(){radioChange(this.checked,'showlunar')});
@@ -1022,6 +1028,7 @@
         settingBox.querySelector("#vts-general-check4").checked = webClock;
         settingBox.querySelector("#vts-general-check5").checked = bottomBarOn;
         settingBox.querySelector("#vts-general-check6").checked = weatherShow;
+        settingBox.querySelector("#vts-general-weathercity").value = weatherCity;
         settingBox.querySelector("#vts-general-check7").checked = showDate;
         settingBox.querySelector("#vts-general-check8").checked = showWeekday;
         settingBox.querySelector("#vts-general-check9").checked = showLunar;
@@ -1292,6 +1299,7 @@
         GM_setValue("bottom_font",bottomFontSize);
         GM_setValue("bottom_bar",bottomBarOn);
         GM_setValue("show_weather",weatherShow);
+        GM_setValue("weather_city",weatherCity);
         GM_setValue("show_date",showDate);
         GM_setValue("show_weekday",showWeekday);
         GM_setValue("show_lunar",showLunar);
@@ -1336,7 +1344,7 @@
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -1438,6 +1446,8 @@
         rainbowText = false;
         rainbowStyle = "rainbow";
         weatherShow = true;
+        weatherCity = "";
+        try { GM_setValue("weather_city", ""); } catch (e) {}
         showDate = true;
         showWeekday = true;
         showLunar = true;
@@ -2135,13 +2145,68 @@
         return null;
     }
 
+    // v1.0.7：自定义天气城市。设了之后所有时区行共用同一份天气，不随时区城市变化。
+    const WEATHER_CUSTOM_KEY = "@custom";
+
     function weatherOf(zone) {
         if (!weatherShow) return "";
-        const w = weatherState[zone.tz];
+        const w = weatherState[weatherCity ? WEATHER_CUSTOM_KEY : zone.tz];
         return (w && w.text) ? w.text : "";
     }
 
-    // 拉取天气：每个时区一条请求，失败就保持空白，不打扰
+    // 自定义城市坐标：先查内置表（城市名 / 时区名），查不到再走 Open-Meteo 地理编码
+    const geocodeCache = {};
+    function coordOfCity(name) {
+        const t = String(name || "").trim();
+        if (!t) return null;
+        const tz = resolveZone(t);
+        if (tz && coordOf(tz)) return coordOf(tz);
+        const byName = CITY_ZONES[zoneKey(t)];
+        if (byName && coordOf(byName)) return coordOf(byName);
+        return null;
+    }
+
+    function geocodeCity(name, done) {
+        const key = zoneKey(name) || String(name);
+        const hit = geocodeCache[key];
+        if (hit && (Date.now() - hit.ts) < 3600 * 1000) { done(hit.coord); return; }
+        const url = "https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&format=json&name=" +
+            encodeURIComponent(String(name).trim());
+        fetch(url, { credentials: "omit" })
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+                const first = j && j.results && j.results[0];
+                const coord = (first && typeof first.latitude === "number" && typeof first.longitude === "number")
+                    ? [first.latitude, first.longitude] : null;
+                geocodeCache[key] = { coord: coord, ts: Date.now() };
+                done(coord);
+            })
+            .catch(function () {
+                geocodeCache[key] = { coord: null, ts: Date.now() };
+                done(null);
+            });
+    }
+
+    function fetchWeatherInto(st, coord) {
+        st.pending = true;
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + coord[0] +
+            "&longitude=" + coord[1] + "&current=temperature_2m,weather_code&timezone=auto";
+        fetch(url, { credentials: "omit" })
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+                const c = j && j.current;
+                if (c && typeof c.temperature_2m === "number") {
+                    st.text = (WCODE[c.weather_code] || "天气") + " " + Math.round(c.temperature_2m) + "°";
+                }
+                st.ts = Date.now();
+            })
+            .catch(function () {
+                st.ts = Date.now(); // 失败也记时间，避免每秒重试
+            })
+            .then(function () { st.pending = false; });
+    }
+
+    // 拉取天气：自定义城市只发一条请求；否则每个时区一条。失败就保持空白，不打扰
     let weatherLastCheck = 0;
     const WEATHER_CHECK_GAP = 30 * 1000; // 每 30 秒才检查一次，不必每秒遍历时区
     function refreshWeather(force) {
@@ -2150,29 +2215,38 @@
         const now = Date.now();
         if (!force && weatherLastCheck && (now - weatherLastCheck) < WEATHER_CHECK_GAP) return;
         weatherLastCheck = now;
+        if (weatherCity) {
+            const st = weatherState[WEATHER_CUSTOM_KEY] || (weatherState[WEATHER_CUSTOM_KEY] = {});
+            if (st.pending) return;
+            if (st.ts && (now - st.ts) < WEATHER_TTL) return;
+            const coord = coordOfCity(weatherCity);
+            if (coord) { fetchWeatherInto(st, coord); return; }
+            st.pending = true;
+            geocodeCity(weatherCity, function (c) {
+                if (!c) { st.ts = Date.now(); st.pending = false; return; }
+                fetchWeatherInto(st, c);
+            });
+            return;
+        }
         getZones().forEach(function (zone) {
             const st = weatherState[zone.tz] || (weatherState[zone.tz] = {});
             if (st.pending) return;
             if (st.ts && (now - st.ts) < WEATHER_TTL) return;
             const coord = coordOfZone(zone);
             if (!coord) return; // 完全查不到城市的时区，不取天气
-            st.pending = true;
-            const url = "https://api.open-meteo.com/v1/forecast?latitude=" + coord[0] +
-                "&longitude=" + coord[1] + "&current=temperature_2m,weather_code&timezone=auto";
-            fetch(url, { credentials: "omit" })
-                .then(function (r) { return r.json(); })
-                .then(function (j) {
-                    const c = j && j.current;
-                    if (c && typeof c.temperature_2m === "number") {
-                        st.text = (WCODE[c.weather_code] || "天气") + " " + Math.round(c.temperature_2m) + "°";
-                    }
-                    st.ts = Date.now();
-                })
-                .catch(function () {
-                    st.ts = Date.now(); // 失败也记时间，避免每秒重试
-                })
-                .then(function () { st.pending = false; });
+            fetchWeatherInto(st, coord);
         });
+    }
+
+    // 设置面板切换天气城市：清掉旧的自定义天气，立刻重取
+    function setWeatherCity(value) {
+        const next = String(value == null ? "" : value).trim();
+        if (next === weatherCity) return;
+        weatherCity = next;
+        GM_setValue("weather_city", weatherCity);
+        delete weatherState[WEATHER_CUSTOM_KEY];
+        weatherLastCheck = 0;
+        refreshWeather(true);
     }
 
     function zoneParts(zone, date) {
