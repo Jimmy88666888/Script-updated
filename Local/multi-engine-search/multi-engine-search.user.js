@@ -2,7 +2,7 @@
 // @name         多引擎搜索（电脑版）
 // @name:en      Multi-Engine Search (PC)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.6.0
+// @version      10.7.0
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @description  多引擎搜索（电脑版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -47,6 +47,9 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
+// 10.7.0 2026-12-13  自动翻页首屏不再排队（首屏没铺满时提前预取），并支持全站通用：任意带「下一页」的页面
+//                    都能续页；面板新增拖动/锁定位置、深浅主题切换，页面新增浅色主题；补齐 Alt+Shift 快捷键
+//                    并在设置页列出说明；右侧面板收起按钮放大到 20px
 // 10.6.0 2026-12-13  翻页面板新增页码输入（回车直达第 N 页）、自动翻页改为离底半屏即预载下一页；聚合结果新增
 //                    「按引擎分区」开关，各引擎结果分块展示、块头标注引擎与条数
 // 10.5.0 2026-12-13  结果页三列铺满全宽、去右栏；右侧贴边翻页面板（页数 / 暂停继续 / 上下页 / 顶底 / 收起），
@@ -54,14 +57,12 @@
 // 10.4.1 2026-12-13  脚本名区分平台：电脑版「多引擎搜索（电脑版）」、手机版「多引擎搜索（手机版）」，中英文名与说明同步
 // 10.4.0 2026-12-13  屏蔽规则覆盖自有聚合结果（命中折叠为「已屏蔽 · 域名」一行，可点显示还原，规则/订阅改动即时重算）；
 //                    手机版新增「仅 WiFi 下更新订阅」，移动网络下跳过自动拉取，手动「更新订阅」仍强制刷新
-// 10.3.0 2026-12-13  新增 uBlacklist 兼容的结果屏蔽：支持 *://*.站点/* 匹配模式、/正则/、裸域名三种写法，命中结果
-//                    折叠为一行「已屏蔽」提示可展开；支持添加 uBlacklist 订阅地址（含 TSV 两级订阅），规则与拉取结果
-//                    分开缓存，24 小时内不重复请求，设置页可看规则条数并手动更新；设置面板窄屏（≤520px）改为规则框整行铺满
+
 
 (function () {
   'use strict';
 
-  var VERSION = '10.6.0';
+  var VERSION = '10.7.0';
   var FORCE_MOBILE = false;
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
@@ -4413,6 +4414,7 @@
       rsTimer = setTimeout(function () {
         applyCols();
         applySerpCols();
+        if (cfg.panelPos) applyPanelPos();
       }, 150);
     });
     // 页面脚本常在加载后才补内容，稍后再补两轮

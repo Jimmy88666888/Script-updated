@@ -2,7 +2,7 @@
 // @name         多引擎搜索（手机版）
 // @name:en      Multi-Engine Search (Mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.6.0
+// @version      10.7.0
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @description  多引擎搜索（手机版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -47,6 +47,9 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
+// 10.7.0 2026-12-13  自动翻页首屏不再排队（首屏没铺满时提前预取），并支持全站通用：任意带「下一页」的页面
+//                    都能续页；面板新增拖动/锁定位置、深浅主题切换，页面新增浅色主题；补齐 Alt+Shift 快捷键
+//                    并在设置页列出说明；右侧面板收起按钮放大到 20px
 // 10.6.0 2026-12-13  翻页面板新增页码输入（回车直达第 N 页）、自动翻页改为离底半屏即预载下一页；聚合结果新增
 //                    「按引擎分区」开关，各引擎结果分块展示、块头标注引擎与条数
 // 10.5.0 2026-12-13  结果页三列铺满全宽、去右栏；右侧贴边翻页面板（页数 / 暂停继续 / 上下页 / 顶底 / 收起），
@@ -54,14 +57,12 @@
 // 10.4.1 2026-12-13  脚本名区分平台：电脑版「多引擎搜索（电脑版）」、手机版「多引擎搜索（手机版）」，中英文名与说明同步
 // 10.4.0 2026-12-13  屏蔽规则覆盖自有聚合结果（命中折叠为「已屏蔽 · 域名」一行，可点显示还原，规则/订阅改动即时重算）；
 //                    手机版新增「仅 WiFi 下更新订阅」，移动网络下跳过自动拉取，手动「更新订阅」仍强制刷新
-// 10.3.0 2026-12-13  新增 uBlacklist 兼容的结果屏蔽：支持 *://*.站点/* 匹配模式、/正则/、裸域名三种写法，命中结果
-//                    折叠为一行「已屏蔽」提示可展开；支持添加 uBlacklist 订阅地址（含 TSV 两级订阅），规则与拉取结果
-//                    分开缓存，24 小时内不重复请求，设置页可看规则条数并手动更新；设置面板窄屏（≤520px）改为规则框整行铺满
+
 
 (function () {
   'use strict';
 
-  var VERSION = '10.6.0';
+  var VERSION = '10.7.0';
   var FORCE_MOBILE = true;
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
@@ -77,7 +78,11 @@
     highlight: true,
     unredirect: true,
     clean: true,
-    theme: 'none',       // none | dark | warm
+    theme: 'none',       // none | dark | warm | light（页面主题）
+    panelTheme: 'dark',  // dark | light（面板主题）
+    panelLock: false,    // 面板位置锁定
+    panelPos: null,      // { x, y } 面板左上角，null=默认右下角
+    pagerAll: true,      // 自动翻页在任意带“下一页”的页面生效
     cols: 2,             // 聚合结果列数 1~3
     serpCols: 2,         // 搜索结果页列数 0=关闭 | 2 | 3
     riskFilter: true,    // 拦截可疑域名结果
@@ -1168,9 +1173,15 @@
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
     if (['auto', 'zh', 'en'].indexOf(cfg.lang) < 0) cfg.lang = 'auto';
     ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy',
-      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'railOn', 'aggGroup', 'directJump', 'blockOn', 'subsWifiOnly'].forEach(function (key) {
+      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'railOn', 'aggGroup', 'directJump', 'blockOn', 'subsWifiOnly',
+      'pagerAll'].forEach(function (key) {
       cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
     });
+    if (['none', 'dark', 'warm', 'light'].indexOf(cfg.theme) < 0) cfg.theme = 'none';
+    if (['dark', 'light'].indexOf(cfg.panelTheme) < 0) cfg.panelTheme = 'dark';
+    if (!cfg.panelPos || typeof cfg.panelPos !== 'object' ||
+      !isFinite(cfg.panelPos.x) || !isFinite(cfg.panelPos.y)) cfg.panelPos = null;
+    else cfg.panelPos = { x: Math.round(cfg.panelPos.x), y: Math.round(cfg.panelPos.y) };
     cfg.blockRules = typeof cfg.blockRules === 'string' ? cfg.blockRules : '';
     cfg.blockSubs = (Array.isArray(cfg.blockSubs) ? cfg.blockSubs : []).map(function (s) {
       var url = '';
@@ -1360,6 +1371,15 @@
       'html.mes-dark body input,html.mes-dark body textarea,html.mes-dark body select,html.mes-dark body button{background:#171c24!important;color:#d6dbe4!important;border-color:#2a313d!important}',
       'html.mes-dark body img,html.mes-dark body video,html.mes-dark body canvas{opacity:.92}',
       'html.mes-dark body hr{border-color:#242a35!important}',
+      // 页面浅色主题：把常被站点做成深色的结果页统一压成白底深字
+      'html.mes-light-page{background:#fff!important;color-scheme:light}',
+      'html.mes-light-page body{background:#fff!important;color:#202124!important}',
+      'html.mes-light-page body div,html.mes-light-page body section,html.mes-light-page body article,html.mes-light-page body main,html.mes-light-page body aside,html.mes-light-page body header,html.mes-light-page body footer,html.mes-light-page body nav,html.mes-light-page body ul,html.mes-light-page body ol,html.mes-light-page body li,html.mes-light-page body table,html.mes-light-page body tr,html.mes-light-page body td,html.mes-light-page body form{background-color:transparent!important}',
+      'html.mes-light-page body p,html.mes-light-page body span,html.mes-light-page body div,html.mes-light-page body li,html.mes-light-page body td,html.mes-light-page body h1,html.mes-light-page body h2,html.mes-light-page body h3,html.mes-light-page body h4,html.mes-light-page body strong,html.mes-light-page body b,html.mes-light-page body em,html.mes-light-page body label,html.mes-light-page body cite{color:#202124!important}',
+      'html.mes-light-page body a,html.mes-light-page body a *{color:#1a0dab!important}',
+      'html.mes-light-page body a:visited,html.mes-light-page body a:visited *{color:#681da8!important}',
+      'html.mes-light-page body input,html.mes-light-page body textarea,html.mes-light-page body select,html.mes-light-page body button{background:#fff!important;color:#202124!important;border-color:#d2d5da!important}',
+      'html.mes-light-page #mes-pager-note{color:#5f6368}',
       'html.mes-ser-cols #rso,html.mes-ser-cols #b_results,html.mes-ser-cols #content_left,html.mes-ser-cols #links,html.mes-ser-cols #web,html.mes-ser-cols .searchCenterMiddle,html.mes-ser-cols .serp-list,html.mes-ser-cols #results,html.mes-ser-cols #result{display:grid!important;grid-template-columns:repeat(var(--mes-scols,2),minmax(0,1fr))!important;column-gap:16px!important;row-gap:14px!important;align-items:start!important}',
       'html.mes-ser-cols #rso>*,html.mes-ser-cols #b_results>*,html.mes-ser-cols #content_left>*,html.mes-ser-cols #links>*,html.mes-ser-cols #web>*,html.mes-ser-cols .searchCenterMiddle>*,html.mes-ser-cols .serp-list>*,html.mes-ser-cols #results>*,html.mes-ser-cols #result>*{width:auto!important;max-width:100%!important;min-width:0!important;float:none!important;margin-left:0!important;margin-right:0!important;overflow-wrap:anywhere!important}',
       'html.mes-ser-cols #b_results>.b_pag,html.mes-ser-cols #b_results>.b_no,html.mes-ser-cols #content_left>.page{grid-column:1/-1!important}',
@@ -1390,25 +1410,33 @@
       // 右侧贴边翻页面板
       '.mes-rail{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:4px;width:62px;padding:6px 6px;box-sizing:border-box;background:rgba(22,24,30,.94);border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:10px 0 0 10px;box-shadow:0 8px 24px rgba(0,0,0,.28);color:#e6e8ee;font:12px/1.2 -apple-system,"Microsoft YaHei",sans-serif;transition:width .18s ease,padding .18s ease;contain:layout style paint}',
       '.mes-rail *{box-sizing:border-box}',
-      '.mes-rail-hd{display:flex;align-items:center;justify-content:flex-end;gap:3px;padding:0 1px;height:12px;color:#9aa3b2;font-size:10px;line-height:1}',
+      '.mes-rail-hd{display:flex;align-items:center;justify-content:flex-end;gap:3px;padding:0 1px;height:18px;color:#9aa3b2;font-size:10px;line-height:1}',
       '.mes-rail-page{text-align:center;font-weight:600;font-size:12px;letter-spacing:.5px;color:#cfe0ff;white-space:nowrap;overflow:hidden;cursor:text;border-radius:5px;padding:2px 0}',
   '.mes-rail-page:hover{background:rgba(76,141,255,.18)}',
       '.mes-rail-b{display:block;width:100%;height:28px;border:0;border-radius:7px;background:rgba(255,255,255,.06);color:#dfe4ee;font:13px/1 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;transition:background .12s}',
       '.mes-rail-b:hover{background:rgba(76,141,255,.35);color:#fff}',
       '.mes-rail-b:active{background:rgba(76,141,255,.55)}',
-      '.mes-rail-mini{width:14px;height:14px;font-size:10px;padding:0;background:transparent;color:#8b93a3}',
+      '.mes-rail-mini{width:20px;height:20px;font-size:13px;padding:0;background:rgba(255,255,255,.08);border-radius:6px;color:#c3cad8}',
       '.mes-rail-jump{width:100%;height:24px;border:0;border-radius:6px;background:rgba(255,255,255,.08);color:#dfe4ee;font:11px/1 -apple-system,"Microsoft YaHei",sans-serif;text-align:center;padding:0 2px;outline:none;-moz-appearance:textfield}',
       '.mes-rail-jump::-webkit-outer-spin-button,.mes-rail-jump::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}',
       '.mes-rail-jump::placeholder{color:#7d8595}',
       '.mes-rail-jump:focus{background:rgba(76,141,255,.25)}',
       '.mes-rail-gripbar{display:none;cursor:pointer;writing-mode:vertical-rl;letter-spacing:1px;text-align:center;color:#9aa3b2;font-size:12px;padding:8px 0}',
-      '.mes-rail.mes-rail-min{width:22px;padding:8px 0;gap:0;overflow:hidden}',
+      '.mes-rail.mes-rail-min{width:26px;padding:8px 0;gap:0;overflow:hidden}',
       '.mes-rail.mes-rail-min:hover{width:62px;padding:6px 6px}',
       '.mes-rail.mes-rail-min .mes-rail-hd,.mes-rail.mes-rail-min .mes-rail-page,.mes-rail.mes-rail-min .mes-rail-jump,.mes-rail.mes-rail-min .mes-rail-b{display:none}',
       '.mes-rail.mes-rail-min .mes-rail-gripbar{display:flex;align-items:center;justify-content:center;height:120px}',
       '.mes-rail.mes-rail-min:hover .mes-rail-gripbar{display:none}',
       '.mes-rail.mes-rail-min:hover .mes-rail-hd,.mes-rail.mes-rail-min:hover .mes-rail-page,.mes-rail.mes-rail-min:hover .mes-rail-jump,.mes-rail.mes-rail-min:hover .mes-rail-b{display:block}',
       'html.mes-dark .mes-rail{background:rgba(16,18,23,.94);border-color:rgba(255,255,255,.12)}',
+      'html.mes-light-page .mes-rail{background:rgba(255,255,255,.96);border-color:rgba(0,0,0,.12);box-shadow:0 8px 24px rgba(0,0,0,.14);color:#3c4043}',
+      'html.mes-light-page .mes-rail-page{color:#1a56d6}',
+      'html.mes-light-page .mes-rail-b{background:rgba(0,0,0,.05);color:#3c4043}',
+      'html.mes-light-page .mes-rail-b:hover{background:rgba(76,141,255,.18);color:#0b57d0}',
+      'html.mes-light-page .mes-rail-mini{background:rgba(0,0,0,.06);color:#5f6368}',
+      'html.mes-light-page .mes-rail-jump{background:rgba(0,0,0,.05);color:#3c4043}',
+      'html.mes-light-page .mes-rail-jump::placeholder{color:#80868b}',
+      'html.mes-light-page .mes-rail-gripbar{color:#5f6368}',
       '@media (max-width:520px){.mes-rail{width:44px;padding:5px 4px;gap:3px}.mes-rail-b{height:26px}.mes-rail.mes-rail-min{width:16px}.mes-rail.mes-rail-min:hover{width:44px;padding:5px 4px}}',
       '@media print{.mes-rail{display:none!important}}'
     ].join('');
@@ -2336,24 +2364,23 @@
 
   // 自动翻页的容器：已知引擎用固定选择器，其余用首条结果块的父节点承接
   function pagerTarget() {
-    if (!serp) return null;
-    var conf = SERP_CONTAINERS[serp.id];
+    var conf = serp ? SERP_CONTAINERS[serp.id] : null;
     if (conf) {
       var list = document.querySelector(conf.list);
       if (list) return { list: list, item: conf.item, generic: false };
     }
-    var blocks = serpBlocks();
-    if (!blocks.length) return null;
+    var blocks = serp ? serpBlocks() : genericBlocksIn(document);
+    if (blocks.length < (serp ? 1 : 3)) return null;
     var parent = blocks[0].parentElement;
     if (!parent || parent === document.body || parent === document.documentElement) return null;
     return { list: parent, item: '', generic: true };
   }
 
   function loadNextPage() {
-    if (!serp || pagerState.loading || !pagerState.nextUrl || pagerState.stopped || pagerState.done) return;
-    // 两页之间强制留出间隔：观察器和按钮都不会把请求连成串
+    if ((!serp && !cfg.pagerAll) || pagerState.loading || !pagerState.nextUrl || pagerState.stopped || pagerState.done) return;
+    // 两页之间强制留出间隔：观察器和按钮都不会把请求连成串（首屏不排队，启动更快）
     var since = Date.now() - (pagerState.lastLoad || 0);
-    if (since < PAGER_GAP_MS) {
+    if (pagerState.pages > 0 && since < PAGER_GAP_MS) {
       scheduleAutoNext(PAGER_GAP_MS - since);
       return;
     }
@@ -2410,10 +2437,12 @@
         pagerStop(L('没有更多结果', 'No more results'));
         return;
       }
-      var scope = serpScope(SERP_RULES[serp.id] || null);
-      if (scope) scope.removeAttribute('data-mes-hl');
-      applySerpFeatures(true);
-      applySerpFeatures(false);
+      if (serp) {
+        var scope = serpScope(SERP_RULES[serp.id] || null);
+        if (scope) scope.removeAttribute('data-mes-hl');
+        applySerpFeatures(true);
+        applySerpFeatures(false);
+      }
       // 跳页目标已到位就滚过去
       if (pagerState.jumpTo && pagerPageCount() >= pagerState.jumpTo) {
         var jumpTarget = pagerState.jumpTo;
@@ -2447,7 +2476,7 @@
       var top = s ? s.getBoundingClientRect().top : 0;
       var needJump = pagerState.jumpTo && pagerPageCount() < pagerState.jumpTo;
       if (nearBottom || needJump || (s && top < window.innerHeight + half)) loadNextPage();
-    }, Math.max(100, delay || PAGER_GAP_MS));
+    }, Math.max(100, delay || (pagerState.pages ? PAGER_GAP_MS : 250)));
   }
 
   // 预加载距离：视口的 0.5 倍
@@ -2484,11 +2513,15 @@
     return s;
   }
 
+  function pagerBlocks() {
+    return serp ? serpBlocks() : genericBlocksIn(document);
+  }
+
   function pagerPrepare() {
     if (pagerState.seenReady) return;
     pagerState.seenReady = true;
     pagerState.seen = Object.create(null);
-    var blocks = serpBlocks();
+    var blocks = pagerBlocks();
     blocks.forEach(function (b) {
       var k = resultKey(b);
       if (k) pagerState.seen[k] = 1;
@@ -2498,13 +2531,21 @@
   }
 
   function initAutoPager() {
-    if (!cfg.autoPager || !serp || !document.body) return;
+    if (!cfg.autoPager || !document.body) return;
+    if (!serp && !cfg.pagerAll) return;
     if (pagerState.started || pagerState.done) return;
     if (!pagerTarget()) return;
     pagerPrepare();
     pagerState.started = true;
     if (!pagerState.nextUrl) return;
     if (!ensurePagerObserver(pagerSentinel())) return;
+    // 首屏没铺满时先预取一页，避免用户滑到底才开始等
+    try {
+      var short = (document.documentElement.scrollHeight || 0) < (window.innerHeight || 800) * 1.6;
+      if (short) scheduleAutoNext(220);
+    } catch (e) {
+      /* 忽略 */
+    }
   }
 
   // 手动暂停 / 继续
@@ -2645,7 +2686,7 @@
   }
 
   function initPagerRail() {
-    if (!serp || !document.body) {
+    if (!document.body || (!serp && !(cfg.pagerAll && pagerState.started))) {
       removeRail();
       return;
     }
@@ -2763,23 +2804,114 @@
     }, true);
   }
 
-  // 列数只接受 1~3
+  // 面板主题：只切换 Shadow DOM 里的配色，不影响宿主页面
+  function applyPanelTheme() {
+    if (!ui || !ui.host) return;
+    ui.host.classList.toggle('mes-light', cfg.panelTheme === 'light');
+  }
+
+  // 面板位置：记住拖动后的左上角，窗口变化时拉回可视区
+  function clampPanelPos(x, y) {
+    var w = ui && ui.panel ? ui.panel.offsetWidth || 380 : 380;
+    var h = ui && ui.panel ? ui.panel.offsetHeight || 460 : 460;
+    var maxX = Math.max(8, (window.innerWidth || 1024) - Math.min(w, window.innerWidth - 16) - 8);
+    var maxY = Math.max(8, (window.innerHeight || 768) - Math.min(h, window.innerHeight - 16) - 8);
+    return { x: Math.min(Math.max(8, Math.round(x)), maxX), y: Math.min(Math.max(8, Math.round(y)), maxY) };
+  }
+
+  function applyPanelPos() {
+    if (!ui || !ui.panel) return;
+    var pos = cfg.panelPos;
+    if (!pos) {
+      ui.panel.classList.remove('mes-moved');
+      ui.panel.style.left = '';
+      ui.panel.style.top = '';
+      return;
+    }
+    var p = clampPanelPos(pos.x, pos.y);
+    ui.panel.classList.add('mes-moved');
+    // 手机版面板是底部抽屉，固定位置会和它冲突
+    if (IS_MOBILE) {
+      ui.panel.classList.remove('mes-moved');
+      ui.panel.style.left = '';
+      ui.panel.style.top = '';
+      return;
+    }
+    ui.panel.style.left = p.x + 'px';
+    ui.panel.style.top = p.y + 'px';
+  }
+
+  function setPanelLock(on) {
+    cfg.panelLock = !!on;
+    saveCfg();
+    if (ui && ui.panel) {
+      ui.panel.classList.toggle('mes-locked', cfg.panelLock);
+      if (ui.lockBtn) {
+        ui.lockBtn.classList.toggle('on', cfg.panelLock);
+        ui.lockBtn.title = cfg.panelLock ? L('已锁定位置（点击解锁）', 'Position locked (click to unlock)') : L('锁定面板位置', 'Lock panel position');
+        ui.lockBtn.textContent = cfg.panelLock ? '🔒' : '🔓';
+      }
+    }
+  }
+
+  // 拖拽面板：按住标题栏空白处移动，松开后记住位置
+  function installPanelDrag(panel, head, gear, close) {
+    var drag = null;
+    head.classList.add('mes-drag');
+    head.addEventListener('mousedown', function (ev) {
+      if (cfg.panelLock || IS_MOBILE) return;
+      if (ev.button !== 0) return;
+      var t = ev.target;
+      while (t && t !== head) {
+        if (t === gear || t === close || (t.tagName && /^(BUTTON|INPUT|SELECT|A|KBD)$/.test(t.tagName))) return;
+        t = t.parentNode;
+      }
+      var r = panel.getBoundingClientRect();
+      drag = { dx: ev.clientX - r.left, dy: ev.clientY - r.top };
+      panel.classList.add('mes-moved');
+      panel.style.left = r.left + 'px';
+      panel.style.top = r.top + 'px';
+      ev.preventDefault();
+    });
+    window.addEventListener('mousemove', function (ev) {
+      if (!drag) return;
+      var p = clampPanelPos(ev.clientX - drag.dx, ev.clientY - drag.dy);
+      panel.style.left = p.x + 'px';
+      panel.style.top = p.y + 'px';
+    });
+    window.addEventListener('mouseup', function () {
+      if (!drag) return;
+      drag = null;
+      var r = panel.getBoundingClientRect();
+      cfg.panelPos = clampPanelPos(r.left, r.top);
+      saveCfg();
+    });
+  }
+
+
   function clampCols(v) {
     var n = parseInt(v, 10);
     if (!n || n < 1) return 1;
     return n > 3 ? 3 : n;
   }
 
-  // 暗黑主题只作用在搜索结果页：给 <html> 挂 class，暖色护眼再叠一层不拦点击的暖色蒙版
+  // 页面主题只作用在搜索结果页：暗黑/暖色挂 mes-dark，浅色挂 mes-light-page
   function applyTheme() {
     var root = document.documentElement;
     if (!root || !document.body) return;
-    var on = !!serp && (cfg.theme === 'dark' || cfg.theme === 'warm');
+    var isLight = cfg.theme === 'light';
+    var on = !!serp && (cfg.theme === 'dark' || cfg.theme === 'warm' || isLight);
     if (on) {
       injectPageCss();
       if (!root.classList.contains('mes-dark')) root.classList.add('mes-dark');
     } else if (root.classList.contains('mes-dark')) {
       root.classList.remove('mes-dark');
+    }
+    if (on && isLight) {
+      root.classList.remove('mes-dark');
+      if (!root.classList.contains('mes-light-page')) root.classList.add('mes-light-page');
+    } else if (root.classList.contains('mes-light-page')) {
+      root.classList.remove('mes-light-page');
     }
     var warm = on && cfg.theme === 'warm';
     var layer = document.getElementById('mes-warm');
@@ -2920,6 +3052,43 @@
     '.mes-agg-sec b{display:inline-block;min-width:22px;height:18px;line-height:18px;padding:0 5px;border-radius:5px;font-size:11px;text-align:center}',
     '.mes-agg-sec .mes-agg-sec-t{font-weight:600;color:#c8d3e6}',
     '.mes-agg-sec em{font-style:normal;font-size:11px;color:#7f8899}',
+    ':host(.mes-light) .mes-panel{background:rgba(255,255,255,.985);color:#202124;border-color:rgba(0,0,0,.12);box-shadow:0 18px 50px rgba(0,0,0,.22)}',
+    ':host(.mes-light) .mes-head{border-bottom-color:rgba(0,0,0,.08)}',
+    ':host(.mes-light) .mes-sub{color:#80868b}',
+    ':host(.mes-light) .mes-ibtn{color:#5f6368}',
+    ':host(.mes-light) .mes-ibtn:hover{background:rgba(0,0,0,.06);color:#202124}',
+    ':host(.mes-light) .mes-input{background:#f1f3f4;border-color:#dadce0;color:#202124}',
+    ':host(.mes-light) .mes-input:focus{background:#fff;border-color:#7aa7ff}',
+    ':host(.mes-light) .mes-chip{background:rgba(0,0,0,.03);border-color:rgba(0,0,0,.12);color:#5f6368}',
+    ':host(.mes-light) .mes-chip.on{color:#0b57d0;border-color:rgba(26,86,214,.5);background:rgba(26,86,214,.10)}',
+    ':host(.mes-light) .mes-btn{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.12);color:#202124}',
+    ':host(.mes-light) .mes-btn:hover{background:rgba(0,0,0,.09)}',
+    ':host(.mes-light) .mes-status,:host(.mes-light) .mes-note{color:#5f6368}',
+    ':host(.mes-light) .mes-pill{color:#5f6368;border-color:rgba(0,0,0,.14)}',
+    ':host(.mes-light) .mes-item{background:rgba(0,0,0,.035)}',
+    ':host(.mes-light) .mes-item:hover{background:rgba(0,0,0,.06);border-color:rgba(26,86,214,.3)}',
+    ':host(.mes-light) .mes-ititle{color:#0b3ea8}',
+    ':host(.mes-light) .mes-url{color:#5f6368}',
+    ':host(.mes-light) .mes-snip{color:#3c4043}',
+    ':host(.mes-light) .mes-sec{color:#80868b}',
+    ':host(.mes-light) .mes-sec::after{background:rgba(0,0,0,.08)}',
+    ':host(.mes-light) .mes-row{border-bottom-color:rgba(0,0,0,.06)}',
+    ':host(.mes-light) .mes-sel,:host(.mes-light) .mes-num{background:#f1f3f4;color:#202124;border-color:#dadce0}',
+    ':host(.mes-light) .mes-fab{background:rgba(255,255,255,.96);border-color:rgba(0,0,0,.12);color:#202124;box-shadow:0 6px 22px rgba(0,0,0,.18)}',
+    ':host(.mes-light) .mes-agg-sec .mes-agg-sec-t{color:#3c4043}',
+    ':host(.mes-light) .mes-blk-item{background:rgba(0,0,0,.02)!important;border-color:rgba(0,0,0,.12)}',
+    ':host(.mes-light) .mes-blk-item .mes-blk-t{color:#5f6368}',
+    ':host(.mes-light) .mes-crow b{color:#202124}',
+    '.mes-panel.mes-moved{right:auto;bottom:auto}',
+    '.mes-head.mes-drag{cursor:move;user-select:none;-webkit-user-select:none}',
+    '.mes-panel.mes-locked .mes-head.mes-drag{cursor:default}',
+    '.mes-ibtn.on{background:rgba(122,167,255,.28);color:#fff}',
+    ':host(.mes-light) .mes-ibtn.on{background:rgba(26,86,214,.16);color:#0b57d0}',
+    '.mes-keys{display:flex;flex-direction:column;gap:4px;padding:4px 0 2px}',
+    '.mes-key-row{display:flex;align-items:center;gap:8px;font-size:11px;color:#8b93a5}',
+    '.mes-key-row kbd{flex:0 0 auto;min-width:64px;text-align:center;padding:2px 6px;border-radius:5px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#c8d3e6;font:11px/1.4 ui-monospace,Consolas,monospace}',
+    ':host(.mes-light) .mes-key-row{color:#5f6368}',
+    ':host(.mes-light) .mes-key-row kbd{background:#f1f3f4;border-color:#dadce0;color:#202124}',
     ':host(.mes-mobile) .mes-panel{left:0;right:0;bottom:0;width:100%!important;max-height:86vh;border-radius:16px 16px 0 0;border-bottom:0}',
     ':host(.mes-mobile) .mes-fab{right:12px;bottom:12px;padding:11px 16px;font-size:14px}',
     ':host(.mes-mobile) .mes-qrow{padding:12px 14px 8px}',
@@ -3084,8 +3253,20 @@
     var title = el('span', { class: 'mes-title', text: '多引擎搜索' });
     var sub = el('span', { class: 'mes-sub', text: 'v' + VERSION });
     var gear = el('button', { class: 'mes-ibtn', type: 'button', title: '设置', text: '⚙' });
+    var themeBtn = el('button', {
+      class: 'mes-ibtn' + (cfg.panelTheme === 'light' ? ' on' : ''),
+      type: 'button',
+      title: L('切换面板主题（浅色/深色）', 'Toggle panel theme (light/dark)'),
+      text: '◐'
+    });
+    var lockBtn = el('button', {
+      class: 'mes-ibtn' + (cfg.panelLock ? ' on' : ''),
+      type: 'button',
+      title: cfg.panelLock ? L('已锁定位置（点击解锁）', 'Position locked (click to unlock)') : L('锁定面板位置', 'Lock panel position'),
+      text: cfg.panelLock ? '🔒' : '🔓'
+    });
     var close = el('button', { class: 'mes-ibtn', type: 'button', title: '关闭面板', text: '✕' });
-    var head = el('div', { class: 'mes-head' }, [title, sub, gear, close]);
+    var head = el('div', { class: 'mes-head' }, [title, sub, themeBtn, lockBtn, gear, close]);
 
     var input = el('input', {
       class: 'mes-input',
@@ -3193,6 +3374,13 @@
       return el('div', { class: 'mes-row' }, [t, ctrl]);
     }
 
+    function keyRow(keys, desc) {
+      return el('div', { class: 'mes-key-row' }, [
+        el('kbd', { text: keys }),
+        el('span', { text: desc })
+      ]);
+    }
+
     var toggleRefs = {};
 
     function toggleRow(labelText, hint, key) {
@@ -3209,6 +3397,15 @@
         rescoreAgg();
         if (key === 'railOn' || key === 'autoPager') initPagerRail();
         if (key === 'railOn' && !cfg.railOn) removeRail();
+        if (key === 'pagerAll') {
+          if (cfg.pagerAll) initAutoPager();
+          else if (!serp) {
+            pagerDetach();
+            pagerState.started = false;
+            removeRail();
+          }
+          initPagerRail();
+        }
       });
       toggleRefs[key] = sel;
       return row(labelText, hint, sel);
@@ -3217,13 +3414,26 @@
     var themeSel = el('select', { class: 'mes-sel' }, [
       el('option', { value: 'none', text: '关闭' }),
       el('option', { value: 'dark', text: '暗黑模式' }),
-      el('option', { value: 'warm', text: '暗黑护眼（暖色）' })
+      el('option', { value: 'warm', text: '暗黑护眼（暖色）' }),
+      el('option', { value: 'light', text: '浅色模式' })
     ]);
     themeSel.value = cfg.theme;
     themeSel.addEventListener('change', function () {
       cfg.theme = themeSel.value;
       saveCfg();
       applyTheme();
+    });
+
+    var panelThemeSel = el('select', { class: 'mes-sel' }, [
+      el('option', { value: 'dark', text: '深色' }),
+      el('option', { value: 'light', text: '浅色' })
+    ]);
+    panelThemeSel.value = cfg.panelTheme;
+    panelThemeSel.addEventListener('change', function () {
+      cfg.panelTheme = panelThemeSel.value;
+      saveCfg();
+      applyPanelTheme();
+      if (themeBtn) themeBtn.classList.toggle('on', cfg.panelTheme === 'light');
     });
 
     var colsSel = el('select', { class: 'mes-sel' }, [
@@ -3382,6 +3592,10 @@
       cfg.unredirect = DEFAULTS.unredirect;
       cfg.clean = DEFAULTS.clean;
       cfg.theme = DEFAULTS.theme;
+      cfg.panelTheme = DEFAULTS.panelTheme;
+      cfg.panelLock = DEFAULTS.panelLock;
+      cfg.panelPos = null;
+      cfg.pagerAll = DEFAULTS.pagerAll;
       cfg.cols = DEFAULTS.cols;
       cfg.serpCols = DEFAULTS.serpCols;
       cfg.riskFilter = DEFAULTS.riskFilter;
@@ -3420,8 +3634,12 @@
       toggleRefs.autoPager.value = cfg.autoPager ? '1' : '0';
       toggleRefs.railOn.value = cfg.railOn ? '1' : '0';
       toggleRefs.aggGroup.value = cfg.aggGroup ? '1' : '0';
+      if (toggleRefs.pagerAll) toggleRefs.pagerAll.value = cfg.pagerAll ? '1' : '0';
       toggleRefs.directJump.value = cfg.directJump ? '1' : '0';
       themeSel.value = cfg.theme;
+      if (panelThemeSel) panelThemeSel.value = cfg.panelTheme;
+      setPanelLock(cfg.panelLock);
+      applyPanelPos();
       langSel.value = cfg.lang;
       colsSel.value = String(clampCols(cfg.cols));
       serpColsSel.value = String(clampSerpCols(cfg.serpCols));
@@ -3502,7 +3720,8 @@
       row('聚合条数', '每个引擎最多取多少条', limit),
       row('恢复默认', '重置设置（保留自定义引擎）', reset),
       el('div', { class: 'mes-sec', text: '外观' }),
-      row('暗黑护眼', '仅作用于搜索结果页，可叠加暖色', themeSel),
+      row('页面主题', '暗黑/暖色/浅色，仅作用于搜索结果页', themeSel),
+      row('面板主题', '多引擎面板的深浅配色，标题栏 ◐ 也能切', panelThemeSel),
       row('结果列数', '聚合结果每行显示几列（窄屏自动单列）', colsSel),
       row('结果页列数', '把搜索结果列表改成多列（窄屏自动单列）', serpColsSel),
       el('div', { class: 'mes-sec', text: '结果页增强' }),
@@ -3527,9 +3746,21 @@
         el('div', { class: 'mes-row-t', text: '订阅列表' }, el('small', { text: 'uBlacklist 订阅地址，一行一个' })),
         el('div', { class: 'mes-blk' }, [subsInput, blkRefresh])
       ]),
-      toggleRow('自动翻页', '滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'autoPager'),
-      toggleRow('翻页面板', '搜索结果页右侧的贴边翻页按钮，可暂停/上下页/回顶回底', 'railOn'),
+      toggleRow('自动翻页', '滚动到底自动加载下一页', 'autoPager'),
+      toggleRow('全站通用翻页', '任意带“下一页”的页面都自动续页，不只搜索页', 'pagerAll'),
+      toggleRow('翻页面板', '右侧贴边翻页按钮，可暂停/上下页/回顶回底', 'railOn'),
       toggleRow('聚合结果按引擎分区', '聚合时把各引擎结果分块展示，块头标注引擎与条数', 'aggGroup'),
+      el('div', { class: 'mes-sec', text: '快捷键' }),
+      el('div', { class: 'mes-keys' }, [
+        keyRow(cfg.hotkey + ' / Alt+S', L('打开或关闭面板', 'Open / close panel')),
+        keyRow('Esc', L('关闭面板', 'Close panel')),
+        keyRow('Alt+Shift+G', L('搜索 / 设置视图互换', 'Toggle search & settings')),
+        keyRow('Alt+Shift+P', L('暂停或继续自动翻页', 'Pause / resume auto-paging')),
+        keyRow('Alt+Shift+↑ / ↓', L('上一页 / 下一页', 'Previous / next page')),
+        keyRow('Alt+Shift+Home / End', L('回到顶部 / 底部', 'Top / bottom')),
+        keyRow('Alt+Shift+L', L('面板深浅主题互换', 'Toggle panel theme')),
+        keyRow('Alt+Shift+0', L('面板回到右下角', 'Reset panel position'))
+      ]),
       el('div', { class: 'mes-sec', text: '页面工具' }),
       toggleRow('外链直达', '知乎/CSDN/掘金/微博等中继页直接跳转', 'directJump'),
       toggleRow('解除复制限制', '放开选中，放行复制/剪切/右键', 'freeCopy'),
@@ -3566,6 +3797,9 @@
       agg: agg,
       gear: gear,
       close: close,
+      themeBtn: themeBtn,
+      lockBtn: lockBtn,
+      panelThemeSel: panelThemeSel,
       hotkeyOn: hotkeyOn,
       keyInput: keyInput,
       themeSel: themeSel,
@@ -3580,12 +3814,16 @@
 
     fab.addEventListener('click', togglePanel);
     close.addEventListener('click', closePanel);
+    themeBtn.addEventListener('click', function () {
+      togglePanelTheme();
+    });
+    lockBtn.addEventListener('click', function () {
+      setPanelLock(!cfg.panelLock);
+    });
+    installPanelDrag(panel, head, gear, close);
+    if (cfg.panelLock) panel.classList.add('mes-locked');
     gear.addEventListener('click', function () {
-      var showSettings = !settingsView.classList.contains('on');
-      settingsView.classList.toggle('on', showSettings);
-      searchView.classList.toggle('on', !showSettings);
-      gear.title = showSettings ? L('返回搜索', 'Back to search') : L('设置', 'Settings');
-      gear.textContent = showSettings ? '←' : '⚙';
+      toggleSettingsView();
     });
 
     go.addEventListener('click', function () {
@@ -3607,6 +3845,8 @@
     syncHotkeyUi();
     applyFab();
     applyTheme();
+    applyPanelTheme();
+    applyPanelPos();
     applyCols();
     applySerpCols();
     applyCopyFreedom();
@@ -3645,6 +3885,31 @@
     if (!ui) return;
     ui.panel.classList.remove('open');
     ui.fab.classList.remove('on');
+  }
+
+  function toggleSettingsView(force) {
+    if (!ui) return;
+    var show = force === undefined ? !ui.settingsView.classList.contains('on') : !!force;
+    ui.settingsView.classList.toggle('on', show);
+    ui.searchView.classList.toggle('on', !show);
+    ui.gear.title = show ? L('返回搜索', 'Back to search') : L('设置', 'Settings');
+    ui.gear.textContent = show ? '←' : '⚙';
+  }
+
+  function togglePanelTheme() {
+    cfg.panelTheme = cfg.panelTheme === 'light' ? 'dark' : 'light';
+    saveCfg();
+    applyPanelTheme();
+    if (ui) {
+      if (ui.themeBtn) ui.themeBtn.classList.toggle('on', cfg.panelTheme === 'light');
+      if (ui.panelThemeSel) ui.panelThemeSel.value = cfg.panelTheme;
+    }
+  }
+
+  function togglePagerByKey() {
+    if (pagerState.started && !pagerState.stopped && !pagerState.done) pagerPause();
+    else pagerResume();
+    updateRail();
   }
 
   function togglePanel() {
@@ -4016,6 +4281,34 @@
       closePanel();
       return;
     }
+    // Alt+Shift 组合：面板/翻页快捷操作（输入框内不拦截方向键）
+    if (ev.altKey && ev.shiftKey && !ev.ctrlKey && !ev.metaKey) {
+      var k = String(ev.key || '').toLowerCase();
+      var typing = top && top.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(top.tagName);
+      var hit = true;
+      if (k === 'p') togglePagerByKey();
+      else if (k === 'g') toggleSettingsView();
+      else if (k === 'l') togglePanelTheme();
+      else if (k === '0') {
+        cfg.panelPos = null;
+        saveCfg();
+        applyPanelPos();
+      } else if (typing) hit = false;
+      else if (k === 'arrowup') {
+        pagerGoto(-1);
+        updateRail();
+      } else if (k === 'arrowdown') {
+        pagerGoto(1);
+        updateRail();
+      } else if (k === 'home') scrollToY(0);
+      else if (k === 'end') scrollToY(document.documentElement.scrollHeight || 0);
+      else hit = false;
+      if (hit) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
+    }
     if (!cfg.hotkeyOn) return;
     if (matchesCombo(ev, cfg.hotkey)) {
       ev.preventDefault();
@@ -4121,6 +4414,7 @@
       rsTimer = setTimeout(function () {
         applyCols();
         applySerpCols();
+        if (cfg.panelPos) applyPanelPos();
       }, 150);
     });
     // 页面脚本常在加载后才补内容，稍后再补两轮
