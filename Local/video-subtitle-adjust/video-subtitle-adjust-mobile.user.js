@@ -1,7 +1,10 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.15
+// @version      2.0.18
+// @changelog   2026-12-13 2.0.18 WeTV：过滤剧名后缀（未剪辑版等）与热播标题叠字；覆盖层去重只留一句对白；藏原生时连子节点字体一并压掉
+// @changelog   2026-12-13 2.0.17 WeTV 覆盖层：加强过滤节目标题/类型串（如「出发团…4.0」「爱情·奇幻·古装」），按对白特征打分保留真台词
+// @changelog   2026-12-13 2.0.16 WeTV 独立覆盖层：过滤轨名/类型标签（中文简体、玄幻等），仅在抄到真台词后才藏原生层，避免勾选覆盖层后字幕消失或叠标签
 // @changelog   2026-12-12 2.0.12 腾讯视频国际版 WeTV 专项：扩域名与字幕选择器、多行字幕只给有字节点加背景避免整列黑底、外挂时持续隐藏 txp/intl 软字幕、tuneTx 允许多行开场字仍可底对齐
 // @changelog   2026-12-12 2.0.11 ①隐藏悬浮按钮可持久保存：取消 openPanel(force) 强制写回 fabVisible；②YouTube/m.youtube 外挂字幕时主动关 CC（player API + 字幕按钮）并强化持续隐藏，避免双字幕
 // @changelog   2026-12-12 2.0.9 修外挂字幕开启后仍显示站点 CC：1.2s 轮询把 caption 层 visibility 强写成 visible，抵消 data-vsa-localhide；外挂在用时跳过站点字幕强制写回并持续 re-hide；隐藏样式补 display:none，textTrack 优先 disabled
@@ -1536,8 +1539,11 @@ aa-videoplayer .vjs-text-track-cue > div,
         const withText = outer.filter((el) => {
             const t = String(el.textContent || '').trim();
             if (!t) return false;
-            // 纯菜单短标签不要当字幕轨
+            // 纯菜单短标签 / 轨名 / 类型标签不要当字幕轨（WeTV 的「中文(简体)」「玄幻」等）
+            if (typeof isTrackLabelLine === 'function' && isTrackLabelLine(t)) return false;
             if (t.length <= 16 && /^(no\s*subtitle|english|中文|繁体|简体|off)$/i.test(t)) return false;
+            // 整层只有轨名行时也不要
+            if (typeof cleanSubLines === 'function' && !cleanSubLines(t)) return false;
             return true;
         });
         return withText.length ? withText : (fallback ? [fallback] : []);
@@ -1638,16 +1644,39 @@ aa-videoplayer .vjs-text-track-cue > div,
             if (!el || !el.isConnected) return;
             if (shown) {
                 el.setAttribute('data-vsa-iqhide', '1');
-                // WeTV/腾讯会把 visibility 写回 visible，必须连同 display/opacity 一起压
+                // WeTV/腾讯会把 visibility 写回 visible，必须连同 display/opacity/字体一起压
                 el.style.setProperty('visibility', 'hidden', 'important');
                 el.style.setProperty('opacity', '0', 'important');
                 el.style.setProperty('display', 'none', 'important');
                 el.style.setProperty('pointer-events', 'none', 'important');
+                el.style.setProperty('font-size', '0', 'important');
+                el.style.setProperty('color', 'transparent', 'important');
+                el.style.setProperty('line-height', '0', 'important');
+                // 子节点也压一层，防止站点只改父级被盖住后子级仍画出字
+                try {
+                    el.querySelectorAll('span, p, div').forEach((ch) => {
+                        ch.style.setProperty('visibility', 'hidden', 'important');
+                        ch.style.setProperty('opacity', '0', 'important');
+                        ch.style.setProperty('font-size', '0', 'important');
+                        ch.style.setProperty('color', 'transparent', 'important');
+                    });
+                } catch (e2) { /* ignore */ }
             } else if (el.getAttribute('data-vsa-iqhide') === '1') {
                 el.style.removeProperty('visibility');
                 el.style.removeProperty('opacity');
                 el.style.removeProperty('display');
                 el.style.removeProperty('pointer-events');
+                el.style.removeProperty('font-size');
+                el.style.removeProperty('color');
+                el.style.removeProperty('line-height');
+                try {
+                    el.querySelectorAll('span, p, div').forEach((ch) => {
+                        ch.style.removeProperty('visibility');
+                        ch.style.removeProperty('opacity');
+                        ch.style.removeProperty('font-size');
+                        ch.style.removeProperty('color');
+                    });
+                } catch (e2) { /* ignore */ }
                 el.removeAttribute('data-vsa-iqhide');
             }
         });
@@ -1728,11 +1757,8 @@ aa-videoplayer .vjs-text-track-cue > div,
             text = iqLayerText(layer);
             text = text.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
         }
-        // WeTV/腾讯片头常一次塞出十余行标签；覆盖层只保留末 2 行，避免整块顶到画面中央
-        if (text) {
-            const lines = String(text).split('\n').map((s) => s.trim()).filter(Boolean);
-            if (lines.length > 2) text = lines.slice(-2).join('\n');
-        }
+        // WeTV/腾讯：先滤掉轨名/类型标签，再限制最多 2 行（片头标签墙）
+        text = cleanSubLines(text);
         let shown = !!text;
         if (shown && layer) {
             // 站点逐句淡入淡出常用三种手段：整层 opacity、文字块内联 opacity、display:none。
@@ -1741,7 +1767,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 const lcs = getComputedStyle(layer);
                 if (lcs.display === 'none' || parseFloat(lcs.opacity) < 0.05) {
                     // 主层淡出时仍尝试其它层
-                    if (!iqLayersText(layers.filter((x) => x !== layer))) shown = false;
+                    if (!cleanSubLines(iqLayersText(layers.filter((x) => x !== layer)))) shown = false;
                 }
             } catch (e) { /* ignore */ }
         }
@@ -1750,11 +1776,11 @@ aa-videoplayer .vjs-text-track-cue > div,
             if (block && block !== layer) {
                 try {
                     if (getComputedStyle(block).display === 'none') {
-                        if (!iqLayersText(layers.filter((x) => x !== layer))) shown = false;
+                        if (!cleanSubLines(iqLayersText(layers.filter((x) => x !== layer)))) shown = false;
                     }
                     const inlineOp = block.style && block.style.opacity;
                     if (inlineOp !== '' && inlineOp !== undefined && parseFloat(inlineOp) < 0.05) {
-                        if (!iqLayersText(layers.filter((x) => x !== layer))) shown = false;
+                        if (!cleanSubLines(iqLayersText(layers.filter((x) => x !== layer)))) shown = false;
                     }
                 } catch (e) { /* ignore */ }
             }
@@ -1780,8 +1806,13 @@ aa-videoplayer .vjs-text-track-cue > div,
         }
         iqMirrorEl.style.display = 'block';
         markSubLive(text);             // 覆盖层真取到台词了，同样是「有外挂字幕可显示」的硬证据
-        iqMirrorWorks = true;          // 取到过文字，之后可以放心把原生层藏起来
-        iqHideSources(true);
+        // 只有抄到「像真台词」的内容才永久藏原生层；仅轨名/标签时绝不藏，避免字幕整段消失
+        if (isRealDialogueText(text)) {
+            iqMirrorWorks = true;
+            iqHideSources(true);
+        } else {
+            iqHideSources(false);
+        }
     }
 
     /**
@@ -2273,6 +2304,96 @@ aa-videoplayer .vjs-text-track-cue > div,
     /** WeTV/腾讯偶发占位文案（无英文字幕轨时仍挂一个 "No Subtitle" 节点），不要被强制样式放大 */
     const SUB_PLACEHOLDER_RE = /^\s*(no\s*subtitle|no\s*captions?|暂无字幕|无字幕|none)\s*$/i;
     /**
+     * WeTV 等会把轨名/类型标签写进字幕层：中文(简体)、玄幻、English…
+     * 覆盖层抄字时必须滤掉，否则要么叠在台词中间，要么被当成「有字」后把真字幕藏掉只剩标签。
+     */
+    const SUB_TRACK_LABEL_RE = /^\s*(?:no\s*subtitle|no\s*captions?|暂无字幕|无字幕|none|off|closed\s*captions?|cc|english|eng|chinese|chs|cht|simplified|traditional|中文(?:\s*[（(]?[简繁]体?[）)]?)?|简体(?:中文)?|繁体(?:中文)?|繁體(?:中文)?|英文|英语|日文|日语|韩文|韩语|韓文|韓語|泰文|泰语|越南文|越南语|印尼文|印尼语|马来文|馬來文|马来语|葡萄牙文|西班牙文|法文|法语|德文|德语|俄文|俄语|阿拉伯文|玄幻|仙侠|武侠|都市|言情|古装|现代|喜剧|爱情|悬疑|犯罪|动作|科幻|奇幻|剧情|综艺|纪录片|电影|电视剧|动漫)\s*$/i;
+    /** 类型串：爱情·奇幻·古装 / 爱情/奇幻/古装 */
+    const SUB_GENRE_CHAIN_RE = /^(?:[\u4e00-\u9fff]{1,6}[·•‧・\/\|、]){1,}[\u4e00-\u9fff]{1,6}$/;
+    /** 节目标题+版本号：xxx4.0 / xxx 第x季 */
+    const SUB_SHOW_META_RE = /(?:\d+\.\d+|第\s*[0-9一二三四五六七八九十]+[季部集])\s*$/;
+    /** 剧名常见后缀：（未剪辑版）（剪辑版）（剧场版）等——WeTV 会叠在字幕上 */
+    const SUB_SHOW_SUFFIX_RE = /[（(]\s*(?:未?剪辑|完整|院线|网络|特别|纪念|导演|加长|剧场|电视|番外|精编|修复)\s*版\s*[）)]\s*$/;
+    function isTrackLabelLine(s) {
+        const t = String(s || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!t) return true;
+        if (SUB_PLACEHOLDER_RE.test(t)) return true;
+        if (SUB_TRACK_LABEL_RE.test(t)) return true;
+        // 类型链：爱情·奇幻·古装
+        if (SUB_GENRE_CHAIN_RE.test(t)) return true;
+        // 剧名后缀：分手代理（未剪辑版）
+        if (SUB_SHOW_SUFFIX_RE.test(t)) return true;
+        // 极短且无标点的中文标签（≤4 字）多半是类型/轨名
+        if (t.length <= 4 && /^[\u4e00-\u9fff]+$/.test(t)) return true;
+        // 「中文(简体)」类夹杂括号的短标签
+        if (t.length <= 12 && /^(中文|English|ENG|CHS|CHT)/i.test(t) && /[（(简繁体體)）]/.test(t)) return true;
+        // 纯类型词用间隔符拼接且无句末语气
+        if (t.length <= 24 && /[·•‧・]/.test(t) && !/[，。！？、…吗呢吧啊呀了嘛]$/.test(t)) return true;
+        // 版本号结尾的标题：出发团抽象派旅居4.0
+        if (SUB_SHOW_META_RE.test(t) && !/[吗呢吧啊呀了嘛，。！？]/.test(t)) return true;
+        return false;
+    }
+    function dialogueScore(s) {
+        const t = String(s || '').trim();
+        if (!t) return -999;
+        if (isTrackLabelLine(t)) return -100;
+        let sc = Math.min(t.length, 48);
+        // 对白常见句末/标点/疑问语气
+        if (/[，。！？…—,.!?]/.test(t)) sc += 30;
+        if (/[吗呢吧啊呀了嘛]$/.test(t)) sc += 40;
+        if (/[\u4e00-\u9fff]{2,}/.test(t)) sc += 15;
+        // 含口语动词/代词，更像台词
+        if (/[我你他她它们在是有会能要叫让被给]/.test(t)) sc += 12;
+        // 元数据降权
+        if (SUB_SHOW_META_RE.test(t)) sc -= 55;
+        if (SUB_SHOW_SUFFIX_RE.test(t)) sc -= 70;
+        if (SUB_GENRE_CHAIN_RE.test(t)) sc -= 80;
+        if (/[·•‧・]/.test(t) && t.length <= 28) sc -= 45;
+        // 很短且无任何语气/标点才略降
+        if (t.length <= 5 && !/[吗呢吧啊呀了嘛，。！？]/.test(t)) sc -= 15;
+        return sc;
+    }
+    /** 从多层合并文本里剔掉轨名/类型/剧名，去重后优先保留像对白的行 */
+    function cleanSubLines(text) {
+        if (!text) return '';
+        let t = String(text).replace(/\u00a0/g, ' ');
+        t = t.replace(/(?:^|\s)(?:中文\s*[（(]?\s*[简繁]体?\s*[）)]?|English|No\s*Subtitle)\s*$/gim, '');
+        const lines = t.split(/\n+/).map((s) => s.replace(/[ \t]+/g, ' ').trim()).filter(Boolean);
+        // 去重（WeTV 常把同一句台词复制两份叠在标签旁）
+        const seen = new Set();
+        const uniq = [];
+        lines.forEach((s) => {
+            const key = s.replace(/\s+/g, '');
+            if (seen.has(key)) return;
+            seen.add(key);
+            uniq.push(s);
+        });
+        let kept = uniq.filter((s) => !isTrackLabelLine(s));
+        if (kept.length > 1) {
+            const scored = kept.map((s) => ({ s, sc: dialogueScore(s) }));
+            scored.sort((a, b) => b.sc - a.sc);
+            const best = scored[0] ? scored[0].sc : -999;
+            // 只留最高分那句对白；分差大的标题行一律丢掉
+            const good = scored.filter((x) => x.sc >= 12 && x.sc >= best - 15);
+            if (good.length) kept = [good[0].s]; // 覆盖层单行显示最稳
+            else kept = scored.slice(0, 1).filter((x) => x.sc >= 8).map((x) => x.s);
+        } else if (kept.length === 1 && dialogueScore(kept[0]) < 8) {
+            kept = [];
+        }
+        return kept.join('\n');
+    }
+    /** 是否像一句真台词，用于决定是否可以藏原生层 */
+    function isRealDialogueText(text) {
+        const t = cleanSubLines(text);
+        if (!t) return false;
+        const best = Math.max.apply(null, t.split('\n').map(dialogueScore));
+        if (best >= 20) return true;
+        const compact = t.replace(/\s+/g, '');
+        if (compact.length >= 5 && best >= 12) return true;
+        if (compact.length >= 3 && /[，。！？、…—,.!?]/.test(t)) return true;
+        return false;
+    }
+    /**
      * 全站：字幕「设置菜单 / 语言列表」与真正的字幕显示层严格分开。
      * 覆盖 WeTV、B站国际、优酷国际、爱奇艺 iq.com、iyf 等播放器的菜单壳。
      */
@@ -2325,6 +2446,8 @@ aa-videoplayer .vjs-text-track-cue > div,
             const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
             if (!t) return false;
             if (SUB_PLACEHOLDER_RE.test(t)) return true;
+            // WeTV 轨名/类型标签（中文简体、玄幻…）也不当字幕强写
+            if (isTrackLabelLine(t)) return true;
             // 纯占位短英文，不含汉字
             if (t.length <= 24 && /no\s*subtitle/i.test(t) && !/[\u4e00-\u9fff\u3400-\u4dbf]/.test(t)) return true;
         } catch (e) { /* ignore */ }
