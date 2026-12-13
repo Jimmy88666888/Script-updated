@@ -1550,6 +1550,7 @@
     if (cfg.unredirect) unwrapSerpLinks(rules);
     markRisky();
     markKeywords();
+    markBlocked();
     markFavicons();
     markCounter();
     if (cfg.highlight) runHighlight(rules);
@@ -1884,6 +1885,285 @@
     }
     showKwNote(kwNodes.length, serpScope(SERP_RULES[serp.id] || null));
     return kwNodes.length;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 结果屏蔽（uBlacklist 兼容规则）
+   * ------------------------------------------------------------------ */
+
+  var BLK_CACHE_KEY = 'mes_block_cache_v1';
+  var BLK_TTL = 24 * 3600 * 1000;
+
+  function loadBlockCache() {
+    var raw = null;
+    try {
+      raw = typeof GM_getValue === 'function' ? GM_getValue(BLK_CACHE_KEY, null) : null;
+    } catch (e) {
+      raw = null;
+    }
+    if (typeof raw === 'string') {
+      try {
+        raw = JSON.parse(raw);
+      } catch (e) {
+        raw = null;
+      }
+    }
+    return raw && typeof raw === 'object' ? raw : {};
+  }
+
+  function saveBlockCache() {
+    try {
+      if (typeof GM_setValue === 'function') GM_setValue(BLK_CACHE_KEY, JSON.stringify(blkCache));
+    } catch (e) {
+      /* 忽略存储失败 */
+    }
+  }
+
+  var blkCache = loadBlockCache();
+  var blkCompiled = { version: '', list: [], bad: 0 };
+  var blkApplied = '';
+  var blkNodes = [];
+
+  // 单条规则 -> RegExp；注释/空行/写错返回 null
+  function ruleToReg(line) {
+    var s = String(line || '').trim();
+    if (!s || s.charAt(0) === '#' || s.charAt(0) === '!') return null;
+    var r = s.match(/^\/(.+)\/([gimsuy]*)$/);
+    if (r) {
+      try {
+        return new RegExp(r[1], r[2].replace(/g/g, ''));
+      } catch (e) {
+        return null;
+      }
+    }
+    if (!/^[a-z*]+:\/\//i.test(s)) {
+      s = s.replace(/^\/+/, '');
+      if (s.indexOf('/') < 0) s += '/*';
+      s = '*://*.' + s;
+    }
+    var m = s.match(/^([a-z*]+):\/\/([^/]*)(\/.*)?$/i);
+    if (!m) return null;
+    var scheme = m[1].toLowerCase();
+    var host = m[2].toLowerCase();
+    var path = m[3] || '/*';
+    var schemeRe = scheme === '*' ? 'https?' : escapeReg(scheme);
+    var hostRe;
+    if (host === '*') hostRe = '[^/]+';
+    else if (host.indexOf('*.') === 0) {
+      // uBlacklist 语义：*.example.com 同时命中 example.com 本身
+      hostRe = '(?:[^/]+\\.)?' + escapeReg(host.slice(2)).split('\\*').join('[^/]*');
+    } else {
+      hostRe = escapeReg(host).split('\\*').join('[^/]*');
+    }
+    var pathRe = escapeReg(path).split('\\*').join('.*');
+    try {
+      return new RegExp('^' + schemeRe + '://(?:[^/?#]*@)?' + hostRe + '(?::\\d+)?' + pathRe + '$', 'i');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function compileRules(text) {
+    var list = [];
+    var bad = 0;
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var s = line.trim();
+      if (!s || s.charAt(0) === '#' || s.charAt(0) === '!') return;
+      var re = ruleToReg(s);
+      if (re) list.push(re);
+      else bad++;
+    });
+    return { list: list, bad: bad };
+  }
+
+  function activeBlockText() {
+    var parts = [String(cfg.blockRules || '')];
+    (cfg.blockSubs || []).forEach(function (s) {
+      if (!s || s.on === false) return;
+      var c = blkCache[s.url];
+      if (c && c.rules) parts.push(c.rules);
+    });
+    return parts.join('\n');
+  }
+
+  function blockVersion() {
+    var v = String(cfg.blockRules || '').length + ':' + (cfg.blockOn ? 1 : 0);
+    (cfg.blockSubs || []).forEach(function (s) {
+      var c = blkCache[s.url] || {};
+      v += '|' + (s.on === false ? 0 : 1) + ',' + (c.ts || 0) + ',' + (c.rules ? c.rules.length : 0);
+    });
+    return v;
+  }
+
+  function ensureCompiled() {
+    var v = blockVersion();
+    if (blkCompiled.version === v) return blkCompiled;
+    var built = compileRules(activeBlockText());
+    blkCompiled = { version: v, list: built.list, bad: built.bad };
+    return blkCompiled;
+  }
+
+  function blockHit(url) {
+    var list = ensureCompiled().list || [];
+    for (var i = 0; i < list.length; i++) {
+      try {
+        if (list[i].test(url)) return true;
+      } catch (e) {
+        /* 坏正则跳过 */
+      }
+    }
+    return false;
+  }
+
+  function blkRowOf(block) {
+    var kids = block ? block.children : null;
+    if (!kids) return null;
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i].hasAttribute && kids[i].hasAttribute('data-mes-blk-row')) return kids[i];
+    }
+    return null;
+  }
+
+  function collapseBlock(block, host) {
+    if (block.getAttribute('data-mes-blk') === '1') return;
+    block.setAttribute('data-mes-blk', '1');
+    block.setAttribute('data-mes-blk-open', '0');
+    if (blkRowOf(block)) return;
+    var btn = el('button', { type: 'button', text: L('展开', 'Show') });
+    var row = el('div', { 'data-mes-blk-row': '1', class: 'mes-blk-row' }, [
+      el('b', { text: L('已屏蔽', 'Blocked') }),
+      el('span', { text: host || '' }),
+      btn
+    ]);
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var open = block.getAttribute('data-mes-blk-open') === '1';
+      block.setAttribute('data-mes-blk-open', open ? '0' : '1');
+      btn.textContent = open ? L('展开', 'Show') : L('收起', 'Hide');
+    });
+    block.appendChild(row);
+  }
+
+  function clearBlocked() {
+    blkNodes.forEach(function (block) {
+      block.removeAttribute('data-mes-blk');
+      block.removeAttribute('data-mes-blk-open');
+      var row = blkRowOf(block);
+      if (row && row.parentNode) row.parentNode.removeChild(row);
+    });
+    blkNodes = [];
+  }
+
+  function markBlocked() {
+    if (!document.body) return 0;
+    if (!cfg.blockOn || !serp) {
+      clearBlocked();
+      blkApplied = '';
+      return 0;
+    }
+    var compiled = ensureCompiled();
+    if (blkApplied !== compiled.version) {
+      clearBlocked();
+      blkApplied = compiled.version;
+    }
+    if (!compiled.list.length) return 0;
+    var blocks = serpBlocks();
+    for (var i = 0; i < blocks.length; i++) {
+      var block = blocks[i];
+      if (block.getAttribute('data-mes-blk') === '1') continue;
+      if (block.getAttribute('data-mes-risk')) continue;
+      var url = resultKey(block);
+      if (!url) continue;
+      if (!blockHit(url)) continue;
+      var host = '';
+      try {
+        host = new URL(url).hostname.toLowerCase();
+      } catch (e) {
+        host = '';
+      }
+      collapseBlock(block, host);
+      blkNodes.push(block);
+    }
+    return blkNodes.length;
+  }
+
+  // 订阅正文：TSV 索引（名称 + 列表地址）或纯规则列表都支持
+  function parseSubContent(text) {
+    var rules = [];
+    var children = [];
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var s = line.trim();
+      if (!s) return;
+      var cols = s.split('\t');
+      if (cols.length >= 2 && /^https?:\/\//i.test(cols[1].trim())) {
+        children.push(cols[1].trim());
+        return;
+      }
+      if (s.charAt(0) === '#' || s.charAt(0) === '!') return;
+      rules.push(s);
+    });
+    return { rules: rules, children: children };
+  }
+
+  function refreshBlockSubs(force, cb) {
+    var subs = (cfg.blockSubs || []).filter(function (s) {
+      return s && s.url && s.on !== false;
+    });
+    if (!subs.length) {
+      if (cb) cb();
+      return;
+    }
+    var now = Date.now();
+    var queue = [];
+    subs.forEach(function (s) {
+      var c = blkCache[s.url];
+      if (!force && c && now - (c.ts || 0) < BLK_TTL) return;
+      queue.push(s.url);
+    });
+    if (!queue.length) {
+      if (cb) cb();
+      return;
+    }
+    var idx = 0;
+    function step() {
+      if (idx >= queue.length) {
+        saveBlockCache();
+        ensureCompiled();
+        if (cb) cb();
+        applySerpFeatures();
+        return;
+      }
+      var url = queue[idx++];
+      fetchText(url, 15000).then(function (r) {
+        if (!r.ok) {
+          blkCache[url] = { ts: now, rules: (blkCache[url] && blkCache[url].rules) || '', err: r.err || 'HTTP' };
+          step();
+          return;
+        }
+        var parsed = parseSubContent(r.data);
+        if (parsed.children.length && !parsed.rules.length) {
+          var kids = parsed.children.slice(0, 8);
+          var all = [];
+          var k = 0;
+          (function nextKid() {
+            if (k >= kids.length) {
+              blkCache[url] = { ts: now, rules: all.join('\n') };
+              step();
+              return;
+            }
+            fetchText(kids[k++], 15000).then(function (r2) {
+              if (r2.ok) all = all.concat(parseSubContent(r2.data).rules);
+              nextKid();
+            });
+          })();
+          return;
+        }
+        blkCache[url] = { ts: now, rules: parsed.rules.join('\n') };
+        step();
+      });
+    }
+    step();
   }
 
   /* 自动翻页 */
