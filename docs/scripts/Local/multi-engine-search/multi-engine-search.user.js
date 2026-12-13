@@ -1303,6 +1303,7 @@
     }
     if (cfg.adsFilter) hideAds(rules);
     if (cfg.unredirect) unwrapSerpLinks(rules);
+    markRisky();
     if (!light && cfg.highlight) runHighlight(rules);
   }
 
@@ -1326,6 +1327,136 @@
     } catch (e) {
       /* 忽略 */
     }
+  }
+
+  /* 可疑结果拦截 */
+
+  var RISK_BLOCKS = {
+    google: '#rso > div',
+    bing: '#b_results > li.b_algo',
+    baidu: '#content_left > div.result, #content_left > div.result-op, #content_left > div.c-container',
+    sogou: '#main .vrwrap, #main .rb',
+    so360: '#main li.res-list',
+    ddg: '#links .result',
+    yahoo: '#web div.algo',
+    yandex: '.serp-list .serp-item'
+  };
+
+  var riskNodes = [];
+
+  function riskNoteEl() {
+    return document.getElementById('mes-risk-note');
+  }
+
+  function clearRiskMarks() {
+    riskNodes.forEach(function (n) {
+      try {
+        n.style.removeProperty('display');
+      } catch (e) {
+        /* 忽略 */
+      }
+      n.removeAttribute('data-mes-risk');
+      n.removeAttribute('data-mes-risk-checked');
+      if (n.getAttribute('title') && n.getAttribute('title').indexOf('多引擎搜索已拦截') === 0) n.removeAttribute('title');
+    });
+    riskNodes = [];
+    var note = riskNoteEl();
+    if (note && note.parentNode) note.parentNode.removeChild(note);
+  }
+
+  function showRiskNote(count, scope) {
+    var note = riskNoteEl();
+    if (!count) {
+      if (note && note.parentNode) note.parentNode.removeChild(note);
+      return;
+    }
+    if (!scope) return;
+    if (!note) {
+      note = document.createElement('div');
+      note.id = 'mes-risk-note';
+      note.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var open = note.getAttribute('data-open') === '1';
+        note.setAttribute('data-open', open ? '0' : '1');
+        riskNodes.forEach(function (n) {
+          if (open) n.style.setProperty('display', 'none', 'important');
+          else n.style.removeProperty('display');
+        });
+        note.textContent = open
+          ? ('已拦截 ' + riskNodes.length + ' 条可疑结果 · 点击显示')
+          : ('已显示 ' + riskNodes.length + ' 条可疑结果 · 点击重新隐藏');
+      });
+    }
+    if (!note.parentNode) {
+      if (scope.firstChild) scope.insertBefore(note, scope.firstChild);
+      else scope.appendChild(note);
+    }
+    if (note.getAttribute('data-open') !== '1') {
+      note.setAttribute('data-open', '0');
+      note.textContent = '已拦截 ' + count + ' 条可疑结果（IP 直连 / 高风险后缀 / 自定义黑名单）· 点击显示';
+    }
+  }
+
+  // 只检查每条结果的主链接，避免误杀引用了可疑站点的正常结果
+  function markRisky() {
+    if (!document.body) return 0;
+    if (!cfg.riskFilter || !serp) {
+      clearRiskMarks();
+      return 0;
+    }
+    var sels = RISK_BLOCKS[serp.id];
+    if (!sels) return 0;
+    var blocks;
+    try {
+      blocks = document.querySelectorAll(sels);
+    } catch (e) {
+      return 0;
+    }
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (b.getAttribute('data-mes-risk-checked') === '1') continue;
+      b.setAttribute('data-mes-risk-checked', '1');
+      var a = b.querySelector('h3 a[href], h2 a[href], a[href]');
+      if (!a) continue;
+      var href = a.getAttribute('href') || '';
+      if (!/^https?:\/\//i.test(href)) continue;
+      var reason = assessRisk(unwrapKnown(href));
+      if (!reason) continue;
+      b.setAttribute('data-mes-risk', reason);
+      b.title = '多引擎搜索已拦截：' + reason;
+      b.style.setProperty('display', 'none', 'important');
+      riskNodes.push(b);
+    }
+    showRiskNote(riskNodes.length, serpScope(SERP_RULES[serp.id] || null));
+    return riskNodes.length;
+  }
+
+  /* 解除复制限制 */
+
+  function applyCopyFreedom() {
+    var root = document.documentElement;
+    if (!root) return;
+    if (cfg.freeCopy) {
+      injectPageCss();
+      if (!root.classList.contains('mes-freecopy')) root.classList.add('mes-freecopy');
+    } else if (root.classList.contains('mes-freecopy')) {
+      root.classList.remove('mes-freecopy');
+    }
+  }
+
+  // 站点常用复制/剪切/右键/选中的监听来阻断，这里在 window 捕获阶段截断，默认行为保留
+  function installCopyGuard() {
+    ['copy', 'cut', 'contextmenu', 'selectstart'].forEach(function (type) {
+      window.addEventListener(type, function (ev) {
+        if (!cfg.freeCopy) return;
+        ev.stopPropagation();
+      }, true);
+    });
+    window.addEventListener('keydown', function (ev) {
+      if (!cfg.freeCopy) return;
+      var k = String(ev.key || '').toLowerCase();
+      if ((ev.ctrlKey || ev.metaKey) && (k === 'c' || k === 'x' || k === 'a')) ev.stopPropagation();
+    }, true);
   }
 
   // 列数只接受 1~3
@@ -1727,6 +1858,7 @@
         cfg[key] = sel.value === '1';
         saveCfg();
         applySerpFeatures();
+        applyCopyFreedom();
       });
       toggleRefs[key] = sel;
       return row(labelText, hint, sel);
@@ -1768,6 +1900,34 @@
       applySerpCols();
     });
 
+    var riskInput = el('input', {
+      class: 'mes-input mes-url-in',
+      type: 'text',
+      placeholder: 'evil.com, *.bad.top',
+      spellcheck: 'false'
+    });
+    riskInput.value = (cfg.riskDomains || []).join(', ');
+    riskInput.addEventListener('change', function () {
+      cfg.riskDomains = parseDomainInput(riskInput.value);
+      riskInput.value = cfg.riskDomains.join(', ');
+      saveCfg();
+      applySerpFeatures();
+    });
+
+    var allowInput = el('input', {
+      class: 'mes-input mes-url-in',
+      type: 'text',
+      placeholder: 'trusted.xyz',
+      spellcheck: 'false'
+    });
+    allowInput.value = (cfg.riskAllow || []).join(', ');
+    allowInput.addEventListener('change', function () {
+      cfg.riskAllow = parseDomainInput(allowInput.value);
+      allowInput.value = cfg.riskAllow.join(', ');
+      saveCfg();
+      applySerpFeatures();
+    });
+
     var reset = el('button', { class: 'mes-btn', type: 'button', text: '恢复默认' });
     reset.addEventListener('click', function () {
       cfg.active = DEFAULTS.active.slice();
@@ -1783,6 +1943,10 @@
       cfg.theme = DEFAULTS.theme;
       cfg.cols = DEFAULTS.cols;
       cfg.serpCols = DEFAULTS.serpCols;
+      cfg.riskFilter = DEFAULTS.riskFilter;
+      cfg.riskDomains = [];
+      cfg.riskAllow = [];
+      cfg.freeCopy = DEFAULTS.freeCopy;
       saveCfg();
       openMode.value = cfg.openMode;
       showFab.value = cfg.showFab;
@@ -1796,6 +1960,8 @@
       themeSel.value = cfg.theme;
       colsSel.value = String(clampCols(cfg.cols));
       serpColsSel.value = String(clampSerpCols(cfg.serpCols));
+      riskInput.value = '';
+      allowInput.value = '';
       buildChips();
       syncHotkeyUi();
       applyFab();
@@ -1867,6 +2033,11 @@
       toggleRow('关键词高亮', '在结果标题和摘要里标出搜索词', 'highlight'),
       toggleRow('还原跳转链接', 'Google/Bing/百度等跳转还原为真实地址', 'unredirect'),
       toggleRow('清爽模式', '去掉链接下划线，悬停才显示', 'clean'),
+      toggleRow('危险域名拦截', '隐藏可疑结果，顶部提示条可展开', 'riskFilter'),
+      row('自定义黑名单', '逗号分隔，支持子域与 *. 写法', riskInput),
+      row('白名单放行', '命中的域名不拦截', allowInput),
+      el('div', { class: 'mes-sec', text: '页面工具' }),
+      toggleRow('解除复制限制', '放开选中，放行复制/剪切/右键', 'freeCopy'),
       el('div', { class: 'mes-sec', text: '自定义引擎' }),
       el('div', { class: 'mes-form' }, [cName, cUrl, cAdd]),
       formHint,
@@ -2083,10 +2254,20 @@
           it.engine = e;
           return it;
         });
-        if (!items.length) {
-          return { engine: e, items: [], note: looksBlocked(r.data) ? '被验证拦截' : '无结果' };
+        var dropped = 0;
+        if (cfg.riskFilter) {
+          items = items.filter(function (it) {
+            if (assessRisk(it.url)) {
+              dropped++;
+              return false;
+            }
+            return true;
+          });
         }
-        return { engine: e, items: items, note: '' };
+        if (!items.length) {
+          return { engine: e, items: [], note: looksBlocked(r.data) ? '被验证拦截' : '无结果', dropped: dropped };
+        }
+        return { engine: e, items: items, note: '', dropped: dropped };
       });
     });
 
@@ -2098,7 +2279,9 @@
       var okGroups = [];
       var parts = [];
       var total = 0;
+      var droppedTotal = 0;
       groups.forEach(function (g) {
+        droppedTotal += g.dropped || 0;
         if (g.items.length) {
           okGroups.push(g.items);
           total += g.items.length;
@@ -2111,7 +2294,8 @@
       var merged = mergeResults(okGroups, Math.min(80, limit * Math.max(1, okGroups.length)));
       renderPills(groups);
       renderResults(merged, queryTokens(q));
-      setStatus((merged.length ? '共 ' + merged.length + ' 条（去重后）' : '没有取到结果') + ' · ' + parts.join(' / '),
+      setStatus((merged.length ? '共 ' + merged.length + ' 条（去重后）' : '没有取到结果') +
+        ' · ' + parts.join(' / ') + (droppedTotal ? ' · 过滤 ' + droppedTotal + ' 条可疑结果' : ''),
         !merged.length);
     });
   }
