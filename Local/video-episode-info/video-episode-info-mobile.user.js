@@ -1776,8 +1776,9 @@
         let base = parts.length > 1
             ? (parts[0].trim() || parts.slice(1).join('').trim() || noRuntime)
             : noRuntime;
-        // 腾讯常见「重生密码_01_电视剧_…」：去掉纯数字集数段
-        base = base.replace(/(?:^|[_\-—|\s])0*\d{1,3}(?=[_\-—|\s]|$)/g, ' ').replace(/\s+/g, ' ').trim() || base;
+        // 腾讯常见「重生密码_01_电视剧_…」：去掉纯数字集数段。
+        // 只认「开头」或「分隔符包围」的纯数字，不能按空格剥——否则「欢乐颂 3」这类季数会被削掉。
+        base = base.replace(/(?:^|[_\-—|]+\s*)0*\d{1,3}\s*(?=[_\-—|]+|$)/g, ' ').replace(/\s+/g, ' ').trim() || base;
         base = base.replace(SITE_TAIL_RE, '');
         // 详情按钮类噪声（更多信息 / 查看详情）可能留在中段或尾巴，兜底路径也统一剥一次
         base = base.replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim() || base;
