@@ -158,7 +158,16 @@
     ['地址模板用 {q} 占位，例如 https://www.qwant.com/?q={q}；已内置的引擎不必重复添加。自定义引擎的聚合结果按通用规则抓取，版面复杂时可能只取到部分结果。',
       'Use {q} as the keyword placeholder, e.g. https://www.qwant.com/?q={q}. Built-in engines need no duplicate entry. Custom engines are parsed generically, so complex layouts may only yield partial results.'],
     ['提示：聚合查询由脚本后台直接请求各引擎，可能遇到验证或限流，单个引擎失败不影响其他引擎。',
-      'Note: aggregation requests each engine in the background; verification or rate limits may occur, and one failing engine does not affect the others.']
+      'Note: aggregation requests each engine in the background; verification or rate limits may occur, and one failing engine does not affect the others.'],
+    ['网站图标', 'Favicons'], ['在每条结果前显示网站图标', 'Show a site icon before each result'],
+    ['结果编号', 'Numbering'], ['给结果加序号，翻页后自动续号', 'Number results, continuing after auto-paging'],
+    ['关键词过滤', 'Keyword filter'],
+    ['标题或摘要命中屏蔽词时隐藏', 'Hide results whose title or snippet matches a blocked word'],
+    ['屏蔽词', 'Blocked words'],
+    ['逗号分隔，命中标题或摘要即隐藏', 'Comma separated; matching titles or snippets are hidden'],
+    ['自动翻页', 'Auto-pager'],
+    ['滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'Load the next page on scroll (Google/Bing/Baidu/DDG)'],
+    ['扫码, 广告', 'scan, ads']
   ];
 
   var I18N = {};
@@ -2406,6 +2415,20 @@
       applySerpFeatures();
     });
 
+    var kwInput = el('input', {
+      class: 'mes-input mes-url-in',
+      type: 'text',
+      placeholder: '扫码, 广告',
+      spellcheck: 'false'
+    });
+    kwInput.value = (cfg.keywordFilter || []).join(', ');
+    kwInput.addEventListener('change', function () {
+      cfg.keywordFilter = parseWordInput(kwInput.value);
+      kwInput.value = cfg.keywordFilter.join(', ');
+      saveCfg();
+      applySerpFeatures();
+    });
+
     var reset = el('button', { class: 'mes-btn', type: 'button', text: '恢复默认' });
     reset.addEventListener('click', function () {
       var prevLang = cfg.lang;
@@ -2427,6 +2450,11 @@
       cfg.riskAllow = [];
       cfg.freeCopy = DEFAULTS.freeCopy;
       cfg.lang = DEFAULTS.lang;
+      cfg.favicon = DEFAULTS.favicon;
+      cfg.counter = DEFAULTS.counter;
+      cfg.keywordFilterOn = DEFAULTS.keywordFilterOn;
+      cfg.keywordFilter = [];
+      cfg.autoPager = DEFAULTS.autoPager;
       saveCfg();
       openMode.value = cfg.openMode;
       showFab.value = cfg.showFab;
@@ -2445,6 +2473,7 @@
       serpColsSel.value = String(clampSerpCols(cfg.serpCols));
       riskInput.value = '';
       allowInput.value = '';
+      kwInput.value = '';
       buildChips();
       syncHotkeyUi();
       applyFab();
@@ -2524,6 +2553,11 @@
       toggleRow('危险域名拦截', '隐藏可疑结果，顶部提示条可展开', 'riskFilter'),
       row('自定义黑名单', '逗号分隔，支持子域与 *. 写法', riskInput),
       row('白名单放行', '命中的域名不拦截', allowInput),
+      toggleRow('网站图标', '在每条结果前显示网站图标', 'favicon'),
+      toggleRow('结果编号', '给结果加序号，翻页后自动续号', 'counter'),
+      toggleRow('关键词过滤', '标题或摘要命中屏蔽词时隐藏', 'keywordFilterOn'),
+      row('屏蔽词', '逗号分隔，命中标题或摘要即隐藏', kwInput),
+      toggleRow('自动翻页', '滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'autoPager'),
       el('div', { class: 'mes-sec', text: '页面工具' }),
       toggleRow('解除复制限制', '放开选中，放行复制/剪切/右键', 'freeCopy'),
       el('div', { class: 'mes-sec', text: '自定义引擎' }),
@@ -2567,6 +2601,7 @@
       langSel: langSel,
       riskInput: riskInput,
       allowInput: allowInput,
+      kwInput: kwInput,
       customList: customList
     };
 
