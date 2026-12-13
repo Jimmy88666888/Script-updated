@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.14
+// @version      2.0.15
 // @changelog   2026-12-12 2.0.12 腾讯视频国际版 WeTV 专项：扩域名与字幕选择器、多行字幕只给有字节点加背景避免整列黑底、外挂时持续隐藏 txp/intl 软字幕、tuneTx 允许多行开场字仍可底对齐
 // @changelog   2026-12-12 2.0.11 ①隐藏悬浮按钮可持久保存：取消 openPanel(force) 强制写回 fabVisible；②YouTube/m.youtube 外挂字幕时主动关 CC（player API + 字幕按钮）并强化持续隐藏，避免双字幕
 // @changelog   2026-12-12 2.0.9 修外挂字幕开启后仍显示站点 CC：1.2s 轮询把 caption 层 visibility 强写成 visible，抵消 data-vsa-localhide；外挂在用时跳过站点字幕强制写回并持续 re-hide；隐藏样式补 display:none，textTrack 优先 disabled
@@ -801,6 +801,12 @@
     pointer-events: none !important;
     display: none !important;
 }
+[data-vsa-iqhide="1"] {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    display: none !important;
+}
 html.vsa-local-on video::-webkit-media-text-track-display,
 html.vsa-local-on video::-webkit-media-text-track-container {
     display: none !important;
@@ -854,6 +860,9 @@ html.vsa-local-on .html5-video-player .caption-window {
     background: ${bg} !important;
     border-radius: 4px !important;
     padding: 2px 10px !important;
+    /* 多行片头/标签墙最多显示约两行，避免覆盖层顶到画面中央 */
+    max-height: calc(${fs}px * ${lh} * 2.35 + 8px) !important;
+    overflow: hidden !important;
 }
 `.trim();
 
@@ -1629,9 +1638,16 @@ aa-videoplayer .vjs-text-track-cue > div,
             if (!el || !el.isConnected) return;
             if (shown) {
                 el.setAttribute('data-vsa-iqhide', '1');
+                // WeTV/腾讯会把 visibility 写回 visible，必须连同 display/opacity 一起压
                 el.style.setProperty('visibility', 'hidden', 'important');
-            } else {
+                el.style.setProperty('opacity', '0', 'important');
+                el.style.setProperty('display', 'none', 'important');
+                el.style.setProperty('pointer-events', 'none', 'important');
+            } else if (el.getAttribute('data-vsa-iqhide') === '1') {
                 el.style.removeProperty('visibility');
+                el.style.removeProperty('opacity');
+                el.style.removeProperty('display');
+                el.style.removeProperty('pointer-events');
                 el.removeAttribute('data-vsa-iqhide');
             }
         });
@@ -1650,6 +1666,9 @@ aa-videoplayer .vjs-text-track-cue > div,
         }
         document.querySelectorAll('[data-vsa-iqhide]').forEach((el) => {
             el.style.removeProperty('visibility');
+            el.style.removeProperty('opacity');
+            el.style.removeProperty('display');
+            el.style.removeProperty('pointer-events');
             el.removeAttribute('data-vsa-iqhide');
         });
     }
@@ -1708,6 +1727,11 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (!text && layer) {
             text = iqLayerText(layer);
             text = text.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+        }
+        // WeTV/腾讯片头常一次塞出十余行标签；覆盖层只保留末 2 行，避免整块顶到画面中央
+        if (text) {
+            const lines = String(text).split('\n').map((s) => s.trim()).filter(Boolean);
+            if (lines.length > 2) text = lines.slice(-2).join('\n');
         }
         let shown = !!text;
         if (shown && layer) {
@@ -1836,8 +1860,12 @@ aa-videoplayer .vjs-text-track-cue > div,
         const off = bottomOffsetPx();
         const lineEl = el.firstElementChild;
         const lineH = lineEl ? lineEl.getBoundingClientRect().height : 0;
-        const estH = lineH || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
-        const need = estH + 4;
+        const fs0 = Number(config.fontSize) || 22;
+        const lh0 = Number(config.lineHeight) || 1.35;
+        // 高度按最多两行估算，多行片头不会把 top 顶到画面中部
+        const maxNeed = Math.round(fs0 * lh0 * 2.35 + 12);
+        const estH = lineH || Math.round(fs0 * lh0) + 8;
+        const need = Math.min(maxNeed, estH + 4);
         // 定位基准是「画面外黑区」：画面底边 → 播放器底/屏幕底。
         // 黑条通到屏幕底就贴底；竖屏片源被塞进横向播放器时按播放器宽度排，免得一个字一行；
         // 只有真的撞上成块的页面内容（推荐流、剧集列表）才上收，浮层按钮不再影响位置。
