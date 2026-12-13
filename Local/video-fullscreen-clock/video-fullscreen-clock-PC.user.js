@@ -225,6 +225,7 @@
     let rainbowText = GM_getValue("rainbow_text");//炫彩渐变字（v1.0.1）
     let rainbowStyle = GM_getValue("rainbow_style");//渐变配色：rainbow/neon/aurora/sunset/gold
     let weatherShow = GM_getValue("show_weather");//显示实时天气
+    let weatherCity = GM_getValue("weather_city");//天气固定城市（留空则跟随时区城市）
     let showDate = GM_getValue("show_date");//显示日期（年-月-日）
     let showWeekday = GM_getValue("show_weekday");//显示星期
     let showLunar = GM_getValue("show_lunar");//显示农历（北京时间）
@@ -431,6 +432,7 @@
     rainbowText = (rainbowText == undefined)?false:rainbowText;
     if (!RAINBOW_PALETTES[rainbowStyle]) rainbowStyle = "rainbow";
     weatherShow = (weatherShow == undefined)?true:weatherShow;
+    weatherCity = (weatherCity == undefined || weatherCity === null) ? "" : String(weatherCity).trim();
     showDate = (showDate == undefined)?true:showDate;
     showWeekday = (showWeekday == undefined)?true:showWeekday;
     showLunar = (showLunar == undefined)?true:showLunar;
@@ -684,6 +686,11 @@
             max-width: 100%;
             box-sizing: border-box;
         }
+        #vts-general input[type=text] {
+            width: 176px;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
         #vts-submit {
             margin-top: 10px;
             text-align: center;
@@ -794,7 +801,9 @@
             <input type="checkbox" name="inline-show" id="vts-general-check11">
             <label for="left" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示">网页/内嵌视频显示💬</label><br>
             <input type="checkbox" name="show-weather" id="vts-general-check6">
-            <label for="left" title="每个时区后面追加该城市的实时天气（Open-Meteo，需联网；取不到就自动不显示）">显示实时天气💬</label><br>
+            <label for="left" title="在每个时区后面追加实时天气（Open-Meteo，需联网；取不到就自动不显示）">显示实时天气💬</label><br>
+            <label title="天气固定取这个城市；留空则各时区取各自城市的天气。填城市名（北京/杭州/Shanghai）或时区名都行">天气城市💬：</label>
+            <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京" spellcheck="false"><br>
             <input type="checkbox" name="bottom-bar" id="vts-general-check5">
             <label for="left" title="在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）">底部多时区条💬</label><br>
             <input type="checkbox" name="show-date" id="vts-general-check7">
@@ -951,6 +960,7 @@
         settingBox.querySelector("#vts-bottom-font-size").addEventListener("input",function(){radioChange(this.value,'bottomfont')});
         settingBox.querySelector("#vts-general-check5").addEventListener("change",function(){radioChange(this.checked,'bottombar')});
         settingBox.querySelector("#vts-general-check6").addEventListener("change",function(){radioChange(this.checked,'weather')});
+        settingBox.querySelector("#vts-general-weathercity").addEventListener("change",function(){setWeatherCity(this.value)});
         settingBox.querySelector("#vts-general-check7").addEventListener("change",function(){radioChange(this.checked,'showdate')});
         settingBox.querySelector("#vts-general-check8").addEventListener("change",function(){radioChange(this.checked,'showweekday')});
         settingBox.querySelector("#vts-general-check9").addEventListener("change",function(){radioChange(this.checked,'showlunar')});
@@ -1017,6 +1027,7 @@
         settingBox.querySelector("#vts-general-check4").checked = webClock;
         settingBox.querySelector("#vts-general-check5").checked = bottomBarOn;
         settingBox.querySelector("#vts-general-check6").checked = weatherShow;
+        settingBox.querySelector("#vts-general-weathercity").value = weatherCity;
         settingBox.querySelector("#vts-general-check7").checked = showDate;
         settingBox.querySelector("#vts-general-check8").checked = showWeekday;
         settingBox.querySelector("#vts-general-check9").checked = showLunar;
@@ -1287,6 +1298,7 @@
         GM_setValue("bottom_font",bottomFontSize);
         GM_setValue("bottom_bar",bottomBarOn);
         GM_setValue("show_weather",weatherShow);
+        GM_setValue("weather_city",weatherCity);
         GM_setValue("show_date",showDate);
         GM_setValue("show_weekday",showWeekday);
         GM_setValue("show_lunar",showLunar);
@@ -1331,7 +1343,7 @@
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
