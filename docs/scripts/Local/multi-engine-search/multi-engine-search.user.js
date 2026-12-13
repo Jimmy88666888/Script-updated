@@ -2,10 +2,10 @@
 // @name         多引擎搜索
 // @name:en      Multi-Engine Search
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      1.3.0
+// @version      1.4.0
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
-// @description  一键把关键词分发给多个主流搜索引擎（含自定义引擎），搜索页自动识别关键词、隐藏广告、高亮关键词、还原跳转链接；支持结果页暗黑护眼与聚合结果多列展示
+// @description  一键把关键词分发给多个主流搜索引擎（含自定义引擎），搜索页自动识别关键词、隐藏广告、高亮关键词、还原跳转链接；支持暗黑护眼、聚合结果与搜索结果页多列展示
 // @author       Jimmy
 // @match        *://*/*
 // @run-at       document-end
@@ -33,6 +33,8 @@
 // ==/UserScript==
 
 // 更新日志
+// 1.4.0  2026-12-13  搜索结果页支持多列：按引擎把结果列表改成 CSS Grid（Google/Bing/百度/搜狗/360/
+//                    DuckDuckGo/Yahoo/Yandex），2~3 列可选、窄屏自动回落单列；百度多列时结果区加宽并让出右侧栏
 // 1.3.0  2026-12-13  新增暗黑护眼模式（搜索结果页暗色主题，可叠加暖色护眼层，不动原站布局与固定元素）、
 //                    聚合结果 1/2/3 列自适应展示（窄屏自动回落单列，列数增多时面板同步加宽）
 // 1.2.0  2026-12-13  结果页增强：内置引擎广告块隐藏、关键词高亮、跳转链接还原（Google/Bing/Yahoo/DDG
@@ -47,7 +49,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.3.0';
+  var VERSION = '1.4.0';
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
 
@@ -64,6 +66,7 @@
     clean: true,
     theme: 'none',       // none | dark | warm
     cols: 2,             // 聚合结果列数 1~3
+    serpCols: 2,         // 搜索结果页列数 0=关闭 | 2 | 3
     custom: [],
     lastQuery: ''
   };
@@ -1077,7 +1080,12 @@
       'html.mes-dark body a:visited,html.mes-dark body a:visited *{color:#b39ddb!important}',
       'html.mes-dark body input,html.mes-dark body textarea,html.mes-dark body select,html.mes-dark body button{background:#171c24!important;color:#d6dbe4!important;border-color:#2a313d!important}',
       'html.mes-dark body img,html.mes-dark body video,html.mes-dark body canvas{opacity:.92}',
-      'html.mes-dark body hr{border-color:#242a35!important}'
+      'html.mes-dark body hr{border-color:#242a35!important}',
+      'html.mes-ser-cols #rso,html.mes-ser-cols #b_results,html.mes-ser-cols #content_left,html.mes-ser-cols #links,html.mes-ser-cols #web,html.mes-ser-cols .searchCenterMiddle,html.mes-ser-cols .serp-list,html.mes-ser-cols #results,html.mes-ser-cols #result{display:grid!important;grid-template-columns:repeat(var(--mes-scols,2),minmax(0,1fr))!important;column-gap:16px!important;row-gap:14px!important;align-items:start!important}',
+      'html.mes-ser-cols #rso>*,html.mes-ser-cols #b_results>*,html.mes-ser-cols #content_left>*,html.mes-ser-cols #links>*,html.mes-ser-cols #web>*,html.mes-ser-cols .searchCenterMiddle>*,html.mes-ser-cols .serp-list>*,html.mes-ser-cols #results>*,html.mes-ser-cols #result>*{width:auto!important;max-width:none!important;min-width:0!important;float:none!important;margin-left:0!important;margin-right:0!important}',
+      'html.mes-ser-cols #b_results>.b_pag,html.mes-ser-cols #b_results>.b_no,html.mes-ser-cols #content_left>.page{grid-column:1/-1!important}',
+      'html.mes-ser-wide #content_left{width:100%!important;max-width:none!important}',
+      'html.mes-ser-wide #content_right{display:none!important}'
     ].join('');
     (document.head || document.documentElement).appendChild(style);
     pageStyle = style;
@@ -1304,6 +1312,30 @@
       ui.panel.style.width = '';
     }
     if (ui.colsSel) ui.colsSel.value = String(n);
+  }
+
+  // 结果页列数：0=关闭，2~3 生效；窗口过窄时回落单列
+  function clampSerpCols(v) {
+    var n = parseInt(v, 10);
+    if (!n || n < 2) return 0;
+    return n > 3 ? 3 : n;
+  }
+
+  function applySerpCols() {
+    var root = document.documentElement;
+    if (!root) return;
+    var want = serp ? clampSerpCols(cfg.serpCols) : 0;
+    if (want >= 2 && window.innerWidth < 900) want = 1;
+    var on = want >= 2;
+    root.style.setProperty('--mes-scols', String(on ? want : 2));
+    if (on) {
+      injectPageCss();
+      if (!root.classList.contains('mes-ser-cols')) root.classList.add('mes-ser-cols');
+      if (!root.classList.contains('mes-ser-wide')) root.classList.add('mes-ser-wide');
+    } else {
+      root.classList.remove('mes-ser-cols');
+      root.classList.remove('mes-ser-wide');
+    }
   }
 
   /* ------------------------------------------------------------------ *
@@ -1662,6 +1694,18 @@
       cfg.cols = clampCols(colsSel.value);
       saveCfg();
       applyCols();
+    });
+
+    var serpColsSel = el('select', { class: 'mes-sel' }, [
+      el('option', { value: '0', text: '关闭' }),
+      el('option', { value: '2', text: '2 列' }),
+      el('option', { value: '3', text: '3 列' })
+    ]);
+    serpColsSel.value = String(clampSerpCols(cfg.serpCols));
+    serpColsSel.addEventListener('change', function () {
+      cfg.serpCols = clampSerpCols(serpColsSel.value);
+      saveCfg();
+      applySerpCols();
     });
 
     var reset = el('button', { class: 'mes-btn', type: 'button', text: '恢复默认' });
