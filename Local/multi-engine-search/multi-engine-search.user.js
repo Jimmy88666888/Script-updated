@@ -1356,10 +1356,13 @@
       'html.mes-dark body img,html.mes-dark body video,html.mes-dark body canvas{opacity:.92}',
       'html.mes-dark body hr{border-color:#242a35!important}',
       'html.mes-ser-cols #rso,html.mes-ser-cols #b_results,html.mes-ser-cols #content_left,html.mes-ser-cols #links,html.mes-ser-cols #web,html.mes-ser-cols .searchCenterMiddle,html.mes-ser-cols .serp-list,html.mes-ser-cols #results,html.mes-ser-cols #result{display:grid!important;grid-template-columns:repeat(var(--mes-scols,2),minmax(0,1fr))!important;column-gap:16px!important;row-gap:14px!important;align-items:start!important}',
-      'html.mes-ser-cols #rso>*,html.mes-ser-cols #b_results>*,html.mes-ser-cols #content_left>*,html.mes-ser-cols #links>*,html.mes-ser-cols #web>*,html.mes-ser-cols .searchCenterMiddle>*,html.mes-ser-cols .serp-list>*,html.mes-ser-cols #results>*,html.mes-ser-cols #result>*{width:auto!important;max-width:none!important;min-width:0!important;float:none!important;margin-left:0!important;margin-right:0!important}',
+      'html.mes-ser-cols #rso>*,html.mes-ser-cols #b_results>*,html.mes-ser-cols #content_left>*,html.mes-ser-cols #links>*,html.mes-ser-cols #web>*,html.mes-ser-cols .searchCenterMiddle>*,html.mes-ser-cols .serp-list>*,html.mes-ser-cols #results>*,html.mes-ser-cols #result>*{width:auto!important;max-width:100%!important;min-width:0!important;float:none!important;margin-left:0!important;margin-right:0!important;overflow-wrap:anywhere!important}',
       'html.mes-ser-cols #b_results>.b_pag,html.mes-ser-cols #b_results>.b_no,html.mes-ser-cols #content_left>.page{grid-column:1/-1!important}',
-      'html.mes-ser-wide #content_left{width:100%!important;max-width:none!important}',
-      'html.mes-ser-wide #content_right{display:none!important}',
+      // 多列时把结果容器撑到整页宽，否则引擎原有的 600~700px 窄容器会把三列挤成一团
+      'html.mes-ser-wide #b_content,html.mes-ser-wide .b_content,html.mes-ser-wide #rcnt,html.mes-ser-wide #center_col,html.mes-ser-wide #container,html.mes-ser-wide #main,html.mes-ser-wide #page,html.mes-ser-wide .results{max-width:none!important;width:100%!important;box-sizing:border-box!important}',
+      'html.mes-ser-wide #b_content{padding-left:20px!important;padding-right:20px!important}',
+      'html.mes-ser-wide #b_results,html.mes-ser-wide #rso,html.mes-ser-wide #content_left,html.mes-ser-wide #links,html.mes-ser-wide #web,html.mes-ser-wide #results,html.mes-ser-wide #result,html.mes-ser-wide .searchCenterMiddle,html.mes-ser-wide .serp-list{width:100%!important;max-width:none!important}',
+      'html.mes-ser-wide #content_right,html.mes-ser-wide #rhs,html.mes-ser-wide .b_sideBleed{display:none!important}',
       'html.mes-freecopy,html.mes-freecopy body,html.mes-freecopy body *{-webkit-user-select:text!important;user-select:text!important}',
       'html.mes-freecopy input,html.mes-freecopy textarea,html.mes-freecopy select{-webkit-user-select:auto!important;user-select:auto!important}',
       '#mes-risk-note{grid-column:1/-1;margin:0 0 12px;padding:8px 12px;border-radius:8px;border:1px dashed rgba(255,110,110,.55);background:rgba(255,110,110,.12);color:#c0392b;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer}',
@@ -2281,10 +2284,6 @@
     if (!serp || pagerState.loading || !pagerState.nextUrl) return;
     var target = pagerTarget();
     if (!target) return;
-    if (pagerState.pages >= 5) {
-      pagerStop(L('已自动翻页 5 页（上限）', 'Auto-pager stopped at 5 pages'));
-      return;
-    }
     pagerState.loading = true;
     var url = pagerState.nextUrl;
     fetchText(url, 15000).then(function (r) {
@@ -2326,7 +2325,17 @@
       if (scope) scope.removeAttribute('data-mes-hl');
       applySerpFeatures(true);
       applySerpFeatures(false);
-      if (!pagerState.nextUrl) pagerStop(L('已到底部，共翻页 ' + pagerState.pages + ' 页', 'Reached the end after ' + pagerState.pages + ' page(s)'));
+      if (!pagerState.nextUrl) {
+        pagerStop(L('已到底部，共翻页 ' + pagerState.pages + ' 页', 'Reached the end after ' + pagerState.pages + ' page(s)'));
+        return;
+      }
+      // 续页内容不满一屏时哨兵仍在可视区，主动再拉一页，避免停在半屏
+      requestAnimationFrame(function () {
+        var s = document.getElementById('mes-pager-sentinel');
+        if (!s || pagerState.loading) return;
+        var top = s.getBoundingClientRect().top;
+        if (top < window.innerHeight + 500) loadNextPage();
+      });
     });
   }
 
