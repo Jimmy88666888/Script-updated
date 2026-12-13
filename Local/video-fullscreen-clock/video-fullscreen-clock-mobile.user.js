@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         视频全屏显示时间（手机版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.7
-// @changelog   2026-12-13 1.0.7 与电脑版同步：天气支持「自定义城市」（填城市名/时区名），所有时区行统一显示该城市天气，不随时区城市变化；留空仍按各时区城市取
+// @version      1.0.8
+// @changelog   2026-12-13 1.0.8 与电脑版同步：每个时区行可单独指定天气城市（行尾 @城市，如 Asia/Tokyo 东京 @大阪）；全局「默认天气城市」作兜底
+// @changelog   2026-12-13 1.0.7 天气支持「自定义城市」（填城市名/时区名），所有时区行统一显示该城市天气，不随时区城市变化；留空仍按各时区城市取
 // @changelog   2026-12-13 1.0.6 显示顺序改为「名称 → 阳历日期 → 阴历 → 周几 → 时间 → 天气」，阴历去掉「农历」二字
 // @changelog   2026-12-12 1.0.5 与电脑版同步：顶部时间条改「向两侧延伸」——多时区横向并排成多列、单行不折行，居中从中心向两侧、靠右向左、靠左向右延伸，字序一律从左到右；放不下先缩字号，缩到下限才回多行
 // @changelog   2026-12-12 1.0.4 与电脑版同步：底部多时区条改「单行居中」——以屏幕中心为锚点向两侧延展，一行放不下先缩字号，缩到下限才回退换行
@@ -803,7 +804,7 @@
             <label for="left" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示">网页/内嵌视频显示💬</label><br>
             <input type="checkbox" name="show-weather" id="vts-general-check6">
             <label for="left" title="在每个时区后面追加实时天气（Open-Meteo，需联网；取不到就自动不显示）">显示实时天气💬</label><br>
-            <label title="天气固定取这个城市；留空则各时区取各自城市的天气。填城市名（北京/杭州/Shanghai）或时区名都行">天气城市💬：</label>
+            <label title="默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。城市名/时区名都行">默认天气城市💬：</label>
             <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京" spellcheck="false"><br>
             <input type="checkbox" name="bottom-bar" id="vts-general-check5">
             <label for="left" title="在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）">底部多时区条💬</label><br>
@@ -820,13 +821,13 @@
     <div id="vts-zone">
         <fieldset class="vts-fieldset">
             <legend>多时区</legend>
-            <label title="每行一个时区；第一行为主时区（显示完整日期和星期）。写「时区ID 显示名」，也认「显示名 时区ID」、纯城市名、UTC+8 这类写法">时区列表💬：</label>
+            <label title="每行一个时区；第一行为主时区（显示完整日期和星期）。写「时区ID 显示名」，也认「显示名 时区ID」、纯城市名、UTC+8 这类写法；行尾再加「@城市」可单独指定该行的天气城市">时区列表💬：</label>
             <textarea id="vts-zone-list" class="vts-textarea" rows="4" spellcheck="false"></textarea>
             <div style="margin-top:4px;display:flex;gap:6px;align-items:center;">
                 <input id="vts-zone-default" type="button" value="填入常用三时区">
                 <span class="vts-hint" style="margin-top:0;">北京 / 纽约 / 伦敦</span>
             </div>
-            <div class="vts-hint">每行一个，例：<br>Asia/Shanghai 北京<br>America/New_York 纽约<br>Europe/London 伦敦<br>也可只写：纽约<br>多行不生效时，看浏览器控制台的黄色警告</div>
+            <div class="vts-hint">每行一个，例：<br>Asia/Shanghai 北京<br>America/New_York 纽约<br>Europe/London 伦敦<br>也可只写：纽约<br>行尾加 @城市 单独指定天气，如：Asia/Tokyo 东京 @大阪<br>多行不生效时，看浏览器控制台的黄色警告</div>
         </fieldset>
     </div>
     <div id="vts-pos">
@@ -1964,7 +1965,15 @@
         const list = [];
         const failed = [];
         segs.forEach(function (raw) {
-            const line = raw.trim().replace(/^[-*·\s]+/, "").trim();
+            let line = raw.trim().replace(/^[-*·\s]+/, "").trim();
+            if (!line) return;
+            // v1.0.8：行尾可写「@城市」指定该时区行的天气城市，如「Asia/Tokyo 东京 @大阪」
+            let lineCity = "";
+            const cityHit = line.match(/^(.*?)\s*[@＠]\s*([^\s@＠]+)\s*$/);
+            if (cityHit) {
+                line = cityHit[1].trim();
+                lineCity = cityHit[2].trim();
+            }
             if (!line) return;
             const tokens = line.replace(/[,，、]/g, " ").split(/\s+/).filter(Boolean);
             let tz = "";
@@ -2003,7 +2012,7 @@
                     ? tokens[0]
                     : tz.split("/").pop().replace(/_/g, " ");
             }
-            list.push({ tz: tz, name: name, fmt: makeZoneFmt(tz), primary: list.length === 0 });
+            list.push({ tz: tz, name: name, fmt: makeZoneFmt(tz), primary: list.length === 0, weatherCity: lineCity });
         });
 
         if (!list.length) {
@@ -2148,9 +2157,16 @@
     // v1.0.7：自定义天气城市。设了之后所有时区行共用同一份天气，不随时区城市变化。
     const WEATHER_CUSTOM_KEY = "@custom";
 
+    // v1.0.8：每个时区行可以有自己的天气城市（行尾 @城市），优先于全局「默认天气城市」
+    function zoneWeatherKey(zone) {
+        if (zone && zone.weatherCity) return zone.tz + "#" + (zoneKey(zone.weatherCity) || zone.weatherCity);
+        if (weatherCity) return WEATHER_CUSTOM_KEY;
+        return zone.tz;
+    }
+
     function weatherOf(zone) {
         if (!weatherShow) return "";
-        const w = weatherState[weatherCity ? WEATHER_CUSTOM_KEY : zone.tz];
+        const w = weatherState[zoneWeatherKey(zone)];
         return (w && w.text) ? w.text : "";
     }
 
@@ -2215,23 +2231,22 @@
         const now = Date.now();
         if (!force && weatherLastCheck && (now - weatherLastCheck) < WEATHER_CHECK_GAP) return;
         weatherLastCheck = now;
-        if (weatherCity) {
-            const st = weatherState[WEATHER_CUSTOM_KEY] || (weatherState[WEATHER_CUSTOM_KEY] = {});
-            if (st.pending) return;
-            if (st.ts && (now - st.ts) < WEATHER_TTL) return;
-            const coord = coordOfCity(weatherCity);
-            if (coord) { fetchWeatherInto(st, coord); return; }
-            st.pending = true;
-            geocodeCity(weatherCity, function (c) {
-                if (!c) { st.ts = Date.now(); st.pending = false; return; }
-                fetchWeatherInto(st, c);
-            });
-            return;
-        }
         getZones().forEach(function (zone) {
-            const st = weatherState[zone.tz] || (weatherState[zone.tz] = {});
+            const key = zoneWeatherKey(zone);
+            const st = weatherState[key] || (weatherState[key] = {});
             if (st.pending) return;
             if (st.ts && (now - st.ts) < WEATHER_TTL) return;
+            const city = zone.weatherCity || weatherCity;
+            if (city) {
+                const coord = coordOfCity(city);
+                if (coord) { fetchWeatherInto(st, coord); return; }
+                st.pending = true;
+                geocodeCity(city, function (c) {
+                    if (!c) { st.ts = Date.now(); st.pending = false; return; }
+                    fetchWeatherInto(st, c);
+                });
+                return;
+            }
             const coord = coordOfZone(zone);
             if (!coord) return; // 完全查不到城市的时区，不取天气
             fetchWeatherInto(st, coord);

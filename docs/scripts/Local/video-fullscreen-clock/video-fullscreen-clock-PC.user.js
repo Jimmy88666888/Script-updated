@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频全屏显示时间（电脑版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.7
+// @version      1.0.8
+// @changelog   2026-12-13 1.0.8 每个时区行可单独指定天气城市：时区列表行尾写「@城市」（如 Asia/Tokyo 东京 @大阪）；全局「默认天气城市」仍可作所有人的兜底
 // @changelog   2026-12-13 1.0.7 天气支持「自定义城市」：设置里填城市名（如 北京/杭州，也认时区名），所有时区行统一显示该城市天气，不再随时区城市变化；留空仍按各时区城市取
 // @changelog   2026-12-13 1.0.6 显示顺序改为「名称 → 阳历日期 → 阴历 → 周几 → 时间 → 天气」，阴历去掉「农历」二字；顶部条 / 网页悬浮时钟 / 底部多时区条三处一致
 // @changelog   2026-12-12 1.0.5 顶部时间条也改「向两侧延伸」：多时区横向并排成多列、单行不折行，居中从中心向两侧展开、靠右向左延伸、靠左向右延伸，字序一律从左到右；放不下先缩字号，缩到下限才回多行
@@ -803,7 +804,7 @@
             <label for="left" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示">网页/内嵌视频显示💬</label><br>
             <input type="checkbox" name="show-weather" id="vts-general-check6">
             <label for="left" title="在每个时区后面追加实时天气（Open-Meteo，需联网；取不到就自动不显示）">显示实时天气💬</label><br>
-            <label title="天气固定取这个城市；留空则各时区取各自城市的天气。填城市名（北京/杭州/Shanghai）或时区名都行">天气城市💬：</label>
+            <label title="默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。城市名/时区名都行">默认天气城市💬：</label>
             <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京" spellcheck="false"><br>
             <input type="checkbox" name="bottom-bar" id="vts-general-check5">
             <label for="left" title="在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）">底部多时区条💬</label><br>
@@ -826,7 +827,7 @@
                 <input id="vts-zone-default" type="button" value="填入常用三时区">
                 <span class="vts-hint" style="margin-top:0;">北京 / 纽约 / 伦敦</span>
             </div>
-            <div class="vts-hint">每行一个，例：<br>Asia/Shanghai 北京<br>America/New_York 纽约<br>Europe/London 伦敦<br>也可只写：纽约<br>多行不生效时，看浏览器控制台的黄色警告</div>
+            <div class="vts-hint">每行一个，例：<br>Asia/Shanghai 北京<br>America/New_York 纽约<br>Europe/London 伦敦<br>也可只写：纽约<br>行尾加 @城市 单独指定天气，如：Asia/Tokyo 东京 @大阪<br>多行不生效时，看浏览器控制台的黄色警告</div>
         </fieldset>
     </div>
     <div id="vts-pos">
