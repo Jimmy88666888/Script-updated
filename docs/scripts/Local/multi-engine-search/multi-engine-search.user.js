@@ -2,7 +2,7 @@
 // @name         多引擎搜索
 // @name:en      Multi-Engine Search
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.2.0
+// @version      10.2.1
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @description  多引擎搜索：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -47,6 +47,9 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
+// 10.2.1 2026-12-13  双端实测修复：登录/支付类路径在搜索域名下也不注入；快捷键同时识别 ev.code 与 ev.key（Alt+S 更可靠）；
+//                    自动翻页改为按主链接去重续页，站点换 URL 时重置翻页状态，观察器达上限后真正断开；网站图标改为
+//                    「站点 favicon 优先、DuckDuckGo 兜底」；关键词高亮改为按结果块增量标记，异步渲染不再重复全量扫描
 // 10.2.0 2026-12-13  网站图标/结果编号/关键词过滤/自动翻页覆盖全部 15 个内置引擎（无固定选择器的引擎按标题链接
 //                    通用定位）；新增外链中继直达，仅保留 7 家主流站点的中继格式，中继页直接跳转、页面内链接自动还原
 // 10.1.0 2026-12-13  结果页增强：结果前显示网站图标、结果自动编号、关键词过滤（命中标题或摘要即隐藏，支持自定义
@@ -55,12 +58,11 @@
 //                    新增手机版（底部抽屉、加大触控尺寸、单列布局）；敏感页保护：排除本机/内网/支付与网银域名，
 //                    运行时跳过 IP、内网、登录/支付路径及含密码框页面
 // 1.5.0 2026-12-13  结果页隐藏广告、关键词高亮、跳转链接还原、链接与排版清爽模式；聚合结果卡片化并加引擎分布标签
-// 1.4.0 2026-12-13  搜索结果页支持多列，2~3 列可选、窄屏回落单列
 
 (function () {
   'use strict';
 
-  var VERSION = '10.2.0';
+  var VERSION = '10.2.1';
   var FORCE_MOBILE = false;
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];

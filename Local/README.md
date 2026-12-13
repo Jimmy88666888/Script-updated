@@ -30,7 +30,7 @@ This folder holds my personal Tampermonkey userscripts. Every script must follow
 | multi-engine-search | 多引擎搜索（电脑版 / 手机版） | 10.2.0 |
 | universal-post-to-markdown | 帖子转 Markdown（电脑版 / 手机版） | 3.2.14 |
 | universal-web-recorder | 网页录制器（电脑版 / 手机版） | 1.17.0 |
-| video-episode-info | 视频剧集信息显示（电脑版 / 手机版） | 10.1.3 |
+| video-episode-info | 视频剧集信息显示（电脑版 / 手机版） | 10.1.4 |
 | video-fullscreen-clock | 全屏时间显示（电脑版 / 手机版） | 1.0.8 |
 | video-subtitle-adjust | 视频字幕外挂调节（电脑版 / 手机版） | 2.0.21 |
 
