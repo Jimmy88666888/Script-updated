@@ -2015,6 +2015,28 @@
     return false;
   }
 
+  // 一条结果可能暴露多个地址：主链接、还原后的目标、以及站点写在块上的真实地址（百度 mu、360 data-url 等）
+  function blockUrls(block) {
+    var urls = [];
+    var a = primaryAnchorOf(block);
+    var href = a ? a.getAttribute('href') || '' : '';
+    if (href) {
+      var full = abs(href, location.href);
+      if (full) {
+        urls.push(full);
+        var un = unwrapKnown(full);
+        if (un && un !== full) urls.push(un);
+      }
+    }
+    ['mu', 'data-mu', 'data-url', 'data-mdurl'].forEach(function (name) {
+      var v = block.getAttribute(name);
+      if (v && /^https?:\/\//i.test(v)) urls.push(v);
+    });
+    return urls.filter(function (u, i) {
+      return urls.indexOf(u) === i;
+    });
+  }
+
   function blkRowOf(block) {
     var kids = block ? block.children : null;
     if (!kids) return null;
@@ -2073,12 +2095,19 @@
       var block = blocks[i];
       if (block.getAttribute('data-mes-blk') === '1') continue;
       if (block.getAttribute('data-mes-risk')) continue;
-      var url = resultKey(block);
-      if (!url) continue;
-      if (!blockHit(url)) continue;
+      var urls = blockUrls(block);
+      if (!urls.length) continue;
+      var hit = '';
+      for (var j = 0; j < urls.length; j++) {
+        if (blockHit(urls[j])) {
+          hit = urls[j];
+          break;
+        }
+      }
+      if (!hit) continue;
       var host = '';
       try {
-        host = new URL(url).hostname.toLowerCase();
+        host = new URL(hit).hostname.toLowerCase();
       } catch (e) {
         host = '';
       }
