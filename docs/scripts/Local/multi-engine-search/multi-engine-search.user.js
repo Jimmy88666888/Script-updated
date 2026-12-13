@@ -96,6 +96,95 @@
     lastQuery: ''
   };
 
+  var IS_MOBILE = FORCE_MOBILE ||
+    /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|OpenHarmony/i.test(String(navigator.userAgent || '')) ||
+    (window.innerWidth <= 820);
+
+  /* ------------------------------------------------------------------ *
+   * 中英双语：静态文案走字典，动态文案走 L()
+   * ------------------------------------------------------------------ */
+
+  var I18N_PAIRS = [
+    ['多引擎搜索', 'Multi-Engine Search'], ['多引擎', 'Multi'], ['设置', 'Settings'],
+    ['返回搜索', 'Back to search'], ['关闭面板', 'Close'],
+    ['输入关键词…', 'Type keywords…'], ['并行搜索', 'Search all'], ['聚合查询', 'Aggregate'],
+    ['当前', 'Here'], ['通用', 'General'], ['外观', 'Appearance'], ['结果页增强', 'Results page'],
+    ['页面工具', 'Page tools'], ['自定义引擎', 'Custom engines'],
+    ['语言', 'Language'], ['界面语言，默认跟随系统', 'UI language, follows system by default'],
+    ['跟随系统', 'Auto'], ['中文', 'Chinese'],
+    ['打开方式', 'Open mode'], ['并行搜索时各引擎打开的位置', 'Where engines open when searching all'],
+    ['后台标签', 'Background tab'], ['前台标签', 'Foreground tab'], ['当前页打开', 'Current tab'],
+    ['悬浮按钮', 'Floating button'], ['页面右下角的“多引擎”按钮', 'The “Multi” button at bottom-right'],
+    ['所有页面', 'All pages'], ['仅搜索页', 'Search pages only'], ['隐藏（只用快捷键）', 'Hidden (hotkey only)'],
+    ['快捷键开关', 'Hotkey switch'], ['关闭后只用悬浮按钮', 'Turn off to use the button only'],
+    ['快捷键组合', 'Hotkey combo'], ['点一下后按组合键即可改写', 'Click, then press a combo to change'],
+    ['聚合条数', 'Results per engine'], ['每个引擎最多取多少条', 'Max results kept from each engine'],
+    ['恢复默认', 'Reset'], ['重置设置（保留自定义引擎）', 'Reset settings (custom engines kept)'],
+    ['暗黑护眼', 'Dark mode'], ['仅作用于搜索结果页，可叠加暖色', 'Search pages only, optional warm tint'],
+    ['暗黑模式', 'Dark'], ['暗黑护眼（暖色）', 'Dark (warm)'], ['关闭', 'Off'],
+    ['结果列数', 'Result columns'],
+    ['聚合结果每行显示几列（窄屏自动单列）', 'Columns per row in the panel (single column on narrow screens)'],
+    ['1 列', '1 column'], ['2 列', '2 columns'], ['3 列', '3 columns'],
+    ['结果页列数', 'SERP columns'],
+    ['把搜索结果列表改成多列（窄屏自动单列）', 'Turn the result list into columns (single on narrow screens)'],
+    ['隐藏搜索广告', 'Hide ads'], ['按引擎屏蔽推广与广告块', 'Block ad blocks per engine'],
+    ['关键词高亮', 'Highlight keywords'], ['在结果标题和摘要里标出搜索词', 'Mark query terms in titles and snippets'],
+    ['还原跳转链接', 'Unwrap redirects'],
+    ['Google/Bing/百度等跳转还原为真实地址', 'Resolve Google/Bing/Baidu redirects to real URLs'],
+    ['清爽模式', 'Clean mode'], ['去掉链接下划线，悬停才显示', 'Remove underlines until hover'],
+    ['危险域名拦截', 'Block risky domains'],
+    ['隐藏可疑结果，顶部提示条可展开', 'Hide risky results with an expandable notice'],
+    ['自定义黑名单', 'Custom blocklist'],
+    ['逗号分隔，支持子域与 *. 写法', 'Comma separated, subdomains and *. supported'],
+    ['白名单放行', 'Allowlist'], ['命中的域名不拦截', 'Domains here are never blocked'],
+    ['解除复制限制', 'Free copy'], ['放开选中，放行复制/剪切/右键', 'Allow selection, copy, cut and right-click'],
+    ['名称', 'Name'], ['添加', 'Add'], ['删除', 'Delete'],
+    ['启动', 'On'], ['启用', 'On'], ['禁用', 'Off'],
+    ['还没有自定义引擎，按上面的格式添加一个试试。', 'No custom engines yet — add one above.'],
+    ['地址模板用 {q} 占位，例如 https://www.qwant.com/?q={q}；已内置的引擎不必重复添加。自定义引擎的聚合结果按通用规则抓取，版面复杂时可能只取到部分结果。',
+      'Use {q} as the keyword placeholder, e.g. https://www.qwant.com/?q={q}. Built-in engines need no duplicate entry. Custom engines are parsed generically, so complex layouts may only yield partial results.'],
+    ['提示：聚合查询由脚本后台直接请求各引擎，可能遇到验证或限流，单个引擎失败不影响其他引擎。',
+      'Note: aggregation requests each engine in the background; verification or rate limits may occur, and one failing engine does not affect the others.']
+  ];
+
+  var I18N = {};
+  I18N_PAIRS.forEach(function (p) {
+    I18N[p[0]] = p[1];
+  });
+
+  function isEn() {
+    if (cfg.lang === 'en') return true;
+    if (cfg.lang === 'zh') return false;
+    return !/^zh/i.test(String(navigator.language || 'zh'));
+  }
+
+  function L(zh, en) {
+    return isEn() ? en : zh;
+  }
+
+  // 把影子树里的中文静态文案换成英文（属性里的 placeholder/title 一并处理）
+  function localizeDom(root) {
+    if (!isEn() || !root) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    var n;
+    while ((n = walker.nextNode())) nodes.push(n);
+    nodes.forEach(function (node) {
+      var raw = node.nodeValue;
+      var key = String(raw || '').trim();
+      if (!key) return;
+      var en = I18N[key];
+      if (en && en !== key) node.nodeValue = raw.replace(key, en);
+    });
+    var attrs = root.querySelectorAll('input[placeholder], [title]');
+    for (var i = 0; i < attrs.length; i++) {
+      var ph = attrs[i].getAttribute('placeholder');
+      if (ph && I18N[ph] && I18N[ph] !== ph) attrs[i].setAttribute('placeholder', I18N[ph]);
+      var ti = attrs[i].getAttribute('title');
+      if (ti && I18N[ti] && I18N[ti] !== ti) attrs[i].setAttribute('title', I18N[ti]);
+    }
+  }
+
   /* ------------------------------------------------------------------ *
    * 基础工具
    * ------------------------------------------------------------------ */
@@ -1690,7 +1779,7 @@
       chip.classList.toggle('on', cfg.active.indexOf(e.id) >= 0);
       var cur = chip.querySelector('.mes-cur');
       if (serp && serp.id === e.id) {
-        if (!cur) chip.appendChild(el('span', { class: 'mes-cur', text: '当前' }));
+        if (!cur) chip.appendChild(el('span', { class: 'mes-cur', text: L('当前', 'Here') }));
       } else if (cur) {
         cur.parentNode.removeChild(cur);
       }
@@ -1700,7 +1789,8 @@
   function syncHotkeyUi() {
     if (!ui) return;
     ui.fab.title = '多引擎搜索（' + cfg.hotkey + '）';
-    ui.input.placeholder = '输入关键词，或先在页面选中文字后按 ' + cfg.hotkey;
+    ui.input.placeholder = L('输入关键词，或先在页面选中文字后按 ' + cfg.hotkey,
+      'Type keywords, or select text and press ' + cfg.hotkey);
     ui.keyInput.value = cfg.hotkey;
     ui.hotkeyOn.value = cfg.hotkeyOn ? '1' : '0';
   }
@@ -1713,8 +1803,12 @@
 
   function statusLine() {
     var n = selectedEngines().length;
-    var mode = { bg: '后台标签', front: '前台标签', current: '当前页' }[cfg.openMode] || '后台标签';
-    return '已选 ' + n + ' 个引擎 · 打开方式：' + mode + ' · 聚合上限 ' + cfg.aggLimit + ' 条/引擎';
+    var mode = L(
+      { bg: '后台标签', front: '前台标签', current: '当前页' }[cfg.openMode] || '后台标签',
+      { bg: 'background tab', front: 'foreground tab', current: 'current tab' }[cfg.openMode] || 'background tab'
+    );
+    return L('已选 ' + n + ' 个引擎 · 打开方式：' + mode + ' · 聚合上限 ' + cfg.aggLimit + ' 条/引擎',
+      n + ' engines selected · ' + mode + ' · ' + cfg.aggLimit + ' results/engine');
   }
 
   function renderCustomList() {
@@ -1755,6 +1849,7 @@
     var host = document.createElement('div');
     host.id = 'mes-host';
     var root = host.attachShadow({ mode: 'open' });
+    if (IS_MOBILE) host.classList.add('mes-mobile');
 
     var style = document.createElement('style');
     style.textContent = CSS;
@@ -1768,7 +1863,7 @@
     var title = el('span', { class: 'mes-title', text: '多引擎搜索' });
     var sub = el('span', { class: 'mes-sub', text: 'v' + VERSION });
     var gear = el('button', { class: 'mes-ibtn', type: 'button', title: '设置', text: '⚙' });
-    var close = el('button', { class: 'mes-ibtn', type: 'button', title: '关闭', text: '✕' });
+    var close = el('button', { class: 'mes-ibtn', type: 'button', title: '关闭面板', text: '✕' });
     var head = el('div', { class: 'mes-head' }, [title, sub, gear, close]);
 
     var input = el('input', {
@@ -1858,6 +1953,18 @@
       limit.value = String(cfg.aggLimit);
       saveCfg();
       setStatus(statusLine());
+    });
+
+    var langSel = el('select', { class: 'mes-sel' }, [
+      el('option', { value: 'auto', text: '跟随系统' }),
+      el('option', { value: 'zh', text: '中文' }),
+      el('option', { value: 'en', text: 'English' })
+    ]);
+    langSel.value = cfg.lang;
+    langSel.addEventListener('change', function () {
+      cfg.lang = langSel.value;
+      saveCfg();
+      rebuildUI();
     });
 
     function row(labelText, hint, ctrl) {
@@ -2041,6 +2148,7 @@
 
     var settingsView = el('div', { class: 'mes-view mes-settings' }, [
       el('div', { class: 'mes-sec', text: '通用' }),
+      row('语言', '界面语言，默认跟随系统', langSel),
       row('打开方式', '并行搜索时各引擎打开的位置', openMode),
       row('悬浮按钮', '页面右下角的“多引擎”按钮', showFab),
       row('快捷键开关', '关闭后只用悬浮按钮', hotkeyOn),
@@ -2110,7 +2218,7 @@
       var showSettings = !settingsView.classList.contains('on');
       settingsView.classList.toggle('on', showSettings);
       searchView.classList.toggle('on', !showSettings);
-      gear.title = showSettings ? '返回搜索' : '设置';
+      gear.title = showSettings ? L('返回搜索', 'Back to search') : L('设置', 'Settings');
       gear.textContent = showSettings ? '←' : '⚙';
     });
 

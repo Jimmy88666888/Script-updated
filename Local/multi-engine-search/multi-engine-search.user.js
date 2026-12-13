@@ -1779,7 +1779,7 @@
       chip.classList.toggle('on', cfg.active.indexOf(e.id) >= 0);
       var cur = chip.querySelector('.mes-cur');
       if (serp && serp.id === e.id) {
-        if (!cur) chip.appendChild(el('span', { class: 'mes-cur', text: '当前' }));
+        if (!cur) chip.appendChild(el('span', { class: 'mes-cur', text: L('当前', 'Here') }));
       } else if (cur) {
         cur.parentNode.removeChild(cur);
       }
@@ -1789,7 +1789,8 @@
   function syncHotkeyUi() {
     if (!ui) return;
     ui.fab.title = '多引擎搜索（' + cfg.hotkey + '）';
-    ui.input.placeholder = '输入关键词，或先在页面选中文字后按 ' + cfg.hotkey;
+    ui.input.placeholder = L('输入关键词，或先在页面选中文字后按 ' + cfg.hotkey,
+      'Type keywords, or select text and press ' + cfg.hotkey);
     ui.keyInput.value = cfg.hotkey;
     ui.hotkeyOn.value = cfg.hotkeyOn ? '1' : '0';
   }
@@ -1802,8 +1803,12 @@
 
   function statusLine() {
     var n = selectedEngines().length;
-    var mode = { bg: '后台标签', front: '前台标签', current: '当前页' }[cfg.openMode] || '后台标签';
-    return '已选 ' + n + ' 个引擎 · 打开方式：' + mode + ' · 聚合上限 ' + cfg.aggLimit + ' 条/引擎';
+    var mode = L(
+      { bg: '后台标签', front: '前台标签', current: '当前页' }[cfg.openMode] || '后台标签',
+      { bg: 'background tab', front: 'foreground tab', current: 'current tab' }[cfg.openMode] || 'background tab'
+    );
+    return L('已选 ' + n + ' 个引擎 · 打开方式：' + mode + ' · 聚合上限 ' + cfg.aggLimit + ' 条/引擎',
+      n + ' engines selected · ' + mode + ' · ' + cfg.aggLimit + ' results/engine');
   }
 
   function renderCustomList() {
@@ -1844,6 +1849,7 @@
     var host = document.createElement('div');
     host.id = 'mes-host';
     var root = host.attachShadow({ mode: 'open' });
+    if (IS_MOBILE) host.classList.add('mes-mobile');
 
     var style = document.createElement('style');
     style.textContent = CSS;
@@ -1857,7 +1863,7 @@
     var title = el('span', { class: 'mes-title', text: '多引擎搜索' });
     var sub = el('span', { class: 'mes-sub', text: 'v' + VERSION });
     var gear = el('button', { class: 'mes-ibtn', type: 'button', title: '设置', text: '⚙' });
-    var close = el('button', { class: 'mes-ibtn', type: 'button', title: '关闭', text: '✕' });
+    var close = el('button', { class: 'mes-ibtn', type: 'button', title: '关闭面板', text: '✕' });
     var head = el('div', { class: 'mes-head' }, [title, sub, gear, close]);
 
     var input = el('input', {
@@ -1947,6 +1953,18 @@
       limit.value = String(cfg.aggLimit);
       saveCfg();
       setStatus(statusLine());
+    });
+
+    var langSel = el('select', { class: 'mes-sel' }, [
+      el('option', { value: 'auto', text: '跟随系统' }),
+      el('option', { value: 'zh', text: '中文' }),
+      el('option', { value: 'en', text: 'English' })
+    ]);
+    langSel.value = cfg.lang;
+    langSel.addEventListener('change', function () {
+      cfg.lang = langSel.value;
+      saveCfg();
+      rebuildUI();
     });
 
     function row(labelText, hint, ctrl) {
@@ -2130,6 +2148,7 @@
 
     var settingsView = el('div', { class: 'mes-view mes-settings' }, [
       el('div', { class: 'mes-sec', text: '通用' }),
+      row('语言', '界面语言，默认跟随系统', langSel),
       row('打开方式', '并行搜索时各引擎打开的位置', openMode),
       row('悬浮按钮', '页面右下角的“多引擎”按钮', showFab),
       row('快捷键开关', '关闭后只用悬浮按钮', hotkeyOn),
@@ -2188,6 +2207,7 @@
       themeSel: themeSel,
       colsSel: colsSel,
       serpColsSel: serpColsSel,
+      langSel: langSel,
       riskInput: riskInput,
       allowInput: allowInput,
       customList: customList
@@ -2199,7 +2219,7 @@
       var showSettings = !settingsView.classList.contains('on');
       settingsView.classList.toggle('on', showSettings);
       searchView.classList.toggle('on', !showSettings);
-      gear.title = showSettings ? '返回搜索' : '设置';
+      gear.title = showSettings ? L('返回搜索', 'Back to search') : L('设置', 'Settings');
       gear.textContent = showSettings ? '←' : '⚙';
     });
 
