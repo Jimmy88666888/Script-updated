@@ -2,12 +2,12 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.3
+// @version      10.1.4
+// @changelog   2026-12-13 10.1.4 与电脑版同步：爱奇艺同族域名共用一份配置；自定义文字只覆盖剧名、集数照常识别；旧版覆盖值面板提示并可一键清除 / Same as desktop: shared iQIYI subdomain config, title-only override, legacy override hint with one-click clear
 // @changelog   2026-12-13 10.1.3 与电脑版同步：集数不再从片名里删掉，-03/_03/空格 03/多喜一家人01 归一化为补 0 集数标记（占一个汉字位），第N集/EP2/S1E2 同样归一化；只剥类型词与时长
 // @changelog   2026-12-13 10.1.2 修片名尾部数字被削掉（「某某某3」只剩「某某某」），只在有分隔符或「空格+补零集数」时才剥尾部集数数字
 // @changelog   2026-12-13 10.1.1 标题含超过三位数的长数字/日期时也自动转横排（仍排除 EP 与普通第N期/季）；手机列数/横排宽度规则沿用 10.1.0
 // @changelog   2026-12-12 10.0.5 与电脑版同步：竖排内边距收紧——底部 20px→4px（VERT_PAD_Y 40→24），文字压到屏幕最底
-// @changelog   2026-12-12 10.0.4 与电脑版同步：剧集标题压到播放条上——YouTube 层级抬到控制条之上（页面 45→65、全屏 90→95，仍低于官方 CC 100），自动转横排底距 14px→6px，以视口底为准
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 
@@ -548,10 +548,11 @@
         if (rawGet('ets.migrated') === '1') return;
         try {
             const legacyGlobal = parseStored(localStorage.getItem('episode_title_global'));
-            const legacySite = parseStored(localStorage.getItem('episode_title_' + location.hostname));
+            const legacySite = parseStored(localStorage.getItem('episode_title_' + location.hostname))
+                || parseStored(localStorage.getItem('episode_title_' + siteHostKey()));
             if (Object.keys(legacyGlobal).length || Object.keys(legacySite).length) {
                 const merged = Object.assign({}, DEFAULTS, legacyGlobal, legacySite);
-                rawSet(merged.perSite === false ? KV_ALL : KV_SITE + location.hostname, JSON.stringify(merged));
+                rawSet(siteStoreKey(merged.perSite), JSON.stringify(merged));
                 rawSet(KV_GLOBAL, JSON.stringify(pickGlobal(merged)));
             }
             const legacyPos = localStorage.getItem('episode_title_panel_pos');
@@ -560,14 +561,36 @@
         rawSet('ets.migrated', '1');
     }
 
+    // v10.1.4：同族域名归一。爱奇艺登录态常落在 www / vip / m 等子域，若按原始 hostname
+    // 存配置，同一部剧在登录与登出状态下会读到两份不同的站点配置（旧版覆盖的剧名只命中其中一份）。
+    function siteHostKey() {
+        const h = (location.hostname || '').toLowerCase();
+        if (/(^|\.)iqiyi\.com$/.test(h)) return 'iqiyi.com';
+        return h;
+    }
     function siteStoreKey(perSite) {
-        return perSite === false ? KV_ALL : KV_SITE + location.hostname;
+        return perSite === false ? KV_ALL : KV_SITE + siteHostKey();
     }
 
     function loadConfig() {
         migrateLegacyStore();
         const globalStored = parseStored(rawGet(KV_GLOBAL));
         const stored = parseStored(rawGet(siteStoreKey(globalStored.perSite)));
+        // v10.1.4：域名归一后，把旧版按原始 hostname 存的站点配置搬到归一化键（仅当新键为空）
+        if (globalStored.perSite !== false) {
+            try {
+                const rawHost = (location.hostname || '').toLowerCase();
+                const normKey = KV_SITE + siteHostKey();
+                const rawKey = KV_SITE + rawHost;
+                if (rawHost && rawKey !== normKey && Object.keys(stored).length === 0) {
+                    const legacy = parseStored(rawGet(rawKey));
+                    if (Object.keys(legacy).length) {
+                        Object.assign(stored, legacy);
+                        rawSet(normKey, JSON.stringify(legacy));
+                    }
+                }
+            } catch (e) {}
+        }
         const merged = Object.assign({}, DEFAULTS, globalStored, stored);
 
         // 一次性迁移：老版本（<=4.0）把 autoHideFullscreen 默认存成了 true，
@@ -620,7 +643,7 @@
     function storedKeys() {
         const keys = [];
         const push = (k) => { if (k && keys.indexOf(k) === -1 && k.indexOf('ets.') === 0) keys.push(k); };
-        [KV_GLOBAL, KV_ALL, KV_PANEL_POS, 'ets.migrated', KV_SITE + location.hostname].forEach(push);
+        [KV_GLOBAL, KV_ALL, KV_PANEL_POS, 'ets.migrated', KV_SITE + siteHostKey(), KV_SITE + location.hostname].forEach(push);
         try {
             for (let i = 0; i < localStorage.length; i++) {
                 const k = localStorage.key(i);
@@ -2908,7 +2931,15 @@
     }
 
     function getEpisodeInfo() {
-        if (config.customText) return { title: config.customText, episode: '' };
+        // v10.1.4：自定义文字只覆盖「剧名」，集数仍按页面识别并保留排版所需的集数标记。
+        // 旧写法（非空即整体返回、episode 置空）会让竖排折列、集数补零等新规则整段失效。
+        const info = getEpisodeInfoAuto();
+        const custom = String(config.customText || '').trim();
+        if (!custom) return info;
+        return { title: custom, episode: info.episode || '' };
+    }
+
+    function getEpisodeInfoAuto() {
 
         // v6.8.15：B站 / YouTube 专用源；其它站在通用路径末尾同样精简营销长标题
         const siteKey = pickSiteKey();
@@ -4364,6 +4395,7 @@
 
                 <label>自定义文字（留空自动识别）</label>
                 <input type="text" id="ets-customText" placeholder="覆盖自动识别" value="${escapeAttr(config.customText)}">
+                <div class="ets-hint" id="ets-customTextHint" style="display:none">该剧名来自旧版覆盖，会绕过自动识别规则。<button id="ets-clearCustomText" class="ets-mini-btn">清除覆盖</button></div>
 
                 <label class="ets-divider">快捷键</label>
                 <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
@@ -4583,8 +4615,26 @@
         }
 
         const ctEl = panelEl.querySelector('#ets-customText');
+        const ctHint = panelEl.querySelector('#ets-customTextHint');
+        const ctClear = panelEl.querySelector('#ets-clearCustomText');
         ctEl.value = config.customText;
-        ctEl.onchange = () => { config.customText = ctEl.value; saveConfig(); updateTitle(); };
+        const legacyCustom = !!(config.customText && !config.customTextOrigin);
+        if (ctHint) ctHint.style.display = legacyCustom ? '' : 'none';
+        if (ctClear) ctClear.onclick = () => {
+            config.customText = '';
+            config.customTextOrigin = 'user';
+            ctEl.value = '';
+            if (ctHint) ctHint.style.display = 'none';
+            saveConfig();
+            updateTitle();
+        };
+        ctEl.onchange = () => {
+            config.customText = ctEl.value;
+            config.customTextOrigin = 'user';
+            if (ctHint) ctHint.style.display = 'none';
+            saveConfig();
+            updateTitle();
+        };
 
         const animEl = panelEl.querySelector('#ets-animation');
         animEl.checked = config.animation;
