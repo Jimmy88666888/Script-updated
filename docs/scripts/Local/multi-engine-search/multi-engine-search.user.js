@@ -2702,6 +2702,12 @@
       parseDomainInput: parseDomainInput,
       inDomainList: inDomainList,
       config: cfg,
+      I18N: I18N,
+      I18N_PAIRS: I18N_PAIRS,
+      isEn: isEn,
+      L: L,
+      isSensitiveHost: isSensitiveHost,
+      IS_MOBILE: IS_MOBILE,
       comboFromEvent: comboFromEvent,
       matchesCombo: matchesCombo,
       trimText: trimText
