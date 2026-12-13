@@ -2,10 +2,10 @@
 // @name         多引擎搜索
 // @name:en      Multi-Engine Search
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      1.4.0
+// @version      1.5.0
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
-// @description  一键把关键词分发给多个主流搜索引擎（含自定义引擎），搜索页自动识别关键词、隐藏广告、高亮关键词、还原跳转链接；支持暗黑护眼、聚合结果与搜索结果页多列展示
+// @description  一键把关键词分发给多个主流搜索引擎（含自定义引擎），搜索页自动识别关键词、隐藏广告、高亮关键词、还原跳转链接，可拦截可疑域名结果；支持暗黑护眼、结果多列与解除网页复制限制
 // @author       Jimmy
 // @match        *://*/*
 // @run-at       document-end
@@ -33,6 +33,9 @@
 // ==/UserScript==
 
 // 更新日志
+// 1.5.0  2026-12-13  结果页拦截可疑域名（IP 直连 / Punycode / 高风险后缀 / 自定义黑名单，命中隐藏并给出
+//                    「已拦截 N 条」提示条可一键展开，白名单可放行；聚合结果同步过滤并计数）；
+//                    解除网页复制限制（放开 user-select、拦截站点对复制/剪切/右键/选中的阻断）
 // 1.4.0  2026-12-13  搜索结果页支持多列：按引擎把结果列表改成 CSS Grid（Google/Bing/百度/搜狗/360/
 //                    DuckDuckGo/Yahoo/Yandex），2~3 列可选、窄屏自动回落单列；百度多列时结果区加宽并让出右侧栏
 // 1.3.0  2026-12-13  新增暗黑护眼模式（搜索结果页暗色主题，可叠加暖色护眼层，不动原站布局与固定元素）、
@@ -49,7 +52,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.4.0';
+  var VERSION = '1.5.0';
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
 
@@ -67,6 +70,10 @@
     theme: 'none',       // none | dark | warm
     cols: 2,             // 聚合结果列数 1~3
     serpCols: 2,         // 搜索结果页列数 0=关闭 | 2 | 3
+    riskFilter: true,    // 拦截可疑域名结果
+    riskDomains: [],     // 自定义黑名单
+    riskAllow: [],       // 白名单放行
+    freeCopy: true,      // 解除复制限制
     custom: [],
     lastQuery: ''
   };
@@ -866,6 +873,51 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * 可疑域名判断
+   * ------------------------------------------------------------------ */
+
+  // 黑产常用的高风险后缀（可被白名单覆盖）
+  var RISKY_TLDS = ['tk', 'ml', 'ga', 'cf', 'gq', 'top', 'xyz', 'buzz', 'click', 'icu', 'cyou',
+    'rest', 'monster', 'quest', 'sbs', 'loan', 'bid', 'work', 'men', 'gdn', 'date', 'party', 'racing', 'win', 'stream'];
+
+  // 用户输入的域名列表：逗号/空格/顿号/分号分隔，允许 *.example.com 写法
+  function parseDomainInput(s) {
+    return String(s || '').split(/[\s,，、;；]+/).map(function (d) {
+      return d.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^\*?\./, '');
+    }).filter(function (d) {
+      return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d);
+    });
+  }
+
+  function inDomainList(host, list) {
+    var arr = list || [];
+    for (var i = 0; i < arr.length; i++) {
+      var d = String(arr[i] || '').toLowerCase();
+      if (!d) continue;
+      if (host === d || host.slice(-(d.length + 1)) === '.' + d) return true;
+    }
+    return false;
+  }
+
+  // 返回拦截原因；空字符串表示放行
+  function assessRisk(url) {
+    var host = '';
+    try {
+      host = new URL(url).hostname.toLowerCase();
+    } catch (e) {
+      return '';
+    }
+    if (!host) return '';
+    if (inDomainList(host, cfg.riskAllow)) return '';
+    if (inDomainList(host, cfg.riskDomains)) return '自定义黑名单';
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return 'IP 直连';
+    if (/(^|\.)xn--/.test(host)) return 'Punycode 域名';
+    var tld = host.split('.').pop();
+    if (RISKY_TLDS.indexOf(tld) >= 0) return '.' + tld + ' 高风险后缀';
+    return '';
+  }
+
+  /* ------------------------------------------------------------------ *
    * 配置
    * ------------------------------------------------------------------ */
 
@@ -905,9 +957,13 @@
     if (['all', 'serp', 'none'].indexOf(cfg.showFab) < 0) cfg.showFab = 'all';
     cfg.aggLimit = Math.min(30, Math.max(5, parseInt(cfg.aggLimit, 10) || 10));
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
-    ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn'].forEach(function (key) {
+    ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy'].forEach(function (key) {
       cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
     });
+    if (!Array.isArray(cfg.riskDomains)) cfg.riskDomains = [];
+    if (!Array.isArray(cfg.riskAllow)) cfg.riskAllow = [];
+    cfg.riskDomains = parseDomainInput(cfg.riskDomains.join(','));
+    cfg.riskAllow = parseDomainInput(cfg.riskAllow.join(','));
     return cfg;
   }
 
@@ -1085,7 +1141,11 @@
       'html.mes-ser-cols #rso>*,html.mes-ser-cols #b_results>*,html.mes-ser-cols #content_left>*,html.mes-ser-cols #links>*,html.mes-ser-cols #web>*,html.mes-ser-cols .searchCenterMiddle>*,html.mes-ser-cols .serp-list>*,html.mes-ser-cols #results>*,html.mes-ser-cols #result>*{width:auto!important;max-width:none!important;min-width:0!important;float:none!important;margin-left:0!important;margin-right:0!important}',
       'html.mes-ser-cols #b_results>.b_pag,html.mes-ser-cols #b_results>.b_no,html.mes-ser-cols #content_left>.page{grid-column:1/-1!important}',
       'html.mes-ser-wide #content_left{width:100%!important;max-width:none!important}',
-      'html.mes-ser-wide #content_right{display:none!important}'
+      'html.mes-ser-wide #content_right{display:none!important}',
+      'html.mes-freecopy,html.mes-freecopy body,html.mes-freecopy body *{-webkit-user-select:text!important;user-select:text!important}',
+      'html.mes-freecopy input,html.mes-freecopy textarea,html.mes-freecopy select{-webkit-user-select:auto!important;user-select:auto!important}',
+      '#mes-risk-note{grid-column:1/-1;margin:0 0 12px;padding:8px 12px;border-radius:8px;border:1px dashed rgba(255,110,110,.55);background:rgba(255,110,110,.12);color:#c0392b;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer}',
+      'html.mes-dark #mes-risk-note{color:#ffb3a8;background:rgba(255,110,110,.16);border-color:rgba(255,110,110,.45)}'
     ].join('');
     (document.head || document.documentElement).appendChild(style);
     pageStyle = style;
