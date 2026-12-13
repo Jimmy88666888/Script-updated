@@ -2522,7 +2522,7 @@
     ':host(.mes-mobile) .mes-sel,:host(.mes-mobile) .mes-num{height:34px}',
     ':host(.mes-mobile) .mes-status{font-size:12px}',
     ':host(.mes-mobile) .mes-item{padding:11px 12px}',
-    '@media (max-width:520px){.mes-panel{right:8px;left:8px;bottom:62px;width:auto;max-height:80vh}.mes-fab{right:10px;bottom:10px;padding:8px 12px}.mes-form .mes-name{flex:0 0 80px}}'
+    '@media (max-width:520px){.mes-panel{right:8px;left:8px;bottom:62px;width:auto;max-height:80vh}.mes-fab{right:10px;bottom:10px;padding:8px 12px}.mes-form .mes-name{flex:0 0 80px}.mes-row{flex-wrap:wrap}.mes-blk{flex:1 1 100%}}'
   ].join('');
 
   function el(tag, props, kids) {
