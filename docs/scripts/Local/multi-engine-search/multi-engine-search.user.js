@@ -2630,7 +2630,7 @@
     var bottom = railBtn('⤓', L('回到底部', 'Go to bottom'), function () {
       scrollToY((document.documentElement.scrollHeight || 0));
     });
-    var grip = el('div', { class: 'mes-rail-gripbar', text: '‹' });
+    var grip = el('div', { class: 'mes-rail-gripbar', text: '翻页', title: L('展开翻页面板', 'Expand pager') });
     grip.addEventListener('click', function () { toggleRail(false); });
     [head, page, pause, prev, next, top, bottom, grip].forEach(function (n) { wrap.appendChild(n); });
     document.body.appendChild(wrap);
