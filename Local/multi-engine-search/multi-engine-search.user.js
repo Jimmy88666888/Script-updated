@@ -2,7 +2,7 @@
 // @name         多引擎搜索
 // @name:en      Multi-Engine Search
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.1.0
+// @version      10.2.0
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @description  多引擎搜索：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -47,6 +47,9 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog
+// 10.2.0 2026-12-13  网站图标/结果编号/关键词过滤与自动翻页覆盖全部 15 个内置引擎（无固定选择器的引擎走
+//                    标题链接通用定位）；融入外链中继直达（知乎/CSDN/掘金/微博/简书/Gitee/YouTube），
+//                    中继页直接跳转、页面内中继链接自动还原
 // 10.1.0 2026-12-13  对齐同类脚本能力：结果前显示网站图标、结果自动编号、关键词过滤（命中标题或摘要即隐藏，
 //                    支持自定义屏蔽词）、自动翻页（Google/Bing/百度/DDG 滚动到底自动加载下一页并续号）
 // 10.0.0 2026-12-13  统一双端版本号；作者改为 Jackson Smith，补齐脚本说明与图标；界面支持中英双语（默认跟随系统）；
@@ -71,7 +74,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '10.1.0';
+  var VERSION = '10.2.0';
   var FORCE_MOBILE = false;
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
@@ -100,6 +103,7 @@
     keywordFilterOn: true,
     keywordFilter: [],   // 屏蔽词（命中标题或摘要即隐藏）
     autoPager: true,     // 滚动到底自动加载下一页
+    directJump: true,    // 外链中继页直达
     custom: [],
     lastQuery: ''
   };
@@ -345,8 +349,44 @@
    * 跳转链接还原
    * ------------------------------------------------------------------ */
 
+  // 外链中继直达：只保留几家主流站点的中继格式
+  var DIRECT_RULES = [
+    { host: /(^|\.)link\.zhihu\.com$/, path: null, params: ['target'] },
+    { host: /(^|\.)link\.csdn\.net$/, path: null, params: ['target'] },
+    { host: /(^|\.)juejin\.cn$/, path: /^\/redirect\/?$/, params: ['target'] },
+    { host: /(^|\.)weibo\.cn$/, path: /^\/sinaurl/, params: ['u'] },
+    { host: /(^|\.)jianshu\.com$/, path: /go-wild/, params: ['url'] },
+    { host: /(^|\.)gitee\.com$/, path: /^\/link\/?$/, params: ['target'] },
+    { host: /(^|\.)youtube\.com$/, path: /^\/redirect\/?$/, params: ['q'] }
+  ];
+
+  function directTarget(url) {
+    var u;
+    try {
+      u = new URL(url);
+    } catch (e) {
+      return '';
+    }
+    var h = u.hostname.toLowerCase();
+    for (var i = 0; i < DIRECT_RULES.length; i++) {
+      var r = DIRECT_RULES[i];
+      if (!r.host.test(h)) continue;
+      if (r.path && !r.path.test(u.pathname)) continue;
+      for (var j = 0; j < r.params.length; j++) {
+        var v = u.searchParams.get(r.params[j]);
+        if (!v) continue;
+        v = safeDecode(v);
+        if (/^https?:\/\//i.test(v)) return v;
+        if (v.charAt(0) === '/') return 'https://' + h + v;
+      }
+    }
+    return '';
+  }
+
   // 能直接解参的跳转：Google /url?q=、Bing /ck/a?u=、Yahoo RU=、DDG uddg=
   function unwrapKnown(url) {
+    var direct = directTarget(url);
+    if (direct) return direct;
     var u;
     try {
       u = new URL(url);
@@ -1114,7 +1154,7 @@
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
     if (['auto', 'zh', 'en'].indexOf(cfg.lang) < 0) cfg.lang = 'auto';
     ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy',
-      'favicon', 'counter', 'keywordFilterOn', 'autoPager'].forEach(function (key) {
+      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'directJump'].forEach(function (key) {
       cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
     });
     cfg.keywordFilter = parseWordInput(Array.isArray(cfg.keywordFilter) ? cfg.keywordFilter.join(',') : cfg.keywordFilter);
@@ -1508,6 +1548,33 @@
     yandex: '.serp-list .serp-item'
   };
 
+  // 通用结果块定位：给没有固定选择器的引擎用（Brave / Ecosia / Startpage / Qwant / 头条 / 夸克 / 神马）
+  function genericBlocksIn(doc) {
+    var out = [];
+    var anchors = doc.querySelectorAll('h2 a[href], h3 a[href]');
+    for (var i = 0; i < anchors.length && out.length < 60; i++) {
+      var a = anchors[i];
+      if (!/^https?:\/\//i.test(a.getAttribute('href') || '')) continue;
+      var box = a.closest('li, article, [class*="result"], [class*="snippet"]');
+      if (!box || out.indexOf(box) >= 0) continue;
+      out.push(box);
+    }
+    return out;
+  }
+
+  function serpBlocks() {
+    if (!serp) return [];
+    var sels = RISK_BLOCKS[serp.id];
+    if (sels) {
+      try {
+        return Array.prototype.slice.call(document.querySelectorAll(sels));
+      } catch (e) {
+        return [];
+      }
+    }
+    return genericBlocksIn(document);
+  }
+
   var riskNodes = [];
 
   function riskNoteEl() {
@@ -1571,14 +1638,8 @@
       clearRiskMarks();
       return 0;
     }
-    var sels = RISK_BLOCKS[serp.id];
-    if (!sels) return 0;
-    var blocks;
-    try {
-      blocks = document.querySelectorAll(sels);
-    } catch (e) {
-      return 0;
-    }
+    var blocks = serpBlocks();
+    if (!blocks.length) return 0;
     for (var i = 0; i < blocks.length; i++) {
       var b = blocks[i];
       if (b.getAttribute('data-mes-risk-checked') === '1') continue;
@@ -1630,14 +1691,8 @@
 
   function markFavicons() {
     if (!cfg.favicon || !serp) return 0;
-    var sels = RISK_BLOCKS[serp.id];
-    if (!sels) return 0;
-    var blocks;
-    try {
-      blocks = document.querySelectorAll(sels);
-    } catch (e) {
-      return 0;
-    }
+    var blocks = serpBlocks();
+    if (!blocks.length) return 0;
     for (var i = 0; i < blocks.length; i++) {
       var b = blocks[i];
       if (b.getAttribute('data-mes-fav') === '1') continue;
@@ -1666,14 +1721,8 @@
 
   function markCounter() {
     if (!cfg.counter || !serp) return 0;
-    var sels = RISK_BLOCKS[serp.id];
-    if (!sels) return 0;
-    var blocks;
-    try {
-      blocks = document.querySelectorAll(sels);
-    } catch (e) {
-      return 0;
-    }
+    var blocks = serpBlocks();
+    if (!blocks.length) return 0;
     var n = 0;
     for (var i = 0; i < blocks.length; i++) {
       var b = blocks[i];
@@ -1748,14 +1797,8 @@
       clearKeywordMarks();
       return 0;
     }
-    var sels = RISK_BLOCKS[serp.id];
-    if (!sels) return 0;
-    var blocks;
-    try {
-      blocks = document.querySelectorAll(sels);
-    } catch (e) {
-      return 0;
-    }
+    var blocks = serpBlocks();
+    if (!blocks.length) return 0;
     for (var i = 0; i < blocks.length; i++) {
       var b = blocks[i];
       if (b.getAttribute('data-mes-kw-checked') === '1') continue;
@@ -1776,12 +1819,14 @@
   var pagerState = { started: false, loading: false, pages: 0, nextUrl: '', io: null };
 
   function findNextInDoc(doc) {
-    var sels = ['#pnnext', 'a.sb_pagN', '#page a.n', '#pagebar_container a#sogou_next', 'a.next',
-      '.pager__next', '.result--more a', '#links .nav-link'];
+    var sels = ['#pnnext', 'a.sb_pagN', '#page a.n', '#pagebar_container a#sogou_next', 'a.next', 'a.pg_next',
+      '.pager__next', '.PagerNext-Button', '.result--more a', '#links .nav-link', 'a[rel="next"]'];
     for (var i = 0; i < sels.length; i++) {
       var a = doc.querySelector(sels[i]);
       if (a && a.getAttribute('href')) return abs(a.getAttribute('href'), location.href);
     }
+    var lk = doc.querySelector('link[rel="next"][href]');
+    if (lk) return abs(lk.getAttribute('href'), location.href);
     var as = doc.querySelectorAll('a[href]');
     for (var j = 0; j < as.length; j++) {
       var t = (as[j].textContent || '').replace(/\s+/g, ' ').trim();
@@ -1814,10 +1859,25 @@
     pagerNote(msg || L('已自动翻页 ' + pagerState.pages + ' 页', 'Auto-loaded ' + pagerState.pages + ' page(s)'));
   }
 
+  // 自动翻页的容器：已知引擎用固定选择器，其余用首条结果块的父节点承接
+  function pagerTarget() {
+    if (!serp) return null;
+    var conf = SERP_CONTAINERS[serp.id];
+    if (conf) {
+      var list = document.querySelector(conf.list);
+      if (list) return { list: list, item: conf.item, generic: false };
+    }
+    var blocks = serpBlocks();
+    if (!blocks.length) return null;
+    var parent = blocks[0].parentElement;
+    if (!parent || parent === document.body || parent === document.documentElement) return null;
+    return { list: parent, item: '', generic: true };
+  }
+
   function loadNextPage() {
     if (!serp || pagerState.loading || !pagerState.nextUrl) return;
-    var conf = SERP_CONTAINERS[serp.id];
-    if (!conf) return;
+    var target = pagerTarget();
+    if (!target) return;
     if (pagerState.pages >= 5) {
       pagerStop(L('已自动翻页 5 页（上限）', 'Auto-pager stopped at 5 pages'));
       return;
@@ -1837,9 +1897,8 @@
         pagerStop(L('自动翻页失败', 'Auto-pager failed'));
         return;
       }
-      var list = document.querySelector(conf.list);
-      var items = doc.querySelectorAll(conf.item);
-      if (!list || !items.length) {
+      var items = target.generic ? genericBlocksIn(doc) : doc.querySelectorAll(target.item);
+      if (!items.length) {
         pagerStop(L('没有更多结果', 'No more results'));
         return;
       }
@@ -1848,7 +1907,7 @@
         if (items[i].querySelector('.mes-idx')) continue;
         var node = document.importNode(items[i], true);
         node.setAttribute('data-mes-paged', '1');
-        list.appendChild(node);
+        target.list.appendChild(node);
         added++;
       }
       pagerState.pages++;
