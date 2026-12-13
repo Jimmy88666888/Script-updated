@@ -2,7 +2,7 @@
 // @name         多引擎搜索（电脑版）
 // @name:en      Multi-Engine Search (PC)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.4.1
+// @version      10.5.0
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @description  多引擎搜索（电脑版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -95,6 +95,7 @@
     blockSubs: [],       // uBlacklist 订阅 [{ url, on }]
     subsWifiOnly: true,  // 手机端仅在 WiFi 下自动更新订阅（手动更新不受限）
     autoPager: true,     // 滚动到底自动加载下一页
+    railOn: true,        // 右侧贴边翻页面板
     directJump: true,    // 外链中继页直达
     custom: [],
     lastQuery: ''
@@ -163,6 +164,8 @@
     ['逗号分隔，命中标题或摘要即隐藏', 'Comma separated; matching titles or snippets are hidden'],
     ['自动翻页', 'Auto-pager'],
     ['滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'Load the next page on scroll (Google/Bing/Baidu/DDG)'],
+    ['翻页面板', 'Pager panel'],
+    ['搜索结果页右侧的贴边翻页按钮，可暂停/上下页/回顶回底', 'Edge-docked pager on search pages: pause, prev/next page, top/bottom'],
     ['扫码, 广告', 'scan, ads'],
     ['外链直达', 'Direct jump'],
     ['知乎/CSDN/掘金/微博等中继页直接跳转', 'Jump through 知乎/CSDN/掘金/微博 redirect pages straight to the target'],
@@ -1163,7 +1166,7 @@
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
     if (['auto', 'zh', 'en'].indexOf(cfg.lang) < 0) cfg.lang = 'auto';
     ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy',
-      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'directJump', 'blockOn', 'subsWifiOnly'].forEach(function (key) {
+      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'railOn', 'directJump', 'blockOn', 'subsWifiOnly'].forEach(function (key) {
       cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
     });
     cfg.blockRules = typeof cfg.blockRules === 'string' ? cfg.blockRules : '';
@@ -1372,6 +1375,9 @@
       '#mes-kw-note{grid-column:1/-1;margin:0 0 12px;padding:8px 12px;border-radius:8px;border:1px dashed rgba(150,150,150,.5);background:rgba(150,150,150,.12);color:#666;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer}',
       'html.mes-dark #mes-kw-note{color:#c3cad6;background:rgba(150,160,180,.14)}',
       '#mes-pager-note{grid-column:1/-1;margin:8px 0;padding:8px;text-align:center;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;color:#7f8899}',
+      '.mes-pager-gap{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:#8b93a3;font:12px/1.4 -apple-system,"Microsoft YaHei",sans-serif;user-select:none;pointer-events:none}',
+      '.mes-pager-gap:before,.mes-pager-gap:after{content:"";flex:1 1 auto;height:1px;background:currentColor;opacity:.22}',
+      'html.mes-dark .mes-pager-gap{color:#98a2b3}',
       '[data-mes-blk="1"]:not([data-mes-blk-open="1"])>*{display:none!important}',
       '[data-mes-blk="1"]>[data-mes-blk-row]{display:flex!important;align-items:center;gap:8px;margin:0;padding:8px 12px;border:1px dashed rgba(150,150,150,.5);border-radius:8px;background:rgba(150,150,150,.10);color:#6b7280;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif}',
       '[data-mes-blk="1"]>[data-mes-blk-row] b{font-weight:600;color:#b4534b}',
@@ -2243,8 +2249,11 @@
 
   var pagerState = {
     started: false, loading: false, pages: 0, nextUrl: '', io: null,
-    seen: Object.create(null), anchors: [], stopped: false, done: false
+    seen: Object.create(null), anchors: [], stopped: false, done: false, seenReady: false,
+    gapTimer: null
   };
+  // 每页自动加载之间的间隔，避免连续狂拉把站点打疼
+  var PAGER_GAP_MS = IS_MOBILE ? 1400 : 900;
 
   function findNextInDoc(doc) {
     var sels = ['#pnnext', 'a.sb_pagN', '#page a.n', '#pagebar_container a#sogou_next', 'a.next', 'a.pg_next',
@@ -2275,6 +2284,10 @@
   }
 
   function pagerDetach() {
+    if (pagerState.gapTimer) {
+      clearTimeout(pagerState.gapTimer);
+      pagerState.gapTimer = null;
+    }
     if (pagerState.io) {
       try {
         pagerState.io.disconnect();
@@ -2331,12 +2344,21 @@
 
   function loadNextPage() {
     if (!serp || pagerState.loading || !pagerState.nextUrl || pagerState.stopped || pagerState.done) return;
+    // 两页之间强制留出间隔：观察器和按钮都不会把请求连成串
+    var since = Date.now() - (pagerState.lastLoad || 0);
+    if (since < PAGER_GAP_MS) {
+      scheduleAutoNext(PAGER_GAP_MS - since);
+      return;
+    }
     var target = pagerTarget();
     if (!target) return;
     pagerState.loading = true;
+    pagerState.lastLoad = Date.now();
     var url = pagerState.nextUrl;
     fetchText(url, 15000).then(function (r) {
       pagerState.loading = false;
+      // 手动暂停/停止后，丢弃还在路上的这一页
+      if (pagerState.stopped || pagerState.done) return;
       if (!r.ok) {
         pagerStop(L('自动翻页失败', 'Auto-pager failed'));
         return;
@@ -2366,7 +2388,15 @@
         added++;
       }
       pagerState.pages++;
-      if (firstNode) pagerAddAnchor(pagerState.pages + 1, firstNode);
+      if (firstNode) {
+        // 页与页之间留一条分隔提示，顺手给“上一页/下一页”一个视觉落点
+        var gap = document.createElement('div');
+        gap.className = 'mes-pager-gap';
+        gap.setAttribute('data-mes-gap', '1');
+        gap.textContent = L('↑ 第 ' + pagerState.pages + ' 页已载入 · 间隔后继续 ↓', '↑ page ' + pagerState.pages + ' loaded · continuing in a moment ↓');
+        if (firstNode.parentNode) firstNode.parentNode.insertBefore(gap, firstNode);
+        pagerAddAnchor(pagerState.pages + 1, gap);
+      }
       pagerState.nextUrl = findNextInDoc(doc);
       pagerNote(L('已自动翻页 ' + pagerState.pages + ' 页', 'Auto-loaded ' + pagerState.pages + ' page(s)'));
       if (!added) {
@@ -2381,14 +2411,22 @@
         pagerStop(L('已到底部，共翻页 ' + pagerState.pages + ' 页', 'Reached the end after ' + pagerState.pages + ' page(s)'));
         return;
       }
-      // 续页内容不满一屏时哨兵仍在可视区，主动再拉一页，避免停在半屏
-      requestAnimationFrame(function () {
-        var s = document.getElementById('mes-pager-sentinel');
-        if (!s || pagerState.loading) return;
-        var top = s.getBoundingClientRect().top;
-        if (top < window.innerHeight + 500) loadNextPage();
-      });
+      // 续页内容不满一屏时哨兵仍在可视区，隔一段时间再拉一页，避免连发
+      scheduleAutoNext();
     });
+  }
+
+  function scheduleAutoNext(delay) {
+    if (!cfg.autoPager || pagerState.stopped || pagerState.done) return;
+    if (pagerState.gapTimer) clearTimeout(pagerState.gapTimer);
+    pagerState.gapTimer = setTimeout(function () {
+      pagerState.gapTimer = null;
+      if (pagerState.stopped || pagerState.done || pagerState.loading) return;
+      var s = document.getElementById('mes-pager-sentinel');
+      if (!s) return;
+      var top = s.getBoundingClientRect().top;
+      if (top < window.innerHeight + 500) loadNextPage();
+    }, Math.max(100, delay || PAGER_GAP_MS));
   }
 
   function ensurePagerObserver(sentinel) {
@@ -2420,11 +2458,9 @@
     return s;
   }
 
-  function initAutoPager() {
-    if (!cfg.autoPager || !serp || !document.body) return;
-    if (pagerState.started || pagerState.done) return;
-    if (!pagerTarget()) return;
-    pagerState.started = true;
+  function pagerPrepare() {
+    if (pagerState.seenReady) return;
+    pagerState.seenReady = true;
     pagerState.seen = Object.create(null);
     var blocks = serpBlocks();
     blocks.forEach(function (b) {
@@ -2433,6 +2469,14 @@
     });
     if (blocks.length) pagerAddAnchor(1, blocks[0]);
     pagerState.nextUrl = findNextInDoc(document);
+  }
+
+  function initAutoPager() {
+    if (!cfg.autoPager || !serp || !document.body) return;
+    if (pagerState.started || pagerState.done) return;
+    if (!pagerTarget()) return;
+    pagerPrepare();
+    pagerState.started = true;
     if (!pagerState.nextUrl) return;
     if (!ensurePagerObserver(pagerSentinel())) return;
   }
@@ -2479,7 +2523,9 @@
       return;
     }
     if (want > total) {
-      if (pagerState.nextUrl && !pagerState.loading && !pagerState.stopped && !pagerState.done) loadNextPage();
+      if (pagerState.stopped || pagerState.done || pagerState.loading) return;
+      pagerPrepare();
+      if (pagerState.nextUrl) loadNextPage();
       return;
     }
     var anchors = pagerState.anchors;
@@ -2566,7 +2612,15 @@
       updateRail();
     });
     var prev = railBtn('▲', L('上一页', 'Previous page'), function () { pagerGoto(-1); updateRail(); });
-    var next = railBtn('▼', L('下一页', 'Next page'), function () { pagerGoto(1); updateRail(); });
+    var next = railBtn('▼', L('下一页', 'Next page'), function () {
+      if (pagerState.gapTimer) {
+        clearTimeout(pagerState.gapTimer);
+        pagerState.gapTimer = null;
+      }
+      pagerState.lastLoad = 0;   // 手动点按不等间隔
+      pagerGoto(1);
+      updateRail();
+    });
     var top = railBtn('⤒', L('回到顶部', 'Back to top'), function () { scrollToY(0); });
     var bottom = railBtn('⤓', L('回到底部', 'Go to bottom'), function () {
       scrollToY((document.documentElement.scrollHeight || 0));
@@ -3060,6 +3114,8 @@
         applySerpFeatures();
         applyCopyFreedom();
         rescoreAgg();
+        if (key === 'railOn' || key === 'autoPager') initPagerRail();
+        if (key === 'railOn' && !cfg.railOn) removeRail();
       });
       toggleRefs[key] = sel;
       return row(labelText, hint, sel);
@@ -3249,6 +3305,7 @@
       cfg.blockSubs = [];
       cfg.subsWifiOnly = DEFAULTS.subsWifiOnly;
       cfg.autoPager = DEFAULTS.autoPager;
+      cfg.railOn = DEFAULTS.railOn;
       cfg.directJump = DEFAULTS.directJump;
       saveCfg();
       openMode.value = cfg.openMode;
@@ -3267,6 +3324,7 @@
       toggleRefs.keywordFilterOn.value = cfg.keywordFilterOn ? '1' : '0';
       toggleRefs.blockOn.value = cfg.blockOn ? '1' : '0';
       toggleRefs.autoPager.value = cfg.autoPager ? '1' : '0';
+      toggleRefs.railOn.value = cfg.railOn ? '1' : '0';
       toggleRefs.directJump.value = cfg.directJump ? '1' : '0';
       themeSel.value = cfg.theme;
       langSel.value = cfg.lang;
@@ -3288,6 +3346,7 @@
       applyCols();
       applySerpCols();
       applyCopyFreedom();
+      initPagerRail();
       setStatus(statusLine());
       if (prevLang !== cfg.lang) rebuildUI();
     });
@@ -3374,6 +3433,7 @@
         el('div', { class: 'mes-blk' }, [subsInput, blkRefresh])
       ]),
       toggleRow('自动翻页', '滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'autoPager'),
+      toggleRow('翻页面板', '搜索结果页右侧的贴边翻页按钮，可暂停/上下页/回顶回底', 'railOn'),
       el('div', { class: 'mes-sec', text: '页面工具' }),
       toggleRow('外链直达', '知乎/CSDN/掘金/微博等中继页直接跳转', 'directJump'),
       toggleRow('解除复制限制', '放开选中，放行复制/剪切/右键', 'freeCopy'),
@@ -3896,7 +3956,12 @@
       }
       var oldSentinel = document.getElementById('mes-pager-sentinel');
       if (oldSentinel && oldSentinel.parentNode) oldSentinel.parentNode.removeChild(oldSentinel);
-      pagerState = { started: false, loading: false, pages: 0, nextUrl: '', io: null, seen: Object.create(null), href: location.href };
+      pagerState = {
+        started: false, loading: false, pages: 0, nextUrl: '', io: null,
+        seen: Object.create(null), anchors: [], stopped: false, done: false,
+        seenReady: false, gapTimer: null, href: location.href
+      };
+      railState.min = false;
     }
     if (!pagerState.href) pagerState.href = location.href;
     syncChips();
@@ -3907,6 +3972,7 @@
     applySerpFeatures();
     watchSerp();
     initAutoPager();
+    initPagerRail();
   }
 
   function init() {
