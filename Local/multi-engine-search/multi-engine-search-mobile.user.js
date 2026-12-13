@@ -1427,7 +1427,6 @@
     if (!tokens.length) return 0;
     var key = tokens.join('|');
     if (scope.getAttribute('data-mes-hl') === key) return 0;
-    scope.setAttribute('data-mes-hl', key);
 
     var re = new RegExp('(' + tokens.map(escapeReg).join('|') + ')', 'gi');
     var walker;
@@ -1485,6 +1484,8 @@
         /* 节点已被站点改掉，跳过 */
       }
     });
+    // 只有真的标到词才记账：结果异步渲染时下一轮还能补标
+    if (marks > 0) scope.setAttribute('data-mes-hl', key);
     return marks;
   }
 
@@ -1503,8 +1504,26 @@
     markKeywords();
     markFavicons();
     markCounter();
-    if (!light && cfg.highlight) runHighlight(rules);
+    if (cfg.highlight) {
+      // 结果块数量变化（首次渲染 / 异步补内容 / 翻页）时重新扫一遍，其余轻量轮次跳过
+      var blocks = 0;
+      try {
+        blocks = serpBlocks().length;
+      } catch (e) {
+        blocks = 0;
+      }
+      if (blocks !== hlBlocks) {
+        hlBlocks = blocks;
+        var scope = serpScope(rules);
+        if (scope) scope.removeAttribute('data-mes-hl');
+        runHighlight(rules);
+      } else if (!light) {
+        runHighlight(rules);
+      }
+    }
   }
+
+  var hlBlocks = -1;
 
   var moHandle = null;
   var moTimer = null;
@@ -3126,6 +3145,7 @@
       pagerState = { started: false, loading: false, pages: 0, nextUrl: '', io: null, seen: Object.create(null), href: location.href };
     }
     if (!pagerState.href) pagerState.href = location.href;
+    hlBlocks = -1;
     syncChips();
     applyFab();
     if (serp && ui && !ui.input.value) ui.input.value = serp.query;
