@@ -2,7 +2,7 @@
 // @name         多引擎搜索（手机版）
 // @name:en      Multi-Engine Search (Mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.7.0
+// @version      10.8.0
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @description  多引擎搜索（手机版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -47,6 +47,10 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
+// 10.8.0 2026-12-14  订阅解析器重写：剥掉 # 行内注释/YAML 头/@if 条件，兼容 adblock「||域名^」与 hosts
+//                    写法，自动去重并限 2 万条；命中的结果标题显示「可疑/已屏蔽」醒目标志并标注来源；
+//                    搜索结果页与聚合结果都能一键拉黑该站；关键词高亮颜色可自选；
+//                    设置新增「配置同步」：导出/导入 JSON，或上传下载到自建 WebDAV 云端
 // 10.7.0 2026-12-13  自动翻页首屏不再排队（首屏没铺满时提前预取），并支持全站通用：任意带「下一页」的页面
 //                    都能续页；面板新增拖动/锁定位置、深浅主题切换，页面新增浅色主题；补齐 Alt+Shift 快捷键
 //                    并在设置页列出说明；右侧面板收起按钮放大到 20px
@@ -62,9 +66,10 @@
 (function () {
   'use strict';
 
-  var VERSION = '10.7.0';
+  var VERSION = '10.8.0';
   var FORCE_MOBILE = true;
   var CFG_KEY = 'mes_cfg_v1';
+  var MAX_RULES = 20000;   // 单次编译的规则上限，超大订阅只取前 2 万条
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
 
   var DEFAULTS = {
@@ -76,6 +81,7 @@
     aggLimit: 10,
     adsFilter: true,
     highlight: true,
+    hlColor: '#ffd666',  // 关键词高亮底色
     unredirect: true,
     clean: true,
     theme: 'none',       // none | dark | warm | light（页面主题）
@@ -102,6 +108,9 @@
     aggGroup: false,     // 聚合结果按引擎分区展示
     railOn: true,        // 右侧贴边翻页面板
     directJump: true,    // 外链中继页直达
+    syncUrl: '',         // 云同步地址（WebDAV / 支持 PUT+GET 的地址）
+    syncUser: '',        // 云同步用户名
+    syncPass: '',        // 云同步口令
     custom: [],
     lastQuery: ''
   };
@@ -190,7 +199,26 @@
     ['移动网络下不自动拉取规则，手动「更新订阅」仍可强制刷新', 'Skip automatic rule refresh on mobile data; the Refresh button still works'],
     ['显示', 'Show'],
     ['已按屏蔽规则折叠 ', 'Folded by block rules: '],
-    [' 条聚合结果', ' aggregated results']
+    [' 条聚合结果', ' aggregated results'],
+    ['关键词高亮颜色', 'Highlight color'],
+    ['高亮底色，点右侧色块自选', 'Pick any highlight color'],
+    ['可疑', 'Risky'], ['拉黑本站', 'Block site'], ['已拉黑 ', 'Blocked '],
+    ['来源', 'from'], ['手动规则', 'Manual rules'],
+    ['配置同步', 'Config sync'],
+    ['导出配置', 'Export config'], ['导入配置', 'Import config'],
+    ['复制', 'Copy'], ['下载', 'Download'], ['导入这段', 'Import pasted'],
+    ['选择文件', 'Choose file'], ['粘贴配置 JSON…', 'Paste config JSON…'],
+    ['同步地址', 'Sync URL'], ['用户名', 'User'], ['口令', 'Password'],
+    ['上传到云', 'Upload'], ['从云恢复', 'Download'],
+    ['导出/导入设置、订阅地址、黑名单与自定义引擎；云同步需填一个支持读取和写入的地址（如坚果云 WebDAV 的文件链接），口令只存在本机、不会写进导出的文件。',
+      'Export/import settings, subscriptions, blocklists and custom engines. Cloud sync needs a readable+writable URL (e.g. a WebDAV file, like 坚果云); the password stays local and is stripped from exports.'],
+    ['已复制到剪贴板', 'Copied'], ['已下载配置文件', 'Config file downloaded'],
+    ['配置已导入，面板已刷新', 'Config imported'],
+    ['上传成功', 'Uploaded'], ['已从云端恢复配置', 'Restored from cloud'],
+    ['请先填写同步地址', 'Fill in the sync URL first'],
+    ['JSON 解析失败，请检查内容', 'Invalid JSON'],
+    ['默认', 'Default'],
+    ['填支持 PUT/GET 的地址，例如坚果云 WebDAV 的文件链接', 'A URL accepting PUT and GET, e.g. a 坚果云 WebDAV file link']
   ];
 
   var I18N = {};
@@ -1357,8 +1385,19 @@
     var style = document.createElement('style');
     style.id = 'mes-page-style';
     style.textContent = [
-      'mark.mes-hl{background:rgba(255,214,102,.55);color:inherit;border-radius:2px;padding:0 1px;box-shadow:0 0 0 1px rgba(255,214,102,.28)}',
+      'mark.mes-hl{background:var(--mes-hl-bg,rgba(255,214,102,.55));color:var(--mes-hl-fg,inherit);border-radius:2px;padding:0 1px;box-shadow:0 0 0 1px var(--mes-hl-ring,rgba(255,214,102,.28))}',
       'mark.mes-hl:first-letter{text-transform:none}',
+      // 命中规则 / 可疑结果的标题标志
+      '.mes-flag{display:inline-block;flex:0 0 auto;margin-right:5px;padding:0 5px;border-radius:4px;font:10px/16px -apple-system,"Microsoft YaHei",sans-serif;font-weight:700;letter-spacing:.3px;vertical-align:1px;white-space:nowrap;cursor:help}',
+      '.mes-flag-risk{background:#ff4d4f;color:#fff;box-shadow:0 0 0 2px rgba(255,77,79,.25)}',
+      '.mes-flag-block{background:rgba(150,150,150,.9);color:#fff}',
+      // 每条结果右下角的「拉黑本站」
+      '.mes-blk-add{display:inline-block;float:right;margin:6px 0 0 8px;padding:1px 7px;border:1px solid rgba(255,120,120,.45);border-radius:6px;background:rgba(255,120,120,.10);color:#d4574f;font:11px/16px -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;opacity:.34;transition:opacity .12s}',
+      '[data-mes-blk-btn]:hover>.mes-blk-add,.mes-blk-add:hover,.mes-blk-add:focus{opacity:1}',
+      '.mes-blk-add:hover{background:rgba(255,120,120,.22);color:#c0392b}',
+      'html.mes-dark .mes-blk-add{color:#ffb3a8;border-color:rgba(255,120,120,.5);background:rgba(255,120,120,.14)}',
+      '#mes-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);z-index:2147483600;max-width:80vw;padding:8px 14px;border-radius:10px;background:rgba(28,32,40,.94);color:#f0f3f8;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}',
+      '#mes-toast.on{opacity:1;transform:translate(-50%,0)}',
       'body[data-mes-clean] a[href]{text-decoration:none!important}',
       'body[data-mes-clean] a[href]:hover{text-decoration:underline!important}',
       'body[data-mes-clean] ::selection{background:rgba(76,141,255,.35)}',
@@ -1621,6 +1660,7 @@
     markBlocked();
     markFavicons();
     markCounter();
+    markBlockButtons();
     if (cfg.highlight) runHighlight(rules);
   }
 
@@ -1710,6 +1750,8 @@
       }
       n.removeAttribute('data-mes-risk');
       n.removeAttribute('data-mes-risk-checked');
+      var rf = n.querySelector ? n.querySelector('.mes-flag-risk') : null;
+      if (rf && rf.parentNode) rf.parentNode.removeChild(rf);
       if (n.getAttribute('title') && n.getAttribute('title').indexOf('多引擎搜索已拦截') === 0) n.removeAttribute('title');
     });
     riskNodes = [];
@@ -1772,6 +1814,7 @@
       if (!reason) continue;
       b.setAttribute('data-mes-risk', reason);
       b.title = '多引擎搜索已拦截：' + reason;
+      markTitleFlag(b, 'risk', L('可疑域名', 'Risky domain') + '：' + reason);
       b.style.setProperty('display', 'none', 'important');
       riskNodes.push(b);
     }
@@ -1992,10 +2035,42 @@
   var blkApplied = '';
   var blkNodes = [];
 
+  // 把各种订阅写法归一成一条可编译的规则；注释/表头/不支持的条件规则返回空串
+  function normalizeRuleLine(line) {
+    var s = String(line || '').replace(/^\uFEFF/, '').trim();
+    if (!s) return '';
+    var c0 = s.charAt(0);
+    if (c0 === '#' || c0 === '!' || c0 === ';' || c0 === '[') return '';
+    if (s === '---') return '';
+    if (/^(name|description|homepage|licence|license|expires|version|title):/i.test(s)) return '';
+    if (s.indexOf('@if(') >= 0) return '';           // 带条件的规则（按分类生效）地址层面无法判断
+    if (/^title[/*]/.test(s)) return '';             // 标题类规则暂不支持，按地址匹配会误伤
+    var m;
+    if (c0 === '/') {
+      // 正则可带行内注释 /re/  # 说明
+      m = s.match(/^\/(.+)\/([gimsuy]*)\s*(?:#.*)?$/);
+      return m ? '/' + m[1] + '/' + m[2] : '';
+    }
+    m = s.match(/^(?:0\.0\.0\.0|127\.0\.0\.1)\s+(\S+)/);   // hosts 写法
+    if (m) s = m[1];
+    if (s.indexOf('||') === 0) {                     // adblock：||example.com^
+      s = s.slice(2).split('^')[0].split('$')[0].replace(/\/.*$/, '');
+      if (s) s = '*://*.' + s + '/*';
+    }
+    var cut = s.search(/\s#/);
+    if (cut > 0) s = s.slice(0, cut);
+    cut = s.search(/\t#/);
+    if (cut > 0) s = s.slice(0, cut);
+    s = s.replace(/\s+$/, '');
+    // 单条规则里混进了多个域名（空格分隔）时只认第一个
+    if (/\s/.test(s) && !/[:/]/.test(s)) s = s.split(/\s+/)[0];
+    return s;
+  }
+
   // 单条规则 -> RegExp；注释/空行/写错返回 null
   function ruleToReg(line) {
-    var s = String(line || '').trim();
-    if (!s || s.charAt(0) === '#' || s.charAt(0) === '!') return null;
+    var s = normalizeRuleLine(line);
+    if (!s) return null;
     var r = s.match(/^\/(.+)\/([gimsuy]*)$/);
     if (r) {
       try {
@@ -2031,27 +2106,43 @@
     }
   }
 
-  function compileRules(text) {
+  function compileRules(text, label) {
     var list = [];
     var bad = 0;
-    String(text || '').split(/\r?\n/).forEach(function (line) {
-      var s = line.trim();
-      if (!s || s.charAt(0) === '#' || s.charAt(0) === '!') return;
+    var seen = Object.create(null);
+    var lines = String(text || '').split(/\r?\n/);
+    for (var i = 0; i < lines.length && list.length < MAX_RULES; i++) {
+      var s = normalizeRuleLine(lines[i]);
+      if (!s) continue;
+      if (seen[s]) continue;
+      seen[s] = 1;
       var re = ruleToReg(s);
-      if (re) list.push(re);
-      else bad++;
-    });
+      if (!re) {
+        bad++;
+        continue;
+      }
+      list.push({ re: re, rule: s, src: label || '' });
+    }
     return { list: list, bad: bad };
   }
 
-  function activeBlockText() {
-    var parts = [String(cfg.blockRules || '')];
+  function subLabel(url) {
+    try {
+      return new URL(url).hostname.replace(/^www\./, '');
+    } catch (e) {
+      return String(url || '').replace(/^https?:\/\//i, '').slice(0, 32);
+    }
+  }
+
+  // 每条规则带上来源，命中时能把「手动规则 / 哪个订阅」告诉用户
+  function activeBlockSegments() {
+    var segs = [{ label: L('手动规则', 'Manual rules'), text: String(cfg.blockRules || '') }];
     (cfg.blockSubs || []).forEach(function (s) {
       if (!s || s.on === false) return;
       var c = blkCache[s.url];
-      if (c && c.rules) parts.push(c.rules);
+      if (c && c.rules) segs.push({ label: subLabel(s.url), text: c.rules });
     });
-    return parts.join('\n');
+    return segs;
   }
 
   function blockVersion() {
@@ -2066,21 +2157,130 @@
   function ensureCompiled() {
     var v = blockVersion();
     if (blkCompiled.version === v) return blkCompiled;
-    var built = compileRules(activeBlockText());
-    blkCompiled = { version: v, list: built.list, bad: built.bad };
+    var list = [];
+    var bad = 0;
+    var truncated = false;
+    activeBlockSegments().forEach(function (seg) {
+      if (list.length >= MAX_RULES) {
+        truncated = true;
+        return;
+      }
+      var built = compileRules(seg.text, seg.label);
+      bad += built.bad;
+      list = list.concat(built.list);
+      if (list.length > MAX_RULES) {
+        list = list.slice(0, MAX_RULES);
+        truncated = true;
+      }
+    });
+    blkCompiled = { version: v, list: list, bad: bad, truncated: truncated };
     return blkCompiled;
   }
 
-  function blockHit(url) {
+  // 命中时返回 { rule, src }，未命中返回 null
+  function matchBlock(url) {
+    if (!url) return null;
     var list = ensureCompiled().list || [];
     for (var i = 0; i < list.length; i++) {
       try {
-        if (list[i].test(url)) return true;
+        if (list[i].re.test(url)) return { rule: list[i].rule, src: list[i].src };
       } catch (e) {
         /* 坏正则跳过 */
       }
     }
-    return false;
+    return null;
+  }
+
+  function blockHit(url) {
+    return !!matchBlock(url);
+  }
+
+  // 轻量提示条（页面级，2 秒后淡出）
+  function toast(text) {
+    if (!document.body) return;
+    var t = document.getElementById('mes-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'mes-toast';
+      document.body.appendChild(t);
+    }
+    t.textContent = text;
+    t.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () {
+      t.classList.remove('on');
+    }, 2000);
+  }
+
+  function hostOfBlock(block) {
+    var urls = blockUrls(block);
+    for (var i = 0; i < urls.length; i++) {
+      try {
+        return new URL(urls[i]).hostname.toLowerCase().replace(/^www\./, '');
+      } catch (e) {
+        /* 试下一个 */
+      }
+    }
+    return '';
+  }
+
+  // 一键拉黑：域名写进「屏蔽规则」，并立刻在当前页生效
+  function addBlockHost(host) {
+    var h = String(host || '').toLowerCase().replace(/^www\./, '').trim();
+    if (!h) return false;
+    var rule = '*://*.' + h + '/*';
+    var lines = String(cfg.blockRules || '').split(/\r?\n/);
+    var exists = lines.some(function (l) {
+      var s = l.trim().toLowerCase();
+      return s && (s.indexOf(h) >= 0 || h.indexOf(s.replace(/^[a-z*]+:\/\/(\*\.)?/i, '').replace(/\/\*$/, '')) >= 0);
+    });
+    if (!exists) {
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      lines.push(rule);
+    }
+    cfg.blockRules = lines.join('\n');
+    cfg.blockOn = true;
+    saveCfg();
+    applySerpFeatures();
+    rescoreAgg();
+    syncBlockUi();
+    toast(L('已拉黑 ', 'Blocked ') + h + (exists ? L('（规则已存在）', ' (already listed)') : ''));
+    return true;
+  }
+
+  // 设置页里的规则框/说明跟着更新
+  function syncBlockUi() {
+    if (ui && ui.blkRulesInput) ui.blkRulesInput.value = cfg.blockRules || '';
+    if (ui && ui.syncBlkNote) ui.syncBlkNote();
+  }
+
+  // 搜索结果页：每条结果右下角一个「拉黑本站」
+  function markBlockButtons() {
+    if (!serp || !document.body) return 0;
+    var blocks = serpBlocks();
+    var added = 0;
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (b.getAttribute('data-mes-blk-btn') === '1') continue;
+      var host = hostOfBlock(b);
+      if (!host) continue;
+      b.setAttribute('data-mes-blk-btn', '1');
+      (function (block, h) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mes-blk-add';
+        btn.textContent = L('拉黑本站', 'Block site');
+        btn.title = L('把 ' + h + ' 加进屏蔽规则', 'Add ' + h + ' to block rules');
+        btn.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          addBlockHost(h);
+        });
+        block.appendChild(btn);
+        added++;
+      })(b, host);
+    }
+    return added;
   }
 
   // 一条结果可能暴露多个地址：主链接、还原后的目标、以及站点写在块上的真实地址（百度 mu、360 data-url 等）
@@ -2114,17 +2314,41 @@
     return null;
   }
 
-  function collapseBlock(block, host) {
+  // 标题前的醒目标志：risk=可疑（橙红），block=已屏蔽（灰红），host=拉黑（深灰）
+  function markTitleFlag(block, kind, tip) {
+    var a = primaryAnchorOf(block);
+    if (!a) return;
+    var old = a.querySelector('.mes-flag');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (!kind) return;
+    var flag = document.createElement('span');
+    flag.className = 'mes-flag mes-flag-' + kind;
+    flag.textContent = kind === 'risk' ? L('可疑', 'Risky') : L('已屏蔽', 'Blocked');
+    flag.title = tip || '';
+    a.insertBefore(flag, a.firstChild);
+  }
+
+  function blockTitleOf(block) {
+    var a = primaryAnchorOf(block);
+    if (!a) return '';
+    return String(a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  }
+
+  function collapseBlock(block, host, src) {
     if (block.getAttribute('data-mes-blk') === '1') return;
     block.setAttribute('data-mes-blk', '1');
     block.setAttribute('data-mes-blk-open', '0');
+    markTitleFlag(block, 'block', L('命中屏蔽规则', 'Matched block rule') + (src ? '：' + src : ''));
     if (blkRowOf(block)) return;
     var btn = el('button', { type: 'button', text: L('展开', 'Show') });
+    var tip = host || '';
+    if (src) tip += ' · ' + L('来源', 'from') + ' ' + src;
     var row = el('div', { 'data-mes-blk-row': '1', class: 'mes-blk-row' }, [
       el('b', { text: L('已屏蔽', 'Blocked') }),
-      el('span', { text: host || '' }),
+      el('span', { text: tip }),
       btn
     ]);
+    row.title = blockTitleOf(block);
     btn.addEventListener('click', function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
@@ -2141,6 +2365,7 @@
       block.removeAttribute('data-mes-blk-open');
       var row = blkRowOf(block);
       if (row && row.parentNode) row.parentNode.removeChild(row);
+      markTitleFlag(block, '');
     });
     blkNodes = [];
   }
@@ -2166,9 +2391,12 @@
       var urls = blockUrls(block);
       if (!urls.length) continue;
       var hit = '';
+      var src = '';
       for (var j = 0; j < urls.length; j++) {
-        if (blockHit(urls[j])) {
+        var m = matchBlock(urls[j]);
+        if (m) {
           hit = urls[j];
+          src = m.src;
           break;
         }
       }
@@ -2179,25 +2407,37 @@
       } catch (e) {
         host = '';
       }
-      collapseBlock(block, host);
+      collapseBlock(block, host, src);
       blkNodes.push(block);
     }
     return blkNodes.length;
   }
 
   // 订阅正文：TSV 索引（名称 + 列表地址）或纯规则列表都支持
+  // 兼容 YAML 头（--- name: ... ---）、# / ! 注释、列之间用 Tab 的索引文件
   function parseSubContent(text) {
     var rules = [];
     var children = [];
+    var seen = Object.create(null);
+    var inHead = false;
+    var headDone = false;
     String(text || '').split(/\r?\n/).forEach(function (line) {
       var s = line.trim();
       if (!s) return;
+      if (!headDone && s === '---') {
+        inHead = !inHead;
+        if (!inHead) headDone = true;
+        return;
+      }
+      if (inHead) return;
       var cols = s.split('\t');
       if (cols.length >= 2 && /^https?:\/\//i.test(cols[1].trim())) {
         children.push(cols[1].trim());
         return;
       }
-      if (s.charAt(0) === '#' || s.charAt(0) === '!') return;
+      if (!normalizeRuleLine(s)) return;
+      if (seen[s]) return;
+      seen[s] = 1;
       rules.push(s);
     });
     return { rules: rules, children: children };
@@ -2804,6 +3044,172 @@
     }, true);
   }
 
+  /* 配置导入导出 / 云同步 */
+
+  function b64(str) {
+    try {
+      return btoa(unescape(encodeURIComponent(String(str || ''))));
+    } catch (e) {
+      try {
+        return btoa(String(str || ''));
+      } catch (e2) {
+        return '';
+      }
+    }
+  }
+
+  function httpReq(opts) {
+    return new Promise(function (resolve) {
+      if (typeof GM_xmlhttpRequest !== 'function') {
+        resolve({ ok: false, err: 'unsupported' });
+        return;
+      }
+      try {
+        GM_xmlhttpRequest({
+          method: opts.method || 'GET',
+          url: opts.url,
+          headers: opts.headers || {},
+          data: opts.data,
+          timeout: opts.timeout || 15000,
+          onload: function (r) {
+            resolve({ ok: r.status >= 200 && r.status < 300, status: r.status, data: r.responseText || '' });
+          },
+          onerror: function () {
+            resolve({ ok: false, err: 'network' });
+          },
+          ontimeout: function () {
+            resolve({ ok: false, err: 'timeout' });
+          }
+        });
+      } catch (e) {
+        resolve({ ok: false, err: 'xhr' });
+      }
+    });
+  }
+
+  function exportConfigText() {
+    var out = {};
+    for (var k in DEFAULTS) {
+      if (Object.prototype.hasOwnProperty.call(DEFAULTS, k)) out[k] = cfg[k];
+    }
+    out.syncPass = '';   // 口令只留在本机，不进导出文件
+    out.syncUser = '';
+    return JSON.stringify({
+      app: 'multi-engine-search',
+      version: VERSION,
+      exportedAt: new Date().toISOString(),
+      cfg: out
+    }, null, 2);
+  }
+
+  // 成功返回空串，失败返回提示文案
+  function importConfigText(text) {
+    var data = null;
+    try {
+      data = JSON.parse(String(text || ''));
+    } catch (e) {
+      return L('JSON 解析失败，请检查内容', 'Invalid JSON');
+    }
+    var src = data && data.cfg && typeof data.cfg === 'object' ? data.cfg : (data && typeof data === 'object' ? data : null);
+    if (!src) return L('JSON 解析失败，请检查内容', 'Invalid JSON');
+    var keepPass = cfg.syncPass;
+    var keepUser = cfg.syncUser;
+    for (var k in DEFAULTS) {
+      if (!Object.prototype.hasOwnProperty.call(DEFAULTS, k)) continue;
+      if (src[k] === undefined || src[k] === null) continue;
+      cfg[k] = src[k];
+    }
+    cfg.syncPass = keepPass;
+    cfg.syncUser = keepUser;
+    if (!Array.isArray(cfg.blockSubs)) cfg.blockSubs = [];
+    if (!Array.isArray(cfg.custom)) cfg.custom = [];
+    if (!Array.isArray(cfg.active)) cfg.active = DEFAULTS.active.slice();
+    saveCfg();
+    ensureCompiled();
+    if (ui) rebuildUI();
+    applySerpFeatures();
+    return '';
+  }
+
+  function downloadText(name, text) {
+    try {
+      var blob = new Blob([text], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 5000);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {
+      /* 回退 */
+    }
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+
+  function hexToRgba(hex, alpha) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h.replace(/(.)/g, '$1$1');
+    if (!/^[0-9a-f]{6}$/i.test(h)) return '';
+    var n = parseInt(h, 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+  }
+
+  function hlIsLight(hex) {
+    var h = String(hex || '').replace('#', '');
+    if (!/^[0-9a-f]{6}$/i.test(h)) return true;
+    var n = parseInt(h, 16);
+    var r = (n >> 16) & 255;
+    var g = (n >> 8) & 255;
+    var b = n & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 150;
+  }
+
+  function applyHlColor() {
+    var c = /^#[0-9a-f]{6}$/i.test(cfg.hlColor || '') ? cfg.hlColor : DEFAULTS.hlColor;
+    var bg = hexToRgba(c, 0.62) || c;
+    var ring = hexToRgba(c, 0.32) || c;
+    var fg = hlIsLight(c) ? '#202124' : '#ffffff';
+    var targets = [document.documentElement];
+    if (ui && ui.host) targets.push(ui.host);
+    for (var i = 0; i < targets.length; i++) {
+      try {
+        targets[i].style.setProperty('--mes-hl-bg', bg);
+        targets[i].style.setProperty('--mes-hl-fg', fg);
+        targets[i].style.setProperty('--mes-hl-ring', ring);
+      } catch (e) {
+        /* 忽略 */
+      }
+    }
+  }
+
   // 面板主题：只切换 Shadow DOM 里的配色，不影响宿主页面
   function applyPanelTheme() {
     if (!ui || !ui.host) return;
@@ -2925,6 +3331,7 @@
     } else if (layer && layer.parentNode) {
       layer.parentNode.removeChild(layer);
     }
+    applyHlColor();
   }
 
   // 聚合结果列数：窄屏回落单列，多列时同步加宽面板
@@ -3041,11 +3448,30 @@
     '.mes-blk{display:flex;flex-direction:column;gap:6px;flex:1 1 220px;min-width:0}',
     '.mes-blk .mes-input{width:100%;height:auto;min-height:62px;padding:8px 10px;font:12px/1.6 ui-monospace,Consolas,"Microsoft YaHei",monospace;resize:vertical;box-sizing:border-box}',
     '.mes-blk .mes-btn{align-self:flex-start;height:26px;font-size:11px;padding:0 10px}',
+    '.mes-btnrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
+    '.mes-btn-mini{height:26px;padding:0 10px;font-size:11px}',
+    '.mes-file{max-width:100%;font-size:11px;color:#8b93a5}',
+    '.mes-hl-pick{display:flex;align-items:center;gap:6px}',
+    '.mes-color{width:44px;height:26px;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:6px;background:transparent;cursor:pointer}',
+    '.mes-row-col{flex-wrap:wrap}',
+    '.mes-cloud{display:flex;flex-direction:column;gap:6px}',
+    '.mes-cloud .mes-input{height:28px;font-size:12px}',
     '.mes-blk-item{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.018)!important;border:1px dashed rgba(255,255,255,.12);padding:6px 10px;cursor:default}',
     '.mes-blk-item:hover{transform:none;border-color:rgba(255,255,255,.12)}',
     '.mes-blk-item .mes-blk-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8b93a5;font-size:12px}',
     '.mes-blk-item .mes-blk-show{flex:0 0 auto;height:22px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#c8cfdc;font-size:11px;cursor:pointer}',
     '.mes-blk-item .mes-blk-show:hover{background:rgba(255,255,255,.12);color:#fff}',
+    '.mes-blk-col{flex:1 1 auto;min-width:0}',
+    '.mes-blk-head{display:flex;align-items:center;gap:6px;min-width:0}',
+    '.mes-blk-head .mes-blk-t{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.mes-blk-name{margin-top:2px;font-size:12px;color:#6f7787;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:line-through}',
+    '.mes-flag{display:inline-block;flex:0 0 auto;padding:0 5px;border-radius:4px;font:10px/16px -apple-system,"Microsoft YaHei",sans-serif;font-weight:700;letter-spacing:.3px;white-space:nowrap;cursor:help}',
+    '.mes-flag-risk{background:#ff4d4f;color:#fff}',
+    '.mes-flag-block{background:rgba(150,150,150,.75);color:#fff}',
+    '.mes-item-risky{box-shadow:inset 3px 0 0 rgba(255,77,79,.85)}',
+    '.mes-blk-add-mini{flex:0 0 auto;width:20px;height:20px;margin-top:1px;border:1px solid rgba(255,120,120,.4);border-radius:6px;background:rgba(255,120,120,.10);color:#e0857d;font:12px/1 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;padding:0;opacity:.55;transition:opacity .12s}',
+    '.mes-blk-add-mini:hover,.mes-blk-add-mini:focus{opacity:1;background:rgba(255,120,120,.24);color:#ff9a8a}',
+    '.mes-hl,.mes-item .mes-hl{background:var(--mes-hl-bg,rgba(255,214,102,.5));color:var(--mes-hl-fg,inherit);border-radius:2px;padding:0 1px}',
     '.mes-agg-blk-note{grid-column:1/-1;margin:0 0 2px}',
     '.mes-agg-sec{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:16px 0 4px;padding:0 2px;font:12px/1.4 -apple-system,"Microsoft YaHei",sans-serif;color:#9aa3b4}',
     '.mes-agg-sec:after{content:"";flex:1 1 auto;height:1px;background:currentColor;opacity:.18}',
@@ -3078,7 +3504,12 @@
     ':host(.mes-light) .mes-agg-sec .mes-agg-sec-t{color:#3c4043}',
     ':host(.mes-light) .mes-blk-item{background:rgba(0,0,0,.02)!important;border-color:rgba(0,0,0,.12)}',
     ':host(.mes-light) .mes-blk-item .mes-blk-t{color:#5f6368}',
+    ':host(.mes-light) .mes-blk-name{color:#80868b}',
+    ':host(.mes-light) .mes-flag-block{background:rgba(95,99,104,.75);color:#fff}',
+    ':host(.mes-light) .mes-blk-add-mini{border-color:rgba(200,60,50,.35);background:rgba(200,60,50,.06);color:#c0392b}',
     ':host(.mes-light) .mes-crow b{color:#202124}',
+    ':host(.mes-light) .mes-file{color:#5f6368}',
+    ':host(.mes-light) .mes-color{border-color:#dadce0}',
     '.mes-panel.mes-moved{right:auto;bottom:auto}',
     '.mes-head.mes-drag{cursor:move;user-select:none;-webkit-user-select:none}',
     '.mes-panel.mes-locked .mes-head.mes-drag{cursor:default}',
@@ -3502,6 +3933,28 @@
       applySerpFeatures();
     });
 
+    var hlColor = el('input', {
+      class: 'mes-color',
+      type: 'color',
+      title: '关键词高亮颜色'
+    });
+    hlColor.value = /^#[0-9a-f]{6}$/i.test(cfg.hlColor || '') ? cfg.hlColor : DEFAULTS.hlColor;
+    var hlReset = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '默认' });
+    hlColor.addEventListener('input', function () {
+      cfg.hlColor = hlColor.value;
+      saveCfg();
+      applyHlColor();
+      if (cfg.highlight) applySerpFeatures(true);
+    });
+    hlReset.addEventListener('click', function () {
+      cfg.hlColor = DEFAULTS.hlColor;
+      hlColor.value = cfg.hlColor;
+      saveCfg();
+      applyHlColor();
+      if (cfg.highlight) applySerpFeatures(true);
+    });
+    var hlPick = el('div', { class: 'mes-hl-pick' }, [hlColor, hlReset]);
+
     var blkRulesInput = el('textarea', {
       class: 'mes-input',
       rows: '4',
@@ -3526,8 +3979,11 @@
       var onSubs = (cfg.blockSubs || []).filter(function (s) {
         return s.on !== false;
       }).length;
+      var extra = '';
+      if (c.bad) extra += L(' · 跳过 ' + c.bad + ' 条不支持的规则', ' · ' + c.bad + ' unsupported skipped');
+      if (c.truncated) extra += L(' · 超过上限仅取 ' + MAX_RULES + ' 条', ' · capped at ' + MAX_RULES);
       blkNote.textContent = L('规则 ' + c.list.length + ' 条（订阅 ' + onSubs + ' 个）· 本页已折叠 ' + blkNodes.length + ' 条结果',
-        c.list.length + ' rules (' + onSubs + ' subs) · ' + blkNodes.length + ' results collapsed here');
+        c.list.length + ' rules (' + onSubs + ' subs) · ' + blkNodes.length + ' results collapsed here') + extra;
     }
 
     blkRulesInput.addEventListener('change', function () {
@@ -3578,6 +4034,147 @@
     });
     syncBlkNote();
 
+    // 配置同步：本地导入导出 + 自建云端（WebDAV 之类支持 PUT/GET 的地址）
+    var exportArea = el('textarea', {
+      class: 'mes-input',
+      rows: '5',
+      spellcheck: 'false',
+      placeholder: '粘贴配置 JSON…'
+    });
+    var btnExport = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '导出配置' });
+    var btnDownload = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '下载' });
+    var btnImport = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '导入这段' });
+    var filePick = el('input', { class: 'mes-file', type: 'file', accept: '.json,application/json' });
+
+    var syncUrl = el('input', {
+      class: 'mes-input mes-url-in',
+      type: 'text',
+      placeholder: 'https://dav.example.com/mes/config.json',
+      spellcheck: 'false'
+    });
+    syncUrl.value = cfg.syncUrl || '';
+    var syncUser = el('input', { class: 'mes-input', type: 'text', placeholder: '用户名', spellcheck: 'false' });
+    syncUser.value = cfg.syncUser || '';
+    var syncPass = el('input', { class: 'mes-input', type: 'password', placeholder: '口令' });
+    syncPass.value = cfg.syncPass || '';
+    var btnUp = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '上传到云' });
+    var btnDown = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '从云恢复' });
+    var syncNote = el('div', { class: 'mes-note' });
+
+    [syncUrl, syncUser, syncPass].forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        cfg.syncUrl = syncUrl.value.trim();
+        cfg.syncUser = syncUser.value.trim();
+        cfg.syncPass = syncPass.value;
+        saveCfg();
+      });
+    });
+
+    btnExport.addEventListener('click', function () {
+      var text = exportConfigText();
+      exportArea.value = text;
+      toast(copyText(text) ? L('已复制到剪贴板', 'Copied') : L('已生成配置，可手动复制', 'Config generated'));
+      try {
+        exportArea.focus();
+        exportArea.select();
+      } catch (e) {
+        /* 忽略 */
+      }
+    });
+
+    btnDownload.addEventListener('click', function () {
+      var ok = downloadText('multi-engine-search-config.json', exportConfigText());
+      toast(ok ? L('已下载配置文件', 'Config file downloaded') : L('当前环境不支持下载', 'Download unavailable'));
+    });
+
+    btnImport.addEventListener('click', function () {
+      var txt = String(exportArea.value || '').trim();
+      if (!txt) {
+        toast(L('请先粘贴配置 JSON', 'Paste config JSON first'));
+        return;
+      }
+      var err = importConfigText(txt);
+      toast(err || L('配置已导入，面板已刷新', 'Config imported'));
+    });
+
+    filePick.addEventListener('change', function () {
+      var f = filePick.files && filePick.files[0];
+      if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function () {
+        var err = importConfigText(String(fr.result || ''));
+        toast(err || L('配置已导入，面板已刷新', 'Config imported'));
+      };
+      fr.onerror = function () {
+        toast(L('读取文件失败', 'Failed to read file'));
+      };
+      fr.readAsText(f);
+      filePick.value = '';
+    });
+
+    function cloudHeaders() {
+      var h = { 'Content-Type': 'application/json; charset=utf-8' };
+      if (cfg.syncUser) h.Authorization = 'Basic ' + b64(cfg.syncUser + ':' + cfg.syncPass);
+      return h;
+    }
+
+    btnUp.addEventListener('click', function () {
+      var url = String(syncUrl.value || '').trim();
+      if (!/^https?:\/\//i.test(url)) {
+        toast(L('请先填写同步地址', 'Fill in the sync URL first'));
+        return;
+      }
+      cfg.syncUrl = url;
+      saveCfg();
+      btnUp.disabled = true;
+      syncNote.textContent = L('正在上传…', 'Uploading…');
+      httpReq({ method: 'PUT', url: url, headers: cloudHeaders(), data: exportConfigText() }).then(function (r) {
+        btnUp.disabled = false;
+        if (r.ok) {
+          syncNote.textContent = L('已上传 ', 'Uploaded ') + new Date().toLocaleTimeString();
+          toast(L('上传成功', 'Uploaded'));
+        } else {
+          syncNote.textContent = L('上传失败：', 'Upload failed: ') + (r.status ? 'HTTP ' + r.status : r.err || '');
+          toast(L('上传失败', 'Upload failed'));
+        }
+      });
+    });
+
+    btnDown.addEventListener('click', function () {
+      var url = String(syncUrl.value || '').trim();
+      if (!/^https?:\/\//i.test(url)) {
+        toast(L('请先填写同步地址', 'Fill in the sync URL first'));
+        return;
+      }
+      cfg.syncUrl = url;
+      saveCfg();
+      btnDown.disabled = true;
+      syncNote.textContent = L('正在读取云端配置…', 'Loading from cloud…');
+      var bust = url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+      httpReq({ method: 'GET', url: bust, headers: cloudHeaders() }).then(function (r) {
+        btnDown.disabled = false;
+        if (!r.ok) {
+          syncNote.textContent = L('读取失败：', 'Load failed: ') + (r.status ? 'HTTP ' + r.status : r.err || '');
+          toast(L('读取失败', 'Load failed'));
+          return;
+        }
+        var err = importConfigText(r.data);
+        if (err) {
+          syncNote.textContent = err;
+          toast(err);
+          return;
+        }
+        toast(L('已从云端恢复配置', 'Restored from cloud'));
+      });
+    });
+
+    var syncBtns = el('div', { class: 'mes-btnrow' }, [btnExport, btnDownload, btnImport, filePick]);
+    var cloudBtns = el('div', { class: 'mes-btnrow' }, [btnUp, btnDown]);
+    var cloudBox = el('div', { class: 'mes-cloud' }, [
+      syncUrl,
+      el('div', { class: 'mes-btnrow' }, [syncUser, syncPass])
+    ]);
+
     var reset = el('button', { class: 'mes-btn', type: 'button', text: '恢复默认' });
     reset.addEventListener('click', function () {
       var prevLang = cfg.lang;
@@ -3589,6 +4186,7 @@
       cfg.aggLimit = DEFAULTS.aggLimit;
       cfg.adsFilter = DEFAULTS.adsFilter;
       cfg.highlight = DEFAULTS.highlight;
+      cfg.hlColor = DEFAULTS.hlColor;
       cfg.unredirect = DEFAULTS.unredirect;
       cfg.clean = DEFAULTS.clean;
       cfg.theme = DEFAULTS.theme;
@@ -3637,6 +4235,8 @@
       if (toggleRefs.pagerAll) toggleRefs.pagerAll.value = cfg.pagerAll ? '1' : '0';
       toggleRefs.directJump.value = cfg.directJump ? '1' : '0';
       themeSel.value = cfg.theme;
+      hlColor.value = cfg.hlColor;
+      applyHlColor();
       if (panelThemeSel) panelThemeSel.value = cfg.panelTheme;
       setPanelLock(cfg.panelLock);
       applyPanelPos();
@@ -3727,6 +4327,7 @@
       el('div', { class: 'mes-sec', text: '结果页增强' }),
       toggleRow('隐藏搜索广告', '按引擎屏蔽推广与广告块', 'adsFilter'),
       toggleRow('关键词高亮', '在结果标题和摘要里标出搜索词', 'highlight'),
+      row('关键词高亮颜色', '高亮底色，点右侧色块自选', hlPick),
       toggleRow('还原跳转链接', 'Google/Bing/百度等跳转还原为真实地址', 'unredirect'),
       toggleRow('清爽模式', '去掉链接下划线，悬停才显示', 'clean'),
       toggleRow('危险域名拦截', '隐藏可疑结果，顶部提示条可展开', 'riskFilter'),
@@ -3745,6 +4346,19 @@
       el('div', { class: 'mes-row' }, [
         el('div', { class: 'mes-row-t', text: '订阅列表' }, el('small', { text: 'uBlacklist 订阅地址，一行一个' })),
         el('div', { class: 'mes-blk' }, [subsInput, blkRefresh])
+      ]),
+      el('div', { class: 'mes-sec', text: '配置同步' }),
+      el('div', { class: 'mes-row mes-row-col' }, [
+        el('div', { class: 'mes-row-t', text: '导出配置' }, el('small', {
+          text: '导出/导入设置、订阅地址、黑名单与自定义引擎；云同步需填一个支持读取和写入的地址（如坚果云 WebDAV 的文件链接），口令只存在本机、不会写进导出的文件。'
+        })),
+        el('div', { class: 'mes-blk' }, [syncBtns, exportArea])
+      ]),
+      el('div', { class: 'mes-row mes-row-col' }, [
+        el('div', { class: 'mes-row-t', text: '同步地址' }, el('small', {
+          text: '填支持 PUT/GET 的地址，例如坚果云 WebDAV 的文件链接'
+        })),
+        el('div', { class: 'mes-blk' }, [cloudBox, cloudBtns, syncNote])
       ]),
       toggleRow('自动翻页', '滚动到底自动加载下一页', 'autoPager'),
       toggleRow('全站通用翻页', '任意带“下一页”的页面都自动续页，不只搜索页', 'pagerAll'),
@@ -3809,6 +4423,9 @@
       riskInput: riskInput,
       allowInput: allowInput,
       kwInput: kwInput,
+      blkRulesInput: blkRulesInput,
+      syncBlkNote: syncBlkNote,
+      hlColor: hlColor,
       customList: customList
     };
 
@@ -4032,12 +4649,9 @@
         });
         var dropped = 0;
         if (cfg.riskFilter) {
-          items = items.filter(function (it) {
-            if (assessRisk(it.url)) {
-              dropped++;
-              return false;
-            }
-            return true;
+          // 可疑结果不再直接丢弃，保留并在标题前打「可疑」标志，避免误伤时看不到东西
+          items.forEach(function (it) {
+            if (assessRisk(it.url)) dropped++;
           });
         }
         if (!items.length) {
@@ -4072,9 +4686,9 @@
       renderResults(merged, queryTokens(q));
       setStatus(L(
         (merged.length ? '共 ' + merged.length + ' 条（去重后）' : '没有取到结果') +
-          ' · ' + parts.join(' / ') + (droppedTotal ? ' · 过滤 ' + droppedTotal + ' 条可疑结果' : ''),
+          ' · ' + parts.join(' / ') + (droppedTotal ? ' · 标记可疑 ' + droppedTotal + ' 条' : ''),
         (merged.length ? merged.length + ' results (deduped)' : 'No results') +
-          ' · ' + parts.join(' / ') + (droppedTotal ? ' · filtered ' + droppedTotal + ' risky' : '')
+          ' · ' + parts.join(' / ') + (droppedTotal ? ' · ' + droppedTotal + ' marked risky' : '')
       ), !merged.length);
     });
   }
@@ -4106,34 +4720,69 @@
    * 聚合结果的屏蔽
    * ------------------------------------------------------------------ */
 
-  // 命中规则时返回域名，用于提示行；未命中返回空串
-  function blockedHostFor(url) {
+  // 命中规则时返回 { host, src }，未命中返回 null
+  function blockInfoFor(url) {
     var u = String(url || '');
-    if (!u || !cfg.blockOn) return '';
+    if (!u || !cfg.blockOn) return null;
+    var m;
     try {
-      if (!blockHit(u)) return '';
+      m = matchBlock(u);
     } catch (e) {
-      return '';
+      return null;
     }
+    if (!m) return null;
+    var host = '';
     try {
-      return new URL(u, location.href).hostname;
+      host = new URL(u, location.href).hostname;
     } catch (e) {
-      return '';
+      host = '';
     }
+    return { host: host, src: m.src || '', rule: m.rule || '' };
   }
 
-  function blockedItemRow(it, host, realRow) {
+  // 命中规则时返回域名，用于提示行；未命中返回空串
+  function blockedHostFor(url) {
+    var info = blockInfoFor(url);
+    return info ? info.host : '';
+  }
+
+  function blockedItemRow(it, info, realRow) {
     var btn = el('button', { type: 'button', class: 'mes-blk-show', text: L('显示', 'Show') });
-    var wrap = el('div', { class: 'mes-item mes-blk-item' }, [
-      el('span', { class: 'mes-blk-t', text: L('已屏蔽', 'Blocked') + ' · ' + host }),
-      btn
+    var col = el('div', { class: 'mes-blk-col' }, [
+      el('div', { class: 'mes-blk-head' }, [
+        el('span', { class: 'mes-flag mes-flag-block', text: L('已屏蔽', 'Blocked') }),
+        el('span', { class: 'mes-blk-t', text: info.host + (info.src ? ' · ' + L('来源', 'from') + ' ' + info.src : '') })
+      ]),
+      el('div', { class: 'mes-blk-name', text: it.title || '' })
     ]);
+    var wrap = el('div', { class: 'mes-item mes-blk-item' }, [col, btn]);
     btn.addEventListener('click', function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
       if (wrap.parentNode) wrap.parentNode.replaceChild(realRow, wrap);
     });
     return wrap;
+  }
+
+  function aggBlockButton(it) {
+    var btn = el('button', {
+      class: 'mes-blk-add-mini',
+      type: 'button',
+      text: '⊘',
+      title: L('拉黑本站', 'Block site')
+    });
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var host = '';
+      try {
+        host = new URL(it.url, location.href).hostname;
+      } catch (e) {
+        host = '';
+      }
+      if (host) addBlockHost(host);
+    });
+    return btn;
   }
 
   function buildAggRow(it, tokens) {
@@ -4148,7 +4797,12 @@
       }),
       titleSpan
     ]);
-    var row = el('a', { class: 'mes-item', href: it.url, target: '_blank', rel: 'noopener noreferrer' }, [
+    var risky = cfg.riskFilter ? assessRisk(it.url) : '';
+    if (risky) {
+      titleRow.appendChild(el('span', { class: 'mes-flag mes-flag-risk', text: L('可疑', 'Risky'), title: risky }));
+    }
+    titleRow.appendChild(aggBlockButton(it));
+    var row = el('a', { class: 'mes-item' + (risky ? ' mes-item-risky' : ''), href: it.url, target: '_blank', rel: 'noopener noreferrer' }, [
       titleRow,
       el('div', { class: 'mes-url', text: it.url })
     ]);
@@ -4167,8 +4821,8 @@
         openTab(it.url, true);
       }
     });
-    var blkHost = blockedHostFor(it.url);
-    if (blkHost) return { node: blockedItemRow(it, blkHost, row), blocked: true };
+    var info = blockInfoFor(it.url);
+    if (info) return { node: blockedItemRow(it, info, row), blocked: true };
     return { node: row, blocked: false };
   }
 
