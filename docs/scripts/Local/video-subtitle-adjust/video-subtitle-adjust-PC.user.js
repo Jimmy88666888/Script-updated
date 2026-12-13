@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.13
+// @version      2.0.14
 // @changelog   2026-12-12 2.0.13 外挂字幕状态角标：透明竖式双列；可拖动/锁定；仅全屏（含页面全屏）显示
 // @changelog   2026-12-12 2.0.12 腾讯视频国际版 WeTV 专项：扩域名与字幕选择器、多行字幕只给有字节点加背景避免整列黑底、外挂时持续隐藏 txp/intl 软字幕、tuneTx 允许多行开场字仍可底对齐
 // @changelog   2026-12-12 2.0.10 修外挂字幕开启后仍显示站点 CC：1.2s 轮询把 caption 层 visibility 强写成 visible，抵消 data-vsa-localhide；外挂在用时跳过站点字幕强制写回并持续 re-hide；隐藏样式补 display:none，textTrack 优先 disabled
@@ -3875,8 +3875,8 @@ aa-videoplayer .vjs-text-track-cue > div,
 
     function refreshSubStateBadge() {
         const fs = isFullscreen();
-        // 仅全屏（含页面全屏）显示
-        if (!fs) {
+        // 用户隐藏，或非全屏：不显示
+        if (config.subStateVisible === false || !fs) {
             if (subStateBadgeEl) hideSubStateBar(subStateBadgeEl);
             subStateLastFs = fs;
             return;
@@ -4189,6 +4189,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 <label><input type="checkbox" id="vsa-cropbars"> 去四周黑边·裁切铺满（上下/左右黑边均生效，外圈空隙一并压掉）</label>
                 <label><input type="checkbox" id="vsa-fabhidden"> 隐藏页面设置悬浮按钮</label>
                 <label><input type="checkbox" id="vsa-fablocked"> 锁定悬浮按钮位置（锁定后不可拖动）</label>
+                <label><input type="checkbox" id="vsa-substatehidden"> 隐藏外挂状态角标（仅全屏时本会显示）</label>
                 <label><input type="checkbox" id="vsa-substatelocked"> 锁定外挂状态角标位置（仅全屏显示，可拖动）</label>
                 <label><input type="checkbox" id="vsa-persit"> 当前站点单独配置（<span id="vsa-sitekey"></span>）</label>
                 <label class="vsa-hint" style="opacity:.75">勾选后，本站在面板里改的外观只记在本站；未单独配置的站点仍用全局设置。</label>
@@ -4648,6 +4649,16 @@ aa-videoplayer .vjs-text-track-cue > div,
                 saveConfig();
                 syncFabChrome();
                 toast(config.fabLocked ? '悬浮按钮位置已锁定' : '悬浮按钮已解锁，可拖动调整位置');
+            };
+        }
+        const subStateHide = panelEl.querySelector('#vsa-substatehidden');
+        if (subStateHide) {
+            subStateHide.checked = config.subStateVisible === false;
+            subStateHide.onchange = (e) => {
+                config.subStateVisible = !e.target.checked;
+                saveConfig();
+                try { refreshSubStateBadge(); } catch (err) { /* ignore */ }
+                toast(config.subStateVisible ? '已显示外挂状态角标（全屏时）' : '已隐藏外挂状态角标');
             };
         }
         const subStateLock = panelEl.querySelector('#vsa-substatelocked');
