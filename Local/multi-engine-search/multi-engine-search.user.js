@@ -2,7 +2,7 @@
 // @name         多引擎搜索（电脑版）
 // @name:en      Multi-Engine Search (PC)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.7.0
+// @version      10.8.0
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @description  多引擎搜索（电脑版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -47,6 +47,10 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
+// 10.8.0 2026-12-14  订阅解析器重写：剥掉 # 行内注释/YAML 头/@if 条件，兼容 adblock「||域名^」与 hosts
+//                    写法，自动去重并限 2 万条；命中的结果标题显示「可疑/已屏蔽」醒目标志并标注来源；
+//                    搜索结果页与聚合结果都能一键拉黑该站；关键词高亮颜色可自选；
+//                    设置新增「配置同步」：导出/导入 JSON，或上传下载到自建 WebDAV 云端
 // 10.7.0 2026-12-13  自动翻页首屏不再排队（首屏没铺满时提前预取），并支持全站通用：任意带「下一页」的页面
 //                    都能续页；面板新增拖动/锁定位置、深浅主题切换，页面新增浅色主题；补齐 Alt+Shift 快捷键
 //                    并在设置页列出说明；右侧面板收起按钮放大到 20px
@@ -62,9 +66,10 @@
 (function () {
   'use strict';
 
-  var VERSION = '10.7.0';
+  var VERSION = '10.8.0';
   var FORCE_MOBILE = false;
   var CFG_KEY = 'mes_cfg_v1';
+  var MAX_RULES = 20000;   // 单次编译的规则上限，超大订阅只取前 2 万条
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
 
   var DEFAULTS = {
@@ -76,6 +81,7 @@
     aggLimit: 10,
     adsFilter: true,
     highlight: true,
+    hlColor: '#ffd666',  // 关键词高亮底色
     unredirect: true,
     clean: true,
     theme: 'none',       // none | dark | warm | light（页面主题）
@@ -102,6 +108,9 @@
     aggGroup: false,     // 聚合结果按引擎分区展示
     railOn: true,        // 右侧贴边翻页面板
     directJump: true,    // 外链中继页直达
+    syncUrl: '',         // 云同步地址（WebDAV / 支持 PUT+GET 的地址）
+    syncUser: '',        // 云同步用户名
+    syncPass: '',        // 云同步口令
     custom: [],
     lastQuery: ''
   };
@@ -190,7 +199,24 @@
     ['移动网络下不自动拉取规则，手动「更新订阅」仍可强制刷新', 'Skip automatic rule refresh on mobile data; the Refresh button still works'],
     ['显示', 'Show'],
     ['已按屏蔽规则折叠 ', 'Folded by block rules: '],
-    [' 条聚合结果', ' aggregated results']
+    [' 条聚合结果', ' aggregated results'],
+    ['关键词高亮颜色', 'Highlight color'],
+    ['高亮底色，点右侧色块自选', 'Pick any highlight color'],
+    ['可疑', 'Risky'], ['拉黑本站', 'Block site'], ['已拉黑 ', 'Blocked '],
+    ['来源', 'from'], ['手动规则', 'Manual rules'],
+    ['配置同步', 'Config sync'],
+    ['导出配置', 'Export config'], ['导入配置', 'Import config'],
+    ['复制', 'Copy'], ['下载', 'Download'], ['导入这段', 'Import pasted'],
+    ['选择文件', 'Choose file'], ['粘贴配置 JSON…', 'Paste config JSON…'],
+    ['同步地址', 'Sync URL'], ['用户名', 'User'], ['口令', 'Password'],
+    ['上传到云', 'Upload'], ['从云恢复', 'Download'],
+    ['导出/导入设置、订阅地址、黑名单与自定义引擎；云同步需填一个支持读取和写入的地址（如坚果云 WebDAV 的文件链接），口令只存在本机、不会写进导出的文件。',
+      'Export/import settings, subscriptions, blocklists and custom engines. Cloud sync needs a readable+writable URL (e.g. a WebDAV file, like 坚果云); the password stays local and is stripped from exports.'],
+    ['已复制到剪贴板', 'Copied'], ['已下载配置文件', 'Config file downloaded'],
+    ['配置已导入，面板已刷新', 'Config imported'],
+    ['上传成功', 'Uploaded'], ['已从云端恢复配置', 'Restored from cloud'],
+    ['请先填写同步地址', 'Fill in the sync URL first'],
+    ['JSON 解析失败，请检查内容', 'Invalid JSON']
   ];
 
   var I18N = {};
@@ -1992,10 +2018,41 @@
   var blkApplied = '';
   var blkNodes = [];
 
+  // 把各种订阅写法归一成一条可编译的规则；注释/表头/不支持的条件规则返回空串
+  function normalizeRuleLine(line) {
+    var s = String(line || '').replace(/^\uFEFF/, '').trim();
+    if (!s) return '';
+    var c0 = s.charAt(0);
+    if (c0 === '#' || c0 === '!' || c0 === ';' || c0 === '[') return '';
+    if (s === '---') return '';
+    if (/^(name|description|homepage|licence|license|expires|version|title):/i.test(s)) return '';
+    if (s.indexOf('@if(') >= 0) return '';           // 带条件的规则（按分类生效）地址层面无法判断
+    if (/^title[/*]/.test(s)) return '';             // 标题类规则暂不支持，按地址匹配会误伤
+    var m;
+    if (c0 === '/') {
+      // 正则可带行内注释 /re/  # 说明
+      m = s.match(/^\/(.+)\/([gimsuy]*)\s*(?:#.*)?$/);
+      return m ? '/' + m[1] + '/' + m[2] : '';
+    }
+    m = s.match(/^(?:0\.0\.0\.0|127\.0\.0\.1)\s+(\S+)/);   // hosts 写法
+    if (m) s = m[1];
+    if (s.indexOf('||') === 0) {                     // adblock：||example.com^
+      s = s.slice(2).split('^')[0].split('$')[0].replace(/\/.*$/, '');
+      if (s) s = '*://*.' + s + '/*';
+    }
+    var cut = s.search(/\s#/);
+    if (cut > 0) s = s.slice(0, cut);
+    cut = s.search(/\t#/);
+    if (cut > 0) s = s.slice(0, cut);
+    s = s.replace(/\s+$/, '');
+    // 单条规则里混进了多个域名（空格分隔）时只认第一个
+    if (/\s/.test(s) && !/[:/]/.test(s)) s = s.split(/\s+/)[0];
+    return s;
+  }
+
   // 单条规则 -> RegExp；注释/空行/写错返回 null
   function ruleToReg(line) {
-    var s = String(line || '').trim();
-    if (!s || s.charAt(0) === '#' || s.charAt(0) === '!') return null;
+    var s = normalizeRuleLine(line);
     var r = s.match(/^\/(.+)\/([gimsuy]*)$/);
     if (r) {
       try {
