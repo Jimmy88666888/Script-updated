@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.9
+// @version      2.0.11
+// @changelog   2026-12-12 2.0.11 ①隐藏悬浮按钮可持久保存：取消 openPanel(force) 强制写回 fabVisible；②YouTube/m.youtube 外挂字幕时主动关 CC（player API + 字幕按钮）并强化持续隐藏，避免双字幕
 // @changelog   2026-12-12 2.0.9 修外挂字幕开启后仍显示站点 CC：1.2s 轮询把 caption 层 visibility 强写成 visible，抵消 data-vsa-localhide；外挂在用时跳过站点字幕强制写回并持续 re-hide；隐藏样式补 display:none，textTrack 优先 disabled
 // @changelog   2026-12-12 2.0.8 修面板内点击/拖动全部失效：拦截站点事件误用捕获阶段 stopPropagation，把面板自己的按钮和滑块事件一起拦死（点保存没反应、进度条拖不动）
 // @changelog   2026-12-11 2.0.7 外挂字幕状态徽标改到右下角，并美化：毛玻璃底、状态圆点、开/关配色与轻阴影
@@ -805,6 +806,28 @@ html.vsa-local-on video::-webkit-media-text-track-container {
 html.vsa-local-on video::cue {
     opacity: 0 !important;
     color: transparent !important;
+}
+/* YouTube / m.youtube：外挂时整棵 caption 树隐藏（含电影页 IMSC、滚动字幕） */
+html.vsa-local-on .ytp-caption-window-container,
+html.vsa-local-on .ytp-caption-window,
+html.vsa-local-on .ytp-caption-window-bottom,
+html.vsa-local-on .ytp-caption-window-top,
+html.vsa-local-on .ytp-caption-window-rollup,
+html.vsa-local-on .ytp-caption-window-scroll,
+html.vsa-local-on .ytp-caption-window-imsc,
+html.vsa-local-on .caption-window,
+html.vsa-local-on .caption-window-imsc,
+html.vsa-local-on .caption-window-container,
+html.vsa-local-on .ytp-caption-segment,
+html.vsa-local-on .caption-visual-line,
+html.vsa-local-on .captions-text,
+html.vsa-local-on .html5-video-player .ytp-caption-window-container,
+html.vsa-local-on .html5-video-player .ytp-caption-window,
+html.vsa-local-on .html5-video-player .caption-window {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
 }
 `.trim();
 
@@ -3106,10 +3129,16 @@ aa-videoplayer .vjs-text-track-cue > div,
         localRaf = 0;
         const video = pickVideo();
         if (!video || !localCues.length) { hideLocal(); return; }
-        // SPA 可能重建字幕层，外挂在用时周期性再藏一次站点软字幕
-        if (!localHideSoftActive || (Date.now() % 1500 < 50)) {
-            try { syncLocalOverSiteSoft(); } catch (e) { /* ignore */ }
-        }
+        // SPA / YouTube 可能重建字幕层或重新打开 CC，外挂在用时周期性再藏一次
+        // YouTube 更勤（约每 400ms 一轮），其它站仍约 1.5s
+        try {
+            const host = (location.hostname || '').toLowerCase();
+            const isYt = /(^|\.)(youtube\.com|youtu\.be)$/.test(host);
+            const period = isYt ? 400 : 1500;
+            if (!localHideSoftActive || (Date.now() % period < 50)) {
+                syncLocalOverSiteSoft();
+            }
+        } catch (e) { /* ignore */ }
         const layer = ensureLocalLayer(video);
         const line = layer.querySelector('.vsa-sub-line');
         const t = video.currentTime;
@@ -3158,6 +3187,8 @@ aa-videoplayer .vjs-text-track-cue > div,
     // 仅原生硬字幕且无 CC/站点软字幕时不改动画面（无外挂时本来就不会走这里）。
     const SITE_SOFT_LAYER_SEL = [
         '.ytp-caption-window-container', '.ytp-caption-window', '.caption-window',
+        '.ytp-caption-window-bottom', '.ytp-caption-window-top', '.ytp-caption-window-rollup',
+        '.ytp-caption-window-scroll', '.ytp-caption-segment', '.caption-visual-line', '.captions-text',
         '.ytp-caption-window-imsc', '.caption-window-imsc', '.caption-window-container',
         '.bpx-player-subtitle-panel', '.bpx-player-subtitle-panel-position',
         '.bpx-player-subtitle-wrap', '.bpx-player-subtitle-area',
@@ -3176,12 +3207,62 @@ aa-videoplayer .vjs-text-track-cue > div,
 
     let localHideSoftActive = false;
 
+
+    /** YouTube：外挂在用时真正关掉站点 CC，避免 DOM 隐藏被播放器立刻写回 */
+    function ytDisableNativeCaptions() {
+        try {
+            const h = (location.hostname || '').toLowerCase();
+            if (!/(^|\.)(youtube\.com|youtu\.be|m\.youtube\.com)$/.test(h) && h !== 'youtu.be') return;
+        } catch (e) { return; }
+        // 1) 播放器 API：卸 captions 模块 / 清空 track
+        try {
+            const players = [];
+            const mp = document.getElementById('movie_player');
+            if (mp) players.push(mp);
+            document.querySelectorAll('.html5-video-player, .ytp-player').forEach((el) => {
+                if (el && players.indexOf(el) < 0) players.push(el);
+            });
+            players.forEach((p) => {
+                try {
+                    if (typeof p.unloadModule === 'function') p.unloadModule('captions');
+                } catch (e1) { /* ignore */ }
+                try {
+                    if (typeof p.setOption === 'function') {
+                        p.setOption('captions', 'track', {});
+                    }
+                } catch (e2) { /* ignore */ }
+                try {
+                    // 部分移动端/嵌入播放器
+                    if (p.player && typeof p.player.setOption === 'function') {
+                        p.player.setOption('captions', 'track', {});
+                    }
+                } catch (e3) { /* ignore */ }
+            });
+        } catch (e) { /* ignore */ }
+        // 2) UI 按钮：若 CC 处于按下状态则点一次关掉（桌面 .ytp-subtitles-button）
+        try {
+            document.querySelectorAll(
+                '.ytp-subtitles-button, button.ytp-subtitles-button, ' +
+                '[aria-label*="字幕"], [aria-label*="Captions"], [aria-label*="Subtitles"], ' +
+                'button[aria-keyshortcuts*="c" i]'
+            ).forEach((btn) => {
+                try {
+                    const pressed = btn.getAttribute('aria-pressed');
+                    if (pressed === 'true') btn.click();
+                } catch (e2) { /* ignore */ }
+            });
+        } catch (e) { /* ignore */ }
+    }
+
     function applyLocalHideSoft(on) {
         on = !!on;
         localHideSoftActive = on;
         try {
             document.documentElement.classList.toggle('vsa-local-on', on);
         } catch (e) { /* ignore */ }
+        if (on) {
+            try { ytDisableNativeCaptions(); } catch (e) { /* ignore */ }
+        }
         try {
             document.querySelectorAll(SITE_SOFT_LAYER_SEL).forEach((el) => {
                 if (!el || !el.isConnected) return;
@@ -3833,11 +3914,8 @@ aa-videoplayer .vjs-text-track-cue > div,
     /** force=true：菜单/快捷键强制打开（不 toggle）；默认点击悬浮钮仍可 toggle */
     function openPanel(force) {
         try {
-            // 菜单打开时顺带把被关掉的悬浮钮救回来，避免「只有菜单能开、页面上永远没入口」
-            if (force && config.fabVisible === false) {
-                config.fabVisible = true;
-                try { saveConfig(); } catch (e) { /* ignore */ }
-            }
+            // 隐藏悬浮按钮是用户显式选择，菜单/快捷键打开面板时不要强制写回并保存
+            // （否则「隐藏悬浮按钮」只能当前页生效，一开菜单或刷新就失效）
             try { ensureFab(); } catch (e) { /* ignore */ }
 
             // 已被站点摘掉的旧节点：丢掉引用，走新建
