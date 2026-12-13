@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（手机版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.20
+// @version      2.0.21
+// @changelog   2026-12-13 2.0.21 修爱奇艺全屏时外挂字幕角标拖不动：播放器在捕获阶段吞掉 pointerdown，角标自身监听收不到；改为 window 捕获阶段接管拖动，锁定态给出提示，拖动不再触发播放器控件
 // @changelog   2026-12-13 2.0.20 过滤今日热播类型标签（支持「都市 · 家庭」带空格分隔）；补充常见类型词整行丢弃
 // @changelog   2026-12-13 2.0.19 放宽对白保留：短台词不再误删；仅滤明确轨名/剧名/类型；全滤空时回退最长行防漏句
 // @changelog   2026-12-13 2.0.18 WeTV：过滤剧名后缀（未剪辑版等）与热播标题叠字；覆盖层去重只留一句对白；藏原生时连子节点字体一并压掉
@@ -3857,22 +3858,40 @@ aa-videoplayer .vjs-text-track-cue > div,
         let dragging = false;
         let dragged = false;
         let grabX = 0, grabY = 0, startX = 0, startY = 0;
-        el.addEventListener('pointerdown', (e) => {
-            if (e.button !== 0) return;
-            if (config.subStateLocked) return;
+        let activePointer = null;
+        // 爱奇艺等站点的播放器会在全屏容器 / document 的捕获阶段处理 pointerdown、mousedown，
+        // 一旦它 stopPropagation，挂在角标自身上的监听就收不到事件——表现为「角标拖不动」。
+        // 改成在 window 捕获阶段接管（window 比 document 更早），站点拦不住；同时把事件截住，
+        // 免得拖角标时触发播放器的显示控件 / 暂停。
+        const inBadge = (e) => {
+            try {
+                if (typeof e.composedPath === 'function') return e.composedPath().indexOf(el) >= 0;
+            } catch (err) { /* ignore */ }
+            try { return e.target === el || el.contains(e.target); } catch (err) { return false; }
+        };
+        const onDown = (e) => {
+            if (!inBadge(e)) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            if (config.subStateLocked) {
+                toast('角标已锁定：面板里点「锁定角标」解锁后可拖动');
+                return;
+            }
             dragging = true;
             dragged = false;
+            activePointer = (typeof e.pointerId === 'number') ? e.pointerId : null;
             startX = e.clientX;
             startY = e.clientY;
             const r = el.getBoundingClientRect();
             grabX = e.clientX - r.left;
             grabY = e.clientY - r.top;
             try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-            e.preventDefault();
-            e.stopPropagation();
-        });
-        el.addEventListener('pointermove', (e) => {
-            if (!dragging || config.subStateLocked) return;
+            try { e.preventDefault(); } catch (err) { /* ignore */ }
+            try { e.stopPropagation(); } catch (err) { /* ignore */ }
+        };
+        const onMove = (e) => {
+            if (!dragging) return;
+            if (activePointer !== null && e.pointerId !== activePointer) return;
+            if (config.subStateLocked) return;
             if (Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) > 3) dragged = true;
             const w = el.offsetWidth || 56;
             const h = el.offsetHeight || 56;
@@ -3882,24 +3901,38 @@ aa-videoplayer .vjs-text-track-cue > div,
             el.style.top = Math.round(top) + 'px';
             el.style.right = 'auto';
             el.style.bottom = 'auto';
-        });
+            try { e.preventDefault(); } catch (err) { /* ignore */ }
+            try { e.stopPropagation(); } catch (err) { /* ignore */ }
+        };
         const endDrag = (e) => {
             if (!dragging) return;
+            if (activePointer !== null && e.pointerId !== activePointer) return;
             dragging = false;
+            activePointer = null;
             try { el.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
             if (dragged && !config.subStateLocked) {
                 const r = el.getBoundingClientRect();
                 config.subStatePos = { left: Math.round(r.left), top: Math.round(r.top) };
                 saveConfig();
             }
+            try { e.stopPropagation(); } catch (err) { /* ignore */ }
         };
-        el.addEventListener('pointerup', endDrag);
-        el.addEventListener('pointercancel', endDrag);
-        // 拖动时别把点击冒泡给播放器
-        ['click', 'touchstart', 'mousedown'].forEach((type) => {
-            el.addEventListener(type, (e) => {
+        const opts = { capture: true, passive: false };
+        window.addEventListener('pointerdown', onDown, opts);
+        window.addEventListener('pointermove', onMove, opts);
+        window.addEventListener('pointerup', endDrag, opts);
+        window.addEventListener('pointercancel', endDrag, opts);
+        // 点击角标不应当被播放器当成「点画面」：捕获阶段先吞掉
+        window.addEventListener('click', (e) => {
+            if (!inBadge(e)) return;
+            try { e.stopPropagation(); } catch (err) { /* ignore */ }
+            try { e.preventDefault(); } catch (err) { /* ignore */ }
+        }, opts);
+        ['touchstart', 'touchend', 'mousedown'].forEach((type) => {
+            window.addEventListener(type, (e) => {
+                if (!inBadge(e)) return;
                 try { e.stopPropagation(); } catch (err) { /* ignore */ }
-            }, true);
+            }, opts);
         });
     }
 
