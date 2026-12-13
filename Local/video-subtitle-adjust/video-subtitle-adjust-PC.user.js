@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（电脑版）
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.11
+// @version      2.0.13
+// @changelog   2026-12-12 2.0.13 外挂字幕状态角标：透明竖式双列；可拖动/锁定；仅全屏（含页面全屏）显示
+// @changelog   2026-12-12 2.0.12 腾讯视频国际版 WeTV 专项：扩域名与字幕选择器、多行字幕只给有字节点加背景避免整列黑底、外挂时持续隐藏 txp/intl 软字幕、tuneTx 允许多行开场字仍可底对齐
 // @changelog   2026-12-12 2.0.10 修外挂字幕开启后仍显示站点 CC：1.2s 轮询把 caption 层 visibility 强写成 visible，抵消 data-vsa-localhide；外挂在用时跳过站点字幕强制写回并持续 re-hide；隐藏样式补 display:none，textTrack 优先 disabled
 // @changelog   2026-12-12 2.0.9 修 YouTube 设置面板空壳：Trusted Types 下 vsaSetHTML 可能“成功”但内容为 0 节点；打开时检测 childElementCount===0 强制重建；写入后严格校验子节点；失败时纯 DOM 兜底面板
 // @changelog   2026-12-12 2.0.8 修面板内点击/拖动全部失效：拦截站点事件误用捕获阶段 stopPropagation，把面板自己的按钮和滑块事件一起拦死（点保存没反应、进度条拖不动）
@@ -420,7 +422,7 @@
         const h = (location.hostname || '').toLowerCase();
         if (!h) return true;
         // 明显视频站白名单：命中则不拦（避免误伤子域）
-        if (/(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|mgtv\.com|v\.qq\.com|wetv\.vip|wetv\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|hulu\.com|max\.com|hbomax\.com|vimeo\.com|dailymotion\.com)$/.test(h)) {
+        if (/(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|mgtv\.com|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|hulu\.com|max\.com|hbomax\.com|vimeo\.com|dailymotion\.com)$/.test(h)) {
             return false;
         }
         return (
@@ -1096,7 +1098,8 @@ span.bili-subtitle-x-subtitle-panel-text,
     max-width: ${maxW}% !important;
 }
 
-/* 腾讯视频 / WeTV（txplayer：txp- 与 txp_ 两种前缀；定位只给容器，逐行节点只做排版） */
+/* 腾讯视频 / WeTV（txplayer：txp- 与 txp_；国际版另有 .intl-subtitle）
+ * 定位只给容器；文字排版给叶子节点。背景只打在有字的 span/p，避免多行时整列糊成一块黑底 */
 .txp-subtitles,
 .txp-subtitles-container,
 .txp-subtitle-container,
@@ -1104,21 +1107,43 @@ span.bili-subtitle-x-subtitle-panel-text,
 .txp_subtitles_container,
 .txp_subtitle_container,
 .txp-subtitle-wrap,
-.txp_subtitle_wrap {
+.txp_subtitle_wrap,
+.intl-subtitle {
     bottom: ${subBottom} !important;
     margin-bottom: 0 !important;
     max-width: ${maxW}% !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    text-align: center !important;
+    background: transparent !important;
+    background-color: transparent !important;
 }
 .txp-subtitles .txp-subtitle-text,
 .txp_subtitles .txp_subtitle_text,
 .txp-subtitle-text,
 .txp_subtitle_text,
-.txp-subtitles span:not([class*="btn"]):not([class*="menu"]):not([class*="control"]),
-.txp-subtitles p,
-.txp_subtitles span:not([class*="btn"]):not([class*="menu"]):not([class*="control"]),
-.txp_subtitles p {
+.intl-subtitle,
+.txp-subtitles span:not([class*="btn"]):not([class*="menu"]):not([class*="control"]):not(:empty),
+.txp-subtitles p:not(:empty),
+.txp_subtitles span:not([class*="btn"]):not([class*="menu"]):not([class*="control"]):not(:empty),
+.txp_subtitles p:not(:empty),
+.intl-subtitle span:not(:empty),
+.intl-subtitle p:not(:empty) {
     ${textTypo}
+}
+.txp-subtitles .txp-subtitle-text,
+.txp_subtitles .txp_subtitle_text,
+.txp-subtitle-text,
+.txp_subtitle_text,
+.txp-subtitles > span:not([class*="btn"]):not([class*="menu"]):not([class*="control"]):not(:empty),
+.txp-subtitles > p:not(:empty),
+.txp_subtitles > span:not([class*="btn"]):not([class*="menu"]):not([class*="control"]):not(:empty),
+.txp_subtitles > p:not(:empty),
+.intl-subtitle > span:not(:empty),
+.intl-subtitle > p:not(:empty) {
     ${boxBg}
+    display: inline-block !important;
 }
 /* WeTV 无英文字幕时挂着的 No Subtitle 占位，直接藏掉，避免盖住中文行 */
 .txp-subtitles span[data-vsa-ph="1"],
@@ -1349,11 +1374,11 @@ aa-videoplayer .vjs-text-track-cue > div,
             mark: /iqp-subtitle|subtitleContainer|player-hook/i,
         },
         {
-            id: 'tencent', name: '腾讯视频', auto: false,
-            // 国内 v.qq.com + 国际版 WeTV（wetv.vip）；播放器同系 txp，类名前缀有 txp- / txp_ 两种
-            host: /(^|\.)(v\.qq\.com|wetv\.vip|wetv\.com)$/i,
-            layer: '.txp-subtitles, .txp-subtitles-container, .txp_subtitles, .txp_subtitles_container, [class*="txp-subtitle"], [class*="txp_subtitle"], [class*="subtitle"]',
-            mark: /txp[-_]?subtitle|subtitle/i,
+            id: 'tencent', name: '腾讯视频/WeTV', auto: false,
+            // 国内 v.qq.com + 国际版 WeTV（wetv.vip / m.wetv.vip）；播放器同系 txp，类名前缀有 txp- / txp_
+            host: /(^|\.)(v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip)$/i,
+            layer: '.txp-subtitles, .txp-subtitles-container, .txp_subtitles, .txp_subtitles_container, .txp-subtitle-wrap, .txp_subtitle_wrap, .intl-subtitle, [class*="txp-subtitle"], [class*="txp_subtitle"]',
+            mark: /txp[-_]?subtitle|intl-subtitle|subtitle-text/i,
         },
         {
             id: 'youku', name: '优酷', auto: false,
@@ -2338,9 +2363,13 @@ aa-videoplayer .vjs-text-track-cue > div,
     // ---------- 腾讯视频（v.qq.com）/ WeTV（wetv.vip）字幕层适配 ----------
     // txplayer 的字幕容器带 txp-subtitle* / txp_subtitle* 类名；控制栏里同前缀的是「字幕」按钮/菜单，按类名剔除。
     function findTxLayer() {
-        if (!/(^|\.)(v\.qq\.com|wetv\.vip|wetv\.com)$/i.test(location.hostname)) return null;
+        if (!/(^|\.)(v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip)$/i.test(location.hostname)) return null;
         const out = [];
-        document.querySelectorAll('.txp-subtitles, .txp-subtitles-container, .txp_subtitles, .txp_subtitles_container, [class*="txp-subtitle"], [class*="txp_subtitle"]').forEach((el) => {
+        document.querySelectorAll(
+            '.txp-subtitles, .txp-subtitles-container, .txp-subtitle-container, .txp-subtitle-wrap, ' +
+            '.txp_subtitles, .txp_subtitles_container, .txp_subtitle_container, .txp_subtitle_wrap, ' +
+            '.intl-subtitle, [class*="txp-subtitle"], [class*="txp_subtitle"], [class*="intl-subtitle"]'
+        ).forEach((el) => {
             const cls = String(el.className || '');
             if (!cls || IQ_UI_RE.test(cls)) return;                    // btn/menu/control/setting 等 UI 前缀
             if (el.tagName === 'BUTTON' || el.matches('button, a[href], [role="button"]')) return;
@@ -2373,7 +2402,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         const host0 = layer.offsetParent || layer.parentElement || document.body;
         const hostH0 = Math.round(host0.getBoundingClientRect().height) || window.innerHeight;
         const layerH0 = layer.getBoundingClientRect().height || 0;
-        if (layerH0 > hostH0 * 0.5) return;                              // 整块遮罩/字幕面板：不是逐句字幕层
+        // WeTV 开场多行软字幕可占半屏以上；仅拦截几乎全屏的遮罩/菜单面板
+        if (layerH0 > hostH0 * 0.88) return;
         if (cs.position === 'static') {
             // 只有确认在播放器内部才改为绝对定位，否则宁可不动（避免顶乱页面排版）
             if (!layer.closest('[class*="txp-player"], [class*="txp-video"], [class*="txp_"], [id*="player"]')) return;
@@ -2655,6 +2685,8 @@ aa-videoplayer .vjs-text-track-cue > div,
                 '.txp-subtitles .txp-subtitle-text, .txp_subtitles .txp_subtitle_text, ' +
                 '.txp-subtitle-text, .txp_subtitle_text, ' +
                 '.txp-subtitles span, .txp-subtitles p, .txp_subtitles span, .txp_subtitles p, ' +
+                '.intl-subtitle, .intl-subtitle span, .intl-subtitle p, ' +
+                '.txp-subtitle-wrap span, .txp_subtitle_wrap span, ' +
                 '.iqp-subtitle-text, .iqp-subtitle-text span, #subtitleContainer span, ' +
                 '[data-player-hook="subtitles"] span'
             ).forEach((el) => {
@@ -2707,7 +2739,8 @@ aa-videoplayer .vjs-text-track-cue > div,
                 '.subtitle-container, .youku-subtitle, .yk-subtitle, .h5-subtitle, ' +
                 /* 腾讯 / WeTV */
                 '.txp-subtitles, .txp-subtitles-container, .txp_subtitles, .txp_subtitles_container, ' +
-                '.txp-subtitle-container, .txp_subtitle_container, ' +
+                '.txp-subtitle-container, .txp_subtitle_container, .txp-subtitle-wrap, .txp_subtitle_wrap, ' +
+                '.intl-subtitle, ' +
                 /* 爱奇艺 */
                 '.iqp-subtitle, #subtitleContainer, [data-player-hook="subtitles"], ' +
                 /* iyf / video.js */
@@ -2726,7 +2759,7 @@ aa-videoplayer .vjs-text-track-cue > div,
 
     function isKnownPlayerPage() {
         const h = location.hostname;
-        return /youtube\.com|bilibili\.com|bilibili\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|v\.qq\.com|wetv\.vip|wetv\.com|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv/.test(h);
+        return /youtube\.com|bilibili\.com|bilibili\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv/.test(h);
     }
 
     // ---------- 在线字幕 ----------
@@ -3198,7 +3231,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         try {
             const host = (location.hostname || '').toLowerCase();
             const isYt = /(^|\.)(youtube\.com|youtu\.be)$/.test(host);
-            const period = isYt ? 400 : 1500;
+            const isWetv = /(^|\.)(wetv\.vip|wetv\.com|v\.qq\.com)$/.test(host);
+            const period = (isYt || isWetv) ? 400 : 1500;
             if (!localHideSoftActive || (Date.now() % period < 50)) {
                 syncLocalOverSiteSoft();
             }
@@ -3651,32 +3685,25 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (d) d.textContent = subType.detail || '';
     }
 
-    // ==================== 外挂字幕状态角标（v2.0.1） ====================
-    // 画面上的「软字幕/硬字幕」角标已取消；改为在播放页右上角常驻一枚小徽标，
-    // 直接回答「当前页面（含全屏）外挂字幕显示到底开没开」。
+    // ==================== 外挂字幕状态角标（v2.0.13） ====================
+    // 透明竖式双列；可拖动 / 锁定；仅全屏（原生全屏 + 页面全屏）显示。
     let subStateBadgeEl = null;
-    let subStateLastFs = null;      // 上一拍的全屏状态，用来判断「刚进全屏」要重新入栈
+    let subStateLastFs = null;
     let subStateTimer = null;
-
-    // v2.0.3：判断依据从「总开关开没开」改成「这页到底有没有可显示的外挂字幕」。
-    // 硬字幕/纯画面没有字幕轨、也没有站点字幕层，脚本改了也没东西可显示，徽标不能再报「开」。
-    let subStateSoft = null;        // 最近一次结构层结论：true=有软字幕/外挂字幕源
+    let subStateSoft = null;
     let subStateSoftAt = 0;
-    let subLiveAt = 0;              // 本脚本最近一次真的接管到「带文字的字幕层」的时间
+    let subLiveAt = 0;
+    let subStateDragBound = false;
 
-    // v2.0.4：站点字幕层的选择器不一定都落在软字幕探测名单里，光靠结构扫会漏判。
-    // 只要本脚本自己接管到带文字的字幕层（含覆盖层取到台词），就记一次「活」，12 秒内有效——
-    // 台词间隙、短暂停顿时不会闪回「关」，换成硬字幕页 12 秒后自然落回「关」。
     function markSubLive(elOrText) {
-        let t = '';
+        let txt = '';
         try {
-            t = (elOrText && typeof elOrText === 'object') ? (elOrText.textContent || '') : String(elOrText || '');
-        } catch (e) { t = ''; }
-        if (t.trim()) subLiveAt = Date.now();
+            txt = (elOrText && typeof elOrText === 'object') ? (elOrText.textContent || '') : String(elOrText || '');
+        } catch (e) { txt = ''; }
+        if (txt.trim()) subLiveAt = Date.now();
     }
 
     function subStateSoftNow(now) {
-        // softSubSignals 要扫字幕轨与 DOM 字幕层，1.5 秒内复用上次结果
         if (subStateSoft !== null && now - subStateSoftAt < 1500) return subStateSoft;
         let sig = [];
         try { sig = softSubSignals() || []; } catch (e) { sig = []; }
@@ -3695,36 +3722,122 @@ aa-videoplayer .vjs-text-track-cue > div,
         return { on: true, reason: '' };
     }
 
+    function applySubStatePos(el) {
+        if (!el) return;
+        const saved = config.subStatePos;
+        if (saved && typeof saved === 'object' && Number.isFinite(Number(saved.left)) && Number.isFinite(Number(saved.top))) {
+            const w = el.offsetWidth || 56;
+            const h = el.offsetHeight || 56;
+            const pad = 4;
+            const left = Math.min(Math.max(pad, Number(saved.left)), Math.max(pad, window.innerWidth - w - pad));
+            const top = Math.min(Math.max(pad, Number(saved.top)), Math.max(pad, window.innerHeight - h - pad));
+            el.style.left = Math.round(left) + 'px';
+            el.style.top = Math.round(top) + 'px';
+            el.style.right = 'auto';
+            el.style.bottom = 'auto';
+        } else {
+            el.style.left = 'auto';
+            el.style.top = 'auto';
+            el.style.right = '12px';
+            el.style.bottom = 'calc(12px + env(safe-area-inset-bottom,0px))';
+        }
+    }
+
+    function syncSubStateChrome() {
+        const el = subStateBadgeEl;
+        if (!el || !el.isConnected) return;
+        const locked = !!config.subStateLocked;
+        el.style.cursor = locked ? 'default' : 'grab';
+        el.style.pointerEvents = 'auto';
+        el.title = locked
+            ? '外挂字幕状态（位置已锁定，面板内可解锁）'
+            : '外挂字幕状态（可拖动，面板内可锁定）';
+    }
+
+    function bindSubStateDrag(el) {
+        if (!el || el.__vsaSubDragBound) return;
+        el.__vsaSubDragBound = true;
+        let dragging = false;
+        let dragged = false;
+        let grabX = 0, grabY = 0, startX = 0, startY = 0;
+        el.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            if (config.subStateLocked) return;
+            dragging = true;
+            dragged = false;
+            startX = e.clientX;
+            startY = e.clientY;
+            const r = el.getBoundingClientRect();
+            grabX = e.clientX - r.left;
+            grabY = e.clientY - r.top;
+            try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+            e.preventDefault();
+            e.stopPropagation();
+        });
+        el.addEventListener('pointermove', (e) => {
+            if (!dragging || config.subStateLocked) return;
+            if (Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) > 3) dragged = true;
+            const w = el.offsetWidth || 56;
+            const h = el.offsetHeight || 56;
+            const left = Math.min(Math.max(4, e.clientX - grabX), window.innerWidth - w - 4);
+            const top = Math.min(Math.max(4, e.clientY - grabY), window.innerHeight - h - 4);
+            el.style.left = Math.round(left) + 'px';
+            el.style.top = Math.round(top) + 'px';
+            el.style.right = 'auto';
+            el.style.bottom = 'auto';
+        });
+        const endDrag = (e) => {
+            if (!dragging) return;
+            dragging = false;
+            try { el.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+            if (dragged && !config.subStateLocked) {
+                const r = el.getBoundingClientRect();
+                config.subStatePos = { left: Math.round(r.left), top: Math.round(r.top) };
+                saveConfig();
+            }
+        };
+        el.addEventListener('pointerup', endDrag);
+        el.addEventListener('pointercancel', endDrag);
+        // 拖动时别把点击冒泡给播放器
+        ['click', 'touchstart', 'mousedown'].forEach((type) => {
+            el.addEventListener(type, (e) => {
+                try { e.stopPropagation(); } catch (err) { /* ignore */ }
+            }, true);
+        });
+    }
+
     function ensureSubStateBadgeEl() {
         if (subStateBadgeEl && subStateBadgeEl.isConnected) return subStateBadgeEl;
         let el = document.getElementById('vsa-sub-state');
         if (!el) {
             el = document.createElement('div');
             el.id = 'vsa-sub-state';
-            // 顶层层（popover manual）：全屏时仍压在最前；位置改右下角，避开顶栏与字幕
             el.setAttribute('popover', 'manual');
+            // 透明竖式双列：左列「外挂/字幕」，右列状态
             el.style.cssText = [
-                'position:fixed', 'right:14px', 'bottom:14px', 'left:auto', 'top:auto',
-                'margin:0', 'width:fit-content', 'max-width:min(78vw,320px)', 'z-index:2147483647',
-                'pointer-events:none', 'box-sizing:border-box',
-                'display:inline-flex', 'align-items:center', 'gap:7px',
-                'padding:6px 12px 6px 10px', 'border-radius:999px',
-                'font:600 12px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif',
-                'letter-spacing:.03em', 'white-space:nowrap',
-                'color:#e8f0fe',
-                'background:linear-gradient(135deg,rgba(12,18,34,.82) 0%,rgba(26,35,56,.78) 100%)',
-                'border:1px solid rgba(103,232,249,.28)',
-                'box-shadow:0 4px 18px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.04) inset',
-                'backdrop-filter:blur(10px)', '-webkit-backdrop-filter:blur(10px)',
+                'position:fixed', 'right:12px', 'bottom:calc(12px + env(safe-area-inset-bottom,0px))',
+                'left:auto', 'top:auto',
+                'margin:0', 'z-index:2147483647',
+                'box-sizing:border-box',
+                'display:none',
+                'flex-direction:row', 'align-items:stretch', 'gap:0',
+                'padding:0', 'border-radius:10px',
+                'font:600 11px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif',
+                'letter-spacing:.04em',
+                'color:rgba(248,250,252,.92)',
+                'background:rgba(8,12,20,.28)',
+                'border:1px solid rgba(255,255,255,.18)',
+                'box-shadow:none',
+                'backdrop-filter:blur(8px)', '-webkit-backdrop-filter:blur(8px)',
+                'overflow:hidden', 'user-select:none', '-webkit-user-select:none',
+                'touch-action:none',
             ].join(';');
             document.documentElement.appendChild(el);
-        } else {
-            el.style.top = 'auto';
-            el.style.bottom = '14px';
-            el.style.right = '14px';
-            el.style.left = 'auto';
         }
         subStateBadgeEl = el;
+        bindSubStateDrag(el);
+        syncSubStateChrome();
+        applySubStatePos(el);
         if (!subStateTimer) {
             subStateTimer = setInterval(() => {
                 try { refreshSubStateBadge(); } catch (e) { /* ignore */ }
@@ -3733,7 +3846,6 @@ aa-videoplayer .vjs-text-track-cue > div,
         return el;
     }
 
-    /** 重新入栈：popover 的层级按「加入顶层的先后」排，进全屏后要 hide+show 一次才排到全屏元素之上 */
     function bringSubStateToTop(el) {
         try {
             if (typeof el.showPopover !== 'function') return false;
@@ -3755,64 +3867,72 @@ aa-videoplayer .vjs-text-track-cue > div,
     }
 
     function hideSubStateBar(el) {
-        try { if (el.matches(':popover-open')) el.hidePopover(); } catch (e) { /* ignore */ }
-        el.style.display = 'none';
+        try {
+            if (typeof el.hidePopover === 'function' && el.matches(':popover-open')) el.hidePopover();
+        } catch (e) { /* ignore */ }
+        try { el.style.display = 'none'; } catch (e2) { /* ignore */ }
     }
 
     function refreshSubStateBadge() {
-        const v = pickVideo();
         const fs = isFullscreen();
-        if (!v && !fs) {
+        // 仅全屏（含页面全屏）显示
+        if (!fs) {
             if (subStateBadgeEl) hideSubStateBar(subStateBadgeEl);
             subStateLastFs = fs;
             return;
         }
         const el = ensureSubStateBadgeEl();
-
         const info = subStateInfo();
         const on = info.on;
         const reason = info.reason || '';
-        const label = on ? '外挂字幕 · 开' : (reason ? '外挂字幕 · 关（' + reason + '）' : '外挂字幕 · 关');
-        // 美化：左侧状态圆点 + 文案；开=青绿，关=冷灰
-        const html = '<span style="flex:none;width:7px;height:7px;border-radius:50%;'
-            + (on
-                ? 'background:#4ade80;box-shadow:0 0 8px rgba(74,222,128,.85)'
-                : 'background:#94a3b8;box-shadow:none')
-            + '"></span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">'
-            + label.replace(/</g, '&lt;') + '</span>';
-        if (el.__vsaLabel !== label) {
-            el.__vsaLabel = label;
-            try { el.innerHTML = html; } catch (e) { el.textContent = label; }
+        const statusMain = on ? '开' : '关';
+        const statusSub = (!on && reason) ? reason : '';
+        const key = statusMain + '|' + statusSub + '|' + (on ? '1' : '0');
+        if (el.__vsaLabel !== key) {
+            el.__vsaLabel = key;
+            const dotColor = on ? '#4ade80' : '#94a3b8';
+            const dotGlow = on ? '0 0 6px rgba(74,222,128,.75)' : 'none';
+            const html = ''
+                + '<div style="display:flex;flex-direction:column;justify-content:center;align-items:center;'
+                + 'padding:6px 7px;min-width:28px;border-right:1px solid rgba(255,255,255,.14);'
+                + 'background:rgba(255,255,255,.04);line-height:1.2">'
+                + '<span style="opacity:.9">外挂</span>'
+                + '<span style="opacity:.9">字幕</span>'
+                + '</div>'
+                + '<div style="display:flex;flex-direction:column;justify-content:center;align-items:center;'
+                + 'padding:6px 8px;min-width:34px;gap:2px">'
+                + '<span style="display:inline-flex;align-items:center;gap:4px">'
+                + '<i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:' + dotColor
+                + ';box-shadow:' + dotGlow + ';flex:none"></i>'
+                + '<b style="font-weight:800;letter-spacing:.06em">' + statusMain + '</b>'
+                + '</span>'
+                + (statusSub
+                    ? '<span style="font-size:10px;font-weight:600;opacity:.75;max-width:4.5em;'
+                      + 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'
+                      + statusSub.replace(/</g, '&lt;') + '</span>'
+                    : '')
+                + '</div>';
+            try { el.innerHTML = html; } catch (e) {
+                el.textContent = '外挂字幕 ' + statusMain + (statusSub ? ' ' + statusSub : '');
+            }
         }
-        if (on) {
-            el.style.color = '#d1fae5';
-            el.style.borderColor = 'rgba(74,222,128,.45)';
-            el.style.background = 'linear-gradient(135deg,rgba(6,40,28,.88) 0%,rgba(12,28,40,.82) 100%)';
-            el.style.boxShadow = '0 4px 18px rgba(0,0,0,.35),0 0 12px rgba(74,222,128,.18)';
-        } else {
-            el.style.color = 'rgba(226,232,240,.88)';
-            el.style.borderColor = 'rgba(148,163,184,.35)';
-            el.style.background = 'linear-gradient(135deg,rgba(12,18,34,.82) 0%,rgba(26,35,56,.78) 100%)';
-            el.style.boxShadow = '0 4px 18px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.04) inset';
-        }
-        el.style.top = 'auto';
-        el.style.bottom = '14px';
-        el.style.right = '14px';
-        el.style.left = 'auto';
+        // 透明风格：开/关只改点颜色与微弱描边，不换实心底
+        el.style.color = on ? 'rgba(209,250,229,.95)' : 'rgba(226,232,240,.88)';
+        el.style.borderColor = on ? 'rgba(74,222,128,.35)' : 'rgba(255,255,255,.18)';
+        el.style.background = on ? 'rgba(6,40,28,.30)' : 'rgba(8,12,20,.28)';
+        el.style.boxShadow = 'none';
+        el.style.display = 'inline-flex';
+        applySubStatePos(el);
+        syncSubStateChrome();
 
         const justEntered = (fs !== subStateLastFs && fs);
         subStateLastFs = fs;
-
         const top = justEntered ? bringSubStateToTop(el) : showSubStateBar(el);
-        if (top) {
-            if (el.style.display === 'none') el.style.display = '';
-        } else {
-            if (el.style.display !== 'flex' && el.style.display !== 'inline-flex') el.style.display = 'inline-flex';
+        if (!top) {
             try { mountUiChrome(); } catch (e) { /* ignore */ }
         }
     }
 
-    /** 面板贴在悬浮按钮下方展开（按钮被拖走后面板也跟着走）；下方放不下时自动翻到按钮上方 */
     function positionPanelToFab() {
         if (!panelEl || !panelEl.isConnected) return;
         if (!fabEl || !fabEl.isConnected) return;
@@ -4069,6 +4189,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 <label><input type="checkbox" id="vsa-cropbars"> 去四周黑边·裁切铺满（上下/左右黑边均生效，外圈空隙一并压掉）</label>
                 <label><input type="checkbox" id="vsa-fabhidden"> 隐藏页面设置悬浮按钮</label>
                 <label><input type="checkbox" id="vsa-fablocked"> 锁定悬浮按钮位置（锁定后不可拖动）</label>
+                <label><input type="checkbox" id="vsa-substatelocked"> 锁定外挂状态角标位置（仅全屏显示，可拖动）</label>
                 <label><input type="checkbox" id="vsa-persit"> 当前站点单独配置（<span id="vsa-sitekey"></span>）</label>
                 <label class="vsa-hint" style="opacity:.75">勾选后，本站在面板里改的外观只记在本站；未单独配置的站点仍用全局设置。</label>
 
@@ -4527,6 +4648,16 @@ aa-videoplayer .vjs-text-track-cue > div,
                 saveConfig();
                 syncFabChrome();
                 toast(config.fabLocked ? '悬浮按钮位置已锁定' : '悬浮按钮已解锁，可拖动调整位置');
+            };
+        }
+        const subStateLock = panelEl.querySelector('#vsa-substatelocked');
+        if (subStateLock) {
+            subStateLock.checked = !!config.subStateLocked;
+            subStateLock.onchange = (e) => {
+                config.subStateLocked = !!e.target.checked;
+                saveConfig();
+                try { syncSubStateChrome(); } catch (err) { /* ignore */ }
+                toast(config.subStateLocked ? '外挂状态角标已锁定' : '外挂状态角标已解锁，全屏时可拖动');
             };
         }
         const colorEl = panelEl.querySelector('#vsa-color');

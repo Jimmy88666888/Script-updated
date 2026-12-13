@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.0.11
+// @version      10.1.1
+// @changelog   2026-12-13 10.1.1 标题含超过三位数的长数字/日期时也自动转横排（仍排除 EP 与普通第N期/季）
 // @changelog   2026-12-12 10.0.11 竖排内边距收紧：底部 20px→4px（VERT_PAD_Y 40→24），文字压到屏幕最底、直贴播放条上沿；列容量同步放宽 16px
 // @changelog   2026-12-12 10.0.10 剧集标题压到播放条上：YouTube 标题层级抬到控制条之上（页面 45→65、全屏 90→95，仍低于抬到 100 的官方 CC，不挡字幕），自动转横排底距 14px→6px；整块仍以视口底为准，不为播放条让位
 // @changelog   2026-12-12 10.0.9 超大字号（>65px）适配末列合并：阈值放到 3 个汉字位、缩幅上限放到 75%，大字号下「02集/EP02」短尾巴同样并进前一列（实测 80px 时每列只剩 9 格，2 格阈值几乎触发不到）
@@ -3227,55 +3228,75 @@
         return chars > 0 && chars >= t.length * 0.4;
     }
 
-    // v6.8.51：阿拉伯文系脚本（Arabic / Persian / Urdu / Pashto 等）
+    // 外文脚本：阿拉伯 / 希腊 / 斯拉夫(西里尔) / 希伯来 —— 竖排会拆断连字或阅读顺序，需横排
     const ARABIC_SCRIPT_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+    const GREEK_SCRIPT_RE = /[\u0370-\u03FF\u1F00-\u1FFF]/;
+    const CYRILLIC_SCRIPT_RE = /[\u0400-\u04FF\u0500-\u052F\u2DE0-\u2DFF\uA640-\uA69F]/;
+    const HEBREW_SCRIPT_RE = /[\u0590-\u05FF\uFB1D-\uFB4F]/;
 
-    function isMostlyLatinTitle(s) {
+    // 标题里是否出现「外文单词」：拉丁（EP/ep 集数标记除外）/ 阿拉伯 / 希腊 / 斯拉夫 / 希伯来
+    // 仅此条件触发自动转横排；中文综艺「第N期/第N季」等纯中文+数字保持竖排。
+    function hasForeignAlphaWords(s) {
         const raw = String(s || '');
-        const t = raw.replace(/\s+/g, '');
-        if (!t) return false;
-        // 以中/日/韩字符为主 → 不当拉丁标题（可竖排）
-        if (isCharScriptTitle(t) && !/[A-Za-z]{3,}/.test(raw)) return false;
-        const latin = (t.match(/[A-Za-z]/g) || []).length;
-        const digit = (t.match(/[0-9]/g) || []).length;
-        const cjkLike = (t.match(/[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g) || []).length;
-        // 纯/主拉丁（含数字）才算单词型标题
-        if (latin >= 3 && latin + digit > cjkLike) return true;
-        // 中日韩正文里夹了较长英文单词 → 横排以免竖拆单词
-        if (cjkLike > 0 && /[A-Za-z]{3,}/.test(raw)) return true;
+        if (!raw) return false;
+        if (ARABIC_SCRIPT_RE.test(raw) || GREEK_SCRIPT_RE.test(raw) ||
+            CYRILLIC_SCRIPT_RE.test(raw) || HEBREW_SCRIPT_RE.test(raw)) {
+            return true;
+        }
+        // 拉丁字母：去掉 EP/ep + 数字 这类集数标记后再判断是否还有真正的拉丁单词
+        // 例：「不为人知的故事 EP01」→ 去掉 EP01 后无拉丁 → 竖排
+        // 例：「Spider-Man 02」「潜行 Sneak 01」→ 仍有拉丁单词 → 横排
+        const stripped = raw
+            .replace(/\b[Ee][Pp]\s*\d{0,4}\b/g, ' ')
+            .replace(/\b[Ee][Pp]\b/g, ' ');
+        // 至少 2 个连续拉丁字母视为「单词」（避免单字母噪声）；含连字符/撇号的英文词也算
+        if (/[A-Za-z]{2,}/.test(stripped)) return true;
+        // 长数字（超过三位数，即 ≥4 位连续数字）→ 横排（含第20240303期、日期串 20160205）
+        if (/\d{4,}/.test(raw)) return true;
+        // 日期形态：2024-03-03 / 2024.3.3 / 2024/03/03 / 2024年3月3日 / 11-17 / 03.15 等
+        // 不用 \b：中文紧邻时（如「11-17第2期」）词边界会失效
+        if (/(?:^|[^\d])\d{1,4}[.\/\-年]\d{1,2}(?:[.\/\-月]\d{1,2}日?)?(?=[^\d]|$)/.test(raw)) return true;
+        if (/(?:^|[^\d])\d{1,2}[.\/\-]\d{1,2}(?:[.\/\-]\d{2,4})?(?=[^\d]|$)/.test(raw)) return true;
         return false;
+    }
+
+    // 兼容旧名：拉丁/外文单词型标题 → 自动横排
+    function isMostlyLatinTitle(s) {
+        return hasForeignAlphaWords(s);
     }
 
     function longestLatinWordLen(s) {
         let max = 0;
+        // 跳过纯 EP## 标记，不把它当超长单词去压字号
         const re = /[A-Za-z0-9][A-Za-z0-9'’\-]{1,}/g;
         let m;
         while ((m = re.exec(String(s || ''))) !== null) {
+            if (/^[Ee][Pp]\d{0,4}$/.test(m[0])) continue;
             if (m[0].length > max) max = m[0].length;
         }
         return max;
     }
 
-    // v6.8.49：集数标签过长（第N季第M集 / S01E02 / EP 01…）整段改横排，避免竖排格子撑破
+    // 集数标签本身不再强制整段横排（综艺「第2期」「第3季第1期」恢复竖排）。
+    // 仅当集数标签里已经带外文（S01E02 / EP01 以外的拉丁等）时仍可提示，但最终由 hasForeignAlphaWords 决定。
     function episodeForcesHorizontal(ep) {
         const label = String(ep || '').trim();
         if (!label) return false;
-        if (/季/.test(label) && label.length >= 4) return true;
-        if (/^S\d{2,}E\d{2,}/i.test(label)) return true;
-        if (label.length >= 8) return true;
-        if (/\d{4,}/.test(label)) return true; // v6.8.51：4 位以上数字串（日期等）
-        return false;
+        // 纯中文期/季/集 + 数字：不强制横排
+        if (/^第?\s*\d{1,8}\s*[集话期章季]/.test(label) || /^\d{1,4}\s*[集话期章]?$/.test(label)) return false;
+        if (/^第\s*\d{1,3}\s*季(\s*第\s*\d{1,4}\s*[集话期章]?)?$/.test(label)) return false;
+        // 其余交给 hasForeignAlphaWords（S01E02 含拉丁会横排；超长无外文标签也不再因长度强制横排）
+        return hasForeignAlphaWords(label);
     }
 
     function effectiveLayout(titleText) {
         const sample = titleText != null ? titleText : (titleEl && titleEl.textContent);
-        // v6.8.51：数字串大于 3 位（4 位及以上，如《王牌对王牌》第2期20160205 的日期）整段转横排；3 位集数仍可竖排
-        if (/\d{4,}/.test(String(sample || ''))) return 'horizontal';
-        // v6.8.51：阿拉伯文系（阿拉伯/波斯/乌尔都等）为连写从右到左文字，竖排会拆断连字 → 整段横排
-        if (ARABIC_SCRIPT_RE.test(String(sample || ''))) return 'horizontal';
-        // v6.8.49：集数标签过长（第N季第M集 / S01E02）整段横排，避免竖排撑破
-        try { if (detectState && detectState.episode && episodeForcesHorizontal(detectState.episode)) return 'horizontal'; } catch (e) {}
-        if (isMostlyLatinTitle(sample)) return 'horizontal';
+        // v10.1.1：自动横排条件——拉丁（EP除外）/阿拉伯/希腊/斯拉夫/希伯来，或超过三位数的长数字/日期；
+        // 综艺「第N期/第N季」等普通短集数仍竖排。
+        const combined = String(sample || '');
+        let epPart = '';
+        try { if (detectState && detectState.episode) epPart = String(detectState.episode); } catch (e) {}
+        if (hasForeignAlphaWords(combined) || hasForeignAlphaWords(epPart)) return 'horizontal';
         return config.layout === 'horizontal' ? 'horizontal' : 'vertical';
     }
 
