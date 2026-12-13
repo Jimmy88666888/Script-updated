@@ -2418,7 +2418,7 @@
       if (pagerState.jumpTo && pagerPageCount() >= pagerState.jumpTo) {
         var jumpTarget = pagerState.jumpTo;
         pagerState.jumpTo = 0;
-        pagerScrollToPage(jumpTarget);
+        pagerScrollToPage(jumpTarget, true);
       }
       if (!pagerState.nextUrl) {
         pagerState.jumpTo = 0;
@@ -2435,7 +2435,7 @@
     if (pagerState.gapTimer) clearTimeout(pagerState.gapTimer);
     pagerState.gapTimer = setTimeout(function () {
       pagerState.gapTimer = null;
-      if (pagerState.stopped || pagerState.done) return;
+      if (pagerState.stopped || pagerState.done || pagerState.jumpHold) return;
       if (pagerState.loading) {
         scheduleAutoNext();
         return;
@@ -2557,14 +2557,20 @@
     pagerScrollToPage(want);
   }
 
-  function pagerScrollToPage(want) {
+  function pagerScrollToPage(want, instant) {
     var anchors = pagerState.anchors;
     for (var i = 0; i < anchors.length; i++) {
       if (anchors[i].page !== want) continue;
       var el = anchors[i].el;
       if (!el || !el.isConnected) return false;
       var top = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 8;
-      scrollToY(top);
+      if (instant) {
+        window.scrollTo(0, Math.max(0, Math.round(top)));
+        pagerState.jumpHold = true;
+        setTimeout(function () { pagerState.jumpHold = false; }, 700);
+      } else {
+        scrollToY(top);
+      }
       return true;
     }
     return false;
@@ -2901,6 +2907,11 @@
     '.mes-blk-item .mes-blk-show{flex:0 0 auto;height:22px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#c8cfdc;font-size:11px;cursor:pointer}',
     '.mes-blk-item .mes-blk-show:hover{background:rgba(255,255,255,.12);color:#fff}',
     '.mes-agg-blk-note{grid-column:1/-1;margin:0 0 2px}',
+    '.mes-agg-sec{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:16px 0 4px;padding:0 2px;font:12px/1.4 -apple-system,"Microsoft YaHei",sans-serif;color:#9aa3b4}',
+    '.mes-agg-sec:after{content:"";flex:1 1 auto;height:1px;background:currentColor;opacity:.18}',
+    '.mes-agg-sec b{display:inline-block;min-width:22px;height:18px;line-height:18px;padding:0 5px;border-radius:5px;font-size:11px;text-align:center}',
+    '.mes-agg-sec .mes-agg-sec-t{font-weight:600;color:#c8d3e6}',
+    '.mes-agg-sec em{font-style:normal;font-size:11px;color:#7f8899}',
     ':host(.mes-mobile) .mes-panel{left:0;right:0;bottom:0;width:100%!important;max-height:86vh;border-radius:16px 16px 0 0;border-bottom:0}',
     ':host(.mes-mobile) .mes-fab{right:12px;bottom:12px;padding:11px 16px;font-size:14px}',
     ':host(.mes-mobile) .mes-qrow{padding:12px 14px 8px}',

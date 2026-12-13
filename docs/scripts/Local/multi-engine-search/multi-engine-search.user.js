@@ -95,6 +95,7 @@
     blockSubs: [],       // uBlacklist 订阅 [{ url, on }]
     subsWifiOnly: true,  // 手机端仅在 WiFi 下自动更新订阅（手动更新不受限）
     autoPager: true,     // 滚动到底自动加载下一页
+    aggGroup: false,     // 聚合结果按引擎分区展示
     railOn: true,        // 右侧贴边翻页面板
     directJump: true,    // 外链中继页直达
     custom: [],
@@ -166,6 +167,8 @@
     ['滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'Load the next page on scroll (Google/Bing/Baidu/DDG)'],
     ['翻页面板', 'Pager panel'],
     ['搜索结果页右侧的贴边翻页按钮，可暂停/上下页/回顶回底', 'Edge-docked pager on search pages: pause, prev/next page, top/bottom'],
+    ['聚合结果按引擎分区', 'Group aggregated results by engine'],
+    ['聚合时把各引擎结果分块展示，块头标注引擎与条数', 'Show each engine in its own section with a header and count'],
     ['扫码, 广告', 'scan, ads'],
     ['外链直达', 'Direct jump'],
     ['知乎/CSDN/掘金/微博等中继页直接跳转', 'Jump through 知乎/CSDN/掘金/微博 redirect pages straight to the target'],
@@ -1166,7 +1169,7 @@
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
     if (['auto', 'zh', 'en'].indexOf(cfg.lang) < 0) cfg.lang = 'auto';
     ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy',
-      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'railOn', 'directJump', 'blockOn', 'subsWifiOnly'].forEach(function (key) {
+      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'railOn', 'aggGroup', 'directJump', 'blockOn', 'subsWifiOnly'].forEach(function (key) {
       cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
     });
     cfg.blockRules = typeof cfg.blockRules === 'string' ? cfg.blockRules : '';
@@ -2415,7 +2418,7 @@
       if (pagerState.jumpTo && pagerPageCount() >= pagerState.jumpTo) {
         var jumpTarget = pagerState.jumpTo;
         pagerState.jumpTo = 0;
-        pagerScrollToPage(jumpTarget);
+        pagerScrollToPage(jumpTarget, true);
       }
       if (!pagerState.nextUrl) {
         pagerState.jumpTo = 0;
@@ -2432,7 +2435,7 @@
     if (pagerState.gapTimer) clearTimeout(pagerState.gapTimer);
     pagerState.gapTimer = setTimeout(function () {
       pagerState.gapTimer = null;
-      if (pagerState.stopped || pagerState.done) return;
+      if (pagerState.stopped || pagerState.done || pagerState.jumpHold) return;
       if (pagerState.loading) {
         scheduleAutoNext();
         return;
@@ -2554,14 +2557,20 @@
     pagerScrollToPage(want);
   }
 
-  function pagerScrollToPage(want) {
+  function pagerScrollToPage(want, instant) {
     var anchors = pagerState.anchors;
     for (var i = 0; i < anchors.length; i++) {
       if (anchors[i].page !== want) continue;
       var el = anchors[i].el;
       if (!el || !el.isConnected) return false;
       var top = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 8;
-      scrollToY(top);
+      if (instant) {
+        window.scrollTo(0, Math.max(0, Math.round(top)));
+        pagerState.jumpHold = true;
+        setTimeout(function () { pagerState.jumpHold = false; }, 700);
+      } else {
+        scrollToY(top);
+      }
       return true;
     }
     return false;
@@ -2898,6 +2907,11 @@
     '.mes-blk-item .mes-blk-show{flex:0 0 auto;height:22px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#c8cfdc;font-size:11px;cursor:pointer}',
     '.mes-blk-item .mes-blk-show:hover{background:rgba(255,255,255,.12);color:#fff}',
     '.mes-agg-blk-note{grid-column:1/-1;margin:0 0 2px}',
+    '.mes-agg-sec{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:16px 0 4px;padding:0 2px;font:12px/1.4 -apple-system,"Microsoft YaHei",sans-serif;color:#9aa3b4}',
+    '.mes-agg-sec:after{content:"";flex:1 1 auto;height:1px;background:currentColor;opacity:.18}',
+    '.mes-agg-sec b{display:inline-block;min-width:22px;height:18px;line-height:18px;padding:0 5px;border-radius:5px;font-size:11px;text-align:center}',
+    '.mes-agg-sec .mes-agg-sec-t{font-weight:600;color:#c8d3e6}',
+    '.mes-agg-sec em{font-style:normal;font-size:11px;color:#7f8899}',
     ':host(.mes-mobile) .mes-panel{left:0;right:0;bottom:0;width:100%!important;max-height:86vh;border-radius:16px 16px 0 0;border-bottom:0}',
     ':host(.mes-mobile) .mes-fab{right:12px;bottom:12px;padding:11px 16px;font-size:14px}',
     ':host(.mes-mobile) .mes-qrow{padding:12px 14px 8px}',
@@ -3377,6 +3391,7 @@
       cfg.subsWifiOnly = DEFAULTS.subsWifiOnly;
       cfg.autoPager = DEFAULTS.autoPager;
       cfg.railOn = DEFAULTS.railOn;
+      cfg.aggGroup = DEFAULTS.aggGroup;
       cfg.directJump = DEFAULTS.directJump;
       saveCfg();
       openMode.value = cfg.openMode;
@@ -3396,6 +3411,7 @@
       toggleRefs.blockOn.value = cfg.blockOn ? '1' : '0';
       toggleRefs.autoPager.value = cfg.autoPager ? '1' : '0';
       toggleRefs.railOn.value = cfg.railOn ? '1' : '0';
+      toggleRefs.aggGroup.value = cfg.aggGroup ? '1' : '0';
       toggleRefs.directJump.value = cfg.directJump ? '1' : '0';
       themeSel.value = cfg.theme;
       langSel.value = cfg.lang;
@@ -3505,6 +3521,7 @@
       ]),
       toggleRow('自动翻页', '滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'autoPager'),
       toggleRow('翻页面板', '搜索结果页右侧的贴边翻页按钮，可暂停/上下页/回顶回底', 'railOn'),
+      toggleRow('聚合结果按引擎分区', '聚合时把各引擎结果分块展示，块头标注引擎与条数', 'aggGroup'),
       el('div', { class: 'mes-sec', text: '页面工具' }),
       toggleRow('外链直达', '知乎/CSDN/掘金/微博等中继页直接跳转', 'directJump'),
       toggleRow('解除复制限制', '放开选中，放行复制/剪切/右键', 'freeCopy'),
@@ -3846,6 +3863,42 @@
     return wrap;
   }
 
+  function buildAggRow(it, tokens) {
+    var eng = it.engine || null;
+    var titleSpan = el('span', {});
+    fillHighlight(titleSpan, it.title, tokens);
+    var titleRow = el('div', { class: 'mes-ititle' }, [
+      el('b', {
+        style: 'background:' + (eng ? eng.color : '#8b93a5') + ';color:#111418',
+        text: eng ? eng.short : '?',
+        title: eng ? eng.label : '结果'
+      }),
+      titleSpan
+    ]);
+    var row = el('a', { class: 'mes-item', href: it.url, target: '_blank', rel: 'noopener noreferrer' }, [
+      titleRow,
+      el('div', { class: 'mes-url', text: it.url })
+    ]);
+    if (it.snippet) {
+      var sn = el('div', { class: 'mes-snip' });
+      fillHighlight(sn, trimText(it.snippet, 180), tokens);
+      row.appendChild(sn);
+    }
+    row.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      if (isRedirect(it.url)) {
+        resolveRedirect(it.url, function (real) {
+          openTab(real || it.url, true);
+        });
+      } else {
+        openTab(it.url, true);
+      }
+    });
+    var blkHost = blockedHostFor(it.url);
+    if (blkHost) return { node: blockedItemRow(it, blkHost, row), blocked: true };
+    return { node: row, blocked: false };
+  }
+
   function renderResults(items, tokens) {
     if (!ui) return;
     lastRender = { items: items, tokens: tokens };
@@ -3853,44 +3906,38 @@
     list.textContent = '';
     if (!items.length) return;
     var blocked = 0;
-    items.forEach(function (it) {
-      var eng = it.engine || null;
-      var titleSpan = el('span', {});
-      fillHighlight(titleSpan, it.title, tokens);
-      var titleRow = el('div', { class: 'mes-ititle' }, [
-        el('b', {
-          style: 'background:' + (eng ? eng.color : '#8b93a5') + ';color:#111418',
-          text: eng ? eng.short : '?',
-          title: eng ? eng.label : '结果'
-        }),
-        titleSpan
-      ]);
-      var row = el('a', { class: 'mes-item', href: it.url, target: '_blank', rel: 'noopener noreferrer' }, [
-        titleRow,
-        el('div', { class: 'mes-url', text: it.url })
-      ]);
-      if (it.snippet) {
-        var sn = el('div', { class: 'mes-snip' });
-        fillHighlight(sn, trimText(it.snippet, 180), tokens);
-        row.appendChild(sn);
-      }
-      row.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        if (isRedirect(it.url)) {
-          resolveRedirect(it.url, function (real) {
-            openTab(real || it.url, true);
-          });
-        } else {
-          openTab(it.url, true);
+    var groups = [];
+    if (cfg.aggGroup) {
+      // 按引擎分区：同一引擎的结果归到一块，块内保持原有顺序
+      var index = Object.create(null);
+      items.forEach(function (it) {
+        var key = it.engine ? it.engine.id : '_';
+        if (index[key] === undefined) {
+          index[key] = groups.length;
+          groups.push({ engine: it.engine || null, items: [] });
         }
+        groups[index[key]].items.push(it);
       });
-      var blkHost = blockedHostFor(it.url);
-      if (blkHost) {
-        blocked += 1;
-        list.appendChild(blockedItemRow(it, blkHost, row));
-      } else {
-        list.appendChild(row);
+    } else {
+      groups.push({ engine: null, items: items });
+    }
+    groups.forEach(function (g) {
+      if (g.engine) {
+        list.appendChild(el('div', { class: 'mes-agg-sec' }, [
+          el('b', {
+            style: 'background:' + g.engine.color + ';color:#111418',
+            text: g.engine.short,
+            title: g.engine.label
+          }),
+          el('span', { class: 'mes-agg-sec-t', text: g.engine.label }),
+          el('em', { text: g.items.length + L(' 条', ' results') })
+        ]));
       }
+      g.items.forEach(function (it) {
+        var r = buildAggRow(it, tokens);
+        if (r.blocked) blocked += 1;
+        list.appendChild(r.node);
+      });
     });
     if (blocked && list.firstChild) {
       var tip = el('div', { class: 'mes-note mes-agg-blk-note', text:
