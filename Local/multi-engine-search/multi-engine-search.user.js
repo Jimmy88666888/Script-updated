@@ -1419,19 +1419,11 @@
     return count;
   }
 
-  function runHighlight(rules) {
-    if (!document.body) return 0;
-    var scope = serpScope(rules);
-    if (!scope) return 0;
-    var tokens = queryTokens(serp && serp.query);
-    if (!tokens.length) return 0;
-    var key = tokens.join('|');
-    if (scope.getAttribute('data-mes-hl') === key) return 0;
-
-    var re = new RegExp('(' + tokens.map(escapeReg).join('|') + ')', 'gi');
+  // 在单个结果块内标词；返回标记数量
+  function highlightIn(root, re, budget) {
     var walker;
     try {
-      walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+      walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
         acceptNode: function (node) {
           var p = node.parentNode;
           if (!p) return NodeFilter.FILTER_REJECT;
@@ -1439,7 +1431,10 @@
           if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'BUTTON') {
             return NodeFilter.FILTER_REJECT;
           }
-          if (p.closest && (p.closest('.mes-hl') || p.closest('#mes-host'))) return NodeFilter.FILTER_REJECT;
+          if (p.closest && (p.closest('.mes-hl') || p.closest('#mes-host') || p.closest('.mes-idx') ||
+            p.closest('#mes-risk-note') || p.closest('#mes-kw-note') || p.closest('#mes-pager-note'))) {
+            return NodeFilter.FILTER_REJECT;
+          }
           if (p.isContentEditable) return NodeFilter.FILTER_REJECT;
           if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
           if (node.nodeValue.length > 800) return NodeFilter.FILTER_REJECT;
@@ -1459,7 +1454,7 @@
 
     var marks = 0;
     nodes.forEach(function (textNode) {
-      if (marks >= 200) return;
+      if (marks >= budget) return;
       if (!textNode.parentNode) return;
       var src = textNode.nodeValue;
       re.lastIndex = 0;
@@ -1468,7 +1463,7 @@
       var frag = document.createDocumentFragment();
       var last = 0;
       var m;
-      while ((m = re.exec(src)) && marks < 200) {
+      while ((m = re.exec(src)) && marks < budget) {
         if (m.index > last) frag.appendChild(document.createTextNode(src.slice(last, m.index)));
         var mark = document.createElement('mark');
         mark.className = 'mes-hl';
@@ -1484,8 +1479,27 @@
         /* 节点已被站点改掉，跳过 */
       }
     });
-    // 只有真的标到词才记账：结果异步渲染时下一轮还能补标
-    if (marks > 0) scope.setAttribute('data-mes-hl', key);
+    return marks;
+  }
+
+  function runHighlight(rules) {
+    if (!document.body) return 0;
+    var scope = serpScope(rules);
+    if (!scope) return 0;
+    var tokens = queryTokens(serp && serp.query);
+    if (!tokens.length) return 0;
+    var key = tokens.join('|');
+    var re = new RegExp('(' + tokens.map(escapeReg).join('|') + ')', 'gi');
+    var blocks = serpBlocks();
+    var targets = blocks.length ? blocks : [scope];
+    var marks = 0;
+    for (var i = 0; i < targets.length && marks < 200; i++) {
+      var root = targets[i];
+      // 每个块只处理一次；新出现的结果块会被后续轮次补标
+      if (root.getAttribute('data-mes-hl-done') === key) continue;
+      root.setAttribute('data-mes-hl-done', key);
+      marks += highlightIn(root, re, 200 - marks);
+    }
     return marks;
   }
 
@@ -1504,26 +1518,8 @@
     markKeywords();
     markFavicons();
     markCounter();
-    if (cfg.highlight) {
-      // 结果块数量变化（首次渲染 / 异步补内容 / 翻页）时重新扫一遍，其余轻量轮次跳过
-      var blocks = 0;
-      try {
-        blocks = serpBlocks().length;
-      } catch (e) {
-        blocks = 0;
-      }
-      if (blocks !== hlBlocks) {
-        hlBlocks = blocks;
-        var scope = serpScope(rules);
-        if (scope) scope.removeAttribute('data-mes-hl');
-        runHighlight(rules);
-      } else if (!light) {
-        runHighlight(rules);
-      }
-    }
+    if (cfg.highlight) runHighlight(rules);
   }
-
-  var hlBlocks = -1;
 
   var moHandle = null;
   var moTimer = null;
@@ -3145,7 +3141,6 @@
       pagerState = { started: false, loading: false, pages: 0, nextUrl: '', io: null, seen: Object.create(null), href: location.href };
     }
     if (!pagerState.href) pagerState.href = location.href;
-    hlBlocks = -1;
     syncChips();
     applyFab();
     if (serp && ui && !ui.input.value) ui.input.value = serp.query;
