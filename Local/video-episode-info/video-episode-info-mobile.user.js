@@ -1762,6 +1762,40 @@
     // 播放时长尾巴（狂飙第1集12秒 / 黑亚当5分钟 / 腾讯「第01集15:18」）
     const RUNTIME_TAIL_RE = /(?:\d+\s*(?:分钟|秒钟|秒|小时)|\d{1,2}:\d{2}(?::\d{2})?)\s*$/;
 
+    // v10.1.3：集数不再从片名里删掉，而是归一化成「　+ 集数」标记（\u2009\u2060）：
+    // 数字补 0 成两位（-03 / _3 / 空格 03 / 多喜一家人01 → 03）、第N集 → 第01集、EP2 → EP02、S1E2 → S1E02。
+    // 不带分隔符、也不补零的数字（某某某3 / 白夜追凶2 / 请回答1988）仍视为片名的一部分。
+    function attachEpisodeMarker(text) {
+        let t = String(text || '').trim();
+        if (!t || t.indexOf('\u2060') >= 0) return t;
+        const cutTail = (s) => s.replace(/[\s\-—–_|、,，.·]+$/, '').trim();
+        const pad = (n) => {
+            const v = String(n).replace(/^0+(?=\d)/, '');
+            return v.length >= 2 ? v : '0' + v;
+        };
+        let m = t.match(/^(.*?)[\s\-—–_|]*(第\s*0*(\d{1,6})\s*([集话期章季]))$/);
+        if (m && m[1].trim()) {
+            const unit = m[4];
+            const num = /[集话章]/.test(unit) ? pad(m[3]) : String(parseInt(m[3], 10));
+            return cutTail(m[1]) + '\u2009\u2060' + '第' + num + unit;
+        }
+        m = t.match(/^(.*?)[\s\-—–_|]*(?:EP|Ep|ep)\s*0*(\d{1,4})\s*([上下])?$/);
+        if (m && m[1].trim()) return cutTail(m[1]) + '\u2009\u2060EP' + pad(m[2]) + (m[3] || '');
+        m = t.match(/^(.*?)[\s\-—–_|]*(?:Episodes?|Episode)\s*0*(\d{1,4})$/i);
+        if (m && m[1].trim()) return cutTail(m[1]) + '\u2009\u2060EP' + pad(m[2]);
+        m = t.match(/^(.*?)[\s\-—–_|]*(S\s*\d{1,2}\s*E\s*0*(\d{1,3}))$/i);
+        if (m && m[1].trim()) return cutTail(m[1]) + '\u2009\u2060' + m[2].replace(/\s+/g, '');
+        m = t.match(/^(.*?)[\s\-—–_|]+(0*\d{1,3})$/);
+        if (m && m[1].trim()) {
+            const raw = m[2];
+            // 分隔符后面只有一位且不补零（某某某-3）按片名看待；两位以上或 0 开头才算集数
+            if (raw.length >= 2 || raw.charAt(0) === '0') return cutTail(m[1]) + '\u2009\u2060' + pad(raw);
+        }
+        m = t.match(/^(.*?[\u4e00-\u9fff])0(\d{1,2})$/);
+        if (m) return cutTail(m[1]) + '\u2009\u2060' + '0' + m[2];
+        return t;
+    }
+
     function cleanTitle(raw) {
         const original = String(raw || '').replace(/\s+/g, ' ').trim();
         if (!original) return '';
@@ -1788,10 +1822,7 @@
         // 「多喜一家人01」这类紧贴的补零集数保留，交给集数标记处理；单位数（王牌对王牌2）仍视为片名
         // 标题常见「剧名+类型词+第N集」，切掉集数后类型词会粘在剧名尾巴上
         base = base.replace(/(电视连续剧|电视剧|网络剧|综艺(节目)?|动漫|动画片?|纪录片|电影|短剧)$/,'').trim() || base;
-        // 去掉标题里已可识别的英文集数标记，避免与集数列重复
-        base = base.replace(/\bS\s*\d{1,2}\s*[Eex]\s*\d{1,3}\b/ig, ' ')
-                   .replace(/\b(?:Episodes?|Ep)\.?\s*\d{1,4}\b/ig, ' ')
-                   .replace(/\s+/g, ' ').trim() || base;
+        // 英文集数标记（S01E02 / EP02 / Episodes 5）也不提前删，统一交给集数标记归一化
         const segs = base.split(/[-—|_]/).map(s => s.trim()).filter(Boolean);
         while (segs.length > 1 && isNoiseSeg(segs[segs.length - 1])) segs.pop();
         // B站英文路径「中文名-Anime-Complete series-…」：优先保留中文段
@@ -1803,16 +1834,12 @@
             }
         }
         const candidates = [
-            // 只在「有分隔符」或「空格 + 补零集数」时剥尾部数字：「某某某3」「欢乐颂 3」是片名的一部分，
-            // 旧写法 [\s\-]* 允许零分隔符，会把「某某某3」削成「某某某」。
-            segs.join('-').replace(NOISE_WORDS, '').replace(RUNTIME_TAIL_RE, '')
-                .replace(/(\D)\s*[\-—–_|]+\s*\d{1,3}$/, '$1')
-                .replace(/(\D)\s+0\d{1,2}$/, '$1'),
+            segs.join('-').replace(NOISE_WORDS, '').replace(RUNTIME_TAIL_RE, ''),
             base.replace(NOISE_WORDS, '').replace(RUNTIME_TAIL_RE, ''),
             original,
         ];
         for (const c of candidates) {
-            const t = c.trim();
+            const t = attachEpisodeMarker(c.trim());
             if (t.length >= 2) return t;
         }
         return '';
@@ -3348,6 +3375,9 @@
                 const tail = t.match(/(\d+)\s*$/);
                 const norm = (s) => String(s).replace(/^0+(?=\d)/, '');
                 if (tail && norm(tail[1]) === norm(num)) return t;
+                // 标题尾巴已带「第01集 / EP01 / S01E01」且集号相同，不再重复追加
+                const tagTail = t.match(/(?:第|EP|S\d{1,2}E)\s*0*(\d{1,4})\s*[集话期章季]?\s*$/i);
+                if (tagTail && norm(tagTail[1]) === norm(num)) return t;
                 // v6.8.5：剧名与集数之间空一个字位（全角空格，竖排/横排都占一格）
                 return t + '\u2009\u2060' + num; // v6.8.28：半角细空格，拉近剧名与集数
             }
