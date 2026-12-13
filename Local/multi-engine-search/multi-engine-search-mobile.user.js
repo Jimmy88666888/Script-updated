@@ -47,22 +47,21 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
+// 10.6.0 2026-12-13  翻页面板新增页码输入（回车直达第 N 页）、自动翻页改为离底半屏即预载下一页；聚合结果新增
+//                    「按引擎分区」开关，各引擎结果分块展示、块头标注引擎与条数
+// 10.5.0 2026-12-13  结果页三列铺满全宽、去右栏；右侧贴边翻页面板（页数 / 暂停继续 / 上下页 / 顶底 / 收起），
+//                    翻页间隔 900ms（手机 1400ms）并插入「第 N 页已载入」分隔提示，取消 5 页上限
 // 10.4.1 2026-12-13  脚本名区分平台：电脑版「多引擎搜索（电脑版）」、手机版「多引擎搜索（手机版）」，中英文名与说明同步
 // 10.4.0 2026-12-13  屏蔽规则覆盖自有聚合结果（命中折叠为「已屏蔽 · 域名」一行，可点显示还原，规则/订阅改动即时重算）；
 //                    手机版新增「仅 WiFi 下更新订阅」，移动网络下跳过自动拉取，手动「更新订阅」仍强制刷新
 // 10.3.0 2026-12-13  新增 uBlacklist 兼容的结果屏蔽：支持 *://*.站点/* 匹配模式、/正则/、裸域名三种写法，命中结果
 //                    折叠为一行「已屏蔽」提示可展开；支持添加 uBlacklist 订阅地址（含 TSV 两级订阅），规则与拉取结果
 //                    分开缓存，24 小时内不重复请求，设置页可看规则条数并手动更新；设置面板窄屏（≤520px）改为规则框整行铺满
-// 10.2.1 2026-12-13  双端实测修复：登录/支付类路径在搜索域名下也不注入；快捷键同时识别 ev.code 与 ev.key（Alt+S 更可靠）；
-//                    自动翻页改为按主链接去重续页，站点换 URL 时重置翻页状态，观察器达上限后真正断开；网站图标改为
-//                    「站点 favicon 优先、DuckDuckGo 兜底」；关键词高亮改为按结果块增量标记，异步渲染不再重复全量扫描
-// 10.2.0 2026-12-13  网站图标/结果编号/关键词过滤/自动翻页覆盖全部 15 个内置引擎（无固定选择器的引擎按标题链接
-//                    通用定位）；新增外链中继直达，仅保留 7 家主流站点的中继格式，中继页直接跳转、页面内链接自动还原
 
 (function () {
   'use strict';
 
-  var VERSION = '10.4.1';
+  var VERSION = '10.6.0';
   var FORCE_MOBILE = true;
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
@@ -1389,21 +1388,22 @@
       'html.mes-dark [data-mes-blk="1"]>[data-mes-blk-row]{color:#a8b1c0;background:rgba(160,170,190,.12);border-color:rgba(160,170,190,.4)}',
       'html.mes-dark [data-mes-blk="1"]>[data-mes-blk-row] b{color:#ffb3a8}',
       // 右侧贴边翻页面板
-      '.mes-rail{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:4px;width:56px;padding:6px 6px;box-sizing:border-box;background:rgba(22,24,30,.94);border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:10px 0 0 10px;box-shadow:0 8px 24px rgba(0,0,0,.28);color:#e6e8ee;font:12px/1.2 -apple-system,"Microsoft YaHei",sans-serif;transition:width .18s ease,padding .18s ease;contain:layout style paint}',
+      '.mes-rail{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:4px;width:62px;padding:6px 6px;box-sizing:border-box;background:rgba(22,24,30,.94);border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:10px 0 0 10px;box-shadow:0 8px 24px rgba(0,0,0,.28);color:#e6e8ee;font:12px/1.2 -apple-system,"Microsoft YaHei",sans-serif;transition:width .18s ease,padding .18s ease;contain:layout style paint}',
       '.mes-rail *{box-sizing:border-box}',
       '.mes-rail-hd{display:flex;align-items:center;justify-content:flex-end;gap:3px;padding:0 1px;height:12px;color:#9aa3b2;font-size:10px;line-height:1}',
-      '.mes-rail-page{text-align:center;font-weight:600;font-size:12px;letter-spacing:.5px;color:#cfe0ff;white-space:nowrap;overflow:hidden}',
+      '.mes-rail-page{text-align:center;font-weight:600;font-size:12px;letter-spacing:.5px;color:#cfe0ff;white-space:nowrap;overflow:hidden;cursor:text;border-radius:5px;padding:2px 0}',
+  '.mes-rail-page:hover{background:rgba(76,141,255,.18)}',
       '.mes-rail-b{display:block;width:100%;height:28px;border:0;border-radius:7px;background:rgba(255,255,255,.06);color:#dfe4ee;font:13px/1 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;transition:background .12s}',
       '.mes-rail-b:hover{background:rgba(76,141,255,.35);color:#fff}',
       '.mes-rail-b:active{background:rgba(76,141,255,.55)}',
       '.mes-rail-mini{width:14px;height:14px;font-size:10px;padding:0;background:transparent;color:#8b93a3}',
-      '.mes-rail-jump{width:100%;height:22px;border:0;border-radius:6px;background:rgba(255,255,255,.08);color:#dfe4ee;font:11px/1 -apple-system,"Microsoft YaHei",sans-serif;text-align:center;padding:0 2px;outline:none;-moz-appearance:textfield}',
+      '.mes-rail-jump{width:100%;height:24px;border:0;border-radius:6px;background:rgba(255,255,255,.08);color:#dfe4ee;font:11px/1 -apple-system,"Microsoft YaHei",sans-serif;text-align:center;padding:0 2px;outline:none;-moz-appearance:textfield}',
       '.mes-rail-jump::-webkit-outer-spin-button,.mes-rail-jump::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}',
       '.mes-rail-jump::placeholder{color:#7d8595}',
       '.mes-rail-jump:focus{background:rgba(76,141,255,.25)}',
       '.mes-rail-gripbar{display:none;cursor:pointer;writing-mode:vertical-rl;letter-spacing:1px;text-align:center;color:#9aa3b2;font-size:12px;padding:8px 0}',
       '.mes-rail.mes-rail-min{width:22px;padding:8px 0;gap:0;overflow:hidden}',
-      '.mes-rail.mes-rail-min:hover{width:56px;padding:6px 6px}',
+      '.mes-rail.mes-rail-min:hover{width:62px;padding:6px 6px}',
       '.mes-rail.mes-rail-min .mes-rail-hd,.mes-rail.mes-rail-min .mes-rail-page,.mes-rail.mes-rail-min .mes-rail-jump,.mes-rail.mes-rail-min .mes-rail-b{display:none}',
       '.mes-rail.mes-rail-min .mes-rail-gripbar{display:flex;align-items:center;justify-content:center;height:120px}',
       '.mes-rail.mes-rail-min:hover .mes-rail-gripbar{display:none}',
@@ -2673,7 +2673,7 @@
       type: 'number',
       min: '1',
       step: '1',
-      placeholder: L('跳到第…页', 'Go to page'),
+      placeholder: L('页码', 'Page'),
       title: L('输入页码后回车，可直接跳到第 N 页', 'Type a page number and press Enter')
     });
     jump.addEventListener('keydown', function (ev) {
@@ -2689,6 +2689,11 @@
       updateRail();
     });
     jump.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    page.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      jump.focus();
+      jump.select();
+    });
     var pause = railBtn('⏸', L('暂停自动翻页', 'Pause auto-paging'), function () {
       if (pagerState.started && !pagerState.stopped && !pagerState.done) pagerPause();
       else pagerResume();
