@@ -2,7 +2,7 @@
 // @name         多引擎搜索
 // @name:en      Multi-Engine Search
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.3.0
+// @version      10.4.0
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @description  多引擎搜索：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -47,6 +47,8 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
+// 10.4.0 2026-12-13  屏蔽规则覆盖自有聚合结果（命中折叠为「已屏蔽 · 域名」一行，可点显示还原，规则/订阅改动即时重算）；
+//                    手机版新增「仅 WiFi 下更新订阅」，移动网络下跳过自动拉取，手动「更新订阅」仍强制刷新
 // 10.3.0 2026-12-13  新增 uBlacklist 兼容的结果屏蔽：支持 *://*.站点/* 匹配模式、/正则/、裸域名三种写法，命中结果
 //                    折叠为一行「已屏蔽」提示可展开；支持添加 uBlacklist 订阅地址（含 TSV 两级订阅），规则与拉取结果
 //                    分开缓存，24 小时内不重复请求，设置页可看规则条数并手动更新；设置面板窄屏（≤520px）改为规则框整行铺满
@@ -64,7 +66,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '10.3.0';
+  var VERSION = '10.4.0';
   var FORCE_MOBILE = false;
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
@@ -177,7 +179,12 @@
     ['更新订阅', 'Refresh subs'],
     ['已屏蔽', 'Blocked'],
     ['展开', 'Show'],
-    ['收起', 'Hide']
+    ['收起', 'Hide'],
+    ['仅 WiFi 下更新订阅', 'Refresh subs on Wi-Fi only'],
+    ['移动网络下不自动拉取规则，手动「更新订阅」仍可强制刷新', 'Skip automatic rule refresh on mobile data; the Refresh button still works'],
+    ['显示', 'Show'],
+    ['已按屏蔽规则折叠 ', 'Folded by block rules: '],
+    [' 条聚合结果', ' aggregated results']
   ];
 
   var I18N = {};
@@ -3525,10 +3532,9 @@
       }
     });
     if (blocked && list.firstChild) {
-      var tip = el('div', { class: 'mes-note mes-agg-blk-note', text: L(
-        '按屏蔽规则折叠了 ' + blocked + ' 条聚合结果',
-        blocked + ' aggregated results folded by block rules'
-      ) });
+      var tip = el('div', { class: 'mes-note mes-agg-blk-note', text:
+        L('已按屏蔽规则折叠 ', 'Folded by block rules: ') + blocked + L(' 条聚合结果', ' aggregated results')
+      });
       list.insertBefore(tip, list.firstChild);
     }
   }
