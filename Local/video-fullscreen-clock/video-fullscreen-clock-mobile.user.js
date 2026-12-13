@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频全屏显示时间（手机版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.5
+// @version      1.0.6
+// @changelog   2026-12-13 1.0.6 与电脑版同步：显示顺序改为「名称 → 阳历日期 → 阴历 → 周几 → 时间 → 天气」，阴历去掉「农历」二字
 // @changelog   2026-12-12 1.0.5 与电脑版同步：顶部时间条改「向两侧延伸」——多时区横向并排成多列、单行不折行，居中从中心向两侧、靠右向左、靠左向右延伸，字序一律从左到右；放不下先缩字号，缩到下限才回多行
 // @changelog   2026-12-12 1.0.4 与电脑版同步：底部多时区条改「单行居中」——以屏幕中心为锚点向两侧延展，一行放不下先缩字号，缩到下限才回退换行
 // @changelog   2026-12-12 1.0.3 底部多时区条背景固定纯透明：不再跟随全局「背景色 / 背景透明度」，压在网页或视频上只剩一行字（全屏贴底那条同享）
@@ -2101,7 +2102,8 @@
             // 没有干支年份说明这个浏览器根本没应用中国历法，宁可空着
             if (month && day && hasYearName) {
                 const n = parseInt(day, 10);
-                text = "农历" + month + (LUNAR_DAY[n] || (n + "日"));
+                // v1.0.6：阴历不再带「农历」二字，只显示「十月廿六」
+                text = month + (LUNAR_DAY[n] || (n + "日"));
             }
         } catch (e) { text = ""; }
         lunarCache.key = key;
@@ -2308,7 +2310,7 @@
         return fsBottomBarEl;
     }
 
-    // 底部条里一段 = 一个时区：「名称 年-月-日 周几 时:分:秒 天气」
+    // 底部条里一段 = 一个时区：「名称 阳历日期 阴历 周几 时:分:秒 天气」
     // 手机端与桌面端统一使用完整通用样式；可通过设置关闭日期/星期/农历/时区名称
     function zoneLineText(zone, date) {
         const o = zoneParts(zone, date);
@@ -2318,9 +2320,10 @@
         const namePart = hideZoneName ? "" : (zone.name || "");
         let parts = [];
         if (namePart) parts.push(namePart);
+        // v1.0.6：顺序统一为「名称 → 阳历日期 → 阴历 → 周几 → 时间 → 天气」
         if (showDate) parts.push(o.year + "-" + o.month + "-" + o.day);
-        if (showWeekday) parts.push(o.weekday);
         if (lu) parts.push(lu);
+        if (showWeekday) parts.push(o.weekday);
         parts.push(clock);
         if (w) parts.push(w);
         return parts.join(" ").replace(/\s+/g, " ").trim();
