@@ -1957,6 +1957,8 @@
       toggleRefs.highlight.value = cfg.highlight ? '1' : '0';
       toggleRefs.unredirect.value = cfg.unredirect ? '1' : '0';
       toggleRefs.clean.value = cfg.clean ? '1' : '0';
+      toggleRefs.riskFilter.value = cfg.riskFilter ? '1' : '0';
+      toggleRefs.freeCopy.value = cfg.freeCopy ? '1' : '0';
       themeSel.value = cfg.theme;
       colsSel.value = String(clampCols(cfg.cols));
       serpColsSel.value = String(clampSerpCols(cfg.serpCols));
@@ -1968,6 +1970,8 @@
       applySerpFeatures();
       applyTheme();
       applyCols();
+      applySerpCols();
+      applyCopyFreedom();
       setStatus(statusLine());
     });
 
@@ -2076,6 +2080,8 @@
       themeSel: themeSel,
       colsSel: colsSel,
       serpColsSel: serpColsSel,
+      riskInput: riskInput,
+      allowInput: allowInput,
       customList: customList
     };
 
@@ -2110,6 +2116,7 @@
     applyTheme();
     applyCols();
     applySerpCols();
+    applyCopyFreedom();
     setStatus(statusLine());
     return true;
   }
@@ -2445,6 +2452,9 @@
   function init() {
     if (!document.documentElement) return;
     if (!buildUI()) return;
+    injectPageCss();
+    installCopyGuard();
+    applyCopyFreedom();
     refreshSerp();
     document.addEventListener('keydown', onKeydown, true);
     window.addEventListener('popstate', refreshSerp);
@@ -2484,6 +2494,10 @@
       escapeReg: escapeReg,
       clampCols: clampCols,
       clampSerpCols: clampSerpCols,
+      assessRisk: assessRisk,
+      parseDomainInput: parseDomainInput,
+      inDomainList: inDomainList,
+      config: cfg,
       comboFromEvent: comboFromEvent,
       matchesCombo: matchesCombo,
       trimText: trimText
