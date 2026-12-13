@@ -1386,7 +1386,7 @@
       'html.mes-dark [data-mes-blk="1"]>[data-mes-blk-row]{color:#a8b1c0;background:rgba(160,170,190,.12);border-color:rgba(160,170,190,.4)}',
       'html.mes-dark [data-mes-blk="1"]>[data-mes-blk-row] b{color:#ffb3a8}',
       // 右侧贴边翻页面板
-      '.mes-rail{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:4px;width:52px;padding:6px 5px;box-sizing:border-box;background:rgba(22,24,30,.92);border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:10px 0 0 10px;box-shadow:0 8px 24px rgba(0,0,0,.28);color:#e6e8ee;font:12px/1.2 -apple-system,"Microsoft YaHei",sans-serif;backdrop-filter:blur(8px);transition:width .18s ease,padding .18s ease}',
+      '.mes-rail{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:4px;width:52px;padding:6px 5px;box-sizing:border-box;background:rgba(22,24,30,.94);border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:10px 0 0 10px;box-shadow:0 8px 24px rgba(0,0,0,.28);color:#e6e8ee;font:12px/1.2 -apple-system,"Microsoft YaHei",sans-serif;transition:width .18s ease,padding .18s ease;contain:layout style paint}',
       '.mes-rail *{box-sizing:border-box}',
       '.mes-rail-hd{display:flex;align-items:center;justify-content:space-between;gap:2px;padding:0 2px;color:#9aa3b2;font-size:11px}',
       '.mes-rail-page{text-align:center;font-weight:600;font-size:11px;color:#cfe0ff;white-space:nowrap;overflow:hidden}',
@@ -2421,11 +2421,16 @@
     if (pagerState.gapTimer) clearTimeout(pagerState.gapTimer);
     pagerState.gapTimer = setTimeout(function () {
       pagerState.gapTimer = null;
-      if (pagerState.stopped || pagerState.done || pagerState.loading) return;
+      if (pagerState.stopped || pagerState.done) return;
+      if (pagerState.loading) {
+        scheduleAutoNext();
+        return;
+      }
+      // 已经在页面底部（或哨兵还在观察余量内）就继续拉；观察器只在“进入/离开”时触发，不能只依赖它
+      var nearBottom = document.documentElement.scrollHeight - ((window.pageYOffset || 0) + window.innerHeight) < 600;
       var s = document.getElementById('mes-pager-sentinel');
-      if (!s) return;
-      var top = s.getBoundingClientRect().top;
-      if (top < window.innerHeight + 500) loadNextPage();
+      var top = s ? s.getBoundingClientRect().top : 0;
+      if (nearBottom || (s && top < window.innerHeight + 600)) loadNextPage();
     }, Math.max(100, delay || PAGER_GAP_MS));
   }
 
