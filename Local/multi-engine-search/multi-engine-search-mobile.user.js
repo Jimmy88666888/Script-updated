@@ -49,7 +49,7 @@
 // 更新日志 / Changelog（仅保留最近 5 次）
 // 10.3.0 2026-12-13  新增 uBlacklist 兼容的结果屏蔽：支持 *://*.站点/* 匹配模式、/正则/、裸域名三种写法，命中结果
 //                    折叠为一行「已屏蔽」提示可展开；支持添加 uBlacklist 订阅地址（含 TSV 两级订阅），规则与拉取结果
-//                    分开缓存，24 小时内不重复请求，设置页可看规则条数并手动更新
+//                    分开缓存，24 小时内不重复请求，设置页可看规则条数并手动更新；设置面板窄屏（≤520px）改为规则框整行铺满
 // 10.2.1 2026-12-13  双端实测修复：登录/支付类路径在搜索域名下也不注入；快捷键同时识别 ev.code 与 ev.key（Alt+S 更可靠）；
 //                    自动翻页改为按主链接去重续页，站点换 URL 时重置翻页状态，观察器达上限后真正断开；网站图标改为
 //                    「站点 favicon 优先、DuckDuckGo 兜底」；关键词高亮改为按结果块增量标记，异步渲染不再重复全量扫描
@@ -2522,7 +2522,7 @@
     ':host(.mes-mobile) .mes-sel,:host(.mes-mobile) .mes-num{height:34px}',
     ':host(.mes-mobile) .mes-status{font-size:12px}',
     ':host(.mes-mobile) .mes-item{padding:11px 12px}',
-    '@media (max-width:520px){.mes-panel{right:8px;left:8px;bottom:62px;width:auto;max-height:80vh}.mes-fab{right:10px;bottom:10px;padding:8px 12px}.mes-form .mes-name{flex:0 0 80px}}'
+    '@media (max-width:520px){.mes-panel{right:8px;left:8px;bottom:62px;width:auto;max-height:80vh}.mes-fab{right:10px;bottom:10px;padding:8px 12px}.mes-form .mes-name{flex:0 0 80px}.mes-row{flex-wrap:wrap}.mes-blk{flex:1 1 100%}}'
   ].join('');
 
   function el(tag, props, kids) {
