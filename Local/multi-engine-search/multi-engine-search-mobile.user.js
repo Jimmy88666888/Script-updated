@@ -2,11 +2,11 @@
 // @name         多引擎搜索（手机版）
 // @name:en      Multi-Engine Search (Mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.4.0
+// @version      10.4.1
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @description  多引擎搜索（手机版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
-// @description:en Multi-engine search (mobile build): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
+// @description:en Multi-engine search (mobile): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
 // @author       Jackson Smith
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/icon.svg
 // @icon64       https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/icon.svg
@@ -47,6 +47,7 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
+// 10.4.1 2026-12-13  脚本名区分平台：电脑版「多引擎搜索（电脑版）」、手机版「多引擎搜索（手机版）」，中英文名与说明同步
 // 10.4.0 2026-12-13  屏蔽规则覆盖自有聚合结果（命中折叠为「已屏蔽 · 域名」一行，可点显示还原，规则/订阅改动即时重算）；
 //                    手机版新增「仅 WiFi 下更新订阅」，移动网络下跳过自动拉取，手动「更新订阅」仍强制刷新
 // 10.3.0 2026-12-13  新增 uBlacklist 兼容的结果屏蔽：支持 *://*.站点/* 匹配模式、/正则/、裸域名三种写法，命中结果
@@ -57,13 +58,11 @@
 //                    「站点 favicon 优先、DuckDuckGo 兜底」；关键词高亮改为按结果块增量标记，异步渲染不再重复全量扫描
 // 10.2.0 2026-12-13  网站图标/结果编号/关键词过滤/自动翻页覆盖全部 15 个内置引擎（无固定选择器的引擎按标题链接
 //                    通用定位）；新增外链中继直达，仅保留 7 家主流站点的中继格式，中继页直接跳转、页面内链接自动还原
-// 10.1.0 2026-12-13  结果页增强：结果前显示网站图标、结果自动编号、关键词过滤（命中标题或摘要即隐藏，支持自定义
-//                    屏蔽词）、自动翻页（部分引擎滚动到底自动加载下一页并续号）
 
 (function () {
   'use strict';
 
-  var VERSION = '10.4.0';
+  var VERSION = '10.4.1';
   var FORCE_MOBILE = true;
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
