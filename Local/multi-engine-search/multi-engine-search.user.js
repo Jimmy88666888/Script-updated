@@ -216,7 +216,9 @@
     ['配置已导入，面板已刷新', 'Config imported'],
     ['上传成功', 'Uploaded'], ['已从云端恢复配置', 'Restored from cloud'],
     ['请先填写同步地址', 'Fill in the sync URL first'],
-    ['JSON 解析失败，请检查内容', 'Invalid JSON']
+    ['JSON 解析失败，请检查内容', 'Invalid JSON'],
+    ['默认', 'Default'],
+    ['填支持 PUT/GET 的地址，例如坚果云 WebDAV 的文件链接', 'A URL accepting PUT and GET, e.g. a 坚果云 WebDAV file link']
   ];
 
   var I18N = {};
@@ -3446,6 +3448,14 @@
     '.mes-blk{display:flex;flex-direction:column;gap:6px;flex:1 1 220px;min-width:0}',
     '.mes-blk .mes-input{width:100%;height:auto;min-height:62px;padding:8px 10px;font:12px/1.6 ui-monospace,Consolas,"Microsoft YaHei",monospace;resize:vertical;box-sizing:border-box}',
     '.mes-blk .mes-btn{align-self:flex-start;height:26px;font-size:11px;padding:0 10px}',
+    '.mes-btnrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
+    '.mes-btn-mini{height:26px;padding:0 10px;font-size:11px}',
+    '.mes-file{max-width:100%;font-size:11px;color:#8b93a5}',
+    '.mes-hl-pick{display:flex;align-items:center;gap:6px}',
+    '.mes-color{width:44px;height:26px;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:6px;background:transparent;cursor:pointer}',
+    '.mes-row-col{flex-wrap:wrap}',
+    '.mes-cloud{display:flex;flex-direction:column;gap:6px}',
+    '.mes-cloud .mes-input{height:28px;font-size:12px}',
     '.mes-blk-item{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.018)!important;border:1px dashed rgba(255,255,255,.12);padding:6px 10px;cursor:default}',
     '.mes-blk-item:hover{transform:none;border-color:rgba(255,255,255,.12)}',
     '.mes-blk-item .mes-blk-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8b93a5;font-size:12px}',
@@ -3498,6 +3508,8 @@
     ':host(.mes-light) .mes-flag-block{background:rgba(95,99,104,.75);color:#fff}',
     ':host(.mes-light) .mes-blk-add-mini{border-color:rgba(200,60,50,.35);background:rgba(200,60,50,.06);color:#c0392b}',
     ':host(.mes-light) .mes-crow b{color:#202124}',
+    ':host(.mes-light) .mes-file{color:#5f6368}',
+    ':host(.mes-light) .mes-color{border-color:#dadce0}',
     '.mes-panel.mes-moved{right:auto;bottom:auto}',
     '.mes-head.mes-drag{cursor:move;user-select:none;-webkit-user-select:none}',
     '.mes-panel.mes-locked .mes-head.mes-drag{cursor:default}',
@@ -3967,8 +3979,11 @@
       var onSubs = (cfg.blockSubs || []).filter(function (s) {
         return s.on !== false;
       }).length;
+      var extra = '';
+      if (c.bad) extra += L(' · 跳过 ' + c.bad + ' 条不支持的规则', ' · ' + c.bad + ' unsupported skipped');
+      if (c.truncated) extra += L(' · 超过上限仅取 ' + MAX_RULES + ' 条', ' · capped at ' + MAX_RULES);
       blkNote.textContent = L('规则 ' + c.list.length + ' 条（订阅 ' + onSubs + ' 个）· 本页已折叠 ' + blkNodes.length + ' 条结果',
-        c.list.length + ' rules (' + onSubs + ' subs) · ' + blkNodes.length + ' results collapsed here');
+        c.list.length + ' rules (' + onSubs + ' subs) · ' + blkNodes.length + ' results collapsed here') + extra;
     }
 
     blkRulesInput.addEventListener('change', function () {
@@ -4171,6 +4186,7 @@
       cfg.aggLimit = DEFAULTS.aggLimit;
       cfg.adsFilter = DEFAULTS.adsFilter;
       cfg.highlight = DEFAULTS.highlight;
+      cfg.hlColor = DEFAULTS.hlColor;
       cfg.unredirect = DEFAULTS.unredirect;
       cfg.clean = DEFAULTS.clean;
       cfg.theme = DEFAULTS.theme;
@@ -4219,6 +4235,8 @@
       if (toggleRefs.pagerAll) toggleRefs.pagerAll.value = cfg.pagerAll ? '1' : '0';
       toggleRefs.directJump.value = cfg.directJump ? '1' : '0';
       themeSel.value = cfg.theme;
+      hlColor.value = cfg.hlColor;
+      applyHlColor();
       if (panelThemeSel) panelThemeSel.value = cfg.panelTheme;
       setPanelLock(cfg.panelLock);
       applyPanelPos();
@@ -4309,6 +4327,7 @@
       el('div', { class: 'mes-sec', text: '结果页增强' }),
       toggleRow('隐藏搜索广告', '按引擎屏蔽推广与广告块', 'adsFilter'),
       toggleRow('关键词高亮', '在结果标题和摘要里标出搜索词', 'highlight'),
+      row('关键词高亮颜色', '高亮底色，点右侧色块自选', hlPick),
       toggleRow('还原跳转链接', 'Google/Bing/百度等跳转还原为真实地址', 'unredirect'),
       toggleRow('清爽模式', '去掉链接下划线，悬停才显示', 'clean'),
       toggleRow('危险域名拦截', '隐藏可疑结果，顶部提示条可展开', 'riskFilter'),
@@ -4327,6 +4346,19 @@
       el('div', { class: 'mes-row' }, [
         el('div', { class: 'mes-row-t', text: '订阅列表' }, el('small', { text: 'uBlacklist 订阅地址，一行一个' })),
         el('div', { class: 'mes-blk' }, [subsInput, blkRefresh])
+      ]),
+      el('div', { class: 'mes-sec', text: '配置同步' }),
+      el('div', { class: 'mes-row mes-row-col' }, [
+        el('div', { class: 'mes-row-t', text: '导出配置' }, el('small', {
+          text: '导出/导入设置、订阅地址、黑名单与自定义引擎；云同步需填一个支持读取和写入的地址（如坚果云 WebDAV 的文件链接），口令只存在本机、不会写进导出的文件。'
+        })),
+        el('div', { class: 'mes-blk' }, [syncBtns, exportArea])
+      ]),
+      el('div', { class: 'mes-row mes-row-col' }, [
+        el('div', { class: 'mes-row-t', text: '同步地址' }, el('small', {
+          text: '填支持 PUT/GET 的地址，例如坚果云 WebDAV 的文件链接'
+        })),
+        el('div', { class: 'mes-blk' }, [cloudBox, cloudBtns, syncNote])
       ]),
       toggleRow('自动翻页', '滚动到底自动加载下一页', 'autoPager'),
       toggleRow('全站通用翻页', '任意带“下一页”的页面都自动续页，不只搜索页', 'pagerAll'),
@@ -4391,6 +4423,9 @@
       riskInput: riskInput,
       allowInput: allowInput,
       kwInput: kwInput,
+      blkRulesInput: blkRulesInput,
+      syncBlkNote: syncBlkNote,
+      hlColor: hlColor,
       customList: customList
     };
 
