@@ -2203,5 +2203,26 @@
     "update_url": "https://jimmy88666888.github.io/Script-updated/scripts/Local/universal-web-recorder/universal-web-recorder-PC.user.js",
     "raw": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-PC.user.js",
     "group": "Local"
+  },
+  {
+    "file": "Local/multi-engine-search/multi-engine-search.user.js",
+    "platform": "pc",
+    "name": "多引擎搜索",
+    "version": "1.0.0",
+    "author": "Jimmy",
+    "license": "",
+    "namespace": "https://github.com/Jimmy88666888/Script-updated",
+    "description": "一个关键词同时丢给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo：搜索页自动识别关键词，选中文字快捷键唤起，可在后台聚合多引擎结果并去重",
+    "upstream": "",
+    "upstream_install": "",
+    "match": [
+      "*://*/*"
+    ],
+    "update_channel": "repo-mirror",
+    "mirror": "jsdelivr",
+    "universal": false,
+    "update_url": "https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js",
+    "raw": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js",
+    "group": "Local"
   }
 ]
