@@ -1,16 +1,15 @@
 // ==UserScript==
 // @name         Markdown（手机版）
+// @name:en      Post to Markdown (Mobile)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.2.0
+// @version      3.2.14
+// @changelog   2026-12-13 3.2.14 统一双端版本号，与电脑版对齐
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。手机端帖旁悬浮/总开关；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下 + 可选 1DM/1DM+。
+// @description:en Mobile build: floating export button on each post plus a master switch; per-site video mining and multi-video merge; Reddit keeps audio and video together.
 // @changelog   2026-12-10 3.2.0 【手机】恢复外部工具 1DM/1DM+ 菜单入口（仅媒体直链）；默认仍浏览器直下；版本规则见脚本头说明
 // @changelog   2026-12-10 3.1.10 【手机】一律浏览器直下，默认不再推 1DM；菜单去掉 1DM 入口
 // @changelog   2026-12-10 3.1.9 【Reddit】全路径走 API fallback_url + HQ 候选；按 v.redd.it id 去重只留高清；拒绝预览流
 // @changelog   2026-12-10 3.1.8 【Reddit】v.redd.it 强制 Referer=reddit.com，禁止裸链下载（修复 AccessDenied）；拒绝 XML 错误页
-// @changelog   2026-12-10 3.1.7 【Reddit】帖子 .json 官方 fallback_url；禁止预览 DASH 直下
-// @changelog   2026-12-10 3.1.6 【Reddit】拒绝 DASH_96/240 预览流
-// @changelog   2026-12-10 3.1.5 【视频下载】补收视频 + GM 回退
-// @changelog   2026-12-10 3.1.0 【大版本】分站视频与多视频合并
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*

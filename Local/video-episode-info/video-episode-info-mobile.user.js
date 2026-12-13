@@ -1,5 +1,6 @@
 // ==UserScript==
 // @name         视频剧集信息显示（手机版）
+// @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
 // @version      10.1.3
 // @changelog   2026-12-13 10.1.3 与电脑版同步：集数不再从片名里删掉，-03/_03/空格 03/多喜一家人01 归一化为补 0 集数标记（占一个汉字位），第N集/EP2/S1E2 同样归一化；只剥类型词与时长
@@ -7,14 +8,8 @@
 // @changelog   2026-12-13 10.1.1 标题含超过三位数的长数字/日期时也自动转横排（仍排除 EP 与普通第N期/季）；手机列数/横排宽度规则沿用 10.1.0
 // @changelog   2026-12-12 10.0.5 与电脑版同步：竖排内边距收紧——底部 20px→4px（VERT_PAD_Y 40→24），文字压到屏幕最底
 // @changelog   2026-12-12 10.0.4 与电脑版同步：剧集标题压到播放条上——YouTube 层级抬到控制条之上（页面 45→65、全屏 90→95，仍低于官方 CC 100），自动转横排底距 14px→6px，以视口底为准
-// @changelog   2026-12-12 10.0.3 与电脑版同步：超大字号（>65px）适配末列合并——阈值放到 3 个汉字位、缩幅上限放到 75%，大字号下短尾巴同样并进前一列
-// @changelog   2026-12-12 10.0.2 与电脑版同步：竖排末列「两个汉字位」合并——前一列排满屏底后，最后一列只剩「02集」「EP02」这类短尾巴时自动略缩字号并进前一列，不再单起一列
-// @changelog   2026-12-10 10.0.1 与电脑版同步：新增「炫彩渐变字」（七彩/霓虹/极光/晚霞/流金 5 套配色，6s 循环流动）；多层背景实现，竖排 180°、横排 90°，开启后描边换投影
-// @changelog   2026-12-09 10.0.0 修竖排多列：部分剧名折到第二列后短列未落底（仍顶对齐），改用 margin-top/bottom:auto 强化交叉轴底对齐，字序仍从上到下
-// @changelog   2026-12-09 6.8.77 竖排方向：仅符号可走 mixed；符号内/旁的文字与数字始终直立（与默认竖立一致），不再因关闭「数字竖立」把字母数字一起横躺
-// @changelog   2026-12-09 6.8.76 修竖排剧名末尾输入光标闪烁：标题层禁止编辑/焦点，caret-color 透明，user-select 禁用
-// @changelog   2026-12-09 6.8.75 修复 YouTube 设置面板打不开：兼容 Trusted Types/CSP（innerHTML 被拦时用策略/DOMParser 写入）；菜单强制打开；悬浮头像被摘掉自动重建；面板控件绑定空值保护
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
+// @description:en Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 
 
 

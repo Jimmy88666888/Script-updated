@@ -1,5 +1,6 @@
 // ==UserScript==
 // @name         视频剧集信息显示（电脑版）
+// @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
 // @version      10.1.3
 // @changelog   2026-12-13 10.1.3 集数不再从片名里删掉：-03/_03/空格 03/多喜一家人01 归一化为补 0 集数标记（占一个汉字位），第N集/EP2/S1E2 同样归一化；只剥类型词（_电视剧）与时长（12秒）
@@ -7,20 +8,8 @@
 // @changelog   2026-12-13 10.1.1 标题含超过三位数的长数字/日期时也自动转横排（仍排除 EP 与普通第N期/季）
 // @changelog   2026-12-12 10.0.11 竖排内边距收紧：底部 20px→4px（VERT_PAD_Y 40→24），文字压到屏幕最底、直贴播放条上沿；列容量同步放宽 16px
 // @changelog   2026-12-12 10.0.10 剧集标题压到播放条上：YouTube 标题层级抬到控制条之上（页面 45→65、全屏 90→95，仍低于抬到 100 的官方 CC，不挡字幕），自动转横排底距 14px→6px；整块仍以视口底为准，不为播放条让位
-// @changelog   2026-12-12 10.0.9 超大字号（>65px）适配末列合并：阈值放到 3 个汉字位、缩幅上限放到 75%，大字号下「02集/EP02」短尾巴同样并进前一列（实测 80px 时每列只剩 9 格，2 格阈值几乎触发不到）
-// @changelog   2026-12-12 10.0.8 竖排末列短尾巴合并：前几列排满屏底后，最后一列只剩两个汉字位内（如「02集」「EP02」）时自动略缩字号并进前一列，不再单起一列
-// @changelog   2026-12-12 10.0.7 旧站已存位置不再挡住新规则：一次性迁移 offsetYPx 上移 15px，并恢复 centerRestCols（爱奇艺/iq.com 等按站配置生效）
-// @changelog   2026-12-12 10.0.6 竖排标题距顶端全局上移 15px（VERT_MARGIN_TOP 25→10）
-// @changelog   2026-12-12 10.0.5 竖排多列落底加固（爱奇艺/iq.com）：列盒外包水平层 + padding-top 物理推底；applyTitleStyle 后强制复对齐；ResizeObserver 防站点定时刷新冲掉
-// @changelog   2026-12-12 10.0.4 竖排多列落底整体优化：writing-mode 下改用物理 translateY 对齐；双 rAF + 延迟复测，第二列及之后稳定贴底，首列仍居中
-// @changelog   2026-12-12 10.0.3 ①修【抗战经典剧】川军铁誓01 类标题：【类型标签】不再当剧名，优先取】后剧名+集数；过滤「必看/推荐」前缀 ②竖排多列短列真正落底：列盒按首列定高，其余列 margin-top:auto 生效 ③竖排最多4列、横排最多6列
-// @changelog   2026-12-12 10.0.2 修 YouTube 设置面板空壳：Trusted Types 下 etsSetHTML 可能“成功”但内容为 0 节点；打开时检测 childElementCount===0 强制重建；写入后严格校验子节点；失败时纯 DOM 兜底面板（不碰 innerHTML）
-// @changelog   2026-12-10 10.0.1 新增「炫彩渐变字」：剧名/集数改用多色渐变渲染，内置七彩/霓虹/极光/晚霞/流金 5 套配色，渐变按 6s 循环流动；用「渐变层裁字 + 药丸层裁盒」的多层背景实现，竖排走 180°、横排走 90°，开启后原描边换成投影，压在画面上依然清晰
-// @changelog   2026-12-09 10.0.0 修竖排多列：部分剧名折到第二列后短列未落底（仍顶对齐），改用 margin-top/bottom:auto 强化交叉轴底对齐，字序仍从上到下
-// @changelog   2026-12-09 6.8.77 竖排方向：仅符号可走 mixed；符号内/旁的文字与数字始终直立（与默认竖立一致），不再因关闭「数字竖立」把字母数字一起横躺
-// @changelog   2026-12-09 6.8.76 修竖排剧名末尾输入光标闪烁：标题层禁止编辑/焦点，caret-color 透明，user-select 禁用
-// @changelog   2026-12-09 6.8.75 修复 YouTube 设置面板打不开：兼容 Trusted Types/CSP（innerHTML 被拦时用策略/DOMParser 写入）；菜单强制打开；悬浮头像被摘掉自动重建；面板控件绑定空值保护
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
+// @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 
 
 

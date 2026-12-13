@@ -1,5 +1,6 @@
 // ==UserScript==
 // @name         视频字幕外挂调节（电脑版）
+// @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
 // @version      2.0.21
 // @changelog   2026-12-13 2.0.21 修爱奇艺全屏时外挂字幕角标拖不动：播放器在捕获阶段吞掉 pointerdown，角标自身监听收不到；改为 window 捕获阶段接管拖动，锁定态给出提示，拖动不再触发播放器控件
@@ -7,18 +8,8 @@
 // @changelog   2026-12-13 2.0.19 放宽对白保留：短台词不再误删；仅滤明确轨名/剧名/类型；全滤空时回退最长行防漏句
 // @changelog   2026-12-13 2.0.18 WeTV：过滤剧名后缀（未剪辑版等）与热播标题叠字；覆盖层去重只留一句对白；藏原生时连子节点字体一并压掉
 // @changelog   2026-12-13 2.0.17 WeTV 覆盖层：加强过滤节目标题/类型串（如「出发团…4.0」「爱情·奇幻·古装」），按对白特征打分保留真台词
-// @changelog   2026-12-13 2.0.16 WeTV 独立覆盖层：过滤轨名/类型标签（中文简体、玄幻等），仅在抄到真台词后才藏原生层，避免勾选覆盖层后字幕消失或叠标签
-// @changelog   2026-12-12 2.0.13 外挂字幕状态角标：透明竖式双列；可拖动/锁定；仅全屏（含页面全屏）显示
-// @changelog   2026-12-12 2.0.12 腾讯视频国际版 WeTV 专项：扩域名与字幕选择器、多行字幕只给有字节点加背景避免整列黑底、外挂时持续隐藏 txp/intl 软字幕、tuneTx 允许多行开场字仍可底对齐
-// @changelog   2026-12-12 2.0.10 修外挂字幕开启后仍显示站点 CC：1.2s 轮询把 caption 层 visibility 强写成 visible，抵消 data-vsa-localhide；外挂在用时跳过站点字幕强制写回并持续 re-hide；隐藏样式补 display:none，textTrack 优先 disabled
-// @changelog   2026-12-12 2.0.9 修 YouTube 设置面板空壳：Trusted Types 下 vsaSetHTML 可能“成功”但内容为 0 节点；打开时检测 childElementCount===0 强制重建；写入后严格校验子节点；失败时纯 DOM 兜底面板
-// @changelog   2026-12-12 2.0.8 修面板内点击/拖动全部失效：拦截站点事件误用捕获阶段 stopPropagation，把面板自己的按钮和滑块事件一起拦死（点保存没反应、进度条拖不动）
-// @changelog   2026-12-11 2.0.7 外挂字幕状态徽标改到右下角，并美化：毛玻璃底、状态圆点、开/关配色与轻阴影
-// @changelog   2026-12-11 2.0.6 全局：使用外挂字幕后隐藏原生软字幕/插件CC/站点自带字幕层与 textTracks；有硬字幕时加深外挂不透明度以便盖住；仅原生硬字幕且无CC/站点软字幕时不改动画面
-// @changelog   2026-12-11 2.0.5 ①全局：有自带/插件 CC（captions 轨或站点 DOM 字幕层）时优先启用 CC，再回退原生 subtitles 轨；②YouTube 强化：扩展电影页 caption 选择器与强制写回、findPlayerHost 识别 html5-video-player/container，去黑边对 YT 容器黑边更敏感，原生 CC 更易被样式接管
-// @changelog   2026-12-10 2.0.4 修「明明是软字幕、外挂字幕也在显示，徽标却报关」：状态判定补上脚本自己的接管证据——tuneSubLayer 摸到带文字的字幕层、或覆盖层取到台词，都记一次「活」（12 秒内有效）；站点字幕层选择器不在软字幕探测名单里时也能认出来
-// @changelog   2026-12-10 2.0.3 状态徽标改按「这页真有没有可显示的外挂字幕」判：结构层扫不到字幕轨/字幕层（硬字幕、纯画面）时显示「外挂字幕 · 关（硬字幕）」或「关（无软字幕）」，不再因为总开关打开就报「开」；加载本地/在线外挂字幕后立即转「开」
 // @description  调节页面视频字幕（字号/颜色/描边/背景/位置/透明度）；自动排除弹幕、屏幕弹窗、菜单与占位文案，仅作用于真字幕层；仅在有效长视频页启用。
+// @description:en Adjust subtitle size, color, outline, background, position and opacity; ignores danmaku, popups, menus and placeholder text; only active on real long-form video pages.
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22ring%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22bar%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c4b5fd%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23ring%29%22%20stroke-width%3D%222.2%22/%3E%20%3C%21--%20subtitle%20bars%20--%3E%20%3Crect%20x%3D%2214%22%20y%3D%2216%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.95%22/%3E%20%3Crect%20x%3D%2218%22%20y%3D%2225%22%20width%3D%2228%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.7%22/%3E%20%3C%21--%20big%20%E5%AD%97%20--%3E%20%3Ctext%20x%3D%2232%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2222%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%AD%97%3C/text%3E%20%3C/svg%3E
 // @match        *://*/*

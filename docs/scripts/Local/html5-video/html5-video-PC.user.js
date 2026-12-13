@@ -13,7 +13,6 @@
 // @changelog   2026-12-11 100.0.4 修复 YouTube 上贴边进度条不显示：子元素改用 createElement 建节点（不再依赖 HTML 解析），TT 兜底补 createHTMLDocument 解析路径（沙箱内 DOMParser 不可用时）
 // @changelog   2026-12-11 100.0.3 修复 YouTube 电脑端贴边进度条与顶部提示不显示：Trusted Types 拦掉 innerHTML / jQuery 建元素，改为 TT 兜底注入与 DOM 建节点
 // @changelog   2026-12-11 100.0.2 贴边进度条加粗 50%：默认高度 4px → 6px（菜单【贴边进度条】高度仍可 1–12px 自调）
-// @changelog   2026-12-11 100.0.1 新增画面比例与缩放：G 循环切换 原始比例 / 适应屏幕 / 铺满裁切 / 拉伸铺满（整屏铺满），] / [ 放大缩小 10%（0.5–3 倍），\ 缩放复位；油猴菜单「画面」四项同步可调，H 快捷键面板已收录
 // @author       Jackson Smith
 // @namespace  local.edge-userscripts/html5-video
 // @license    MIT

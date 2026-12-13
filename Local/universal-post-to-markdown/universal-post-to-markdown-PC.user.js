@@ -1,29 +1,15 @@
 // ==UserScript==
 // @name         Markdown（电脑版）
+// @name:en      Post to Markdown (Desktop)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
 // @version      3.2.14
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。帖旁悬浮导出；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；电脑端支持 ZIP/同名文件夹/浏览器直下。
+// @description:en Export posts from X / Threads / Reddit / Instagram / Facebook / Pinterest / DM / TikTok / Telegram / Weibo / Xiaohongshu / CSDN / Zhihu to Markdown with images and videos; per-post floating export, per-site video mining and multi-video merge; Reddit keeps audio and video together.
 // @changelog   2026-12-10 3.2.14 【Facebook】防串帖：有 post/video id 时禁止无条件挑链；去掉 recent 缓存兜底；全局 script 仅 ID 窗口内取 playable_url
 // @changelog   2026-12-10 3.2.13 【Threads】短视频：本卡识别播放器 UI；用帖子 shortcode 在脚本中按 ID 取 video_versions（防串帖）；有视频指示时不再只当图片
 // @changelog   2026-12-10 3.2.12 【Threads】禁止全页脚本/缓存串帖，仅本卡 DOM+HTML，信息流最多 1 条视频；【Facebook】过滤 audio 轨与 audio/mp4，优先 browser_native_hd / playable_url_quality_hd 有画面链
 // @changelog   2026-12-10 3.2.11 【Threads】视频识别：收集 blob 并扫 video_versions/脚本/og:video；unsafeWindow 缓存 cdninstagram 真链；不再只扫非 blob CDN
 // @changelog   2026-12-10 3.2.10 【Facebook】CSP 会拦 inline script 注入：改为 unsafeWindow 直接补丁页面 XHR/fetch + blob: 脚本兜底；保证下刷 GraphQL 能进缓存
-// @changelog   2026-12-10 3.2.9 【Facebook】关键修复：网络钩子注入到页面上下文（油猴沙箱原钩不到 GraphQL）；页面→脚本同步缓存；导出前合并 page cache + Performance
-// @changelog   2026-12-10 3.2.8 【Facebook】信息流下刷识别：hook XHR/fetch/Performance 缓存 playable_url 并按 video_id 绑定；缺链时扫 Resource Timing；下载优先完整 oe/oh 签名链并多组头重试，403 升级同 path 缓存链
-// @changelog   2026-12-10 3.2.7 【紧急】修复 3.2.6 正则字面量语法错误导致脚本无法运行
-// @changelog   2026-12-10 3.2.6 【Facebook】针对 oe=false 导致 403：优先完整签名链（oe/oh）；同 path 自动升级为带 oe 的长链；403 时复制直链并新标签打开；提示文案不再说「无权限」
-// @changelog   2026-12-10 3.2.5 【Facebook】CDN 403：多组 Referer/Accept 重试；GM anonymous:false；失败时复制直链到剪贴板并提示；修复失败仍显示 vok=1
-// @changelog   2026-12-10 3.2.4 【Facebook】视频下载改为「GM 取字节→blob 落盘」为主，不再把失败的 GM_download 计为成功；加强按 video_id 扫全页 HTML；避免 chrome-extension://invalid
-// @changelog   2026-12-10 3.2.3 【Facebook】修复 CDN 视频下载 CORS/403：fbcdn 走 GM_xmlhttpRequest 并强制 Referer/Origin=facebook.com；跳过会失败的 credentials page fetch；GM_download 同步带 Referer
-// @changelog   2026-12-10 3.2.2 【Facebook】修复视频「Bad URL hash」：提取时保留完整 CDN 签名 query（不再截断长 URL）；加强文件名清理减少 Edge「没有权限」；放宽 MP4 匹配长度
-// @changelog   2026-12-10 3.2.1 【Facebook】优化信息流视频识别：滚动后的帖子通过 post/video ID 关联全局 data-store/script 中的 playable_url，解决仅页首 2-3 条有视频、往下拉全部失败的问题；增加祖先节点与邻近节点扫描
-// @changelog   2026-12-10 3.2.0 【版本】与手机版对齐 3.2.0；版本规则见脚本头说明（无功能变更）
-// @changelog   2026-12-10 3.1.9 【Reddit】全路径走 API fallback_url + HQ 候选；文件夹/ZIP/直下均用 fetchRedditVideoBlob；按 v.redd.it id 去重只留高清
-// @changelog   2026-12-10 3.1.8 【Reddit】v.redd.it 强制 Referer=reddit.com，禁止裸链下载（修复 AccessDenied）；拒绝 XML 错误页
-// @changelog   2026-12-10 3.1.7 【Reddit】帖子 .json 官方 fallback_url；禁止预览 DASH 直下
-// @changelog   2026-12-10 3.1.6 【Reddit】拒绝 DASH_96/240 预览流
-// @changelog   2026-12-10 3.1.5 【视频下载】补收视频 + GM 回退
-// @changelog   2026-12-10 3.1.0 【大版本】分站视频与多视频合并
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*
