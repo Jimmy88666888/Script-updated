@@ -1640,6 +1640,30 @@
       return row(labelText, hint, sel);
     }
 
+    var themeSel = el('select', { class: 'mes-sel' }, [
+      el('option', { value: 'none', text: '关闭' }),
+      el('option', { value: 'dark', text: '暗黑模式' }),
+      el('option', { value: 'warm', text: '暗黑护眼（暖色）' })
+    ]);
+    themeSel.value = cfg.theme;
+    themeSel.addEventListener('change', function () {
+      cfg.theme = themeSel.value;
+      saveCfg();
+      applyTheme();
+    });
+
+    var colsSel = el('select', { class: 'mes-sel' }, [
+      el('option', { value: '1', text: '1 列' }),
+      el('option', { value: '2', text: '2 列' }),
+      el('option', { value: '3', text: '3 列' })
+    ]);
+    colsSel.value = String(clampCols(cfg.cols));
+    colsSel.addEventListener('change', function () {
+      cfg.cols = clampCols(colsSel.value);
+      saveCfg();
+      applyCols();
+    });
+
     var reset = el('button', { class: 'mes-btn', type: 'button', text: '恢复默认' });
     reset.addEventListener('click', function () {
       cfg.active = DEFAULTS.active.slice();
@@ -1652,6 +1676,8 @@
       cfg.highlight = DEFAULTS.highlight;
       cfg.unredirect = DEFAULTS.unredirect;
       cfg.clean = DEFAULTS.clean;
+      cfg.theme = DEFAULTS.theme;
+      cfg.cols = DEFAULTS.cols;
       saveCfg();
       openMode.value = cfg.openMode;
       showFab.value = cfg.showFab;
@@ -1662,10 +1688,14 @@
       toggleRefs.highlight.value = cfg.highlight ? '1' : '0';
       toggleRefs.unredirect.value = cfg.unredirect ? '1' : '0';
       toggleRefs.clean.value = cfg.clean ? '1' : '0';
+      themeSel.value = cfg.theme;
+      colsSel.value = String(clampCols(cfg.cols));
       buildChips();
       syncHotkeyUi();
       applyFab();
       applySerpFeatures();
+      applyTheme();
+      applyCols();
       setStatus(statusLine());
     });
 
@@ -1722,6 +1752,9 @@
       row('快捷键组合', '点一下后按组合键即可改写', keyInput),
       row('聚合条数', '每个引擎最多取多少条', limit),
       row('恢复默认', '重置设置（保留自定义引擎）', reset),
+      el('div', { class: 'mes-sec', text: '外观' }),
+      row('暗黑护眼', '仅作用于搜索结果页，可叠加暖色', themeSel),
+      row('结果列数', '聚合结果每行显示几列（窄屏自动单列）', colsSel),
       el('div', { class: 'mes-sec', text: '结果页增强' }),
       toggleRow('隐藏搜索广告', '按引擎屏蔽推广与广告块', 'adsFilter'),
       toggleRow('关键词高亮', '在结果标题和摘要里标出搜索词', 'highlight'),
@@ -1762,6 +1795,8 @@
       close: close,
       hotkeyOn: hotkeyOn,
       keyInput: keyInput,
+      themeSel: themeSel,
+      colsSel: colsSel,
       customList: customList
     };
 
@@ -1793,6 +1828,8 @@
     renderCustomList();
     syncHotkeyUi();
     applyFab();
+    applyTheme();
+    applyCols();
     setStatus(statusLine());
     return true;
   }
@@ -2106,6 +2143,7 @@
     syncChips();
     applyFab();
     if (serp && ui && !ui.input.value) ui.input.value = serp.query;
+    applyTheme();
     applySerpFeatures();
     watchSerp();
   }
@@ -2117,6 +2155,11 @@
     document.addEventListener('keydown', onKeydown, true);
     window.addEventListener('popstate', refreshSerp);
     window.addEventListener('hashchange', refreshSerp);
+    var rsTimer = null;
+    window.addEventListener('resize', function () {
+      if (rsTimer) clearTimeout(rsTimer);
+      rsTimer = setTimeout(applyCols, 150);
+    });
     // 页面脚本常在加载后才补内容，稍后再补两轮
     setTimeout(function () {
       if (serp) applySerpFeatures();
@@ -2142,6 +2185,7 @@
       isRedirect: isRedirect,
       queryTokens: queryTokens,
       escapeReg: escapeReg,
+      clampCols: clampCols,
       comboFromEvent: comboFromEvent,
       matchesCombo: matchesCombo,
       trimText: trimText
