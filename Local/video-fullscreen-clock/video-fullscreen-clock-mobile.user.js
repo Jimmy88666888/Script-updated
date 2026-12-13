@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         视频全屏显示时间（手机版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.6
-// @changelog   2026-12-13 1.0.6 与电脑版同步：显示顺序改为「名称 → 阳历日期 → 阴历 → 周几 → 时间 → 天气」，阴历去掉「农历」二字
+// @version      1.0.7
+// @changelog   2026-12-13 1.0.7 与电脑版同步：天气支持「自定义城市」（填城市名/时区名），所有时区行统一显示该城市天气，不随时区城市变化；留空仍按各时区城市取
+// @changelog   2026-12-13 1.0.6 显示顺序改为「名称 → 阳历日期 → 阴历 → 周几 → 时间 → 天气」，阴历去掉「农历」二字
 // @changelog   2026-12-12 1.0.5 与电脑版同步：顶部时间条改「向两侧延伸」——多时区横向并排成多列、单行不折行，居中从中心向两侧、靠右向左、靠左向右延伸，字序一律从左到右；放不下先缩字号，缩到下限才回多行
 // @changelog   2026-12-12 1.0.4 与电脑版同步：底部多时区条改「单行居中」——以屏幕中心为锚点向两侧延展，一行放不下先缩字号，缩到下限才回退换行
 // @changelog   2026-12-12 1.0.3 底部多时区条背景固定纯透明：不再跟随全局「背景色 / 背景透明度」，压在网页或视频上只剩一行字（全屏贴底那条同享）
@@ -225,6 +226,7 @@
     let rainbowText = GM_getValue("rainbow_text");//炫彩渐变字（v1.0.1）
     let rainbowStyle = GM_getValue("rainbow_style");//渐变配色：rainbow/neon/aurora/sunset/gold
     let weatherShow = GM_getValue("show_weather");//显示实时天气
+    let weatherCity = GM_getValue("weather_city");//天气固定城市（留空则跟随时区城市）
     let showDate = GM_getValue("show_date");//显示日期（年-月-日）
     let showWeekday = GM_getValue("show_weekday");//显示星期
     let showLunar = GM_getValue("show_lunar");//显示农历（北京时间）
@@ -431,6 +433,7 @@
     rainbowText = (rainbowText == undefined)?false:rainbowText;
     if (!RAINBOW_PALETTES[rainbowStyle]) rainbowStyle = "rainbow";
     weatherShow = (weatherShow == undefined)?true:weatherShow;
+    weatherCity = (weatherCity == undefined || weatherCity === null) ? "" : String(weatherCity).trim();
     showDate = (showDate == undefined)?true:showDate;
     showWeekday = (showWeekday == undefined)?true:showWeekday;
     showLunar = (showLunar == undefined)?true:showLunar;
@@ -794,7 +797,9 @@
             <input type="checkbox" name="inline-show" id="vts-general-check11">
             <label for="left" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示">网页/内嵌视频显示💬</label><br>
             <input type="checkbox" name="show-weather" id="vts-general-check6">
-            <label for="left" title="每个时区后面追加该城市的实时天气（Open-Meteo，需联网；取不到就自动不显示）">显示实时天气💬</label><br>
+            <label for="left" title="在每个时区后面追加实时天气（Open-Meteo，需联网；取不到就自动不显示）">显示实时天气💬</label><br>
+            <label title="天气固定取这个城市；留空则各时区取各自城市的天气。填城市名（北京/杭州/Shanghai）或时区名都行">天气城市💬：</label>
+            <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京" spellcheck="false"><br>
             <input type="checkbox" name="bottom-bar" id="vts-general-check5">
             <label for="left" title="在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）">底部多时区条💬</label><br>
             <input type="checkbox" name="show-date" id="vts-general-check7">

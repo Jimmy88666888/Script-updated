@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         视频全屏显示时间（电脑版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.6
+// @version      1.0.7
+// @changelog   2026-12-13 1.0.7 天气支持「自定义城市」：设置里填城市名（如 北京/杭州，也认时区名），所有时区行统一显示该城市天气，不再随时区城市变化；留空仍按各时区城市取
 // @changelog   2026-12-13 1.0.6 显示顺序改为「名称 → 阳历日期 → 阴历 → 周几 → 时间 → 天气」，阴历去掉「农历」二字；顶部条 / 网页悬浮时钟 / 底部多时区条三处一致
 // @changelog   2026-12-12 1.0.5 顶部时间条也改「向两侧延伸」：多时区横向并排成多列、单行不折行，居中从中心向两侧展开、靠右向左延伸、靠左向右延伸，字序一律从左到右；放不下先缩字号，缩到下限才回多行
 // @changelog   2026-12-12 1.0.4 底部多时区条改「单行居中」：以屏幕中心为锚点向左右两侧延展，不再多行堆在中间；一行放不下先按总宽缩字号，缩到下限才回退换行
@@ -1445,6 +1446,8 @@
         rainbowText = false;
         rainbowStyle = "rainbow";
         weatherShow = true;
+        weatherCity = "";
+        try { GM_setValue("weather_city", ""); } catch (e) {}
         showDate = true;
         showWeekday = true;
         showLunar = true;
@@ -2142,13 +2145,68 @@
         return null;
     }
 
+    // v1.0.7：自定义天气城市。设了之后所有时区行共用同一份天气，不随时区城市变化。
+    const WEATHER_CUSTOM_KEY = "@custom";
+
     function weatherOf(zone) {
         if (!weatherShow) return "";
-        const w = weatherState[zone.tz];
+        const w = weatherState[weatherCity ? WEATHER_CUSTOM_KEY : zone.tz];
         return (w && w.text) ? w.text : "";
     }
 
-    // 拉取天气：每个时区一条请求，失败就保持空白，不打扰
+    // 自定义城市坐标：先查内置表（城市名 / 时区名），查不到再走 Open-Meteo 地理编码
+    const geocodeCache = {};
+    function coordOfCity(name) {
+        const t = String(name || "").trim();
+        if (!t) return null;
+        const tz = resolveZone(t);
+        if (tz && coordOf(tz)) return coordOf(tz);
+        const byName = CITY_ZONES[zoneKey(t)];
+        if (byName && coordOf(byName)) return coordOf(byName);
+        return null;
+    }
+
+    function geocodeCity(name, done) {
+        const key = zoneKey(name) || String(name);
+        const hit = geocodeCache[key];
+        if (hit && (Date.now() - hit.ts) < 3600 * 1000) { done(hit.coord); return; }
+        const url = "https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&format=json&name=" +
+            encodeURIComponent(String(name).trim());
+        fetch(url, { credentials: "omit" })
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+                const first = j && j.results && j.results[0];
+                const coord = (first && typeof first.latitude === "number" && typeof first.longitude === "number")
+                    ? [first.latitude, first.longitude] : null;
+                geocodeCache[key] = { coord: coord, ts: Date.now() };
+                done(coord);
+            })
+            .catch(function () {
+                geocodeCache[key] = { coord: null, ts: Date.now() };
+                done(null);
+            });
+    }
+
+    function fetchWeatherInto(st, coord) {
+        st.pending = true;
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + coord[0] +
+            "&longitude=" + coord[1] + "&current=temperature_2m,weather_code&timezone=auto";
+        fetch(url, { credentials: "omit" })
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+                const c = j && j.current;
+                if (c && typeof c.temperature_2m === "number") {
+                    st.text = (WCODE[c.weather_code] || "天气") + " " + Math.round(c.temperature_2m) + "°";
+                }
+                st.ts = Date.now();
+            })
+            .catch(function () {
+                st.ts = Date.now(); // 失败也记时间，避免每秒重试
+            })
+            .then(function () { st.pending = false; });
+    }
+
+    // 拉取天气：自定义城市只发一条请求；否则每个时区一条。失败就保持空白，不打扰
     let weatherLastCheck = 0;
     const WEATHER_CHECK_GAP = 30 * 1000; // 每 30 秒才检查一次，不必每秒遍历时区
     function refreshWeather(force) {
@@ -2157,29 +2215,38 @@
         const now = Date.now();
         if (!force && weatherLastCheck && (now - weatherLastCheck) < WEATHER_CHECK_GAP) return;
         weatherLastCheck = now;
+        if (weatherCity) {
+            const st = weatherState[WEATHER_CUSTOM_KEY] || (weatherState[WEATHER_CUSTOM_KEY] = {});
+            if (st.pending) return;
+            if (st.ts && (now - st.ts) < WEATHER_TTL) return;
+            const coord = coordOfCity(weatherCity);
+            if (coord) { fetchWeatherInto(st, coord); return; }
+            st.pending = true;
+            geocodeCity(weatherCity, function (c) {
+                if (!c) { st.ts = Date.now(); st.pending = false; return; }
+                fetchWeatherInto(st, c);
+            });
+            return;
+        }
         getZones().forEach(function (zone) {
             const st = weatherState[zone.tz] || (weatherState[zone.tz] = {});
             if (st.pending) return;
             if (st.ts && (now - st.ts) < WEATHER_TTL) return;
             const coord = coordOfZone(zone);
             if (!coord) return; // 完全查不到城市的时区，不取天气
-            st.pending = true;
-            const url = "https://api.open-meteo.com/v1/forecast?latitude=" + coord[0] +
-                "&longitude=" + coord[1] + "&current=temperature_2m,weather_code&timezone=auto";
-            fetch(url, { credentials: "omit" })
-                .then(function (r) { return r.json(); })
-                .then(function (j) {
-                    const c = j && j.current;
-                    if (c && typeof c.temperature_2m === "number") {
-                        st.text = (WCODE[c.weather_code] || "天气") + " " + Math.round(c.temperature_2m) + "°";
-                    }
-                    st.ts = Date.now();
-                })
-                .catch(function () {
-                    st.ts = Date.now(); // 失败也记时间，避免每秒重试
-                })
-                .then(function () { st.pending = false; });
+            fetchWeatherInto(st, coord);
         });
+    }
+
+    // 设置面板切换天气城市：清掉旧的自定义天气，立刻重取
+    function setWeatherCity(value) {
+        const next = String(value == null ? "" : value).trim();
+        if (next === weatherCity) return;
+        weatherCity = next;
+        GM_setValue("weather_city", weatherCity);
+        delete weatherState[WEATHER_CUSTOM_KEY];
+        weatherLastCheck = 0;
+        refreshWeather(true);
     }
 
     function zoneParts(zone, date) {
