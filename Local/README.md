@@ -27,7 +27,7 @@ This folder holds my personal Tampermonkey userscripts. Every script must follow
 | edge-dl | EdgeDL 下载接管（电脑版 / 手机版） | 3.1.4 |
 | html5-video | HTML5 视频播放手势工具（电脑版 / 手机版） | 100.0.6 |
 | LinkSwift-CloudLink | 云链直链助手（手机版） | 1.2.2 |
-| multi-engine-search | 多引擎搜索（电脑版 / 手机版） | 10.8.0 |
+| multi-engine-search | 多引擎搜索（电脑版 / 手机版） | 10.8.1 |
 | universal-post-to-markdown | 帖子转 Markdown（电脑版 / 手机版） | 3.2.14 |
 | universal-web-recorder | 网页录制器（电脑版 / 手机版） | 1.17.0 |
 | video-episode-info | 视频剧集信息显示（电脑版 / 手机版） | 10.1.4 |
@@ -35,3 +35,4 @@ This folder holds my personal Tampermonkey userscripts. Every script must follow
 | video-subtitle-adjust | 视频字幕外挂调节（电脑版 / 手机版） | 2.0.21 |
 
 安装地址 / Install: `https://jimmy88666888.github.io/Script-updated/scripts/Local/<目录>/<脚本文件>`，仓库 / Repo: <https://github.com/Jimmy88666888/Script-updated>。
+
