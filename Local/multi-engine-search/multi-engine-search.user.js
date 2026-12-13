@@ -2068,6 +2068,7 @@
 
     var reset = el('button', { class: 'mes-btn', type: 'button', text: '恢复默认' });
     reset.addEventListener('click', function () {
+      var prevLang = cfg.lang;
       cfg.active = DEFAULTS.active.slice();
       cfg.openMode = DEFAULTS.openMode;
       cfg.showFab = DEFAULTS.showFab;
@@ -2085,6 +2086,7 @@
       cfg.riskDomains = [];
       cfg.riskAllow = [];
       cfg.freeCopy = DEFAULTS.freeCopy;
+      cfg.lang = DEFAULTS.lang;
       saveCfg();
       openMode.value = cfg.openMode;
       showFab.value = cfg.showFab;
@@ -2098,6 +2100,7 @@
       toggleRefs.riskFilter.value = cfg.riskFilter ? '1' : '0';
       toggleRefs.freeCopy.value = cfg.freeCopy ? '1' : '0';
       themeSel.value = cfg.theme;
+      langSel.value = cfg.lang;
       colsSel.value = String(clampCols(cfg.cols));
       serpColsSel.value = String(clampSerpCols(cfg.serpCols));
       riskInput.value = '';
@@ -2111,6 +2114,7 @@
       applySerpCols();
       applyCopyFreedom();
       setStatus(statusLine());
+      if (prevLang !== cfg.lang) rebuildUI();
     });
 
     // 自定义引擎
@@ -2265,6 +2269,14 @@
   /* ------------------------------------------------------------------ *
    * 面板开关
    * ------------------------------------------------------------------ */
+
+  // 语言切换后整体重建面板（避免逐个改文案）
+  function rebuildUI() {
+    if (ui && ui.host && ui.host.parentNode) ui.host.parentNode.removeChild(ui.host);
+    ui = null;
+    if (!buildUI()) return;
+    refreshSerp();
+  }
 
   function openPanel(prefill) {
     if (!ui) return;
