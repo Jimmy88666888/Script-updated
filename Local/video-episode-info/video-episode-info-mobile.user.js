@@ -1776,9 +1776,7 @@
         let base = parts.length > 1
             ? (parts[0].trim() || parts.slice(1).join('').trim() || noRuntime)
             : noRuntime;
-        // 腾讯常见「重生密码_01_电视剧_…」：去掉纯数字集数段。
-        // 只认「开头」或「分隔符包围」的纯数字，不能按空格剥——否则「欢乐颂 3」这类季数会被削掉。
-        base = base.replace(/(?:^|[_\-—|]+\s*)0*\d{1,3}\s*(?=[_\-—|]+|$)/g, ' ').replace(/\s+/g, ' ').trim() || base;
+        // 集数不在这里剥：「重生密码_01_电视剧」只去掉类型词，01 交给末尾的 attachEpisodeMarker 归一化
         base = base.replace(SITE_TAIL_RE, '');
         // 详情按钮类噪声（更多信息 / 查看详情）可能留在中段或尾巴，兜底路径也统一剥一次
         base = base.replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim() || base;
@@ -1786,10 +1784,8 @@
         base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|酷播|唐人街影院|iyf\.tv|kubb\.tv|iQIYI|iQ\.com|iq\.com)\s*$/i, '').trim();
         base = base.replace(/\s*[-–—|]\s*iQIYI\s*[|｜]?\s*iQ\.com\s*$/i, '').trim();
         base = base.replace(/^Watch\s+the\s+latest\s+/i, '').replace(/\s+online\s+with\s+.*$/i, '').trim() || base;
-        // 「剧名-28-免费在线观看」中间的裸集数段（iyf / kubb / 部分 MacCMS 标题）
-        base = base.replace(/(?:^|[-—|_\s])0*\d{1,3}(?=[-—|_\s](?:免费|在线|高清|正片|全集|更新|酷播|$))/g, ' ').replace(/\s+/g, ' ').trim() || base;
-        // 酷播「多喜一家人01」：仅剥离紧贴的 2–3 位集数；单位数（王牌对王牌2）视为系列名一部分，保留不补零
-        base = base.replace(/([\u4e00-\u9fff]{2,})0*(\d{2,3})\s*$/, '$1');
+        // 裸集数段也不提前删：「剧名-28-免费在线观看」先去掉噪声词，28 由末尾的集数标记统一保留并补 0
+        // 「多喜一家人01」这类紧贴的补零集数保留，交给集数标记处理；单位数（王牌对王牌2）仍视为片名
         // 标题常见「剧名+类型词+第N集」，切掉集数后类型词会粘在剧名尾巴上
         base = base.replace(/(电视连续剧|电视剧|网络剧|综艺(节目)?|动漫|动画片?|纪录片|电影|短剧)$/,'').trim() || base;
         // 去掉标题里已可识别的英文集数标记，避免与集数列重复
