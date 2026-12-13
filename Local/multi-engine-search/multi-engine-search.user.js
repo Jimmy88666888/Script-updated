@@ -1378,7 +1378,26 @@
       '[data-mes-blk="1"]>[data-mes-blk-row] span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '[data-mes-blk="1"]>[data-mes-blk-row] button{flex:0 0 auto;border:0;background:transparent;color:#7f8899;font:12px/1 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;padding:2px 4px}',
       'html.mes-dark [data-mes-blk="1"]>[data-mes-blk-row]{color:#a8b1c0;background:rgba(160,170,190,.12);border-color:rgba(160,170,190,.4)}',
-      'html.mes-dark [data-mes-blk="1"]>[data-mes-blk-row] b{color:#ffb3a8}'
+      'html.mes-dark [data-mes-blk="1"]>[data-mes-blk-row] b{color:#ffb3a8}',
+      // 右侧贴边翻页面板
+      '.mes-rail{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:4px;width:52px;padding:6px 5px;box-sizing:border-box;background:rgba(22,24,30,.92);border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:10px 0 0 10px;box-shadow:0 8px 24px rgba(0,0,0,.28);color:#e6e8ee;font:12px/1.2 -apple-system,"Microsoft YaHei",sans-serif;backdrop-filter:blur(8px);transition:width .18s ease,padding .18s ease}',
+      '.mes-rail *{box-sizing:border-box}',
+      '.mes-rail-hd{display:flex;align-items:center;justify-content:space-between;gap:2px;padding:0 2px;color:#9aa3b2;font-size:11px}',
+      '.mes-rail-page{text-align:center;font-weight:600;font-size:11px;color:#cfe0ff;white-space:nowrap;overflow:hidden}',
+      '.mes-rail-b{display:block;width:100%;height:28px;border:0;border-radius:7px;background:rgba(255,255,255,.06);color:#dfe4ee;font:13px/1 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;transition:background .12s}',
+      '.mes-rail-b:hover{background:rgba(76,141,255,.35);color:#fff}',
+      '.mes-rail-b:active{background:rgba(76,141,255,.55)}',
+      '.mes-rail-mini{width:16px;height:18px;font-size:11px;padding:0;background:transparent;color:#8b93a3}',
+      '.mes-rail-gripbar{display:none;cursor:pointer;writing-mode:vertical-rl;letter-spacing:2px;text-align:center;color:#9aa3b2;font-size:11px;padding:6px 0}',
+      '.mes-rail.mes-rail-min{width:18px;padding:6px 0;gap:0;overflow:hidden}',
+      '.mes-rail.mes-rail-min:hover{width:52px;padding:6px 5px}',
+      '.mes-rail.mes-rail-min .mes-rail-hd,.mes-rail.mes-rail-min .mes-rail-page,.mes-rail.mes-rail-min .mes-rail-b{display:none}',
+      '.mes-rail.mes-rail-min .mes-rail-gripbar{display:flex;align-items:center;justify-content:center;height:120px}',
+      '.mes-rail.mes-rail-min:hover .mes-rail-gripbar{display:none}',
+      '.mes-rail.mes-rail-min:hover .mes-rail-hd,.mes-rail.mes-rail-min:hover .mes-rail-page,.mes-rail.mes-rail-min:hover .mes-rail-b{display:block}',
+      'html.mes-dark .mes-rail{background:rgba(16,18,23,.94);border-color:rgba(255,255,255,.12)}',
+      '@media (max-width:520px){.mes-rail{width:44px;padding:5px 4px;gap:3px}.mes-rail-b{height:26px}.mes-rail.mes-rail-min{width:16px}.mes-rail.mes-rail-min:hover{width:44px;padding:5px 4px}}',
+      '@media print{.mes-rail{display:none!important}}'
     ].join('');
     (document.head || document.documentElement).appendChild(style);
     pageStyle = style;
@@ -2222,7 +2241,10 @@
 
   /* 自动翻页 */
 
-  var pagerState = { started: false, loading: false, pages: 0, nextUrl: '', io: null, seen: Object.create(null) };
+  var pagerState = {
+    started: false, loading: false, pages: 0, nextUrl: '', io: null,
+    seen: Object.create(null), anchors: [], stopped: false, done: false
+  };
 
   function findNextInDoc(doc) {
     var sels = ['#pnnext', 'a.sb_pagN', '#page a.n', '#pagebar_container a#sogou_next', 'a.next', 'a.pg_next',
@@ -2249,20 +2271,47 @@
       document.body.appendChild(n);
     }
     n.textContent = text || '';
+    updateRail();
   }
 
-  function pagerStop(msg) {
+  function pagerDetach() {
     if (pagerState.io) {
       try {
         pagerState.io.disconnect();
       } catch (e) {
         /* 忽略 */
       }
-      pagerState.io = null;
     }
     var s = document.getElementById('mes-pager-sentinel');
     if (s && s.parentNode) s.parentNode.removeChild(s);
+  }
+
+  function pagerStop(msg) {
+    pagerDetach();
+    pagerState.done = true;
     pagerNote(msg || L('已自动翻页 ' + pagerState.pages + ' 页', 'Auto-loaded ' + pagerState.pages + ' page(s)'));
+  }
+
+  // 记住每一页的第一条结果，供“上一页/下一页”跳转
+  function pagerAddAnchor(page, node) {
+    if (!node || !node.nodeType) return;
+    pagerState.anchors.push({ page: page, el: node });
+  }
+
+  function pagerPageCount() {
+    return 1 + pagerState.pages;
+  }
+
+  function pagerCurrentPage() {
+    var anchors = pagerState.anchors;
+    var cur = 1;
+    for (var i = 0; i < anchors.length; i++) {
+      var el = anchors[i].el;
+      if (!el || !el.isConnected) continue;
+      if (el.getBoundingClientRect().top <= 140) cur = anchors[i].page;
+      else break;
+    }
+    return cur;
   }
 
   // 自动翻页的容器：已知引擎用固定选择器，其余用首条结果块的父节点承接
@@ -2281,7 +2330,7 @@
   }
 
   function loadNextPage() {
-    if (!serp || pagerState.loading || !pagerState.nextUrl) return;
+    if (!serp || pagerState.loading || !pagerState.nextUrl || pagerState.stopped || pagerState.done) return;
     var target = pagerTarget();
     if (!target) return;
     pagerState.loading = true;
@@ -2305,16 +2354,19 @@
         return;
       }
       var added = 0;
+      var firstNode = null;
       for (var i = 0; i < items.length; i++) {
         var key = resultKey(items[i]);
         if (key && pagerState.seen[key]) continue;
         var node = document.importNode(items[i], true);
         node.setAttribute('data-mes-paged', '1');
         target.list.appendChild(node);
+        if (!firstNode) firstNode = node;
         if (key) pagerState.seen[key] = 1;
         added++;
       }
       pagerState.pages++;
+      if (firstNode) pagerAddAnchor(pagerState.pages + 1, firstNode);
       pagerState.nextUrl = findNextInDoc(doc);
       pagerNote(L('已自动翻页 ' + pagerState.pages + ' 页', 'Auto-loaded ' + pagerState.pages + ' page(s)'));
       if (!added) {
@@ -2339,33 +2391,206 @@
     });
   }
 
+  function ensurePagerObserver(sentinel) {
+    if (typeof IntersectionObserver !== 'function') return false;
+    if (!pagerState.io) {
+      try {
+        pagerState.io = new IntersectionObserver(function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting) loadNextPage();
+          }
+        }, { rootMargin: '600px' });
+      } catch (e) {
+        pagerState.io = null;
+        return false;
+      }
+    }
+    pagerState.io.observe(sentinel);
+    return true;
+  }
+
+  function pagerSentinel() {
+    var s = document.getElementById('mes-pager-sentinel');
+    if (!s) {
+      s = document.createElement('div');
+      s.id = 'mes-pager-sentinel';
+      s.style.cssText = 'height:1px';
+      document.body.appendChild(s);
+    }
+    return s;
+  }
+
   function initAutoPager() {
     if (!cfg.autoPager || !serp || !document.body) return;
-    if (pagerState.started) return;
+    if (pagerState.started || pagerState.done) return;
     if (!pagerTarget()) return;
     pagerState.started = true;
     pagerState.seen = Object.create(null);
-    serpBlocks().forEach(function (b) {
+    var blocks = serpBlocks();
+    blocks.forEach(function (b) {
       var k = resultKey(b);
       if (k) pagerState.seen[k] = 1;
     });
+    if (blocks.length) pagerAddAnchor(1, blocks[0]);
     pagerState.nextUrl = findNextInDoc(document);
     if (!pagerState.nextUrl) return;
-    if (typeof IntersectionObserver !== 'function') return;
-    var sentinel = document.createElement('div');
-    sentinel.id = 'mes-pager-sentinel';
-    sentinel.style.cssText = 'height:1px';
-    document.body.appendChild(sentinel);
-    try {
-      pagerState.io = new IntersectionObserver(function (entries) {
-        for (var i = 0; i < entries.length; i++) {
-          if (entries[i].isIntersecting) loadNextPage();
-        }
-      }, { rootMargin: '600px' });
-      pagerState.io.observe(sentinel);
-    } catch (e) {
-      /* 忽略 */
+    if (!ensurePagerObserver(pagerSentinel())) return;
+  }
+
+  // 手动暂停 / 继续
+  function pagerPause() {
+    if (!pagerState.started || pagerState.stopped || pagerState.done) return false;
+    pagerDetach();
+    pagerState.stopped = true;
+    pagerNote(L('已暂停自动翻页 · 共 ' + pagerPageCount() + ' 页', 'Auto-pager paused · ' + pagerPageCount() + ' page(s)'));
+    return true;
+  }
+
+  function pagerResume() {
+    if (pagerState.started && !pagerState.stopped && !pagerState.done) return false;
+    if (pagerState.done) pagerState.done = false;
+    pagerState.stopped = false;
+    if (!pagerState.started) {
+      initAutoPager();
+      if (!pagerState.started) return false;
+    } else {
+      if (!pagerState.nextUrl) pagerState.nextUrl = findNextInDoc(document);
+      if (!pagerState.nextUrl) return false;
+      if (!ensurePagerObserver(pagerSentinel())) return false;
     }
+    pagerNote(L('已继续自动翻页 · 共 ' + pagerPageCount() + ' 页', 'Auto-pager resumed · ' + pagerPageCount() + ' page(s)'));
+    return true;
+  }
+
+  function scrollToY(y) {
+    try {
+      window.scrollTo({ top: Math.max(0, Math.round(y)), behavior: 'smooth' });
+    } catch (e) {
+      window.scrollTo(0, Math.max(0, Math.round(y)));
+    }
+  }
+
+  // 页间跳转：-1 上一页，+1 下一页；下一页未加载时先拉取
+  function pagerGoto(delta) {
+    var want = pagerCurrentPage() + delta;
+    var total = pagerPageCount();
+    if (want <= 0) {
+      scrollToY(0);
+      return;
+    }
+    if (want > total) {
+      if (pagerState.nextUrl && !pagerState.loading && !pagerState.stopped && !pagerState.done) loadNextPage();
+      return;
+    }
+    var anchors = pagerState.anchors;
+    for (var i = 0; i < anchors.length; i++) {
+      if (anchors[i].page !== want) continue;
+      var el = anchors[i].el;
+      if (!el || !el.isConnected) return;
+      var top = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 8;
+      scrollToY(top);
+      return;
+    }
+  }
+
+  /* --------------------------------------------------------------- *
+   * 右侧贴边翻页面板
+   * --------------------------------------------------------------- */
+
+  var railState = { el: null, page: null, pause: null, min: false, bound: false };
+
+  function railBtn(label, title, onClick, extra) {
+    var b = el('button', {
+      class: 'mes-rail-b' + (extra ? ' ' + extra : ''),
+      type: 'button',
+      title: title,
+      text: label
+    });
+    b.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      onClick(ev);
+    });
+    return b;
+  }
+
+  function updateRail() {
+    var r = railState;
+    if (!r.el || !r.el.isConnected) return;
+    var cur = pagerCurrentPage();
+    var total = pagerPageCount();
+    r.page.textContent = L('第 ' + cur + ' / ' + total + ' 页', 'P. ' + cur + '/' + total);
+    var running = pagerState.started && !pagerState.stopped && !pagerState.done;
+    r.pause.textContent = running ? '⏸' : '▶';
+    r.pause.title = running ? L('暂停自动翻页', 'Pause auto-paging') : L('继续自动翻页', 'Resume auto-paging');
+  }
+
+  function toggleRail(min) {
+    railState.min = min === undefined ? !railState.min : !!min;
+    if (railState.el) railState.el.classList.toggle('mes-rail-min', railState.min);
+  }
+
+  function removeRail() {
+    if (railState.el && railState.el.parentNode) railState.el.parentNode.removeChild(railState.el);
+    railState.el = null;
+  }
+
+  function initPagerRail() {
+    if (!serp || !document.body) {
+      removeRail();
+      return;
+    }
+    if (!cfg.railOn) {
+      removeRail();
+      return;
+    }
+    if (railState.el && railState.el.isConnected) {
+      updateRail();
+      return;
+    }
+    var wrap = el('div', { class: 'mes-rail' + (railState.min ? ' mes-rail-min' : ''), id: 'mes-rail' });
+    wrap.addEventListener('mouseenter', function () {
+      if (railState.min) wrap.classList.remove('mes-rail-min');
+    });
+    wrap.addEventListener('mouseleave', function () {
+      if (railState.min) wrap.classList.add('mes-rail-min');
+    });
+    var head = el('div', { class: 'mes-rail-hd' }, [
+      el('span', { class: 'mes-rail-grip', text: '翻页' }),
+      railBtn('»', L('收起贴边', 'Collapse to edge'), function () { toggleRail(true); }, 'mes-rail-mini')
+    ]);
+    var page = el('div', { class: 'mes-rail-page', text: '第 1 / 1 页' });
+    var pause = railBtn('⏸', L('暂停自动翻页', 'Pause auto-paging'), function () {
+      if (pagerState.started && !pagerState.stopped && !pagerState.done) pagerPause();
+      else pagerResume();
+      updateRail();
+    });
+    var prev = railBtn('▲', L('上一页', 'Previous page'), function () { pagerGoto(-1); updateRail(); });
+    var next = railBtn('▼', L('下一页', 'Next page'), function () { pagerGoto(1); updateRail(); });
+    var top = railBtn('⤒', L('回到顶部', 'Back to top'), function () { scrollToY(0); });
+    var bottom = railBtn('⤓', L('回到底部', 'Go to bottom'), function () {
+      scrollToY((document.documentElement.scrollHeight || 0));
+    });
+    var grip = el('div', { class: 'mes-rail-gripbar', text: '‹' });
+    grip.addEventListener('click', function () { toggleRail(false); });
+    [head, page, pause, prev, next, top, bottom, grip].forEach(function (n) { wrap.appendChild(n); });
+    document.body.appendChild(wrap);
+    railState.el = wrap;
+    railState.page = page;
+    railState.pause = pause;
+    if (!railState.bound) {
+      railState.bound = true;
+      var tick = null;
+      window.addEventListener('scroll', function () {
+        if (!railState.el) return;
+        if (tick) return;
+        tick = setTimeout(function () {
+          tick = null;
+          updateRail();
+        }, 120);
+      }, { passive: true });
+    }
+    updateRail();
   }
 
   /* 解除复制限制 */
@@ -3671,7 +3896,12 @@
       }
       var oldSentinel = document.getElementById('mes-pager-sentinel');
       if (oldSentinel && oldSentinel.parentNode) oldSentinel.parentNode.removeChild(oldSentinel);
-      pagerState = { started: false, loading: false, pages: 0, nextUrl: '', io: null, seen: Object.create(null), href: location.href };
+      pagerState = {
+        started: false, loading: false, pages: 0, nextUrl: '', io: null,
+        seen: Object.create(null), anchors: [], stopped: false, done: false,
+        href: location.href
+      };
+      railState.min = false;
     }
     if (!pagerState.href) pagerState.href = location.href;
     syncChips();
@@ -3682,6 +3912,7 @@
     applySerpFeatures();
     watchSerp();
     initAutoPager();
+    initPagerRail();
   }
 
   function init() {
