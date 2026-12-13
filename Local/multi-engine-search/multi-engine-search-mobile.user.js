@@ -2,7 +2,7 @@
 // @name         多引擎搜索（手机版）
 // @name:en      Multi-Engine Search (Mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.3.0
+// @version      10.4.0
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @description  多引擎搜索（手机版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -47,6 +47,8 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
+// 10.4.0 2026-12-13  屏蔽规则覆盖自有聚合结果（命中折叠为「已屏蔽 · 域名」一行，可点显示还原，规则/订阅改动即时重算）；
+//                    手机版新增「仅 WiFi 下更新订阅」，移动网络下跳过自动拉取，手动「更新订阅」仍强制刷新
 // 10.3.0 2026-12-13  新增 uBlacklist 兼容的结果屏蔽：支持 *://*.站点/* 匹配模式、/正则/、裸域名三种写法，命中结果
 //                    折叠为一行「已屏蔽」提示可展开；支持添加 uBlacklist 订阅地址（含 TSV 两级订阅），规则与拉取结果
 //                    分开缓存，24 小时内不重复请求，设置页可看规则条数并手动更新；设置面板窄屏（≤520px）改为规则框整行铺满
@@ -57,14 +59,11 @@
 //                    通用定位）；新增外链中继直达，仅保留 7 家主流站点的中继格式，中继页直接跳转、页面内链接自动还原
 // 10.1.0 2026-12-13  结果页增强：结果前显示网站图标、结果自动编号、关键词过滤（命中标题或摘要即隐藏，支持自定义
 //                    屏蔽词）、自动翻页（部分引擎滚动到底自动加载下一页并续号）
-// 10.0.0 2026-12-13  统一双端版本号；作者改为 Jackson Smith，补齐脚本说明与图标；界面中英双语（默认跟随系统）；
-//                    新增手机版（底部抽屉、加大触控尺寸、单列布局）；敏感页保护：排除本机/内网/支付与网银域名，
-//                    运行时跳过 IP、内网、登录/支付路径及含密码框页面
 
 (function () {
   'use strict';
 
-  var VERSION = '10.3.0';
+  var VERSION = '10.4.0';
   var FORCE_MOBILE = true;
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
@@ -95,6 +94,7 @@
     blockOn: true,       // uBlacklist 兼容的结果屏蔽
     blockRules: '',      // 手动规则，每行一条
     blockSubs: [],       // uBlacklist 订阅 [{ url, on }]
+    subsWifiOnly: true,  // 手机端仅在 WiFi 下自动更新订阅（手动更新不受限）
     autoPager: true,     // 滚动到底自动加载下一页
     directJump: true,    // 外链中继页直达
     custom: [],
@@ -176,7 +176,12 @@
     ['更新订阅', 'Refresh subs'],
     ['已屏蔽', 'Blocked'],
     ['展开', 'Show'],
-    ['收起', 'Hide']
+    ['收起', 'Hide'],
+    ['仅 WiFi 下更新订阅', 'Refresh subs on Wi-Fi only'],
+    ['移动网络下不自动拉取规则，手动「更新订阅」仍可强制刷新', 'Skip automatic rule refresh on mobile data; the Refresh button still works'],
+    ['显示', 'Show'],
+    ['已按屏蔽规则折叠 ', 'Folded by block rules: '],
+    [' 条聚合结果', ' aggregated results']
   ];
 
   var I18N = {};
@@ -1159,7 +1164,7 @@
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
     if (['auto', 'zh', 'en'].indexOf(cfg.lang) < 0) cfg.lang = 'auto';
     ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy',
-      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'directJump', 'blockOn'].forEach(function (key) {
+      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'directJump', 'blockOn', 'subsWifiOnly'].forEach(function (key) {
       cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
     });
     cfg.blockRules = typeof cfg.blockRules === 'string' ? cfg.blockRules : '';
@@ -1192,6 +1197,7 @@
   var serp = null;
   var busy = false;
   var ui = null;
+  var lastRender = null;   // 最近一次聚合结果，供规则变化后重新套用
 
   /* ------------------------------------------------------------------ *
    * 打开标签页 / 请求
@@ -2135,7 +2141,24 @@
     return { rules: rules, children: children };
   }
 
+  // 网络类型：桌面浏览器拿不到网络类型时按 WiFi 处理，不拦自动更新
+  function netIsWifi() {
+    try {
+      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!c) return true;
+      var t = String(c.type || '').toLowerCase();
+      if (!t) return true;
+      return t === 'wifi' || t === 'ethernet';
+    } catch (e) {
+      return true;
+    }
+  }
+
   function refreshBlockSubs(force, cb) {
+    if (!force && IS_MOBILE && cfg.subsWifiOnly && !netIsWifi()) {
+      if (cb) cb();
+      return;
+    }
     var subs = (cfg.blockSubs || []).filter(function (s) {
       return s && s.url && s.on !== false;
     });
@@ -2511,6 +2534,12 @@
     '.mes-blk{display:flex;flex-direction:column;gap:6px;flex:1 1 220px;min-width:0}',
     '.mes-blk .mes-input{width:100%;height:auto;min-height:62px;padding:8px 10px;font:12px/1.6 ui-monospace,Consolas,"Microsoft YaHei",monospace;resize:vertical;box-sizing:border-box}',
     '.mes-blk .mes-btn{align-self:flex-start;height:26px;font-size:11px;padding:0 10px}',
+    '.mes-blk-item{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.018)!important;border:1px dashed rgba(255,255,255,.12);padding:6px 10px;cursor:default}',
+    '.mes-blk-item:hover{transform:none;border-color:rgba(255,255,255,.12)}',
+    '.mes-blk-item .mes-blk-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8b93a5;font-size:12px}',
+    '.mes-blk-item .mes-blk-show{flex:0 0 auto;height:22px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#c8cfdc;font-size:11px;cursor:pointer}',
+    '.mes-blk-item .mes-blk-show:hover{background:rgba(255,255,255,.12);color:#fff}',
+    '.mes-agg-blk-note{grid-column:1/-1;margin:0 0 2px}',
     ':host(.mes-mobile) .mes-panel{left:0;right:0;bottom:0;width:100%!important;max-height:86vh;border-radius:16px 16px 0 0;border-bottom:0}',
     ':host(.mes-mobile) .mes-fab{right:12px;bottom:12px;padding:11px 16px;font-size:14px}',
     ':host(.mes-mobile) .mes-qrow{padding:12px 14px 8px}',
@@ -2797,6 +2826,7 @@
         saveCfg();
         applySerpFeatures();
         applyCopyFreedom();
+        rescoreAgg();
       });
       toggleRefs[key] = sel;
       return row(labelText, hint, sel);
@@ -2913,6 +2943,7 @@
       saveCfg();
       applySerpFeatures();
       syncBlkNote();
+      rescoreAgg();
     });
 
     subsInput.addEventListener('change', function () {
@@ -2939,6 +2970,7 @@
       saveCfg();
       refreshBlockSubs(true, function () {
         syncBlkNote();
+        rescoreAgg();
       });
       syncBlkNote();
     });
@@ -2949,6 +2981,7 @@
       refreshBlockSubs(true, function () {
         blkRefresh.disabled = false;
         syncBlkNote();
+        rescoreAgg();
       });
     });
     syncBlkNote();
@@ -2981,6 +3014,7 @@
       cfg.blockOn = DEFAULTS.blockOn;
       cfg.blockRules = '';
       cfg.blockSubs = [];
+      cfg.subsWifiOnly = DEFAULTS.subsWifiOnly;
       cfg.autoPager = DEFAULTS.autoPager;
       cfg.directJump = DEFAULTS.directJump;
       saveCfg();
@@ -3010,7 +3044,9 @@
       kwInput.value = '';
       blkRulesInput.value = '';
       subsInput.value = '';
+      if (toggleRefs.subsWifiOnly) toggleRefs.subsWifiOnly.value = cfg.subsWifiOnly ? '1' : '0';
       syncBlkNote();
+      rescoreAgg();
       buildChips();
       syncHotkeyUi();
       applyFab();
@@ -3099,6 +3135,7 @@
         el('div', { class: 'mes-row-t', text: '屏蔽规则' }, el('small', { text: '每行一条：*://*.站点/* 或 /正则/ 或裸域名' })),
         el('div', { class: 'mes-blk' }, [blkRulesInput, blkNote])
       ]),
+      IS_MOBILE ? toggleRow('仅 WiFi 下更新订阅', '移动网络下不自动拉取规则，手动「更新订阅」仍可强制刷新', 'subsWifiOnly') : null,
       el('div', { class: 'mes-row' }, [
         el('div', { class: 'mes-row-t', text: '订阅列表' }, el('small', { text: 'uBlacklist 订阅地址，一行一个' })),
         el('div', { class: 'mes-blk' }, [subsInput, blkRefresh])
@@ -3411,11 +3448,47 @@
     if (last < s.length) parent.appendChild(document.createTextNode(s.slice(last)));
   }
 
+  /* ------------------------------------------------------------------ *
+   * 聚合结果的屏蔽
+   * ------------------------------------------------------------------ */
+
+  // 命中规则时返回域名，用于提示行；未命中返回空串
+  function blockedHostFor(url) {
+    var u = String(url || '');
+    if (!u || !cfg.blockOn) return '';
+    try {
+      if (!blockHit(u)) return '';
+    } catch (e) {
+      return '';
+    }
+    try {
+      return new URL(u, location.href).hostname;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function blockedItemRow(it, host, realRow) {
+    var btn = el('button', { type: 'button', class: 'mes-blk-show', text: L('显示', 'Show') });
+    var wrap = el('div', { class: 'mes-item mes-blk-item' }, [
+      el('span', { class: 'mes-blk-t', text: L('已屏蔽', 'Blocked') + ' · ' + host }),
+      btn
+    ]);
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (wrap.parentNode) wrap.parentNode.replaceChild(realRow, wrap);
+    });
+    return wrap;
+  }
+
   function renderResults(items, tokens) {
     if (!ui) return;
+    lastRender = { items: items, tokens: tokens };
     var list = ui.list;
     list.textContent = '';
     if (!items.length) return;
+    var blocked = 0;
     items.forEach(function (it) {
       var eng = it.engine || null;
       var titleSpan = el('span', {});
@@ -3447,8 +3520,25 @@
           openTab(it.url, true);
         }
       });
-      list.appendChild(row);
+      var blkHost = blockedHostFor(it.url);
+      if (blkHost) {
+        blocked += 1;
+        list.appendChild(blockedItemRow(it, blkHost, row));
+      } else {
+        list.appendChild(row);
+      }
     });
+    if (blocked && list.firstChild) {
+      var tip = el('div', { class: 'mes-note mes-agg-blk-note', text:
+        L('已按屏蔽规则折叠 ', 'Folded by block rules: ') + blocked + L(' 条聚合结果', ' aggregated results')
+      });
+      list.insertBefore(tip, list.firstChild);
+    }
+  }
+
+  // 规则/订阅变化后，重新给已展示的聚合结果套用屏蔽
+  function rescoreAgg() {
+    if (lastRender && ui && ui.list) renderResults(lastRender.items, lastRender.tokens);
   }
 
   /* ------------------------------------------------------------------ *
