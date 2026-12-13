@@ -1133,7 +1133,7 @@
         resolve({ ok: ok, data: data || '', err: err || '' });
       }
       if (typeof GM_xmlhttpRequest !== 'function') {
-        finish(false, '', '当前环境不支持跨域请求');
+        finish(false, '', L('当前环境不支持跨域请求', 'Cross-origin requests unavailable'));
         return;
       }
       try {
@@ -1150,14 +1150,14 @@
             else finish(false, r.responseText, 'HTTP ' + r.status);
           },
           onerror: function () {
-            finish(false, '', '网络错误');
+            finish(false, '', L('网络错误', 'Network error'));
           },
           ontimeout: function () {
-            finish(false, '', '请求超时');
+            finish(false, '', L('请求超时', 'Request timeout'));
           }
         });
       } catch (e) {
-        finish(false, '', '请求异常');
+        finish(false, '', L('请求异常', 'Request failed'));
       }
     });
   }
@@ -1503,8 +1503,8 @@
           else n.style.removeProperty('display');
         });
         note.textContent = open
-          ? ('已拦截 ' + riskNodes.length + ' 条可疑结果 · 点击显示')
-          : ('已显示 ' + riskNodes.length + ' 条可疑结果 · 点击重新隐藏');
+          ? L('已拦截 ' + riskNodes.length + ' 条可疑结果 · 点击显示', 'Blocked ' + riskNodes.length + ' risky results · click to show')
+          : L('已显示 ' + riskNodes.length + ' 条可疑结果 · 点击重新隐藏', 'Showing ' + riskNodes.length + ' risky results · click to hide');
       });
     }
     if (!note.parentNode) {
@@ -1513,7 +1513,8 @@
     }
     if (note.getAttribute('data-open') !== '1') {
       note.setAttribute('data-open', '0');
-      note.textContent = '已拦截 ' + count + ' 条可疑结果（IP 直连 / 高风险后缀 / 自定义黑名单）· 点击显示';
+      note.textContent = L('已拦截 ' + count + ' 条可疑结果（IP 直连 / 高风险后缀 / 自定义黑名单）· 点击显示',
+        'Blocked ' + count + ' risky results (IP / risky TLD / blocklist) · click to show');
     }
   }
 
@@ -1722,6 +1723,17 @@
     '.mes-del:hover{background:rgba(255,120,120,.15);color:#ff9a8a}',
     '.mes-note{font-size:11px;color:#6f7787;padding:8px 2px 0;line-height:1.6}',
     '.mes-note.err{color:#ff9a8a}',
+    ':host(.mes-mobile) .mes-panel{left:0;right:0;bottom:0;width:100%!important;max-height:86vh;border-radius:16px 16px 0 0;border-bottom:0}',
+    ':host(.mes-mobile) .mes-fab{right:12px;bottom:12px;padding:11px 16px;font-size:14px}',
+    ':host(.mes-mobile) .mes-qrow{padding:12px 14px 8px}',
+    ':host(.mes-mobile) .mes-input{height:42px;font-size:16px}',
+    ':host(.mes-mobile) .mes-btn{height:38px;font-size:13px}',
+    ':host(.mes-mobile) .mes-chip{padding:8px 12px;font-size:13px}',
+    ':host(.mes-mobile) .mes-chips{max-height:132px}',
+    ':host(.mes-mobile) .mes-row{padding:10px 0}',
+    ':host(.mes-mobile) .mes-sel,:host(.mes-mobile) .mes-num{height:34px}',
+    ':host(.mes-mobile) .mes-status{font-size:12px}',
+    ':host(.mes-mobile) .mes-item{padding:11px 12px}',
     '@media (max-width:520px){.mes-panel{right:8px;left:8px;bottom:62px;width:auto;max-height:80vh}.mes-fab{right:10px;bottom:10px;padding:8px 12px}.mes-form .mes-name{flex:0 0 80px}}'
   ].join('');
 
@@ -1828,7 +1840,7 @@
     var box = ui.customList;
     box.textContent = '';
     if (!cfg.custom.length) {
-      box.appendChild(el('div', { class: 'mes-note', text: '还没有自定义引擎，按上面的格式添加一个试试。' }));
+      box.appendChild(el('div', { class: 'mes-note', text: L('还没有自定义引擎，按上面的格式添加一个试试。', 'No custom engines yet — add one above.') }));
       return;
     }
     cfg.custom.forEach(function (c) {
@@ -2128,19 +2140,20 @@
       var label = cName.value.trim();
       var tpl = cUrl.value.trim();
       if (!label) {
-        formHint.textContent = '请填写引擎名称';
+        formHint.textContent = L('请填写引擎名称', 'Enter a name');
         formHint.className = 'mes-note err';
         return;
       }
       if (!/^https?:\/\//i.test(tpl) || !/\{q\}|%s/.test(tpl)) {
-        formHint.textContent = '地址需以 http(s):// 开头，并用 {q} 或 %s 作关键词占位';
+        formHint.textContent = L('地址需以 http(s):// 开头，并用 {q} 或 %s 作关键词占位',
+          'URL must start with http(s):// and contain {q} or %s');
         formHint.className = 'mes-note err';
         return;
       }
       try {
         new URL(applyTemplate(tpl, 'test'));
       } catch (e) {
-        formHint.textContent = '地址格式不正确';
+        formHint.textContent = L('地址格式不正确', 'Invalid URL');
         formHint.className = 'mes-note err';
         return;
       }
@@ -2155,7 +2168,7 @@
       saveCfg();
       cName.value = '';
       cUrl.value = '';
-      formHint.textContent = '已添加「' + label.slice(0, 16) + '」';
+      formHint.textContent = L('已添加「' + label.slice(0, 16) + '」', 'Added "' + label.slice(0, 16) + '"');
       formHint.className = 'mes-note';
       renderCustomList();
       buildChips();
@@ -2324,12 +2337,12 @@
   function runSearch(engines, q, mode) {
     q = String(q || '').replace(/\s+/g, ' ').trim();
     if (!q) {
-      setStatus('请输入关键词', true);
+      setStatus(L('请输入关键词', 'Enter keywords'), true);
       if (ui) ui.input.focus();
       return;
     }
     if (!engines.length) {
-      setStatus('请先选择至少一个引擎', true);
+      setStatus(L('请先选择至少一个引擎', 'Select at least one engine'), true);
       return;
     }
     cfg.lastQuery = q;
@@ -2346,7 +2359,8 @@
       var front = mode === 'front';
       for (var j = 0; j < urls.length; j++) openTab(urls[j].url, front && j === 0);
     }
-    setStatus('已向 ' + engines.length + ' 个引擎分发「' + trimText(q, 24) + '」');
+    setStatus(L('已向 ' + engines.length + ' 个引擎分发「' + trimText(q, 24) + '」',
+      'Dispatched "' + trimText(q, 24) + '" to ' + engines.length + ' engines'));
   }
 
   /* ------------------------------------------------------------------ *
@@ -2374,12 +2388,12 @@
   function runAggregate(engines, q) {
     q = String(q || '').replace(/\s+/g, ' ').trim();
     if (!q) {
-      setStatus('请输入关键词', true);
+      setStatus(L('请输入关键词', 'Enter keywords'), true);
       if (ui) ui.input.focus();
       return;
     }
     if (!engines.length) {
-      setStatus('请先选择至少一个引擎', true);
+      setStatus(L('请先选择至少一个引擎', 'Select at least one engine'), true);
       return;
     }
     if (busy) return;
@@ -2388,7 +2402,8 @@
     ui.agg.disabled = true;
     ui.list.textContent = '';
     ui.pills.textContent = '';
-    setStatus('正在向 ' + engines.length + ' 个引擎取结果…');
+    setStatus(L('正在向 ' + engines.length + ' 个引擎取结果…',
+      'Fetching results from ' + engines.length + ' engines…'));
 
     var limit = cfg.aggLimit;
     var jobs = engines.map(function (e) {
@@ -2400,7 +2415,7 @@
           var parse = e.parse || genericParse;
           items = parse(doc, originOf(e.agg(q, limit))) || [];
         } catch (err) {
-          return { engine: e, items: [], note: '解析失败' };
+          return { engine: e, items: [], note: L('解析失败', 'Parse failed') };
         }
         var seen = Object.create(null);
         items = items.filter(function (it) {
@@ -2425,7 +2440,7 @@
           });
         }
         if (!items.length) {
-          return { engine: e, items: [], note: looksBlocked(r.data) ? '被验证拦截' : '无结果', dropped: dropped };
+          return { engine: e, items: [], note: looksBlocked(r.data) ? L('被验证拦截', 'Blocked by verification') : L('无结果', 'No results'), dropped: dropped };
         }
         return { engine: e, items: items, note: '', dropped: dropped };
       });
@@ -2447,16 +2462,19 @@
           total += g.items.length;
           parts.push(g.engine.label + ' ' + g.items.length);
         } else {
-          parts.push(g.engine.label + ' ' + (g.note || '失败'));
+          parts.push(g.engine.label + ' ' + (g.note || L('失败', 'failed')));
         }
       });
 
       var merged = mergeResults(okGroups, Math.min(80, limit * Math.max(1, okGroups.length)));
       renderPills(groups);
       renderResults(merged, queryTokens(q));
-      setStatus((merged.length ? '共 ' + merged.length + ' 条（去重后）' : '没有取到结果') +
-        ' · ' + parts.join(' / ') + (droppedTotal ? ' · 过滤 ' + droppedTotal + ' 条可疑结果' : ''),
-        !merged.length);
+      setStatus(L(
+        (merged.length ? '共 ' + merged.length + ' 条（去重后）' : '没有取到结果') +
+          ' · ' + parts.join(' / ') + (droppedTotal ? ' · 过滤 ' + droppedTotal + ' 条可疑结果' : ''),
+        (merged.length ? merged.length + ' results (deduped)' : 'No results') +
+          ' · ' + parts.join(' / ') + (droppedTotal ? ' · filtered ' + droppedTotal + ' risky' : '')
+      ), !merged.length);
     });
   }
 
@@ -2588,6 +2606,38 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * 敏感页保护：本机/内网/支付与网银域名、登录与支付路径、含密码框的页面一律不注入
+   * ------------------------------------------------------------------ */
+
+  var SENSITIVE_HOST_RE = /(^|\.)(alipay|paypal|stripe|unionpay|icbc|ccb|abchina|boc|bankofchina|cmbchina|spdb|cebbank|psbc|cib|bankcomm|hsbc|citibank|chase|wellsfargo|bankofamerica)\.(com|cn|net|com\.cn)$/i;
+  var SENSITIVE_PATH_RE = /\/(login|sign-?in|signup|oauth|authorize|password|reset|checkout|payment|pay|secure|verify)(\/|$)/i;
+
+  function isSensitiveHost(host) {
+    host = String(host || '').toLowerCase();
+    if (!host) return true;
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return true;
+    if (host === 'localhost') return true;
+    if (/(^|\.)(local|internal|lan|localdomain)$/.test(host)) return true;
+    return SENSITIVE_HOST_RE.test(host);
+  }
+
+  function shouldSkipPage() {
+    try {
+      if (!/^https?:$/.test(location.protocol)) return true;
+      if (isSensitiveHost(location.hostname)) return true;
+      var host = location.hostname.toLowerCase();
+      var isSearch = BUILTINS.some(function (e) {
+        return e.match(host);
+      });
+      if (!isSearch && SENSITIVE_PATH_RE.test(location.pathname)) return true;
+      if (document.querySelector('input[type="password"]')) return true;
+    } catch (e) {
+      return false;
+    }
+    return false;
+  }
+
+  /* ------------------------------------------------------------------ *
    * 初始化
    * ------------------------------------------------------------------ */
 
@@ -2604,6 +2654,7 @@
 
   function init() {
     if (!document.documentElement) return;
+    if (shouldSkipPage()) return;
     if (!buildUI()) return;
     injectPageCss();
     installCopyGuard();
@@ -2651,6 +2702,12 @@
       parseDomainInput: parseDomainInput,
       inDomainList: inDomainList,
       config: cfg,
+      I18N: I18N,
+      I18N_PAIRS: I18N_PAIRS,
+      isEn: isEn,
+      L: L,
+      isSensitiveHost: isSensitiveHost,
+      IS_MOBILE: IS_MOBILE,
       comboFromEvent: comboFromEvent,
       matchesCombo: matchesCombo,
       trimText: trimText
