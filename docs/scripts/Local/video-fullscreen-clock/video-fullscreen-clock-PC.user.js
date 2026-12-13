@@ -820,7 +820,7 @@
     <div id="vts-zone">
         <fieldset class="vts-fieldset">
             <legend>多时区</legend>
-            <label title="每行一个时区；第一行为主时区（显示完整日期和星期）。写「时区ID 显示名」，也认「显示名 时区ID」、纯城市名、UTC+8 这类写法">时区列表💬：</label>
+            <label title="每行一个时区；第一行为主时区（显示完整日期和星期）。写「时区ID 显示名」，也认「显示名 时区ID」、纯城市名、UTC+8 这类写法；行尾再加「@城市」可单独指定该行的天气城市">时区列表💬：</label>
             <textarea id="vts-zone-list" class="vts-textarea" rows="4" spellcheck="false"></textarea>
             <div style="margin-top:4px;display:flex;gap:6px;align-items:center;">
                 <input id="vts-zone-default" type="button" value="填入常用三时区">
@@ -1964,7 +1964,15 @@
         const list = [];
         const failed = [];
         segs.forEach(function (raw) {
-            const line = raw.trim().replace(/^[-*·\s]+/, "").trim();
+            let line = raw.trim().replace(/^[-*·\s]+/, "").trim();
+            if (!line) return;
+            // v1.0.8：行尾可写「@城市」指定该时区行的天气城市，如「Asia/Tokyo 东京 @大阪」
+            let lineCity = "";
+            const cityHit = line.match(/^(.*?)\s*[@＠]\s*([^\s@＠]+)\s*$/);
+            if (cityHit) {
+                line = cityHit[1].trim();
+                lineCity = cityHit[2].trim();
+            }
             if (!line) return;
             const tokens = line.replace(/[,，、]/g, " ").split(/\s+/).filter(Boolean);
             let tz = "";
@@ -2003,7 +2011,7 @@
                     ? tokens[0]
                     : tz.split("/").pop().replace(/_/g, " ");
             }
-            list.push({ tz: tz, name: name, fmt: makeZoneFmt(tz), primary: list.length === 0 });
+            list.push({ tz: tz, name: name, fmt: makeZoneFmt(tz), primary: list.length === 0, weatherCity: lineCity });
         });
 
         if (!list.length) {
@@ -2148,9 +2156,16 @@
     // v1.0.7：自定义天气城市。设了之后所有时区行共用同一份天气，不随时区城市变化。
     const WEATHER_CUSTOM_KEY = "@custom";
 
+    // v1.0.8：每个时区行可以有自己的天气城市（行尾 @城市），优先于全局「默认天气城市」
+    function zoneWeatherKey(zone) {
+        if (zone && zone.weatherCity) return zone.tz + "#" + (zoneKey(zone.weatherCity) || zone.weatherCity);
+        if (weatherCity) return WEATHER_CUSTOM_KEY;
+        return zone.tz;
+    }
+
     function weatherOf(zone) {
         if (!weatherShow) return "";
-        const w = weatherState[weatherCity ? WEATHER_CUSTOM_KEY : zone.tz];
+        const w = weatherState[zoneWeatherKey(zone)];
         return (w && w.text) ? w.text : "";
     }
 
@@ -2215,23 +2230,22 @@
         const now = Date.now();
         if (!force && weatherLastCheck && (now - weatherLastCheck) < WEATHER_CHECK_GAP) return;
         weatherLastCheck = now;
-        if (weatherCity) {
-            const st = weatherState[WEATHER_CUSTOM_KEY] || (weatherState[WEATHER_CUSTOM_KEY] = {});
-            if (st.pending) return;
-            if (st.ts && (now - st.ts) < WEATHER_TTL) return;
-            const coord = coordOfCity(weatherCity);
-            if (coord) { fetchWeatherInto(st, coord); return; }
-            st.pending = true;
-            geocodeCity(weatherCity, function (c) {
-                if (!c) { st.ts = Date.now(); st.pending = false; return; }
-                fetchWeatherInto(st, c);
-            });
-            return;
-        }
         getZones().forEach(function (zone) {
-            const st = weatherState[zone.tz] || (weatherState[zone.tz] = {});
+            const key = zoneWeatherKey(zone);
+            const st = weatherState[key] || (weatherState[key] = {});
             if (st.pending) return;
             if (st.ts && (now - st.ts) < WEATHER_TTL) return;
+            const city = zone.weatherCity || weatherCity;
+            if (city) {
+                const coord = coordOfCity(city);
+                if (coord) { fetchWeatherInto(st, coord); return; }
+                st.pending = true;
+                geocodeCity(city, function (c) {
+                    if (!c) { st.ts = Date.now(); st.pending = false; return; }
+                    fetchWeatherInto(st, c);
+                });
+                return;
+            }
             const coord = coordOfZone(zone);
             if (!coord) return; // 完全查不到城市的时区，不取天气
             fetchWeatherInto(st, coord);
