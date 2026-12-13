@@ -2,7 +2,7 @@
 // @name         多引擎搜索
 // @name:en      Multi-Engine Search
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.0.0
+// @version      10.1.0
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @description  多引擎搜索：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -33,6 +33,7 @@
 // @connect      sogou.com
 // @connect      so.com
 // @connect      duckduckgo.com
+// @connect      icons.duckduckgo.com
 // @connect      yahoo.com
 // @connect      yandex.com
 // @connect      search.brave.com
@@ -46,6 +47,8 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog
+// 10.1.0 2026-12-13  对齐同类脚本能力：结果前显示网站图标、结果自动编号、关键词过滤（命中标题或摘要即隐藏，
+//                    支持自定义屏蔽词）、自动翻页（Google/Bing/百度/DDG 滚动到底自动加载下一页并续号）
 // 10.0.0 2026-12-13  统一双端版本号；作者改为 Jackson Smith，补齐脚本说明与图标；界面支持中英双语（默认跟随系统）；
 //                    新增手机版 multi-engine-search-mobile.user.js（底部抽屉面板、加大触控尺寸、单列布局）；
 //                    新增敏感页保护：@exclude 本机/回环/内网/支付与网银域名，运行时跳过 IP、内网、登录与支付路径及含密码框页面
@@ -68,7 +71,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '10.0.0';
+  var VERSION = '10.1.0';
   var FORCE_MOBILE = false;
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
@@ -92,6 +95,11 @@
     riskAllow: [],       // 白名单放行
     freeCopy: true,      // 解除复制限制
     lang: 'auto',        // auto | zh | en
+    favicon: true,       // 结果前显示网站图标
+    counter: true,       // 结果自动编号
+    keywordFilterOn: true,
+    keywordFilter: [],   // 屏蔽词（命中标题或摘要即隐藏）
+    autoPager: true,     // 滚动到底自动加载下一页
     custom: [],
     lastQuery: ''
   };
@@ -991,6 +999,25 @@
     return parts.slice(0, 8);
   }
 
+  // 屏蔽词列表解析（逗号/空格/顿号/分号分隔）
+  function parseWordInput(s) {
+    return String(s || '').split(/[,，、;；\s]+/).map(function (t) {
+      return t.trim();
+    }).filter(function (t) {
+      return !!t;
+    }).slice(0, 20);
+  }
+
+  function matchKeyword(text, list) {
+    var s = String(text || '').toLowerCase();
+    var arr = list || [];
+    for (var i = 0; i < arr.length; i++) {
+      var k = String(arr[i] || '').trim().toLowerCase();
+      if (k && s.indexOf(k) >= 0) return k;
+    }
+    return '';
+  }
+
   /* ------------------------------------------------------------------ *
    * 可疑域名判断
    * ------------------------------------------------------------------ */
@@ -1077,9 +1104,11 @@
     cfg.aggLimit = Math.min(30, Math.max(5, parseInt(cfg.aggLimit, 10) || 10));
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
     if (['auto', 'zh', 'en'].indexOf(cfg.lang) < 0) cfg.lang = 'auto';
-    ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy'].forEach(function (key) {
+    ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy',
+      'favicon', 'counter', 'keywordFilterOn', 'autoPager'].forEach(function (key) {
       cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
     });
+    cfg.keywordFilter = parseWordInput(Array.isArray(cfg.keywordFilter) ? cfg.keywordFilter.join(',') : cfg.keywordFilter);
     if (!Array.isArray(cfg.riskDomains)) cfg.riskDomains = [];
     if (!Array.isArray(cfg.riskAllow)) cfg.riskAllow = [];
     cfg.riskDomains = parseDomainInput(cfg.riskDomains.join(','));
