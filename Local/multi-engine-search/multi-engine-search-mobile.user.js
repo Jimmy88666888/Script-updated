@@ -1,6 +1,6 @@
 // ==UserScript==
-// @name         多引擎搜索
-// @name:en      Multi-Engine Search
+// @name         多引擎搜索（手机版）
+// @name:en      Multi-Engine Search (Mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
 // @version      10.2.1
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
