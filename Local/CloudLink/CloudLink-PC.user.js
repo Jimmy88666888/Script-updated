@@ -1,6 +1,7 @@
 // ==UserScript==
 // @name              CloudLink PC
 // @name:en      CloudLink PC
+// @name:zh-CN     国际网盘直链助手（电脑版）
 // @namespace         local.edge-userscripts/CloudLink
 // @version           1.0.6
 // @changelog   1.0.3 增加 MDM 剪贴板导入提示、Aria2 推送结果反馈（成功/失败计数）与导出/复制失败提示
