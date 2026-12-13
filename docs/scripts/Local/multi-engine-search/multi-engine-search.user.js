@@ -1383,8 +1383,19 @@
     var style = document.createElement('style');
     style.id = 'mes-page-style';
     style.textContent = [
-      'mark.mes-hl{background:rgba(255,214,102,.55);color:inherit;border-radius:2px;padding:0 1px;box-shadow:0 0 0 1px rgba(255,214,102,.28)}',
+      'mark.mes-hl{background:var(--mes-hl-bg,rgba(255,214,102,.55));color:var(--mes-hl-fg,inherit);border-radius:2px;padding:0 1px;box-shadow:0 0 0 1px var(--mes-hl-ring,rgba(255,214,102,.28))}',
       'mark.mes-hl:first-letter{text-transform:none}',
+      // 命中规则 / 可疑结果的标题标志
+      '.mes-flag{display:inline-block;flex:0 0 auto;margin-right:5px;padding:0 5px;border-radius:4px;font:10px/16px -apple-system,"Microsoft YaHei",sans-serif;font-weight:700;letter-spacing:.3px;vertical-align:1px;white-space:nowrap;cursor:help}',
+      '.mes-flag-risk{background:#ff4d4f;color:#fff;box-shadow:0 0 0 2px rgba(255,77,79,.25)}',
+      '.mes-flag-block{background:rgba(150,150,150,.9);color:#fff}',
+      // 每条结果右下角的「拉黑本站」
+      '.mes-blk-add{display:inline-block;float:right;margin:6px 0 0 8px;padding:1px 7px;border:1px solid rgba(255,120,120,.45);border-radius:6px;background:rgba(255,120,120,.10);color:#d4574f;font:11px/16px -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;opacity:.34;transition:opacity .12s}',
+      '[data-mes-blk-btn]:hover>.mes-blk-add,.mes-blk-add:hover,.mes-blk-add:focus{opacity:1}',
+      '.mes-blk-add:hover{background:rgba(255,120,120,.22);color:#c0392b}',
+      'html.mes-dark .mes-blk-add{color:#ffb3a8;border-color:rgba(255,120,120,.5);background:rgba(255,120,120,.14)}',
+      '#mes-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);z-index:2147483600;max-width:80vw;padding:8px 14px;border-radius:10px;background:rgba(28,32,40,.94);color:#f0f3f8;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}',
+      '#mes-toast.on{opacity:1;transform:translate(-50%,0)}',
       'body[data-mes-clean] a[href]{text-decoration:none!important}',
       'body[data-mes-clean] a[href]:hover{text-decoration:underline!important}',
       'body[data-mes-clean] ::selection{background:rgba(76,141,255,.35)}',
@@ -1647,6 +1658,7 @@
     markBlocked();
     markFavicons();
     markCounter();
+    markBlockButtons();
     if (cfg.highlight) runHighlight(rules);
   }
 
@@ -1736,6 +1748,8 @@
       }
       n.removeAttribute('data-mes-risk');
       n.removeAttribute('data-mes-risk-checked');
+      var rf = n.querySelector ? n.querySelector('.mes-flag-risk') : null;
+      if (rf && rf.parentNode) rf.parentNode.removeChild(rf);
       if (n.getAttribute('title') && n.getAttribute('title').indexOf('多引擎搜索已拦截') === 0) n.removeAttribute('title');
     });
     riskNodes = [];
@@ -1798,6 +1812,7 @@
       if (!reason) continue;
       b.setAttribute('data-mes-risk', reason);
       b.title = '多引擎搜索已拦截：' + reason;
+      markTitleFlag(b, 'risk', L('可疑域名', 'Risky domain') + '：' + reason);
       b.style.setProperty('display', 'none', 'important');
       riskNodes.push(b);
     }
@@ -2053,6 +2068,7 @@
   // 单条规则 -> RegExp；注释/空行/写错返回 null
   function ruleToReg(line) {
     var s = normalizeRuleLine(line);
+    if (!s) return null;
     var r = s.match(/^\/(.+)\/([gimsuy]*)$/);
     if (r) {
       try {
@@ -2088,27 +2104,43 @@
     }
   }
 
-  function compileRules(text) {
+  function compileRules(text, label) {
     var list = [];
     var bad = 0;
-    String(text || '').split(/\r?\n/).forEach(function (line) {
-      var s = line.trim();
-      if (!s || s.charAt(0) === '#' || s.charAt(0) === '!') return;
+    var seen = Object.create(null);
+    var lines = String(text || '').split(/\r?\n/);
+    for (var i = 0; i < lines.length && list.length < MAX_RULES; i++) {
+      var s = normalizeRuleLine(lines[i]);
+      if (!s) continue;
+      if (seen[s]) continue;
+      seen[s] = 1;
       var re = ruleToReg(s);
-      if (re) list.push(re);
-      else bad++;
-    });
+      if (!re) {
+        bad++;
+        continue;
+      }
+      list.push({ re: re, rule: s, src: label || '' });
+    }
     return { list: list, bad: bad };
   }
 
-  function activeBlockText() {
-    var parts = [String(cfg.blockRules || '')];
+  function subLabel(url) {
+    try {
+      return new URL(url).hostname.replace(/^www\./, '');
+    } catch (e) {
+      return String(url || '').replace(/^https?:\/\//i, '').slice(0, 32);
+    }
+  }
+
+  // 每条规则带上来源，命中时能把「手动规则 / 哪个订阅」告诉用户
+  function activeBlockSegments() {
+    var segs = [{ label: L('手动规则', 'Manual rules'), text: String(cfg.blockRules || '') }];
     (cfg.blockSubs || []).forEach(function (s) {
       if (!s || s.on === false) return;
       var c = blkCache[s.url];
-      if (c && c.rules) parts.push(c.rules);
+      if (c && c.rules) segs.push({ label: subLabel(s.url), text: c.rules });
     });
-    return parts.join('\n');
+    return segs;
   }
 
   function blockVersion() {
@@ -2123,21 +2155,130 @@
   function ensureCompiled() {
     var v = blockVersion();
     if (blkCompiled.version === v) return blkCompiled;
-    var built = compileRules(activeBlockText());
-    blkCompiled = { version: v, list: built.list, bad: built.bad };
+    var list = [];
+    var bad = 0;
+    var truncated = false;
+    activeBlockSegments().forEach(function (seg) {
+      if (list.length >= MAX_RULES) {
+        truncated = true;
+        return;
+      }
+      var built = compileRules(seg.text, seg.label);
+      bad += built.bad;
+      list = list.concat(built.list);
+      if (list.length > MAX_RULES) {
+        list = list.slice(0, MAX_RULES);
+        truncated = true;
+      }
+    });
+    blkCompiled = { version: v, list: list, bad: bad, truncated: truncated };
     return blkCompiled;
   }
 
-  function blockHit(url) {
+  // 命中时返回 { rule, src }，未命中返回 null
+  function matchBlock(url) {
+    if (!url) return null;
     var list = ensureCompiled().list || [];
     for (var i = 0; i < list.length; i++) {
       try {
-        if (list[i].test(url)) return true;
+        if (list[i].re.test(url)) return { rule: list[i].rule, src: list[i].src };
       } catch (e) {
         /* 坏正则跳过 */
       }
     }
-    return false;
+    return null;
+  }
+
+  function blockHit(url) {
+    return !!matchBlock(url);
+  }
+
+  // 轻量提示条（页面级，2 秒后淡出）
+  function toast(text) {
+    if (!document.body) return;
+    var t = document.getElementById('mes-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'mes-toast';
+      document.body.appendChild(t);
+    }
+    t.textContent = text;
+    t.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () {
+      t.classList.remove('on');
+    }, 2000);
+  }
+
+  function hostOfBlock(block) {
+    var urls = blockUrls(block);
+    for (var i = 0; i < urls.length; i++) {
+      try {
+        return new URL(urls[i]).hostname.toLowerCase().replace(/^www\./, '');
+      } catch (e) {
+        /* 试下一个 */
+      }
+    }
+    return '';
+  }
+
+  // 一键拉黑：域名写进「屏蔽规则」，并立刻在当前页生效
+  function addBlockHost(host) {
+    var h = String(host || '').toLowerCase().replace(/^www\./, '').trim();
+    if (!h) return false;
+    var rule = '*://*.' + h + '/*';
+    var lines = String(cfg.blockRules || '').split(/\r?\n/);
+    var exists = lines.some(function (l) {
+      var s = l.trim().toLowerCase();
+      return s && (s.indexOf(h) >= 0 || h.indexOf(s.replace(/^[a-z*]+:\/\/(\*\.)?/i, '').replace(/\/\*$/, '')) >= 0);
+    });
+    if (!exists) {
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      lines.push(rule);
+    }
+    cfg.blockRules = lines.join('\n');
+    cfg.blockOn = true;
+    saveCfg();
+    applySerpFeatures();
+    rescoreAgg();
+    syncBlockUi();
+    toast(L('已拉黑 ', 'Blocked ') + h + (exists ? L('（规则已存在）', ' (already listed)') : ''));
+    return true;
+  }
+
+  // 设置页里的规则框/说明跟着更新
+  function syncBlockUi() {
+    if (ui && ui.blkRulesInput) ui.blkRulesInput.value = cfg.blockRules || '';
+    if (ui && ui.syncBlkNote) ui.syncBlkNote();
+  }
+
+  // 搜索结果页：每条结果右下角一个「拉黑本站」
+  function markBlockButtons() {
+    if (!serp || !document.body) return 0;
+    var blocks = serpBlocks();
+    var added = 0;
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (b.getAttribute('data-mes-blk-btn') === '1') continue;
+      var host = hostOfBlock(b);
+      if (!host) continue;
+      b.setAttribute('data-mes-blk-btn', '1');
+      (function (block, h) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mes-blk-add';
+        btn.textContent = L('拉黑本站', 'Block site');
+        btn.title = L('把 ' + h + ' 加进屏蔽规则', 'Add ' + h + ' to block rules');
+        btn.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          addBlockHost(h);
+        });
+        block.appendChild(btn);
+        added++;
+      })(b, host);
+    }
+    return added;
   }
 
   // 一条结果可能暴露多个地址：主链接、还原后的目标、以及站点写在块上的真实地址（百度 mu、360 data-url 等）
@@ -2171,17 +2312,41 @@
     return null;
   }
 
-  function collapseBlock(block, host) {
+  // 标题前的醒目标志：risk=可疑（橙红），block=已屏蔽（灰红），host=拉黑（深灰）
+  function markTitleFlag(block, kind, tip) {
+    var a = primaryAnchorOf(block);
+    if (!a) return;
+    var old = a.querySelector('.mes-flag');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (!kind) return;
+    var flag = document.createElement('span');
+    flag.className = 'mes-flag mes-flag-' + kind;
+    flag.textContent = kind === 'risk' ? L('可疑', 'Risky') : L('已屏蔽', 'Blocked');
+    flag.title = tip || '';
+    a.insertBefore(flag, a.firstChild);
+  }
+
+  function blockTitleOf(block) {
+    var a = primaryAnchorOf(block);
+    if (!a) return '';
+    return String(a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  }
+
+  function collapseBlock(block, host, src) {
     if (block.getAttribute('data-mes-blk') === '1') return;
     block.setAttribute('data-mes-blk', '1');
     block.setAttribute('data-mes-blk-open', '0');
+    markTitleFlag(block, 'block', L('命中屏蔽规则', 'Matched block rule') + (src ? '：' + src : ''));
     if (blkRowOf(block)) return;
     var btn = el('button', { type: 'button', text: L('展开', 'Show') });
+    var tip = host || '';
+    if (src) tip += ' · ' + L('来源', 'from') + ' ' + src;
     var row = el('div', { 'data-mes-blk-row': '1', class: 'mes-blk-row' }, [
       el('b', { text: L('已屏蔽', 'Blocked') }),
-      el('span', { text: host || '' }),
+      el('span', { text: tip }),
       btn
     ]);
+    row.title = blockTitleOf(block);
     btn.addEventListener('click', function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
@@ -2198,6 +2363,7 @@
       block.removeAttribute('data-mes-blk-open');
       var row = blkRowOf(block);
       if (row && row.parentNode) row.parentNode.removeChild(row);
+      markTitleFlag(block, '');
     });
     blkNodes = [];
   }
@@ -2223,9 +2389,12 @@
       var urls = blockUrls(block);
       if (!urls.length) continue;
       var hit = '';
+      var src = '';
       for (var j = 0; j < urls.length; j++) {
-        if (blockHit(urls[j])) {
+        var m = matchBlock(urls[j]);
+        if (m) {
           hit = urls[j];
+          src = m.src;
           break;
         }
       }
@@ -2236,25 +2405,37 @@
       } catch (e) {
         host = '';
       }
-      collapseBlock(block, host);
+      collapseBlock(block, host, src);
       blkNodes.push(block);
     }
     return blkNodes.length;
   }
 
   // 订阅正文：TSV 索引（名称 + 列表地址）或纯规则列表都支持
+  // 兼容 YAML 头（--- name: ... ---）、# / ! 注释、列之间用 Tab 的索引文件
   function parseSubContent(text) {
     var rules = [];
     var children = [];
+    var seen = Object.create(null);
+    var inHead = false;
+    var headDone = false;
     String(text || '').split(/\r?\n/).forEach(function (line) {
       var s = line.trim();
       if (!s) return;
+      if (!headDone && s === '---') {
+        inHead = !inHead;
+        if (!inHead) headDone = true;
+        return;
+      }
+      if (inHead) return;
       var cols = s.split('\t');
       if (cols.length >= 2 && /^https?:\/\//i.test(cols[1].trim())) {
         children.push(cols[1].trim());
         return;
       }
-      if (s.charAt(0) === '#' || s.charAt(0) === '!') return;
+      if (!normalizeRuleLine(s)) return;
+      if (seen[s]) return;
+      seen[s] = 1;
       rules.push(s);
     });
     return { rules: rules, children: children };
@@ -2861,6 +3042,43 @@
     }, true);
   }
 
+  // 关键词高亮颜色：把用户选的颜色写成 CSS 变量，页面与面板共用
+  function hexToRgba(hex, alpha) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h.replace(/(.)/g, '$1$1');
+    if (!/^[0-9a-f]{6}$/i.test(h)) return '';
+    var n = parseInt(h, 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+  }
+
+  function hlIsLight(hex) {
+    var h = String(hex || '').replace('#', '');
+    if (!/^[0-9a-f]{6}$/i.test(h)) return true;
+    var n = parseInt(h, 16);
+    var r = (n >> 16) & 255;
+    var g = (n >> 8) & 255;
+    var b = n & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 150;
+  }
+
+  function applyHlColor() {
+    var c = /^#[0-9a-f]{6}$/i.test(cfg.hlColor || '') ? cfg.hlColor : DEFAULTS.hlColor;
+    var bg = hexToRgba(c, 0.62) || c;
+    var ring = hexToRgba(c, 0.32) || c;
+    var fg = hlIsLight(c) ? '#202124' : '#ffffff';
+    var targets = [document.documentElement];
+    if (ui && ui.host) targets.push(ui.host);
+    for (var i = 0; i < targets.length; i++) {
+      try {
+        targets[i].style.setProperty('--mes-hl-bg', bg);
+        targets[i].style.setProperty('--mes-hl-fg', fg);
+        targets[i].style.setProperty('--mes-hl-ring', ring);
+      } catch (e) {
+        /* 忽略 */
+      }
+    }
+  }
+
   // 面板主题：只切换 Shadow DOM 里的配色，不影响宿主页面
   function applyPanelTheme() {
     if (!ui || !ui.host) return;
@@ -3103,6 +3321,17 @@
     '.mes-blk-item .mes-blk-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8b93a5;font-size:12px}',
     '.mes-blk-item .mes-blk-show{flex:0 0 auto;height:22px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#c8cfdc;font-size:11px;cursor:pointer}',
     '.mes-blk-item .mes-blk-show:hover{background:rgba(255,255,255,.12);color:#fff}',
+    '.mes-blk-col{flex:1 1 auto;min-width:0}',
+    '.mes-blk-head{display:flex;align-items:center;gap:6px;min-width:0}',
+    '.mes-blk-head .mes-blk-t{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.mes-blk-name{margin-top:2px;font-size:12px;color:#6f7787;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:line-through}',
+    '.mes-flag{display:inline-block;flex:0 0 auto;padding:0 5px;border-radius:4px;font:10px/16px -apple-system,"Microsoft YaHei",sans-serif;font-weight:700;letter-spacing:.3px;white-space:nowrap;cursor:help}',
+    '.mes-flag-risk{background:#ff4d4f;color:#fff}',
+    '.mes-flag-block{background:rgba(150,150,150,.75);color:#fff}',
+    '.mes-item-risky{box-shadow:inset 3px 0 0 rgba(255,77,79,.85)}',
+    '.mes-blk-add-mini{flex:0 0 auto;width:20px;height:20px;margin-top:1px;border:1px solid rgba(255,120,120,.4);border-radius:6px;background:rgba(255,120,120,.10);color:#e0857d;font:12px/1 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;padding:0;opacity:.55;transition:opacity .12s}',
+    '.mes-blk-add-mini:hover,.mes-blk-add-mini:focus{opacity:1;background:rgba(255,120,120,.24);color:#ff9a8a}',
+    '.mes-hl,.mes-item .mes-hl{background:var(--mes-hl-bg,rgba(255,214,102,.5));color:var(--mes-hl-fg,inherit);border-radius:2px;padding:0 1px}',
     '.mes-agg-blk-note{grid-column:1/-1;margin:0 0 2px}',
     '.mes-agg-sec{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:16px 0 4px;padding:0 2px;font:12px/1.4 -apple-system,"Microsoft YaHei",sans-serif;color:#9aa3b4}',
     '.mes-agg-sec:after{content:"";flex:1 1 auto;height:1px;background:currentColor;opacity:.18}',
@@ -3135,6 +3364,9 @@
     ':host(.mes-light) .mes-agg-sec .mes-agg-sec-t{color:#3c4043}',
     ':host(.mes-light) .mes-blk-item{background:rgba(0,0,0,.02)!important;border-color:rgba(0,0,0,.12)}',
     ':host(.mes-light) .mes-blk-item .mes-blk-t{color:#5f6368}',
+    ':host(.mes-light) .mes-blk-name{color:#80868b}',
+    ':host(.mes-light) .mes-flag-block{background:rgba(95,99,104,.75);color:#fff}',
+    ':host(.mes-light) .mes-blk-add-mini{border-color:rgba(200,60,50,.35);background:rgba(200,60,50,.06);color:#c0392b}',
     ':host(.mes-light) .mes-crow b{color:#202124}',
     '.mes-panel.mes-moved{right:auto;bottom:auto}',
     '.mes-head.mes-drag{cursor:move;user-select:none;-webkit-user-select:none}',
@@ -4089,12 +4321,9 @@
         });
         var dropped = 0;
         if (cfg.riskFilter) {
-          items = items.filter(function (it) {
-            if (assessRisk(it.url)) {
-              dropped++;
-              return false;
-            }
-            return true;
+          // 可疑结果不再直接丢弃，保留并在标题前打「可疑」标志，避免误伤时看不到东西
+          items.forEach(function (it) {
+            if (assessRisk(it.url)) dropped++;
           });
         }
         if (!items.length) {
@@ -4129,9 +4358,9 @@
       renderResults(merged, queryTokens(q));
       setStatus(L(
         (merged.length ? '共 ' + merged.length + ' 条（去重后）' : '没有取到结果') +
-          ' · ' + parts.join(' / ') + (droppedTotal ? ' · 过滤 ' + droppedTotal + ' 条可疑结果' : ''),
+          ' · ' + parts.join(' / ') + (droppedTotal ? ' · 标记可疑 ' + droppedTotal + ' 条' : ''),
         (merged.length ? merged.length + ' results (deduped)' : 'No results') +
-          ' · ' + parts.join(' / ') + (droppedTotal ? ' · filtered ' + droppedTotal + ' risky' : '')
+          ' · ' + parts.join(' / ') + (droppedTotal ? ' · ' + droppedTotal + ' marked risky' : '')
       ), !merged.length);
     });
   }
@@ -4163,34 +4392,69 @@
    * 聚合结果的屏蔽
    * ------------------------------------------------------------------ */
 
-  // 命中规则时返回域名，用于提示行；未命中返回空串
-  function blockedHostFor(url) {
+  // 命中规则时返回 { host, src }，未命中返回 null
+  function blockInfoFor(url) {
     var u = String(url || '');
-    if (!u || !cfg.blockOn) return '';
+    if (!u || !cfg.blockOn) return null;
+    var m;
     try {
-      if (!blockHit(u)) return '';
+      m = matchBlock(u);
     } catch (e) {
-      return '';
+      return null;
     }
+    if (!m) return null;
+    var host = '';
     try {
-      return new URL(u, location.href).hostname;
+      host = new URL(u, location.href).hostname;
     } catch (e) {
-      return '';
+      host = '';
     }
+    return { host: host, src: m.src || '', rule: m.rule || '' };
   }
 
-  function blockedItemRow(it, host, realRow) {
+  // 命中规则时返回域名，用于提示行；未命中返回空串
+  function blockedHostFor(url) {
+    var info = blockInfoFor(url);
+    return info ? info.host : '';
+  }
+
+  function blockedItemRow(it, info, realRow) {
     var btn = el('button', { type: 'button', class: 'mes-blk-show', text: L('显示', 'Show') });
-    var wrap = el('div', { class: 'mes-item mes-blk-item' }, [
-      el('span', { class: 'mes-blk-t', text: L('已屏蔽', 'Blocked') + ' · ' + host }),
-      btn
+    var col = el('div', { class: 'mes-blk-col' }, [
+      el('div', { class: 'mes-blk-head' }, [
+        el('span', { class: 'mes-flag mes-flag-block', text: L('已屏蔽', 'Blocked') }),
+        el('span', { class: 'mes-blk-t', text: info.host + (info.src ? ' · ' + L('来源', 'from') + ' ' + info.src : '') })
+      ]),
+      el('div', { class: 'mes-blk-name', text: it.title || '' })
     ]);
+    var wrap = el('div', { class: 'mes-item mes-blk-item' }, [col, btn]);
     btn.addEventListener('click', function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
       if (wrap.parentNode) wrap.parentNode.replaceChild(realRow, wrap);
     });
     return wrap;
+  }
+
+  function aggBlockButton(it) {
+    var btn = el('button', {
+      class: 'mes-blk-add-mini',
+      type: 'button',
+      text: '⊘',
+      title: L('拉黑本站', 'Block site')
+    });
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var host = '';
+      try {
+        host = new URL(it.url, location.href).hostname;
+      } catch (e) {
+        host = '';
+      }
+      if (host) addBlockHost(host);
+    });
+    return btn;
   }
 
   function buildAggRow(it, tokens) {
@@ -4205,7 +4469,12 @@
       }),
       titleSpan
     ]);
-    var row = el('a', { class: 'mes-item', href: it.url, target: '_blank', rel: 'noopener noreferrer' }, [
+    var risky = cfg.riskFilter ? assessRisk(it.url) : '';
+    if (risky) {
+      titleRow.appendChild(el('span', { class: 'mes-flag mes-flag-risk', text: L('可疑', 'Risky'), title: risky }));
+    }
+    titleRow.appendChild(aggBlockButton(it));
+    var row = el('a', { class: 'mes-item' + (risky ? ' mes-item-risky' : ''), href: it.url, target: '_blank', rel: 'noopener noreferrer' }, [
       titleRow,
       el('div', { class: 'mes-url', text: it.url })
     ]);
@@ -4224,8 +4493,8 @@
         openTab(it.url, true);
       }
     });
-    var blkHost = blockedHostFor(it.url);
-    if (blkHost) return { node: blockedItemRow(it, blkHost, row), blocked: true };
+    var info = blockInfoFor(it.url);
+    if (info) return { node: blockedItemRow(it, info, row), blocked: true };
     return { node: row, blocked: false };
   }
 
