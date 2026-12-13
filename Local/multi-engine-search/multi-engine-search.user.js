@@ -3373,6 +3373,13 @@
       return el('div', { class: 'mes-row' }, [t, ctrl]);
     }
 
+    function keyRow(keys, desc) {
+      return el('div', { class: 'mes-key-row' }, [
+        el('kbd', { text: keys }),
+        el('span', { text: desc })
+      ]);
+    }
+
     var toggleRefs = {};
 
     function toggleRow(labelText, hint, key) {
@@ -3389,6 +3396,15 @@
         rescoreAgg();
         if (key === 'railOn' || key === 'autoPager') initPagerRail();
         if (key === 'railOn' && !cfg.railOn) removeRail();
+        if (key === 'pagerAll') {
+          if (cfg.pagerAll) initAutoPager();
+          else if (!serp) {
+            pagerDetach();
+            pagerState.started = false;
+            removeRail();
+          }
+          initPagerRail();
+        }
       });
       toggleRefs[key] = sel;
       return row(labelText, hint, sel);
@@ -3397,13 +3413,26 @@
     var themeSel = el('select', { class: 'mes-sel' }, [
       el('option', { value: 'none', text: '关闭' }),
       el('option', { value: 'dark', text: '暗黑模式' }),
-      el('option', { value: 'warm', text: '暗黑护眼（暖色）' })
+      el('option', { value: 'warm', text: '暗黑护眼（暖色）' }),
+      el('option', { value: 'light', text: '浅色模式' })
     ]);
     themeSel.value = cfg.theme;
     themeSel.addEventListener('change', function () {
       cfg.theme = themeSel.value;
       saveCfg();
       applyTheme();
+    });
+
+    var panelThemeSel = el('select', { class: 'mes-sel' }, [
+      el('option', { value: 'dark', text: '深色' }),
+      el('option', { value: 'light', text: '浅色' })
+    ]);
+    panelThemeSel.value = cfg.panelTheme;
+    panelThemeSel.addEventListener('change', function () {
+      cfg.panelTheme = panelThemeSel.value;
+      saveCfg();
+      applyPanelTheme();
+      if (themeBtn) themeBtn.classList.toggle('on', cfg.panelTheme === 'light');
     });
 
     var colsSel = el('select', { class: 'mes-sel' }, [
@@ -3562,6 +3591,10 @@
       cfg.unredirect = DEFAULTS.unredirect;
       cfg.clean = DEFAULTS.clean;
       cfg.theme = DEFAULTS.theme;
+      cfg.panelTheme = DEFAULTS.panelTheme;
+      cfg.panelLock = DEFAULTS.panelLock;
+      cfg.panelPos = null;
+      cfg.pagerAll = DEFAULTS.pagerAll;
       cfg.cols = DEFAULTS.cols;
       cfg.serpCols = DEFAULTS.serpCols;
       cfg.riskFilter = DEFAULTS.riskFilter;
@@ -3600,8 +3633,12 @@
       toggleRefs.autoPager.value = cfg.autoPager ? '1' : '0';
       toggleRefs.railOn.value = cfg.railOn ? '1' : '0';
       toggleRefs.aggGroup.value = cfg.aggGroup ? '1' : '0';
+      if (toggleRefs.pagerAll) toggleRefs.pagerAll.value = cfg.pagerAll ? '1' : '0';
       toggleRefs.directJump.value = cfg.directJump ? '1' : '0';
       themeSel.value = cfg.theme;
+      if (panelThemeSel) panelThemeSel.value = cfg.panelTheme;
+      setPanelLock(cfg.panelLock);
+      applyPanelPos();
       langSel.value = cfg.lang;
       colsSel.value = String(clampCols(cfg.cols));
       serpColsSel.value = String(clampSerpCols(cfg.serpCols));
@@ -3682,7 +3719,8 @@
       row('聚合条数', '每个引擎最多取多少条', limit),
       row('恢复默认', '重置设置（保留自定义引擎）', reset),
       el('div', { class: 'mes-sec', text: '外观' }),
-      row('暗黑护眼', '仅作用于搜索结果页，可叠加暖色', themeSel),
+      row('页面主题', '暗黑/暖色/浅色，仅作用于搜索结果页', themeSel),
+      row('面板主题', '多引擎面板的深浅配色，标题栏 ◐ 也能切', panelThemeSel),
       row('结果列数', '聚合结果每行显示几列（窄屏自动单列）', colsSel),
       row('结果页列数', '把搜索结果列表改成多列（窄屏自动单列）', serpColsSel),
       el('div', { class: 'mes-sec', text: '结果页增强' }),
@@ -3707,9 +3745,21 @@
         el('div', { class: 'mes-row-t', text: '订阅列表' }, el('small', { text: 'uBlacklist 订阅地址，一行一个' })),
         el('div', { class: 'mes-blk' }, [subsInput, blkRefresh])
       ]),
-      toggleRow('自动翻页', '滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'autoPager'),
-      toggleRow('翻页面板', '搜索结果页右侧的贴边翻页按钮，可暂停/上下页/回顶回底', 'railOn'),
+      toggleRow('自动翻页', '滚动到底自动加载下一页', 'autoPager'),
+      toggleRow('全站通用翻页', '任意带“下一页”的页面都自动续页，不只搜索页', 'pagerAll'),
+      toggleRow('翻页面板', '右侧贴边翻页按钮，可暂停/上下页/回顶回底', 'railOn'),
       toggleRow('聚合结果按引擎分区', '聚合时把各引擎结果分块展示，块头标注引擎与条数', 'aggGroup'),
+      el('div', { class: 'mes-sec', text: '快捷键' }),
+      el('div', { class: 'mes-keys' }, [
+        keyRow(cfg.hotkey + ' / Alt+S', L('打开或关闭面板', 'Open / close panel')),
+        keyRow('Esc', L('关闭面板', 'Close panel')),
+        keyRow('Alt+Shift+G', L('搜索 / 设置视图互换', 'Toggle search & settings')),
+        keyRow('Alt+Shift+P', L('暂停或继续自动翻页', 'Pause / resume auto-paging')),
+        keyRow('Alt+Shift+↑ / ↓', L('上一页 / 下一页', 'Previous / next page')),
+        keyRow('Alt+Shift+Home / End', L('回到顶部 / 底部', 'Top / bottom')),
+        keyRow('Alt+Shift+L', L('面板深浅主题互换', 'Toggle panel theme')),
+        keyRow('Alt+Shift+0', L('面板回到右下角', 'Reset panel position'))
+      ]),
       el('div', { class: 'mes-sec', text: '页面工具' }),
       toggleRow('外链直达', '知乎/CSDN/掘金/微博等中继页直接跳转', 'directJump'),
       toggleRow('解除复制限制', '放开选中，放行复制/剪切/右键', 'freeCopy'),
@@ -3746,6 +3796,9 @@
       agg: agg,
       gear: gear,
       close: close,
+      themeBtn: themeBtn,
+      lockBtn: lockBtn,
+      panelThemeSel: panelThemeSel,
       hotkeyOn: hotkeyOn,
       keyInput: keyInput,
       themeSel: themeSel,
@@ -3760,12 +3813,16 @@
 
     fab.addEventListener('click', togglePanel);
     close.addEventListener('click', closePanel);
+    themeBtn.addEventListener('click', function () {
+      togglePanelTheme();
+    });
+    lockBtn.addEventListener('click', function () {
+      setPanelLock(!cfg.panelLock);
+    });
+    installPanelDrag(panel, head, gear, close);
+    if (cfg.panelLock) panel.classList.add('mes-locked');
     gear.addEventListener('click', function () {
-      var showSettings = !settingsView.classList.contains('on');
-      settingsView.classList.toggle('on', showSettings);
-      searchView.classList.toggle('on', !showSettings);
-      gear.title = showSettings ? L('返回搜索', 'Back to search') : L('设置', 'Settings');
-      gear.textContent = showSettings ? '←' : '⚙';
+      toggleSettingsView();
     });
 
     go.addEventListener('click', function () {
@@ -3787,6 +3844,8 @@
     syncHotkeyUi();
     applyFab();
     applyTheme();
+    applyPanelTheme();
+    applyPanelPos();
     applyCols();
     applySerpCols();
     applyCopyFreedom();
@@ -3825,6 +3884,31 @@
     if (!ui) return;
     ui.panel.classList.remove('open');
     ui.fab.classList.remove('on');
+  }
+
+  function toggleSettingsView(force) {
+    if (!ui) return;
+    var show = force === undefined ? !ui.settingsView.classList.contains('on') : !!force;
+    ui.settingsView.classList.toggle('on', show);
+    ui.searchView.classList.toggle('on', !show);
+    ui.gear.title = show ? L('返回搜索', 'Back to search') : L('设置', 'Settings');
+    ui.gear.textContent = show ? '←' : '⚙';
+  }
+
+  function togglePanelTheme() {
+    cfg.panelTheme = cfg.panelTheme === 'light' ? 'dark' : 'light';
+    saveCfg();
+    applyPanelTheme();
+    if (ui) {
+      if (ui.themeBtn) ui.themeBtn.classList.toggle('on', cfg.panelTheme === 'light');
+      if (ui.panelThemeSel) ui.panelThemeSel.value = cfg.panelTheme;
+    }
+  }
+
+  function togglePagerByKey() {
+    if (pagerState.started && !pagerState.stopped && !pagerState.done) pagerPause();
+    else pagerResume();
+    updateRail();
   }
 
   function togglePanel() {
@@ -4195,6 +4279,34 @@
     if (ev.key === 'Escape' && ui.panel.classList.contains('open')) {
       closePanel();
       return;
+    }
+    // Alt+Shift 组合：面板/翻页快捷操作（输入框内不拦截方向键）
+    if (ev.altKey && ev.shiftKey && !ev.ctrlKey && !ev.metaKey) {
+      var k = String(ev.key || '').toLowerCase();
+      var typing = top && top.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(top.tagName);
+      var hit = true;
+      if (k === 'p') togglePagerByKey();
+      else if (k === 'g') toggleSettingsView();
+      else if (k === 'l') togglePanelTheme();
+      else if (k === '0') {
+        cfg.panelPos = null;
+        saveCfg();
+        applyPanelPos();
+      } else if (typing) hit = false;
+      else if (k === 'arrowup') {
+        pagerGoto(-1);
+        updateRail();
+      } else if (k === 'arrowdown') {
+        pagerGoto(1);
+        updateRail();
+      } else if (k === 'home') scrollToY(0);
+      else if (k === 'end') scrollToY(document.documentElement.scrollHeight || 0);
+      else hit = false;
+      if (hit) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
     }
     if (!cfg.hotkeyOn) return;
     if (matchesCombo(ev, cfg.hotkey)) {
