@@ -96,9 +96,15 @@
     lastQuery: ''
   };
 
-  var IS_MOBILE = FORCE_MOBILE ||
-    /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|OpenHarmony/i.test(String(navigator.userAgent || '')) ||
-    (window.innerWidth <= 820);
+  var IS_MOBILE = FORCE_MOBILE;
+  if (!IS_MOBILE) {
+    try {
+      IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|OpenHarmony/i.test(String(navigator.userAgent || '')) ||
+        (window.innerWidth <= 820);
+    } catch (e) {
+      IS_MOBILE = false;
+    }
+  }
 
   /* ------------------------------------------------------------------ *
    * 中英双语：静态文案走字典，动态文案走 L()
@@ -155,7 +161,13 @@
   function isEn() {
     if (cfg.lang === 'en') return true;
     if (cfg.lang === 'zh') return false;
-    return !/^zh/i.test(String(navigator.language || 'zh'));
+    var lang = '';
+    try {
+      lang = String(navigator.language || '');
+    } catch (e) {
+      lang = '';
+    }
+    return !/^zh/i.test(lang);
   }
 
   function L(zh, en) {
@@ -1603,7 +1615,7 @@
   function applyCols() {
     if (!ui) return;
     var n = clampCols(cfg.cols);
-    var eff = window.innerWidth < 600 ? 1 : n;
+    var eff = (IS_MOBILE || window.innerWidth < 600) ? 1 : n;
     ui.list.style.gridTemplateColumns = 'repeat(' + eff + ',minmax(0,1fr))';
     if (eff > 1) {
       ui.panel.style.width = eff >= 3 ? 'min(980px,calc(100vw - 32px))' : 'min(760px,calc(100vw - 32px))';
@@ -1624,7 +1636,7 @@
     var root = document.documentElement;
     if (!root) return;
     var want = serp ? clampSerpCols(cfg.serpCols) : 0;
-    if (want >= 2 && window.innerWidth < 900) want = 1;
+    if (want >= 2 && (IS_MOBILE || window.innerWidth < 900)) want = 1;
     var on = want >= 2;
     root.style.setProperty('--mes-scols', String(on ? want : 2));
     if (on) {
@@ -2246,6 +2258,7 @@
     applySerpCols();
     applyCopyFreedom();
     setStatus(statusLine());
+    localizeDom(root);
     return true;
   }
 
