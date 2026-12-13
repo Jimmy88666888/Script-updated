@@ -95,6 +95,7 @@
     blockSubs: [],       // uBlacklist 订阅 [{ url, on }]
     subsWifiOnly: true,  // 手机端仅在 WiFi 下自动更新订阅（手动更新不受限）
     autoPager: true,     // 滚动到底自动加载下一页
+    aggGroup: false,     // 聚合结果按引擎分区展示
     railOn: true,        // 右侧贴边翻页面板
     directJump: true,    // 外链中继页直达
     custom: [],
@@ -166,6 +167,8 @@
     ['滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'Load the next page on scroll (Google/Bing/Baidu/DDG)'],
     ['翻页面板', 'Pager panel'],
     ['搜索结果页右侧的贴边翻页按钮，可暂停/上下页/回顶回底', 'Edge-docked pager on search pages: pause, prev/next page, top/bottom'],
+    ['聚合结果按引擎分区', 'Group aggregated results by engine'],
+    ['聚合时把各引擎结果分块展示，块头标注引擎与条数', 'Show each engine in its own section with a header and count'],
     ['扫码, 广告', 'scan, ads'],
     ['外链直达', 'Direct jump'],
     ['知乎/CSDN/掘金/微博等中继页直接跳转', 'Jump through 知乎/CSDN/掘金/微博 redirect pages straight to the target'],
@@ -1166,7 +1169,7 @@
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
     if (['auto', 'zh', 'en'].indexOf(cfg.lang) < 0) cfg.lang = 'auto';
     ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy',
-      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'railOn', 'directJump', 'blockOn', 'subsWifiOnly'].forEach(function (key) {
+      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'railOn', 'aggGroup', 'directJump', 'blockOn', 'subsWifiOnly'].forEach(function (key) {
       cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
     });
     cfg.blockRules = typeof cfg.blockRules === 'string' ? cfg.blockRules : '';
@@ -1394,13 +1397,17 @@
       '.mes-rail-b:hover{background:rgba(76,141,255,.35);color:#fff}',
       '.mes-rail-b:active{background:rgba(76,141,255,.55)}',
       '.mes-rail-mini{width:14px;height:14px;font-size:10px;padding:0;background:transparent;color:#8b93a3}',
+      '.mes-rail-jump{width:100%;height:22px;border:0;border-radius:6px;background:rgba(255,255,255,.08);color:#dfe4ee;font:11px/1 -apple-system,"Microsoft YaHei",sans-serif;text-align:center;padding:0 2px;outline:none;-moz-appearance:textfield}',
+      '.mes-rail-jump::-webkit-outer-spin-button,.mes-rail-jump::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}',
+      '.mes-rail-jump::placeholder{color:#7d8595}',
+      '.mes-rail-jump:focus{background:rgba(76,141,255,.25)}',
       '.mes-rail-gripbar{display:none;cursor:pointer;writing-mode:vertical-rl;letter-spacing:1px;text-align:center;color:#9aa3b2;font-size:12px;padding:8px 0}',
       '.mes-rail.mes-rail-min{width:22px;padding:8px 0;gap:0;overflow:hidden}',
       '.mes-rail.mes-rail-min:hover{width:56px;padding:6px 6px}',
-      '.mes-rail.mes-rail-min .mes-rail-hd,.mes-rail.mes-rail-min .mes-rail-page,.mes-rail.mes-rail-min .mes-rail-b{display:none}',
+      '.mes-rail.mes-rail-min .mes-rail-hd,.mes-rail.mes-rail-min .mes-rail-page,.mes-rail.mes-rail-min .mes-rail-jump,.mes-rail.mes-rail-min .mes-rail-b{display:none}',
       '.mes-rail.mes-rail-min .mes-rail-gripbar{display:flex;align-items:center;justify-content:center;height:120px}',
       '.mes-rail.mes-rail-min:hover .mes-rail-gripbar{display:none}',
-      '.mes-rail.mes-rail-min:hover .mes-rail-hd,.mes-rail.mes-rail-min:hover .mes-rail-page,.mes-rail.mes-rail-min:hover .mes-rail-b{display:block}',
+      '.mes-rail.mes-rail-min:hover .mes-rail-hd,.mes-rail.mes-rail-min:hover .mes-rail-page,.mes-rail.mes-rail-min:hover .mes-rail-jump,.mes-rail.mes-rail-min:hover .mes-rail-b{display:block}',
       'html.mes-dark .mes-rail{background:rgba(16,18,23,.94);border-color:rgba(255,255,255,.12)}',
       '@media (max-width:520px){.mes-rail{width:44px;padding:5px 4px;gap:3px}.mes-rail-b{height:26px}.mes-rail.mes-rail-min{width:16px}.mes-rail.mes-rail-min:hover{width:44px;padding:5px 4px}}',
       '@media print{.mes-rail{display:none!important}}'
@@ -2250,7 +2257,7 @@
   var pagerState = {
     started: false, loading: false, pages: 0, nextUrl: '', io: null,
     seen: Object.create(null), anchors: [], stopped: false, done: false, seenReady: false,
-    gapTimer: null
+    gapTimer: null, jumpTo: 0
   };
   // 每页自动加载之间的间隔，避免连续狂拉把站点打疼
   var PAGER_GAP_MS = IS_MOBILE ? 1400 : 900;
@@ -2407,7 +2414,14 @@
       if (scope) scope.removeAttribute('data-mes-hl');
       applySerpFeatures(true);
       applySerpFeatures(false);
+      // 跳页目标已到位就滚过去
+      if (pagerState.jumpTo && pagerPageCount() >= pagerState.jumpTo) {
+        var jumpTarget = pagerState.jumpTo;
+        pagerState.jumpTo = 0;
+        pagerScrollToPage(jumpTarget);
+      }
       if (!pagerState.nextUrl) {
+        pagerState.jumpTo = 0;
         pagerStop(L('已到底部，共翻页 ' + pagerState.pages + ' 页', 'Reached the end after ' + pagerState.pages + ' page(s)'));
         return;
       }
@@ -2426,12 +2440,19 @@
         scheduleAutoNext();
         return;
       }
-      // 已经在页面底部（或哨兵还在观察余量内）就继续拉；观察器只在“进入/离开”时触发，不能只依赖它
-      var nearBottom = document.documentElement.scrollHeight - ((window.pageYOffset || 0) + window.innerHeight) < 600;
+      // 离底 0.5 屏就预加载；跳页未到位时也继续拉
+      var half = pagerPreloadGap();
+      var nearBottom = document.documentElement.scrollHeight - ((window.pageYOffset || 0) + window.innerHeight) < half;
       var s = document.getElementById('mes-pager-sentinel');
       var top = s ? s.getBoundingClientRect().top : 0;
-      if (nearBottom || (s && top < window.innerHeight + 600)) loadNextPage();
+      var needJump = pagerState.jumpTo && pagerPageCount() < pagerState.jumpTo;
+      if (nearBottom || needJump || (s && top < window.innerHeight + half)) loadNextPage();
     }, Math.max(100, delay || PAGER_GAP_MS));
+  }
+
+  // 预加载距离：视口的 0.5 倍
+  function pagerPreloadGap() {
+    return Math.max(200, Math.round((window.innerHeight || 800) * 0.5));
   }
 
   function ensurePagerObserver(sentinel) {
@@ -2442,7 +2463,7 @@
           for (var i = 0; i < entries.length; i++) {
             if (entries[i].isIntersecting) loadNextPage();
           }
-        }, { rootMargin: '600px' });
+        }, { rootMargin: pagerPreloadGap() + 'px' });
       } catch (e) {
         pagerState.io = null;
         return false;
@@ -2533,15 +2554,42 @@
       if (pagerState.nextUrl) loadNextPage();
       return;
     }
+    pagerScrollToPage(want);
+  }
+
+  function pagerScrollToPage(want) {
     var anchors = pagerState.anchors;
     for (var i = 0; i < anchors.length; i++) {
       if (anchors[i].page !== want) continue;
       var el = anchors[i].el;
-      if (!el || !el.isConnected) return;
+      if (!el || !el.isConnected) return false;
       var top = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 8;
       scrollToY(top);
-      return;
+      return true;
     }
+    return false;
+  }
+
+  // 跳到指定页：已加载的直接滚过去，未加载的连续拉取直到到位或到底
+  function pagerGotoPage(n) {
+    n = parseInt(n, 10);
+    if (!n || n < 1) return false;
+    pagerPrepare();
+    pagerState.jumpTo = n;
+    if (n <= pagerPageCount()) {
+      pagerState.jumpTo = 0;
+      return pagerScrollToPage(n);
+    }
+    if (pagerState.done) {
+      pagerState.done = false;
+      pagerState.stopped = false;
+      if (!pagerState.nextUrl) pagerState.nextUrl = findNextInDoc(document);
+      if (!pagerState.nextUrl) return false;
+      ensurePagerObserver(pagerSentinel());
+    }
+    pagerState.lastLoad = 0;   // 手动跳页不等间隔
+    loadNextPage();
+    return true;
   }
 
   /* --------------------------------------------------------------- *
@@ -2611,6 +2659,27 @@
       railBtn('»', L('收起贴边', 'Collapse to edge'), function () { toggleRail(true); }, 'mes-rail-mini')
     ]);
     var page = el('div', { class: 'mes-rail-page', text: '1 / 1', title: L('第 1 / 1 页', 'Page 1 of 1') });
+    var jump = el('input', {
+      class: 'mes-rail-jump',
+      type: 'number',
+      min: '1',
+      step: '1',
+      placeholder: L('跳到第…页', 'Go to page'),
+      title: L('输入页码后回车，可直接跳到第 N 页', 'Type a page number and press Enter')
+    });
+    jump.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      var n = parseInt(jump.value, 10);
+      if (!pagerGotoPage(n)) {
+        jump.value = '';
+        return;
+      }
+      jump.value = '';
+      updateRail();
+    });
+    jump.addEventListener('click', function (ev) { ev.stopPropagation(); });
     var pause = railBtn('⏸', L('暂停自动翻页', 'Pause auto-paging'), function () {
       if (pagerState.started && !pagerState.stopped && !pagerState.done) pagerPause();
       else pagerResume();
@@ -2632,7 +2701,7 @@
     });
     var grip = el('div', { class: 'mes-rail-gripbar', text: '翻页', title: L('展开翻页面板', 'Expand pager') });
     grip.addEventListener('click', function () { toggleRail(false); });
-    [head, page, pause, prev, next, top, bottom, grip].forEach(function (n) { wrap.appendChild(n); });
+    [head, page, jump, pause, prev, next, top, bottom, grip].forEach(function (n) { wrap.appendChild(n); });
     document.body.appendChild(wrap);
     railState.el = wrap;
     railState.page = page;
@@ -3311,6 +3380,7 @@
       cfg.subsWifiOnly = DEFAULTS.subsWifiOnly;
       cfg.autoPager = DEFAULTS.autoPager;
       cfg.railOn = DEFAULTS.railOn;
+      cfg.aggGroup = DEFAULTS.aggGroup;
       cfg.directJump = DEFAULTS.directJump;
       saveCfg();
       openMode.value = cfg.openMode;
@@ -3330,6 +3400,7 @@
       toggleRefs.blockOn.value = cfg.blockOn ? '1' : '0';
       toggleRefs.autoPager.value = cfg.autoPager ? '1' : '0';
       toggleRefs.railOn.value = cfg.railOn ? '1' : '0';
+      toggleRefs.aggGroup.value = cfg.aggGroup ? '1' : '0';
       toggleRefs.directJump.value = cfg.directJump ? '1' : '0';
       themeSel.value = cfg.theme;
       langSel.value = cfg.lang;
@@ -3439,6 +3510,7 @@
       ]),
       toggleRow('自动翻页', '滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'autoPager'),
       toggleRow('翻页面板', '搜索结果页右侧的贴边翻页按钮，可暂停/上下页/回顶回底', 'railOn'),
+      toggleRow('聚合结果按引擎分区', '聚合时把各引擎结果分块展示，块头标注引擎与条数', 'aggGroup'),
       el('div', { class: 'mes-sec', text: '页面工具' }),
       toggleRow('外链直达', '知乎/CSDN/掘金/微博等中继页直接跳转', 'directJump'),
       toggleRow('解除复制限制', '放开选中，放行复制/剪切/右键', 'freeCopy'),
@@ -3780,6 +3852,42 @@
     return wrap;
   }
 
+  function buildAggRow(it, tokens) {
+    var eng = it.engine || null;
+    var titleSpan = el('span', {});
+    fillHighlight(titleSpan, it.title, tokens);
+    var titleRow = el('div', { class: 'mes-ititle' }, [
+      el('b', {
+        style: 'background:' + (eng ? eng.color : '#8b93a5') + ';color:#111418',
+        text: eng ? eng.short : '?',
+        title: eng ? eng.label : '结果'
+      }),
+      titleSpan
+    ]);
+    var row = el('a', { class: 'mes-item', href: it.url, target: '_blank', rel: 'noopener noreferrer' }, [
+      titleRow,
+      el('div', { class: 'mes-url', text: it.url })
+    ]);
+    if (it.snippet) {
+      var sn = el('div', { class: 'mes-snip' });
+      fillHighlight(sn, trimText(it.snippet, 180), tokens);
+      row.appendChild(sn);
+    }
+    row.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      if (isRedirect(it.url)) {
+        resolveRedirect(it.url, function (real) {
+          openTab(real || it.url, true);
+        });
+      } else {
+        openTab(it.url, true);
+      }
+    });
+    var blkHost = blockedHostFor(it.url);
+    if (blkHost) return { node: blockedItemRow(it, blkHost, row), blocked: true };
+    return { node: row, blocked: false };
+  }
+
   function renderResults(items, tokens) {
     if (!ui) return;
     lastRender = { items: items, tokens: tokens };
@@ -3787,44 +3895,38 @@
     list.textContent = '';
     if (!items.length) return;
     var blocked = 0;
-    items.forEach(function (it) {
-      var eng = it.engine || null;
-      var titleSpan = el('span', {});
-      fillHighlight(titleSpan, it.title, tokens);
-      var titleRow = el('div', { class: 'mes-ititle' }, [
-        el('b', {
-          style: 'background:' + (eng ? eng.color : '#8b93a5') + ';color:#111418',
-          text: eng ? eng.short : '?',
-          title: eng ? eng.label : '结果'
-        }),
-        titleSpan
-      ]);
-      var row = el('a', { class: 'mes-item', href: it.url, target: '_blank', rel: 'noopener noreferrer' }, [
-        titleRow,
-        el('div', { class: 'mes-url', text: it.url })
-      ]);
-      if (it.snippet) {
-        var sn = el('div', { class: 'mes-snip' });
-        fillHighlight(sn, trimText(it.snippet, 180), tokens);
-        row.appendChild(sn);
-      }
-      row.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        if (isRedirect(it.url)) {
-          resolveRedirect(it.url, function (real) {
-            openTab(real || it.url, true);
-          });
-        } else {
-          openTab(it.url, true);
+    var groups = [];
+    if (cfg.aggGroup) {
+      // 按引擎分区：同一引擎的结果归到一块，块内保持原有顺序
+      var index = Object.create(null);
+      items.forEach(function (it) {
+        var key = it.engine ? it.engine.id : '_';
+        if (index[key] === undefined) {
+          index[key] = groups.length;
+          groups.push({ engine: it.engine || null, items: [] });
         }
+        groups[index[key]].items.push(it);
       });
-      var blkHost = blockedHostFor(it.url);
-      if (blkHost) {
-        blocked += 1;
-        list.appendChild(blockedItemRow(it, blkHost, row));
-      } else {
-        list.appendChild(row);
+    } else {
+      groups.push({ engine: null, items: items });
+    }
+    groups.forEach(function (g) {
+      if (g.engine) {
+        list.appendChild(el('div', { class: 'mes-agg-sec' }, [
+          el('b', {
+            style: 'background:' + g.engine.color + ';color:#111418',
+            text: g.engine.short,
+            title: g.engine.label
+          }),
+          el('span', { class: 'mes-agg-sec-t', text: g.engine.label }),
+          el('em', { text: g.items.length + L(' 条', ' results') })
+        ]));
       }
+      g.items.forEach(function (it) {
+        var r = buildAggRow(it, tokens);
+        if (r.blocked) blocked += 1;
+        list.appendChild(r.node);
+      });
     });
     if (blocked && list.firstChild) {
       var tip = el('div', { class: 'mes-note mes-agg-blk-note', text:
@@ -3964,7 +4066,7 @@
       pagerState = {
         started: false, loading: false, pages: 0, nextUrl: '', io: null,
         seen: Object.create(null), anchors: [], stopped: false, done: false,
-        seenReady: false, gapTimer: null, href: location.href
+        seenReady: false, gapTimer: null, jumpTo: 0, href: location.href
       };
       railState.min = false;
     }
