@@ -47,6 +47,9 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
+// 10.3.0 2026-12-13  新增 uBlacklist 兼容的结果屏蔽：支持 *://*.站点/* 匹配模式、/正则/、裸域名三种写法，命中结果
+//                    折叠为一行「已屏蔽」提示可展开；支持添加 uBlacklist 订阅地址（含 TSV 两级订阅），规则与拉取结果
+//                    分开缓存，24 小时内不重复请求，设置页可看规则条数并手动更新
 // 10.2.1 2026-12-13  双端实测修复：登录/支付类路径在搜索域名下也不注入；快捷键同时识别 ev.code 与 ev.key（Alt+S 更可靠）；
 //                    自动翻页改为按主链接去重续页，站点换 URL 时重置翻页状态，观察器达上限后真正断开；网站图标改为
 //                    「站点 favicon 优先、DuckDuckGo 兜底」；关键词高亮改为按结果块增量标记，异步渲染不再重复全量扫描
@@ -57,12 +60,11 @@
 // 10.0.0 2026-12-13  统一双端版本号；作者改为 Jackson Smith，补齐脚本说明与图标；界面中英双语（默认跟随系统）；
 //                    新增手机版（底部抽屉、加大触控尺寸、单列布局）；敏感页保护：排除本机/内网/支付与网银域名，
 //                    运行时跳过 IP、内网、登录/支付路径及含密码框页面
-// 1.5.0 2026-12-13  结果页隐藏广告、关键词高亮、跳转链接还原、链接与排版清爽模式；聚合结果卡片化并加引擎分布标签
 
 (function () {
   'use strict';
 
-  var VERSION = '10.2.1';
+  var VERSION = '10.3.0';
   var FORCE_MOBILE = true;
   var CFG_KEY = 'mes_cfg_v1';
   var CUSTOM_COLORS = ['#b39ddb', '#ffab91', '#80cbc4', '#f48fb1', '#c5e1a5', '#90caf9', '#ffe082', '#ce93d8'];
@@ -90,6 +92,9 @@
     counter: true,       // 结果自动编号
     keywordFilterOn: true,
     keywordFilter: [],   // 屏蔽词（命中标题或摘要即隐藏）
+    blockOn: true,       // uBlacklist 兼容的结果屏蔽
+    blockRules: '',      // 手动规则，每行一条
+    blockSubs: [],       // uBlacklist 订阅 [{ url, on }]
     autoPager: true,     // 滚动到底自动加载下一页
     directJump: true,    // 外链中继页直达
     custom: [],
@@ -161,7 +166,17 @@
     ['滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'Load the next page on scroll (Google/Bing/Baidu/DDG)'],
     ['扫码, 广告', 'scan, ads'],
     ['外链直达', 'Direct jump'],
-    ['知乎/CSDN/掘金/微博等中继页直接跳转', 'Jump through 知乎/CSDN/掘金/微博 redirect pages straight to the target']
+    ['知乎/CSDN/掘金/微博等中继页直接跳转', 'Jump through 知乎/CSDN/掘金/微博 redirect pages straight to the target'],
+    ['结果屏蔽（uBlacklist 规则）', 'Result blocking (uBlacklist rules)'],
+    ['按 uBlacklist 兼容规则折叠命中的结果', 'Collapse matching results using uBlacklist-compatible rules'],
+    ['屏蔽规则', 'Block rules'],
+    ['每行一条：*://*.站点/* 或 /正则/ 或裸域名', 'One per line: *://*.site/*, /regex/ or a bare domain'],
+    ['订阅列表', 'Subscriptions'],
+    ['uBlacklist 订阅地址，一行一个', 'uBlacklist subscription URLs, one per line'],
+    ['更新订阅', 'Refresh subs'],
+    ['已屏蔽', 'Blocked'],
+    ['展开', 'Show'],
+    ['收起', 'Hide']
   ];
 
   var I18N = {};
@@ -1144,9 +1159,19 @@
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
     if (['auto', 'zh', 'en'].indexOf(cfg.lang) < 0) cfg.lang = 'auto';
     ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy',
-      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'directJump'].forEach(function (key) {
+      'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'directJump', 'blockOn'].forEach(function (key) {
       cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
     });
+    cfg.blockRules = typeof cfg.blockRules === 'string' ? cfg.blockRules : '';
+    cfg.blockSubs = (Array.isArray(cfg.blockSubs) ? cfg.blockSubs : []).map(function (s) {
+      var url = '';
+      if (typeof s === 'string') url = s;
+      else if (s && typeof s === 'object') url = String(s.url || '');
+      url = url.trim();
+      return { url: url, on: !(s && typeof s === 'object' && (s.on === false || s.on === '0')) };
+    }).filter(function (s) {
+      return /^https?:\/\//i.test(s.url) && s.url.length < 2000;
+    }).slice(0, 20);
     cfg.keywordFilter = parseWordInput(Array.isArray(cfg.keywordFilter) ? cfg.keywordFilter.join(',') : cfg.keywordFilter);
     if (!Array.isArray(cfg.riskDomains)) cfg.riskDomains = [];
     if (!Array.isArray(cfg.riskAllow)) cfg.riskAllow = [];
@@ -1338,7 +1363,14 @@
       '.mes-idx{display:inline-block;min-width:18px;height:18px;line-height:18px;padding:0 4px;margin-right:6px;border-radius:5px;background:rgba(76,141,255,.15);color:#4c8dff;font:11px/18px -apple-system,"Microsoft YaHei",sans-serif;text-align:center;vertical-align:1px}',
       '#mes-kw-note{grid-column:1/-1;margin:0 0 12px;padding:8px 12px;border-radius:8px;border:1px dashed rgba(150,150,150,.5);background:rgba(150,150,150,.12);color:#666;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer}',
       'html.mes-dark #mes-kw-note{color:#c3cad6;background:rgba(150,160,180,.14)}',
-      '#mes-pager-note{grid-column:1/-1;margin:8px 0;padding:8px;text-align:center;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;color:#7f8899}'
+      '#mes-pager-note{grid-column:1/-1;margin:8px 0;padding:8px;text-align:center;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;color:#7f8899}',
+      '[data-mes-blk="1"]:not([data-mes-blk-open="1"])>*{display:none!important}',
+      '[data-mes-blk="1"]>[data-mes-blk-row]{display:flex!important;align-items:center;gap:8px;margin:0;padding:8px 12px;border:1px dashed rgba(150,150,150,.5);border-radius:8px;background:rgba(150,150,150,.10);color:#6b7280;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif}',
+      '[data-mes-blk="1"]>[data-mes-blk-row] b{font-weight:600;color:#b4534b}',
+      '[data-mes-blk="1"]>[data-mes-blk-row] span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '[data-mes-blk="1"]>[data-mes-blk-row] button{flex:0 0 auto;border:0;background:transparent;color:#7f8899;font:12px/1 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;padding:2px 4px}',
+      'html.mes-dark [data-mes-blk="1"]>[data-mes-blk-row]{color:#a8b1c0;background:rgba(160,170,190,.12);border-color:rgba(160,170,190,.4)}',
+      'html.mes-dark [data-mes-blk="1"]>[data-mes-blk-row] b{color:#ffb3a8}'
     ].join('');
     (document.head || document.documentElement).appendChild(style);
     pageStyle = style;
@@ -1518,6 +1550,7 @@
     if (cfg.unredirect) unwrapSerpLinks(rules);
     markRisky();
     markKeywords();
+    markBlocked();
     markFavicons();
     markCounter();
     if (cfg.highlight) runHighlight(rules);
@@ -1854,6 +1887,285 @@
     return kwNodes.length;
   }
 
+  /* ------------------------------------------------------------------ *
+   * 结果屏蔽（uBlacklist 兼容规则）
+   * ------------------------------------------------------------------ */
+
+  var BLK_CACHE_KEY = 'mes_block_cache_v1';
+  var BLK_TTL = 24 * 3600 * 1000;
+
+  function loadBlockCache() {
+    var raw = null;
+    try {
+      raw = typeof GM_getValue === 'function' ? GM_getValue(BLK_CACHE_KEY, null) : null;
+    } catch (e) {
+      raw = null;
+    }
+    if (typeof raw === 'string') {
+      try {
+        raw = JSON.parse(raw);
+      } catch (e) {
+        raw = null;
+      }
+    }
+    return raw && typeof raw === 'object' ? raw : {};
+  }
+
+  function saveBlockCache() {
+    try {
+      if (typeof GM_setValue === 'function') GM_setValue(BLK_CACHE_KEY, JSON.stringify(blkCache));
+    } catch (e) {
+      /* 忽略存储失败 */
+    }
+  }
+
+  var blkCache = loadBlockCache();
+  var blkCompiled = { version: '', list: [], bad: 0 };
+  var blkApplied = '';
+  var blkNodes = [];
+
+  // 单条规则 -> RegExp；注释/空行/写错返回 null
+  function ruleToReg(line) {
+    var s = String(line || '').trim();
+    if (!s || s.charAt(0) === '#' || s.charAt(0) === '!') return null;
+    var r = s.match(/^\/(.+)\/([gimsuy]*)$/);
+    if (r) {
+      try {
+        return new RegExp(r[1], r[2].replace(/g/g, ''));
+      } catch (e) {
+        return null;
+      }
+    }
+    if (!/^[a-z*]+:\/\//i.test(s)) {
+      s = s.replace(/^\/+/, '');
+      if (s.indexOf('/') < 0) s += '/*';
+      s = '*://*.' + s;
+    }
+    var m = s.match(/^([a-z*]+):\/\/([^/]*)(\/.*)?$/i);
+    if (!m) return null;
+    var scheme = m[1].toLowerCase();
+    var host = m[2].toLowerCase();
+    var path = m[3] || '/*';
+    var schemeRe = scheme === '*' ? 'https?' : escapeReg(scheme);
+    var hostRe;
+    if (host === '*') hostRe = '[^/]+';
+    else if (host.indexOf('*.') === 0) {
+      // uBlacklist 语义：*.example.com 同时命中 example.com 本身
+      hostRe = '(?:[^/]+\\.)?' + escapeReg(host.slice(2)).split('\\*').join('[^/]*');
+    } else {
+      hostRe = escapeReg(host).split('\\*').join('[^/]*');
+    }
+    var pathRe = escapeReg(path).split('\\*').join('.*');
+    try {
+      return new RegExp('^' + schemeRe + '://(?:[^/?#]*@)?' + hostRe + '(?::\\d+)?' + pathRe + '$', 'i');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function compileRules(text) {
+    var list = [];
+    var bad = 0;
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var s = line.trim();
+      if (!s || s.charAt(0) === '#' || s.charAt(0) === '!') return;
+      var re = ruleToReg(s);
+      if (re) list.push(re);
+      else bad++;
+    });
+    return { list: list, bad: bad };
+  }
+
+  function activeBlockText() {
+    var parts = [String(cfg.blockRules || '')];
+    (cfg.blockSubs || []).forEach(function (s) {
+      if (!s || s.on === false) return;
+      var c = blkCache[s.url];
+      if (c && c.rules) parts.push(c.rules);
+    });
+    return parts.join('\n');
+  }
+
+  function blockVersion() {
+    var v = String(cfg.blockRules || '').length + ':' + (cfg.blockOn ? 1 : 0);
+    (cfg.blockSubs || []).forEach(function (s) {
+      var c = blkCache[s.url] || {};
+      v += '|' + (s.on === false ? 0 : 1) + ',' + (c.ts || 0) + ',' + (c.rules ? c.rules.length : 0);
+    });
+    return v;
+  }
+
+  function ensureCompiled() {
+    var v = blockVersion();
+    if (blkCompiled.version === v) return blkCompiled;
+    var built = compileRules(activeBlockText());
+    blkCompiled = { version: v, list: built.list, bad: built.bad };
+    return blkCompiled;
+  }
+
+  function blockHit(url) {
+    var list = ensureCompiled().list || [];
+    for (var i = 0; i < list.length; i++) {
+      try {
+        if (list[i].test(url)) return true;
+      } catch (e) {
+        /* 坏正则跳过 */
+      }
+    }
+    return false;
+  }
+
+  function blkRowOf(block) {
+    var kids = block ? block.children : null;
+    if (!kids) return null;
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i].hasAttribute && kids[i].hasAttribute('data-mes-blk-row')) return kids[i];
+    }
+    return null;
+  }
+
+  function collapseBlock(block, host) {
+    if (block.getAttribute('data-mes-blk') === '1') return;
+    block.setAttribute('data-mes-blk', '1');
+    block.setAttribute('data-mes-blk-open', '0');
+    if (blkRowOf(block)) return;
+    var btn = el('button', { type: 'button', text: L('展开', 'Show') });
+    var row = el('div', { 'data-mes-blk-row': '1', class: 'mes-blk-row' }, [
+      el('b', { text: L('已屏蔽', 'Blocked') }),
+      el('span', { text: host || '' }),
+      btn
+    ]);
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var open = block.getAttribute('data-mes-blk-open') === '1';
+      block.setAttribute('data-mes-blk-open', open ? '0' : '1');
+      btn.textContent = open ? L('展开', 'Show') : L('收起', 'Hide');
+    });
+    block.appendChild(row);
+  }
+
+  function clearBlocked() {
+    blkNodes.forEach(function (block) {
+      block.removeAttribute('data-mes-blk');
+      block.removeAttribute('data-mes-blk-open');
+      var row = blkRowOf(block);
+      if (row && row.parentNode) row.parentNode.removeChild(row);
+    });
+    blkNodes = [];
+  }
+
+  function markBlocked() {
+    if (!document.body) return 0;
+    if (!cfg.blockOn || !serp) {
+      clearBlocked();
+      blkApplied = '';
+      return 0;
+    }
+    var compiled = ensureCompiled();
+    if (blkApplied !== compiled.version) {
+      clearBlocked();
+      blkApplied = compiled.version;
+    }
+    if (!compiled.list.length) return 0;
+    var blocks = serpBlocks();
+    for (var i = 0; i < blocks.length; i++) {
+      var block = blocks[i];
+      if (block.getAttribute('data-mes-blk') === '1') continue;
+      if (block.getAttribute('data-mes-risk')) continue;
+      var url = resultKey(block);
+      if (!url) continue;
+      if (!blockHit(url)) continue;
+      var host = '';
+      try {
+        host = new URL(url).hostname.toLowerCase();
+      } catch (e) {
+        host = '';
+      }
+      collapseBlock(block, host);
+      blkNodes.push(block);
+    }
+    return blkNodes.length;
+  }
+
+  // 订阅正文：TSV 索引（名称 + 列表地址）或纯规则列表都支持
+  function parseSubContent(text) {
+    var rules = [];
+    var children = [];
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var s = line.trim();
+      if (!s) return;
+      var cols = s.split('\t');
+      if (cols.length >= 2 && /^https?:\/\//i.test(cols[1].trim())) {
+        children.push(cols[1].trim());
+        return;
+      }
+      if (s.charAt(0) === '#' || s.charAt(0) === '!') return;
+      rules.push(s);
+    });
+    return { rules: rules, children: children };
+  }
+
+  function refreshBlockSubs(force, cb) {
+    var subs = (cfg.blockSubs || []).filter(function (s) {
+      return s && s.url && s.on !== false;
+    });
+    if (!subs.length) {
+      if (cb) cb();
+      return;
+    }
+    var now = Date.now();
+    var queue = [];
+    subs.forEach(function (s) {
+      var c = blkCache[s.url];
+      if (!force && c && now - (c.ts || 0) < BLK_TTL) return;
+      queue.push(s.url);
+    });
+    if (!queue.length) {
+      if (cb) cb();
+      return;
+    }
+    var idx = 0;
+    function step() {
+      if (idx >= queue.length) {
+        saveBlockCache();
+        ensureCompiled();
+        if (cb) cb();
+        applySerpFeatures();
+        return;
+      }
+      var url = queue[idx++];
+      fetchText(url, 15000).then(function (r) {
+        if (!r.ok) {
+          blkCache[url] = { ts: now, rules: (blkCache[url] && blkCache[url].rules) || '', err: r.err || 'HTTP' };
+          step();
+          return;
+        }
+        var parsed = parseSubContent(r.data);
+        if (parsed.children.length && !parsed.rules.length) {
+          var kids = parsed.children.slice(0, 8);
+          var all = [];
+          var k = 0;
+          (function nextKid() {
+            if (k >= kids.length) {
+              blkCache[url] = { ts: now, rules: all.join('\n') };
+              step();
+              return;
+            }
+            fetchText(kids[k++], 15000).then(function (r2) {
+              if (r2.ok) all = all.concat(parseSubContent(r2.data).rules);
+              nextKid();
+            });
+          })();
+          return;
+        }
+        blkCache[url] = { ts: now, rules: parsed.rules.join('\n') };
+        step();
+      });
+    }
+    step();
+  }
+
   /* 自动翻页 */
 
   var pagerState = { started: false, loading: false, pages: 0, nextUrl: '', io: null, seen: Object.create(null) };
@@ -2167,6 +2479,9 @@
     '.mes-del:hover{background:rgba(255,120,120,.15);color:#ff9a8a}',
     '.mes-note{font-size:11px;color:#6f7787;padding:8px 2px 0;line-height:1.6}',
     '.mes-note.err{color:#ff9a8a}',
+    '.mes-blk{display:flex;flex-direction:column;gap:6px;flex:1 1 220px;min-width:0}',
+    '.mes-blk .mes-input{width:100%;height:auto;min-height:62px;padding:8px 10px;font:12px/1.6 ui-monospace,Consolas,"Microsoft YaHei",monospace;resize:vertical;box-sizing:border-box}',
+    '.mes-blk .mes-btn{align-self:flex-start;height:26px;font-size:11px;padding:0 10px}',
     ':host(.mes-mobile) .mes-panel{left:0;right:0;bottom:0;width:100%!important;max-height:86vh;border-radius:16px 16px 0 0;border-bottom:0}',
     ':host(.mes-mobile) .mes-fab{right:12px;bottom:12px;padding:11px 16px;font-size:14px}',
     ':host(.mes-mobile) .mes-qrow{padding:12px 14px 8px}',
@@ -2536,6 +2851,79 @@
       applySerpFeatures();
     });
 
+    var blkRulesInput = el('textarea', {
+      class: 'mes-input',
+      rows: '4',
+      spellcheck: 'false',
+      placeholder: '*://*.example.com/*\n/^https?:\\/\\/ads\\./'
+    });
+    blkRulesInput.value = cfg.blockRules || '';
+    var blkNote = el('div', { class: 'mes-note' });
+
+    var subsInput = el('textarea', {
+      class: 'mes-input',
+      rows: '3',
+      spellcheck: 'false',
+      placeholder: 'https://example.com/ublacklist.txt'
+    });
+    subsInput.value = (cfg.blockSubs || []).map(function (s) {
+      return s.url;
+    }).join('\n');
+
+    function syncBlkNote() {
+      var c = ensureCompiled();
+      var onSubs = (cfg.blockSubs || []).filter(function (s) {
+        return s.on !== false;
+      }).length;
+      blkNote.textContent = L('规则 ' + c.list.length + ' 条（订阅 ' + onSubs + ' 个）· 本页已折叠 ' + blkNodes.length + ' 条结果',
+        c.list.length + ' rules (' + onSubs + ' subs) · ' + blkNodes.length + ' results collapsed here');
+    }
+
+    blkRulesInput.addEventListener('change', function () {
+      cfg.blockRules = blkRulesInput.value;
+      saveCfg();
+      applySerpFeatures();
+      syncBlkNote();
+    });
+
+    subsInput.addEventListener('change', function () {
+      var prev = {};
+      (cfg.blockSubs || []).forEach(function (s) {
+        prev[s.url] = s;
+      });
+      var urls = String(subsInput.value || '').split(/\r?\n/).map(function (u) {
+        return u.trim();
+      }).filter(function (u) {
+        return /^https?:\/\//i.test(u);
+      });
+      var seen = {};
+      cfg.blockSubs = urls.filter(function (u) {
+        if (seen[u]) return false;
+        seen[u] = 1;
+        return true;
+      }).slice(0, 20).map(function (u) {
+        return { url: u, on: prev[u] ? prev[u].on !== false : true };
+      });
+      subsInput.value = cfg.blockSubs.map(function (s) {
+        return s.url;
+      }).join('\n');
+      saveCfg();
+      refreshBlockSubs(true, function () {
+        syncBlkNote();
+      });
+      syncBlkNote();
+    });
+
+    var blkRefresh = el('button', { class: 'mes-btn', type: 'button', text: '更新订阅' });
+    blkRefresh.addEventListener('click', function () {
+      blkRefresh.disabled = true;
+      refreshBlockSubs(true, function () {
+        blkRefresh.disabled = false;
+        syncBlkNote();
+      });
+    });
+    syncBlkNote();
+
     var reset = el('button', { class: 'mes-btn', type: 'button', text: '恢复默认' });
     reset.addEventListener('click', function () {
       var prevLang = cfg.lang;
@@ -2561,6 +2949,9 @@
       cfg.counter = DEFAULTS.counter;
       cfg.keywordFilterOn = DEFAULTS.keywordFilterOn;
       cfg.keywordFilter = [];
+      cfg.blockOn = DEFAULTS.blockOn;
+      cfg.blockRules = '';
+      cfg.blockSubs = [];
       cfg.autoPager = DEFAULTS.autoPager;
       cfg.directJump = DEFAULTS.directJump;
       saveCfg();
@@ -2578,6 +2969,7 @@
       toggleRefs.favicon.value = cfg.favicon ? '1' : '0';
       toggleRefs.counter.value = cfg.counter ? '1' : '0';
       toggleRefs.keywordFilterOn.value = cfg.keywordFilterOn ? '1' : '0';
+      toggleRefs.blockOn.value = cfg.blockOn ? '1' : '0';
       toggleRefs.autoPager.value = cfg.autoPager ? '1' : '0';
       toggleRefs.directJump.value = cfg.directJump ? '1' : '0';
       themeSel.value = cfg.theme;
@@ -2587,6 +2979,9 @@
       riskInput.value = '';
       allowInput.value = '';
       kwInput.value = '';
+      blkRulesInput.value = '';
+      subsInput.value = '';
+      syncBlkNote();
       buildChips();
       syncHotkeyUi();
       applyFab();
@@ -2670,6 +3065,15 @@
       toggleRow('结果编号', '给结果加序号，翻页后自动续号', 'counter'),
       toggleRow('关键词过滤', '标题或摘要命中屏蔽词时隐藏', 'keywordFilterOn'),
       row('屏蔽词', '逗号分隔，命中标题或摘要即隐藏', kwInput),
+      toggleRow('结果屏蔽（uBlacklist 规则）', '按 uBlacklist 兼容规则折叠命中的结果', 'blockOn'),
+      el('div', { class: 'mes-row' }, [
+        el('div', { class: 'mes-row-t', text: '屏蔽规则' }, el('small', { text: '每行一条：*://*.站点/* 或 /正则/ 或裸域名' })),
+        el('div', { class: 'mes-blk' }, [blkRulesInput, blkNote])
+      ]),
+      el('div', { class: 'mes-row' }, [
+        el('div', { class: 'mes-row-t', text: '订阅列表' }, el('small', { text: 'uBlacklist 订阅地址，一行一个' })),
+        el('div', { class: 'mes-blk' }, [subsInput, blkRefresh])
+      ]),
       toggleRow('自动翻页', '滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'autoPager'),
       el('div', { class: 'mes-sec', text: '页面工具' }),
       toggleRow('外链直达', '知乎/CSDN/掘金/微博等中继页直接跳转', 'directJump'),
@@ -3162,6 +3566,8 @@
     installCopyGuard();
     applyCopyFreedom();
     refreshSerp();
+    // 订阅规则过期时后台补拉，拉完自动重新应用一次
+    refreshBlockSubs(false);
     document.addEventListener('keydown', onKeydown, true);
     window.addEventListener('popstate', refreshSerp);
     window.addEventListener('hashchange', refreshSerp);
@@ -3204,6 +3610,9 @@
       parseDomainInput: parseDomainInput,
       parseWordInput: parseWordInput,
       matchKeyword: matchKeyword,
+      ruleToReg: ruleToReg,
+      compileRules: compileRules,
+      parseSubContent: parseSubContent,
       directTarget: directTarget,
       inDomainList: inDomainList,
       config: cfg,
