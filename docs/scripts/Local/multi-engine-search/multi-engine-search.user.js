@@ -1386,7 +1386,7 @@
       'html.mes-dark [data-mes-blk="1"]>[data-mes-blk-row]{color:#a8b1c0;background:rgba(160,170,190,.12);border-color:rgba(160,170,190,.4)}',
       'html.mes-dark [data-mes-blk="1"]>[data-mes-blk-row] b{color:#ffb3a8}',
       // 右侧贴边翻页面板
-      '.mes-rail{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:4px;width:52px;padding:6px 5px;box-sizing:border-box;background:rgba(22,24,30,.92);border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:10px 0 0 10px;box-shadow:0 8px 24px rgba(0,0,0,.28);color:#e6e8ee;font:12px/1.2 -apple-system,"Microsoft YaHei",sans-serif;backdrop-filter:blur(8px);transition:width .18s ease,padding .18s ease}',
+      '.mes-rail{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:4px;width:52px;padding:6px 5px;box-sizing:border-box;background:rgba(22,24,30,.94);border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:10px 0 0 10px;box-shadow:0 8px 24px rgba(0,0,0,.28);color:#e6e8ee;font:12px/1.2 -apple-system,"Microsoft YaHei",sans-serif;transition:width .18s ease,padding .18s ease;contain:layout style paint}',
       '.mes-rail *{box-sizing:border-box}',
       '.mes-rail-hd{display:flex;align-items:center;justify-content:space-between;gap:2px;padding:0 2px;color:#9aa3b2;font-size:11px}',
       '.mes-rail-page{text-align:center;font-weight:600;font-size:11px;color:#cfe0ff;white-space:nowrap;overflow:hidden}',
