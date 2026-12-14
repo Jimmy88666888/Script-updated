@@ -2,7 +2,8 @@
 // @name         视频全屏显示时间（电脑版）
 // @name:en      Fullscreen Clock (Desktop)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.9
+// @version      1.0.10
+// @changelog   2026-12-14 1.0.10 县级市/区/县天气改走中国天气网站号（收录到县，昆山/原平/五台都能取到），请求统一走 GM_xmlhttpRequest 不再被站点 CSP 拦截；经纬度解析（Photon/Open-Meteo）降为兜底，查不到时 10 分钟重试而不是空一整天
 // @changelog   2026-12-13 1.0.9 加强县市天气：中文县级地名（昆山市/朝阳区/余杭区）改走 Photon(OSM) 解析并按省市区打分，Open-Meteo 作兜底；支持「浙江省杭州市」全称，同名区县分不出唯一结果时不猜
 // @changelog   2026-12-13 1.0.8 每个时区行可单独指定天气城市：时区列表行尾写「@城市」（如 Asia/Tokyo 东京 @大阪）；全局「默认天气城市」仍可作所有人的兜底
 // @changelog   2026-12-13 1.0.7 天气支持「自定义城市」：设置里填城市名（如 北京/杭州，也认时区名），所有时区行统一显示该城市天气，不再随时区城市变化；留空仍按各时区城市取
@@ -22,7 +23,12 @@
 // @grant        GM_registerMenuCommand
 // @grant        GM_setValue
 // @grant        GM_getValue
+// @grant        GM_xmlhttpRequest
 // @connect      api.open-meteo.com
+// @connect      geocoding-api.open-meteo.com
+// @connect      photon.komoot.io
+// @connect      toy1.weather.com.cn
+// @connect      d1.weather.com.cn
 // @run-at       document-end
 // @license      GPLv3
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js
@@ -2288,18 +2294,46 @@
         return list.filter(function (v, i) { return v && list.indexOf(v) === i; });
     }
 
-    function fetchJson(url, timeout, ok, fail) {
+    // v1.0.10：网络层优先走 GM_xmlhttpRequest —— 页面 CSP 的 connect-src 常把外链请求整段拦掉，
+    // 之前的纯 fetch 写法在这些站点上会静默失败（县级地名解析不出来、天气一直空白）。
+    function httpGetText(url, timeout, ok, fail) {
+        if (typeof GM_xmlhttpRequest === "function") {
+            try {
+                GM_xmlhttpRequest({
+                    method: "GET",
+                    url: url,
+                    timeout: timeout || 8000,
+                    headers: { "Referer": "https://www.weather.com.cn/" },
+                    onload: function (r) {
+                        const text = r && r.responseText;
+                        if (r && r.status >= 200 && r.status < 400 && typeof text === "string") ok(text);
+                        else fail();
+                    },
+                    onerror: function () { fail(); },
+                    ontimeout: function () { fail(); },
+                    onabort: function () { fail(); }
+                });
+                return;
+            } catch (e) {}
+        }
         let timer = 0;
         const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
         const opts = { credentials: "omit" };
         if (ctrl) opts.signal = ctrl.signal;
         if (timeout) timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, timeout);
         fetch(url, opts)
-            .then(function (r) { return r.json(); })
-            .then(function (j) { clearTimeout(timer); ok(j); })
+            .then(function (r) { return r.text(); })
+            .then(function (t) { clearTimeout(timer); ok(t); })
             .catch(function () { clearTimeout(timer); fail(); });
     }
 
+    function fetchJson(url, timeout, ok, fail) {
+        httpGetText(url, timeout, function (text) {
+            let j = null;
+            try { j = JSON.parse(String(text || "")); } catch (e) { j = null; }
+            if (j) ok(j); else fail();
+        }, fail);
+    }
     function fetchPhoton(name, done) {
         const queries = photonQueries(name);
         let i = 0;
@@ -2349,19 +2383,124 @@
         }, function () { done(null); });
     }
 
-    // 统一入口：内置表 → Photon → Open-Meteo，结果按输入缓存 24 小时
+    // v1.0.10：中文地名（尤其县级市/区/县）先查中国天气网站号——它按行政区收录到县，
+    // Open-Meteo 的中文库几乎没有县级条目，Photon 又可能被站点 CSP 挡住，所以只作兜底。
+    const CN_STATION_TTL = 7 * 24 * 3600 * 1000;
+    const CN_STATION_BAD_TTL = 10 * 60 * 1000;
+    const cnStationCache = {}; // 输入城市名 -> {code, ts, name}
+    // 街道/乡镇/景区/林场这类站点不是行政区所在地，宁可不要也不显示隔壁镇的温度
+    const CN_STATION_NOISE = /(街道|镇|乡|村|社区|园区|林场|农场|牧场|景区|公园|办事处|开发区|机场|车站|水库|广场)$/;
+
+    function hasCJK(text) {
+        return /[\u4e00-\u9fa5]/.test(String(text || ""));
+    }
+
+    // 中国天气网只认不带行政区后缀的名字：昆山 ✅ / 昆山市 ❌
+    function cnQueryNames(raw) {
+        const list = [];
+        const push = function (v) {
+            const s = String(v || "").trim();
+            if (s && list.indexOf(s) < 0) list.push(s);
+        };
+        const toks = cityTokens(raw);
+        push(raw);
+        if (toks.length) {
+            push(toks[toks.length - 1]);
+            push(normalizeCity(toks[toks.length - 1]));
+        }
+        push(normalizeCity(raw));
+        return list;
+    }
+
+    // 检索结果是「站号~省拼音~站名~英文名~…~省名」的 ref 串
+    function parseCnRef(ref) {
+        const p = String(ref || "").split("~");
+        return { code: p[0] || "", name: p[2] || "", province: p[9] || "" };
+    }
+
+    function pickCnStation(list, raw) {
+        const toks = cityTokens(raw);
+        const lastTok = toks.length ? normalizeCity(toks[toks.length - 1]) : normalizeCity(raw);
+        const provinceToks = toks.slice(0, Math.max(0, toks.length - 1)).map(normalizeCity)
+            .filter(function (t) { return t.length >= 2; });
+        let best = null, bestScore = -1, second = -1;
+        (list || []).forEach(function (item) {
+            const st = parseCnRef(item && item.ref);
+            if (!/^101\d{6}$/.test(st.code)) return;               // 只认国内站号（县域站号同为 9 位）
+            if (!st.name || CN_STATION_NOISE.test(st.name)) return;  // 乡镇/景区站跳过
+            const nm = normalizeCity(st.name);
+            let s = 0;
+            if (lastTok && nm === lastTok) s += 6;
+            // 「五台县豆村」这类：站名以地名开头、只多几个字时降级采用
+            else if (lastTok && nm.indexOf(lastTok) === 0 && nm.length - lastTok.length <= 3) s += 3;
+            else return;                                            // 名字对不上，宁可不用
+            const prov = normalizeCity(st.province);
+            if (prov && provinceToks.some(function (t) { return t === prov || prov.indexOf(t) >= 0 || t.indexOf(prov) >= 0; })) s += 4;
+            if (s > bestScore) { second = bestScore; bestScore = s; best = st; }
+            else if (s > second) second = s;
+        });
+        if (!best || bestScore < 3) return null;
+        if (second === bestScore) return null;                      // 同名市县（朝阳）不猜，交给面板提示
+        return best;
+    }
+
+    function fetchCnStation(name, done) {
+        const hit = cnStationCache[name];
+        const ttl = hit ? (hit.code ? CN_STATION_TTL : CN_STATION_BAD_TTL) : 0;
+        if (hit && (Date.now() - hit.ts) < ttl) { done(hit.code ? hit : null); return; }
+        const queries = cnQueryNames(name);
+        let i = 0;
+        const next = function () {
+            if (i >= queries.length) {
+                cnStationCache[name] = { code: "", ts: Date.now() };
+                done(null);
+                return;
+            }
+            const q = queries[i++];
+            const url = "https://toy1.weather.com.cn/search?cityname=" + encodeURIComponent(q);
+            httpGetText(url, 6000, function (text) {
+                let body = String(text || "").trim();
+                if (body.charAt(0) === "(") body = body.slice(1).replace(/\)\s*$/, "").trim();
+                if (!body) { next(); return; }
+                let arr = null;
+                try { arr = JSON.parse(body); } catch (e) { arr = null; }
+                const st = pickCnStation(arr, name);
+                if (st) { cnStationCache[name] = { code: st.code, ts: Date.now(), name: st.name }; done(st); return; }
+                next();
+            }, next);
+        };
+        next();
+    }
+
+    // 站点实况：var dataSK={...,"temp":"5.2","weather":"雾",...}
+    function fetchCnWeather(code, done) {
+        const url = "https://d1.weather.com.cn/sk_2d/" + code + ".html";
+        httpGetText(url, 6000, function (text) {
+            const body = String(text || "").replace(/^\s*var\s+dataSK\s*=\s*/, "").trim();
+            let o = null;
+            try { o = JSON.parse(body); } catch (e) { o = null; }
+            const t = o ? parseFloat(o.temp) : NaN;
+            if (!o || !isFinite(t)) { done(""); return; }
+            done(String(o.weather || "天气") + " " + Math.round(t) + "°");
+        }, function () { done(""); });
+    }
+
+    // 统一入口：内置表 → Photon → Open-Meteo，结果按输入缓存（命中 24 小时 / 没命中 10 分钟）
     function resolveCityCoord(name, done) {
         const byTable = coordOfCity(name);
         if (byTable) { done(byTable); return; }
         const key = zoneKey(name) || String(name);
         const hit = cityResolveCache[key];
-        if (hit && (Date.now() - hit.ts) < 24 * 3600 * 1000) { done(hit.coord); return; }
+        if (hit && (Date.now() - hit.ts) < (hit.coord ? 24 * 3600 * 1000 : 10 * 60 * 1000)) {
+            done(hit.coord || null);
+            return;
+        }
         const finish = function (coord) {
-            cityResolveCache[key] = { coord: coord, ts: Date.now() };
+            cityResolveCache[key] = { coord: coord || null, ts: Date.now() };
             if (!coord) {
-                try { console.warn("[clock] 城市无法唯一确定：" + name + "（建议写省市全称，如 浙江省杭州市）"); } catch (e) {}
+                try { console.warn("[clock] 城市无法唯一确定：" + name + "（建议写省市全称，如 山西省忻州市原平市）"); } catch (e) {}
             }
-            done(coord);
+            done(coord || null);
         };
         fetchPhoton(name, function (coord) {
             if (coord) { finish(coord); return; }
@@ -2369,23 +2508,42 @@
         });
     }
 
+    // 城市 → 天气文字：中文地名先走中国天气网站号（县级有站），查不到再按经纬度取
+    function resolveCityWeather(name, done) {
+        const byCoord = function () {
+            resolveCityCoord(name, function (coord) {
+                if (!coord) { done(""); return; }
+                fetchWeatherText(coord[0], coord[1], done);
+            });
+        };
+        if (!hasCJK(name)) { byCoord(); return; }
+        fetchCnStation(name, function (st) {
+            if (!st) { byCoord(); return; }
+            fetchCnWeather(st.code, function (text) {
+                if (text) done(text); else byCoord();
+            });
+        });
+    }
+    function fetchWeatherText(lat, lon, done) {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat +
+            "&longitude=" + lon + "&current=temperature_2m,weather_code&timezone=auto";
+        fetchJson(url, 8000, function (j) {
+            const c = j && j.current;
+            if (c && typeof c.temperature_2m === "number") {
+                done((WCODE[c.weather_code] || "天气") + " " + Math.round(c.temperature_2m) + "°");
+            } else {
+                done("");
+            }
+        }, function () { done(""); });
+    }
+
     function fetchWeatherInto(st, coord) {
         st.pending = true;
-        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + coord[0] +
-            "&longitude=" + coord[1] + "&current=temperature_2m,weather_code&timezone=auto";
-        fetch(url, { credentials: "omit" })
-            .then(function (r) { return r.json(); })
-            .then(function (j) {
-                const c = j && j.current;
-                if (c && typeof c.temperature_2m === "number") {
-                    st.text = (WCODE[c.weather_code] || "天气") + " " + Math.round(c.temperature_2m) + "°";
-                }
-                st.ts = Date.now();
-            })
-            .catch(function () {
-                st.ts = Date.now(); // 失败也记时间，避免每秒重试
-            })
-            .then(function () { st.pending = false; });
+        fetchWeatherText(coord[0], coord[1], function (text) {
+            if (text) st.text = text;
+            st.ts = Date.now(); // 失败也记时间，避免每秒重试
+            st.pending = false;
+        });
     }
 
     // 拉取天气：自定义城市只发一条请求；否则每个时区一条。失败就保持空白，不打扰
@@ -2406,10 +2564,12 @@
             if (city) {
                 const coord = coordOfCity(city);
                 if (coord) { fetchWeatherInto(st, coord); return; }
+                // 内置表和时区表都查不到的县级市/区/县，走站号解析，再到经纬度兜底
                 st.pending = true;
-                resolveCityCoord(city, function (c) {
-                    if (!c) { st.ts = Date.now(); st.pending = false; return; }
-                    fetchWeatherInto(st, c);
+                resolveCityWeather(city, function (text) {
+                    if (text) st.text = text;
+                    st.ts = Date.now();
+                    st.pending = false;
                 });
                 return;
             }
