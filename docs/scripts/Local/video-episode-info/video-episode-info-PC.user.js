@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.15
+// @version      10.1.16
+// @changelog   2026-12-14 10.1.16 折列容量改成「量已渲染的字」双向自校正：用 Range 逐字取矩形算真实字步，容量算多就少排一格、算少就多排一格（单段渲染也跑一次），大字号下「预估一列、实际两列」不再发生；诊断首行打上版本号 / calibrate the per-column capacity from the rendered glyph advance in both directions, and stamp the version into the diagnostics
 // @changelog   2026-12-14 10.1.15 集数不补零（第6期就是第6期，不再显示第06集）；集数单位以标签标题为准，爱奇艺综艺把「期」写成「集」时按标签标题改回；时长数字不再当集数（「106分钟」被吃成「什么意思夫妇 106」），电影页面的裸数字一律不认 / no zero-padding for episode numbers, take the unit from the tab title, and never treat runtime minutes as an episode number
 // @changelog   2026-12-14 10.1.14 字格步进改为离屏实测：53px 档真实步进约 74px（≈1.4×字号），原来按「字号+6」算成 59px，容量多算 2~3 格，导致整段剧名被判定「一列装得下」而走单段渲染、由 CSS 自动折列（第二列无从落底，诊断里显示「非FLEX / 1列」）；同时多列改为塞进自建 flex 容器按交叉轴落底，不再依赖宿主是否 flex / padding 量高 / derive the per-cell step from a real off-screen measurement and put column boxes inside a self-owned flex wrapper for bottom alignment
 // @changelog   2026-12-14 10.1.12 末列给集数留位：单列排满时不再把「集」挤到下一列顶上 / keep room for the episode cell in the last column instead of spilling the final glyph into a new column
@@ -1237,36 +1238,60 @@
             autofitVerticalColumns(fs, text);
         }, 160);
     }
+    // 量当前已渲染文字的真实字步：取正文里第一个汉字文本节点，用 Range 逐字取矩形，
+    // 相邻两字 top 差就是真实步进（竖排沿列轴向下）。这样连站点缩放/字体替换一起算进去，
+    // 不再依赖「字号 + 字距」或离屏探针的推算。
+    function measureRenderedStep(host) {
+        try {
+            const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT, null);
+            let node = null;
+            while (walker.nextNode()) {
+                const t = walker.currentNode;
+                if (t.nodeValue && /[\u4e00-\u9fff]/.test(t.nodeValue)) { node = t; break; }
+            }
+            if (!node || node.nodeValue.length < 2) return 0;
+            const range = document.createRange();
+            const tops = [];
+            const lim = Math.min(3, node.nodeValue.length);
+            for (let i = 0; i < lim; i++) {
+                range.setStart(node, i);
+                range.setEnd(node, i + 1);
+                const b = range.getBoundingClientRect();
+                if (b && b.height > 0) tops.push({ top: b.top, h: b.height });
+            }
+            if (tops.length >= 2) {
+                const d = (tops[tops.length - 1].top - tops[0].top) / (tops.length - 1);
+                if (d > 1) return d;
+            }
+            if (tops.length === 1) return tops[0].h;
+        } catch (e) { /* ignore */ }
+        return 0;
+    }
+
     function autofitVerticalColumns(fs, text) {
-        if (!titleEl || autofitBusy || !layoutColsMode) return;
-        const cols = titleEl._etsColEls || [];
-        if (cols.length < 2) return;
+        if (!titleEl || autofitBusy) return;
         const vh = viewportHeight();
         if (!vh) return;
-        const key = String(fs) + '|' + String(text || '').slice(0, 30);
+        const key = String(fs) + '|' + String(text || '').slice(0, 40);
         const used = autofitUsed[key] || 0;
         if (used >= 3) return;
-        let h0 = 0;
-        let cells0 = 1;
-        try {
-            const range = document.createRange();
-            range.selectNodeContents(cols[0]);
-            h0 = range.getBoundingClientRect().height || 0;
-            cells0 = Math.max(1, verticalCellCount(String(cols[0].textContent || '').replace(/[\u2009\u2060]/g, '')));
-        } catch (e) { return; }
-        if (!(h0 > 0)) return;
-        // v10.1.13：用首列「实测高度 ÷ 字格数」反推真实字步。
-        // 原先按「字号 + 字距」估算，字号越大越偏高，容量系统性偏小 → 没排到底就折列。
-        const realStep = Math.max(1, h0 / cells0);
-        const fit = Math.max(1, Math.floor((vh - VERT_MARGIN_TOP - VERT_PAD_Y) / realStep));
-        layoutDbg.fit = fit;
-        layoutDbg.cells0 = cells0;
+        const host = (titleEl._etsColWrap && titleEl._etsColWrap.isConnected) ? titleEl._etsColWrap : titleEl;
+        const realStep = measureRenderedStep(host);
+        if (!(realStep > 1)) return;
+        const avail = Math.max(1, vh - VERT_MARGIN_TOP - VERT_PAD_Y);
+        // 屏高能装几格 —— 与 verticalColCapacity 的算式同源，只把估算步进换成实测步进
+        const fit = Math.max(1, Math.floor(avail / realStep));
+        const cur = Math.round(layoutDbg.perCol || 0);
         layoutDbg.realStep = Math.round(realStep * 10) / 10;
-        if (fit <= cells0) return;
-        const delta = Math.min(4, fit - cells0);
-        if (perColShrink - delta < -6) return;
+        layoutDbg.fit = fit;
+        if (!cur || fit === cur) return;
+        // 双向校正：算多了就少排一格（否则整段会被 CSS 挤出一列），算少了就多排一格
+        let next = perColShrink + (cur - fit);
+        if (next > 8) next = 8;
+        if (next < -6) next = -6;
+        if (next === perColShrink) return;
+        perColShrink = next;
         autofitUsed[key] = used + 1;
-        perColShrink -= delta;
         autofitBusy = true;
         requestAnimationFrame(function () {
             autofitBusy = false;
@@ -3295,7 +3320,7 @@
         try {
             const pureNum = /^\d{1,4}$/.test(String(episode || '').trim());
             if (pureNum) {
-                const ctx = String(page || '') + ' ' + heads.join(' ') + ' ' + String(title || '');
+                const ctx = String(document.title || '') + ' ' + String(page || '') + ' ' + heads.join(' ') + ' ' + String(title || '');
                 const durNear = /\d{1,4}\s*(?:分钟|小时|秒钟|秒)/.test(ctx);
                 const isMovie = /电影|影片/.test(String(page || ''));
                 if (durNear || isMovie) episode = '';
@@ -3322,7 +3347,7 @@
             return s.length > n ? s.slice(0, n) + '…' : s;
         };
         const out = [];
-        out.push('诊断｜标签标题：' + clip(document.title, 38));
+        out.push('诊断 v10.1.16｜标签标题：' + clip(document.title, 38));
         let heads = [];
         try { heads = readHeadTexts().slice(0, 3).map((h) => clip(h, 22)).filter(Boolean); } catch (e) {}
         out.push('标题区：' + (heads.length ? heads.join(' / ') : '—'));
@@ -4074,6 +4099,9 @@
                     if (config.layout === 'vertical') appendVerticalOrientedText(span, outText); else span.textContent = outText;
                 }
                 titleEl.appendChild(span);
+                // v10.1.16：单段也跑一次自校正 —— 就是这条路径的字数估计偏大，
+                // 才让整段被 max-height 挤成两列、第二列无从落底。
+                scheduleColumnAutofit(fsNow, text);
             }
             applyEpisodeFontSize();
             return;
