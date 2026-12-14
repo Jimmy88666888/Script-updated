@@ -2,7 +2,7 @@
 // @name         多引擎搜索（手机版）
 // @name:en      Multi-Engine Search (Mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.9.0
+// @version      10.9.1
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @description  多引擎搜索（手机版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -47,8 +47,10 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
-// 10.9.0 2026-12-14  面板标题栏新增「⋯」快捷开关：一键开/关多引擎面板与右侧页码；
-//                    设置新增「页面美化」，可粘贴自定义 CSS 美化任意网页（可随时关掉）
+// 10.9.1 2026-12-14  面板标题栏新增「⋯」快捷开关：一键开/关多引擎面板与右侧页码；
+//                    设置新增「页面美化」，可粘贴自定义 CSS 美化任意网页（可随时关掉）；
+//                    同样的两个开关也放进油猴「脚本菜单」，菜单文案实时显示开/关
+// 10.9.0 2026-12-14  浅色面板下设置行标题改为深色正文，修掉文字几乎看不清的问题
 // 10.8.1 2026-12-14  设置页新增「脚本总开关」：一键暂停后悬浮按钮、面板、翻页面板与结果页增强全部停用，
 //                    只在右下角留一个「多引擎已暂停 · 点此恢复」的小按钮；恢复后自动刷新
 // 10.8.0 2026-12-13  订阅解析器重写：剥掉 # 行内注释/YAML 头/@if 条件，兼容 adblock「||域名^」与 hosts
@@ -70,7 +72,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '10.9.0';
+  var VERSION = '10.9.1';
   var FORCE_MOBILE = true;
   var CFG_KEY = 'mes_cfg_v1';
   var MAX_RULES = 20000;   // 单次编译的规则上限，超大订阅只取前 2 万条
@@ -240,6 +242,11 @@
     ['给浏览的页面加点自己的样式，留空即不生效；只作用于网页，不影响面板本身',
       'Add your own styles to pages you browse; empty means off. Web pages only, the panel is untouched.'],
     ['页面 CSS', 'Page CSS'], ['应用', 'Apply'], ['已应用 CSS', 'CSS applied'],
+    ['多引擎面板：', 'Multi panel: '], ['侧边页码：', 'Side pager: '], ['（点击切换）', ' (toggle)'],
+    ['多引擎面板已开启', 'Panel enabled'], ['多引擎面板已关闭，快捷键可临时唤起', 'Panel disabled, hotkey still works'],
+    ['侧边页码已开启', 'Side pager enabled'], ['侧边页码已关闭', 'Side pager disabled'],
+    ['恢复多引擎（重新启用）', 'Re-enable multi-engine search'],
+    ['已清空 CSS', 'CSS cleared'],
     ['body{background:#f7f8fb!important}', 'body{background:#f7f8fb!important}']
   ];
 
@@ -3678,9 +3685,54 @@
     else removeRail();
   }
 
+  /* 油猴「脚本菜单」里的开关项：每次状态变化后重新注册，菜单文案与面板保持一致 */
+  var menuCmdIds = {};
+
+  function setMenuCommand(key, label, fn) {
+    try {
+      if (menuCmdIds[key] != null && typeof GM_unregisterMenuCommand === 'function') GM_unregisterMenuCommand(menuCmdIds[key]);
+    } catch (e) {
+      /* 忽略 */
+    }
+    menuCmdIds[key] = null;
+    try {
+      if (typeof GM_registerMenuCommand === 'function') menuCmdIds[key] = GM_registerMenuCommand(label, fn);
+    } catch (e) {
+      /* 忽略 */
+    }
+  }
+
+  // 面板里的「⋯」菜单也能同步刷新（语言切换/菜单命令改动后）
+  function syncPanelMenu() {
+    if (ui && typeof ui.syncMenu === 'function') ui.syncMenu();
+  }
+
+  function installMenuCommands() {
+    var panelOn = cfg.panelOn !== false;
+    setMenuCommand(
+      'mes-panel',
+      L('多引擎面板：', 'Multi panel: ') + (panelOn ? L('开', 'on') : L('关', 'off')) + L('（点击切换）', ' (toggle)'),
+      function () {
+        setPanelOn(cfg.panelOn === false);
+        installMenuCommands();
+        syncPanelMenu();
+        toast(cfg.panelOn !== false ? L('多引擎面板已开启', 'Panel enabled') : L('多引擎面板已关闭，快捷键可临时唤起', 'Panel disabled, hotkey still works'));
+      }
+    );
+    setMenuCommand(
+      'mes-rail',
+      L('侧边页码：', 'Side pager: ') + (cfg.railOn ? L('开', 'on') : L('关', 'off')) + L('（点击切换）', ' (toggle)'),
+      function () {
+        setRailOn(!cfg.railOn);
+        installMenuCommands();
+        syncPanelMenu();
+        toast(cfg.railOn ? L('侧边页码已开启', 'Side pager enabled') : L('侧边页码已关闭', 'Side pager disabled'));
+      }
+    );
+  }
+
   // 自定义页面 CSS：写进一个 style#mes-user-css，关掉或清空即移除
-  function applyUserCss() {
-    if (!document.documentElement) return;
+  function applyUserCss() {    if (!document.documentElement) return;
     var old = document.getElementById('mes-user-css');
     var text = String(cfg.userCss || '');
     if (!cfg.userCssOn || !text.trim()) {
@@ -4595,6 +4647,7 @@
       fab: fab,
       menu: menu,
       menuBtn: menuBtn,
+      syncMenu: syncMenu,
       panel: panel,
       input: input,
       chips: chips,
@@ -5284,12 +5337,18 @@
     if (!cfg.enabled) {
       // 总开关关闭：不建面板、不注入样式、不做任何页面增强
       showPausedChip();
+      setMenuCommand('mes-enable', L('恢复多引擎（重新启用）', 'Re-enable multi-engine search'), function () {
+        cfg.enabled = true;
+        saveCfg();
+        location.reload();
+      });
       return;
     }
     hidePausedChip();
     if (shouldSkipPage()) return;
     if (autoDirectJump()) return;
     if (!buildUI()) return;
+    installMenuCommands();
     injectPageCss();
     applyUserCss();
     installCopyGuard();
