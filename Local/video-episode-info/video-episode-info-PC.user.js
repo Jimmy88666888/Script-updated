@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.10
+// @version      10.1.11
+// @changelog   2026-12-14 10.1.11 竖排折列按实测校正（不再提前折列、末列真落底）；多列测高不再被父级拉伸污染；JSON-LD 里的「精彩短视频/精彩片段」等卡片标题一律当噪声丢弃 / fit vertical columns against the measured glyph bottom instead of the estimate, stop parent stretching from skewing column heights, and drop card-style JSON-LD names such as 精彩短视频
 // @changelog   2026-12-14 10.1.10 修刷新后剧名掉尾数字（辣警狂花3 → 辣警狂花）：播放器标题区先挂系列名时，只要标签标题/其它标题区以该名字开头并紧跟 1~3 位数字，就把编号补回剧名；已识别到集数时不补 / restore a trailing sequel number (e.g. 辣警狂花3) that the player header drops after a reload, unless an episode number was already detected
 // @changelog   2026-12-14 10.1.9 设置面板直接显示「诊断」：标签标题、标题区候选、JSON-LD/爱奇艺专用解析、旧覆盖清扫条数，刷新后不用开控制台就能判断旧剧名是从哪来的 / show a compact diagnostic block in the settings panel (tab title, heading candidates, JSON-LD and iQiyi parser results, purged count) so the stale title source is visible without the console
 // @changelog   2026-12-14 10.1.8 彻底清旧数据：启动时扫遍统一键/全局键/子域键，凡不是手动填的「自定义文字」一律抹掉并回写；面板识别结果加「来源」标注（自动/自定义），控制台留一行存储残留诊断，便于确认刷新后旧剧名到底从哪来 / purge stale custom titles across every storage key on startup, label the title source in the panel, and log a one-line storage diagnostic
@@ -1171,13 +1172,61 @@
     function verticalColCapacity(fs, text, shrink) {
         const vh = viewportHeight();
         if (!vh) return 1;
-        const back = shrink == null ? Math.max(0, perColShrink) : Math.max(0, shrink);
+        // v10.1.11：back 允许为负 —— 实测首列没排到屏幕底（字格估小了）时，每列多塞一格，
+        // 由 autofitVerticalColumns 按真实渲染结果回调，不再靠猜。
+        const back = shrink == null ? perColShrink : shrink;
         const content = Math.max(1, vh - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - VERT_PAD_Y);
         const step = verticalStep(fs, text);
         return Math.max(1, Math.floor(content / step) - back);
     }
 
     // 屏宽内最多并排几列（列宽 = line-height = 字号 + 列间距）
+    // v10.1.11：竖排折列实测自校正。
+    // 字格容量是「字号 + 字距」估算出来的，字体度量、站点样式一有偏差就会提前折列：
+    // 首列明明还剩一两个字的空档却已经换列。这里量首列文字的**真实底边**，
+    // 还够塞一格就把每列容量 +1 重排（最多 3 次），直到列底贴近屏幕底。
+    let autofitUsed = {};
+    let autofitBusy = false;
+    let autofitTimer = null;
+    function scheduleColumnAutofit(fs, text) {
+        if (autofitTimer) return;
+        autofitTimer = setTimeout(function () {
+            autofitTimer = null;
+            autofitVerticalColumns(fs, text);
+        }, 160);
+    }
+    function autofitVerticalColumns(fs, text) {
+        if (!titleEl || autofitBusy || !layoutColsMode) return;
+        const cols = titleEl._etsColEls || [];
+        if (cols.length < 2) return;
+        const vh = viewportHeight();
+        if (!vh) return;
+        const key = String(fs) + '|' + String(text || '').slice(0, 30);
+        const used = autofitUsed[key] || 0;
+        if (used >= 3) return;
+        let bottom = 0;
+        try {
+            const range = document.createRange();
+            range.selectNodeContents(cols[0]);
+            bottom = range.getBoundingClientRect().bottom || 0;
+        } catch (e) { return; }
+        if (!bottom) return;
+        const step = verticalStep(fs, text);
+        const gap = vh - bottom;
+        // 只剩不到 1.2 格 → 已经排到底；余量更大说明折早了，每列多排一格重来
+        if (gap <= step * 1.2) return;
+        if (perColShrink <= -6) return;
+        autofitUsed[key] = used + 1;
+        perColShrink -= 1;
+        autofitBusy = true;
+        requestAnimationFrame(function () {
+            autofitBusy = false;
+            if (!titleEl) return;
+            lastLayoutKey = '';
+            applyTitleStyle(true);
+        });
+    }
+
     function verticalMaxCols(fs) {
         const vw = viewportWidth();
         if (!vw) return 1;
@@ -2000,6 +2049,10 @@
     // updateTitle 每 2 秒跑一次，JSON-LD 没必要反复解析：8 秒内复用上次结果
     const ldCache = { at: 0, info: { name: '', episode: '' } };
 
+    // v10.1.11：爱奇艺的 JSON-LD 除了正片，还塞了推荐位/短视频卡片的 VideoObject，
+    // name 会是「精彩短视频」「精彩片段」这类板块名。之前只挡了「第1集」，这些会被当兜底剧名。
+    const CARD_JUNK_RE = /^(精彩短视频|精彩视频|短视频|精彩片段|精彩看点|精彩预告|预告片?|片花|花絮|正片片段|相关推荐|相关视频|推荐视频|热门视频|猜你喜欢|更多视频|视频合集)$/;
+
     function readJsonLdInfo() {
         if (Date.now() - ldCache.at < 8000) return ldCache.info;
         const out = { name: '', episode: '' };
@@ -2029,12 +2082,12 @@
             for (const n of nodes) {
                 const nm = String(n.name || n.headline || '').replace(/\s+/g, ' ').trim();
                 // ODC 等站 JSON-LD 的 name 常被写成「第1集」，不能当剧名
-                if (!out.name && nm.length >= 2 && nm.length <= 60 && !isJunkSource(nm) && !isPureEpisodeLike(nm)) out.name = nm;
+                if (!out.name && nm.length >= 2 && nm.length <= 60 && !isJunkSource(nm) && !isPureEpisodeLike(nm) && !CARD_JUNK_RE.test(nm)) out.name = nm;
                 // partOfSeries.name 才是真正剧名
                 try {
                     const series = n.partOfSeries;
                     const sn = series && String(series.name || '').replace(/\s+/g, ' ').trim();
-                    if (sn && sn.length >= 2 && sn.length <= 60 && !isJunkSource(sn) && !isPureEpisodeLike(sn)) {
+                    if (sn && sn.length >= 2 && sn.length <= 60 && !isJunkSource(sn) && !isPureEpisodeLike(sn) && !CARD_JUNK_RE.test(sn)) {
                         if (!out.name || isPureEpisodeLike(out.name)) out.name = sn;
                     }
                 } catch (e) {}
@@ -3262,6 +3315,9 @@
 
                 // 先清推底样式，按自然高度测量
                 cols.forEach(function (c) {
+                    // v10.1.11：父级若是 flex 且 stretch，各列会被拉成等高，测出来的 maxH - h 恒为 0，
+                    // 于是第二列永远不落底。测高前先让每列按自身内容高度排版。
+                    c.style.alignSelf = 'flex-start';
                     c.style.paddingTop = '0';
                     c.style.marginTop = '0';
                     c.style.marginBottom = '0';
@@ -3791,6 +3847,7 @@
                     colEls.push(col);
                 });
                 alignVerticalColumnsBottom(titleEl, colEls);
+                scheduleColumnAutofit(fsNow, text);
                 applyEpisodeFontSize();
                 try {
                     // 字号落地后再对齐；爱奇艺约 800ms 一轮刷新，500ms 内多测几次
