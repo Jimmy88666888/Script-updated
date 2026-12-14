@@ -30,3 +30,20 @@
 - 状态栏应显示「内联 N 张图片 / M 个样式 / X 个背景图 / Y 个字体（Z 项跳过）」；
 - 带 canvas 的页面（图表、在线画板）保存后画布内容应保留；
 - 文件体积通常比原页面大 1.5–3 倍，超过 20MB 时浏览器打开会明显卡顿，属正常。
+
+## 1.18.1 修正：页内 `#fragment` 引用被误改成绝对地址
+
+**现象**：1.18.0 上跑带 SVG 滤镜的页面（毛玻璃、渐变描边、clipPath 遮罩），保存下来后视觉效果全丢。
+
+**根因**：`inlineCssText` 是两遍正则。第一遍收集 `url()` 时正确跳过了 `data:` / `#` / `about:` / `blob:`，第二遍替换时却只判了空值没判这些前缀，于是 `url(#blur)` 被解析成 `https://site.com/css/main.css#blur` 写了回去——指向主样式表本身，滤镜自然失效。`url(%23grad)` 更糟，`%23` 逃过 `#` 判断，被当成真实资源去抓，抓不到就改写成本域绝对地址。
+
+**改法**：抽出 `localRef` 正则（`data:` `#` `%23` `about:` `blob:` `chrome-extension:` `moz-extension:`），收集与替换两遍都过它。
+
+**验证**：新增 `test-inline-css.mjs`（就在本目录），直接从发布的 user.js 里截取 `isFontUrl` / `makeAssetCtx` / `inlineCssText` 源码执行，抓取和 FileReader 用桩替代，不联网。13 项断言覆盖：相对路径、重复引用去重、data: 保留、`#` / `%23` 保留、抓取失败退绝对地址、超大跳过、字体与普通资源分类计数、跳过计数。
+
+```
+node D:\script\Local\universal-web-recorder\test-inline-css.mjs
+```
+13 项全 PASS，抓取次数 5（a.png 两次引用只抓一次）。
+
+**注意**：这个测试测的是 CSS 内联这一层。canvas 转换、`<picture><source>` 清理、poster 内联属于 DOM 侧，仍需在真实页面上手点验证。
