@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.7
+// @version      10.1.8
+// @changelog   2026-12-14 10.1.8 彻底清旧数据：启动时扫遍统一键/全局键/子域键，凡不是手动填的「自定义文字」一律抹掉并回写；面板识别结果加「来源」标注（自动/自定义），控制台留一行存储残留诊断，便于确认刷新后旧剧名到底从哪来 / purge stale custom titles across every storage key on startup, label the title source in the panel, and log a one-line storage diagnostic
 // @changelog   2026-12-14 10.1.7 不再保留旧数据：旧脚本存下的「自定义文字」升级时直接清空（面板不留旧名、没有恢复入口），显示完全走新规则；旧版按子域存的站点配置与 localStorage 旧键一并丢弃 / no legacy data is kept: old custom titles are wiped on upgrade, panel starts clean and automatic detection always wins
 // @changelog   2026-12-14 10.1.6 自定义文字改为「显式启用」：开关默认关闭，旧配置里残留的剧名（哪怕已被标成用户设置）一律不参与显示，自动识别始终优先；面板输入框旁新增「启用自定义文字」勾选，恢复/丢弃按钮同步开关 / custom title now needs an explicit switch that defaults off, so any leftover name in old storage can never override automatic detection
 // @changelog   2026-12-14 10.1.5 旧版遗留的「自定义文字」不再挡住新解析规则：启动时自动降级为「已停用」（保留原文，面板可一键恢复），爱奇艺登录/登出两套子域里的旧覆盖一并失效；旧版按子域存的站点配置补齐到同族统一键，面板改动一律视为新配置 / legacy custom title is retired on upgrade so new parsing rules win on iQIYI; per-subdomain site configs are merged into one key and panel edits count as new config
@@ -655,6 +656,35 @@
 
         return merged;
     }
+
+    // v10.1.8：把「不保留旧数据」执行到底。10.1.7 只清了当前站点键，旧值还可能藏在统一键
+    // （perSite 关闭时的 ets.site.__all__）、全局键（旧版把整份配置写进 ets.global）、
+    // 或按 www/vip/m 原始子域分别存的那几份里；只要有一份漏网，刷新后就被重新合并显示。
+    // 这里启动时逐键扫描并回写，非「手动填写」的 customText 全部抹掉。
+    function purgeStaleCustomText() {
+        const rawHost = String((typeof location !== 'undefined' && location.hostname) || '').toLowerCase();
+        const keys = [KV_ALL, KV_GLOBAL, KV_SITE + siteHostKey(), rawHost ? KV_SITE + rawHost : ''];
+        const report = { keys: [], hit: 0 };
+        keys.forEach(function (k) {
+            if (!k) return;
+            let obj = null;
+            try { obj = parseStored(rawGet(k)); } catch (e) { return; }
+            if (!obj || !Object.keys(obj).length) return;
+            let dirty = false;
+            if (obj.customText && obj.customTextEnabled !== true) {
+                report.keys.push(k + '=' + String(obj.customText).slice(0, 20));
+                obj.customText = '';
+                obj.customTextOrigin = 'reset';
+                dirty = true;
+                report.hit++;
+            }
+            if ('legacyCustomText' in obj) { delete obj.legacyCustomText; dirty = true; }
+            if (dirty) { try { rawSet(k, JSON.stringify(obj)); } catch (e) {} }
+        });
+        return report;
+    }
+    let purgeReport = { keys: [], hit: 0 };
+    try { purgeReport = purgeStaleCustomText(); } catch (e) {}
 
     let config = loadConfig();
 
@@ -3138,7 +3168,8 @@
         if (!box) return;
         const t = detectState.title || '未识别';
         const e = detectState.episode || '未识别';
-        box.textContent = `识别结果 → 剧名：${t}　集数：${e}`;
+        const src = activeCustomText() ? '自定义文字' : '自动识别';
+        box.textContent = `识别结果 → 剧名：${t}　集数：${e}　来源：${src}`;
         box.style.color = (detectState.title && detectState.episode) ? '' : themeWarnColor();
     }
 
@@ -3904,8 +3935,20 @@
         }, 260);
     }
 
+    let purgeLogged = false;
     function updateTitle() {
         if (!titleEl) return;
+        if (!purgeLogged) {
+            purgeLogged = true;
+            try {
+                console.info('[剧集脚本] 启动诊断', {
+                    key: siteStoreKey(config.perSite),
+                    customText: config.customText,
+                    enabled: config.customTextEnabled,
+                    purged: purgeReport,
+                });
+            } catch (e) {}
+        }
         const info = getEpisodeInfo();
         const title = cleanTitleSeason(info.title, info.episode);
         const episode = info.episode;
