@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.4
+// @version      10.1.5
+// @changelog   2026-12-14 10.1.5 旧版遗留的「自定义文字」不再挡住新解析规则：启动时自动降级为「已停用」（保留原文，面板可一键恢复），爱奇艺登录/登出两套子域里的旧覆盖一并失效；旧版按子域存的站点配置补齐到同族统一键，面板改动一律视为新配置 / legacy custom title is retired on upgrade so new parsing rules win on iQIYI; per-subdomain site configs are merged into one key and panel edits count as new config
 // @changelog   2026-12-13 10.1.4 爱奇艺同族域名共用一份站点配置（登录/登出不再各读一套）；自定义文字只覆盖剧名、集数仍按页面识别；旧版遗留覆盖值在面板提示并可一键清除 / iQIYI subdomains share one config; custom text overrides the title only, episode still auto-detected; legacy overrides are flagged in the panel with a one-click clear
 // @changelog   2026-12-13 10.1.3 集数不再从片名里删掉：-03/_03/空格 03/多喜一家人01 归一化为补 0 集数标记（占一个汉字位），第N集/EP2/S1E2 同样归一化；只剥类型词（_电视剧）与时长（12秒）
 // @changelog   2026-12-13 10.1.2 修片名尾部数字被削掉（「某某某3」只剩「某某某」）：只在有分隔符或「空格+补零集数」时才剥尾部集数数字，片名自带的 2/3/10 等数字保留
@@ -456,6 +457,7 @@
         // v6.7：侧边默认只显示「剧名+数字集数」（红日第一集 → 红日1），单列显示；关闭后回到两列旧样式。
         compactEp: true,
         customText: '',
+        legacyCustomText: '', // v10.1.5：旧版被停用的覆盖原文，仅面板展示用
         offsetY: 50,
         offsetYPx: 0, // 垂直像素偏移，正数下移、负数上移；与百分比叠加，方便贴顶/贴底微调
         offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；横排相对居中位置，竖排相对贴边位置
@@ -632,6 +634,16 @@
                 merged._needsSave = true;
             }
         } catch (e) {}
+
+        // v10.1.5：旧版遗留的「自定义文字」会把自动识别整段挡住——爱奇艺登录态与登出态各存一份，
+        // 页面在 www / vip / m 之间一跳旧覆盖就复活，新规则（片名尾数字、集数归一化）永远看不到。
+        // 这里一次性降级：原文挪到 legacyCustomText，customText 清空让新规则接管，面板可一键恢复。
+        if (merged.customText && merged.customTextOrigin !== 'user') {
+            merged.legacyCustomText = String(merged.customText);
+            merged.customText = '';
+            merged.customTextOrigin = 'retired';
+            merged._needsSave = true;
+        }
 
         return merged;
     }
@@ -4628,7 +4640,7 @@
 
                 <label>自定义文字（留空自动识别）</label>
                 <input type="text" id="ets-customText" placeholder="覆盖自动识别" value="${escapeAttr(config.customText)}">
-                <div class="ets-hint" id="ets-customTextHint" style="display:none">该剧名来自旧版覆盖，会绕过自动识别规则。<button id="ets-clearCustomText" class="ets-mini-btn">清除覆盖</button></div>
+                <div class="ets-hint" id="ets-customTextHint" style="display:none">旧版覆盖已停用，自动识别规则重新生效（旧内容：<span id="ets-legacyCustomText"></span>）。<button id="ets-restoreCustomText" class="ets-mini-btn">恢复覆盖</button><button id="ets-clearCustomText" class="ets-mini-btn">丢弃</button></div>
 
                 <label class="ets-divider">快捷键</label>
                 <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
@@ -4850,21 +4862,36 @@
         const ctEl = panelEl.querySelector('#ets-customText');
         const ctHint = panelEl.querySelector('#ets-customTextHint');
         const ctClear = panelEl.querySelector('#ets-clearCustomText');
+        const ctRestore = panelEl.querySelector('#ets-restoreCustomText');
+        const ctLegacy = panelEl.querySelector('#ets-legacyCustomText');
         ctEl.value = config.customText;
-        const legacyCustom = !!(config.customText && !config.customTextOrigin);
-        if (ctHint) ctHint.style.display = legacyCustom ? '' : 'none';
+        const renderLegacy = () => {
+            const legacy = String(config.legacyCustomText || '');
+            if (ctHint) ctHint.style.display = legacy ? '' : 'none';
+            if (ctLegacy) ctLegacy.textContent = legacy ? '「' + legacy + '」' : '';
+        };
+        renderLegacy();
         if (ctClear) ctClear.onclick = () => {
             config.customText = '';
+            config.legacyCustomText = '';
             config.customTextOrigin = 'user';
             ctEl.value = '';
-            if (ctHint) ctHint.style.display = 'none';
+            renderLegacy();
+            saveConfig();
+            updateTitle();
+        };
+        if (ctRestore) ctRestore.onclick = () => {
+            config.customText = String(config.legacyCustomText || '');
+            config.customTextOrigin = 'user';
+            config.legacyCustomText = '';
+            ctEl.value = config.customText;
+            renderLegacy();
             saveConfig();
             updateTitle();
         };
         ctEl.onchange = () => {
             config.customText = ctEl.value;
             config.customTextOrigin = 'user';
-            if (ctHint) ctHint.style.display = 'none';
             saveConfig();
             updateTitle();
         };

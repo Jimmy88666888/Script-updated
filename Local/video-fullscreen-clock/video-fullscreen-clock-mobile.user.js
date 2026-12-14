@@ -805,9 +805,9 @@
             <input type="checkbox" name="inline-show" id="vts-general-check11">
             <label for="left" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示">网页/内嵌视频显示💬</label><br>
             <input type="checkbox" name="show-weather" id="vts-general-check6">
-            <label for="left" title="在每个时区后面追加实时天气（Open-Meteo，需联网；取不到就自动不显示）">显示实时天气💬</label><br>
-            <label title="默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。支持「浙江省杭州市」「北京市朝阳区」这类全称，也认城市名/时区名；只写县区名（如 朝阳）同名时不会猜">默认天气城市💬：</label>
-            <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京" spellcheck="false"><br>
+            <label for="left" title="在每个时区后面追加实时天气（中国天气网/Open-Meteo，需联网；取不到就自动不显示）">显示实时天气💬</label><br>
+            <label title="默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。支持「浙江省杭州市」「北京市朝阳区」这类全称，也认城市名/时区名；县级市/县/区可直接写（昆山市/原平市/五台县）；只写县区名（如 朝阳）同名时不会猜">默认天气城市💬：</label>
+            <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京 / 原平市" spellcheck="false"><br>
             <input type="checkbox" name="bottom-bar" id="vts-general-check5">
             <label for="left" title="在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）">底部多时区条💬</label><br>
             <input type="checkbox" name="show-date" id="vts-general-check7">
@@ -2388,8 +2388,6 @@
     const CN_STATION_TTL = 7 * 24 * 3600 * 1000;
     const CN_STATION_BAD_TTL = 10 * 60 * 1000;
     const cnStationCache = {}; // 输入城市名 -> {code, ts, name}
-    // 街道/乡镇/景区/林场这类站点不是行政区所在地，宁可不要也不显示隔壁镇的温度
-    const CN_STATION_NOISE = /(街道|镇|乡|村|社区|园区|林场|农场|牧场|景区|公园|办事处|开发区|机场|车站|水库|广场)$/;
 
     function hasCJK(text) {
         return /[\u4e00-\u9fa5]/.test(String(text || ""));
@@ -2427,12 +2425,12 @@
         (list || []).forEach(function (item) {
             const st = parseCnRef(item && item.ref);
             if (!/^101\d{6}$/.test(st.code)) return;               // 只认国内站号（县域站号同为 9 位）
-            if (!st.name || CN_STATION_NOISE.test(st.name)) return;  // 乡镇/景区站跳过
+            if (!st.name) return;
             const nm = normalizeCity(st.name);
             let s = 0;
-            if (lastTok && nm === lastTok) s += 6;
-            // 「五台县豆村」这类：站名以地名开头、只多几个字时降级采用
-            else if (lastTok && nm.indexOf(lastTok) === 0 && nm.length - lastTok.length <= 3) s += 3;
+            if (lastTok && lastTok.length >= 2 && nm === lastTok) s += 6;
+            // 「五台县豆村」这类：站名以地名开头、只多几个字，通常是该县唯一的站号
+            else if (lastTok && lastTok.length >= 2 && nm.indexOf(lastTok) === 0 && nm.length - lastTok.length <= 4) s += 3;
             else return;                                            // 名字对不上，宁可不用
             const prov = normalizeCity(st.province);
             if (prov && provinceToks.some(function (t) { return t === prov || prov.indexOf(t) >= 0 || t.indexOf(prov) >= 0; })) s += 4;
