@@ -2297,7 +2297,21 @@
     // v1.0.10：网络层优先走 GM_xmlhttpRequest —— 页面 CSP 的 connect-src 常把外链请求整段拦掉，
     // 之前的纯 fetch 写法在这些站点上会静默失败（县级地名解析不出来、天气一直空白）。
     function httpGetText(url, timeout, ok, fail) {
+        const viaFetch = function () {
+            if (typeof fetch !== "function") { fail(); return; }
+            let timer = 0;
+            const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
+            const opts = { credentials: "omit" };
+            if (ctrl) opts.signal = ctrl.signal;
+            if (timeout) timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, timeout);
+            fetch(url, opts)
+                .then(function (r) { return r.text(); })
+                .then(function (t) { clearTimeout(timer); ok(t); })
+                .catch(function () { clearTimeout(timer); fail(); });
+        };
         if (typeof GM_xmlhttpRequest === "function") {
+            let settled = false;
+            const done = function (fn) { return function (v) { if (settled) return; settled = true; fn(v); }; };
             try {
                 GM_xmlhttpRequest({
                     method: "GET",
@@ -2306,25 +2320,17 @@
                     headers: { "Referer": "https://www.weather.com.cn/" },
                     onload: function (r) {
                         const text = r && r.responseText;
-                        if (r && r.status >= 200 && r.status < 400 && typeof text === "string") ok(text);
-                        else fail();
+                        if (!settled && r && r.status >= 200 && r.status < 400 && typeof text === "string") done(ok)(text);
+                        else if (!settled) { settled = true; viaFetch(); }   // 管理器拒了这个域，再试一次普通 fetch
                     },
-                    onerror: function () { fail(); },
-                    ontimeout: function () { fail(); },
-                    onabort: function () { fail(); }
+                    onerror: function () { if (!settled) { settled = true; viaFetch(); } },
+                    ontimeout: function () { if (!settled) { settled = true; viaFetch(); } },
+                    onabort: function () { if (!settled) { settled = true; viaFetch(); } }
                 });
                 return;
             } catch (e) {}
         }
-        let timer = 0;
-        const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
-        const opts = { credentials: "omit" };
-        if (ctrl) opts.signal = ctrl.signal;
-        if (timeout) timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, timeout);
-        fetch(url, opts)
-            .then(function (r) { return r.text(); })
-            .then(function (t) { clearTimeout(timer); ok(t); })
-            .catch(function () { clearTimeout(timer); fail(); });
+        viaFetch();
     }
 
     function fetchJson(url, timeout, ok, fail) {
