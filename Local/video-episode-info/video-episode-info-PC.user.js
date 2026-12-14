@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.13
+// @version      10.1.14
+// @changelog   2026-12-14 10.1.14 字格步进改为离屏实测：53px 档真实步进约 74px（≈1.4×字号），原来按「字号+6」算成 59px，容量多算 2~3 格，导致整段剧名被判定「一列装得下」而走单段渲染、由 CSS 自动折列（第二列无从落底，诊断里显示「非FLEX / 1列」）；同时多列改为塞进自建 flex 容器按交叉轴落底，不再依赖宿主是否 flex / padding 量高 / derive the per-cell step from a real off-screen measurement and put column boxes inside a self-owned flex wrapper for bottom alignment
 // @changelog   2026-12-14 10.1.12 末列给集数留位：单列排满时不再把「集」挤到下一列顶上 / keep room for the episode cell in the last column instead of spilling the final glyph into a new column
 // @changelog   2026-12-14 10.1.13 竖排折列改为按首列实测字步反推容量（大字号的「没排到底就折列」根因是估算字步偏大），落底在 flex 宿主改用 align-self 交叉轴对齐，面板诊断新增一行「布局」真实数字 / derive column capacity from the measured glyph step, bottom-align columns via flex align-self, and print real layout numbers in the panel
 // @changelog   2026-12-14 10.1.11 竖排折列按实测校正（不再提前折列、末列真落底）；多列测高不再被父级拉伸污染；JSON-LD 里的「精彩短视频/精彩片段」等卡片标题一律当噪声丢弃 / fit vertical columns against the measured glyph bottom instead of the estimate, stop parent stretching from skewing column heights, and drop card-style JSON-LD names such as 精彩短视频
@@ -997,8 +998,46 @@
     }
 
     // 竖排沿列轴的步进：中文/全角 6px 字距，拉丁标题压到 4px（与 applyTitleStyle 的 letter-spacing 对齐）
+    // v10.1.14：中文字形沿列轴的真实前进量 ≠「字号 + 字距」——53px 档实测约 74px（≈1.4×字号），
+    // 按 59px 算容量会多算 2~3 格，于是 12 格的剧名被当成「一列装得下」，
+    // 走单段渲染、由 CSS max-height 自动折列，第二列自然没法落底。
+    // 这里先在离屏元素里量一次真实字步并缓存，容量按实测值算。
+    const vstepCache = {};
+    function measureVerticalStep(fs) {
+        const fsz = Math.max(1, Math.round(fs));
+        const gap = Math.max(0, Number(config.columnGap) || 0);
+        const key = fsz + '|' + gap + '|' + String(config.fontWeight || '');
+        if (vstepCache[key] != null) return vstepCache[key];
+        try {
+            const doc = document;
+            const host = doc.body || doc.documentElement;
+            if (!host) return null;
+            const el = doc.createElement('span');
+            el.textContent = '国国国国国';
+            el.style.cssText = 'position:absolute !important;left:-99999px !important;top:0 !important;' +
+                'visibility:hidden !important;pointer-events:none !important;' +
+                'writing-mode:vertical-rl !important;text-orientation:upright !important;white-space:pre !important;' +
+                'font-size:' + fsz + 'px !important;line-height:' + (fsz + gap) + 'px !important;' +
+                'letter-spacing:6px !important;font-weight:' + (config.fontWeight || 700) + ' !important;' +
+                'font-family:"Microsoft YaHei","PingFang SC",sans-serif !important;';
+            host.appendChild(el);
+            const h = el.getBoundingClientRect().height || 0;
+            el.remove();
+            if (h > 0) {
+                vstepCache[key] = h / 5;
+                return vstepCache[key];
+            }
+        } catch (e) { /* ignore */ }
+        return null;
+    }
+
     function verticalStep(fs, text) {
-        return Math.max(1, Math.round(fs) + (isMostlyLatinTitle(text) ? 4 : 6));
+        const latin = isMostlyLatinTitle(text);
+        if (!latin) {
+            const measured = measureVerticalStep(fs);
+            if (measured && measured > 0) return measured;
+        }
+        return Math.max(1, Math.round(fs) + (latin ? 4 : 6));
     }
 
     // v10.0.8：把「剧名主体 + 尾部集数（　\u2060EP02 / 第02集 / 02）」拆开。
@@ -3368,10 +3407,16 @@
                 // 爱奇艺等站会改写父级 height，再钉一次
                 host.style.setProperty('height', 'auto', 'important');
 
-                // v10.1.13：宿主是 flex 时直接用交叉轴对齐，不再靠 padding 算高度差
+                // v10.1.14：优先看自建列容器的 display —— 它的样式由我们全权掌控，
+                // 不会像宿主那样被站点 CSS 改成 block，导致 align-items/align-self 全部失效。
+                let alignOwner = host;
+                try {
+                    if (host._etsColWrap && host._etsColWrap.isConnected) alignOwner = host._etsColWrap;
+                } catch (e) {}
                 let hostIsFlex = false;
-                try { hostIsFlex = /flex/.test(String(getComputedStyle(host).display || '')); } catch (e) {}
+                try { hostIsFlex = /flex/.test(String(getComputedStyle(alignOwner).display || '')); } catch (e) {}
                 layoutDbg.flex = hostIsFlex;
+                layoutDbg.wrap = alignOwner !== host;
                 cols.forEach(function (c, i) {
                     const h = heights[i] || 0;
                     const gap = Math.max(0, maxH - h);
@@ -3866,6 +3911,13 @@
                 // 多列竖排：列盒 + padding-top 物理落底（爱奇艺/iq.com 会定时重写样式，transform 易被冲掉）
                 layoutColsMode = true;
                 const colEls = [];
+                // v10.1.14：列盒统一塞进自建 flex 容器，靠 CSS 交叉轴对齐落底。
+                // 原来靠「宿主是否 flex + padding 量高度差」，宿主一旦是 block 或被站点改写，
+                // align-items/align-self 全部失效，第二列就永远顶在最上面。
+                const colWrap = document.createElement('span');
+                colWrap.className = 'evt-cols';
+                colWrap.style.cssText = 'display:flex !important;flex-direction:column !important;align-items:flex-end !important;gap:' +
+                    Math.max(0, Number(config.columnGap) || 0) + 'px !important;width:fit-content;';
                 colTexts.forEach((ct, i) => {
                     const col = document.createElement('span');
                     col.className = 'evt-col' + (i === 0 ? ' evt-col-first' : ' evt-col-rest');
@@ -3885,9 +3937,11 @@
                     } else {
                         if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.textContent = ct;
                     }
-                    titleEl.appendChild(col);
+                    colWrap.appendChild(col);
                     colEls.push(col);
                 });
+                titleEl.appendChild(colWrap);
+                try { titleEl._etsColWrap = colWrap; } catch (e) {}
                 alignVerticalColumnsBottom(titleEl, colEls);
                 scheduleColumnAutofit(fsNow, text);
                 applyEpisodeFontSize();

@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.13
+// @version      10.1.14
+// @changelog   2026-12-14 10.1.14 与电脑端同版本号（手机版无列盒落底逻辑，仅同步版本）/ keep version in sync
 // @changelog   2026-12-14 10.1.12 与电脑端同版：竖排容量按实测调整、JSON-LD 卡片名过滤（手机版不走列盒落底逻辑）/ same version as desktop: measured capacity and card-name filtering; the mobile renderer has no column boxes
 // @changelog   2026-12-14 10.1.13 与电脑端同版本号（手机版渲染引擎不同，仅同步版本号）/ keep version in sync with the desktop build
 // @changelog   2026-12-14 10.1.11 竖排容量允许按实测回退、JSON-LD 里的「精彩短视频」等卡片名不再当剧名 / allow measured capacity fallback and ignore card-style JSON-LD names
