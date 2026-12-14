@@ -2,7 +2,9 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.10
+// @version      10.1.12
+// @changelog   2026-12-14 10.1.12 与电脑端同版：竖排容量按实测调整、JSON-LD 卡片名过滤（手机版不走列盒落底逻辑）/ same version as desktop: measured capacity and card-name filtering; the mobile renderer has no column boxes
+// @changelog   2026-12-14 10.1.11 竖排容量允许按实测回退、JSON-LD 里的「精彩短视频」等卡片名不再当剧名 / allow measured capacity fallback and ignore card-style JSON-LD names
 // @changelog   2026-12-14 10.1.10 修刷新后剧名掉尾数字（辣警狂花3 → 辣警狂花）：播放器标题区先挂系列名时，只要标签标题/其它标题区以该名字开头并紧跟 1~3 位数字，就把编号补回剧名；已识别到集数时不补 / restore a trailing sequel number (e.g. 辣警狂花3) that the player header drops after a reload, unless an episode number was already detected
 // @changelog   2026-12-14 10.1.9 设置面板直接显示「诊断」：标签标题、标题区候选、JSON-LD/爱奇艺专用解析、旧覆盖清扫条数，刷新后不用开控制台就能判断旧剧名是从哪来的 / show a compact diagnostic block in the settings panel (tab title, heading candidates, JSON-LD and iQiyi parser results, purged count) so the stale title source is visible without the console
 // @changelog   2026-12-14 10.1.8 彻底清旧数据：启动时扫遍统一键/全局键/子域键，凡不是手动填的「自定义文字」一律抹掉并回写；面板识别结果加「来源」标注（自动/自定义），控制台留一行存储残留诊断，便于确认刷新后旧剧名到底从哪来 / purge stale custom titles across every storage key on startup, label the title source in the panel, and log a one-line storage diagnostic
@@ -1158,7 +1160,8 @@
     function verticalColCapacity(fs, text, shrink) {
         const vh = viewportHeight();
         if (!vh) return 1;
-        const back = shrink == null ? Math.max(0, perColShrink) : Math.max(0, shrink);
+        // v10.1.11：back 允许为负 —— 实测首列没排到屏幕底（字格估小了）时可以多塞一格
+        const back = shrink == null ? perColShrink : shrink;
         const content = Math.max(1, vh - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - VERT_PAD_Y);
         const step = verticalStep(fs, text);
         return Math.max(1, Math.floor(content / step) - back);
@@ -1975,6 +1978,9 @@
     // updateTitle 每 2 秒跑一次，JSON-LD 没必要反复解析：8 秒内复用上次结果
     const ldCache = { at: 0, info: { name: '', episode: '' } };
 
+    // v10.1.11：JSON-LD 里的推荐位/短视频卡片名字（精彩短视频…）不能当剧名兜底
+    const CARD_JUNK_RE = /^(精彩短视频|精彩视频|短视频|精彩片段|精彩看点|精彩预告|预告片?|片花|花絮|正片片段|相关推荐|相关视频|推荐视频|热门视频|猜你喜欢|更多视频|视频合集)$/;
+
     function readJsonLdInfo() {
         if (Date.now() - ldCache.at < 8000) return ldCache.info;
         const out = { name: '', episode: '' };
@@ -2004,12 +2010,12 @@
             for (const n of nodes) {
                 const nm = String(n.name || n.headline || '').replace(/\s+/g, ' ').trim();
                 // ODC 等站 JSON-LD 的 name 常被写成「第1集」，不能当剧名
-                if (!out.name && nm.length >= 2 && nm.length <= 60 && !isJunkSource(nm) && !isPureEpisodeLike(nm)) out.name = nm;
+                if (!out.name && nm.length >= 2 && nm.length <= 60 && !isJunkSource(nm) && !isPureEpisodeLike(nm) && !CARD_JUNK_RE.test(nm)) out.name = nm;
                 // partOfSeries.name 才是真正剧名
                 try {
                     const series = n.partOfSeries;
                     const sn = series && String(series.name || '').replace(/\s+/g, ' ').trim();
-                    if (sn && sn.length >= 2 && sn.length <= 60 && !isJunkSource(sn) && !isPureEpisodeLike(sn)) {
+                    if (sn && sn.length >= 2 && sn.length <= 60 && !isJunkSource(sn) && !isPureEpisodeLike(sn) && !CARD_JUNK_RE.test(sn)) {
                         if (!out.name || isPureEpisodeLike(out.name)) out.name = sn;
                     }
                 } catch (e) {}

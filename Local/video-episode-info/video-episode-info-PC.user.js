@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.11
+// @version      10.1.12
+// @changelog   2026-12-14 10.1.12 末列给集数留位：单列排满时不再把「集」挤到下一列顶上 / keep room for the episode cell in the last column instead of spilling the final glyph into a new column
 // @changelog   2026-12-14 10.1.11 竖排折列按实测校正（不再提前折列、末列真落底）；多列测高不再被父级拉伸污染；JSON-LD 里的「精彩短视频/精彩片段」等卡片标题一律当噪声丢弃 / fit vertical columns against the measured glyph bottom instead of the estimate, stop parent stretching from skewing column heights, and drop card-style JSON-LD names such as 精彩短视频
 // @changelog   2026-12-14 10.1.10 修刷新后剧名掉尾数字（辣警狂花3 → 辣警狂花）：播放器标题区先挂系列名时，只要标签标题/其它标题区以该名字开头并紧跟 1~3 位数字，就把编号补回剧名；已识别到集数时不补 / restore a trailing sequel number (e.g. 辣警狂花3) that the player header drops after a reload, unless an episode number was already detected
 // @changelog   2026-12-14 10.1.9 设置面板直接显示「诊断」：标签标题、标题区候选、JSON-LD/爱奇艺专用解析、旧覆盖清扫条数，刷新后不用开控制台就能判断旧剧名是从哪来的 / show a compact diagnostic block in the settings panel (tab title, heading candidates, JSON-LD and iQiyi parser results, purged count) so the stale title source is visible without the console
@@ -3816,6 +3817,23 @@
             }
             const colTexts = String(mainCols || '').split('\n')
                 .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+            // v10.1.12：末列要给集数格留位置。56px 那张图里「第01集」被挤掉最后那个「集」，
+            // 单独跑到第二列顶上——就是末列排满后集数格再撑出去。这里先算一遍，
+            // 末列字数 + 集数格数超过单列容量时，多切一列重排。
+            if (epRaw && colTexts.length) {
+                const epCells = epKind === 'tag' ? 2 : 1;
+                const lastCells = verticalCellCount(colTexts[colTexts.length - 1]);
+                if (lastCells + epCells > perColNow) {
+                    const cols2 = Math.min(maxAutoColumns(), colTexts.length + 1);
+                    const retry = String(splitTextIntoColumns(mainText, cols2, perColNow) || '')
+                        .split('\n').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+                    if (retry.length > colTexts.length) {
+                        colTexts.length = 0;
+                        retry.forEach((s) => colTexts.push(s));
+                    }
+                }
+            }
 
             const restColAlign = config.centerRestCols !== false && isVert;
             // v6.8.64：集数不再单独起列。仅当剧名本身需要多列时才走列盒；
