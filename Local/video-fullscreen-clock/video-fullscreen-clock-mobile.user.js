@@ -2,8 +2,9 @@
 // @name         视频全屏显示时间（手机版）
 // @name:en      Fullscreen Clock (Mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.10
+// @version      1.1.0
 // @changelog   2026-12-14 1.0.10 县级市/区/县天气改走中国天气网站号（收录到县，昆山/原平/五台都能取到），请求统一走 GM_xmlhttpRequest 不再被站点 CSP 拦截；经纬度解析（Photon/Open-Meteo）降为兜底，查不到时 10 分钟重试而不是空一整天
+// @changelog   2026-12-14 1.1.0 仅跟版本号（电脑版新增页面/播放窗口分工）
 // @changelog   2026-12-13 1.0.9 与电脑版同步：加强县市天气（Photon/OSM 解析县区 + 省市打分），支持「浙江省杭州市」全称，同名区县分不出唯一结果时不猜
 // @changelog   2026-12-13 1.0.8 每个时区行可单独指定天气城市（行尾 @城市，如 Asia/Tokyo 东京 @大阪）；全局「默认天气城市」作兜底
 // @changelog   2026-12-13 1.0.7 天气支持「自定义城市」（填城市名/时区名），所有时区行统一显示该城市天气，不随时区城市变化；留空仍按各时区城市取

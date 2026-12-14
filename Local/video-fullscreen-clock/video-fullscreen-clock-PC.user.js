@@ -2,7 +2,8 @@
 // @name         视频全屏显示时间（电脑版）
 // @name:en      Fullscreen Clock (Desktop)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.10
+// @version      1.1.0
+// @changelog   2026-12-14 1.1.0 页面/播放窗口分工（默认开）：底部多时区条只在页面显示、全屏隐藏，顶部时间条只在全屏/播放窗口显示、页面不挂；设置里可关掉恢复旧行为
 // @changelog   2026-12-14 1.0.10 县级市/区/县天气改走中国天气网站号（收录到县，昆山/原平/五台都能取到），请求统一走 GM_xmlhttpRequest 不再被站点 CSP 拦截；经纬度解析（Photon/Open-Meteo）降为兜底，查不到时 10 分钟重试而不是空一整天
 // @changelog   2026-12-13 1.0.9 加强县市天气：中文县级地名（昆山市/朝阳区/余杭区）改走 Photon(OSM) 解析并按省市区打分，Open-Meteo 作兜底；支持「浙江省杭州市」全称，同名区县分不出唯一结果时不猜
 // @changelog   2026-12-13 1.0.8 每个时区行可单独指定天气城市：时区列表行尾写「@城市」（如 Asia/Tokyo 东京 @大阪）；全局「默认天气城市」仍可作所有人的兜底
@@ -223,6 +224,7 @@
     let multiZone = GM_getValue("multi_zone");//多时区列表，每行：时区ID 显示名
     let webClock = GM_getValue("web_clock");//网页上也显示悬浮时钟
     let inlineShow = GM_getValue("inline_show");//0.6.18：网页/内嵌视频（含 Reels/Shorts、首页 feed）也显示时间条
+let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工——底部多时区条只占页面，顶部时间条只占全屏
     let pageFontSize = GM_getValue("page_font");//0.6.18：网页页面时间显示独立字号（非全屏时用，0=按画幅自动）
     let bottomFontSize = GM_getValue("bottom_font");//0.6.19：底部多时区条独立字号（0=自动，沿用「较小」字号并封顶）
     let bottomBarOn = GM_getValue("bottom_bar");//页面底部多时区时间条
@@ -430,6 +432,7 @@
     multiZone = (multiZone == undefined || multiZone === "")?DEFAULT_ZONE_LIST:multiZone;
     webClock = (webClock == undefined)?true:webClock;
     inlineShow = (inlineShow == undefined)?true:inlineShow;
+zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     pageFontSize = (pageFontSize == undefined)?16:pageFontSize;
     bottomFontSize = (bottomFontSize == undefined || isNaN(Number(bottomFontSize)))?0:Number(bottomFontSize);
     bottomBarOn = (bottomBarOn == undefined)?true:bottomBarOn;
@@ -810,6 +813,8 @@
             <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京 / 原平市" spellcheck="false"><br>
             <input type="checkbox" name="bottom-bar" id="vts-general-check5">
             <label for="left" title="在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）">底部多时区条💬</label><br>
+            <input type="checkbox" name="zone-split" id="vts-general-check12">
+            <label for="left" title="打开后两处分工：底部多时区条只在网页页面显示（全屏时隐藏），顶部时间条只在全屏/播放窗口显示（页面里不挂）。关掉则两处都按各自的开关来">页面/播放窗口分工💬</label><br>
             <input type="checkbox" name="show-date" id="vts-general-check7">
             <label for="left" title="是否显示年-月-日">显示日期💬</label>
             <input type="checkbox" name="show-weekday" id="vts-general-check8">
@@ -960,6 +965,7 @@
 
         settingBox.querySelector("#vts-general-check4").addEventListener("change",function(){radioChange(this.checked,'webclock')});
         settingBox.querySelector("#vts-general-check11").addEventListener("change",function(){radioChange(this.checked,'inlineshow')});
+        settingBox.querySelector("#vts-general-check12").addEventListener("change",function(){radioChange(this.checked,'zonesplit')});
         settingBox.querySelector("#vts-page-font-size").addEventListener("input",function(){radioChange(this.value,'pagefont')});
         settingBox.querySelector("#vts-bottom-font-size").addEventListener("input",function(){radioChange(this.value,'bottomfont')});
         settingBox.querySelector("#vts-general-check5").addEventListener("change",function(){radioChange(this.checked,'bottombar')});
@@ -1037,6 +1043,7 @@
         settingBox.querySelector("#vts-general-check9").checked = showLunar;
         settingBox.querySelector("#vts-general-check10").checked = hideZoneName;
         settingBox.querySelector("#vts-general-check11").checked = inlineShow;
+        settingBox.querySelector("#vts-general-check12").checked = zoneSplit;
         settingBox.querySelector("#vts-page-font-size").value = pageFontSize;
         settingBox.querySelector("#vts-bottom-font-size").value = bottomFontSize;
         settingBox.querySelector("#vts-zone-list").value = multiZone;
@@ -1262,6 +1269,13 @@
             inlineShow = params;
             settingBox.querySelector("#vts-save").classList.remove("disable");
         }
+        if (type=="zonesplit") {
+            zoneSplit = params;
+            // 立刻重排一次：勾掉/勾上后不用等下一秒的定时器
+            try { refreshAll(); } catch (e) {}
+            try { updateBottomBar(new Date()); } catch (e) {}
+            settingBox.querySelector("#vts-save").classList.remove("disable");
+        }
         if (type=="pagefont") {
             var pageFsVal = Number(params);
             if (isNaN(pageFsVal) || pageFsVal < 0 || pageFsVal > 99) {
@@ -1298,6 +1312,7 @@
         GM_setValue("show_stroke",showStroke);
         GM_setValue("web_clock",webClock);
         GM_setValue("inline_show",inlineShow);
+        GM_setValue("zone_split",zoneSplit);
         GM_setValue("page_font",pageFontSize);
         GM_setValue("bottom_font",bottomFontSize);
         GM_setValue("bottom_bar",bottomBarOn);
@@ -1347,7 +1362,7 @@
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -1443,6 +1458,7 @@
         strokeColor = DEFAULT_STROKE_COLOR;//白色虚影
         webClock = true;
         inlineShow = true;
+    zoneSplit = true;
         pageFontSize = 16;
         bottomFontSize = 0;
         bottomBarOn = true;
@@ -1810,7 +1826,8 @@
         }
         const fs = !!isFullscreen();
         // 0.6.18：非全屏时由「网页/内嵌视频显示」决定（首页 feed、Reels、Shorts 等内嵌视频都算）
-        const shouldHide = hideTimeBar === true || (fs === false && (fullShow === true || inlineShow === false));
+        // v1.1.0：分工打开后，顶部时间条只管播放窗口（全屏），页面里交给底部条
+        const shouldHide = hideTimeBar === true || (fs === false && (zoneSplit === true || fullShow === true || inlineShow === false));
         if (shouldHide) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             timeBar.__vtPlaced = false;
@@ -2815,7 +2832,8 @@
             paintBottomBar(getBottomBarEl(), date, bottomBarEl);
         }
         // 1.0.2：全屏底栏贴屏幕底，挂到 fullscreenRoot（标准全屏或 YouTube ytp-fullscreen）
-        if (off || !fs) {
+        // v1.1.0：分工打开后全屏不再用底部条，全屏由顶部时间条负责
+        if (off || !fs || zoneSplit) {
             if (fsBottomBarEl) fsBottomBarEl.style.display = "none";
             return;
         }
