@@ -6,7 +6,8 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
-// @version      100.0.7
+// @version      100.0.8
+// @changelog   2026-12-14 100.0.8 版本号跟电脑版对齐（总时长/剩余时间小字只在电脑版贴边进度条上有）
 // @changelog   2026-12-14 100.0.7 迷你进度条支持渐变色：由纯色改为「起始色 → 结束色」线性渐变，颜色仍跟随进度条颜色设置（--gt-pb-color），终点色默认 #7C4DFF，可用 --gt-pb-color-2 覆盖
 // @changelog   2026-12-13 100.0.6 统一双端版本号，与电脑端对齐
 // @changelog   2026-12-11 100.0.2 迷你进度条加粗 50%：半屏 2px → 3px，全屏 3px → 4.5px，原生全屏 4px → 6px
