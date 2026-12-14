@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.19
+// @version      10.1.20
+// @changelog   2026-12-14 10.1.20 华人直播 huaren.live 适配：ArtPlayer 全屏时若浏览器把 <video> 送进原生全屏，自动改挂到播放器容器并重挂浮层，页面全屏/网页全屏可正常显示剧名；站点加入视频白名单 / huaren.live: when native fullscreen targets <video>, re-host on the ArtPlayer container so the title overlay stays visible
 // @changelog   2026-12-14 10.1.19 版本号跟电脑版对齐（竖排合成字位、连续符号收敛都只在电脑版生效）
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.14 与电脑端同版本号（手机版无列盒落底逻辑，仅同步版本）/ keep version in sync
@@ -313,7 +314,7 @@
             const path = ((location.pathname || '') + ' ' + (location.hash || '')).toLowerCase();
             const host = (location.hostname || '').toLowerCase().replace(/^www\./, '');
             // 已知视频/流媒体站：永不因“门户名单”误杀（仍可因 login 路径拦截）
-            const isVideoHost = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|iq\.com|youku\.com|v\.qq\.com|qq\.com|mgtv\.com|sohu\.com|le\.com|netflix\.com|disney(plus)?\.com|hulu\.com|primevideo\.com|max\.com|hbomax\.com|twitch\.tv|niconico\.jp|nicovideo\.jp|vimeo\.com|dailymotion\.com|iyf\.tv|kubb\.tv|ondemandchina\.com|trvod\.|szctv\.|wetv\.vip|weverse\.io|spotify\.com)$/i.test(host)
+            const isVideoHost = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|iq\.com|youku\.com|v\.qq\.com|qq\.com|mgtv\.com|sohu\.com|le\.com|netflix\.com|disney(plus)?\.com|hulu\.com|primevideo\.com|max\.com|hbomax\.com|twitch\.tv|niconico\.jp|nicovideo\.jp|vimeo\.com|dailymotion\.com|iyf\.tv|kubb\.tv|ondemandchina\.com|trvod\.|szctv\.|wetv\.vip|weverse\.io|spotify\.com|huaren\.live)$/i.test(host)
                 || /(^|\.)(youtube|bilibili|iqiyi|youku|netflix|disney|hulu|twitch)\./i.test(host);
             // 明显非视频站（搜索/社交/电商/办公/新闻/云/AI/游戏商店等）
             const nonVideo = /(^|\.)(google|baidu|bing|duckduckgo|yahoo|wikipedia|zhihu|weibo|twitter|x\.com|facebook|instagram|linkedin|reddit|github|gitlab|stackoverflow|stackexchange|notion|feishu|larksuite|dingtalk|taobao|tmall|jd|pinduoduo|yangkeduo|aliexpress|amazon|ebay|etsy|shopify|alipay|paypal|stripe|apple|icloud|microsoft|office|office365|sharepoint|onedrive|dropbox|box\.com|figma|canva|adobe|chatgpt|openai|claude|anthropic|perplexity|copilot|nytimes|bbc|cnn|reuters|bloomberg|theguardian|wsj|xinhuanet|people\.com\.cn|cctv|toutiao|jianshu|csdn|juejin|cnblogs|segmentfault|leetcode|atlassian|salesforce|oracle|sap|aliyun|huaweicloud|azure|cloudflare|vercel|netlify|booking|airbnb|tripadvisor|ctrip|trip\.com|qunar|12306|steamcommunity|steampowered|epicgames|xbox|playstation|nintendo|roblox|meituan|dianping|ele\.me|discord|slack|telegram|whatsapp|zoom\.us|webex|aws\.amazon|amazonaws)\b/i.test(host);
@@ -784,7 +785,7 @@
     // 是「全站任意元素」匹配 —— 播放器控制条上的“全屏按钮”本身就常年带这类 class，
     // 于是根本没全屏也会被判成全屏，配合 autoHideFullscreen 默认 true 直接永久隐藏。
     // 现在只在真正的根容器 / 播放器容器上按完整 class token 匹配，不再扫全站按钮。
-    const FS_CLASS_RE = /(^|[\s_-])(fullscreen|fullscreened|full-screen|is-fullscreen|isfullscreen|player-full-screen|fullplayer|full-player|fullscreen-wrap|fullscreen-mode)([\s_-]|$)/i;
+    const FS_CLASS_RE = /(^|[\s_-])(fullscreen|fullscreened|full-screen|is-fullscreen|isfullscreen|player-full-screen|fullplayer|full-player|fullscreen-wrap|fullscreen-mode|artplayer-fullscreen|art-fullscreen|web-fullscreen|page-fullscreen)([\s_-]|$)/i;
 
     function hasFsClass(el) {
         if (!el || !el.getAttribute) return false;
@@ -839,18 +840,56 @@
     const FS_NO_CHILD_TAGS = { VIDEO: 1, AUDIO: 1, CANVAS: 1, IMG: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, INPUT: 1, BR: 1, HR: 1, SOURCE: 1, TRACK: 1, AREA: 1, COL: 1, META: 1, LINK: 1 };
 
     function fsHostFor(video) {
-        let p = video && video.parentElement;
+        if (!video) return null;
+        // ArtPlayer / DPlayer 等明确根节点优先（huaren.live 等站原生全屏常点在 <video> 上）
+        try {
+            const known = video.closest && video.closest(
+                '.artplayer, .art-video-player, [class*="artplayer"], .dplayer, .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap, .player-box'
+            );
+            if (known && known !== document.body && known !== document.documentElement) return known;
+        } catch (e) {}
+        let p = video.parentElement;
         let first = null;
-        for (let i = 0; p && i < 5; i++) {
+        for (let i = 0; p && i < 8; i++) {
             if (p === document.body || p === document.documentElement) break;
             if (!FS_NO_CHILD_TAGS[p.tagName]) {
                 if (!first) first = p;
                 const mark = ((p.id || '') + ' ' + (typeof p.className === 'string' ? p.className : '')).toLowerCase();
-                if (/player|video|txp_|h5player/.test(mark)) return p;
+                if (/player|video|txp_|h5player|artplayer|art-video/.test(mark)) return p;
             }
             p = p.parentElement;
         }
         return first;
+    }
+
+    // 原生全屏落在 <video>/canvas 时，浮层挂 body 不可见。退出后改由播放器容器全屏（仅尝试一次，防抖）。
+    let __etsFsRecovering = false;
+    function recoverVideoFullscreenHost() {
+        if (__etsFsRecovering) return false;
+        const fsEl = getNativeFullscreenElement();
+        if (!fsEl || !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) return false;
+        const video = fsEl.tagName === 'VIDEO' ? fsEl : document.querySelector('video');
+        const host = fsHostFor(video);
+        if (!host || host === fsEl) return false;
+        __etsFsRecovering = true;
+        const exitFn = document.exitFullscreen || document.webkitExitFullscreen ||
+            document.mozCancelFullScreen || document.msExitFullscreen;
+        const reqFn = host.requestFullscreen || host.webkitRequestFullscreen ||
+            host.webkitRequestFullScreen || host.mozRequestFullScreen || host.msRequestFullscreen;
+        const done = () => { setTimeout(() => { __etsFsRecovering = false; }, 900); };
+        try {
+            const p = exitFn ? exitFn.call(document) : null;
+            const go = () => {
+                try { if (reqFn) reqFn.call(host); } catch (e) {}
+                done();
+            };
+            if (p && typeof p.then === 'function') p.then(go).catch(go);
+            else setTimeout(go, 30);
+            return true;
+        } catch (e) {
+            done();
+            return false;
+        }
     }
 
     function bridgeVideoFullscreen() {
@@ -3968,6 +4007,7 @@
 
     // ============ 全屏检测 ============
     function checkFullscreen() {
+        try { recoverVideoFullscreenHost(); } catch (e) {}
         boostDetect();   // v6.8.73：切全屏/换宿主后短时间内加快探测，稳定两拍即生效
         mountOverlays();
         applyTitleStyle();
@@ -5643,8 +5683,10 @@
             if (isIqiyi() && document.querySelector('.iqp-player, .iqp-player-container, #flashbox, #player')) return true;
             if (/v\.qq\.com|youku\.com|bilibili\.com|mgtv\.com|youtube\.com|netflix\.com/.test(location.hostname) &&
                 document.querySelector('.txp_player, .h5player, .bpx-player-container, #bilibili-player, .mgtv-player, #movie_player')) return true;
-            // MacCMS / 海螺 / 常见第三方播放页
-            if (document.querySelector('.MacPlayer, #player-con, #playleft, .dplayer, .jwplayer, .artplayer, .plyr, .video-js, #m-player, .player-box, .hl-player-wrap')) return true;
+            // MacCMS / 海螺 / ArtPlayer（huaren.live）/ 常见第三方播放页
+            if (document.querySelector('.MacPlayer, #player-con, #playleft, .dplayer, .jwplayer, .artplayer, .art-video-player, [class*="artplayer"], .plyr, .video-js, #m-player, .player-box, .hl-player-wrap')) return true;
+            if (/(^|\.)huaren\.live$/i.test(location.hostname || '') &&
+                document.querySelector('video, .artplayer, .art-video-player, [class*="player"]')) return true;
         } catch (e) {}
         return false;
     }
