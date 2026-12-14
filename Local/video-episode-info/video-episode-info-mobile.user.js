@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.17
+// @version      10.1.18
+// @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.14 与电脑端同版本号（手机版无列盒落底逻辑，仅同步版本）/ keep version in sync
 // @changelog   2026-12-14 10.1.12 与电脑端同版：竖排容量按实测调整、JSON-LD 卡片名过滤（手机版不走列盒落底逻辑）/ same version as desktop: measured capacity and card-name filtering; the mobile renderer has no column boxes
 // @changelog   2026-12-14 10.1.13 与电脑端同版本号（手机版渲染引擎不同，仅同步版本号）/ keep version in sync with the desktop build
@@ -3008,11 +3009,35 @@
 
     // v10.1.17：统一出口。爱奇艺/国际站走 getIqSpecialInfo 是**提前 return** 的，
     // 时长过滤只塞在通用路径尾部对它们等于没生效 —— 这就是「分钟数还在」的原因。
+// v10.1.18：iQiyi 电影页的时长「84分钟」常被拆成两个节点（剧名+84 / 分钟），
+    // 拼回来的标题就成了「火线狙击84」，只剩数字挂在剧名尾巴上 —— 单靠「数字+分钟」正则抓不到。
+    // 兜底：标题尾部是 2-4 位数字，且标题区里同一串数字确实紧跟「分钟/小时/秒」→ 认定它是时长，剥掉。
+    function dropDurationTailNumber(t) {
+        const s = String(t || '').trim();
+        const m = s.match(/(\d{1,4})$/);
+        if (!m) return s;
+        const n = m[1];
+        let ctx = '';
+        try {
+            ctx = readHeadTexts().join(' ');
+        } catch (e) { ctx = ''; }
+        if (!ctx) ctx = String(document.title || '');
+        let hit = false;
+        try {
+            hit = new RegExp('(?:^|[^0-9])' + n + '\\s*(?:分钟|小时|秒钟|秒)').test(ctx);
+        } catch (e) { hit = false; }
+        if (!hit) return s;
+        if (!/电影|影片|完整版|正片/.test(String(document.title || '') + ' ' + ctx)) return s;
+        return s.slice(0, s.length - n.length).replace(/[\s·|｜,，\-—]+$/, '').trim();
+    }
+
+
     function sanitizeDetect(info) {
         const out = { title: (info && info.title) || '', episode: (info && info.episode) || '' };
         try {
             const page = String(document.title || '');
             out.title = out.title.replace(/[\s·|｜,，]*\d{1,5}\s*(?:分钟|小时|秒钟|秒)\s*(?:钟|左右)?/g, ' ').replace(/\s+/g, ' ').trim();
+            out.title = dropDurationTailNumber(out.title);
             if (/^\d{1,4}$/.test(String(out.episode).trim())) {
                 const ctx = page + ' ' + String(out.title || '');
                 const durNear = /\d{1,5}\s*(?:分钟|小时|秒钟|秒)/.test(ctx);

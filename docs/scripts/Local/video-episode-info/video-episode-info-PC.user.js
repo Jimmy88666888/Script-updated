@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.17
+// @version      10.1.18
+// @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
 // @changelog   2026-12-14 10.1.16 折列容量改成「量已渲染的字」双向自校正：用 Range 逐字取矩形算真实字步，容量算多就少排一格、算少就多排一格（单段渲染也跑一次），大字号下「预估一列、实际两列」不再发生；诊断首行打上版本号 / calibrate the per-column capacity from the rendered glyph advance in both directions, and stamp the version into the diagnostics
 // @changelog   2026-12-14 10.1.15 集数不补零（第6期就是第6期，不再显示第06集）；集数单位以标签标题为准，爱奇艺综艺把「期」写成「集」时按标签标题改回；时长数字不再当集数（「106分钟」被吃成「什么意思夫妇 106」），电影页面的裸数字一律不认 / no zero-padding for episode numbers, take the unit from the tab title, and never treat runtime minutes as an episode number
@@ -3180,12 +3181,36 @@
 
     // v10.1.17：统一出口。爱奇艺/国际站走 getIqSpecialInfo 是**提前 return** 的，
     // 之前只把时长过滤塞在通用路径尾部，等于对爱奇艺完全没生效 —— 这就是「分钟数还在」的原因。
+    // v10.1.18：iQiyi 电影页的时长「84分钟」常被拆成两个节点（剧名+84 / 分钟），
+    // 拼回来的标题就成了「火线狙击84」，只剩数字挂在剧名尾巴上 —— 单靠「数字+分钟」正则抓不到。
+    // 兜底：标题尾部是 2-4 位数字，且标题区里同一串数字确实紧跟「分钟/小时/秒」→ 认定它是时长，剥掉。
+    function dropDurationTailNumber(t) {
+        const s = String(t || '').trim();
+        const m = s.match(/(\d{1,4})$/);
+        if (!m) return s;
+        const n = m[1];
+        let ctx = '';
+        try {
+            ctx = readHeadTexts().join(' ');
+        } catch (e) { ctx = ''; }
+        if (!ctx) ctx = String(document.title || '');
+        let hit = false;
+        try {
+            hit = new RegExp('(?:^|[^0-9])' + n + '\\s*(?:分钟|小时|秒钟|秒)').test(ctx);
+        } catch (e) { hit = false; }
+        if (!hit) return s;
+        if (!/电影|影片|完整版|正片/.test(String(document.title || '') + ' ' + ctx)) return s;
+        return s.slice(0, s.length - n.length).replace(/[\s·|｜,，\-—]+$/, '').trim();
+    }
+
+
     function sanitizeDetect(info) {
         const out = { title: (info && info.title) || '', episode: (info && info.episode) || '' };
         try {
             let page = String(document.title || '');
             // 剧名里残留的时长词一并剔掉
             out.title = out.title.replace(/[\s·|｜,，]*\d{1,5}\s*(?:分钟|小时|秒钟|秒)\s*(?:钟|左右)?/g, ' ').replace(/\s+/g, ' ').trim();
+            out.title = dropDurationTailNumber(out.title);
             if (/^\d{1,4}$/.test(String(out.episode).trim())) {
                 const ctx = page + ' ' + String(out.title || '');
                 const durNear = /\d{1,5}\s*(?:分钟|小时|秒钟|秒)/.test(ctx);
@@ -3375,7 +3400,7 @@
             return s.length > n ? s.slice(0, n) + '…' : s;
         };
         const out = [];
-        out.push('诊断 v10.1.16｜标签标题：' + clip(document.title, 38));
+        out.push('诊断 v' + (function(){ try { return (GM_info && GM_info.script && GM_info.script.version) || '10.1.18'; } catch (e) { return '10.1.18'; } })() + '｜标签标题：' + clip(document.title, 38));
         let heads = [];
         try { heads = readHeadTexts().slice(0, 3).map((h) => clip(h, 22)).filter(Boolean); } catch (e) {}
         out.push('标题区：' + (heads.length ? heads.join(' / ') : '—'));
