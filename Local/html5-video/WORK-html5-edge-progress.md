@@ -64,3 +64,25 @@
 ## 中间产物与文档
 - `C:/Users/super/AppData/Local/Temp/h5pb-test/`：`template.html`、`pc.js`/`mobile.js` 副本、`pc.html`/`mobile.html`、`test.mjs`（PC 全项）、`test-mobile-panel.mjs`（移动端面板）。均为临时验证材料，不交付。
 - 旧版归档：`Local/html5-video/archive/72.20-PC.user.js`、`archive/72.20-mobile.user.js`（取自 commit 9b857bc）。
+## 100.0.7：进度条渐变色（2026-12-14）
+
+**需求**：播放进度条要渐变色，不要一片纯色。
+
+**做法（电脑版贴边进度条）**
+- 新增两个设置键：`gt_edge_progress_grad`（渐变开关，默认开）、`gt_edge_progress_color2`（结束色，默认 `#7C4DFF`）；
+- 填充层由 `background:<纯色>` 改为 `linear-gradient(90deg, 起始色 0%, 结束色 100%)`；
+- 关键点：`background-size` 取**整条进度条的宽度**（贴边条就是 `window.innerWidth`），
+  这样渐变的坐标系锚在整条轨道上——进度走到 30% 只露出前 30% 的渐变。
+  若不管这一项，随便写个 `background: linear-gradient(...)`，渐变会跟着填充宽度拉伸，
+  进度很短时整条渐变被压成一两像素的杂色，看着反而脏。
+- 窗口 resize 时重算宽度（`window.addEventListener('resize', …applyStyle)`）；
+- 菜单新增「渐变色 开/关」「渐变结束色」，关掉即退回原来的纯色，老配置不受影响。
+
+**手机版（迷你进度条）**
+- `.gt-fill` 改 `background-image: linear-gradient(90deg, var(--gt-pb-color) 0%, var(--gt-pb-color-2, #7C4DFF) 100%)`，
+  `background-size: 100vw 100%`；起始色仍跟进度条颜色设置走，终点色可用 `--gt-pb-color-2` 覆盖。
+
+**验证要点**
+- 电影/剧集播放页：进度条从左到右由粉色过渡到紫色，进度变化时颜色不跳、不闪；
+- 菜单里关掉「渐变色」→ 立即变回纯色；
+- YouTube（Trusted Types）下依旧正常，因为只改内联 style，不走 innerHTML。
