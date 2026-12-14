@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.23
-// @changelog   2026-12-14 10.1.23 华人直播大全屏：参照全屏时钟脚本——剧名挂到 video 父节点（与时间条同层），全屏时再挂进 fullscreenRoot；fixed 贴视口并强制可见；取消会抢手势的二次 recover / huaren FS: mount title like clock (video parent + fullscreenRoot), force visible, no gesture-stealing recover
+// @version      10.1.24
+// @changelog   2026-12-14 10.1.24 华人直播大全屏根因：全屏元素是播放器 iframe，剧名挂在顶层 body 不在全屏树内；同源 iframe 全屏时把剧名同步进 iframe 文档（与时间脚本在帧内显示同理） / huaren: when fullscreenElement is same-origin player iframe, mirror title into iframe document
 // @changelog   2026-12-14 10.1.19 版本号跟电脑版对齐（竖排合成字位、连续符号收敛都只在电脑版生效）
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.14 与电脑端同版本号（手机版无列盒落底逻辑，仅同步版本）/ keep version in sync
@@ -948,6 +948,91 @@
         } catch (e) {}
     }
 
+
+    // 华人直播等：大全屏时 fullscreenElement 是播放器 <iframe>，顶层 body 上的浮层不在 top layer。
+    // 时间脚本在 iframe 内运行所以看得到；剧名脚本 @noframes 只在顶层，需要把节点同步进同源 iframe。
+    let __etsIframeTitle = null;
+    let __etsIframeDoc = null;
+
+    function getSameOriginIframeDoc(iframe) {
+        if (!iframe || !iframe.tagName || iframe.tagName.toUpperCase() !== 'IFRAME') return null;
+        try {
+            const doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
+            if (!doc || !doc.body) return null;
+            return doc;
+        } catch (e) {
+            return null; // cross-origin
+        }
+    }
+
+    function clearIframeTitleMirror() {
+        try {
+            if (__etsIframeTitle && __etsIframeTitle.parentNode) {
+                __etsIframeTitle.parentNode.removeChild(__etsIframeTitle);
+            }
+        } catch (e) {}
+        __etsIframeTitle = null;
+        __etsIframeDoc = null;
+    }
+
+    function syncTitleIntoFullscreenIframe() {
+        const fsEl = getNativeFullscreenElement();
+        if (!fsEl || fsEl.tagName.toUpperCase() !== 'IFRAME') {
+            clearIframeTitleMirror();
+            return false;
+        }
+        const doc = getSameOriginIframeDoc(fsEl);
+        if (!doc) {
+            clearIframeTitleMirror();
+            return false;
+        }
+        if (!titleEl || !overlayHasText || !config.enabled) {
+            clearIframeTitleMirror();
+            return false;
+        }
+        // huaren：忽略 autoHideFullscreen
+        let hideOnFs = config.autoHideFullscreen;
+        try {
+            if (/(^|\.)huaren\.live$/i.test(location.hostname || '')) hideOnFs = false;
+        } catch (e) {}
+        if (hideOnFs) {
+            clearIframeTitleMirror();
+            return false;
+        }
+
+        if (__etsIframeDoc !== doc) {
+            clearIframeTitleMirror();
+            __etsIframeDoc = doc;
+        }
+        let remote = __etsIframeTitle;
+        if (!remote || !doc.contains(remote)) {
+            remote = doc.createElement('div');
+            remote.id = 'episode-vertical-title';
+            remote.setAttribute('data-ets-iframe-mirror', '1');
+            try {
+                const host = doc.querySelector('.dplayer, #player, .artplayer') || doc.body;
+                host.appendChild(remote);
+            } catch (e) {
+                try { doc.body.appendChild(remote); } catch (e2) { return false; }
+            }
+            __etsIframeTitle = remote;
+        }
+        // 同步内容与关键样式（跨文档不能 move 节点，只能抄）
+        try {
+            if (remote.innerHTML !== titleEl.innerHTML) remote.innerHTML = titleEl.innerHTML;
+            remote.style.cssText = titleEl.style.cssText;
+            remote.style.setProperty('position', 'fixed', 'important');
+            remote.style.setProperty('z-index', '2147483647', 'important');
+            remote.style.setProperty('pointer-events', 'none', 'important');
+            remote.style.setProperty('display', 'block', 'important');
+            remote.style.setProperty('opacity', '1', 'important');
+            remote.style.setProperty('visibility', 'visible', 'important');
+            // 抄 class
+            remote.className = titleEl.className || '';
+        } catch (e) {}
+        return true;
+    }
+
     function getOverlayHost() {
         // 参照 video-fullscreen-clock：全屏只渲染 fullscreenElement 子树，
         // 时间条挂在 video 父节点上所以能显示；剧名同样优先跟 video 同层，
@@ -1000,6 +1085,7 @@
     // 把标题 / 齿轮 / 设置面板统一搬到当前 overlay 宿主下；
     // 播放器重建 DOM 导致节点被摘掉时也能自动接回去。
     function mountOverlays() {
+        try { syncTitleIntoFullscreenIframe(); } catch (e) {}
         const host = getOverlayHost();
         if (!host) return;
         // 与时间脚本 ensurePlacementBase 一致：static 父级改 relative，避免 absolute/fixed 基准跑飞
@@ -4144,6 +4230,7 @@
         boostDetect();   // v6.8.73：切全屏/换宿主后短时间内加快探测，稳定两拍即生效
         mountOverlays();
         applyTitleStyle(true); // 全屏切换必须强制重绘，避免样式指纹跳过导致「全屏不显示」
+        try { syncTitleIntoFullscreenIframe(); } catch (e) {}
         applyAvatarStyle();   // v6.0：头像按钮默认只跟随全屏显隐
         updateTitle();
         // v6.6：窗口模式被隐藏、进全屏才首次露面时，把入场动画补上（只播一次）
@@ -5790,6 +5877,11 @@
         setInterval(updateTitle, 2000);
         // 全屏 / 伪全屏兜底校准：事件丢失、播放器重建容器、iframe 抢焦点时都能自愈
         setInterval(() => syncOverlay(false), 1000);
+        if (!window.__etsIframeMirrorWatch) {
+            window.__etsIframeMirrorWatch = setInterval(() => {
+                try { syncTitleIntoFullscreenIframe(); } catch (e) {}
+            }, 1000);
+        }
         // YouTube SPA 可能摘掉悬浮头像：每 2 秒补回
         if (!window.__etsGearWatch) {
             window.__etsGearWatch = setInterval(() => {
