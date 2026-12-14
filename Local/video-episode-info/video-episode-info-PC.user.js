@@ -3594,6 +3594,35 @@
         } catch (e) {}
     }
 
+    // v10.1.19：把竖排文本切成「字格单元」。2~3 个字母数字的短词算 1 格（与渲染的
+    // .evt-combine 一一对应），其余每个字符各 1 格；空白直接吃掉（与 verticalCellCount 一致）。
+    function verticalUnits(text) {
+        const flat = String(text || '')
+            .replace(/[\u200b-\u200f\u2060\ufeff]+/g, '')
+            .replace(/\s+/g, '');
+        const chars = Array.from(flat);
+        const out = [];
+        const merge = config.combineShortWords !== false;
+        for (let i = 0; i < chars.length; i++) {
+            const ch = chars[i];
+            if (merge && /[A-Za-z0-9]/.test(ch)) {
+                let j = i;
+                while (j < chars.length && /[A-Za-z0-9]/.test(chars[j])) j++;
+                const run = j - i;
+                if (run >= 2 && run <= 3) {
+                    out.push({ text: chars.slice(i, j).join(''), cells: 1 });
+                    i = j - 1;
+                    continue;
+                }
+                for (let k = i; k < j; k++) out.push({ text: chars[k], cells: 1 });
+                i = j - 1;
+                continue;
+            }
+            out.push({ text: ch, cells: 1 });
+        }
+        return out;
+    }
+
     function splitTextIntoColumns(text, cols, perCol) {
         const flat = String(text || '').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
         if (!flat || cols <= 1) return String(text || '').replace(/\s*\n\s*/g, '').trim() || flat;

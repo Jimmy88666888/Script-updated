@@ -3594,6 +3594,35 @@
         } catch (e) {}
     }
 
+    // v10.1.19：把竖排文本切成「字格单元」。2~3 个字母数字的短词算 1 格（与渲染的
+    // .evt-combine 一一对应），其余每个字符各 1 格；空白直接吃掉（与 verticalCellCount 一致）。
+    function verticalUnits(text) {
+        const flat = String(text || '')
+            .replace(/[\u200b-\u200f\u2060\ufeff]+/g, '')
+            .replace(/\s+/g, '');
+        const chars = Array.from(flat);
+        const out = [];
+        const merge = config.combineShortWords !== false;
+        for (let i = 0; i < chars.length; i++) {
+            const ch = chars[i];
+            if (merge && /[A-Za-z0-9]/.test(ch)) {
+                let j = i;
+                while (j < chars.length && /[A-Za-z0-9]/.test(chars[j])) j++;
+                const run = j - i;
+                if (run >= 2 && run <= 3) {
+                    out.push({ text: chars.slice(i, j).join(''), cells: 1 });
+                    i = j - 1;
+                    continue;
+                }
+                for (let k = i; k < j; k++) out.push({ text: chars[k], cells: 1 });
+                i = j - 1;
+                continue;
+            }
+            out.push({ text: ch, cells: 1 });
+        }
+        return out;
+    }
+
     function splitTextIntoColumns(text, cols, perCol) {
         const flat = String(text || '').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
         if (!flat || cols <= 1) return String(text || '').replace(/\s*\n\s*/g, '').trim() || flat;
@@ -3617,11 +3646,18 @@
             }
             return out.filter(Boolean).join('\n');
         }
-        const chars = Array.from(flat.replace(/\s+/g, ''));
-        // v6.8.50：优先按「单列容量 perCol」切，每列填满到底再换下一列（各列起点一致）
-        const per = (perCol && perCol > 0) ? perCol : Math.ceil(chars.length / cols);
+        // v10.1.19：切列按「字格」走，不按字符数 —— 2~3 个字母数字合成 1 格后，
+        // 按字符数切会把比容量多一格的文字塞进同一列，又变成跨列溢出。
+        const units = verticalUnits(flat);
+        const per = (perCol && perCol > 0) ? perCol : Math.ceil(units.length / cols);
         const out = [];
-        for (let i = 0; i < chars.length; i += per) out.push(chars.slice(i, i + per).join(''));
+        let buf = '', used = 0;
+        for (const u of units) {
+            if (used > 0 && used + u.cells > per) { out.push(buf); buf = ''; used = 0; }
+            buf += u.text;
+            used += u.cells;
+        }
+        if (buf) out.push(buf);
         return out.join('\n');
     }
 
