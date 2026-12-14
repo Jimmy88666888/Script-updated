@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.26
-// @changelog   2026-12-14 10.1.26 华人直播 iframe 镜像：修正定位（清掉错误 inset/right）、彩虹透明字回落可见色、固定挂到 iframe body，避免被播放器裁切 / huaren iframe mirror: fix inset/transparent rainbow so title is actually visible
+// @version      10.1.28
+// @changelog   2026-12-14 10.1.28 华人直播：适配「先网页全屏再大全屏」路径；降级 iframe 原生全屏时加防抖，避免自身 exit 清掉 CSS 全屏；降级后强制重绘剧名 / huaren: page-FS then big-FS path; demote guard so self-exit does not clear CSS FS
 // @changelog   2026-12-14 10.1.19 版本号跟电脑版对齐（竖排合成字位、连续符号收敛都只在电脑版生效）
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.14 与电脑端同版本号（手机版无列盒落底逻辑，仅同步版本）/ keep version in sync
@@ -797,6 +797,7 @@
         if (document.webkitIsFullScreen === true || document.msFullscreenElement) return true;
         // 播放器 iframe 大全屏（原生或 CSS 铺满）
         try { if (getPlayerFullscreenIframe()) return true; } catch (e) {}
+        try { if (__etsCssFsActive) return true; } catch (e) {}
         // 与时间脚本一致：iOS / 部分内核的 video 全屏标志
         try {
             if (document.webkitDisplayingFullscreen) return true;
@@ -1012,6 +1013,166 @@
         __etsIframeTitle = null;
         __etsIframeStyle = null;
         __etsIframeDoc = null;
+    }
+
+
+
+    // ---- 华人直播：iframe 原生全屏 → 降级为 CSS 铺满，顶层剧名可盖在上面 ----
+    // 站点交互：不能直接大全屏，必须先网页全屏，再从网页全屏进大全屏（全屏元素变成播放器 iframe）
+    let __etsCssFsIframe = null;
+    let __etsCssFsPrevStyle = '';
+    let __etsCssFsActive = false;
+    let __etsDemoting = false; // 正在自行 exit 原生全屏，忽略紧随其后的 fullscreenchange 清理
+
+    function isHuarenHost() {
+        try { return /(^|\.)huaren\.live$/i.test(location.hostname || ''); } catch (e) { return false; }
+    }
+
+    function forceTitleOnTop() {
+        try {
+            if (!titleEl || !config.enabled) return;
+            const text = (titleEl.textContent || '').trim();
+            if (!text && !overlayHasText) return;
+            // 确保挂在顶层 body
+            if (titleEl.parentElement !== document.body && document.body) {
+                try { document.body.appendChild(titleEl); } catch (e) {}
+            }
+            titleEl.style.setProperty('position', 'fixed', 'important');
+            titleEl.style.setProperty('z-index', '2147483647', 'important');
+            titleEl.style.setProperty('display', 'block', 'important');
+            titleEl.style.setProperty('opacity', '1', 'important');
+            titleEl.style.setProperty('visibility', 'visible', 'important');
+            titleEl.style.setProperty('pointer-events', 'none', 'important');
+            // 透明彩虹字在遮罩场景下容易看不见，CSS 全屏时回落可见色
+            try {
+                const c = (window.getComputedStyle(titleEl).color || '').replace(/\s/g, '');
+                if (/transparent|rgba\((\d+,){3}0\)/i.test(c) || /transparent/i.test(titleEl.style.color || '')) {
+                    const fallback = (config && config.color) ? config.color : '#ffe100';
+                    titleEl.style.setProperty('color', fallback, 'important');
+                    titleEl.style.setProperty('-webkit-text-fill-color', fallback, 'important');
+                    titleEl.style.setProperty('background-image', 'none', 'important');
+                    titleEl.style.setProperty('-webkit-background-clip', 'border-box', 'important');
+                    titleEl.style.setProperty('background-clip', 'border-box', 'important');
+                    titleEl.style.setProperty('text-shadow', '0 0 4px #000, 0 0 8px #000, 1px 1px 2px #000', 'important');
+                    titleEl.style.setProperty('filter', 'none', 'important');
+                }
+            } catch (e) {}
+        } catch (e) {}
+    }
+
+    function applyCssFullscreenIframe(iframe) {
+        if (!iframe) return;
+        if (__etsCssFsIframe !== iframe) {
+            __etsCssFsPrevStyle = iframe.getAttribute('style') || '';
+            __etsCssFsIframe = iframe;
+        }
+        __etsCssFsActive = true;
+        try {
+            iframe.setAttribute('data-ets-css-fs', '1');
+            iframe.style.setProperty('position', 'fixed', 'important');
+            iframe.style.setProperty('inset', '0px', 'important');
+            iframe.style.setProperty('left', '0', 'important');
+            iframe.style.setProperty('top', '0', 'important');
+            iframe.style.setProperty('right', '0', 'important');
+            iframe.style.setProperty('bottom', '0', 'important');
+            iframe.style.setProperty('width', '100vw', 'important');
+            iframe.style.setProperty('height', '100vh', 'important');
+            iframe.style.setProperty('max-width', 'none', 'important');
+            iframe.style.setProperty('max-height', 'none', 'important');
+            iframe.style.setProperty('margin', '0', 'important');
+            iframe.style.setProperty('border', '0', 'important');
+            // 低于剧名 2147483647
+            iframe.style.setProperty('z-index', '2147483645', 'important');
+            iframe.style.setProperty('background', '#000', 'important');
+        } catch (e) {}
+        try { document.documentElement.classList.add('ets-huaren-css-fs'); } catch (e) {}
+        try { document.body && document.body.classList.add('ets-huaren-css-fs'); } catch (e) {}
+        forceTitleOnTop();
+    }
+
+    function clearCssFullscreenIframe() {
+        if (__etsDemoting) return; // 降级过程中的 exit 不要清
+        const iframe = __etsCssFsIframe;
+        __etsCssFsActive = false;
+        try { document.documentElement.classList.remove('ets-huaren-css-fs'); } catch (e) {}
+        try { document.body && document.body.classList.remove('ets-huaren-css-fs'); } catch (e) {}
+        if (!iframe) return;
+        try {
+            iframe.removeAttribute('data-ets-css-fs');
+            if (__etsCssFsPrevStyle) iframe.setAttribute('style', __etsCssFsPrevStyle);
+            else {
+                // 只去掉我们加的铺满，尽量保留站点原 style
+                iframe.style.removeProperty('position');
+                iframe.style.removeProperty('inset');
+                iframe.style.removeProperty('z-index');
+            }
+        } catch (e) {}
+        __etsCssFsIframe = null;
+        __etsCssFsPrevStyle = '';
+    }
+
+    /** 若原生全屏的是播放器 iframe：退出原生全屏，改 CSS 铺满 */
+    function demoteIframeNativeFullscreen() {
+        if (!isHuarenHost()) return false;
+        let fsEl = null;
+        try { fsEl = getNativeFullscreenElement(); } catch (e) {}
+        if (!fsEl || String(fsEl.tagName || '').toUpperCase() !== 'IFRAME') {
+            // 已在 CSS 全屏态则保持剧名
+            if (__etsCssFsActive) forceTitleOnTop();
+            return false;
+        }
+        const src = fsEl.getAttribute('src') || '';
+        let isPlayer = /\/Player\//i.test(src) || /player/i.test(src);
+        if (!isPlayer) {
+            try {
+                const doc = getSameOriginIframeDoc(fsEl);
+                if (doc && doc.querySelector('video, .dplayer')) isPlayer = true;
+            } catch (e) {}
+        }
+        if (!isPlayer) return false;
+
+        __etsDemoting = true;
+        applyCssFullscreenIframe(fsEl);
+        try {
+            const exitFn = document.exitFullscreen || document.webkitExitFullscreen ||
+                document.mozCancelFullScreen || document.msExitFullscreen;
+            if (exitFn) {
+                const p = exitFn.call(document);
+                if (p && typeof p.then === 'function') {
+                    p.then(function () {
+                        applyCssFullscreenIframe(fsEl);
+                        forceTitleOnTop();
+                        try { applyTitleStyle(true); } catch (e) {}
+                    }).catch(function () {
+                        applyCssFullscreenIframe(fsEl);
+                        forceTitleOnTop();
+                    });
+                }
+            }
+        } catch (e) {}
+        // 多拍强制，防止站点在 exit 后改写 iframe style
+        [0, 50, 150, 400, 800].forEach(function (ms) {
+            setTimeout(function () {
+                applyCssFullscreenIframe(fsEl);
+                forceTitleOnTop();
+                try { applyTitleStyle(true); } catch (e) {}
+                if (ms >= 400) __etsDemoting = false;
+            }, ms);
+        });
+        return true;
+    }
+
+    // ESC：清掉 CSS 全屏
+    if (!window.__etsHuarenCssFsKeyHook) {
+        window.__etsHuarenCssFsKeyHook = true;
+        document.addEventListener('keydown', function (e) {
+            if (!__etsCssFsActive) return;
+            if (e.key === 'Escape' || e.keyCode === 27) {
+                __etsDemoting = false;
+                clearCssFullscreenIframe();
+                try { applyTitleStyle(true); } catch (err) {}
+            }
+        }, true);
     }
 
     function syncTitleIntoFullscreenIframe() {
@@ -4334,6 +4495,8 @@
 
     function checkFullscreen() {
         try { recoverVideoFullscreenHost(); } catch (e) {}
+        // 华人直播：iframe 原生大全屏 → CSS 铺满，剧名留在顶层
+        try { demoteIframeNativeFullscreen(); } catch (e) {}
         boostDetect();   // v6.8.73：切全屏/换宿主后短时间内加快探测，稳定两拍即生效
         mountOverlays();
         applyTitleStyle(true); // 全屏切换必须强制重绘，避免样式指纹跳过导致「全屏不显示」
