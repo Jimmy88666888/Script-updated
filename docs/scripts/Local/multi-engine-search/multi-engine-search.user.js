@@ -2,7 +2,7 @@
 // @name         多引擎搜索（电脑版）
 // @name:en      Multi-Engine Search (PC)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.9.1
+// @version      10.9.2
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @description  多引擎搜索（电脑版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -27,6 +27,8 @@
 // @grant        GM_setValue
 // @grant        GM_xmlhttpRequest
 // @grant        GM_openInTab
+// @grant        GM_registerMenuCommand
+// @grant        GM_unregisterMenuCommand
 // @connect      google.com
 // @connect      bing.com
 // @connect      baidu.com
@@ -47,6 +49,8 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
+// 10.9.2 2026-12-14  修掉脚本菜单不显示：补上 GM_registerMenuCommand 的 @grant 声明；
+//                    不支持注销菜单项的管理器退化为固定文案，开关照样可用
 // 10.9.1 2026-12-14  面板标题栏新增「⋯」快捷开关：一键开/关多引擎面板与右侧页码；
 //                    设置新增「页面美化」，可粘贴自定义 CSS 美化任意网页（可随时关掉）；
 //                    同样的两个开关也放进油猴「脚本菜单」，菜单文案实时显示开/关
@@ -72,7 +76,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '10.9.1';
+  var VERSION = '10.9.2';
   var FORCE_MOBILE = false;
   var CFG_KEY = 'mes_cfg_v1';
   var MAX_RULES = 20000;   // 单次编译的规则上限，超大订阅只取前 2 万条
@@ -3689,16 +3693,21 @@
   var menuCmdIds = {};
 
   function setMenuCommand(key, label, fn) {
-    try {
-      if (menuCmdIds[key] != null && typeof GM_unregisterMenuCommand === 'function') GM_unregisterMenuCommand(menuCmdIds[key]);
-    } catch (e) {
-      /* 忽略 */
+    if (typeof GM_registerMenuCommand !== 'function') return;
+    var canUnreg = typeof GM_unregisterMenuCommand === 'function';
+    if (key in menuCmdIds) {
+      // 老版本管理器不支持注销：只注册一次，之后靠闭包读最新状态
+      if (!canUnreg) return;
+      try {
+        GM_unregisterMenuCommand(menuCmdIds[key]);
+      } catch (e) {
+        /* 忽略 */
+      }
     }
-    menuCmdIds[key] = null;
     try {
-      if (typeof GM_registerMenuCommand === 'function') menuCmdIds[key] = GM_registerMenuCommand(label, fn);
+      menuCmdIds[key] = GM_registerMenuCommand(label, fn);
     } catch (e) {
-      /* 忽略 */
+      menuCmdIds[key] = null;
     }
   }
 
@@ -3709,9 +3718,12 @@
 
   function installMenuCommands() {
     var panelOn = cfg.panelOn !== false;
+    var stateLabel = typeof GM_unregisterMenuCommand === 'function';
     setMenuCommand(
       'mes-panel',
-      L('多引擎面板：', 'Multi panel: ') + (panelOn ? L('开', 'on') : L('关', 'off')) + L('（点击切换）', ' (toggle)'),
+      stateLabel
+        ? L('多引擎面板：', 'Multi panel: ') + (panelOn ? L('开', 'on') : L('关', 'off')) + L('（点击切换）', ' (toggle)')
+        : L('显示 / 隐藏多引擎面板', 'Show / hide multi panel'),
       function () {
         setPanelOn(cfg.panelOn === false);
         installMenuCommands();
@@ -3721,7 +3733,9 @@
     );
     setMenuCommand(
       'mes-rail',
-      L('侧边页码：', 'Side pager: ') + (cfg.railOn ? L('开', 'on') : L('关', 'off')) + L('（点击切换）', ' (toggle)'),
+      stateLabel
+        ? L('侧边页码：', 'Side pager: ') + (cfg.railOn ? L('开', 'on') : L('关', 'off')) + L('（点击切换）', ' (toggle)')
+        : L('显示 / 隐藏侧边页码', 'Show / hide side pager'),
       function () {
         setRailOn(!cfg.railOn);
         installMenuCommands();
