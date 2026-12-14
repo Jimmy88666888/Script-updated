@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.22
-// @changelog   2026-12-14 10.1.22 华人直播大全屏：拦截 video/容器内 requestFullscreen 与 webkitEnterFullscreen，一律改由 .dplayer 全屏；进全屏强制重绘剧名；宿主变化不再被样式指纹跳过 / huaren big-fullscreen: redirect FS to .dplayer, force title repaint on FS host change
+// @version      10.1.23
+// @changelog   2026-12-14 10.1.23 华人直播大全屏：参照全屏时钟脚本——剧名挂到 video 父节点（与时间条同层），全屏时再挂进 fullscreenRoot；fixed 贴视口并强制可见；取消会抢手势的二次 recover / huaren FS: mount title like clock (video parent + fullscreenRoot), force visible, no gesture-stealing recover
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
@@ -812,6 +812,14 @@
     function isFullscreen() {
         if (getNativeFullscreenElement()) return true;
         if (document.webkitIsFullScreen === true || document.msFullscreenElement) return true;
+        // 与时间脚本一致：iOS / 部分内核的 video 全屏标志
+        try {
+            if (document.webkitDisplayingFullscreen) return true;
+            const vids = document.getElementsByTagName('video');
+            for (let i = 0; i < vids.length; i++) {
+                if (vids[i].webkitDisplayingFullscreen) return true;
+            }
+        } catch (e) {}
 
         // DPlayer 网页全屏：容器带 dplayer-fulled（huaren.live 等）
         try {
@@ -899,32 +907,17 @@
     // 原生全屏落在 <video> 时浮层不可见：退出后改由播放器容器全屏
     let __etsFsRecovering = false;
     function recoverVideoFullscreenHost() {
-        if (__etsFsRecovering) return false;
+        // huaren/DPlayer：不要在 fullscreenchange 里 exit+request（会吞掉用户手势，表现为要点两次）。
+        // 只在全屏落在 video 上时尝试把剧名挂到可显示的宿主；真正的容器全屏由 bridge 在点击时完成。
         const fsEl = getNativeFullscreenElement();
-        if (!fsEl || !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) return false;
-        const video = fsEl.tagName === 'VIDEO' ? fsEl : document.querySelector('video');
-        const host = fsHostFor(video);
-        if (!host || host === fsEl) return false;
-        __etsFsRecovering = true;
-        const exitFn = document.exitFullscreen || document.webkitExitFullscreen ||
-            document.mozCancelFullScreen || document.msExitFullscreen;
-        const reqFn = host.requestFullscreen || host.webkitRequestFullscreen ||
-            host.webkitRequestFullScreen || host.mozRequestFullScreen || host.msRequestFullscreen;
-        const done = () => { setTimeout(() => { __etsFsRecovering = false; }, 900); };
-        try {
-            const p = exitFn ? exitFn.call(document) : null;
-            const go = () => {
-                try { if (reqFn) reqFn.call(host); } catch (e) {}
-                try { mountOverlays(); applyTitleStyle(true); } catch (e) {}
-                done();
-            };
-            if (p && typeof p.then === 'function') p.then(go).catch(go);
-            else setTimeout(go, 30);
-            return true;
-        } catch (e) {
-            done();
+        if (!fsEl) return false;
+        if (NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) {
+            // video 全屏：无法往 video 里塞节点，只能等下次用户点击时 bridge 改挂容器
+            try { mountOverlays(); } catch (e) {}
             return false;
         }
+        try { mountOverlays(); applyTitleStyle(true); } catch (e) {}
+        return false;
     }
 
     function bridgeVideoFullscreen() {
@@ -979,31 +972,42 @@
     }
 
     function getOverlayHost() {
-        // DPlayer 网页全屏：容器 fixed 铺满，剧名必须挂进 .dplayer 内部
+        // 参照 video-fullscreen-clock：全屏只渲染 fullscreenElement 子树，
+        // 时间条挂在 video 父节点上所以能显示；剧名同样优先跟 video 同层，
+        // 全屏时再挂进 fullscreenRoot（.dplayer / 原生全屏节点）。
+        const fsEl = getNativeFullscreenElement();
+        if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
+            && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) {
+            return fsEl;
+        }
+        // DPlayer 网页全屏
         try {
             const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
             if (dpFull) return dpFull;
         } catch (e) {}
-        const fsEl = getNativeFullscreenElement();
-        // 全屏的是 <html> 或 <body> 时，挂 body 就等价且更安全
-        if (!fsEl || fsEl === document.documentElement || fsEl === document.body) {
-            try {
-                if (/(^|\.)huaren\.live$/i.test(location.hostname || '')) {
-                    const dp = document.querySelector('.dplayer');
-                    if (dp) return dp;
-                }
-            } catch (e) {}
-            return document.body;
-        }
-        // 原生全屏落在 video 等替换元素：改挂父级播放器容器
-        if (NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) {
+        // 与时间脚本一致：挂到 video 的父节点（dplayer-video-wrap 等），进入容器全屏后仍在子树内
+        try {
+            const vid = document.querySelector('video');
+            if (vid && vid.parentElement
+                && vid.parentElement !== document.body
+                && vid.parentElement !== document.documentElement) {
+                // 若全屏的是 video 本身，父节点不在 top layer —— 仍返回父节点，bridge 负责改挂容器
+                return vid.parentElement;
+            }
+        } catch (e) {}
+        try {
+            const dp = document.querySelector('.dplayer');
+            if (dp) return dp;
+        } catch (e) {}
+        if (fsEl && NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) {
             const host = typeof fsHostFor === 'function'
                 ? fsHostFor(fsEl.tagName === 'VIDEO' ? fsEl : document.querySelector('video'))
                 : null;
-            return host || document.body;
+            if (host) return host;
         }
-        return fsEl;
+        return document.body;
     }
+
 
     let gearEl = null;
     let contentChangedAt = Date.now();
@@ -1021,27 +1025,39 @@
     function mountOverlays() {
         const host = getOverlayHost();
         if (!host) return;
+        // 与时间脚本 ensurePlacementBase 一致：static 父级改 relative，避免 absolute/fixed 基准跑飞
+        try {
+            if (host !== document.body && host !== document.documentElement) {
+                const pos = window.getComputedStyle(host).position;
+                if (pos === 'static') host.style.position = 'relative';
+            }
+        } catch (e) {}
         [titleEl, gearEl, panelEl].forEach(el => {
             if (el && (el.parentElement !== host || !el.isConnected)) {
-                host.appendChild(el);
+                try { host.appendChild(el); } catch (e) {}
             }
         });
-        // DPlayer / 原生全屏：强制剧名 fixed + 顶层，避免被控制条/弹幕层盖住
+        // 全屏强制可见（时间脚本在 applyTagStyle 里 display:block + fixed）
         try {
+            if (!titleEl || !titleEl.isConnected) return;
             const fsEl = getNativeFullscreenElement();
-            const inFs = fsEl && titleEl && (titleEl === fsEl || (fsEl.contains && fsEl.contains(titleEl)));
-            const isDp = host && host.classList &&
-                (host.classList.contains('dplayer') || host.classList.contains('dplayer-fulled'));
-            if (titleEl && titleEl.isConnected && (inFs || isDp)) {
+            const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
+            const inFsTree = !!(fsEl && (titleEl === fsEl || (fsEl.contains && fsEl.contains(titleEl))))
+                || !!(dpFull && dpFull.contains && dpFull.contains(titleEl));
+            if (inFsTree || (host && host.classList && (host.classList.contains('dplayer') || host.classList.contains('dplayer-fulled')))
+                || (host && host.querySelector && host.querySelector('video'))) {
                 titleEl.style.setProperty('position', 'fixed', 'important');
                 titleEl.style.setProperty('z-index', '2147483647', 'important');
                 titleEl.style.setProperty('pointer-events', 'none', 'important');
-                titleEl.style.setProperty('opacity', titleEl.style.opacity === '0' ? '0' : (titleEl.style.opacity || '1'), 'important');
                 titleEl.style.setProperty('visibility', 'visible', 'important');
-                titleEl.style.setProperty('display', 'block', 'important');
+                if (isTitleVisibleNow()) {
+                    titleEl.style.setProperty('display', 'block', 'important');
+                    titleEl.style.setProperty('opacity', '1', 'important');
+                }
             }
         } catch (e) {}
     }
+
 
     // ============ 竖排标题 ============
     let titleEl = null;
