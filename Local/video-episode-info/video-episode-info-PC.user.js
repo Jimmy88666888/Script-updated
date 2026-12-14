@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.5
+// @version      10.1.6
+// @changelog   2026-12-14 10.1.6 自定义文字改为「显式启用」：开关默认关闭，旧配置里残留的剧名（哪怕已被标成用户设置）一律不参与显示，自动识别始终优先；面板输入框旁新增「启用自定义文字」勾选，恢复/丢弃按钮同步开关 / custom title now needs an explicit switch that defaults off, so any leftover name in old storage can never override automatic detection
 // @changelog   2026-12-14 10.1.5 旧版遗留的「自定义文字」不再挡住新解析规则：启动时自动降级为「已停用」（保留原文，面板可一键恢复），爱奇艺登录/登出两套子域里的旧覆盖一并失效；旧版按子域存的站点配置补齐到同族统一键，面板改动一律视为新配置 / legacy custom title is retired on upgrade so new parsing rules win on iQIYI; per-subdomain site configs are merged into one key and panel edits count as new config
 // @changelog   2026-12-13 10.1.4 爱奇艺同族域名共用一份站点配置（登录/登出不再各读一套）；自定义文字只覆盖剧名、集数仍按页面识别；旧版遗留覆盖值在面板提示并可一键清除 / iQIYI subdomains share one config; custom text overrides the title only, episode still auto-detected; legacy overrides are flagged in the panel with a one-click clear
 // @changelog   2026-12-13 10.1.3 集数不再从片名里删掉：-03/_03/空格 03/多喜一家人01 归一化为补 0 集数标记（占一个汉字位），第N集/EP2/S1E2 同样归一化；只剥类型词（_电视剧）与时长（12秒）
@@ -458,6 +459,7 @@
         compactEp: true,
         customText: '',
         legacyCustomText: '', // v10.1.5：旧版被停用的覆盖原文，仅面板展示用
+        customTextEnabled: false, // v10.1.6：自定义文字必须显式勾选才生效，旧存储里的残留值不会自己复活
         offsetY: 50,
         offsetYPx: 0, // 垂直像素偏移，正数下移、负数上移；与百分比叠加，方便贴顶/贴底微调
         offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；横排相对居中位置，竖排相对贴边位置
@@ -2983,11 +2985,18 @@
         return extractWorkTitleAndEpisode(raw);
     }
 
+    // v10.1.6：自定义文字必须「显式启用」才算数。旧存储里的残留剧名（哪怕被标成用户设置）
+    // 不会因为某次写入又自己复活——面板上的开关是唯一入口。
+    function activeCustomText() {
+        if (config.customTextEnabled !== true) return '';
+        return String(config.customText || '').trim();
+    }
+
     function getEpisodeInfo() {
         // v10.1.4：自定义文字只覆盖「剧名」，集数仍按页面识别并保留排版所需的集数标记。
         // 旧写法（非空即整体返回、episode 置空）会让竖排折列、集数补零等新规则整段失效。
         const info = getEpisodeInfoAuto();
-        const custom = String(config.customText || '').trim();
+        const custom = activeCustomText();
         if (!custom) return info;
         return { title: custom, episode: info.episode || '' };
     }
@@ -4639,8 +4648,9 @@
                 <input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}">
 
                 <label>自定义文字（留空自动识别）</label>
-                <input type="text" id="ets-customText" placeholder="覆盖自动识别" value="${escapeAttr(config.customText)}">
-                <div class="ets-hint" id="ets-customTextHint" style="display:none">旧版覆盖已停用，自动识别规则重新生效（旧内容：<span id="ets-legacyCustomText"></span>）。<button id="ets-restoreCustomText" class="ets-mini-btn">恢复覆盖</button><button id="ets-clearCustomText" class="ets-mini-btn">丢弃</button></div>
+                <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="ets-customTextOn"${config.customTextEnabled === true ? ' checked' : ''}>启用自定义文字（覆盖自动识别）</label><br>
+                <input type="text" id="ets-customText" placeholder="勾选上方开关后生效" value="${escapeAttr(config.customText)}">
+                <div class="ets-hint" id="ets-customTextHint" style="display:none">自定义文字未启用，自动识别优先（旧内容：<span id="ets-legacyCustomText"></span>）。<button id="ets-restoreCustomText" class="ets-mini-btn">恢复覆盖</button><button id="ets-clearCustomText" class="ets-mini-btn">丢弃</button></div>
 
                 <label class="ets-divider">快捷键</label>
                 <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
@@ -4860,22 +4870,34 @@
         }
 
         const ctEl = panelEl.querySelector('#ets-customText');
+        const ctOn = panelEl.querySelector('#ets-customTextOn');
         const ctHint = panelEl.querySelector('#ets-customTextHint');
         const ctClear = panelEl.querySelector('#ets-clearCustomText');
         const ctRestore = panelEl.querySelector('#ets-restoreCustomText');
         const ctLegacy = panelEl.querySelector('#ets-legacyCustomText');
         ctEl.value = config.customText;
+        if (ctOn) ctOn.checked = config.customTextEnabled === true;
         const renderLegacy = () => {
             const legacy = String(config.legacyCustomText || '');
-            if (ctHint) ctHint.style.display = legacy ? '' : 'none';
-            if (ctLegacy) ctLegacy.textContent = legacy ? '「' + legacy + '」' : '';
+            const stale = legacy || '';
+            // 输入框里有字但开关没开：同样提示一句，免得以为设置丢了
+            const text = stale || (config.customTextEnabled === true ? '' : String(config.customText || '').trim());
+            if (ctHint) ctHint.style.display = text ? '' : 'none';
+            if (ctLegacy) ctLegacy.textContent = text ? '「' + text + '」' : '';
         };
         renderLegacy();
+        if (ctOn) ctOn.onchange = () => {
+            config.customTextEnabled = ctOn.checked;
+            saveConfig();
+            updateTitle();
+        };
         if (ctClear) ctClear.onclick = () => {
             config.customText = '';
+            config.customTextEnabled = false;
             config.legacyCustomText = '';
             config.customTextOrigin = 'user';
             ctEl.value = '';
+            if (ctOn) ctOn.checked = false;
             renderLegacy();
             saveConfig();
             updateTitle();
@@ -4883,8 +4905,10 @@
         if (ctRestore) ctRestore.onclick = () => {
             config.customText = String(config.legacyCustomText || '');
             config.customTextOrigin = 'user';
+            config.customTextEnabled = true;
             config.legacyCustomText = '';
             ctEl.value = config.customText;
+            if (ctOn) ctOn.checked = true;
             renderLegacy();
             saveConfig();
             updateTitle();
@@ -4892,6 +4916,9 @@
         ctEl.onchange = () => {
             config.customText = ctEl.value;
             config.customTextOrigin = 'user';
+            // 手动改过输入框就是明确要用它，顺手把开关打开
+            config.customTextEnabled = !!ctEl.value.trim();
+            if (ctOn) ctOn.checked = config.customTextEnabled;
             saveConfig();
             updateTitle();
         };
