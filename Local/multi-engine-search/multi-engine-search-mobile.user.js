@@ -2,7 +2,7 @@
 // @name         多引擎搜索（手机版）
 // @name:en      Multi-Engine Search (Mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.8.1
+// @version      10.9.0
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @description  多引擎搜索（手机版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
@@ -47,6 +47,8 @@
 // ==/UserScript==
 
 // 更新日志 / Changelog（仅保留最近 5 次）
+// 10.9.0 2026-12-14  面板标题栏新增「⋯」快捷开关：一键开/关多引擎面板与右侧页码；
+//                    设置新增「页面美化」，可粘贴自定义 CSS 美化任意网页（可随时关掉）
 // 10.8.1 2026-12-14  设置页新增「脚本总开关」：一键暂停后悬浮按钮、面板、翻页面板与结果页增强全部停用，
 //                    只在右下角留一个「多引擎已暂停 · 点此恢复」的小按钮；恢复后自动刷新
 // 10.8.0 2026-12-13  订阅解析器重写：剥掉 # 行内注释/YAML 头/@if 条件，兼容 adblock「||域名^」与 hosts
@@ -68,7 +70,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '10.8.1';
+  var VERSION = '10.9.0';
   var FORCE_MOBILE = true;
   var CFG_KEY = 'mes_cfg_v1';
   var MAX_RULES = 20000;   // 单次编译的规则上限，超大订阅只取前 2 万条
@@ -90,6 +92,9 @@
     theme: 'none',       // none | dark | warm | light（页面主题）
     panelTheme: 'dark',  // dark | light（面板主题）
     panelLock: false,    // 面板位置锁定
+    panelOn: true,       // 多引擎面板总开关（关掉后悬浮按钮隐藏，快捷键仍可临时唤起）
+    userCssOn: true,     // 是否启用自定义页面 CSS
+    userCss: '',         // 自定义页面 CSS
     panelPos: null,      // { x, y } 面板左上角，null=默认右下角
     pagerAll: true,      // 自动翻页在任意带“下一页”的页面生效
     cols: 2,             // 聚合结果列数 1~3
@@ -228,7 +233,14 @@
     ['已暂停，正在刷新…', 'Paused, reloading…'],
     ['多引擎已暂停 · 点此恢复', 'Multi-search paused · resume'],
     ['脚本总开关已关闭：悬浮按钮、面板与结果页增强都不会生效', 'Master switch is off: no button, panel or page tweaks'],
-    ['恢复', 'Resume']
+    ['恢复', 'Resume'],
+    ['快捷开关', 'Quick toggles'], ['多引擎面板', 'Multi panel'], ['侧边页码', 'Side pager'],
+    ['开', 'On'], ['关', 'Off'], ['页面美化', 'Page styling'],
+    ['自定义 CSS', 'Custom CSS'],
+    ['给浏览的页面加点自己的样式，留空即不生效；只作用于网页，不影响面板本身',
+      'Add your own styles to pages you browse; empty means off. Web pages only, the panel is untouched.'],
+    ['页面 CSS', 'Page CSS'], ['应用', 'Apply'], ['已应用 CSS', 'CSS applied'],
+    ['body{background:#f7f8fb!important}', 'body{background:#f7f8fb!important}']
   ];
 
   var I18N = {};
@@ -3394,6 +3406,14 @@
     '.mes-dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#4c8dff,#25d0c2);box-shadow:0 0 8px rgba(76,141,255,.85)}',
     '.mes-panel{position:fixed;right:16px;bottom:68px;z-index:2147483647;display:none;flex-direction:column;width:min(600px,calc(100vw - 32px));max-height:min(78vh,680px);border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(18,20,26,.97);color:#e6e9ef;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.55);backdrop-filter:blur(14px);overflow:hidden}',
     '.mes-panel.open{display:flex}',
+    '.mes-menu{position:absolute;top:42px;right:12px;z-index:30;display:none;flex-direction:column;min-width:196px;padding:6px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(24,27,34,.99);box-shadow:0 14px 34px rgba(0,0,0,.5)}',
+    '.mes-menu.open{display:flex}',
+    '.mes-mrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:7px 9px;border:0;border-radius:7px;background:transparent;color:#dfe4ee;font:12px/1.4 inherit;font-family:inherit;cursor:pointer;text-align:left}',
+    '.mes-mrow:hover{background:rgba(255,255,255,.09)}',
+    '.mes-mval{font-style:normal;font-size:11px;color:#7d8595;flex:0 0 auto}',
+    '.mes-mval.on{color:#8fd0ff}',
+    '.mes-msep{height:1px;margin:4px 2px;background:rgba(255,255,255,.1)}',
+    '.mes-css{width:100%;box-sizing:border-box;min-height:96px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.5}',
     '.mes-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);flex:0 0 auto}',
     '.mes-title{font-weight:700;font-size:13px;letter-spacing:.3px}',
     '.mes-sub{font-size:11px;color:#8b93a5;margin-right:auto}',
@@ -3490,6 +3510,15 @@
     '.mes-agg-sec .mes-agg-sec-t{font-weight:600;color:#c8d3e6}',
     '.mes-agg-sec em{font-style:normal;font-size:11px;color:#7f8899}',
     ':host(.mes-light) .mes-panel{background:rgba(255,255,255,.985);color:#202124;border-color:rgba(0,0,0,.12);box-shadow:0 18px 50px rgba(0,0,0,.22)}',
+    ':host(.mes-light) .mes-menu{background:#fff;border-color:rgba(0,0,0,.12);box-shadow:0 14px 34px rgba(0,0,0,.18)}',
+    ':host(.mes-light) .mes-row-t{color:#23262b}',
+    ':host(.mes-light) .mes-row-t small{color:#6b7178}',
+    ':host(.mes-light) .mes-sub{color:#7a8089}',
+    ':host(.mes-light) .mes-mrow{color:#202124}',
+    ':host(.mes-light) .mes-mrow:hover{background:rgba(0,0,0,.06)}',
+    ':host(.mes-light) .mes-mval{color:#7a8089}',
+    ':host(.mes-light) .mes-mval.on{color:#1677d2}',
+    ':host(.mes-light) .mes-msep{background:rgba(0,0,0,.1)}',
     ':host(.mes-light) .mes-head{border-bottom-color:rgba(0,0,0,.08)}',
     ':host(.mes-light) .mes-sub{color:#80868b}',
     ':host(.mes-light) .mes-ibtn{color:#5f6368}',
@@ -3629,8 +3658,42 @@
 
   function applyFab() {
     if (!ui) return;
-    var show = cfg.showFab === 'all' || (cfg.showFab === 'serp' && !!serp);
+    var show = cfg.panelOn !== false && (cfg.showFab === 'all' || (cfg.showFab === 'serp' && !!serp));
     ui.fab.style.display = show ? 'flex' : 'none';
+  }
+
+  // 面板开关：关掉后隐藏悬浮按钮并收起面板，快捷键仍可临时唤起
+  function setPanelOn(on) {
+    cfg.panelOn = !!on;
+    saveCfg();
+    applyFab();
+    if (!cfg.panelOn) closePanel();
+  }
+
+  // 侧边页码开关（右侧翻页面板）
+  function setRailOn(on) {
+    cfg.railOn = !!on;
+    saveCfg();
+    if (cfg.railOn) initPagerRail();
+    else removeRail();
+  }
+
+  // 自定义页面 CSS：写进一个 style#mes-user-css，关掉或清空即移除
+  function applyUserCss() {
+    if (!document.documentElement) return;
+    var old = document.getElementById('mes-user-css');
+    var text = String(cfg.userCss || '');
+    if (!cfg.userCssOn || !text.trim()) {
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      return;
+    }
+    var st = old;
+    if (!st) {
+      st = document.createElement('style');
+      st.id = 'mes-user-css';
+      (document.head || document.documentElement).appendChild(st);
+    }
+    st.textContent = text;
   }
 
   function statusLine() {
@@ -3708,7 +3771,61 @@
       text: cfg.panelLock ? '🔒' : '🔓'
     });
     var close = el('button', { class: 'mes-ibtn', type: 'button', title: '关闭面板', text: '✕' });
-    var head = el('div', { class: 'mes-head' }, [title, sub, themeBtn, lockBtn, gear, close]);
+    var menuBtn = el('button', { class: 'mes-ibtn mes-menu-btn', id: 'mes-menu-btn', type: 'button', title: '快捷开关', text: '⋯' });
+    var menu = el('div', { class: 'mes-menu', id: 'mes-menu' });
+    var head = el('div', { class: 'mes-head' }, [title, sub, menuBtn, themeBtn, lockBtn, gear, close]);
+
+    function menuRow(labelText, isOn, onToggle) {
+      var b = el('button', { class: 'mes-mrow', type: 'button' }, [
+        el('span', { text: labelText }),
+        el('em', { class: 'mes-mval' + (isOn ? ' on' : ''), text: isOn ? '开' : '关' })
+      ]);
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        onToggle();
+        syncMenu();
+      });
+      return b;
+    }
+
+    function syncMenu() {
+      menu.textContent = '';
+      menu.appendChild(menuRow('多引擎面板', cfg.panelOn !== false, function () {
+        setPanelOn(!cfg.panelOn);
+      }));
+      menu.appendChild(menuRow('侧边页码', cfg.railOn, function () {
+        setRailOn(!cfg.railOn);
+      }));
+      menu.appendChild(el('div', { class: 'mes-msep' }));
+      var setb = el('button', { class: 'mes-mrow', type: 'button' }, [
+        el('span', { text: '设置' }),
+        el('em', { class: 'mes-mval', text: '⚙' })
+      ]);
+      setb.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        menu.classList.remove('open');
+        toggleSettingsView(true);
+      });
+      menu.appendChild(setb);
+    }
+
+    function hideMenu() {
+      menu.classList.remove('open');
+    }
+
+    menuBtn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      syncMenu();
+      menu.classList.toggle('open');
+    });
+    root.addEventListener('pointerdown', function (ev) {
+      if (!menu.classList.contains('open')) return;
+      var p = ev.composedPath ? ev.composedPath() : [];
+      if (p.indexOf(menu) >= 0 || p.indexOf(menuBtn) >= 0) return;
+      hideMenu();
+    });
 
     var input = el('input', {
       class: 'mes-input',
@@ -3856,6 +3973,7 @@
         rescoreAgg();
         if (key === 'railOn' || key === 'autoPager') initPagerRail();
         if (key === 'railOn' && !cfg.railOn) removeRail();
+        if (key === 'userCssOn') applyUserCss();
         if (key === 'pagerAll') {
           if (cfg.pagerAll) initAutoPager();
           else if (!serp) {
@@ -4221,6 +4339,9 @@
       cfg.theme = DEFAULTS.theme;
       cfg.panelTheme = DEFAULTS.panelTheme;
       cfg.panelLock = DEFAULTS.panelLock;
+      cfg.panelOn = DEFAULTS.panelOn;
+      cfg.userCssOn = DEFAULTS.userCssOn;
+      cfg.userCss = DEFAULTS.userCss;
       cfg.panelPos = null;
       cfg.pagerAll = DEFAULTS.pagerAll;
       cfg.cols = DEFAULTS.cols;
@@ -4340,6 +4461,38 @@
       setStatus(statusLine());
     });
 
+    var userCssArea = el('textarea', {
+      class: 'mes-input mes-css',
+      id: 'mes-user-css-input',
+      rows: '5',
+      placeholder: 'body{background:#f7f8fb}\n#side{display:none}'
+    });
+    userCssArea.value = cfg.userCss || '';
+    var userCssApply = el('button', { class: 'mes-btn', type: 'button', text: '应用' });
+    var userCssClear = el('button', { class: 'mes-btn', type: 'button', text: '清空' });
+    userCssApply.addEventListener('click', function () {
+      cfg.userCss = userCssArea.value;
+      cfg.userCssOn = true;
+      saveCfg();
+      applyUserCss();
+      syncCssUi();
+      toast(L('已应用 CSS', 'CSS applied'));
+    });
+    userCssClear.addEventListener('click', function () {
+      userCssArea.value = '';
+      cfg.userCss = '';
+      saveCfg();
+      applyUserCss();
+      toast(L('已清空 CSS', 'CSS cleared'));
+    });
+
+    var cssToggle = toggleRow('自定义 CSS', '关掉后已保存的样式不再注入，随时可再开', 'userCssOn');
+
+    function syncCssUi() {
+      if (cssToggle) cssToggle.value = cfg.userCssOn ? '1' : '0';
+      if (userCssArea) userCssArea.value = cfg.userCss || '';
+    }
+
     var settingsView = el('div', { class: 'mes-view mes-settings' }, [
       el('div', { class: 'mes-sec', text: '通用' }),
       row('脚本总开关', '关闭后悬浮按钮、面板和结果页增强全部停用，只留右下角一个恢复按钮', masterSel),
@@ -4355,6 +4508,17 @@
       row('面板主题', '多引擎面板的深浅配色，标题栏 ◐ 也能切', panelThemeSel),
       row('结果列数', '聚合结果每行显示几列（窄屏自动单列）', colsSel),
       row('结果页列数', '把搜索结果列表改成多列（窄屏自动单列）', serpColsSel),
+      el('div', { class: 'mes-sec', text: '页面美化' }),
+      cssToggle,
+      el('div', { class: 'mes-row mes-row-col' }, [
+        el('div', { class: 'mes-row-t', text: '页面 CSS' }, el('small', {
+          text: '给浏览的页面加点自己的样式，留空即不生效；只作用于网页，不影响面板本身'
+        })),
+        el('div', { class: 'mes-blk' }, [
+          userCssArea,
+          el('div', { class: 'mes-btnrow' }, [userCssApply, userCssClear])
+        ])
+      ]),
       el('div', { class: 'mes-sec', text: '结果页增强' }),
       toggleRow('隐藏搜索广告', '按引擎屏蔽推广与广告块', 'adsFilter'),
       toggleRow('关键词高亮', '在结果标题和摘要里标出搜索词', 'highlight'),
@@ -4419,7 +4583,7 @@
       })
     ]);
 
-    var panel = el('div', { class: 'mes-panel' }, [head, searchView, settingsView]);
+    var panel = el('div', { class: 'mes-panel' }, [head, searchView, settingsView, menu]);
 
     root.appendChild(fab);
     root.appendChild(panel);
@@ -4429,6 +4593,8 @@
       host: host,
       root: root,
       fab: fab,
+      menu: menu,
+      menuBtn: menuBtn,
       panel: panel,
       input: input,
       chips: chips,
@@ -5125,6 +5291,7 @@
     if (autoDirectJump()) return;
     if (!buildUI()) return;
     injectPageCss();
+    applyUserCss();
     installCopyGuard();
     applyCopyFreedom();
     refreshSerp();

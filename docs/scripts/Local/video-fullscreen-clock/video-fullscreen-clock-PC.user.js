@@ -2,7 +2,8 @@
 // @name         视频全屏显示时间（电脑版）
 // @name:en      Fullscreen Clock (Desktop)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.0.8
+// @version      1.0.9
+// @changelog   2026-12-13 1.0.9 加强县市天气：中文县级地名（昆山市/朝阳区/余杭区）改走 Photon(OSM) 解析并按省市区打分，Open-Meteo 作兜底；支持「浙江省杭州市」全称，同名区县分不出唯一结果时不猜
 // @changelog   2026-12-13 1.0.8 每个时区行可单独指定天气城市：时区列表行尾写「@城市」（如 Asia/Tokyo 东京 @大阪）；全局「默认天气城市」仍可作所有人的兜底
 // @changelog   2026-12-13 1.0.7 天气支持「自定义城市」：设置里填城市名（如 北京/杭州，也认时区名），所有时区行统一显示该城市天气，不再随时区城市变化；留空仍按各时区城市取
 // @changelog   2026-12-13 1.0.6 显示顺序改为「名称 → 阳历日期 → 阴历 → 周几 → 时间 → 天气」，阴历去掉「农历」二字；顶部条 / 网页悬浮时钟 / 底部多时区条三处一致
@@ -799,7 +800,7 @@
             <label for="left" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示">网页/内嵌视频显示💬</label><br>
             <input type="checkbox" name="show-weather" id="vts-general-check6">
             <label for="left" title="在每个时区后面追加实时天气（Open-Meteo，需联网；取不到就自动不显示）">显示实时天气💬</label><br>
-            <label title="默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。城市名/时区名都行">默认天气城市💬：</label>
+            <label title="默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。支持「浙江省杭州市」「北京市朝阳区」这类全称，也认城市名/时区名；只写县区名（如 朝阳）同名时不会猜">默认天气城市💬：</label>
             <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京" spellcheck="false"><br>
             <input type="checkbox" name="bottom-bar" id="vts-general-check5">
             <label for="left" title="在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）">底部多时区条💬</label><br>
@@ -822,7 +823,7 @@
                 <input id="vts-zone-default" type="button" value="填入常用三时区">
                 <span class="vts-hint" style="margin-top:0;">北京 / 纽约 / 伦敦</span>
             </div>
-            <div class="vts-hint">每行一个，例：<br>Asia/Shanghai 北京<br>America/New_York 纽约<br>Europe/London 伦敦<br>也可只写：纽约<br>行尾加 @城市 单独指定天气，如：Asia/Tokyo 东京 @大阪<br>多行不生效时，看浏览器控制台的黄色警告</div>
+            <div class="vts-hint">每行一个，例：<br>Asia/Shanghai 北京<br>America/New_York 纽约<br>Europe/London 伦敦<br>也可只写：纽约<br>行尾加 @城市 单独指定天气，如：Asia/Tokyo 东京 @大阪<br>县市建议写全称：浙江省杭州市 / 北京市朝阳区（只写朝阳会因同名无法确定）<br>多行不生效时，看浏览器控制台的黄色警告</div>
         </fieldset>
     </div>
     <div id="vts-pos">
@@ -2165,37 +2166,207 @@
         return (w && w.text) ? w.text : "";
     }
 
-    // 自定义城市坐标：先查内置表（城市名 / 时区名），查不到再走 Open-Meteo 地理编码
-    const geocodeCache = {};
+    // v1.0.9：县市级地名解析。Open-Meteo 的中文数据几乎没有县级条目（昆山市/朝阳区 直接返回空），
+    // 所以优先用 Photon（OSM，中文省/市/区齐全），按「名称 + 省市区限定」打分；同名区县分不出
+    // 唯一结果时宁可不显示天气也不猜（避免「朝阳」跑到长春）。
+    const cityResolveCache = {};
+    const ADMIN_SUFFIX_RE = /(特别行政区|自治区|自治州|自治县|地区|盟|省|市|区|县|旗)$/;
+    // 这些城市共用 Asia/Shanghai 时区，但天气要按本市坐标取，不能用「时区代表城市」的坐标
+    const CITY_COORDS = {
+        "北京": [39.9042, 116.4074], "上海": [31.2304, 121.4737], "广州": [23.1291, 113.2644],
+        "深圳": [22.5431, 114.0579], "中国": [39.9042, 116.4074], "天津": [39.0842, 117.2009],
+        "重庆": [29.5630, 106.5516], "杭州": [30.2741, 120.1551], "南京": [32.0603, 118.7969],
+        "苏州": [31.2989, 120.5853], "成都": [30.5728, 104.0668], "武汉": [30.5928, 114.3055],
+        "西安": [34.3416, 108.9398], "郑州": [34.7466, 113.6254], "长沙": [28.2282, 112.9388],
+        "青岛": [36.0671, 120.3826], "沈阳": [41.8057, 123.4315], "厦门": [24.4798, 118.0894],
+        "福州": [26.0745, 119.2965], "合肥": [31.8206, 117.2272], "昆明": [25.0389, 102.7183],
+        "济南": [36.6512, 117.1201], "大连": [38.9140, 121.6147], "宁波": [29.8683, 121.5440],
+        "无锡": [31.4912, 120.3119], "佛山": [23.0215, 113.1214], "东莞": [23.0207, 113.7518],
+        "珠海": [22.2710, 113.5767], "哈尔滨": [45.8038, 126.5350], "长春": [43.8171, 125.3235],
+        "石家庄": [38.0428, 114.5149], "太原": [37.8706, 112.5489], "南昌": [28.6820, 115.8579],
+        "南宁": [22.8170, 108.3665], "贵阳": [26.6470, 106.6302], "兰州": [36.0611, 103.8343],
+        "乌鲁木齐": [43.8256, 87.6168], "呼和浩特": [40.8424, 111.7490], "银川": [38.4872, 106.2309],
+        "西宁": [36.6171, 101.7782], "拉萨": [29.6520, 91.1721], "海口": [20.0440, 110.1999],
+        "三亚": [18.2528, 109.5119], "温州": [27.9938, 120.6994], "绍兴": [30.0303, 120.5802],
+        "嘉兴": [30.7522, 120.7500], "金华": [29.0791, 119.6474], "台州": [28.6564, 121.4208],
+        "徐州": [34.2044, 117.2858], "常州": [31.8112, 119.9741], "南通": [31.9802, 120.8943],
+        "扬州": [32.3942, 119.4129], "泉州": [24.8741, 118.6757], "烟台": [37.4638, 121.4479],
+        "潍坊": [36.7069, 119.1618], "洛阳": [34.6197, 112.4540], "襄阳": [32.0090, 112.1220],
+        "宜昌": [30.6919, 111.2865], "惠州": [23.1115, 114.4161], "中山": [22.5176, 113.3927],
+        "汕头": [23.3540, 116.6820], "桂林": [25.2736, 110.2900], "遵义": [27.7256, 106.9272],
+        "大理": [25.6065, 100.2676], "丽江": [26.8721, 100.2299], "秦皇岛": [39.9354, 119.6005]
+    };
+
+    function cityTokens(text) {
+        return String(text || "").replace(/[省市区县旗盟]/g, " ").replace(/[·、,，\/]+/g, " ")
+            .split(/\s+/).filter(function (x) { return !!x; });
+    }
+
+    function normalizeCity(text) {
+        let t = String(text || "").trim().replace(/\s+/g, "");
+        for (let i = 0; i < 3; i++) t = t.replace(ADMIN_SUFFIX_RE, "");
+        return t;
+    }
+
+    // 内置表 + 后缀归一：浙江省杭州市 → 杭州；昆山市 → 昆山（表里查不到再交给联网解析）
     function coordOfCity(name) {
-        const t = String(name || "").trim();
-        if (!t) return null;
-        const tz = resolveZone(t);
-        if (tz && coordOf(tz)) return coordOf(tz);
-        const byName = CITY_ZONES[zoneKey(t)];
-        if (byName && coordOf(byName)) return coordOf(byName);
+        const raw = String(name || "").trim();
+        if (!raw) return null;
+        const tries = [];
+        const push = function (s) { if (s && tries.indexOf(s) < 0) tries.push(s); };
+        push(raw);
+        push(normalizeCity(raw));
+        const toks = cityTokens(raw);
+        const last = toks.length ? toks[toks.length - 1] : "";
+        push(last);
+        push(normalizeCity(last));
+        for (let i = 0; i < tries.length; i++) {
+            const key = zoneKey(tries[i]);
+            if (CITY_COORDS[key]) return CITY_COORDS[key].slice();
+            const byName = CITY_ZONES[key];
+            if (byName && coordOf(byName)) return coordOf(byName);
+            const tz = resolveZone(tries[i]);
+            if (tz && coordOf(tz)) return coordOf(tz);
+        }
         return null;
     }
 
-    function geocodeCity(name, done) {
-        const key = zoneKey(name) || String(name);
-        const hit = geocodeCache[key];
-        if (hit && (Date.now() - hit.ts) < 3600 * 1000) { done(hit.coord); return; }
-        const url = "https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&format=json&name=" +
-            encodeURIComponent(String(name).trim());
-        fetch(url, { credentials: "omit" })
+    function photonScore(feature, raw) {
+        const p = (feature && feature.properties) || {};
+        const g = feature && feature.geometry && feature.geometry.coordinates;
+        if (!g || typeof g[0] !== "number" || typeof g[1] !== "number") return -1;
+        const toks = cityTokens(raw);
+        const last = toks.length ? toks[toks.length - 1] : "";
+        const name = String(p.name || "");
+        const nm = normalizeCity(name);
+        let score = 0;
+        if (last && nm && normalizeCity(last) === nm) score += 6;
+        else if (toks.some(function (t) { return nm && normalizeCity(t) === nm; })) score += 4;
+        else if (name && raw.indexOf(name) >= 0) score += 2;
+        if (p.osm_key === "place" && /^(city|town|district|village|suburb|quarter)$/.test(String(p.osm_value || ""))) score += 2;
+        if (p.type === "city" || p.type === "district") score += 1;
+        const lvl = p.extra && p.extra.admin_level ? Number(p.extra.admin_level) : 0;
+        if (lvl === 6) score += 6;        // 县级（昆山市 / 余杭区）：行政区比村庄 POI 可信得多
+        else if (lvl === 4) score += 4;   // 地级市
+        else if (lvl === 8) score += 1;   // 乡镇
+        const adminText = [p.state, p.city, p.county, p.district].filter(Boolean).join(" ");
+        toks.forEach(function (t) {
+            const nt = normalizeCity(t);
+            if (nt && nt.length >= 2 && nt !== nm && adminText.indexOf(nt) >= 0) score += 3;
+        });
+        if (p.countrycode === "CN") score += 1;
+        if (normalizeCity(raw) && nm === normalizeCity(raw)) score += 3;
+        return score;
+    }
+
+    function pickPhotonResult(features, raw) {
+        if (!features || !features.length) return null;
+        const toks = cityTokens(raw);
+        let best = null, bestScore = -1, second = -1;
+        features.forEach(function (f) {
+            const s = photonScore(f, raw);
+            if (s > bestScore) { second = bestScore; bestScore = s; best = f; }
+            else if (s > second) second = s;
+        });
+        if (!best || bestScore < 5) return null;
+        // 只写区县名时要求压倒性胜出（朝阳 / 朝阳区 同名候选一律不猜）
+        if (toks.length <= 1 && second >= bestScore - 8) return "ambiguous";
+        if (second >= bestScore) return "ambiguous";
+        const g = best.geometry.coordinates;
+        return [g[1], g[0]];
+    }
+
+    // 查询词：全称 → 末段区县名 → 去掉行政区后缀的名称；打分始终按完整输入，省/市才能起到限定作用
+    function photonQueries(raw) {
+        const toks = cityTokens(raw);
+        const list = [String(raw || "").trim()];
+        if (toks.length) {
+            const last = toks[toks.length - 1];
+            list.push(last);
+            list.push(normalizeCity(last));
+        }
+        return list.filter(function (v, i) { return v && list.indexOf(v) === i; });
+    }
+
+    function fetchJson(url, timeout, ok, fail) {
+        let timer = 0;
+        const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
+        const opts = { credentials: "omit" };
+        if (ctrl) opts.signal = ctrl.signal;
+        if (timeout) timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, timeout);
+        fetch(url, opts)
             .then(function (r) { return r.json(); })
-            .then(function (j) {
-                const first = j && j.results && j.results[0];
-                const coord = (first && typeof first.latitude === "number" && typeof first.longitude === "number")
-                    ? [first.latitude, first.longitude] : null;
-                geocodeCache[key] = { coord: coord, ts: Date.now() };
-                done(coord);
-            })
-            .catch(function () {
-                geocodeCache[key] = { coord: null, ts: Date.now() };
-                done(null);
+            .then(function (j) { clearTimeout(timer); ok(j); })
+            .catch(function () { clearTimeout(timer); fail(); });
+    }
+
+    function fetchPhoton(name, done) {
+        const queries = photonQueries(name);
+        let i = 0;
+        const next = function () {
+            if (i >= queries.length) { done(null); return; }
+            const q = queries[i++];
+            const url = "https://photon.komoot.io/api/?limit=6&q=" + encodeURIComponent(q);
+            fetchJson(url, 7000, function (j) {
+                const coord = pickPhotonResult(j && j.features, name);
+                // 这条查询已经出现同名歧义就别再扩大范围去猜
+                if (coord === "ambiguous") { done(null); return; }
+                if (coord) done(coord); else next();
+            }, function () { next(); });
+        };
+        next();
+    }
+
+    function pickOpenMeteoResult(results, raw) {
+        if (!results || !results.length) return null;
+        const toks = cityTokens(raw);
+        const last = toks.length ? toks[toks.length - 1] : "";
+        let best = null, bestScore = -1, second = -1;
+        results.forEach(function (r) {
+            if (typeof r.latitude !== "number" || typeof r.longitude !== "number") return;
+            let s = 0;
+            if (last && normalizeCity(r.name) === normalizeCity(last)) s += 4;
+            const adminText = [r.admin1, r.admin2, r.admin3].filter(Boolean).join(" ");
+            toks.forEach(function (t) {
+                const nt = normalizeCity(t);
+                if (nt && nt.length >= 2 && adminText.indexOf(nt) >= 0) s += 3;
             });
+            if (/^PPLA/.test(String(r.feature_code || ""))) s += 2;
+            if (r.country_code === "CN") s += 1;
+            if (s > bestScore) { second = bestScore; bestScore = s; best = r; }
+            else if (s > second) second = s;
+        });
+        if (!best || bestScore < 4) return null;
+        if (toks.length <= 1 && second >= bestScore - 1) return null;
+        return [best.latitude, best.longitude];
+    }
+
+    function fetchOpenMeteoCity(name, done) {
+        const url = "https://geocoding-api.open-meteo.com/v1/search?count=6&language=zh&format=json&name=" +
+            encodeURIComponent(String(name).trim());
+        fetchJson(url, 7000, function (j) {
+            done(pickOpenMeteoResult(j && j.results, name));
+        }, function () { done(null); });
+    }
+
+    // 统一入口：内置表 → Photon → Open-Meteo，结果按输入缓存 24 小时
+    function resolveCityCoord(name, done) {
+        const byTable = coordOfCity(name);
+        if (byTable) { done(byTable); return; }
+        const key = zoneKey(name) || String(name);
+        const hit = cityResolveCache[key];
+        if (hit && (Date.now() - hit.ts) < 24 * 3600 * 1000) { done(hit.coord); return; }
+        const finish = function (coord) {
+            cityResolveCache[key] = { coord: coord, ts: Date.now() };
+            if (!coord) {
+                try { console.warn("[clock] 城市无法唯一确定：" + name + "（建议写省市全称，如 浙江省杭州市）"); } catch (e) {}
+            }
+            done(coord);
+        };
+        fetchPhoton(name, function (coord) {
+            if (coord) { finish(coord); return; }
+            fetchOpenMeteoCity(name, finish);
+        });
     }
 
     function fetchWeatherInto(st, coord) {
@@ -2236,7 +2407,7 @@
                 const coord = coordOfCity(city);
                 if (coord) { fetchWeatherInto(st, coord); return; }
                 st.pending = true;
-                geocodeCity(city, function (c) {
+                resolveCityCoord(city, function (c) {
                     if (!c) { st.ts = Date.now(); st.pending = false; return; }
                     fetchWeatherInto(st, c);
                 });
