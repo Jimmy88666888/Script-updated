@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.18
+// @version      10.1.19
+// @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
 // @changelog   2026-12-14 10.1.16 折列容量改成「量已渲染的字」双向自校正：用 Range 逐字取矩形算真实字步，容量算多就少排一格、算少就多排一格（单段渲染也跑一次），大字号下「预估一列、实际两列」不再发生；诊断首行打上版本号 / calibrate the per-column capacity from the rendered glyph advance in both directions, and stamp the version into the diagnostics
@@ -491,6 +492,7 @@
         perSite: true,
         preset: '', // '' = 未套用预设；手动调整后变 'custom'
         uprightDigits: true, // 竖排：true=全部直立；false=仅纯符号可 mixed，文字/数字仍直立
+        combineShortWords: true, // v10.1.19：竖排里 2~3 个字母/数字的短词（4K/3D/HD）合成一个汉字位
         verticalDir: 'lr', // 竖排换列方向：lr=从左到右(vertical-lr)，rl=从右到左(vertical-rl)；横排忽略
         episodeFontSize: 0, // 集数字号(px)，0 = 自动取剧名的 70%
         columnGap: 8, // 两列之间的额外间距(px)。竖排下 line-height 即列宽，用它拉开列间距
@@ -974,7 +976,11 @@
     // 没到 20px 限制就提前折列。clamp 与字号估算统一改走这里，保证同一把尺。
     function verticalCellCount(text) {
         // v6.8.20：合并模式下尾部两位集数（01/12…）整体按 1 字格计，与显示层压缩一致
-        let s = String(text == null ? '' : text).replace(/[\s\u200b-\u200f\u2060\ufeff]+/g, '');
+        // v10.1.19：空白换成占位符而不是直接删 —— 否则「4K HD」会被粘成 5 个字符的长串，
+        // 合成字位就判不出来，字格数也跟着算错。
+        let s = String(text == null ? '' : text)
+            .replace(/[\u200b-\u200f\u2060\ufeff]+/g, '')
+            .replace(/\s+/g, '\u0001');
         if (!s) return 0;
         // 剥离尾部「全角空格 + 纯数字集数」再单独加 1 格，避免 01 按两个数字格累加
         let epCells = 0;
@@ -984,8 +990,22 @@
             epCells = 1;
         }
         const upright = config.uprightDigits !== false;
+        const combine = config.combineShortWords !== false;
         let cells = 0;
-        for (const ch of Array.from(s)) {
+        const cellChars = Array.from(s);
+        // v10.1.19：短的字母/数字串整体按 1 格算（与 appendVerticalOrientedText 的 .evt-combine 一致），
+        // 长串（iPhone、1080P）仍按每字符计，保证折列点不被算错。
+        for (let ci = 0; ci < cellChars.length; ci++) {
+            const ch = cellChars[ci];
+            if (ch === '\u0001') continue; // 空白占位：0 格，只用来断开字母数字串
+            if (combine && /[A-Za-z0-9]/.test(ch)) {
+                let cj = ci;
+                while (cj < cellChars.length && /[A-Za-z0-9]/.test(cellChars[cj])) cj++;
+                const run = cj - ci;
+                cells += (run >= 2 && run <= 3) ? 1 : run * (upright ? 1 : 0.58);
+                ci = cj - 1;
+                continue;
+            }
             const cp = ch.codePointAt(0) || 0;
             if (cp >= 0x2e80 && cp <= 0x9fff) cells += 1;          // 中文
             else if (cp >= 0xf900 && cp <= 0xfaff) cells += 1;       // 兼容汉字
@@ -995,7 +1015,7 @@
             else if (cp >= 0x2030 && cp <= 0x205e) cells += 1;       // ‰ ※ 等
             else if (cp >= 0x1f000) cells += 2;                       // emoji
             else if (cp >= 0x2600 && cp <= 0x27bf) cells += 1.2;     // ☀ ✔ 等杂项符号
-            else if (/[A-Za-z0-9]/.test(ch)) cells += upright ? 1 : 0.58;
+            else if (/[A-Za-z0-9]/.test(ch)) cells += upright ? 1 : 0.58; // 单字符残留（正常不会走到）
             else cells += 0.6;
         }
         return Math.max(0, Math.ceil(cells + epCells));
@@ -1117,6 +1137,8 @@
             .trim();
         s = s.replace(/^[\s#*~_|｜/\\,，、;；:：·•．.。\-—–―]+/, '')
             .replace(/[\s#*~_|｜/\\,，、;；:：·•．.。\-—–―]+$/, '');
+        // v10.1.19：连着摆的装饰符号只留一个，占一个字位（—— → —，·· → ·，|— → |）
+        s = s.replace(/([—–―…·•~～\-_|｜/\\#*+])(?:[ \u3000]*(?:[—–―…·•~～\-_|｜/\\#*+]))+/g, '$1');
         s = s.replace(/([—–―])\1+/g, '$1')
             .replace(/…{2,}/g, '…')
             .replace(/\.{3,}/g, '…')
@@ -1152,36 +1174,46 @@
     function appendVerticalOrientedText(container, text) {
         const s = String(text == null ? '' : text);
         if (!s) return;
-        const symMixed = config.layout === 'vertical' && config.uprightDigits === false;
-        if (!symMixed) {
+        const isVert = config.layout === 'vertical';
+        if (!isVert) {
             container.appendChild(document.createTextNode(s));
             return;
         }
+        const symMixed = config.uprightDigits === false;
+        const combine = config.combineShortWords !== false;
+        // v10.1.19：按「字母数字串 / 纯符号串 / 其它」切段。
+        // 2~3 个字符的字母数字串（4K、3D、HD、S1）用 text-combine-upright 压进一个汉字位，
+        // 仍留在竖排流里（不横躺、不另起列）；纯符号仍按 uprightDigits 决定是否 mixed。
         let buf = '';
-        let bufSym = null; // null | true | false
+        let kind = '';
         const flush = () => {
             if (!buf) return;
-            if (bufSym) {
+            if (kind === 'alnum' && combine && buf.length >= 2 && buf.length <= 3) {
+                const span = document.createElement('span');
+                span.className = 'evt-combine';
+                span.style.cssText = 'text-combine-upright:all;-webkit-text-combine:horizontal;' +
+                    'white-space:nowrap;font-weight:inherit;color:inherit;font-size:0.92em;';
+                span.textContent = buf;
+                container.appendChild(span);
+            } else if (kind === 'sym' && symMixed) {
                 const span = document.createElement('span');
                 span.className = 'evt-sym';
                 span.style.cssText = 'text-orientation:mixed;font-weight:inherit;color:inherit;';
                 span.textContent = buf;
                 container.appendChild(span);
             } else {
-                const span = document.createElement('span');
-                span.className = 'evt-text';
-                span.style.cssText = 'text-orientation:upright;font-weight:inherit;color:inherit;';
-                span.textContent = buf;
-                container.appendChild(span);
+                container.appendChild(document.createTextNode(buf));
             }
             buf = '';
-            bufSym = null;
+            kind = '';
         };
         for (const ch of Array.from(s)) {
-            const sym = isPureSymbolChar(ch);
-            if (bufSym === null) { bufSym = sym; buf = ch; }
-            else if (bufSym === sym) { buf += ch; }
-            else { flush(); bufSym = sym; buf = ch; }
+            const k = /[A-Za-z0-9]/.test(ch) ? 'alnum' : (isPureSymbolChar(ch) ? 'sym' : 'text');
+            if (!buf) { buf = ch; kind = k; continue; }
+            if (k === kind) { buf += ch; continue; }
+            flush();
+            buf = ch;
+            kind = k;
         }
         flush();
     }

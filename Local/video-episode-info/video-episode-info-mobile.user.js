@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.18
+// @version      10.1.19
+// @changelog   2026-12-14 10.1.19 版本号跟电脑版对齐（竖排合成字位、连续符号收敛都只在电脑版生效）
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.14 与电脑端同版本号（手机版无列盒落底逻辑，仅同步版本）/ keep version in sync
 // @changelog   2026-12-14 10.1.12 与电脑端同版：竖排容量按实测调整、JSON-LD 卡片名过滤（手机版不走列盒落底逻辑）/ same version as desktop: measured capacity and card-name filtering; the mobile renderer has no column boxes
