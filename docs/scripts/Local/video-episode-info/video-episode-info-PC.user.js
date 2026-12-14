@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.8
+// @version      10.1.9
+// @changelog   2026-12-14 10.1.9 设置面板直接显示「诊断」：标签标题、标题区候选、JSON-LD/爱奇艺专用解析、旧覆盖清扫条数，刷新后不用开控制台就能判断旧剧名是从哪来的 / show a compact diagnostic block in the settings panel (tab title, heading candidates, JSON-LD and iQiyi parser results, purged count) so the stale title source is visible without the console
 // @changelog   2026-12-14 10.1.8 彻底清旧数据：启动时扫遍统一键/全局键/子域键，凡不是手动填的「自定义文字」一律抹掉并回写；面板识别结果加「来源」标注（自动/自定义），控制台留一行存储残留诊断，便于确认刷新后旧剧名到底从哪来 / purge stale custom titles across every storage key on startup, label the title source in the panel, and log a one-line storage diagnostic
 // @changelog   2026-12-14 10.1.7 不再保留旧数据：旧脚本存下的「自定义文字」升级时直接清空（面板不留旧名、没有恢复入口），显示完全走新规则；旧版按子域存的站点配置与 localStorage 旧键一并丢弃 / no legacy data is kept: old custom titles are wiped on upgrade, panel starts clean and automatic detection always wins
 // @changelog   2026-12-14 10.1.6 自定义文字改为「显式启用」：开关默认关闭，旧配置里残留的剧名（哪怕已被标成用户设置）一律不参与显示，自动识别始终优先；面板输入框旁新增「启用自定义文字」勾选，恢复/丢弃按钮同步开关 / custom title now needs an explicit switch that defaults off, so any leftover name in old storage can never override automatic detection
@@ -3162,6 +3163,30 @@
 
     // 识别状态回显：爱奇艺改版导致选择器失配时，用户在面板上能直接看到“未识别到”，
     // 而不是对着一个空白框猜是脚本坏了还是网站变了。
+    // v10.1.9：面板内诊断。控制台信息会被爱奇艺自己的日志冲掉，这里直接把「剧名是从哪读到的」
+    // 摊在设置面板底部：标签标题 / 标题区候选 / JSON-LD / 爱奇艺专用解析 / 旧覆盖清扫结果。
+    function buildDiagText() {
+        const clip = (s, n) => {
+            s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+            return s.length > n ? s.slice(0, n) + '…' : s;
+        };
+        const out = [];
+        out.push('诊断｜标签标题：' + clip(document.title, 38));
+        let heads = [];
+        try { heads = readHeadTexts().slice(0, 3).map((h) => clip(h, 22)).filter(Boolean); } catch (e) {}
+        out.push('标题区：' + (heads.length ? heads.join(' / ') : '—'));
+        let ld = '';
+        let iq = '';
+        try { const j = readJsonLdInfo(); ld = j && j.name ? clip(j.name, 22) : ''; } catch (e) {}
+        try {
+            const s = getIqSpecialInfo();
+            iq = (s && s.title) ? clip(String(s.title) + ' ' + String(s.episode || ''), 22) : '';
+        } catch (e) {}
+        out.push('JSON-LD：' + (ld || '—') + '　爱奇艺专用：' + (iq || '—'));
+        out.push('旧覆盖：' + (purgeReport && purgeReport.hit ? ('已清 ' + purgeReport.hit + ' 条') : '无'));
+        return out.join('\n');
+    }
+
     function refreshDetectState() {
         if (!panelEl) return;
         const box = panelEl.querySelector('#ets-detectState');
@@ -3171,6 +3196,8 @@
         const src = activeCustomText() ? '自定义文字' : '自动识别';
         box.textContent = `识别结果 → 剧名：${t}　集数：${e}　来源：${src}`;
         box.style.color = (detectState.title && detectState.episode) ? '' : themeWarnColor();
+        const dg = panelEl.querySelector('#ets-diagBox');
+        if (dg) { try { dg.textContent = buildDiagText(); } catch (e) {} }
     }
 
     function themeWarnColor() {
@@ -4757,6 +4784,7 @@
 
                 <button id="ets-reset">重置默认</button>
                 <div id="ets-detectState" class="ets-site-info">识别结果 → 剧名：—　集数：—</div>
+                <div id="ets-diagBox" class="ets-site-info" style="white-space:pre-line"></div>
                 <div class="ets-site-info">当前站点: ${location.hostname}　存储: ${gmStoreReady() ? '油猴存储' : 'localStorage'}</div>
             </div>
         `;
