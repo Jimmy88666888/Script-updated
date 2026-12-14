@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.6
+// @version      10.1.7
+// @changelog   2026-12-14 10.1.7 不再保留旧数据：旧脚本存下的「自定义文字」升级时直接清空（面板不留旧名、没有恢复入口），显示完全走新规则；旧版按子域存的站点配置与 localStorage 旧键一并丢弃 / no legacy data is kept: old custom titles are wiped on upgrade, panel starts clean and automatic detection always wins
 // @changelog   2026-12-14 10.1.6 自定义文字改为「显式启用」：开关默认关闭，旧配置里残留的剧名（哪怕已被标成用户设置）一律不参与显示，自动识别始终优先；面板输入框旁新增「启用自定义文字」勾选，恢复/丢弃按钮同步开关 / custom title now needs an explicit switch that defaults off, so any leftover name in old storage can never override automatic detection
 // @changelog   2026-12-14 10.1.5 旧版遗留的「自定义文字」不再挡住新解析规则：启动时自动降级为「已停用」（保留原文，面板可一键恢复），爱奇艺登录/登出两套子域里的旧覆盖一并失效；旧版按子域存的站点配置补齐到同族统一键，面板改动一律视为新配置 / legacy custom title is retired on upgrade so new parsing rules win on iQIYI; per-subdomain site configs are merged into one key and panel edits count as new config
 // @changelog   2026-12-13 10.1.4 与电脑版同步：爱奇艺同族域名共用一份配置；自定义文字只覆盖剧名、集数照常识别；旧版覆盖值面板提示并可一键清除 / Same as desktop: shared iQIYI subdomain config, title-only override, legacy override hint with one-click clear
@@ -457,8 +458,7 @@
         // v6.7：侧边默认只显示「剧名+数字集数」（红日第一集 → 红日1），单列显示；关闭后回到两列旧样式。
         compactEp: true,
         customText: '',
-        legacyCustomText: '', // v10.1.5：旧版被停用的覆盖原文，仅面板展示用
-        customTextEnabled: false, // v10.1.6：自定义文字必须显式勾选才生效，旧存储里的残留值不会自己复活
+        customTextEnabled: false, // v10.1.7：只有本次升级后自己填的文字才算数
         offsetY: 50,
         offsetYPx: 0, // 垂直像素偏移，正数下移、负数上移；与百分比叠加，方便贴顶/贴底微调
         offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；横排相对居中位置，竖排相对贴边位置
@@ -624,15 +624,21 @@
                 merged._needsSave = true;
             }
         } catch (e) {}
-        // v10.1.5：旧版遗留的「自定义文字」会把自动识别整段挡住——爱奇艺登录态与登出态各存一份，
-        // 页面在 www / vip / m 之间一跳旧覆盖就复活，新规则（片名尾数字、集数归一化）永远看不到。
-        // 这里一次性降级：原文挪到 legacyCustomText，customText 清空让新规则接管，面板可一键恢复。
-        if (merged.customText && merged.customTextOrigin !== 'user') {
-            merged.legacyCustomText = String(merged.customText);
+        // v10.1.7：旧数据一律不要。旧脚本存下的「自定义文字」（带不带 origin 都一样）直接清空，
+        // 面板输入框也跟着空掉，显示完全按新规则；用户之后再自己填才算数。
+        // 同时把旧版迁移源（localStorage 旧键 / 按子域存的站点键）扔掉，免得下次又读回来。
+        if (merged.customText && merged.customTextEnabled !== true) {
             merged.customText = '';
-            merged.customTextOrigin = 'retired';
+            merged.customTextOrigin = 'reset';
             merged._needsSave = true;
         }
+        try { delete merged.legacyCustomText; } catch (e) {}
+        try {
+            ['episode_title_global', 'episode_title_' + location.hostname, 'episode_title_' + siteHostKey()]
+                .forEach(function (k) { localStorage.removeItem(k); });
+            const rawHost = (location.hostname || '').toLowerCase();
+            if (rawHost && rawHost !== siteHostKey()) localStorage.removeItem('episode_title_kv_' + KV_SITE + rawHost);
+        } catch (e) {}
 
         return merged;
     }
@@ -4415,9 +4421,7 @@
                 <div class="ets-range-row"><input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetXPx" title="锁定防误触" aria-label="锁定">🔓</button></div>
 
                 <label>自定义文字（留空自动识别）</label>
-                <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="ets-customTextOn"${config.customTextEnabled === true ? ' checked' : ''}>启用自定义文字（覆盖自动识别）</label><br>
-                <input type="text" id="ets-customText" placeholder="勾选上方开关后生效" value="${escapeAttr(config.customText)}">
-                <div class="ets-hint" id="ets-customTextHint" style="display:none">自定义文字未启用，自动识别优先（旧内容：<span id="ets-legacyCustomText"></span>）。<button id="ets-restoreCustomText" class="ets-mini-btn">恢复覆盖</button><button id="ets-clearCustomText" class="ets-mini-btn">丢弃</button></div>
+                <input type="text" id="ets-customText" placeholder="留空自动识别（旧的覆盖值已清空）" value="${escapeAttr(config.customText)}">
 
                 <label class="ets-divider">快捷键</label>
                 <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
@@ -4637,55 +4641,12 @@
         }
 
         const ctEl = panelEl.querySelector('#ets-customText');
-        const ctOn = panelEl.querySelector('#ets-customTextOn');
-        const ctHint = panelEl.querySelector('#ets-customTextHint');
-        const ctClear = panelEl.querySelector('#ets-clearCustomText');
-        const ctRestore = panelEl.querySelector('#ets-restoreCustomText');
-        const ctLegacy = panelEl.querySelector('#ets-legacyCustomText');
         ctEl.value = config.customText;
-        if (ctOn) ctOn.checked = config.customTextEnabled === true;
-        const renderLegacy = () => {
-            const legacy = String(config.legacyCustomText || '');
-            const stale = legacy || '';
-            // 输入框里有字但开关没开：同样提示一句，免得以为设置丢了
-            const text = stale || (config.customTextEnabled === true ? '' : String(config.customText || '').trim());
-            if (ctHint) ctHint.style.display = text ? '' : 'none';
-            if (ctLegacy) ctLegacy.textContent = text ? '「' + text + '」' : '';
-        };
-        renderLegacy();
-        if (ctOn) ctOn.onchange = () => {
-            config.customTextEnabled = ctOn.checked;
-            saveConfig();
-            updateTitle();
-        };
-        if (ctClear) ctClear.onclick = () => {
-            config.customText = '';
-            config.customTextEnabled = false;
-            config.legacyCustomText = '';
-            config.customTextOrigin = 'user';
-            ctEl.value = '';
-            if (ctOn) ctOn.checked = false;
-            renderLegacy();
-            saveConfig();
-            updateTitle();
-        };
-        if (ctRestore) ctRestore.onclick = () => {
-            config.customText = String(config.legacyCustomText || '');
-            config.customTextOrigin = 'user';
-            config.customTextEnabled = true;
-            config.legacyCustomText = '';
-            ctEl.value = config.customText;
-            if (ctOn) ctOn.checked = true;
-            renderLegacy();
-            saveConfig();
-            updateTitle();
-        };
         ctEl.onchange = () => {
-            config.customText = ctEl.value;
+            const text = String(ctEl.value || '').trim();
+            config.customText = text;
+            config.customTextEnabled = !!text;
             config.customTextOrigin = 'user';
-            // 手动改过输入框就是明确要用它，顺手把开关打开
-            config.customTextEnabled = !!ctEl.value.trim();
-            if (ctOn) ctOn.checked = config.customTextEnabled;
             saveConfig();
             updateTitle();
         };
