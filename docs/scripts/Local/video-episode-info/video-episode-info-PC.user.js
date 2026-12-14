@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.14
+// @version      10.1.15
+// @changelog   2026-12-14 10.1.15 集数不补零（第6期就是第6期，不再显示第06集）；集数单位以标签标题为准，爱奇艺综艺把「期」写成「集」时按标签标题改回；时长数字不再当集数（「106分钟」被吃成「什么意思夫妇 106」），电影页面的裸数字一律不认 / no zero-padding for episode numbers, take the unit from the tab title, and never treat runtime minutes as an episode number
 // @changelog   2026-12-14 10.1.14 字格步进改为离屏实测：53px 档真实步进约 74px（≈1.4×字号），原来按「字号+6」算成 59px，容量多算 2~3 格，导致整段剧名被判定「一列装得下」而走单段渲染、由 CSS 自动折列（第二列无从落底，诊断里显示「非FLEX / 1列」）；同时多列改为塞进自建 flex 容器按交叉轴落底，不再依赖宿主是否 flex / padding 量高 / derive the per-cell step from a real off-screen measurement and put column boxes inside a self-owned flex wrapper for bottom alignment
 // @changelog   2026-12-14 10.1.12 末列给集数留位：单列排满时不再把「集」挤到下一列顶上 / keep room for the episode cell in the last column instead of spilling the final glyph into a new column
 // @changelog   2026-12-14 10.1.13 竖排折列改为按首列实测字步反推容量（大字号的「没排到底就折列」根因是估算字步偏大），落底在 flex 宿主改用 align-self 交叉轴对齐，面板诊断新增一行「布局」真实数字 / derive column capacity from the measured glyph step, bottom-align columns via flex align-self, and print real layout numbers in the panel
@@ -2184,6 +2185,9 @@
         if (!t || t.length > 140) return '';
         // 腾讯播放器标题常见「重生密码 第01集15:18」，先去掉尾部时长再匹配
         t = t.replace(RUNTIME_TAIL_RE, '').trim() || t;
+        // v10.1.15：时长不是集数。页面上「106分钟」「1小时46分」「第01集15:18」这类时长
+        // 会和剧名挤在同一行，残留的裸数字会被当成集数（什么意思夫妇 → 什么意思夫妇106）。
+        t = t.replace(/\d{1,4}\s*(?:分钟|小时|秒钟|秒)\s*(?:钟|左右)?/g, ' ').replace(/\s+/g, ' ').trim() || t;
         // v6.8.49：第N季第M集/期 优先；单独的季号
         let m = t.match(/第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*([集话期章])?/);
         if (m) return `第${m[1]}季第${m[2]}${m[3] || '集'}`;
@@ -3274,6 +3278,30 @@
             }
         } catch (e) {}
 
+        // v10.1.15：单位以标签标题为准 —— 爱奇艺综艺另一条取数路径会把「第6期」写成「第6集」，
+        // 再经补零就成了「第06集」。同一集号在标签标题里带「期/话/章」时，按标签标题的单位改回来。
+        try {
+            const em = String(episode || '').match(/^第\s*(\d{1,4})\s*([集话章])$/);
+            if (em && page) {
+                const qi = String(page).match(/第\s*0*(\d{1,4})\s*([集话期章])/);
+                if (qi && parseInt(qi[1], 10) === parseInt(em[1], 10) && qi[2] !== '集') {
+                    episode = '第' + parseInt(em[1], 10) + qi[2];
+                }
+            }
+        } catch (e) {}
+
+        // v10.1.15：时长不是集数。播放器标题区常把「106分钟」「1小时46分」摆在同一行，
+        // 裸数字一旦被当成集数就会变成「什么意思夫妇 106」。电影页面的裸数字一律不认。
+        try {
+            const pureNum = /^\d{1,4}$/.test(String(episode || '').trim());
+            if (pureNum) {
+                const ctx = String(page || '') + ' ' + heads.join(' ') + ' ' + String(title || '');
+                const durNear = /\d{1,4}\s*(?:分钟|小时|秒钟|秒)/.test(ctx);
+                const isMovie = /电影|影片/.test(String(page || ''));
+                if (durNear || isMovie) episode = '';
+            }
+        } catch (e) {}
+
         return { title, episode };
     }
 
@@ -3713,7 +3741,7 @@
 
         // 第N季第M集/话/章
         const seTag = raw.match(/第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*([集话章])?/);
-        if (seTag) return '第' + parseInt(seTag[1], 10) + '季第' + pad2(seTag[2]) + (seTag[3] || '集');
+        if (seTag) return '第' + parseInt(seTag[1], 10) + '季第' + parseInt(seTag[2], 10) + (seTag[3] || '集');
 
         // 第N季第M期（期不补零）
         const seQi = raw.match(/第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*期/);
@@ -3729,7 +3757,7 @@
 
         // 第N集/话/章（补零）
         const jiTag = raw.match(/^第\s*(\d{1,4})\s*([集话章])$/);
-        if (jiTag) return '第' + pad2(jiTag[1]) + jiTag[2];
+        if (jiTag) return '第' + parseInt(jiTag[1], 10) + jiTag[2]; // v10.1.15：不补零，第6期就是第6期
 
         // EP7 / EP7上 / EP 07（补零，保留上/下）
         const epTag = raw.match(/^EP\s*(\d{1,4})\s*([上下])?$/i);
@@ -3745,7 +3773,7 @@
 
         // 纯数字集数（补零）
         const pure = raw.match(/^0*(\d{1,4})$/);
-        if (pure) return pad2(pure[1]);
+        if (pure) return String(parseInt(pure[1], 10)); // v10.1.15：不补零
 
         // 中文数字集数
         const cn = { 一: '1', 二: '2', 三: '3', 四: '4', 五: '5', 六: '6', 七: '7', 八: '8', 九: '9', 十: '10' };
@@ -3753,7 +3781,7 @@
         if (cn[plain]) {
             // 若原串带「期」则不补零且保留期；带集/话/章则补零
             if (/期\s*$/.test(raw)) return '第' + cn[plain] + '期';
-            if (/[集话章]\s*$/.test(raw)) return '第' + pad2(cn[plain]) + raw.match(/[集话章]/)[0];
+            if (/[集话章]\s*$/.test(raw)) return '第' + String(parseInt(cn[plain], 10)) + raw.match(/[集话章]/)[0];
             return pad2(cn[plain]);
         }
 
@@ -3836,7 +3864,7 @@
                 numCell.className = 'evt-ep-digits';
                 // 集/话/章补零；季/期不补零
                 const unit = diMatch[2];
-                const numStr = /[集话章]/.test(unit) ? pad2(diMatch[1]) : String(parseInt(diMatch[1], 10));
+                const numStr = String(parseInt(diMatch[1], 10)); // v10.1.15：一律不补零（第6期/第6集都写原数字）
                 numCell.textContent = numStr;
                 numCell.style.cssText = cellBase.join(';');
                 container.appendChild(numCell);
