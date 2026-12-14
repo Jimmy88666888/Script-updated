@@ -6,7 +6,8 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
-// @version      100.0.6
+// @version      100.0.7
+// @changelog   2026-12-14 100.0.7 迷你进度条支持渐变色：由纯色改为「起始色 → 结束色」线性渐变，颜色仍跟随进度条颜色设置（--gt-pb-color），终点色默认 #7C4DFF，可用 --gt-pb-color-2 覆盖
 // @changelog   2026-12-13 100.0.6 统一双端版本号，与电脑端对齐
 // @changelog   2026-12-11 100.0.2 迷你进度条加粗 50%：半屏 2px → 3px，全屏 3px → 4.5px，原生全屏 4px → 6px
 // @changelog   2026-12-11 100.0.1 版本号与电脑版同步为 100.0.1（本版功能不变，仅跟版；电脑版新增画面比例与缩放快捷键 G / ] / [ / \）；手机端原有「画面: 铺满裁切 / 暴力拉伸 / 原始比例」按钮与双指缩放已覆盖同等能力
@@ -1647,7 +1648,7 @@
         #${uid} .gt-mini-progress .gt-ab-marker-a, #${uid} .gt-mini-progress .gt-ab-marker-b { position: absolute; top: -1px; width: 3px; height: calc(100% + 2px); background: var(--gt-ab-color, #00FFCC) !important; border-radius: 2px; z-index: 30; pointer-events: none; box-shadow: 0 0 6px var(--gt-ab-color, #00FFCC) !important; transition: left 0.1s; }
         
         #${uid} .gt-mini-progress .gt-buffer { position: absolute; height: 100%; left: 0; top: 0; width: 0%; transition: width 0.2s linear; z-index: 15; background: rgba(255,255,255,0.4) !important; border-right: 1px solid rgba(255,255,255,0.9); box-shadow: 1px 0 3px rgba(0,0,0,0.5); pointer-events: none; }
-        #${uid} .gt-mini-progress .gt-fill { position: relative; height: 100%; width: 0%; transition: width 0.1s linear; z-index: 20; background: var(--gt-pb-color, ${CFG.progressBarColor}) !important; box-shadow: 0 0 4px var(--gt-pb-color, ${CFG.progressBarColor}) !important; }
+        #${uid} .gt-mini-progress .gt-fill { position: relative; height: 100%; width: 0%; transition: width 0.1s linear; z-index: 20; background-image: linear-gradient(90deg, var(--gt-pb-color, ${CFG.progressBarColor}) 0%, var(--gt-pb-color-2, #7C4DFF) 100%) !important; background-size: 100vw 100% !important; background-repeat: no-repeat !important; box-shadow: 0 0 4px var(--gt-pb-color, ${CFG.progressBarColor}) !important; }
         #${uid} .gt-mini-progress .gt-seek-marker { position: absolute; top: -1px; width: 2px; height: calc(100% + 2px); background: #fff !important; z-index: 25; pointer-events: none; box-shadow: 0 0 6px #fff !important; transition: left 0.1s, opacity 0.2s; }
 
         :fullscreen #${uid} .gt-mini-progress, .gt-fullscreen-active #${uid} .gt-mini-progress { height: 4.5px !important; display: var(--gt-pb-display-f, block) !important; }
