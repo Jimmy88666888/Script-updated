@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.9
+// @version      10.1.10
+// @changelog   2026-12-14 10.1.10 修刷新后剧名掉尾数字（辣警狂花3 → 辣警狂花）：播放器标题区先挂系列名时，只要标签标题/其它标题区以该名字开头并紧跟 1~3 位数字，就把编号补回剧名；已识别到集数时不补 / restore a trailing sequel number (e.g. 辣警狂花3) that the player header drops after a reload, unless an episode number was already detected
 // @changelog   2026-12-14 10.1.9 设置面板直接显示「诊断」：标签标题、标题区候选、JSON-LD/爱奇艺专用解析、旧覆盖清扫条数，刷新后不用开控制台就能判断旧剧名是从哪来的 / show a compact diagnostic block in the settings panel (tab title, heading candidates, JSON-LD and iQiyi parser results, purged count) so the stale title source is visible without the console
 // @changelog   2026-12-14 10.1.8 彻底清旧数据：启动时扫遍统一键/全局键/子域键，凡不是手动填的「自定义文字」一律抹掉并回写；面板识别结果加「来源」标注（自动/自定义），控制台留一行存储残留诊断，便于确认刷新后旧剧名到底从哪来 / purge stale custom titles across every storage key on startup, label the title source in the panel, and log a one-line storage diagnostic
 // @changelog   2026-12-14 10.1.7 不再保留旧数据：旧脚本存下的「自定义文字」升级时直接清空（面板不留旧名、没有恢复入口），显示完全走新规则；旧版按子域存的站点配置与 localStorage 旧键一并丢弃 / no legacy data is kept: old custom titles are wiped on upgrade, panel starts clean and automatic detection always wins
@@ -3106,6 +3107,24 @@
                         title = parsed.title;
                     }
                     if (parsed.episode && !episode) episode = parsed.episode;
+                }
+            }
+        } catch (e) {}
+
+        // v10.1.10：续集编号别丢。爱奇艺刷新后播放器标题区先挂系列名/上一部（辣警狂花），
+        // 标签标题却仍是「辣警狂花3-电影-完整版视频在线观看」，于是刷新前后显示不同（尾数字 3 被吃掉，
+        // 正是 10.1.2 修过的那个老问题在另一条取数路径上复发）。
+        // 规则：没有识别到集数时，若标签标题或其它标题区文本以当前剧名开头、紧跟 1~3 位数字，补回编号；
+        // 已有集数时不补，避免把「剧名01」里的集数当成续集编号。
+        try {
+            if (title && !episode) {
+                const tight = String(title).replace(/\s+/g, '');
+                const escRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                for (const src of [page].concat(heads)) {
+                    const s = String(src || '').replace(/\s+/g, '');
+                    if (!s || s.length <= tight.length) continue;
+                    const m = s.match(new RegExp('^' + escRe(tight) + '(\\d{1,3})(?!\\d)'));
+                    if (m) { title = String(title).replace(/\s+$/, '') + m[1]; break; }
                 }
             }
         } catch (e) {}
