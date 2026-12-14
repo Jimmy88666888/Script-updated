@@ -3006,7 +3006,28 @@
         return { title: custom, episode: info.episode || '' };
     }
 
+    // v10.1.17：统一出口。爱奇艺/国际站走 getIqSpecialInfo 是**提前 return** 的，
+    // 时长过滤只塞在通用路径尾部对它们等于没生效 —— 这就是「分钟数还在」的原因。
+    function sanitizeDetect(info) {
+        const out = { title: (info && info.title) || '', episode: (info && info.episode) || '' };
+        try {
+            const page = String(document.title || '');
+            out.title = out.title.replace(/[\s·|｜,，]*\d{1,5}\s*(?:分钟|小时|秒钟|秒)\s*(?:钟|左右)?/g, ' ').replace(/\s+/g, ' ').trim();
+            if (/^\d{1,4}$/.test(String(out.episode).trim())) {
+                const ctx = page + ' ' + String(out.title || '');
+                const durNear = /\d{1,5}\s*(?:分钟|小时|秒钟|秒)/.test(ctx);
+                const isMovie = /电影|影片|完整版/.test(page);
+                if (durNear || isMovie) out.episode = '';
+            }
+        } catch (e) {}
+        return out;
+    }
+
     function getEpisodeInfoAuto() {
+        return sanitizeDetect(getEpisodeInfoAutoRaw());
+    }
+
+    function getEpisodeInfoAutoRaw() {
 
         // v6.8.15：B站 / YouTube 专用源；其它站在通用路径末尾同样精简营销长标题
         const siteKey = pickSiteKey();
