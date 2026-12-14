@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.16
+// @version      10.1.17
+// @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
 // @changelog   2026-12-14 10.1.16 折列容量改成「量已渲染的字」双向自校正：用 Range 逐字取矩形算真实字步，容量算多就少排一格、算少就多排一格（单段渲染也跑一次），大字号下「预估一列、实际两列」不再发生；诊断首行打上版本号 / calibrate the per-column capacity from the rendered glyph advance in both directions, and stamp the version into the diagnostics
 // @changelog   2026-12-14 10.1.15 集数不补零（第6期就是第6期，不再显示第06集）；集数单位以标签标题为准，爱奇艺综艺把「期」写成「集」时按标签标题改回；时长数字不再当集数（「106分钟」被吃成「什么意思夫妇 106」），电影页面的裸数字一律不认 / no zero-padding for episode numbers, take the unit from the tab title, and never treat runtime minutes as an episode number
 // @changelog   2026-12-14 10.1.14 字格步进改为离屏实测：53px 档真实步进约 74px（≈1.4×字号），原来按「字号+6」算成 59px，容量多算 2~3 格，导致整段剧名被判定「一列装得下」而走单段渲染、由 CSS 自动折列（第二列无从落底，诊断里显示「非FLEX / 1列」）；同时多列改为塞进自建 flex 容器按交叉轴落底，不再依赖宿主是否 flex / padding 量高 / derive the per-cell step from a real off-screen measurement and put column boxes inside a self-owned flex wrapper for bottom alignment
@@ -2030,7 +2031,10 @@
         // 旧写法是 split 之后无脑取第一段，遇到「第1集《黑亚当》」会得到空串，
         // 再回退整段，结果把「第1集」又当成剧名显示出来。
         // 先剥尾部时长，避免「第01集15:18」干扰集数切分
-        const noRuntime = flat.replace(RUNTIME_TAIL_RE, '').trim() || flat;
+        // v10.1.17：时长词可能不在末尾（什么意思夫妇 106分钟 正片 / 剧名·106分钟·高清），
+        // 只剥尾部会把「106」剩在中间，接着被 attachEpisodeMarker 当成集数挂到剧名后面。
+        const noDuration = flat.replace(/\d{1,5}\s*(?:分钟|小时|秒钟|秒)\s*(?:钟|左右)?/g, ' ').replace(/\s+/g, ' ').trim();
+        const noRuntime = (noDuration || flat).replace(RUNTIME_TAIL_RE, '').trim() || flat;
         const parts = noRuntime.split(/第\s*\d{1,8}\s*[集话期章]/);
         let base = parts.length > 1
             ? (parts[0].trim() || parts.slice(1).join('').trim() || noRuntime)
@@ -3056,6 +3060,8 @@
         let episode = '';
         // iq.com 标题区会把「更多信息 / 查看详情」按钮文字一并拼进 textContent，先整段剥掉
         raw = raw.replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim();
+        // v10.1.17：先把「106分钟 / 1小时46分」这类时长词整段剥掉，再说是不是集数
+        raw = raw.replace(/\d{1,5}\s*(?:分钟|小时|秒钟|秒)\s*(?:钟|左右)?/g, ' ').replace(/\s+/g, ' ').trim();
 
         // v6.8.66：优先匹配「剧名 > 第1集」/「剧名 › 第1集」/「剧名 → 第1集」
         let m = raw.match(/^(.+?)\s*[>›»→\-–—|｜]\s*第\s*0*(\d{1,4})\s*([集话期章])?/);
@@ -3172,7 +3178,29 @@
         return { title: custom, episode: info.episode || '' };
     }
 
+    // v10.1.17：统一出口。爱奇艺/国际站走 getIqSpecialInfo 是**提前 return** 的，
+    // 之前只把时长过滤塞在通用路径尾部，等于对爱奇艺完全没生效 —— 这就是「分钟数还在」的原因。
+    function sanitizeDetect(info) {
+        const out = { title: (info && info.title) || '', episode: (info && info.episode) || '' };
+        try {
+            let page = String(document.title || '');
+            // 剧名里残留的时长词一并剔掉
+            out.title = out.title.replace(/[\s·|｜,，]*\d{1,5}\s*(?:分钟|小时|秒钟|秒)\s*(?:钟|左右)?/g, ' ').replace(/\s+/g, ' ').trim();
+            if (/^\d{1,4}$/.test(String(out.episode).trim())) {
+                const ctx = page + ' ' + String(out.title || '');
+                const durNear = /\d{1,5}\s*(?:分钟|小时|秒钟|秒)/.test(ctx);
+                const isMovie = /电影|影片|完整版/.test(page);
+                // 裸数字 + 时长线索 / 电影页 → 不是集数
+                if (durNear || isMovie) out.episode = '';
+            }
+        } catch (e) {}
+        return out;
+    }
+
     function getEpisodeInfoAuto() {
+        return sanitizeDetect(getEpisodeInfoAutoRaw());
+    }
+    function getEpisodeInfoAutoRaw() {
 
         // v6.8.15：B站 / YouTube 专用源；其它站在通用路径末尾同样精简营销长标题
         const siteKey = pickSiteKey();
@@ -3322,7 +3350,7 @@
             if (pureNum) {
                 const ctx = String(document.title || '') + ' ' + String(page || '') + ' ' + heads.join(' ') + ' ' + String(title || '');
                 const durNear = /\d{1,4}\s*(?:分钟|小时|秒钟|秒)/.test(ctx);
-                const isMovie = /电影|影片/.test(String(page || ''));
+                const isMovie = /电影|影片/.test(String(document.title || '') + ' ' + String(page || ''));
                 if (durNear || isMovie) episode = '';
             }
         } catch (e) {}
