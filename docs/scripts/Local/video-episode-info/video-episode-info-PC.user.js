@@ -2,8 +2,9 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.12
+// @version      10.1.13
 // @changelog   2026-12-14 10.1.12 末列给集数留位：单列排满时不再把「集」挤到下一列顶上 / keep room for the episode cell in the last column instead of spilling the final glyph into a new column
+// @changelog   2026-12-14 10.1.13 竖排折列改为按首列实测字步反推容量（大字号的「没排到底就折列」根因是估算字步偏大），落底在 flex 宿主改用 align-self 交叉轴对齐，面板诊断新增一行「布局」真实数字 / derive column capacity from the measured glyph step, bottom-align columns via flex align-self, and print real layout numbers in the panel
 // @changelog   2026-12-14 10.1.11 竖排折列按实测校正（不再提前折列、末列真落底）；多列测高不再被父级拉伸污染；JSON-LD 里的「精彩短视频/精彩片段」等卡片标题一律当噪声丢弃 / fit vertical columns against the measured glyph bottom instead of the estimate, stop parent stretching from skewing column heights, and drop card-style JSON-LD names such as 精彩短视频
 // @changelog   2026-12-14 10.1.10 修刷新后剧名掉尾数字（辣警狂花3 → 辣警狂花）：播放器标题区先挂系列名时，只要标签标题/其它标题区以该名字开头并紧跟 1~3 位数字，就把编号补回剧名；已识别到集数时不补 / restore a trailing sequel number (e.g. 辣警狂花3) that the player header drops after a reload, unless an episode number was already detected
 // @changelog   2026-12-14 10.1.9 设置面板直接显示「诊断」：标签标题、标题区候选、JSON-LD/爱奇艺专用解析、旧覆盖清扫条数，刷新后不用开控制台就能判断旧剧名是从哪来的 / show a compact diagnostic block in the settings panel (tab title, heading candidates, JSON-LD and iQiyi parser results, purged count) so the stale title source is visible without the console
@@ -1205,20 +1206,27 @@
         const key = String(fs) + '|' + String(text || '').slice(0, 30);
         const used = autofitUsed[key] || 0;
         if (used >= 3) return;
-        let bottom = 0;
+        let h0 = 0;
+        let cells0 = 1;
         try {
             const range = document.createRange();
             range.selectNodeContents(cols[0]);
-            bottom = range.getBoundingClientRect().bottom || 0;
+            h0 = range.getBoundingClientRect().height || 0;
+            cells0 = Math.max(1, verticalCellCount(String(cols[0].textContent || '').replace(/[\u2009\u2060]/g, '')));
         } catch (e) { return; }
-        if (!bottom) return;
-        const step = verticalStep(fs, text);
-        const gap = vh - bottom;
-        // 只剩不到 1.2 格 → 已经排到底；余量更大说明折早了，每列多排一格重来
-        if (gap <= step * 1.2) return;
-        if (perColShrink <= -6) return;
+        if (!(h0 > 0)) return;
+        // v10.1.13：用首列「实测高度 ÷ 字格数」反推真实字步。
+        // 原先按「字号 + 字距」估算，字号越大越偏高，容量系统性偏小 → 没排到底就折列。
+        const realStep = Math.max(1, h0 / cells0);
+        const fit = Math.max(1, Math.floor((vh - VERT_MARGIN_TOP - VERT_PAD_Y) / realStep));
+        layoutDbg.fit = fit;
+        layoutDbg.cells0 = cells0;
+        layoutDbg.realStep = Math.round(realStep * 10) / 10;
+        if (fit <= cells0) return;
+        const delta = Math.min(4, fit - cells0);
+        if (perColShrink - delta < -6) return;
         autofitUsed[key] = used + 1;
-        perColShrink -= 1;
+        perColShrink -= delta;
         autofitBusy = true;
         requestAnimationFrame(function () {
             autofitBusy = false;
@@ -1241,6 +1249,9 @@
         const ti = detectState ? detectState.title : '';
         return { title: cleanTitleSeason(ti, ep), episode: ep };
     }
+
+    // v10.1.13：把最近一次竖排布局的真实数字摊到面板上，方便一眼定位偏差
+    let layoutDbg = { fs: 0, vh: 0, step: 0, perCol: 0, cells: 0, cols: 0, heights: null, top: 0, fit: 0, cells0: 0, realStep: 0 };
 
     let lastLayoutKey = '';
     let layoutElRef = null;
@@ -3257,6 +3268,12 @@
         } catch (e) {}
         out.push('JSON-LD：' + (ld || '—') + '　爱奇艺专用：' + (iq || '—'));
         out.push('旧覆盖：' + (purgeReport && purgeReport.hit ? ('已清 ' + purgeReport.hit + ' 条') : '无'));
+        const d = layoutDbg || {};
+        out.push('布局：字号' + (d.fs || '—') + ' 屏高' + (d.vh || '—') + ' 估算步进' + (d.step || '—') +
+            ' 实步' + (d.realStep || '—') + ' 单列' + (d.perCol || '—') + '格 可排' + (d.fit || '—') + '格' +
+            ' 共' + (d.cells || '—') + '格 ' + (d.cols || 0) + '列' +
+            (d.heights && d.heights.length ? (' 列高' + d.heights.join('/')) : '') +
+            (d.top ? (' 顶' + d.top) : '') + (d.flex ? ' FLEX' : ' 非FLEX'));
         return out.join('\n');
     }
 
@@ -3344,24 +3361,28 @@
                     return h;
                 });
                 if (maxH < 8) return;
+                layoutDbg.heights = heights.slice();
+                try { layoutDbg.top = Math.round(host.getBoundingClientRect().top); } catch (e) {}
 
                 host.style.setProperty('min-height', maxH + 'px', 'important');
                 // 爱奇艺等站会改写父级 height，再钉一次
                 host.style.setProperty('height', 'auto', 'important');
 
+                // v10.1.13：宿主是 flex 时直接用交叉轴对齐，不再靠 padding 算高度差
+                let hostIsFlex = false;
+                try { hostIsFlex = /flex/.test(String(getComputedStyle(host).display || '')); } catch (e) {}
+                layoutDbg.flex = hostIsFlex;
                 cols.forEach(function (c, i) {
                     const h = heights[i] || 0;
                     const gap = Math.max(0, maxH - h);
-                    // 用 padding-top 推底（比 transform 更抗站点样式覆盖）
-                    if (i === 0) {
-                        // 首列居中
-                        const half = Math.floor(gap / 2);
-                        c.style.paddingTop = half + 'px';
-                        c.style.boxSizing = 'content-box';
+                    c.style.boxSizing = 'content-box';
+                    if (hostIsFlex) {
+                        c.style.alignSelf = i === 0 ? 'center' : 'flex-end';
+                        c.style.paddingTop = '0';
+                    } else if (i === 0) {
+                        c.style.paddingTop = Math.floor(gap / 2) + 'px';
                     } else {
-                        // 第二列及之后：落底
                         c.style.paddingTop = gap + 'px';
-                        c.style.boxSizing = 'content-box';
                     }
                 });
             } catch (e) { /* ignore */ }
@@ -3799,6 +3820,7 @@
             // v6.8.70：单列容量以「屏幕底部」为折列线算，每列都排满到屏幕底再折下一列。
             // 旧写法把列宽（字号 + 列间距）当字格步进，列间距越大每列越短，折列点就落在播放条上方。
             const perColNow = verticalColCapacity(fsNow, text);
+            layoutDbg = { fs: fsNow, vh: viewportHeight(), step: verticalStep(fsNow, text), perCol: perColNow, cells: verticalPlanCells(text), cols: 0, heights: null, top: 0, fit: 0, cells0: 0, realStep: 0 };
 
             // v6.8.60：集数独立成列；剧名主体按列容量装满到底再换列，集数两位压成一个汉字字位
             // v10.0.8：与字号估算共用同一份拆分，保证「字格」口径一致（末列合并才靠得住）
@@ -3834,6 +3856,8 @@
                     }
                 }
             }
+
+            layoutDbg.cols = colTexts.length;
 
             const restColAlign = config.centerRestCols !== false && isVert;
             // v6.8.64：集数不再单独起列。仅当剧名本身需要多列时才走列盒；

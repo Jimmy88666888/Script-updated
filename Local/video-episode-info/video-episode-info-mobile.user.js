@@ -2,8 +2,9 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.12
+// @version      10.1.13
 // @changelog   2026-12-14 10.1.12 与电脑端同版：竖排容量按实测调整、JSON-LD 卡片名过滤（手机版不走列盒落底逻辑）/ same version as desktop: measured capacity and card-name filtering; the mobile renderer has no column boxes
+// @changelog   2026-12-14 10.1.13 与电脑端同版本号（手机版渲染引擎不同，仅同步版本号）/ keep version in sync with the desktop build
 // @changelog   2026-12-14 10.1.11 竖排容量允许按实测回退、JSON-LD 里的「精彩短视频」等卡片名不再当剧名 / allow measured capacity fallback and ignore card-style JSON-LD names
 // @changelog   2026-12-14 10.1.10 修刷新后剧名掉尾数字（辣警狂花3 → 辣警狂花）：播放器标题区先挂系列名时，只要标签标题/其它标题区以该名字开头并紧跟 1~3 位数字，就把编号补回剧名；已识别到集数时不补 / restore a trailing sequel number (e.g. 辣警狂花3) that the player header drops after a reload, unless an episode number was already detected
 // @changelog   2026-12-14 10.1.9 设置面板直接显示「诊断」：标签标题、标题区候选、JSON-LD/爱奇艺专用解析、旧覆盖清扫条数，刷新后不用开控制台就能判断旧剧名是从哪来的 / show a compact diagnostic block in the settings panel (tab title, heading candidates, JSON-LD and iQiyi parser results, purged count) so the stale title source is visible without the console
