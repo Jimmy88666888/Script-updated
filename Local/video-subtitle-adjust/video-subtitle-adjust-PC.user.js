@@ -2,8 +2,8 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.22
-// @changelog   2026-12-14 2.0.22 华人直播 huaren.live 完全不启用字幕调节（站内自带弹幕/字幕层，外挂调节无意义且易冲突） / disable entirely on huaren.live
+// @version      2.0.23
+// @changelog   2026-12-14 2.0.23 华人直播 huaren.live：修复字幕脚本不启动——加入视频站白名单与 isKnownPlayerPage；加强 ArtPlayer 字幕选择器；原生全屏落在 <video> 时改挂播放器容器 / fix startup on huaren.live: whitelist + known player; ArtPlayer selectors; FS host recovery
 // @changelog   2026-12-13 2.0.21 修爱奇艺全屏时外挂字幕角标拖不动：播放器在捕获阶段吞掉 pointerdown，角标自身监听收不到；改为 window 捕获阶段接管拖动，锁定态给出提示，拖动不再触发播放器控件
 // @changelog   2026-12-13 2.0.20 过滤今日热播类型标签（支持「都市 · 家庭」带空格分隔）；补充常见类型词整行丢弃
 // @changelog   2026-12-13 2.0.19 放宽对白保留：短台词不再误删；仅滤明确轨名/剧名/类型；全滤空时回退最长行防漏句
@@ -14,8 +14,6 @@
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22ring%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22bar%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c4b5fd%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23ring%29%22%20stroke-width%3D%222.2%22/%3E%20%3C%21--%20subtitle%20bars%20--%3E%20%3Crect%20x%3D%2214%22%20y%3D%2216%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.95%22/%3E%20%3Crect%20x%3D%2218%22%20y%3D%2225%22%20width%3D%2228%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.7%22/%3E%20%3C%21--%20big%20%E5%AD%97%20--%3E%20%3Ctext%20x%3D%2232%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2222%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%AD%97%3C/text%3E%20%3C/svg%3E
 // @match        *://*/*
-// @exclude      *://huaren.live/*
-// @exclude      *://*.huaren.live/*
 // @noframes
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -421,10 +419,8 @@
     function isBlockedHost() {
         const h = (location.hostname || '').toLowerCase();
         if (!h) return true;
-        // 华人直播：用户要求字幕脚本完全不启用（站内弹幕层完善，外挂无意义）
-        if (/(^|\.)huaren\.live$/.test(h)) return true;
         // 明显视频站白名单：命中则不拦（避免误伤子域）
-        if (/(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|mgtv\.com|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|hulu\.com|max\.com|hbomax\.com|vimeo\.com|dailymotion\.com)$/.test(h)) {
+        if (/(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|mgtv\.com|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|huaren\.live|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|hulu\.com|max\.com|hbomax\.com|vimeo\.com|dailymotion\.com)$/.test(h)) {
             return false;
         }
         return (
@@ -689,18 +685,56 @@
     const FS_NO_CHILD_TAGS = { VIDEO: 1, AUDIO: 1, CANVAS: 1, IMG: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, INPUT: 1, BR: 1, HR: 1, SOURCE: 1, TRACK: 1, AREA: 1, COL: 1, META: 1, LINK: 1 };
 
     function fsHostFor(video) {
-        let p = video && video.parentElement;
+        if (!video) return null;
+        try {
+            const known = video.closest && video.closest(
+                '.artplayer, .art-video-player, [class*="artplayer"], .dplayer, .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap, .player-box'
+            );
+            if (known && known !== document.body && known !== document.documentElement) return known;
+        } catch (e) {}
+        let p = video.parentElement;
         let first = null;
-        for (let i = 0; p && i < 5; i++) {
+        for (let i = 0; p && i < 8; i++) {
             if (p === document.body || p === document.documentElement) break;
             if (!FS_NO_CHILD_TAGS[p.tagName]) {
                 if (!first) first = p;
                 const mark = ((p.id || '') + ' ' + (typeof p.className === 'string' ? p.className : '')).toLowerCase();
-                if (/player|video|txp_|h5player/.test(mark)) return p;
+                if (/player|video|txp_|h5player|artplayer|art-video/.test(mark)) return p;
             }
             p = p.parentElement;
         }
         return first;
+    }
+
+    // 原生全屏落在 <video> 时浮层/外挂字幕看不见：退出后改由 ArtPlayer 等容器全屏
+    let __vsaFsRecovering = false;
+    function recoverVideoFullscreenHost() {
+        if (__vsaFsRecovering) return false;
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement ||
+            document.mozFullScreenElement || document.msFullscreenElement || null;
+        if (!fsEl || !FS_NO_CHILD_TAGS[fsEl.tagName]) return false;
+        const video = fsEl.tagName === 'VIDEO' ? fsEl : document.querySelector('video');
+        const host = fsHostFor(video);
+        if (!host || host === fsEl) return false;
+        __vsaFsRecovering = true;
+        const exitFn = document.exitFullscreen || document.webkitExitFullscreen ||
+            document.mozCancelFullScreen || document.msExitFullscreen;
+        const reqFn = host.requestFullscreen || host.webkitRequestFullscreen ||
+            host.webkitRequestFullScreen || host.mozRequestFullScreen || host.msRequestFullscreen;
+        const done = () => { setTimeout(() => { __vsaFsRecovering = false; }, 900); };
+        try {
+            const p = exitFn ? exitFn.call(document) : null;
+            const go = () => {
+                try { if (reqFn) reqFn.call(host); } catch (e) {}
+                done();
+            };
+            if (p && typeof p.then === 'function') p.then(go).catch(go);
+            else setTimeout(go, 30);
+            return true;
+        } catch (e) {
+            done();
+            return false;
+        }
     }
 
     function bridgeVideoFullscreen() {
@@ -1226,6 +1260,12 @@ span.bili-subtitle-x-subtitle-panel-text,
 .vjs-text-track-cue > div,
 .art-subtitle,
 .art-subtitle span,
+.artplayer .art-subtitle,
+.artplayer .art-subtitle span,
+.art-video-player .art-subtitle,
+.art-video-player .art-subtitle span,
+[class*="artplayer"] .art-subtitle,
+[class*="artplayer"] .art-subtitle span,
 .plyr__captions,
 .plyr__caption {
     ${textProps}
@@ -1233,6 +1273,9 @@ span.bili-subtitle-x-subtitle-panel-text,
 .dplayer-subtitle,
 .vjs-text-track-display,
 .art-subtitle,
+.artplayer .art-subtitle,
+.art-video-player .art-subtitle,
+[class*="artplayer"] .art-subtitle,
 .plyr__captions {
     bottom: ${subBottom} !important;
     max-width: ${maxW}% !important;
@@ -1240,6 +1283,9 @@ span.bili-subtitle-x-subtitle-panel-text,
 .dplayer-subtitle span,
 .vjs-text-track-cue > div,
 .art-subtitle span,
+.artplayer .art-subtitle span,
+.art-video-player .art-subtitle span,
+[class*="artplayer"] .art-subtitle span,
 .plyr__caption {
     ${boxBg}
 }
@@ -2742,11 +2788,13 @@ aa-videoplayer .vjs-text-track-cue > div,
         });
         mo.observe(document.documentElement, { childList: true, subtree: true });
         document.addEventListener('fullscreenchange', () => {
+            try { recoverVideoFullscreenHost(); } catch (e) {}
             try { mountUiChrome(); } catch (e) {}
             try { refreshSubStateBadge(); } catch (e) {}
             setTimeout(applyStyle, 80);
         });
         document.addEventListener('webkitfullscreenchange', () => {
+            try { recoverVideoFullscreenHost(); } catch (e) {}
             try { mountUiChrome(); } catch (e) {}
             try { refreshSubStateBadge(); } catch (e) {}
             setTimeout(applyStyle, 80);
@@ -2916,7 +2964,7 @@ aa-videoplayer .vjs-text-track-cue > div,
 
     function isKnownPlayerPage() {
         const h = location.hostname;
-        return /youtube\.com|bilibili\.com|bilibili\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv/.test(h);
+        return /youtube\.com|bilibili\.com|bilibili\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|huaren\.live/.test(h);
     }
 
     // ---------- 在线字幕 ----------

@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.20
-// @changelog   2026-12-14 10.1.20 华人直播 huaren.live 适配：ArtPlayer 全屏时若浏览器把 <video> 送进原生全屏，自动改挂到播放器容器并重挂浮层，页面全屏/网页全屏可正常显示剧名；站点加入视频白名单 / huaren.live: when native fullscreen targets <video>, re-host on the ArtPlayer container so the title overlay stays visible
+// @version      10.1.21
+// @changelog   2026-12-14 10.1.21 华人直播 huaren.live（DPlayer）：识别 dplayer-fulled 网页全屏；全屏时把剧名挂进 .dplayer 容器并强制可见；监听 class 变化及时重挂 / huaren.live DPlayer: detect dplayer-fulled, mount title inside .dplayer on FS, observe class
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
@@ -802,7 +802,7 @@
     // 是「全站任意元素」匹配 —— 播放器控制条上的“全屏按钮”本身就常年带这类 class，
     // 于是根本没全屏也会被判成全屏，配合 autoHideFullscreen 默认 true 直接永久隐藏。
     // 现在只在真正的根容器 / 播放器容器上按完整 class token 匹配，不再扫全站按钮。
-    const FS_CLASS_RE = /(^|[\s_-])(fullscreen|fullscreened|full-screen|is-fullscreen|isfullscreen|player-full-screen|fullplayer|full-player|fullscreen-wrap|fullscreen-mode|artplayer-fullscreen|art-fullscreen|web-fullscreen|page-fullscreen)([\s_-]|$)/i;
+    const FS_CLASS_RE = /(^|[\s_-])(fullscreen|fullscreened|full-screen|is-fullscreen|isfullscreen|player-full-screen|fullplayer|full-player|fullscreen-wrap|fullscreen-mode|artplayer-fullscreen|art-fullscreen|web-fullscreen|page-fullscreen|dplayer-fulled|fulled|dplayer-fullscreen)([\s_-]|$)/i;
 
     function hasFsClass(el) {
         if (!el || !el.getAttribute) return false;
@@ -813,11 +813,16 @@
         if (getNativeFullscreenElement()) return true;
         if (document.webkitIsFullScreen === true || document.msFullscreenElement) return true;
 
+        // DPlayer 网页全屏：容器带 dplayer-fulled（huaren.live 等）
+        try {
+            if (document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled')) return true;
+        } catch (e) {}
+
         // v6.0 通用站兜底：伪全屏只看 <video> 自己所在的播放器容器，
         // 依旧不扫全站按钮，不会重现 v4.1 那种“控制条上的全屏按钮把全站判成全屏”的误判。
         const vid = document.querySelector('video');
         if (vid && vid.closest) {
-            const box = vid.closest('[class*="player" i],[id*="player" i],[class*="video" i]');
+            const box = vid.closest('.dplayer, [class*="player" i],[id*="player" i],[class*="video" i]');
             if (box && box !== document.body && box !== document.documentElement && hasFsClass(box)) return true;
         }
 
@@ -829,6 +834,7 @@
             document.querySelector('.iqp-player-container'),
             document.querySelector('#flashbox'),
             document.querySelector('#player'),
+            document.querySelector('.dplayer'),
             document.querySelector('.player-container'),
             document.querySelector('.playBox-area'),
             document.querySelector('.player-wrap'),
@@ -930,13 +936,29 @@
     }
 
     function getOverlayHost() {
+        // DPlayer 网页全屏：容器 fixed 铺满，剧名必须挂进 .dplayer 内部
+        try {
+            const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
+            if (dpFull) return dpFull;
+        } catch (e) {}
         const fsEl = getNativeFullscreenElement();
         // 全屏的是 <html> 或 <body> 时，挂 body 就等价且更安全
         if (!fsEl || fsEl === document.documentElement || fsEl === document.body) {
+            try {
+                if (/(^|\.)huaren\.live$/i.test(location.hostname || '')) {
+                    const dp = document.querySelector('.dplayer');
+                    if (dp) return dp;
+                }
+            } catch (e) {}
             return document.body;
         }
-        // 极少数站点直接对 <video> 全屏，其内部无法承载 overlay，退回 body
-        if (NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) return document.body;
+        // 原生全屏落在 video 等替换元素：改挂父级播放器容器
+        if (NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) {
+            const host = typeof fsHostFor === 'function'
+                ? fsHostFor(fsEl.tagName === 'VIDEO' ? fsEl : document.querySelector('video'))
+                : null;
+            return host || document.body;
+        }
         return fsEl;
     }
 
@@ -961,6 +983,15 @@
                 host.appendChild(el);
             }
         });
+        // DPlayer 全屏：强制剧名 fixed + 顶层，避免被控制条/弹幕层盖住
+        try {
+            if (titleEl && titleEl.isConnected && host && host.classList &&
+                (host.classList.contains('dplayer') || host.classList.contains('dplayer-fulled'))) {
+                titleEl.style.setProperty('position', 'fixed', 'important');
+                titleEl.style.setProperty('z-index', '2147483647', 'important');
+                titleEl.style.setProperty('pointer-events', 'none', 'important');
+            }
+        } catch (e) {}
     }
 
     // ============ 竖排标题 ============
@@ -972,8 +1003,13 @@
     // 否则「仅全屏显示」在窗口模式首帧会被入场动画强行淡入一次，闪一下就消失。
     function isTitleVisibleNow(fs) {
         const isFS = typeof fs === 'boolean' ? fs : isFullscreen();
+        // huaren.live：全屏也显示，忽略 autoHideFullscreen
+        let hideOnFs = config.autoHideFullscreen;
+        try {
+            if (/(^|\.)huaren\.live$/i.test(location.hostname || '')) hideOnFs = false;
+        } catch (e) {}
         return !!config.enabled && overlayHasText
-            && !(isFS && config.autoHideFullscreen)
+            && !(isFS && hideOnFs)
             && !(config.fullscreenOnly && !isFS);
     }
 
@@ -4430,6 +4466,33 @@
     }
 
     // ============ 全屏检测 ============
+
+    // DPlayer（huaren.live）：网页全屏只改 class，不触发 fullscreenchange
+    function watchDplayerFullscreen() {
+        let bound = new WeakSet();
+        const bind = (el) => {
+            if (!el || bound.has(el)) return;
+            bound.add(el);
+            try {
+                const obs = new MutationObserver(() => {
+                    try { mountOverlays(); applyTitleStyle(true); } catch (e) {}
+                });
+                obs.observe(el, { attributes: true, attributeFilter: ['class'] });
+            } catch (e) {}
+        };
+        const scan = () => {
+            try {
+                document.querySelectorAll('.dplayer, #player').forEach(bind);
+            } catch (e) {}
+        };
+        scan();
+        setInterval(scan, 2000);
+        try {
+            const mo = new MutationObserver(scan);
+            mo.observe(document.documentElement, { childList: true, subtree: true });
+        } catch (e) {}
+    }
+
     function checkFullscreen() {
         try { recoverVideoFullscreenHost(); } catch (e) {}
         boostDetect();   // v6.8.73：切全屏/换宿主后短时间内加快探测，稳定两拍即生效
