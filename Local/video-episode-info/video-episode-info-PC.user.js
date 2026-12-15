@@ -2,7 +2,9 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.59
+// @version      10.1.61
+// @changelog   2026-12-15 10.1.61 假第1集：标题含电影/完整版时强制去掉；综艺无第2期证据也去掉误加第1
+// @changelog   2026-12-15 10.1.60 修复假第1集仍不剥：多集判断不再因页脚「电视剧/综艺」误判为多集；改按选集列表与标题内第2+集/期
 // @changelog   2026-12-15 10.1.59 综艺类：多期保留「第N期」；单期/无列表时剥掉误加的第1集/第1期（与电影页同逻辑）
 // @changelog   2026-12-15 10.1.58 华人站：电影页不再误加「第1集」（仅单集/无多集列表时剥掉假第1集）
 // @changelog   2026-12-15 10.1.57 通用：已适配站优先正常显示；非适配站在 iframe 播放器场景启用华人式帧内剧名/不抢全屏
@@ -1098,20 +1100,20 @@
             if (m && parseInt(m[1], 10) > 1) return true;
             m = path.match(/-episode-(\d{1,4})(?:-|\/|$)/i);
             if (m && parseInt(m[1], 10) > 1) return true;
-            const page = String(document.title || '') + ' ' + String(document.body && document.body.innerText ? document.body.innerText.slice(0, 2500) : '');
-            if (/第\s*[2-9]\d*\s*[集话期]|第\s*1\d+\s*[集话期]|全\s*[2-9]\d*\s*[集期]|更新至\s*\d+|第\s*[2-9]\d*\s*期/.test(page)) return true;
-            // 综艺：有「第N期」且 N>=2，或页内多期列表
-            if (/(综艺|真人秀|脱口秀)/.test(page) && /第\s*[2-9]\d*\s*期|第\s*1\d+\s*期|期数|往期/.test(page)) return true;
-            if (/(电视剧|连续剧|网剧|系列|季完|连载|综艺)/.test(page) && !/(电影|影片|院线)/.test(page)) return true;
+            // 只看标签标题 + 短页面摘要，避免侧栏/页脚「电视剧|综艺」误判成多集
+            const title = String(document.title || '');
+            if (/第\s*[2-9]\d*\s*[集话期章]|第\s*1\d+\s*[集话期章]|全\s*[2-9]\d*\s*[集期]|更新至\s*[2-9]|更新至\s*1\d+/.test(title)) return true;
+            // 选集列表：出现两个及以上不同集号才算多集
             const links = document.querySelectorAll(
                 '.stui-content__playlist a, .playlist a, .play-list a, .hl-plays-list a, ' +
                 '.module-play-list a, .module-list a, [class*="playlist"] a, [class*="anthology"] a, ' +
-                '.hl-list-wrap a, #playlist a, .player-list a, .playfrom a, .play_list a'
+                '.hl-list-wrap a, #playlist a, .player-list a, .playfrom a, .play_list a, ' +
+                '.content__playlist a, .play-btn-group a, [class*="play-list"] a'
             );
             const nums = new Set();
-            for (let i = 0; i < Math.min(links.length, 100); i++) {
+            for (let i = 0; i < Math.min(links.length, 120); i++) {
                 const t = String(links[i].textContent || '').replace(/\s+/g, ' ').trim();
-                if (!t || t.length > 20) continue;
+                if (!t || t.length > 24) continue;
                 let mm = t.match(/^0*(\d{1,3})$/);
                 if (!mm) mm = t.match(/第\s*0*(\d{1,4})\s*[集话期]/);
                 if (!mm) mm = t.match(/^(?:EP|E)\s*0*(\d{1,3})$/i);
@@ -1125,14 +1127,27 @@
         return false;
     }
 
-    /** 华人站电影/综艺单期：URL/列表常只给 nid=1，误成「第1集/第1期」→ 无多集列表时剥掉 */
+    function huarenIsFirstEpisodeLabel(episode) {
+        const e = String(episode || '').replace(/[\u200b\u200c\u200d\u2060\ufeff]/g, '').trim();
+        if (!e) return false;
+        return /^第\s*0*1\s*[集话期章]?$|^EP\s*0*1$|^E\s*0*1$|^0*1$|^P\s*0*1$/i.test(e);
+    }
+
+    /** 华人站：无可靠多集证据时剥掉假「第1集/第1期」；标题写明电影/单片时即使列表噪音也剥 */
     function huarenStripBogusFirstEpisode(episode) {
         try {
             if (typeof isHuarenHost !== 'function' || !isHuarenHost()) return episode;
-            const e = String(episode || '').trim();
-            if (!e) return '';
-            if (!/^第\s*0*1\s*[集话期]$|^EP\s*0*1$|^0*1$/i.test(e)) return episode;
-            // 多集电视剧 / 多期综艺：保留真实第1集/第1期
+            if (!huarenIsFirstEpisodeLabel(episode)) return episode;
+            let title = '';
+            try { title = String(document.title || ''); } catch (e) {}
+            // 标题明确电影/影片/完整版正片 → 直接剥（推荐区里的 01/02 不算本片多集）
+            if (/(电影|影片|院线|完整版|大片)/.test(title) && !/第\s*[2-9]\d*\s*[集话期]|第\s*1\d+\s*[集话期]/.test(title)) {
+                return '';
+            }
+            // 综艺：标题只有节目名、没有「第2期+」→ 剥掉误加第1期（有多期会在 multi 里保留）
+            if (/(综艺|真人秀|脱口秀)/.test(title) && !/第\s*[2-9]\d*\s*期|第\s*1\d+\s*期/.test(title)) {
+                if (!huarenLooksLikeMultiEp()) return '';
+            }
             if (huarenLooksLikeMultiEp()) return episode;
             return '';
         } catch (e) { return episode; }
@@ -4430,10 +4445,18 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 // 裸数字 + 时长线索 / 电影页 → 不是集数；综艺期数保留
                 if (durNear || isMovie) out.episode = '';
             }
-            // 华人站：电影/单片 URL 常带 nid=1，误成「第1集」
+            // 华人站：电影/综艺单片 URL 常带 nid=1，误成「第1集」
             try {
                 if (typeof huarenStripBogusFirstEpisode === 'function') {
                     out.episode = huarenStripBogusFirstEpisode(out.episode);
+                }
+            } catch (e) {}
+            // 再扫一遍去掉零宽字符后的「第1集」
+            try {
+                if (out.episode && typeof huarenStripBogusFirstEpisode === 'function') {
+                    const cleaned = String(out.episode).replace(/[\u200b\u200c\u200d\u2060\ufeff]/g, '');
+                    const stripped = huarenStripBogusFirstEpisode(cleaned);
+                    if (!stripped) out.episode = '';
                 }
             } catch (e) {}
         } catch (e) {}
