@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.28
-// @changelog   2026-12-14 10.1.28 华人直播：适配「先网页全屏再大全屏」路径；降级 iframe 原生全屏时加防抖，避免自身 exit 清掉 CSS 全屏；降级后强制重绘剧名 / huaren: page-FS then big-FS path; demote guard so self-exit does not clear CSS FS
+// @version      10.1.34
+// @changelog   2026-12-14 10.1.34 PC 按移动端方案：去掉 @noframes，播放器 iframe 内运行；全屏时在帧内同步父页剧名样式；父页藏顶层防重复；不再拦截大全屏 / PC same as mobile: run in player iframe, sync parent title styles, allow native FS
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
@@ -32,7 +32,6 @@
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
 // @match        *://*/*
-// @noframes
 // @grant        GM_registerMenuCommand
 // @grant        GM_unregisterMenuCommand
 // @grant        GM_getValue
@@ -1048,7 +1047,13 @@
     let __etsDemoting = false; // 正在自行 exit 原生全屏，忽略紧随其后的 fullscreenchange 清理
 
     function isHuarenHost() {
-        try { return /(^|\.)huaren\.live$/i.test(location.hostname || ''); } catch (e) { return false; }
+        try {
+            if (/(^|\.)huaren\.live$/i.test(location.hostname || '')) return true;
+            if (window.top && window.top !== window.self) {
+                try { return /(^|\.)huaren\.live$/i.test(window.top.location.hostname || ''); } catch (e) {}
+            }
+        } catch (e) {}
+        return false;
     }
 
     function forceTitleOnTop() {
@@ -1136,52 +1141,26 @@
 
     /** 若原生全屏的是播放器 iframe：退出原生全屏，改 CSS 铺满 */
     function demoteIframeNativeFullscreen() {
+        // PC 与移动端一致：不 exit 原生全屏；仅在 iframe 全屏时藏顶层并靠帧内剧名显示
         if (!isHuarenHost()) return false;
         let fsEl = null;
         try { fsEl = getNativeFullscreenElement(); } catch (e) {}
         if (!fsEl || String(fsEl.tagName || '').toUpperCase() !== 'IFRAME') {
-            // 已在 CSS 全屏态则保持剧名
-            if (__etsCssFsActive) forceTitleOnTop();
+            try {
+                if (titleEl && !getPlayerFullscreenIframe()) {
+                    titleEl.style.removeProperty('display');
+                    titleEl.style.removeProperty('opacity');
+                }
+            } catch (e) {}
             return false;
         }
-        const src = fsEl.getAttribute('src') || '';
-        let isPlayer = /\/Player\//i.test(src) || /player/i.test(src);
-        if (!isPlayer) {
-            try {
-                const doc = getSameOriginIframeDoc(fsEl);
-                if (doc && doc.querySelector('video, .dplayer')) isPlayer = true;
-            } catch (e) {}
-        }
-        if (!isPlayer) return false;
-
-        __etsDemoting = true;
-        applyCssFullscreenIframe(fsEl);
         try {
-            const exitFn = document.exitFullscreen || document.webkitExitFullscreen ||
-                document.mozCancelFullScreen || document.msExitFullscreen;
-            if (exitFn) {
-                const p = exitFn.call(document);
-                if (p && typeof p.then === 'function') {
-                    p.then(function () {
-                        applyCssFullscreenIframe(fsEl);
-                        forceTitleOnTop();
-                        try { applyTitleStyle(true); } catch (e) {}
-                    }).catch(function () {
-                        applyCssFullscreenIframe(fsEl);
-                        forceTitleOnTop();
-                    });
-                }
+            if (titleEl) {
+                titleEl.style.setProperty('display', 'none', 'important');
+                titleEl.style.setProperty('opacity', '0', 'important');
             }
         } catch (e) {}
-        // 多拍强制，防止站点在 exit 后改写 iframe style
-        [0, 50, 150, 400, 800].forEach(function (ms) {
-            setTimeout(function () {
-                applyCssFullscreenIframe(fsEl);
-                forceTitleOnTop();
-                try { applyTitleStyle(true); } catch (e) {}
-                if (ms >= 400) __etsDemoting = false;
-            }, ms);
-        });
+        try { syncTitleIntoFullscreenIframe(); } catch (e) {}
         return true;
     }
 
@@ -1322,6 +1301,140 @@
             } catch (e) {}
         } catch (e) {}
         return true;
+    }
+
+
+    // 播放器 iframe 内：从父页同步剧名（PC 大全屏与移动端同一路径）
+    function isInPlayerFrame() {
+        try { return window.top !== window.self; } catch (e) { return true; }
+    }
+    function getHuarenTitleText() {
+        try {
+            if (titleEl && (titleEl.textContent || '').trim()) return (titleEl.textContent || '').trim();
+        } catch (e) {}
+        try {
+            if (isInPlayerFrame() && window.parent) {
+                const pdoc = window.parent.document;
+                const pel = pdoc.getElementById('episode-vertical-title');
+                if (pel && (pel.textContent || '').trim()) return (pel.textContent || '').trim();
+                const h = pdoc.querySelector('h1, h2, .title, .vod-title, .episode-title');
+                if (h && (h.textContent || '').trim().length < 80) return (h.textContent || '').trim();
+            }
+        } catch (e) {}
+        try {
+            const tt = document.title || '';
+            if (tt && tt !== '视频播放器' && tt.length < 80) return tt;
+        } catch (e) {}
+        return '';
+    }
+    let __etsFrameTitleEl = null;
+    function ensureFrameLocalTitle() {
+        if (!isInPlayerFrame()) return null;
+        if (__etsFrameTitleEl && document.contains(__etsFrameTitleEl)) return __etsFrameTitleEl;
+        const el = document.createElement('div');
+        el.id = 'episode-vertical-title';
+        el.setAttribute('data-ets-frame-local', '1');
+        (document.body || document.documentElement).appendChild(el);
+        __etsFrameTitleEl = el;
+        return el;
+    }
+    function paintFrameLocalTitle() {
+        if (!isInPlayerFrame()) return;
+        const el = ensureFrameLocalTitle();
+        if (!el) return;
+
+        let parentEl = null;
+        try {
+            if (window.parent && window.parent !== window) {
+                parentEl = window.parent.document.getElementById('episode-vertical-title');
+            }
+        } catch (e) {}
+
+        const src = parentEl || titleEl;
+        let text = '';
+        let html = '';
+        try {
+            if (src) {
+                text = (src.textContent || '').trim();
+                html = src.innerHTML || '';
+            }
+        } catch (e) {}
+        if (!text) text = getHuarenTitleText();
+        if (!text) {
+            el.style.setProperty('display', 'none', 'important');
+            return;
+        }
+
+        try {
+            if (html) {
+                if (el.innerHTML !== html) el.innerHTML = html;
+            } else if (el.textContent !== text) {
+                el.textContent = text;
+            }
+        } catch (e) {
+            el.textContent = text;
+        }
+
+        try {
+            if (src && src.style && src.style.cssText) el.style.cssText = src.style.cssText;
+        } catch (e) {}
+
+        try {
+            if (src) {
+                const cs = (window.parent && parentEl)
+                    ? window.parent.getComputedStyle(parentEl)
+                    : window.getComputedStyle(src);
+                const copyProps = [
+                    'fontSize', 'fontFamily', 'fontWeight', 'lineHeight', 'letterSpacing',
+                    'writingMode', 'textOrientation', 'textAlign',
+                    'padding', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+                    'borderRadius', 'maxHeight', 'maxWidth', 'width',
+                ];
+                for (let i = 0; i < copyProps.length; i++) {
+                    const p = copyProps[i];
+                    const v = cs[p];
+                    if (v) {
+                        const cssName = p.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); });
+                        el.style.setProperty(cssName, v, 'important');
+                    }
+                }
+                let color = cs.color || '';
+                if (/transparent|rgba\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0\s*\)/i.test(String(color).replace(/\s/g, ''))) {
+                    color = (typeof config !== 'undefined' && config.color) ? config.color : '#ffe100';
+                    el.style.setProperty('background-image', 'none', 'important');
+                    el.style.setProperty('-webkit-background-clip', 'border-box', 'important');
+                    el.style.setProperty('background-clip', 'border-box', 'important');
+                    el.style.setProperty('filter', 'none', 'important');
+                    el.style.setProperty('text-shadow', '0 0 4px #000, 0 0 8px #000, 1px 1px 2px #000', 'important');
+                }
+                el.style.setProperty('color', color, 'important');
+                el.style.setProperty('-webkit-text-fill-color', color, 'important');
+            }
+        } catch (e) {}
+
+        try {
+            if (parentEl) {
+                const cs = window.parent.getComputedStyle(parentEl);
+                if (cs.top && cs.top !== 'auto') el.style.setProperty('top', cs.top, 'important');
+                if (cs.left && cs.left !== 'auto') el.style.setProperty('left', cs.left, 'important');
+                if (cs.right && cs.right !== 'auto') el.style.setProperty('right', cs.right, 'important');
+                if (cs.bottom && cs.bottom !== 'auto') el.style.setProperty('bottom', cs.bottom, 'important');
+            }
+        } catch (e) {
+            el.style.setProperty('left', '10px', 'important');
+            el.style.setProperty('top', '10vh', 'important');
+            el.style.setProperty('right', 'auto', 'important');
+            el.style.setProperty('bottom', 'auto', 'important');
+        }
+
+        el.style.setProperty('position', 'fixed', 'important');
+        el.style.setProperty('z-index', '2147483647', 'important');
+        el.style.setProperty('display', 'block', 'important');
+        el.style.setProperty('opacity', '1', 'important');
+        el.style.setProperty('visibility', 'visible', 'important');
+        el.style.setProperty('pointer-events', 'none', 'important');
+        el.style.setProperty('transform', 'none', 'important');
+        el.style.setProperty('inset', 'auto', 'important');
     }
 
     function getOverlayHost() {
@@ -4935,10 +5048,15 @@
         mountOverlays();
         applyTitleStyle(true); // 全屏切换必须强制重绘，避免样式指纹跳过导致「全屏不显示」
         try { syncTitleIntoFullscreenIframe(); } catch (e) {}
+        try { paintFrameLocalTitle(); } catch (e) {}
         try {
             requestAnimationFrame(function () {
                 try { syncTitleIntoFullscreenIframe(); } catch (e) {}
-                setTimeout(function () { try { syncTitleIntoFullscreenIframe(); } catch (e) {} }, 200);
+                try { paintFrameLocalTitle(); } catch (e) {}
+                setTimeout(function () {
+                    try { syncTitleIntoFullscreenIframe(); } catch (e) {}
+                    try { paintFrameLocalTitle(); } catch (e) {}
+                }, 200);
             });
         } catch (e) {}
         applyAvatarStyle();   // v6.0：头像按钮默认只跟随全屏显隐
@@ -6633,6 +6751,50 @@
         try { bindTitleTouch(); } catch (e) {}
         try { mountOverlays(); } catch (e) {}
         try { bridgeVideoFullscreen(); } catch (e) {}
+
+    // ===== PC 华人直播：与移动端相同——帧内画字 + 父页防重复；不拦截全屏 =====
+    (function huarenPcFsBoost() {
+        try {
+            if (!isHuarenHost() && !(typeof isInPlayerFrame === 'function' && isInPlayerFrame())) return;
+        } catch (e) { return; }
+        if (window.__etsHuarenPcBoost) return;
+        window.__etsHuarenPcBoost = true;
+
+        function tick() {
+            try { paintFrameLocalTitle(); } catch (e) {}
+            try {
+                if (typeof isInPlayerFrame === 'function' && !isInPlayerFrame()) {
+                    const fs = getNativeFullscreenElement();
+                    if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') {
+                        if (titleEl) {
+                            titleEl.style.setProperty('display', 'none', 'important');
+                            titleEl.style.setProperty('opacity', '0', 'important');
+                        }
+                        try { syncTitleIntoFullscreenIframe(); } catch (e) {}
+                    } else if (titleEl && !(typeof __etsCssFsActive !== 'undefined' && __etsCssFsActive)) {
+                        titleEl.style.removeProperty('display');
+                        titleEl.style.removeProperty('opacity');
+                    }
+                }
+            } catch (e) {}
+        }
+
+        ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(function (ev) {
+            document.addEventListener(ev, function () {
+                tick();
+                setTimeout(tick, 50);
+                setTimeout(tick, 200);
+            }, true);
+        });
+        document.addEventListener('click', function () {
+            setTimeout(tick, 100);
+            setTimeout(tick, 400);
+        }, true);
+
+        setInterval(tick, 1000);
+        setTimeout(tick, 300);
+    })();
+
         try { refreshMenuCommands(); } catch (e) {}
 
         if (isIqiyi()) watchIqiyiFullscreen();
@@ -6686,7 +6848,15 @@
     }
 
     function start() {
-        if (started || window.top !== window.self) return;
+        if (started) return;
+        if (window.top !== window.self) {
+            var ok = false;
+            try {
+                ok = /\/Player\//i.test(location.pathname || '')
+                    || !!document.querySelector('video, .dplayer');
+            } catch (e) {}
+            if (!ok) return;
+        }
         started = true;
         if (gateObserver) { try { gateObserver.disconnect(); } catch (e) {} gateObserver = null; }
         if (gateTimer) { clearInterval(gateTimer); gateTimer = null; }
