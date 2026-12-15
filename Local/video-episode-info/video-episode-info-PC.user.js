@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.43
-// @changelog   2026-12-14 10.1.43 PC 大全屏镜像：直接抄父页 titleEl 的 left/right/top/bottom/transform/字号/颜色（layout 用 config.layout）；隐藏 titleEl 前先 applyTitleStyle 再取样式 / PC FS mirror: copy pin/size/color from parent titleEl styles
+// @version      10.1.44
+// @changelog   2026-12-14 10.1.44 修复进全屏页面无响应：去掉 sync↔applyTitleStyle 递归；镜像只读已有样式；全屏同步加节流 / fix FS freeze: no sync/applyTitleStyle recursion; throttle mirror updates
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
@@ -1189,8 +1189,18 @@
     }
 
     function syncTitleIntoFullscreenIframe() {
-        // PC：挂到 iframe 内 video 旁（与时间脚本同层），避免 body 上 fixed 被播放器层盖住
-        // 仅「原生全屏元素就是播放器 iframe」时才镜像；网页全屏 / CSS 铺满不走这里，避免与顶层剧名叠两层
+        if (window.__etsSyncMirrorLock) return false;
+        window.__etsSyncMirrorLock = true;
+        try {
+            return __etsDoSyncMirror();
+        } catch (e) {
+            return false;
+        } finally {
+            window.__etsSyncMirrorLock = false;
+        }
+    }
+    function __etsDoSyncMirror() {
+        // PC：挂到 iframe 内 video 旁；仅原生 iframe 全屏才镜像
         let iframe = null;
         try {
             const fs = getNativeFullscreenElement();
@@ -1309,21 +1319,7 @@
 
         try { remote.textContent = text; } catch (e) { return false; }
 
-        // 先让父页按当前设置排版（即使稍后藏起），再抄样式到镜像
-        try {
-            if (titleEl) {
-                const prevDisp = titleEl.style.display;
-                const prevOp = titleEl.style.opacity;
-                titleEl.style.removeProperty('display');
-                titleEl.style.removeProperty('opacity');
-                __etsSyncingMirror = true;
-                try { applyTitleStyle(true); } catch (e) {}
-                __etsSyncingMirror = false;
-                // 立即再藏，避免闪一下（若在全屏顶层本也看不见）
-                if (prevDisp) titleEl.style.setProperty('display', prevDisp, 'important');
-                if (prevOp) titleEl.style.setProperty('opacity', prevOp, 'important');
-            }
-        } catch (e) { __etsSyncingMirror = false; }
+        // 只读 titleEl 上已有样式（不在此处调用 applyTitleStyle，避免递归卡死）
 
         let color = (config && config.color) ? config.color : '#ffffff';
         let fsPx = (config && config.fontSize) ? Number(config.fontSize) : 36;
@@ -2302,11 +2298,18 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const theme = getTheme();
         const isFS = isFullscreen();
         lastFsState = isFS;
-        // 设置变更后：若正在 iframe 大全屏，刷新镜像样式
+        // 设置变更后刷新镜像（节流，避免与 sync 互相调用卡死）
         try {
-            const fs = getNativeFullscreenElement();
-            if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') {
-                syncTitleIntoFullscreenIframe();
+            if (!__etsSyncingMirror) {
+                const fs = getNativeFullscreenElement();
+                if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') {
+                    if (!window.__etsMirrorHookTimer) {
+                        window.__etsMirrorHookTimer = setTimeout(function () {
+                            window.__etsMirrorHookTimer = null;
+                            try { syncTitleIntoFullscreenIframe(); } catch (e) {}
+                        }, 200);
+                    }
+                }
             }
         } catch (e) {}
 
@@ -7037,29 +7040,29 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
         ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(function (ev) {
             document.addEventListener(ev, function () {
+                if (window.__etsHandleFsBusy) return;
                 handleFs();
-                setTimeout(handleFs, 30);
-                setTimeout(handleFs, 120);
-                setTimeout(handleFs, 350);
-                setTimeout(handleFs, 800);
+                setTimeout(function () { try { handleFs(); } catch (e) {} }, 200);
             }, true);
         });
 
         document.addEventListener('click', function () {
-            setTimeout(handleFs, 100);
-            setTimeout(handleFs, 400);
-            setTimeout(handleFs, 900);
+            setTimeout(function () { try { handleFs(); } catch (e) {} }, 300);
         }, true);
 
         // 全屏期间持续刷新镜像（防止播放器重绘清掉节点）
         setInterval(function () {
             try {
+                if (__etsSyncingMirror) return;
                 const fs = getNativeFullscreenElement();
                 if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') {
-                    handleFs();
+                    if (window.__etsHandleFsBusy) return;
+                    window.__etsHandleFsBusy = true;
+                    try { handleFs(); } catch (e) {}
+                    window.__etsHandleFsBusy = false;
                 }
-            } catch (e) {}
-        }, 800);
+            } catch (e) { window.__etsHandleFsBusy = false; }
+        }, 1500);
     })();
 
     // 大全屏 iframe「设置」按钮 → 父页打开设置
