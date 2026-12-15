@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.49
+// @version      10.1.50
+// @changelog   2026-12-14 10.1.50 PC 大全屏竖排：按实测高度把 top 钳进视口（与 clampVerticalTitleTop 同逻辑），居中不再因 translateY(-50%) 把「两京十五」顶出屏幕只剩「日第01集」 / clamp FS vertical title into viewport by measured height
 // @changelog   2026-12-14 10.1.49 PC 华人直播大全屏：修复帧内剧名被父页镜像逻辑 display:none；帧内居中按 config 重算（不再 transform:none）；父页/帧内双通道强制显示 / fix frame-local hidden by parent; center via config; dual-path show
 // @changelog   2026-12-14 10.1.48 PC 华人直播大全屏：改为始终 CSS 降级（退出 iframe 原生全屏并铺满），顶层剧名+设置常显；不再因「镜像成功」藏掉顶层导致全无 / PC huaren FS: always CSS-demote so title and settings stay on parent top layer
 // @changelog   2026-12-14 10.1.47 PC 大全屏镜像：强制 position:fixed 相对 iframe 视口（不再 absolute 挂 video 父级）；居中 top:50%+translate 不再因父级高度未撑满而飞出屏幕顶端 / PC FS mirror: always fixed to iframe viewport so center stays on-screen
@@ -1502,7 +1503,24 @@
                     if (ff) set('font-family', ff);
                 }
             } catch (e) {}
+            set('max-height', '90vh');
         } catch (e) { return false; }
+
+        // 实测高度钳 top（与 clampVerticalTitleTop 同思路）
+        try {
+            const _oy = (config && typeof config.offsetY === 'number') ? config.offsetY : 50;
+            const _oyPx = (config && typeof config.offsetYPx === 'number') ? config.offsetYPx : 0;
+            const runClamp = function () { try { clampFsOverlayTop(remote, _oy, _oyPx); } catch (e) {} };
+            runClamp();
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(function () {
+                    runClamp();
+                    requestAnimationFrame(runClamp);
+                });
+            }
+            setTimeout(runClamp, 120);
+            setTimeout(runClamp, 400);
+        } catch (e) {}
 
         // 大全屏可设置：在 iframe 内放一个可点击齿轮，通知父页打开设置（并降级为 CSS 全屏以便看见面板）
         try {
@@ -1585,6 +1603,53 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         __etsFrameTitleEl = el;
         return el;
     }
+
+    /** 大全屏/帧内：按实测高度把竖排块的 top 钳进视口，避免 translateY(-50%) 把上半截顶出屏幕 */
+    function clampFsOverlayTop(el, oy, oyPx) {
+        if (!el) return;
+        try {
+            const vw = (el.ownerDocument && el.ownerDocument.defaultView) || window;
+            const vh = (vw.innerHeight || 0) || 0;
+            if (!vh) return;
+            const marginTop = 12;
+            const marginBottom = 12;
+            oy = Math.max(0, Math.min(100, Number(oy) || 50));
+            oyPx = Number(oyPx) || 0;
+            if (oy >= 85) {
+                el.style.setProperty('top', 'auto', 'important');
+                el.style.setProperty('bottom', (oyPx === 0 ? '0px' : (-oyPx) + 'px'), 'important');
+                el.style.setProperty('transform', el.style.transform && /translateX/.test(el.style.transform)
+                    ? 'translateX(-50%)' : 'none', 'important');
+                return;
+            }
+            const rect = el.getBoundingClientRect();
+            const h = Math.max(1, Math.ceil(rect.height || 0));
+            if (!h || h < 4) return;
+            const avail = Math.max(40, vh - marginTop - marginBottom);
+            let top = vh * oy / 100 + oyPx - h / 2;
+            if (h >= avail) {
+                top = marginTop;
+            } else if ((top < marginTop || h >= avail * 0.8) && oy >= 20 && oy < 85) {
+                top = vh - marginBottom - h;
+                if (top < marginTop) top = marginTop;
+            } else {
+                const maxTop = vh - marginBottom - h;
+                if (top > maxTop) top = maxTop;
+                if (top < marginTop) top = marginTop;
+            }
+            top = Math.round(top);
+            el.style.setProperty('top', top + 'px', 'important');
+            el.style.setProperty('bottom', 'auto', 'important');
+            // 保留水平居中的 translateX，去掉垂直 translateY
+            const pos = (config && config.position) || 'left';
+            if (pos === 'center') {
+                el.style.setProperty('transform', 'translateX(-50%)', 'important');
+            } else {
+                el.style.setProperty('transform', 'none', 'important');
+            }
+        } catch (e) {}
+    }
+
     function paintFrameLocalTitle() {
         if (!isInPlayerFrame()) return;
         const el = ensureFrameLocalTitle();
@@ -1743,7 +1808,24 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         el.style.setProperty('visibility', 'visible', 'important');
         el.style.setProperty('pointer-events', 'none', 'important');
         el.style.setProperty('inset', 'auto', 'important');
+        el.style.setProperty('max-height', '90vh', 'important');
+        el.style.setProperty('overflow', 'visible', 'important');
         el.removeAttribute('data-ets-hidden-dup');
+        // 两帧后按实测高度钳 top，避免「两京十五」被顶出只剩「日第01集」
+        try {
+            const oy = (config && typeof config.offsetY === 'number') ? config.offsetY : 50;
+            const oyPx = (config && typeof config.offsetYPx === 'number') ? config.offsetYPx : 0;
+            const run = function () { try { clampFsOverlayTop(el, oy, oyPx); } catch (e) {} };
+            run();
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(function () {
+                    run();
+                    requestAnimationFrame(run);
+                });
+            }
+            setTimeout(run, 120);
+            setTimeout(run, 400);
+        } catch (e) {}
     }
 
     function getOverlayHost() {
