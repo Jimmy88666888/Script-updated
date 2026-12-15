@@ -2,7 +2,9 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.57
+// @version      10.1.59
+// @changelog   2026-12-15 10.1.59 综艺类：多期保留「第N期」；单期/无列表时剥掉误加的第1集/第1期（与电影页同逻辑）
+// @changelog   2026-12-15 10.1.58 华人站：电影页不再误加「第1集」（仅单集/无多集列表时剥掉假第1集）
 // @changelog   2026-12-15 10.1.57 通用：已适配站优先正常显示；非适配站在 iframe 播放器场景启用华人式帧内剧名/不抢全屏
 // @changelog   2026-12-15 10.1.56 设置面板全控件抗站点污染：checkbox/select/range/button 等强制可见可点（iq/wetv/youku 等）
 // @changelog   2026-12-15 10.1.55 设置面板勾选框：强制显示原生 checkbox（对抗 iq.com/wetv 站点把 input 藏掉）
@@ -1087,6 +1089,55 @@
         } catch (e) {}
         return false;
     }
+
+    /** 华人站：页面是否像多集剧（有 2+ 集列表或 URL/标题证据） */
+    function huarenLooksLikeMultiEp() {
+        try {
+            const path = location.pathname || '';
+            let m = path.match(/\/(?:vod)?play\/[\w-]*?\d+[-_]\d+[-_](\d+)/i);
+            if (m && parseInt(m[1], 10) > 1) return true;
+            m = path.match(/-episode-(\d{1,4})(?:-|\/|$)/i);
+            if (m && parseInt(m[1], 10) > 1) return true;
+            const page = String(document.title || '') + ' ' + String(document.body && document.body.innerText ? document.body.innerText.slice(0, 2500) : '');
+            if (/第\s*[2-9]\d*\s*[集话期]|第\s*1\d+\s*[集话期]|全\s*[2-9]\d*\s*[集期]|更新至\s*\d+|第\s*[2-9]\d*\s*期/.test(page)) return true;
+            // 综艺：有「第N期」且 N>=2，或页内多期列表
+            if (/(综艺|真人秀|脱口秀)/.test(page) && /第\s*[2-9]\d*\s*期|第\s*1\d+\s*期|期数|往期/.test(page)) return true;
+            if (/(电视剧|连续剧|网剧|系列|季完|连载|综艺)/.test(page) && !/(电影|影片|院线)/.test(page)) return true;
+            const links = document.querySelectorAll(
+                '.stui-content__playlist a, .playlist a, .play-list a, .hl-plays-list a, ' +
+                '.module-play-list a, .module-list a, [class*="playlist"] a, [class*="anthology"] a, ' +
+                '.hl-list-wrap a, #playlist a, .player-list a, .playfrom a, .play_list a'
+            );
+            const nums = new Set();
+            for (let i = 0; i < Math.min(links.length, 100); i++) {
+                const t = String(links[i].textContent || '').replace(/\s+/g, ' ').trim();
+                if (!t || t.length > 20) continue;
+                let mm = t.match(/^0*(\d{1,3})$/);
+                if (!mm) mm = t.match(/第\s*0*(\d{1,4})\s*[集话期]/);
+                if (!mm) mm = t.match(/^(?:EP|E)\s*0*(\d{1,3})$/i);
+                if (mm) {
+                    const n = parseInt(mm[1], 10);
+                    if (n >= 1 && n <= 2000) nums.add(n);
+                }
+                if (nums.size >= 2) return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    /** 华人站电影/综艺单期：URL/列表常只给 nid=1，误成「第1集/第1期」→ 无多集列表时剥掉 */
+    function huarenStripBogusFirstEpisode(episode) {
+        try {
+            if (typeof isHuarenHost !== 'function' || !isHuarenHost()) return episode;
+            const e = String(episode || '').trim();
+            if (!e) return '';
+            if (!/^第\s*0*1\s*[集话期]$|^EP\s*0*1$|^0*1$/i.test(e)) return episode;
+            // 多集电视剧 / 多期综艺：保留真实第1集/第1期
+            if (huarenLooksLikeMultiEp()) return episode;
+            return '';
+        } catch (e) { return episode; }
+    }
+
 
     /** 已专项适配站点：优先父页正常挂载剧名 */
     function isAdaptedVideoSite() {
@@ -4375,10 +4426,16 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             if (/^\d{1,4}$/.test(String(out.episode).trim())) {
                 const ctx = page + ' ' + String(out.title || '');
                 const durNear = /\d{1,5}\s*(?:分钟|小时|秒钟|秒)/.test(ctx);
-                const isMovie = /电影|影片|完整版/.test(page);
-                // 裸数字 + 时长线索 / 电影页 → 不是集数
+                const isMovie = /电影|影片|完整版/.test(page) && !/(综艺|第\s*\d+\s*期)/.test(page);
+                // 裸数字 + 时长线索 / 电影页 → 不是集数；综艺期数保留
                 if (durNear || isMovie) out.episode = '';
             }
+            // 华人站：电影/单片 URL 常带 nid=1，误成「第1集」
+            try {
+                if (typeof huarenStripBogusFirstEpisode === 'function') {
+                    out.episode = huarenStripBogusFirstEpisode(out.episode);
+                }
+            } catch (e) {}
         } catch (e) {}
         return out;
     }
