@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.40
-// @changelog   2026-12-14 10.1.40 PC 全屏双层剧名：镜像成功后隐藏 iframe 内其它 #episode-vertical-title / data-ets-frame-local，只保留 ets-fs-title-mirror 一份 / PC FS: hide other title nodes in iframe, keep only one mirror
+// @version      10.1.41
+// @changelog   2026-12-14 10.1.41 PC：仅原生 iframe 大全屏才写镜像（网页全屏不写，避免双层）；大全屏在 iframe 内放可点设置钮，点后降级 CSS 全屏并打开父页设置 / PC: mirror only on native iframe FS; gear in iframe opens parent settings
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
@@ -1033,6 +1033,8 @@
             if (__etsIframeDoc) {
                 const n = __etsIframeDoc.getElementById('ets-fs-title-mirror');
                 if (n && n.parentNode) n.parentNode.removeChild(n);
+                const g = __etsIframeDoc.getElementById('ets-fs-settings-gear');
+                if (g && g.parentNode) g.parentNode.removeChild(g);
             }
         } catch (e) {}
         try {
@@ -1187,14 +1189,12 @@
 
     function syncTitleIntoFullscreenIframe() {
         // PC：挂到 iframe 内 video 旁（与时间脚本同层），避免 body 上 fixed 被播放器层盖住
+        // 仅「原生全屏元素就是播放器 iframe」时才镜像；网页全屏 / CSS 铺满不走这里，避免与顶层剧名叠两层
         let iframe = null;
         try {
             const fs = getNativeFullscreenElement();
             if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') iframe = fs;
         } catch (e) {}
-        if (!iframe) {
-            try { iframe = getPlayerFullscreenIframe(); } catch (e) {}
-        }
         if (!iframe) {
             clearIframeTitleMirror();
             return false;
@@ -1367,6 +1367,37 @@
         } catch (e) {}
 
         
+
+        // 大全屏可设置：在 iframe 内放一个可点击齿轮，通知父页打开设置（并降级为 CSS 全屏以便看见面板）
+        try {
+            let gear = doc.getElementById('ets-fs-settings-gear');
+            if (!gear) {
+                gear = doc.createElement('div');
+                gear.id = 'ets-fs-settings-gear';
+                gear.textContent = '设置';
+                gear.setAttribute('title', '剧名设置');
+                const gstyle = [
+                    'position:absolute', 'right:12px', 'top:12px',
+                    'z-index:2147483647', 'pointer-events:auto', 'cursor:pointer',
+                    'padding:8px 12px', 'border-radius:8px',
+                    'background:rgba(0,0,0,0.65)', 'color:#fff',
+                    'font-size:14px', 'font-weight:700', 'line-height:1',
+                    'user-select:none',
+                ].join(';');
+                gear.setAttribute('style', gstyle);
+                gear.addEventListener('click', function (ev) {
+                    try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+                    try {
+                        const win = doc.defaultView || iframe.contentWindow;
+                        if (win && win.parent) {
+                            win.parent.postMessage({ type: 'ets-open-episode-settings' }, '*');
+                        }
+                    } catch (e) {}
+                }, true);
+                try { host.appendChild(gear); } catch (e) {}
+            }
+        } catch (e) {}
+
         // 只留一份：藏掉 iframe 内其它剧名节点（帧内脚本 / 旧镜像）
         try {
             const nodes = doc.querySelectorAll('#episode-vertical-title, [data-ets-frame-local], [data-ets-iframe-mirror]');
@@ -6903,17 +6934,32 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     }
                 }
             } else {
+                // 非原生 iframe 大全屏：清镜像，避免网页全屏双层
+                try { clearIframeTitleMirror(); } catch (e) {}
+                // 顶层只留一个剧名节点
+                try {
+                    const all = document.querySelectorAll('#episode-vertical-title');
+                    for (let i = 0; i < all.length; i++) {
+                        if (titleEl && all[i] === titleEl) continue;
+                        if (all[i].getAttribute('data-ets-iframe-mirror') || all[i].id === 'ets-fs-title-mirror') {
+                            try { all[i].parentNode && all[i].parentNode.removeChild(all[i]); } catch (e) {}
+                            continue;
+                        }
+                        // 多余副本隐藏
+                        if (titleEl && all[i] !== titleEl) {
+                            try {
+                                all[i].style.setProperty('display', 'none', 'important');
+                            } catch (e) {}
+                        }
+                    }
+                    if (titleEl) {
+                        titleEl.style.removeProperty('display');
+                        titleEl.style.removeProperty('opacity');
+                    }
+                } catch (e) {}
                 if (__etsLastFs) {
                     __etsLastFs = false;
-                    try { clearIframeTitleMirror(); } catch (e) {}
-                    try {
-                        if (titleEl) {
-                            titleEl.style.removeProperty('display');
-                            titleEl.style.removeProperty('opacity');
-                        }
-                        applyTitleStyle(true);
-                    } catch (e) {}
-                    // 恢复 iframe 内被藏的节点（若还在）
+                    try { applyTitleStyle(true); } catch (e) {}
                     try {
                         document.querySelectorAll('iframe').forEach(function (ifr) {
                             try {
@@ -6957,6 +7003,52 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             } catch (e) {}
         }, 800);
     })();
+
+    // 大全屏 iframe「设置」按钮 → 父页打开设置
+    if (!window.__etsFsSettingsMsg) {
+        window.__etsFsSettingsMsg = true;
+        window.addEventListener('message', function (ev) {
+            try {
+                const data = ev && ev.data;
+                if (!data || data.type !== 'ets-open-episode-settings') return;
+                try {
+                    if (window.top !== window.self) return;
+                } catch (e) {}
+
+                const open = function () {
+                    try {
+                        if (typeof openSettingsPanel === 'function') openSettingsPanel(true);
+                        else if (gearEl) gearEl.click();
+                    } catch (e) {}
+                };
+
+                try {
+                    const fs = getNativeFullscreenElement();
+                    if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') {
+                        applyCssFullscreenIframe(fs);
+                        __etsDemoting = true;
+                        const exitFn = document.exitFullscreen || document.webkitExitFullscreen ||
+                            document.mozCancelFullScreen || document.msExitFullscreen;
+                        if (exitFn) {
+                            try {
+                                const p = exitFn.call(document);
+                                if (p && p.catch) p.catch(function () {});
+                            } catch (e) {}
+                        }
+                        setTimeout(function () {
+                            try { applyCssFullscreenIframe(fs); } catch (e) {}
+                            try { forceTitleOnTop(); } catch (e) {}
+                            __etsDemoting = false;
+                            open();
+                        }, 120);
+                        return;
+                    }
+                } catch (e) {}
+                open();
+            } catch (e) {}
+        });
+    }
+
 
 
         try { refreshMenuCommands(); } catch (e) {}
