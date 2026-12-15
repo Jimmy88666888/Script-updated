@@ -2,7 +2,8 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.26
+// @version      2.0.27
+// @changelog   2026-12-15 2.0.27 华人站系统大全屏：加强同源 iframe 字幕注入（不依赖 effectsActive 误判；全屏后多轮重试；cue/art 内联强制）
 // @changelog   2026-12-15 2.0.26 华人站：父页 @noframes 进不了播放器 iframe，大全屏时往同源 /Player/ iframe 注入字幕 CSS，使样式在原生全屏下生效
 // @changelog   2026-12-15 2.0.25 修复误伤：取消「原生大全屏一律不启用样式」，恢复各站正常覆盖；仅保留华人站不 exit/不桥接全屏
 // @changelog   2026-12-15 2.0.24 大全屏不启用样式；华人站禁用 recover exit+request 与 FS 桥接
@@ -701,6 +702,7 @@
     }
 
     
+
     const IFRAME_STYLE_ID = 'vsa-subtitle-style-iframe';
 
     function getHuarenPlayerIframe() {
@@ -712,21 +714,20 @@
         } catch (e) {}
         try {
             const list = document.querySelectorAll('iframe');
+            let best = null, bestArea = 0, bySrc = null;
             for (let i = 0; i < list.length; i++) {
                 const ifr = list[i];
-                const src = ifr.getAttribute('src') || '';
-                if (/\/Player\//i.test(src) || /player/i.test(src)) return ifr;
-            }
-            // 尺寸最大的 iframe 兜底
-            let best = null, area = 0;
-            for (let i = 0; i < list.length; i++) {
+                const src = (ifr.getAttribute('src') || '') + ' ' + (ifr.src || '');
+                if (/\/Player\//i.test(src) || /[?&]url=/i.test(src) || /play/i.test(src)) {
+                    if (!bySrc) bySrc = ifr;
+                }
                 try {
-                    const r = list[i].getBoundingClientRect();
-                    const a = r.width * r.height;
-                    if (a > area) { area = a; best = list[i]; }
+                    const r = ifr.getBoundingClientRect();
+                    const a = Math.max(0, r.width) * Math.max(0, r.height);
+                    if (a > bestArea) { bestArea = a; best = ifr; }
                 } catch (e) {}
             }
-            return best;
+            return bySrc || best;
         } catch (e) {}
         return null;
     }
@@ -740,63 +741,124 @@
         return null;
     }
 
-    /** 华人站字幕在 iframe 内：父页 CSS 够不到；同源时把 buildCSS 写入 iframe */
+    function forceIframeSubNodes(doc) {
+        if (!doc) return;
+        let vars;
+        try { vars = styleVars(); } catch (e) { return; }
+        const fs = vars.fs, fw = vars.fw, color = vars.color, textShadow = vars.textShadow;
+        const bg = vars.bg, op = vars.op, lh = vars.lh;
+        const bottom = (typeof config.bottom === 'number' ? config.bottom : 12);
+        const sel = [
+            '.art-subtitle', '.art-subtitle *',
+            '.dplayer-subtitle', '.dplayer-subtitle *',
+            '.vjs-text-track-display', '.vjs-text-track-cue', '.vjs-text-track-cue *',
+            '[class*="art-subtitle"]', '[class*="subtitle"]:not(button):not(input):not(a)',
+            'video::cue'
+        ].join(',');
+        let nodes = [];
+        try { nodes = doc.querySelectorAll('.art-subtitle, .art-subtitle span, .dplayer-subtitle, .dplayer-subtitle span, .vjs-text-track-cue, .vjs-text-track-cue > div, [class*="subtitle"] span, [class*="Subtitle"] span'); } catch (e) {}
+        for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            try {
+                if (!n || !n.style) continue;
+                const t = (n.textContent || '').trim();
+                if (!t || t.length > 280) continue;
+                // 跳过明显控件
+                const cls = String(n.className || '');
+                if (/btn|button|menu|setting|control|icon|danmaku|bullet/i.test(cls)) continue;
+                n.style.setProperty('font-size', fs + 'px', 'important');
+                n.style.setProperty('font-weight', String(fw), 'important');
+                n.style.setProperty('color', color, 'important');
+                n.style.setProperty('text-shadow', textShadow, 'important');
+                n.style.setProperty('opacity', String(op), 'important');
+                n.style.setProperty('line-height', String(lh), 'important');
+                n.style.setProperty('visibility', 'visible', 'important');
+                n.style.setProperty('display', 'block', 'important');
+            } catch (e) {}
+        }
+        // 容器底距
+        try {
+            doc.querySelectorAll('.art-subtitle, .dplayer-subtitle, .vjs-text-track-display').forEach(function (box) {
+                try {
+                    box.style.setProperty('bottom', bottom + '%', 'important');
+                    box.style.setProperty('margin-bottom', '0', 'important');
+                    box.style.setProperty('z-index', '2147483646', 'important');
+                    box.style.setProperty('visibility', 'visible', 'important');
+                } catch (e) {}
+            });
+        } catch (e) {}
+        // textTracks
+        try {
+            doc.querySelectorAll('video').forEach(function (v) {
+                try {
+                    const tracks = v.textTracks;
+                    if (!tracks) return;
+                    for (let i = 0; i < tracks.length; i++) {
+                        const t = tracks[i];
+                        if (!t) continue;
+                        if (t.kind === 'subtitles' || t.kind === 'captions') {
+                            if (t.mode === 'disabled') t.mode = 'showing';
+                        }
+                    }
+                } catch (e) {}
+            });
+        } catch (e) {}
+    }
+
+    /** 华人站：字幕在 iframe 内。系统大全屏时只渲染 iframe，必须写入同源 document。 */
     function syncHuarenIframeSubtitleStyle() {
         if (!isHuarenHost()) return false;
+        if (!config || !config.enabled) {
+            try {
+                const ifr = getHuarenPlayerIframe();
+                const doc = getSameOriginDoc(ifr);
+                const el = doc && doc.getElementById(IFRAME_STYLE_ID);
+                if (el && el.parentNode) el.parentNode.removeChild(el);
+            } catch (e) {}
+            return false;
+        }
+        // 系统大全屏 / 网页全屏都要写进 iframe；不因 fullscreenOnly + 父页 isFullscreen 误判而跳过
         const iframe = getHuarenPlayerIframe();
         if (!iframe) return false;
         const doc = getSameOriginDoc(iframe);
         if (!doc) return false;
 
-        let el = null;
-        try { el = doc.getElementById(IFRAME_STYLE_ID); } catch (e) {}
-        if (!config || !config.enabled || !effectsActive()) {
-            try {
-                if (el && el.parentNode) el.parentNode.removeChild(el);
-            } catch (e) {}
-            return false;
-        }
-
         let css = '';
-        try { css = buildCSS(); } catch (e) { return false; }
+        try { css = buildCSS(); } catch (e) { css = ''; }
+        // buildCSS 在「仅全屏」且父页未判到全屏时可能只返回 idle；大全屏时强制再生成一遍忽略 fullscreenOnly
+        if (!css || /vsa idle|vsa disabled/.test(css)) {
+            try {
+                const saved = config.fullscreenOnly;
+                config.fullscreenOnly = false;
+                css = buildCSS();
+                config.fullscreenOnly = saved;
+            } catch (e) {}
+        }
         if (!css) return false;
 
         try {
+            let el = doc.getElementById(IFRAME_STYLE_ID);
             if (!el) {
                 el = doc.createElement('style');
                 el.id = IFRAME_STYLE_ID;
                 (doc.head || doc.documentElement).appendChild(el);
-            } else if (el.parentNode !== (doc.head || doc.documentElement)) {
-                try { (doc.head || doc.documentElement).appendChild(el); } catch (e2) {}
             }
             if (el.textContent !== css) el.textContent = css;
         } catch (e) { return false; }
 
-        // 帧内 video::cue / art-subtitle 再补一层内联（部分播放器行内样式压过 CSS）
-        try {
-            const { fs, fw, color, textShadow, bg, op, lh } = styleVars();
-            const nodes = doc.querySelectorAll(
-                '.art-subtitle, .art-subtitle span, .dplayer-subtitle, .dplayer-subtitle span, ' +
-                '.vjs-text-track-cue, .vjs-text-track-cue > div, [class*="subtitle"]'
-            );
-            for (let i = 0; i < nodes.length; i++) {
-                const n = nodes[i];
-                try {
-                    if (!n || !n.style) continue;
-                    const t = (n.textContent || '').trim();
-                    if (!t || t.length > 200) continue;
-                    n.style.setProperty('font-size', fs + 'px', 'important');
-                    n.style.setProperty('font-weight', String(fw), 'important');
-                    n.style.setProperty('color', color, 'important');
-                    n.style.setProperty('text-shadow', textShadow, 'important');
-                    n.style.setProperty('opacity', String(op), 'important');
-                    n.style.setProperty('line-height', String(lh), 'important');
-                    n.style.setProperty('visibility', 'visible', 'important');
-                } catch (e) {}
-            }
-        } catch (e) {}
+        try { forceIframeSubNodes(doc); } catch (e) {}
         return true;
     }
+
+    function scheduleHuarenIframeSync() {
+        try { syncHuarenIframeSubtitleStyle(); } catch (e) {}
+        [50, 150, 400, 800, 1600, 3000].forEach(function (ms) {
+            setTimeout(function () {
+                try { syncHuarenIframeSubtitleStyle(); } catch (e) {}
+            }, ms);
+        });
+    }
+
 
 // ===== 全屏兼容：站点把 <video> 本身送进全屏时，改由它的播放器容器全屏 =====
     // 原生全屏只渲染 fullscreenElement 自身：<video> 不渲染子节点、兄弟节点也留在下层，
@@ -2854,8 +2916,11 @@ aa-videoplayer .vjs-text-track-cue > div,
         } catch (e) { /* ignore */ }
         // 电影黑边：按开关决定是否裁切铺满（关掉/离开全屏立即还原原始 object-fit）
         try { applyCrop(); } catch (e) { /* ignore */ }
-        // 华人站：字幕在播放器 iframe 内，父页样式无效 → 写入同源 iframe
-        try { syncHuarenIframeSubtitleStyle(); } catch (e) { /* ignore */ }
+        // 华人站：字幕在播放器 iframe 内，父页样式无效 → 写入同源 iframe（系统大全屏必走）
+        try {
+            if (isHuarenHost()) scheduleHuarenIframeSync();
+            else syncHuarenIframeSubtitleStyle();
+        } catch (e) { /* ignore */ }
         // 外挂在用：持续隐藏站点软字幕 / textTracks；无外挂时再按 CC 优先规则打开轨
         if (typeof localCues !== 'undefined' && localCues && localCues.length) {
             try { syncLocalOverSiteSoft(); } catch (e) { /* ignore */ }
@@ -2915,13 +2980,14 @@ aa-videoplayer .vjs-text-track-cue > div,
         mo.observe(document.documentElement, { childList: true, subtree: true });
         document.addEventListener('fullscreenchange', () => {
             try { recoverVideoFullscreenHost(); } catch (e) {}
-            try { syncHuarenIframeSubtitleStyle(); } catch (e) {}
+            try { scheduleHuarenIframeSync(); } catch (e) {}
             try { mountUiChrome(); } catch (e) {}
             try { refreshSubStateBadge(); } catch (e) {}
             setTimeout(applyStyle, 80);
         });
         document.addEventListener('webkitfullscreenchange', () => {
             try { recoverVideoFullscreenHost(); } catch (e) {}
+            try { scheduleHuarenIframeSync(); } catch (e) {}
             try { mountUiChrome(); } catch (e) {}
             try { refreshSubStateBadge(); } catch (e) {}
             setTimeout(applyStyle, 80);
