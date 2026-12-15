@@ -2,8 +2,9 @@
 // @name         多引擎搜索（手机版）
 // @name:en      Multi-Engine Search (Mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      1.10.9.2.0
-// 版本号规则：五段式 A.B.C.D.E —— A 为平台位，只要电脑版与手机版取值不同即可（现行取法：电脑版 0、手机版 1）；B 为脚本大变动次数；C 为脚本小变动次数；D 为同一小变动内的补丁次数；E 为同一大变动内的补丁次数（跨小变动的紧急修复，平时留 0）。之后每次改动都按此规则递进。
+// @version      12.0.0.0.0
+// 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 1.10.9.2.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 1.10.9.2 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
