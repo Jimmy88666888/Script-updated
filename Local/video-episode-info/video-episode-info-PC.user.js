@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.39
-// @changelog   2026-12-14 10.1.39 PC 镜像坐标正确仍不可见：改为与时间脚本相同挂到 video 父节点 absolute 定位，确保进入播放器层叠上下文 / PC mirror: mount beside video like clock script (absolute in video parent)
+// @version      10.1.40
+// @changelog   2026-12-14 10.1.40 PC 全屏双层剧名：镜像成功后隐藏 iframe 内其它 #episode-vertical-title / data-ets-frame-local，只保留 ets-fs-title-mirror 一份 / PC FS: hide other title nodes in iframe, keep only one mirror
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
@@ -1366,7 +1366,22 @@
             }
         } catch (e) {}
 
-        return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
+        
+        // 只留一份：藏掉 iframe 内其它剧名节点（帧内脚本 / 旧镜像）
+        try {
+            const nodes = doc.querySelectorAll('#episode-vertical-title, [data-ets-frame-local], [data-ets-iframe-mirror]');
+            for (let i = 0; i < nodes.length; i++) {
+                const n = nodes[i];
+                if (n === remote || n.id === MIRROR_ID) continue;
+                try {
+                    n.style.setProperty('display', 'none', 'important');
+                    n.style.setProperty('opacity', '0', 'important');
+                    n.setAttribute('data-ets-hidden-dup', '1');
+                } catch (e) {}
+            }
+        } catch (e) {}
+
+return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
 
     function isInPlayerFrame() {
@@ -6897,6 +6912,20 @@
                             titleEl.style.removeProperty('opacity');
                         }
                         applyTitleStyle(true);
+                    } catch (e) {}
+                    // 恢复 iframe 内被藏的节点（若还在）
+                    try {
+                        document.querySelectorAll('iframe').forEach(function (ifr) {
+                            try {
+                                const idoc = ifr.contentDocument;
+                                if (!idoc) return;
+                                idoc.querySelectorAll('[data-ets-hidden-dup]').forEach(function (n) {
+                                    n.style.removeProperty('display');
+                                    n.style.removeProperty('opacity');
+                                    n.removeAttribute('data-ets-hidden-dup');
+                                });
+                            } catch (e) {}
+                        });
                     } catch (e) {}
                 }
             }
