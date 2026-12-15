@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.36
-// @changelog   2026-12-14 10.1.36 PC 大全屏镜像空内容：缓存最近剧名文本/HTML，全屏写入 iframe 时优先用缓存，避免 titleEl 被藏后取空 / PC FS mirror empty: cache last title text/html for iframe write
+// @version      10.1.37
+// @changelog   2026-12-14 10.1.37 PC 镜像有字不可见：强制 left/top 像素定位（避免 fixed+inset:auto 落到视口外）；整段 cssText 一次写死 / PC mirror off-screen: force pixel left/top, write full cssText
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
@@ -1249,7 +1249,7 @@
                 __etsIframeStyle.textContent = [
                     '#episode-vertical-title[data-ets-iframe-mirror]{',
                     'position:fixed!important;',
-                    'left:12px!important;top:10vh!important;',
+                    'left:12px!important;top:48px!important;',
                     'right:auto!important;bottom:auto!important;inset:auto!important;',
                     'z-index:2147483647!important;',
                     'display:block!important;visibility:visible!important;opacity:1!important;',
@@ -1290,44 +1290,55 @@
             try { remote.textContent = text; } catch (e2) { return false; }
         }
 
-        // 强制可见（不管父页是不是彩虹透明字）
+        // 强制可见 + 像素定位（fixed 若无 top/left 会按 static 落点排到播放器下方视口外）
         try {
             let color = '#ffe100';
             try { if (config && config.color) color = config.color; } catch (e) {}
-            let fs = '42px';
+            let fsPx = 42;
             try {
                 if (titleEl) {
-                    const cfs = window.getComputedStyle(titleEl).fontSize;
-                    if (cfs) fs = cfs;
+                    const cfs = parseFloat(window.getComputedStyle(titleEl).fontSize);
+                    if (cfs > 10) fsPx = Math.round(cfs);
                 }
             } catch (e) {}
+            // 用 iframe 视口高度估 top，避免 10vh 在部分内核异常
+            let topPx = 48;
+            try {
+                const ih = (doc.defaultView && doc.defaultView.innerHeight) || 0;
+                if (ih > 0) topPx = Math.round(ih * 0.1);
+            } catch (e) {}
 
-            remote.style.cssText = '';
-            const set = function (k, v) { remote.style.setProperty(k, v, 'important'); };
-            set('position', 'fixed');
-            set('left', '12px');
-            set('top', '10vh');
-            set('right', 'auto');
-            set('bottom', 'auto');
-            set('inset', 'auto');
-            set('z-index', '2147483647');
-            set('display', 'block');
-            set('visibility', 'visible');
-            set('opacity', '1');
-            set('pointer-events', 'none');
-            set('transform', 'none');
-            set('writing-mode', 'vertical-lr');
-            set('text-orientation', 'upright');
-            set('font-weight', '900');
-            set('font-size', fs);
-            set('color', color);
-            set('-webkit-text-fill-color', color);
-            set('background', 'transparent');
-            set('background-image', 'none');
-            set('text-shadow', '0 0 4px #000, 0 0 8px #000, 2px 2px 3px #000');
-            set('filter', 'none');
-            set('max-height', '80vh');
-            set('width', 'fit-content');
+            remote.style.cssText = [
+                'position:fixed !important',
+                'left:12px !important',
+                'top:' + topPx + 'px !important',
+                'right:auto !important',
+                'bottom:auto !important',
+                'inset:auto !important',
+                'z-index:2147483647 !important',
+                'display:block !important',
+                'visibility:visible !important',
+                'opacity:1 !important',
+                'pointer-events:none !important',
+                'transform:none !important',
+                'writing-mode:vertical-lr !important',
+                'text-orientation:upright !important',
+                'font-weight:900 !important',
+                'font-size:' + fsPx + 'px !important',
+                'line-height:1.25 !important',
+                'color:' + color + ' !important',
+                '-webkit-text-fill-color:' + color + ' !important',
+                'background:transparent !important',
+                'background-image:none !important',
+                'text-shadow:0 0 4px #000,0 0 8px #000,2px 2px 3px #000 !important',
+                'filter:none !important',
+                'max-height:80vh !important',
+                'width:fit-content !important',
+                'height:auto !important',
+                'overflow:visible !important',
+                'margin:0 !important',
+                'padding:8px 6px !important',
+            ].join(';');
         } catch (e) { return false; }
 
         return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
