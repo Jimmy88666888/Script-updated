@@ -2,7 +2,8 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.29
+// @version      2.0.30
+// @changelog   2026-12-15 2.0.30 华人站：字幕只写 CSS；禁用 1.2s 内联轮询与裁切/overflow，避免进度条与剧名消失
 // @changelog   2026-12-15 2.0.29 修复误伤：iframe 强制样式不再抬超高 z-index/display:block；跳过进度条与剧名层；字幕层 pointer-events:none
 // @changelog   2026-12-15 2.0.28 华人站系统大全屏根因：去掉 @noframes + 允许 /Player/ iframe 内运行，字幕样式在 top layer 内直接生效
 // @changelog   2026-12-15 2.0.27 华人站系统大全屏：加强同源 iframe 字幕注入（不依赖 effectsActive 误判；全屏后多轮重试；cue/art 内联强制）
@@ -753,72 +754,10 @@
     }
 
     function forceIframeSubNodes(doc) {
-        if (!doc) return;
-        let vars;
-        try { vars = styleVars(); } catch (e) { return; }
-        const fs = vars.fs, fw = vars.fw, color = vars.color, textShadow = vars.textShadow;
-        const op = vars.op, lh = vars.lh;
-        const bottom = (typeof config.bottom === 'number' ? config.bottom : 12);
-        const CTRL_SEL = '.art-bottom, .art-controls, .art-control, .art-progress, .art-info, ' +
-            '.dplayer-controller, .dplayer-bar, .dplayer-icons, .dplayer-menu, ' +
-            '.vjs-control-bar, .plyr__controls, #episode-vertical-title, [data-ets-frame-local], ' +
-            '[data-ets-iframe-mirror], [id^="ets-"]';
-        let nodes = [];
-        try {
-            // 只打明确字幕节点，禁止 [class*=subtitle] 扫全站
-            nodes = doc.querySelectorAll(
-                '.art-subtitle, .art-subtitle span, ' +
-                '.dplayer-subtitle, .dplayer-subtitle span, ' +
-                '.vjs-text-track-cue, .vjs-text-track-cue > div'
-            );
-        } catch (e) {}
-        for (let i = 0; i < nodes.length; i++) {
-            const n = nodes[i];
-            try {
-                if (!n || !n.style) continue;
-                if (n.closest && n.closest(CTRL_SEL)) continue;
-                if (n.id === 'episode-vertical-title' || (n.getAttribute && n.getAttribute('data-ets-frame-local'))) continue;
-                const t = (n.textContent || '').trim();
-                if (!t || t.length > 280) continue;
-                const cls = String(n.className || '');
-                if (/btn|button|menu|setting|control|icon|danmaku|bullet|progress|bar|controller/i.test(cls)) continue;
-                n.style.setProperty('font-size', fs + 'px', 'important');
-                n.style.setProperty('font-weight', String(fw), 'important');
-                n.style.setProperty('color', color, 'important');
-                n.style.setProperty('text-shadow', textShadow, 'important');
-                n.style.setProperty('opacity', String(op), 'important');
-                n.style.setProperty('line-height', String(lh), 'important');
-                n.style.setProperty('pointer-events', 'none', 'important');
-                // 绝不改 display / z-index，避免盖住进度条与剧名
-            } catch (e) {}
-        }
-        try {
-            doc.querySelectorAll('.art-subtitle, .dplayer-subtitle').forEach(function (box) {
-                try {
-                    if (box.closest && box.closest(CTRL_SEL)) return;
-                    box.style.setProperty('bottom', bottom + '%', 'important');
-                    box.style.setProperty('margin-bottom', '0', 'important');
-                    box.style.setProperty('pointer-events', 'none', 'important');
-                    // 保持默认叠层，不要 2147483646
-                } catch (e) {}
-            });
-        } catch (e) {}
-        try {
-            doc.querySelectorAll('video').forEach(function (v) {
-                try {
-                    const tracks = v.textTracks;
-                    if (!tracks) return;
-                    for (let i = 0; i < tracks.length; i++) {
-                        const t = tracks[i];
-                        if (!t) continue;
-                        if (t.kind === 'subtitles' || t.kind === 'captions') {
-                            if (t.mode === 'disabled') t.mode = 'showing';
-                        }
-                    }
-                } catch (e) {}
-            });
-        } catch (e) {}
+        // 已禁用：会误伤进度条与剧名
+        return;
     }
+
 
     /** 华人站：字幕在 iframe 内。系统大全屏时只渲染 iframe，必须写入同源 document。 */
     function syncHuarenIframeSubtitleStyle() {
@@ -861,7 +800,7 @@
             if (el.textContent !== css) el.textContent = css;
         } catch (e) { return false; }
 
-        try { forceIframeSubNodes(doc); } catch (e) {}
+        // 禁止 forceIframeSubNodes：内联改节点会搞丢进度条/剧名
         return true;
     }
 
@@ -2939,6 +2878,18 @@ aa-videoplayer .vjs-text-track-cue > div,
             styleEl.textContent = css;
             styleCss = css;
         }
+        // 华人站（含播放器 iframe）：只维护 CSS，绝不做裁切 / overflow 解锁 / 内联强制
+        // 这些布局改动会在数秒内把进度条、剧名层弄没
+        try {
+            if (isHuarenHost()) {
+                try {
+                    if (!__vsaInFrame) scheduleHuarenIframeSync();
+                } catch (e) {}
+                try { if (typeof restoreCrop === 'function') restoreCrop(); } catch (e) {}
+                try { if (typeof restoreIqOverflow === 'function') restoreIqOverflow(); } catch (e) {}
+                return;
+            }
+        } catch (e) {}
         // 字幕层定位/覆盖层：按当前站点档案分发；关闭或非全屏时清掉，避免残留覆盖
         try {
             if (effectsActive()) tuneSubLayer();
@@ -2953,7 +2904,6 @@ aa-videoplayer .vjs-text-track-cue > div,
         } catch (e) { /* ignore */ }
         // 电影黑边：按开关决定是否裁切铺满（关掉/离开全屏立即还原原始 object-fit）
         try { applyCrop(); } catch (e) { /* ignore */ }
-        // 华人站：父页把 CSS 写入播放器 iframe；帧内自己跑脚本时不必再写
         try {
             if (isHuarenHost() && !__vsaInFrame) scheduleHuarenIframeSync();
         } catch (e) { /* ignore */ }
@@ -3029,20 +2979,19 @@ aa-videoplayer .vjs-text-track-cue > div,
             setTimeout(applyStyle, 80);
         });
         window.addEventListener('resize', () => {
-            try { applyCrop(); } catch (e) { /* ignore */ }
-            try { tuneSubLayer(); } catch (e) { /* ignore */ }
-            setTimeout(applyStyle, 120); // 进出大全屏都要重算（大全屏不启用）
+            try { if (!isHuarenHost()) applyCrop(); } catch (e) { /* ignore */ }
+            try { if (!isHuarenHost()) tuneSubLayer(); } catch (e) { /* ignore */ }
+            setTimeout(applyStyle, 120);
         });
         // 滚动时角标跟着视频走：applyStyle 只在 DOM 变动时触发，滚动不一定有变动
         window.addEventListener('scroll', () => {
             try { refreshSubStateBadge(); } catch (e) { /* ignore */ }
-            // 覆盖层是 fixed 定位，页面滚动后要按视频新位置重新贴一次
-            try { tuneSubLayer(); } catch (e) { /* ignore */ }
+            try { if (!isHuarenHost()) tuneSubLayer(); } catch (e) { /* ignore */ }
         }, true);
         // 同一个 video 切集/换片时重新判断比例：无上下黑边立即还原，别把 cover 留在铺满的视频上
         ['loadedmetadata', 'emptied', 'durationchange'].forEach((ev) => {
             document.addEventListener(ev, () => {
-                try { applyCrop(); } catch (e) { /* ignore */ }
+                try { if (!isHuarenHost()) applyCrop(); } catch (e) { /* ignore */ }
             }, true);
         });
         // SPA 切集 / 站点重绘字幕层时回刷
@@ -3068,6 +3017,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         // YouTube / B站 会写行内 font-size/color 等，纯 CSS !important 偶发输；轮询强制写回本脚本口径
         setInterval(() => {
             if (!effectsActive()) return;
+            // 华人站：禁止轮询内联强制（会把进度条/剧名弄没）；只靠 CSS
+            try { if (isHuarenHost()) return; } catch (e) {}
             // 外挂在用：不要再给站点 CC/软字幕强制写 visibility:visible / 字号，否则会抵消 hide
             if (typeof localCues !== 'undefined' && localCues && localCues.length) {
                 try { syncLocalOverSiteSoft(); } catch (e) { /* ignore */ }
