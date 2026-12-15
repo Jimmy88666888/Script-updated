@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.35
-// @changelog   2026-12-14 10.1.35 PC 华人直播大全屏重做：父页向同源 iframe 强写可见剧名镜像（不依赖帧内脚本）；读不到 contentDocument 时才 CSS 降级；全屏期间持续重试 / PC huaren FS: parent forces visible mirror into iframe; CSS demote only if no contentDocument
+// @version      10.1.36
+// @changelog   2026-12-14 10.1.36 PC 大全屏镜像空内容：缓存最近剧名文本/HTML，全屏写入 iframe 时优先用缓存，避免 titleEl 被藏后取空 / PC FS mirror empty: cache last title text/html for iframe write
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
@@ -978,6 +978,8 @@
     // 华人直播：大全屏时 fullscreenElement（或 CSS 铺满）是播放器 <iframe>，
     // 顶层 body 上的剧名不在 top layer。跨文档不能 move 节点，只能在 iframe 文档里建镜像。
     let __etsIframeTitle = null;
+    let __etsLastTitleText = '';
+    let __etsLastTitleHtml = '';
     let __etsIframeDoc = null;
     let __etsIframeStyle = null;
 
@@ -1199,15 +1201,32 @@
             return false;
         }
 
-        // 取文本：优先顶层 titleEl（即使已 display:none）
+        // 取文本：titleEl → 缓存 → 页面标题（全屏前缓存，防止藏字后取空）
         let text = '';
         let html = '';
         try {
             if (titleEl) {
-                text = (titleEl.textContent || '').trim();
-                html = titleEl.innerHTML || '';
+                const t1 = (titleEl.textContent || '').trim();
+                const h1 = titleEl.innerHTML || '';
+                if (t1) {
+                    text = t1;
+                    html = h1;
+                    __etsLastTitleText = t1;
+                    __etsLastTitleHtml = h1;
+                }
             }
         } catch (e) {}
+        if (!text && __etsLastTitleText) {
+            text = __etsLastTitleText;
+            html = __etsLastTitleHtml || '';
+        }
+        if (!text) {
+            try {
+                // 页面上其它剧名线索
+                const cand = document.querySelector('h1, h2, .vod-title, .title, [class*="episode"]');
+                if (cand) text = (cand.textContent || '').trim().slice(0, 80);
+            } catch (e) {}
+        }
         if (!text) {
             try { text = (document.title || '').trim(); } catch (e) {}
         }
@@ -1215,6 +1234,9 @@
             clearIframeTitleMirror();
             return false;
         }
+        // 有字就刷新缓存
+        __etsLastTitleText = text;
+        if (html) __etsLastTitleHtml = html;
 
         if (__etsIframeDoc && __etsIframeDoc !== doc) clearIframeTitleMirror();
         __etsIframeDoc = doc;
@@ -1257,10 +1279,12 @@
         }
 
         try {
-            if (html && html.length > 10) {
-                if (remote.innerHTML !== html) remote.innerHTML = html;
-            } else {
-                remote.textContent = text;
+            // 优先纯文本，保证一定有可见字；有结构化 html 再套
+            remote.textContent = text;
+            if (html && html.length > 10 && (html.replace(/<[^>]+>/g, '').trim() === text || html.indexOf(text.slice(0, 4)) >= 0)) {
+                try { remote.innerHTML = html; } catch (e) {}
+                // html 写完若仍空则回退文本
+                if (!(remote.textContent || '').trim()) remote.textContent = text;
             }
         } catch (e) {
             try { remote.textContent = text; } catch (e2) { return false; }
@@ -2132,6 +2156,16 @@
     }
 
     function applyTitleStyle(forcePaint) {
+        try {
+            if (titleEl) {
+                const _tt = (titleEl.textContent || '').trim();
+                if (_tt) {
+                    __etsLastTitleText = _tt;
+                    __etsLastTitleHtml = titleEl.innerHTML || '';
+                }
+            }
+        } catch (e) {}
+
         if (!titleEl) return;
         const theme = getTheme();
         const isFS = isFullscreen();
