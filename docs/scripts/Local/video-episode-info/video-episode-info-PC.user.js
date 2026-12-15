@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.42
-// @changelog   2026-12-14 10.1.42 PC 大全屏镜像跟随设置：字号/颜色/位置/竖横排从 config 与父页 titleEl 同步；applyTitleStyle 后若在 iframe 全屏则刷新镜像 / PC FS mirror follows settings: size/color/pos/orientation from config
+// @version      10.1.43
+// @changelog   2026-12-14 10.1.43 PC 大全屏镜像：直接抄父页 titleEl 的 left/right/top/bottom/transform/字号/颜色（layout 用 config.layout）；隐藏 titleEl 前先 applyTitleStyle 再取样式 / PC FS mirror: copy pin/size/color from parent titleEl styles
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
@@ -979,6 +979,7 @@
     // 顶层 body 上的剧名不在 top layer。跨文档不能 move 节点，只能在 iframe 文档里建镜像。
     let __etsIframeTitle = null;
     let __etsLastTitleText = '';
+    let __etsSyncingMirror = false;
     let __etsLastTitleHtml = '';
     let __etsIframeDoc = null;
     let __etsIframeStyle = null;
@@ -1308,68 +1309,70 @@
 
         try { remote.textContent = text; } catch (e) { return false; }
 
-        // 从 config + 父页 titleEl 同步样式，使大全屏与设置一致
-        let color = '#ffe100';
-        try {
-            if (config && config.color) color = config.color;
-            else if (titleEl) {
-                const c = window.getComputedStyle(titleEl).color;
-                if (c && !/transparent/i.test(c)) color = c;
-            }
-        } catch (e) {}
-        // 彩虹透明字在镜像里改可读纯色
-        try {
-            if (config && config.rainbowText) {
-                color = (config.color && !/transparent/i.test(config.color)) ? config.color : '#ffe100';
-            }
-        } catch (e) {}
-
-        let fsPx = 42;
-        try {
-            if (config && (config.fontSize || config.fs)) {
-                const n = Number(config.fontSize || config.fs);
-                if (n > 10) fsPx = Math.round(n);
-            }
-        } catch (e) {}
+        // 先让父页按当前设置排版（即使稍后藏起），再抄样式到镜像
         try {
             if (titleEl) {
-                const cfs = parseFloat(window.getComputedStyle(titleEl).fontSize);
+                const prevDisp = titleEl.style.display;
+                const prevOp = titleEl.style.opacity;
+                titleEl.style.removeProperty('display');
+                titleEl.style.removeProperty('opacity');
+                __etsSyncingMirror = true;
+                try { applyTitleStyle(true); } catch (e) {}
+                __etsSyncingMirror = false;
+                // 立即再藏，避免闪一下（若在全屏顶层本也看不见）
+                if (prevDisp) titleEl.style.setProperty('display', prevDisp, 'important');
+                if (prevOp) titleEl.style.setProperty('opacity', prevOp, 'important');
+            }
+        } catch (e) { __etsSyncingMirror = false; }
+
+        let color = (config && config.color) ? config.color : '#ffffff';
+        let fsPx = (config && config.fontSize) ? Number(config.fontSize) : 36;
+        let isVertical = !(config && config.layout === 'horizontal');
+        let pinLeft = '12px', pinRight = 'auto', pinTop = '12px', pinBottom = 'auto', pinTransform = 'none';
+
+        try {
+            if (titleEl) {
+                const st = titleEl.style;
+                const cs = window.getComputedStyle(titleEl);
+                // 位置：优先 style 上的 !important 结果
+                if (st.left && st.left !== 'auto') pinLeft = st.left;
+                else if (cs.left && cs.left !== 'auto') pinLeft = cs.left;
+                if (st.right && st.right !== 'auto') pinRight = st.right;
+                else if (cs.right && cs.right !== 'auto') pinRight = cs.right;
+                if (st.top && st.top !== 'auto') pinTop = st.top;
+                else if (cs.top && cs.top !== 'auto') pinTop = cs.top;
+                if (st.bottom && st.bottom !== 'auto') pinBottom = st.bottom;
+                else if (cs.bottom && cs.bottom !== 'auto') pinBottom = cs.bottom;
+                if (st.transform && st.transform !== 'none') pinTransform = st.transform;
+                else if (cs.transform && cs.transform !== 'none') pinTransform = cs.transform;
+
+                const cfs = parseFloat(cs.fontSize);
                 if (cfs > 10) fsPx = Math.round(cfs);
-            }
-        } catch (e) {}
 
-        let isVertical = true;
-        try {
-            if (config && config.orientation === 'horizontal') isVertical = false;
-            if (config && config.orientation === 'vertical') isVertical = true;
-            if (titleEl) {
-                const wm = window.getComputedStyle(titleEl).writingMode || '';
+                const wm = (st.writingMode || cs.writingMode || '');
                 if (/horizontal/i.test(wm)) isVertical = false;
                 if (/vertical/i.test(wm)) isVertical = true;
+
+                // 颜色：config.color 优先；否则用计算色（非透明）
+                if (config && config.color) color = config.color;
+                else {
+                    const cc = (cs.color || '').replace(/\s/g, '');
+                    if (cc && !/transparent|rgba\((\d+,){3}0\)/i.test(cc)) color = cs.color;
+                }
+                // 彩虹模式仍用 config.color，保证可见
+                if (config && config.rainbowText && config.color) color = config.color;
             }
         } catch (e) {}
 
-        let leftPx = 12, topPx = 12, rightPx = null;
+        // 若父页在左侧但 left 变成 auto 且 right 有值，保留右侧贴边
         try {
             const pos = (config && config.position) || 'left';
-            if (pos === 'right') { rightPx = 12; leftPx = null; }
-            else if (pos === 'center') { leftPx = null; rightPx = null; }
-            else { leftPx = 12; rightPx = null; }
-        } catch (e) {}
-        try {
-            if (titleEl) {
-                const cs = window.getComputedStyle(titleEl);
-                if (cs.left && cs.left !== 'auto') leftPx = parseInt(cs.left, 10) || leftPx;
-                if (cs.top && cs.top !== 'auto') topPx = parseInt(cs.top, 10) || topPx;
-                if (cs.right && cs.right !== 'auto' && (config && config.position) === 'right') {
-                    rightPx = parseInt(cs.right, 10) || 12;
-                    leftPx = null;
-                }
+            if (pos === 'left' && (pinLeft === 'auto' || !pinLeft)) {
+                pinLeft = '12px'; pinRight = 'auto';
             }
-        } catch (e) {}
-        try {
-            if (config && typeof config.offsetYPx === 'number') topPx = Math.max(0, topPx + config.offsetYPx);
-            if (config && typeof config.offsetXPx === 'number' && leftPx != null) leftPx = Math.max(0, leftPx + config.offsetXPx);
+            if (pos === 'right' && (pinRight === 'auto' || !pinRight)) {
+                pinRight = '12px'; pinLeft = 'auto';
+            }
         } catch (e) {}
 
         const posType = useAbsolute ? 'absolute' : 'fixed';
@@ -1379,26 +1382,19 @@
                 remote.style.setProperty(k, String(v), 'important');
             };
             set('position', posType);
-            if (leftPx != null) set('left', leftPx + 'px');
-            else set('left', 'auto');
-            if (rightPx != null) set('right', rightPx + 'px');
-            else set('right', 'auto');
-            set('top', topPx + 'px');
-            set('bottom', 'auto');
+            set('left', pinLeft);
+            set('right', pinRight);
+            set('top', pinTop);
+            set('bottom', pinBottom);
+            set('transform', pinTransform);
             set('inset', 'auto');
-            if (leftPx == null && rightPx == null) {
-                set('left', '50%');
-                set('transform', 'translateX(-50%)');
-            } else {
-                set('transform', 'none');
-            }
             set('z-index', '2147483647');
             set('display', 'block');
             set('visibility', 'visible');
             set('opacity', '1');
             set('pointer-events', 'none');
-            set('writing-mode', isVertical ? 'vertical-lr' : 'horizontal-tb');
-            set('text-orientation', isVertical ? 'upright' : 'mixed');
+            set('writing-mode', isVertical ? (config && config.verticalDir === 'rl' ? 'vertical-rl' : 'vertical-lr') : 'horizontal-tb');
+            set('text-orientation', 'upright');
             set('font-weight', (config && config.fontWeight) ? String(config.fontWeight) : '900');
             set('font-size', fsPx + 'px');
             set('line-height', '1.25');
@@ -1406,10 +1402,11 @@
             set('-webkit-text-fill-color', color);
             set('background', 'transparent');
             set('background-image', 'none');
+            set('-webkit-background-clip', 'border-box');
+            set('background-clip', 'border-box');
             set('text-shadow', '0 0 4px #000,0 0 8px #000,2px 2px 3px #000');
             set('filter', 'none');
             set('max-height', isVertical ? '90%' : 'none');
-            set('max-width', isVertical ? 'none' : '90%');
             set('width', 'fit-content');
             set('overflow', 'visible');
             set('margin', '0');
@@ -1420,16 +1417,6 @@
                 }
             } catch (e) {}
         } catch (e) { return false; }
-
-        // 二次确认定位
-        try {
-            if (!remote.style.left || remote.style.left === 'auto') {
-                if (leftPx != null) remote.style.setProperty('left', leftPx + 'px', 'important');
-            }
-            if (!remote.style.top || remote.style.top === 'auto') {
-                remote.style.setProperty('top', topPx + 'px', 'important');
-            }
-        } catch (e) {}
 
         // 大全屏可设置：在 iframe 内放一个可点击齿轮，通知父页打开设置（并降级为 CSS 全屏以便看见面板）
         try {
