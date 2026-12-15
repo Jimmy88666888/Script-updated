@@ -2,7 +2,8 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.25
+// @version      2.0.26
+// @changelog   2026-12-15 2.0.26 华人站：父页 @noframes 进不了播放器 iframe，大全屏时往同源 /Player/ iframe 注入字幕 CSS，使样式在原生全屏下生效
 // @changelog   2026-12-15 2.0.25 修复误伤：取消「原生大全屏一律不启用样式」，恢复各站正常覆盖；仅保留华人站不 exit/不桥接全屏
 // @changelog   2026-12-15 2.0.24 大全屏不启用样式；华人站禁用 recover exit+request 与 FS 桥接
 // @changelog   2026-12-14 2.0.23 华人直播 huaren.live：修复字幕脚本不启动——加入视频站白名单与 isKnownPlayerPage；加强 ArtPlayer 字幕选择器；原生全屏落在 <video> 时改挂播放器容器 / fix startup on huaren.live: whitelist + known player; ArtPlayer selectors; FS host recovery
@@ -699,7 +700,105 @@
         return true;
     }
 
-    // ===== 全屏兼容：站点把 <video> 本身送进全屏时，改由它的播放器容器全屏 =====
+    
+    const IFRAME_STYLE_ID = 'vsa-subtitle-style-iframe';
+
+    function getHuarenPlayerIframe() {
+        if (!isHuarenHost()) return null;
+        try {
+            const fs = document.fullscreenElement || document.webkitFullscreenElement ||
+                document.mozFullScreenElement || document.msFullscreenElement || null;
+            if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') return fs;
+        } catch (e) {}
+        try {
+            const list = document.querySelectorAll('iframe');
+            for (let i = 0; i < list.length; i++) {
+                const ifr = list[i];
+                const src = ifr.getAttribute('src') || '';
+                if (/\/Player\//i.test(src) || /player/i.test(src)) return ifr;
+            }
+            // 尺寸最大的 iframe 兜底
+            let best = null, area = 0;
+            for (let i = 0; i < list.length; i++) {
+                try {
+                    const r = list[i].getBoundingClientRect();
+                    const a = r.width * r.height;
+                    if (a > area) { area = a; best = list[i]; }
+                } catch (e) {}
+            }
+            return best;
+        } catch (e) {}
+        return null;
+    }
+
+    function getSameOriginDoc(iframe) {
+        if (!iframe) return null;
+        try {
+            const doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
+            if (doc && doc.documentElement) return doc;
+        } catch (e) {}
+        return null;
+    }
+
+    /** 华人站字幕在 iframe 内：父页 CSS 够不到；同源时把 buildCSS 写入 iframe */
+    function syncHuarenIframeSubtitleStyle() {
+        if (!isHuarenHost()) return false;
+        const iframe = getHuarenPlayerIframe();
+        if (!iframe) return false;
+        const doc = getSameOriginDoc(iframe);
+        if (!doc) return false;
+
+        let el = null;
+        try { el = doc.getElementById(IFRAME_STYLE_ID); } catch (e) {}
+        if (!config || !config.enabled || !effectsActive()) {
+            try {
+                if (el && el.parentNode) el.parentNode.removeChild(el);
+            } catch (e) {}
+            return false;
+        }
+
+        let css = '';
+        try { css = buildCSS(); } catch (e) { return false; }
+        if (!css) return false;
+
+        try {
+            if (!el) {
+                el = doc.createElement('style');
+                el.id = IFRAME_STYLE_ID;
+                (doc.head || doc.documentElement).appendChild(el);
+            } else if (el.parentNode !== (doc.head || doc.documentElement)) {
+                try { (doc.head || doc.documentElement).appendChild(el); } catch (e2) {}
+            }
+            if (el.textContent !== css) el.textContent = css;
+        } catch (e) { return false; }
+
+        // 帧内 video::cue / art-subtitle 再补一层内联（部分播放器行内样式压过 CSS）
+        try {
+            const { fs, fw, color, textShadow, bg, op, lh } = styleVars();
+            const nodes = doc.querySelectorAll(
+                '.art-subtitle, .art-subtitle span, .dplayer-subtitle, .dplayer-subtitle span, ' +
+                '.vjs-text-track-cue, .vjs-text-track-cue > div, [class*="subtitle"]'
+            );
+            for (let i = 0; i < nodes.length; i++) {
+                const n = nodes[i];
+                try {
+                    if (!n || !n.style) continue;
+                    const t = (n.textContent || '').trim();
+                    if (!t || t.length > 200) continue;
+                    n.style.setProperty('font-size', fs + 'px', 'important');
+                    n.style.setProperty('font-weight', String(fw), 'important');
+                    n.style.setProperty('color', color, 'important');
+                    n.style.setProperty('text-shadow', textShadow, 'important');
+                    n.style.setProperty('opacity', String(op), 'important');
+                    n.style.setProperty('line-height', String(lh), 'important');
+                    n.style.setProperty('visibility', 'visible', 'important');
+                } catch (e) {}
+            }
+        } catch (e) {}
+        return true;
+    }
+
+// ===== 全屏兼容：站点把 <video> 本身送进全屏时，改由它的播放器容器全屏 =====
     // 原生全屏只渲染 fullscreenElement 自身：<video> 不渲染子节点、兄弟节点也留在下层，
     // 于是挂在 body / documentElement 的剧名、时间条、字幕面板全部不可见（央视频等站点即如此）。
     const FS_REQUEST_API = ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen', 'mozRequestFullScreen', 'msRequestFullscreen'];
@@ -2755,6 +2854,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         } catch (e) { /* ignore */ }
         // 电影黑边：按开关决定是否裁切铺满（关掉/离开全屏立即还原原始 object-fit）
         try { applyCrop(); } catch (e) { /* ignore */ }
+        // 华人站：字幕在播放器 iframe 内，父页样式无效 → 写入同源 iframe
+        try { syncHuarenIframeSubtitleStyle(); } catch (e) { /* ignore */ }
         // 外挂在用：持续隐藏站点软字幕 / textTracks；无外挂时再按 CC 优先规则打开轨
         if (typeof localCues !== 'undefined' && localCues && localCues.length) {
             try { syncLocalOverSiteSoft(); } catch (e) { /* ignore */ }
@@ -2814,6 +2915,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         mo.observe(document.documentElement, { childList: true, subtree: true });
         document.addEventListener('fullscreenchange', () => {
             try { recoverVideoFullscreenHost(); } catch (e) {}
+            try { syncHuarenIframeSubtitleStyle(); } catch (e) {}
             try { mountUiChrome(); } catch (e) {}
             try { refreshSubStateBadge(); } catch (e) {}
             setTimeout(applyStyle, 80);
@@ -2847,7 +2949,20 @@ aa-videoplayer .vjs-text-track-cue > div,
                 applyStyle();
                 try { syncSubTypeSoft(); } catch (e) { /* ignore */ }
             }
+            try {
+                if (isHuarenHost()) syncHuarenIframeSubtitleStyle();
+            } catch (e) { /* ignore */ }
         }, 4000);
+        // 华人站大全屏：更勤地刷 iframe 字幕样式（播放器常重绘字幕节点）
+        if (!window.__vsaHuarenFsWatch) {
+            window.__vsaHuarenFsWatch = setInterval(() => {
+                try {
+                    if (!isHuarenHost()) return;
+                    if (!config || !config.enabled) return;
+                    syncHuarenIframeSubtitleStyle();
+                } catch (e) {}
+            }, 1200);
+        }
         // YouTube / B站 会写行内 font-size/color 等，纯 CSS !important 偶发输；轮询强制写回本脚本口径
         setInterval(() => {
             if (!effectsActive()) return;
