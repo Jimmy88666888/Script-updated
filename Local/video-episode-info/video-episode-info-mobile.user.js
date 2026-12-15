@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.33
+// @version      10.1.57
+// @changelog   2026-12-15 10.1.57 与电脑版对齐：设置面板全控件抗站点污染（checkbox/select/range/button 强制可见可点）
 // @changelog   2026-12-14 10.1.33 移动版帧内剧名不再用独立简化样式：从父页同步 innerHTML 与主要样式（字号/位置/颜色/竖排），与页面显示一致 / mobile frame title: sync parent HTML+styles so FS matches page title
 // @changelog   2026-12-14 10.1.19 版本号跟电脑版对齐（竖排合成字位、连续符号收敛都只在电脑版生效）
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
@@ -4799,35 +4800,159 @@
                 border-color: rgba(255, 120, 120, 0.5) !important;
             }
             #episode-title-settings-panel input[type="range"]:disabled {
-                opacity: 0.45;
-                pointer-events: none;
+                opacity: 0.45 !important;
+                pointer-events: none !important;
+            }
+            /* —— 抗站点全局表单样式（iq.com / wetv / youku / bilibili 等常会藏 input、改 appearance）—— */
+            #episode-title-settings-panel input,
+            #episode-title-settings-panel select,
+            #episode-title-settings-panel button,
+            #episode-title-settings-panel textarea,
+            #episode-title-settings-panel label {
+                font-family: "Microsoft YaHei", system-ui, sans-serif !important;
+                pointer-events: auto !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                clip: auto !important;
+                clip-path: none !important;
+                transform: none !important;
+                filter: none !important;
+                max-height: none !important;
+            }
+            #episode-title-settings-panel select {
+                width: 100% !important;
+                min-height: 32px !important;
+                height: auto !important;
+                background: rgba(255,255,255,0.1) !important;
+                border: 1px solid ${theme.panelBorder} !important;
+                border-radius: 6px !important;
+                color: #fff !important;
+                padding: 6px 8px !important;
+                font-size: 12px !important;
+                box-sizing: border-box !important;
+                display: block !important;
+                -webkit-appearance: menulist !important;
+                appearance: menulist !important;
+                cursor: pointer !important;
+            }
+            #episode-title-settings-panel select option {
+                color: #111 !important;
+                background: #fff !important;
+            }
+            #episode-title-settings-panel input[type="color"] {
+                height: 32px !important;
+                width: 100% !important;
+                min-height: 32px !important;
+                cursor: pointer !important;
+                display: block !important;
+                -webkit-appearance: auto !important;
+                appearance: auto !important;
+                background: transparent !important;
+                border: 1px solid ${theme.panelBorder} !important;
+                border-radius: 6px !important;
+                padding: 2px !important;
+            }
+            #episode-title-settings-panel input[type="range"] {
+                width: 100% !important;
+                height: 24px !important;
+                min-height: 24px !important;
+                display: block !important;
+                -webkit-appearance: auto !important;
+                appearance: auto !important;
+                background: transparent !important;
+                cursor: pointer !important;
+                margin: 4px 0 !important;
             }
             #episode-title-settings-panel input[type="text"],
-            #episode-title-settings-panel input[type="color"],
-            #episode-title-settings-panel select {
-                width: 100%;
-                background: rgba(255,255,255,0.1);
-                border: 1px solid ${theme.panelBorder};
-                border-radius: 6px;
-                color: #fff;
-                padding: 6px 8px;
-                font-size: 12px;
-                box-sizing: border-box;
+            #episode-title-settings-panel input[type="number"],
+            #episode-title-settings-panel input:not([type]) {
+                width: 100% !important;
+                min-height: 30px !important;
+                display: block !important;
+                box-sizing: border-box !important;
+                background: rgba(255,255,255,0.1) !important;
+                border: 1px solid ${theme.panelBorder} !important;
+                border-radius: 6px !important;
+                color: #fff !important;
+                padding: 6px 8px !important;
+                font-size: 12px !important;
+                -webkit-appearance: none !important;
+                appearance: none !important;
             }
-            #episode-title-settings-panel input[type="color"] { height: 32px; cursor: pointer; }
             #episode-title-settings-panel button {
-                width: 100%;
-                margin-top: 12px;
-                padding: 8px;
-                background: rgba(255,255,255,0.1);
-                border: 1px solid ${theme.panelBorder};
-                border-radius: 6px;
-                color: ${theme.accent};
-                cursor: pointer;
-                font-size: 12px;
+                width: 100% !important;
+                margin-top: 12px !important;
+                padding: 8px !important;
+                min-height: 34px !important;
+                background: rgba(255,255,255,0.1) !important;
+                border: 1px solid ${theme.panelBorder} !important;
+                border-radius: 6px !important;
+                color: ${theme.accent} !important;
+                cursor: pointer !important;
+                font-size: 12px !important;
+                display: inline-block !important;
+                -webkit-appearance: none !important;
+                appearance: none !important;
             }
-            #episode-title-settings-panel button:hover { background: rgba(255,255,255,0.2); }
-            #episode-title-settings-panel input[type="checkbox"] { margin-right: 6px; }
+            #episode-title-settings-panel button:hover { background: rgba(255,255,255,0.2) !important; }
+            #episode-title-settings-panel input[type="checkbox"],
+            #episode-title-settings-panel input[type="radio"] {
+                margin-right: 8px !important;
+                margin-left: 0 !important;
+                width: 16px !important;
+                height: 16px !important;
+                min-width: 16px !important;
+                min-height: 16px !important;
+                max-width: 18px !important;
+                max-height: 18px !important;
+                display: inline-block !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                position: static !important;
+                left: auto !important;
+                top: auto !important;
+                right: auto !important;
+                bottom: auto !important;
+                clip: auto !important;
+                clip-path: none !important;
+                transform: none !important;
+                -webkit-appearance: checkbox !important;
+                appearance: checkbox !important;
+                accent-color: ${theme.accent} !important;
+                background: #fff !important;
+                border: 1px solid rgba(255,255,255,0.55) !important;
+                border-radius: 3px !important;
+                vertical-align: -3px !important;
+                pointer-events: auto !important;
+                flex-shrink: 0 !important;
+                box-sizing: border-box !important;
+                float: none !important;
+                scale: 1 !important;
+            }
+            #episode-title-settings-panel input[type="radio"] {
+                -webkit-appearance: radio !important;
+                appearance: radio !important;
+                border-radius: 50% !important;
+            }
+            #episode-title-settings-panel label {
+                display: flex !important;
+                align-items: center !important;
+                flex-wrap: wrap !important;
+                gap: 6px !important;
+                cursor: pointer !important;
+                line-height: 1.45 !important;
+                color: #eee !important;
+                margin: 6px 0 !important;
+                padding: 0 !important;
+                width: auto !important;
+                height: auto !important;
+                position: static !important;
+            }
+            #episode-title-settings-panel label input[type="checkbox"],
+            #episode-title-settings-panel label input[type="radio"] {
+                flex: 0 0 16px !important;
+                order: 0 !important;
+            }
             #episode-title-settings-panel .ets-divider {
                 border-top: 1px solid ${theme.panelBorder};
                 margin: 12px 0 4px;
