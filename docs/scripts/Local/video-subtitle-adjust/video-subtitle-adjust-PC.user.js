@@ -2,7 +2,8 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.28
+// @version      2.0.29
+// @changelog   2026-12-15 2.0.29 修复误伤：iframe 强制样式不再抬超高 z-index/display:block；跳过进度条与剧名层；字幕层 pointer-events:none
 // @changelog   2026-12-15 2.0.28 华人站系统大全屏根因：去掉 @noframes + 允许 /Player/ iframe 内运行，字幕样式在 top layer 内直接生效
 // @changelog   2026-12-15 2.0.27 华人站系统大全屏：加强同源 iframe 字幕注入（不依赖 effectsActive 误判；全屏后多轮重试；cue/art 内联强制）
 // @changelog   2026-12-15 2.0.26 华人站：父页 @noframes 进不了播放器 iframe，大全屏时往同源 /Player/ iframe 注入字幕 CSS，使样式在原生全屏下生效
@@ -756,48 +757,52 @@
         let vars;
         try { vars = styleVars(); } catch (e) { return; }
         const fs = vars.fs, fw = vars.fw, color = vars.color, textShadow = vars.textShadow;
-        const bg = vars.bg, op = vars.op, lh = vars.lh;
+        const op = vars.op, lh = vars.lh;
         const bottom = (typeof config.bottom === 'number' ? config.bottom : 12);
-        const sel = [
-            '.art-subtitle', '.art-subtitle *',
-            '.dplayer-subtitle', '.dplayer-subtitle *',
-            '.vjs-text-track-display', '.vjs-text-track-cue', '.vjs-text-track-cue *',
-            '[class*="art-subtitle"]', '[class*="subtitle"]:not(button):not(input):not(a)',
-            'video::cue'
-        ].join(',');
+        const CTRL_SEL = '.art-bottom, .art-controls, .art-control, .art-progress, .art-info, ' +
+            '.dplayer-controller, .dplayer-bar, .dplayer-icons, .dplayer-menu, ' +
+            '.vjs-control-bar, .plyr__controls, #episode-vertical-title, [data-ets-frame-local], ' +
+            '[data-ets-iframe-mirror], [id^="ets-"]';
         let nodes = [];
-        try { nodes = doc.querySelectorAll('.art-subtitle, .art-subtitle span, .dplayer-subtitle, .dplayer-subtitle span, .vjs-text-track-cue, .vjs-text-track-cue > div, [class*="subtitle"] span, [class*="Subtitle"] span'); } catch (e) {}
+        try {
+            // 只打明确字幕节点，禁止 [class*=subtitle] 扫全站
+            nodes = doc.querySelectorAll(
+                '.art-subtitle, .art-subtitle span, ' +
+                '.dplayer-subtitle, .dplayer-subtitle span, ' +
+                '.vjs-text-track-cue, .vjs-text-track-cue > div'
+            );
+        } catch (e) {}
         for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i];
             try {
                 if (!n || !n.style) continue;
+                if (n.closest && n.closest(CTRL_SEL)) continue;
+                if (n.id === 'episode-vertical-title' || (n.getAttribute && n.getAttribute('data-ets-frame-local'))) continue;
                 const t = (n.textContent || '').trim();
                 if (!t || t.length > 280) continue;
-                // 跳过明显控件
                 const cls = String(n.className || '');
-                if (/btn|button|menu|setting|control|icon|danmaku|bullet/i.test(cls)) continue;
+                if (/btn|button|menu|setting|control|icon|danmaku|bullet|progress|bar|controller/i.test(cls)) continue;
                 n.style.setProperty('font-size', fs + 'px', 'important');
                 n.style.setProperty('font-weight', String(fw), 'important');
                 n.style.setProperty('color', color, 'important');
                 n.style.setProperty('text-shadow', textShadow, 'important');
                 n.style.setProperty('opacity', String(op), 'important');
                 n.style.setProperty('line-height', String(lh), 'important');
-                n.style.setProperty('visibility', 'visible', 'important');
-                n.style.setProperty('display', 'block', 'important');
+                n.style.setProperty('pointer-events', 'none', 'important');
+                // 绝不改 display / z-index，避免盖住进度条与剧名
             } catch (e) {}
         }
-        // 容器底距
         try {
-            doc.querySelectorAll('.art-subtitle, .dplayer-subtitle, .vjs-text-track-display').forEach(function (box) {
+            doc.querySelectorAll('.art-subtitle, .dplayer-subtitle').forEach(function (box) {
                 try {
+                    if (box.closest && box.closest(CTRL_SEL)) return;
                     box.style.setProperty('bottom', bottom + '%', 'important');
                     box.style.setProperty('margin-bottom', '0', 'important');
-                    box.style.setProperty('z-index', '2147483646', 'important');
-                    box.style.setProperty('visibility', 'visible', 'important');
+                    box.style.setProperty('pointer-events', 'none', 'important');
+                    // 保持默认叠层，不要 2147483646
                 } catch (e) {}
             });
         } catch (e) {}
-        // textTracks
         try {
             doc.querySelectorAll('video').forEach(function (v) {
                 try {
@@ -1448,7 +1453,29 @@ span.bili-subtitle-x-subtitle-panel-text,
 
         // —— 通用开源播放器（收窄，不用 [class*=subtitle] 扫全站）——
         const players = `
-/* 通用开源 / 常见播放器 */
+/* 保护剧名脚本与进度条：字幕样式不得盖住它们 */
+#episode-vertical-title,
+[data-ets-frame-local],
+[data-ets-iframe-mirror],
+#ets-fs-title-mirror,
+#ets-fs-settings-gear {
+    pointer-events: none !important;
+}
+.art-bottom,
+.art-controls,
+.art-control,
+.art-progress,
+.dplayer-controller,
+.dplayer-bar,
+.dplayer-icons,
+.vjs-control-bar {
+    /* 不在此改 z-index，仅避免字幕层抢事件 */
+}
+.art-subtitle,
+.dplayer-subtitle,
+.vjs-text-track-display {
+    pointer-events: none !important;
+}
 .dplayer-subtitle,
 .dplayer-subtitle span,
 .vjs-text-track-display,
