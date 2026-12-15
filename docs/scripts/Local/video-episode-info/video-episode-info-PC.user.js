@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.45
+// @version      10.1.46
+// @changelog   2026-12-14 10.1.46 PC 大全屏镜像：同步 titleEl 的 innerHTML（保留竖排多列/集数结构），不再只写 textContent；位置与 applyTitleStyle 对齐（贴边 0+margin）；补 padding/flex/letter-spacing；样式表不再写死颜色与 writing-mode / PC FS mirror: copy full title HTML, match side pin rules, keep column layout
 // @changelog   2026-12-14 10.1.45 PC 大全屏位置/颜色：按 config.position+offsetY 重算（居中用 50%+translate，不再贴顶）；颜色固定用 config.color；渐变在镜像中用纯色近似 / PC FS: recompute center/offsets from config; solid color from config.color
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
@@ -1268,14 +1269,19 @@
             if (!__etsIframeStyle || !doc.contains(__etsIframeStyle)) {
                 __etsIframeStyle = doc.createElement('style');
                 __etsIframeStyle.id = 'ets-iframe-mirror-style';
+                // 只保证可见性/层级；颜色、writing-mode、字重由下方 inline !important 按 config 写入，避免写死黄字/竖排
                 __etsIframeStyle.textContent = '#' + MIRROR_ID + '{' +
-                    'z-index:2147483647!important;display:block!important;' +
+                    'z-index:2147483647!important;' +
                     'visibility:visible!important;opacity:1!important;' +
-                    'pointer-events:none!important;writing-mode:vertical-lr!important;' +
-                    'text-orientation:upright!important;font-weight:900!important;' +
-                    'color:#ffe100!important;-webkit-text-fill-color:#ffe100!important;' +
+                    'pointer-events:none!important;' +
+                    'text-orientation:upright!important;' +
                     'text-shadow:0 0 4px #000,0 0 8px #000,2px 2px 3px #000!important;' +
-                    '}';
+                    'box-sizing:border-box!important;' +
+                    '}' +
+                    '#' + MIRROR_ID + ' .evt-cols{display:flex!important;flex-direction:column!important;align-items:flex-end!important;width:fit-content;}' +
+                    '#' + MIRROR_ID + ' .evt-col{display:block;flex:0 0 auto;min-width:1.05em;white-space:pre;box-sizing:content-box;}' +
+                    '#' + MIRROR_ID + ' .evt-combine{text-combine-upright:all;-webkit-text-combine:horizontal;}' +
+                    '#' + MIRROR_ID + ' .evt-ep-digits{text-combine-upright:all;-webkit-text-combine:horizontal;}';
                 (doc.head || doc.documentElement).appendChild(__etsIframeStyle);
             }
         } catch (e) {}
@@ -1317,7 +1323,25 @@
             } catch (e) {}
         }
 
-        try { remote.textContent = text; } catch (e) { return false; }
+        // 同步完整 HTML（竖排多列 / evt-cols / 集数结构），不要只用 textContent 压扁
+        let html = '';
+        try {
+            if (titleEl && (titleEl.innerHTML || '').trim()) {
+                html = titleEl.innerHTML;
+                __etsLastTitleHtml = html;
+            } else if (__etsLastTitleHtml) {
+                html = __etsLastTitleHtml;
+            }
+        } catch (e) {}
+        try {
+            if (html) {
+                if (remote.innerHTML !== html) remote.innerHTML = html;
+            } else {
+                remote.textContent = text;
+            }
+        } catch (e) {
+            try { remote.textContent = text; } catch (e2) { return false; }
+        }
 
         // 按 config 重算位置/颜色（不依赖 display:none 的 titleEl 计算样式）
         const pos = (config && config.position) || 'left';
@@ -1326,8 +1350,9 @@
         const oxPx = (config && typeof config.offsetXPx === 'number') ? config.offsetXPx : 0;
         const isVertical = !(config && config.layout === 'horizontal');
         const nearBottom = oy >= 85;
+        const hasCols = !!(remote.querySelector && remote.querySelector('.evt-cols, .evt-col'));
 
-        let color = '#ffffff';
+        let color = '#ffe100';
         try {
             if (config && config.color) color = String(config.color);
         } catch (e) {}
@@ -1342,21 +1367,33 @@
         } catch (e) {}
         try {
             if (titleEl) {
-                const cfs = parseFloat(window.getComputedStyle(titleEl).fontSize);
-                if (cfs > 10) fsPx = Math.round(cfs);
+                // titleEl 可能被 display:none，仍可读到已写入的 font-size
+                const inlineFs = titleEl.style && titleEl.style.fontSize;
+                if (inlineFs) {
+                    const p = parseFloat(inlineFs);
+                    if (p > 10) fsPx = Math.round(p);
+                } else {
+                    const cfs = parseFloat(window.getComputedStyle(titleEl).fontSize);
+                    if (cfs > 10) fsPx = Math.round(cfs);
+                }
             }
         } catch (e) {}
 
-        let pinLeft = '12px';
+        // 与 applyTitleStyle 的 sidePin 规则对齐：贴边用 0 + margin，居中 50%+translate
+        let pinLeft = '0';
         let pinRight = 'auto';
         let pinTop = '12px';
         let pinBottom = 'auto';
         let pinTransform = 'none';
+        let pinMarginLeft = '0';
+        let pinMarginRight = '0';
+        const sidePad = '12px'; // 镜像无没有 safe-area 变量时的贴边内边距
 
-        // 与 applyTitleStyle 的 sidePin 规则对齐
         if (pos === 'center') {
             pinLeft = 'calc(50% + ' + oxPx + 'px)';
             pinRight = 'auto';
+            pinMarginLeft = '0';
+            pinMarginRight = '0';
             if (nearBottom) {
                 pinTop = 'auto';
                 pinBottom = (-oyPx) + 'px';
@@ -1367,9 +1404,10 @@
                 pinTransform = 'translate(-50%, -50%)';
             }
         } else if (pos === 'right') {
-            pinRight = '12px';
+            pinRight = '0';
             pinLeft = 'auto';
-            if (oxPx) pinRight = 'calc(12px + ' + (-oxPx) + 'px)';
+            pinMarginRight = 'calc(' + sidePad + ' + ' + (-oxPx) + 'px)';
+            pinMarginLeft = '0';
             if (nearBottom) {
                 pinTop = 'auto';
                 pinBottom = (-oyPx) + 'px';
@@ -1381,9 +1419,10 @@
             }
         } else {
             // left
-            pinLeft = '12px';
+            pinLeft = '0';
             pinRight = 'auto';
-            if (oxPx) pinLeft = 'calc(12px + ' + oxPx + 'px)';
+            pinMarginLeft = 'calc(' + sidePad + ' + ' + oxPx + 'px)';
+            pinMarginRight = '0';
             if (nearBottom) {
                 pinTop = 'auto';
                 pinBottom = (-oyPx) + 'px';
@@ -1396,6 +1435,7 @@
         }
 
         const posType = useAbsolute ? 'absolute' : 'fixed';
+        const gapPx = Math.max(0, Number((config && config.columnGap) || 0));
         try {
             const set = function (k, v) {
                 if (v == null || v === '') return;
@@ -1407,9 +1447,18 @@
             set('top', pinTop);
             set('bottom', pinBottom);
             set('transform', pinTransform);
+            set('margin-left', pinMarginLeft);
+            set('margin-right', pinMarginRight);
+            set('margin-top', '0');
+            set('margin-bottom', '0');
             set('inset', 'auto');
             set('z-index', '2147483647');
-            set('display', 'block');
+            set('display', hasCols ? 'flex' : 'block');
+            if (hasCols) {
+                set('flex-direction', 'column');
+                set('align-items', 'flex-end');
+                set('gap', gapPx + 'px');
+            }
             set('visibility', 'visible');
             set('opacity', '1');
             set('pointer-events', 'none');
@@ -1419,7 +1468,8 @@
             set('text-orientation', 'upright');
             set('font-weight', (config && config.fontWeight) ? String(config.fontWeight) : '900');
             set('font-size', fsPx + 'px');
-            set('line-height', '1.25');
+            set('line-height', isVertical ? (fsPx + gapPx) + 'px' : Math.round(fsPx * 1.35) + 'px');
+            set('letter-spacing', isVertical ? '6px' : '2px');
             set('color', color);
             set('-webkit-text-fill-color', color);
             set('background', 'transparent');
@@ -1429,12 +1479,16 @@
             set('text-shadow', '0 0 4px #000, 0 0 8px #000, 2px 2px 3px #000');
             set('filter', 'none');
             set('max-height', isVertical ? '90%' : 'none');
+            set('max-width', isVertical ? '78vw' : 'min(72vw, 560px)');
             set('width', 'fit-content');
             set('overflow', 'visible');
-            set('margin', '0');
+            set('padding', isVertical ? '20px 8px 4px' : '8px 16px');
+            set('box-sizing', 'border-box');
+            set('white-space', isVertical ? 'pre' : 'pre-wrap');
+            set('font-family', '"Microsoft YaHei", "PingFang SC", sans-serif');
             try {
                 if (titleEl) {
-                    const ff = window.getComputedStyle(titleEl).fontFamily;
+                    const ff = (titleEl.style && titleEl.style.fontFamily) || '';
                     if (ff) set('font-family', ff);
                 }
             } catch (e) {}
