@@ -2,7 +2,9 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.23
+// @version      2.0.25
+// @changelog   2026-12-15 2.0.25 修复误伤：取消「原生大全屏一律不启用样式」，恢复各站正常覆盖；仅保留华人站不 exit/不桥接全屏
+// @changelog   2026-12-15 2.0.24 大全屏不启用样式；华人站禁用 recover exit+request 与 FS 桥接
 // @changelog   2026-12-14 2.0.23 华人直播 huaren.live：修复字幕脚本不启动——加入视频站白名单与 isKnownPlayerPage；加强 ArtPlayer 字幕选择器；原生全屏落在 <video> 时改挂播放器容器 / fix startup on huaren.live: whitelist + known player; ArtPlayer selectors; FS host recovery
 // @changelog   2026-12-13 2.0.21 修爱奇艺全屏时外挂字幕角标拖不动：播放器在捕获阶段吞掉 pointerdown，角标自身监听收不到；改为 window 捕获阶段接管拖动，锁定态给出提示，拖动不再触发播放器控件
 // @changelog   2026-12-13 2.0.20 过滤今日热播类型标签（支持「都市 · 家庭」带空格分隔）；补充常见类型词整行丢弃
@@ -678,6 +680,25 @@
         return false;
     }
 
+    function isNativeFullscreen() {
+        try {
+            return !!(document.fullscreenElement || document.webkitFullscreenElement ||
+                document.mozFullScreenElement || document.msFullscreenElement);
+        } catch (e) { return false; }
+    }
+
+    function isHuarenHost() {
+        try { return /(^|\.)huaren\.live$/i.test(location.hostname || ''); }
+        catch (e) { return false; }
+    }
+
+    /** 是否应用字幕样式：尊重「启用」与「仅全屏时启用」；不再因原生全屏整站关死 */
+    function effectsActive() {
+        if (!config || !config.enabled) return false;
+        if (config.fullscreenOnly && !isFullscreen()) return false;
+        return true;
+    }
+
     // ===== 全屏兼容：站点把 <video> 本身送进全屏时，改由它的播放器容器全屏 =====
     // 原生全屏只渲染 fullscreenElement 自身：<video> 不渲染子节点、兄弟节点也留在下层，
     // 于是挂在 body / documentElement 的剧名、时间条、字幕面板全部不可见（央视频等站点即如此）。
@@ -709,10 +730,12 @@
     // 原生全屏落在 <video> 时浮层/外挂字幕看不见：退出后改由 ArtPlayer 等容器全屏
     let __vsaFsRecovering = false;
     function recoverVideoFullscreenHost() {
+        try { if (isHuarenHost()) return false; } catch (e) {}
         if (__vsaFsRecovering) return false;
         const fsEl = document.fullscreenElement || document.webkitFullscreenElement ||
             document.mozFullScreenElement || document.msFullscreenElement || null;
         if (!fsEl || !FS_NO_CHILD_TAGS[fsEl.tagName]) return false;
+        if (String(fsEl.tagName || '').toUpperCase() === 'IFRAME') return false;
         const video = fsEl.tagName === 'VIDEO' ? fsEl : document.querySelector('video');
         const host = fsHostFor(video);
         if (!host || host === fsEl) return false;
@@ -738,6 +761,8 @@
     }
 
     function bridgeVideoFullscreen() {
+        // 华人站：不改写 requestFullscreen，避免进不了全屏
+        try { if (isHuarenHost()) return; } catch (e) {}
         FS_REQUEST_API.forEach(function (name) {
             let desc;
             try { desc = Object.getOwnPropertyDescriptor(Element.prototype, name); } catch (e) { return; }
@@ -913,7 +938,7 @@ html.vsa-local-on .html5-video-player .caption-window {
         if (!config.enabled) {
             return `/* vsa disabled */\n\n${localSub}\n\n${iqMirrorCss}`;
         }
-        if (config.fullscreenOnly && !isFullscreen()) {
+        if (!effectsActive()) {
             return `/* vsa idle: fullscreen only */\n\n${localSub}\n\n${iqMirrorCss}`;
         }
 
@@ -2661,7 +2686,7 @@ aa-videoplayer .vjs-text-track-cue > div,
     }
 
     function applyCrop() {
-        const active = config.enabled && config.cropBars && !(config.fullscreenOnly && !isFullscreen());
+        const active = effectsActive() && config.cropBars;
         const video = pickVideo();
         if (!active || !video) { restoreCrop(); return; }
 
@@ -2718,14 +2743,14 @@ aa-videoplayer .vjs-text-track-cue > div,
         }
         // 字幕层定位/覆盖层：按当前站点档案分发；关闭或非全屏时清掉，避免残留覆盖
         try {
-            if (config.enabled && !(config.fullscreenOnly && !isFullscreen())) tuneSubLayer();
+            if (effectsActive()) tuneSubLayer();
             else { clearIqiyi(); clearIqMirror(); }
         } catch (e) { /* ignore */ }
         // 腾讯视频：txp 字幕容器单独用内联样式定位；覆盖层接管时不再动它，免得两套定位互相顶
         try {
             const pTx = currentSubProfile();
             const mirrorOwns = !!(pTx && belowBarOn(pTx));
-            if (config.enabled && !(config.fullscreenOnly && !isFullscreen()) && !mirrorOwns) tuneTx();
+            if (effectsActive() && !mirrorOwns) tuneTx();
             else clearTx();
         } catch (e) { /* ignore */ }
         // 电影黑边：按开关决定是否裁切铺满（关掉/离开全屏立即还原原始 object-fit）
@@ -2802,7 +2827,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         window.addEventListener('resize', () => {
             try { applyCrop(); } catch (e) { /* ignore */ }
             try { tuneSubLayer(); } catch (e) { /* ignore */ }
-            if (config.fullscreenOnly) setTimeout(applyStyle, 120);
+            setTimeout(applyStyle, 120); // 进出大全屏都要重算（大全屏不启用）
         });
         // 滚动时角标跟着视频走：applyStyle 只在 DOM 变动时触发，滚动不一定有变动
         window.addEventListener('scroll', () => {
@@ -2825,7 +2850,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         }, 4000);
         // YouTube / B站 会写行内 font-size/color 等，纯 CSS !important 偶发输；轮询强制写回本脚本口径
         setInterval(() => {
-            if (!config.enabled || (config.fullscreenOnly && !isFullscreen())) return;
+            if (!effectsActive()) return;
             // 外挂在用：不要再给站点 CC/软字幕强制写 visibility:visible / 字号，否则会抵消 hide
             if (typeof localCues !== 'undefined' && localCues && localCues.length) {
                 try { syncLocalOverSiteSoft(); } catch (e) { /* ignore */ }
@@ -3920,7 +3945,7 @@ aa-videoplayer .vjs-text-track-cue > div,
 
     function subStateInfo() {
         if (!config.enabled) return { on: false, reason: '' };
-        if (config.fullscreenOnly && !isFullscreen()) return { on: false, reason: '' };
+        if (!effectsActive()) return { on: false, reason: '' };
         if (!subStateSoftNow(Date.now())) {
             return { on: false, reason: subType.kind === 'hard' ? '硬字幕' : '无软字幕' };
         }
@@ -4422,7 +4447,8 @@ aa-videoplayer .vjs-text-track-cue > div,
                     <span id="vsa-subtypedetail">${subType.detail || ''}</span>
                     <button type="button" class="vsa-mini" id="vsa-subtypedetect">重判</button>
                 </div>
-                <label><input type="checkbox" id="vsa-fullscreenOnly"> 仅全屏时启用</label>
+                <label><input type="checkbox" id="vsa-fullscreenOnly"> 仅全屏时启用（网页全屏）</label>
+                <label class="vsa-hint" style="opacity:.75">华人直播等站不会在进全屏时抢 exit/request，避免进不了全屏。</label>
                 <label><input type="checkbox" id="vsa-cropbars"> 去四周黑边·裁切铺满（上下/左右黑边均生效，外圈空隙一并压掉）</label>
                 <label><input type="checkbox" id="vsa-fabhidden"> 隐藏页面设置悬浮按钮</label>
                 <label><input type="checkbox" id="vsa-fablocked"> 锁定悬浮按钮位置（锁定后不可拖动）</label>
