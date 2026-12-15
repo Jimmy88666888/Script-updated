@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.53
+// @version      10.1.54
+// @changelog   2026-12-15 10.1.54 进全屏：华人站禁用 requestFullscreen 桥接；checkFullscreen 不再调 demote；启动时清掉残留 CSS 伪全屏样式 / huaren: no FS bridge, no demote on change, clear leftover CSS-FS
 // @changelog   2026-12-15 10.1.53 修复进不了原生全屏：demoteIframeNativeFullscreen 不再 exitFullscreen / stop auto-exiting native fullscreen
 // @changelog   2026-12-14 10.1.52 横排去掉胶囊形胶囊外壳：border-radius 999px→10px，overflow 改为 visible，避免外框像椭圆裁切 / horizontal: drop pill radius 999px, use 10px rounded rect, overflow visible
 // @changelog   2026-12-14 10.1.51 PC 华人直播：网页全屏只显示父页一层剧名；仅原生 iframe 大全屏才用帧内一层；互斥避免双层叠字 / page-FS parent only; native iframe-FS frame only; no double overlay
@@ -931,6 +932,14 @@
     }
 
     function bridgeVideoFullscreen() {
+        // 华人直播 / 播放器 iframe：不要改写 requestFullscreen。
+        // 桥接曾把目标改挂到其它节点，配合 demote 会导致「点了全屏马上退出 / 进不去」。
+        try {
+            if (typeof isHuarenHost === 'function' && isHuarenHost()) return;
+            if (typeof isInPlayerFrame === 'function' && isInPlayerFrame()) {
+                if (/(^|\.)huaren\.live$/i.test(location.hostname || '') || /\/Player\//i.test(location.pathname || '')) return;
+            }
+        } catch (e) {}
         // 1) 标准 requestFullscreen：video 或 dplayer 内部节点 → 改挂到 .dplayer 根
         FS_REQUEST_API.forEach(function (name) {
             let desc;
@@ -1158,53 +1167,23 @@
         __etsCssFsPrevStyle = '';
     }
 
-    /** 原生全屏是播放器 iframe 时：不要 exit（否则用户进不了大全屏）。
-     *  只协调剧名：藏父页一层，通知帧内绘制 / 必要时镜像。 */
+    /** 已废弃自动降级：绝不能在进全屏时 exit / 改 CSS，否则表现为进不了全屏。仅同步剧名。 */
     function demoteIframeNativeFullscreen() {
         if (!isHuarenHost()) return false;
         let fsEl = null;
         try { fsEl = getNativeFullscreenElement(); } catch (e) {}
-        if (!fsEl || String(fsEl.tagName || '').toUpperCase() !== 'IFRAME') {
-            try {
-                if (titleEl && !getPlayerFullscreenIframe()) {
-                    titleEl.style.removeProperty('display');
-                    titleEl.style.removeProperty('opacity');
-                }
-            } catch (e) {}
-            return false;
-        }
-        // 父页不在 top layer：藏顶层剧名，避免误以为还在
+        if (!fsEl || String(fsEl.tagName || '').toUpperCase() !== 'IFRAME') return false;
         try {
             if (titleEl) {
                 titleEl.style.setProperty('display', 'none', 'important');
                 titleEl.style.setProperty('opacity', '0', 'important');
             }
         } catch (e) {}
-        try { clearIframeTitleMirror(); } catch (e) {}
         try {
             if (fsEl.contentWindow) {
                 fsEl.contentWindow.postMessage({ type: 'ets-paint-frame-title' }, '*');
             }
         } catch (e) {}
-        // 帧内没有剧名时再镜像一份（不 exit 全屏）
-        setTimeout(function () {
-            try {
-                const still = getNativeFullscreenElement();
-                if (!(still && String(still.tagName || '').toUpperCase() === 'IFRAME')) return;
-                let hasFrame = false;
-                try {
-                    const idoc = still.contentDocument;
-                    const fl = idoc && idoc.querySelector('[data-ets-frame-local]');
-                    if (fl && (fl.textContent || '').trim()) {
-                        const d = (fl.style && fl.style.display) || '';
-                        if (d !== 'none') hasFrame = true;
-                    }
-                } catch (e) {}
-                if (!hasFrame) {
-                    try { syncTitleIntoFullscreenIframe(); } catch (e) {}
-                }
-            } catch (e) {}
-        }, 150);
         return true;
     }
 
@@ -5529,8 +5508,33 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     function checkFullscreen() {
         try { recoverVideoFullscreenHost(); } catch (e) {}
-        // 华人直播：iframe 原生大全屏 → CSS 铺满，剧名留在顶层
-        try { demoteIframeNativeFullscreen(); } catch (e) {}
+        // 不再 demote/exit：只同步剧名显示
+        try {
+            if (typeof isHuarenHost === 'function' && isHuarenHost()) {
+                const fsEl = getNativeFullscreenElement();
+                if (fsEl && String(fsEl.tagName || '').toUpperCase() === 'IFRAME') {
+                    try {
+                        if (titleEl) {
+                            titleEl.style.setProperty('display', 'none', 'important');
+                            titleEl.style.setProperty('opacity', '0', 'important');
+                        }
+                    } catch (e) {}
+                    try {
+                        if (fsEl.contentWindow) {
+                            fsEl.contentWindow.postMessage({ type: 'ets-paint-frame-title' }, '*');
+                        }
+                    } catch (e) {}
+                } else {
+                    try {
+                        if (titleEl) {
+                            titleEl.style.removeProperty('display');
+                            titleEl.style.removeProperty('opacity');
+                        }
+                    } catch (e) {}
+                    try { clearIframeTitleMirror(); } catch (e) {}
+                }
+            }
+        } catch (e) {}
         boostDetect();   // v6.8.73：切全屏/换宿主后短时间内加快探测，稳定两拍即生效
         mountOverlays();
         applyTitleStyle(true); // 全屏切换必须强制重绘，避免样式指纹跳过导致「全屏不显示」
@@ -7247,6 +7251,25 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         } catch (e) { return; }
         if (window.__etsHuarenPcBoost) return;
         window.__etsHuarenPcBoost = true;
+
+        // 清掉历史版本留下的 CSS 伪全屏（iframe 被 fixed 铺满会干扰真正全屏）
+        try {
+            if (typeof clearCssFullscreenIframe === 'function') clearCssFullscreenIframe();
+        } catch (e) {}
+        try {
+            document.querySelectorAll('iframe[data-ets-css-fs], iframe').forEach(function (ifr) {
+                try {
+                    if (ifr.getAttribute('data-ets-css-fs') === '1') {
+                        ifr.removeAttribute('data-ets-css-fs');
+                        ['position','inset','left','top','right','bottom','width','height','max-width','max-height','z-index','margin','border','background'].forEach(function (p) {
+                            try { ifr.style.removeProperty(p); } catch (e) {}
+                        });
+                    }
+                } catch (e) {}
+            });
+            document.documentElement.classList.remove('ets-huaren-css-fs');
+            if (document.body) document.body.classList.remove('ets-huaren-css-fs');
+        } catch (e) {}
 
         let __etsLastFs = false;
 
