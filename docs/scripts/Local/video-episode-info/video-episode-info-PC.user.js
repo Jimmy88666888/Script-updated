@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.34
-// @changelog   2026-12-14 10.1.34 PC 按移动端方案：去掉 @noframes，播放器 iframe 内运行；全屏时在帧内同步父页剧名样式；父页藏顶层防重复；不再拦截大全屏 / PC same as mobile: run in player iframe, sync parent title styles, allow native FS
+// @version      10.1.35
+// @changelog   2026-12-14 10.1.35 PC 华人直播大全屏重做：父页向同源 iframe 强写可见剧名镜像（不依赖帧内脚本）；读不到 contentDocument 时才 CSS 降级；全屏期间持续重试 / PC huaren FS: parent forces visible mirror into iframe; CSS demote only if no contentDocument
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
@@ -1178,22 +1178,40 @@
     }
 
     function syncTitleIntoFullscreenIframe() {
-        const iframe = getPlayerFullscreenIframe();
+        // PC：父页把剧名强写进全屏 iframe（不依赖帧内是否注入了脚本）
+        let iframe = null;
+        try {
+            const fs = getNativeFullscreenElement();
+            if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') iframe = fs;
+        } catch (e) {}
+        if (!iframe) {
+            try { iframe = getPlayerFullscreenIframe(); } catch (e) {}
+        }
         if (!iframe) {
             clearIframeTitleMirror();
             return false;
         }
-        const doc = getSameOriginIframeDoc(iframe);
+
+        let doc = null;
+        try { doc = getSameOriginIframeDoc(iframe); } catch (e) {}
         if (!doc) {
             clearIframeTitleMirror();
             return false;
         }
-        if (!titleEl || !config.enabled) {
-            clearIframeTitleMirror();
-            return false;
+
+        // 取文本：优先顶层 titleEl（即使已 display:none）
+        let text = '';
+        let html = '';
+        try {
+            if (titleEl) {
+                text = (titleEl.textContent || '').trim();
+                html = titleEl.innerHTML || '';
+            }
+        } catch (e) {}
+        if (!text) {
+            try { text = (document.title || '').trim(); } catch (e) {}
         }
-        const hasText = !!(titleEl.textContent || '').trim() || !!(titleEl.innerHTML || '').trim();
-        if (!hasText && !overlayHasText) {
+        if (!text) {
             clearIframeTitleMirror();
             return false;
         }
@@ -1201,110 +1219,96 @@
         if (__etsIframeDoc && __etsIframeDoc !== doc) clearIframeTitleMirror();
         __etsIframeDoc = doc;
 
-        // 帧内兜底样式
+        // 样式标签
         try {
             if (!__etsIframeStyle || !doc.contains(__etsIframeStyle)) {
                 __etsIframeStyle = doc.createElement('style');
                 __etsIframeStyle.id = 'ets-iframe-mirror-style';
                 __etsIframeStyle.textContent = [
-                    '#episode-vertical-title[data-ets-iframe-mirror] {',
-                    '  position: fixed !important;',
-                    '  left: 10px !important;',
-                    '  top: 10vh !important;',
-                    '  right: auto !important;',
-                    '  bottom: auto !important;',
-                    '  inset: auto !important;',
-                    '  width: fit-content !important;',
-                    '  max-width: 80vw !important;',
-                    '  max-height: 80vh !important;',
-                    '  z-index: 2147483647 !important;',
-                    '  pointer-events: none !important;',
-                    '  display: block !important;',
-                    '  visibility: visible !important;',
-                    '  opacity: 1 !important;',
-                    '  transform: none !important;',
-                    '  overflow: visible !important;',
+                    '#episode-vertical-title[data-ets-iframe-mirror]{',
+                    'position:fixed!important;',
+                    'left:12px!important;top:10vh!important;',
+                    'right:auto!important;bottom:auto!important;inset:auto!important;',
+                    'z-index:2147483647!important;',
+                    'display:block!important;visibility:visible!important;opacity:1!important;',
+                    'pointer-events:none!important;transform:none!important;',
+                    'writing-mode:vertical-lr!important;text-orientation:upright!important;',
+                    'font-weight:900!important;font-size:42px!important;',
+                    'color:#ffe100!important;-webkit-text-fill-color:#ffe100!important;',
+                    'background:none!important;background-image:none!important;',
+                    'text-shadow:0 0 4px #000,0 0 8px #000,2px 2px 3px #000!important;',
+                    'filter:none!important;max-height:80vh!important;width:fit-content!important;',
                     '}',
-                ].join('\\n');
+                ].join('');
                 (doc.head || doc.documentElement).appendChild(__etsIframeStyle);
             }
         } catch (e) {}
 
         let remote = __etsIframeTitle;
-        // 始终挂在 iframe 的 body 上，避免 .dplayer 的 overflow/transform 裁切 fixed
-        const mountHost = doc.body || doc.documentElement;
+        const host = doc.body || doc.documentElement;
         if (!remote || !doc.contains(remote)) {
             remote = doc.createElement('div');
             remote.id = 'episode-vertical-title';
             remote.setAttribute('data-ets-iframe-mirror', '1');
-            try { mountHost.appendChild(remote); } catch (e) { return false; }
+            try { host.appendChild(remote); } catch (e) { return false; }
             __etsIframeTitle = remote;
-        } else if (remote.parentElement !== mountHost) {
-            try { mountHost.appendChild(remote); } catch (e) {}
+        } else if (remote.parentNode !== host) {
+            try { host.appendChild(remote); } catch (e) {}
         }
 
         try {
-            if (remote.innerHTML !== titleEl.innerHTML) {
-                remote.innerHTML = titleEl.innerHTML;
+            if (html && html.length > 10) {
+                if (remote.innerHTML !== html) remote.innerHTML = html;
+            } else {
+                remote.textContent = text;
             }
-            // 复制顶层样式作基础
-            remote.style.cssText = titleEl.style.cssText || '';
-            remote.className = titleEl.className || '';
+        } catch (e) {
+            try { remote.textContent = text; } catch (e2) { return false; }
+        }
 
-            // 关键：清掉会把字挤出屏幕的 inset/right（顶层坐标抄进 iframe 会错位）
-            remote.style.removeProperty('inset');
-            remote.style.setProperty('position', 'fixed', 'important');
-            remote.style.setProperty('left', '10px', 'important');
-            remote.style.setProperty('top', '10vh', 'important');
-            remote.style.setProperty('right', 'auto', 'important');
-            remote.style.setProperty('bottom', 'auto', 'important');
-            remote.style.setProperty('width', 'fit-content', 'important');
-            remote.style.setProperty('max-width', '80vw', 'important');
-            remote.style.setProperty('max-height', '80vh', 'important');
-            remote.style.setProperty('z-index', '2147483647', 'important');
-            remote.style.setProperty('pointer-events', 'none', 'important');
-            remote.style.setProperty('display', 'block', 'important');
-            remote.style.setProperty('opacity', '1', 'important');
-            remote.style.setProperty('visibility', 'visible', 'important');
-            remote.style.setProperty('transform', 'none', 'important');
-            remote.style.setProperty('overflow', 'visible', 'important');
-
-            // 彩虹字是 color:transparent + background-clip:text；iframe 里偶发只剩透明看不见。
-            // 若检测到透明字，强制成可见纯色（保留描边感用 text-shadow）。
-            let color = '';
-            try { color = (window.getComputedStyle(titleEl).color || '').replace(/\s/g, ''); } catch (e) {}
-            const inlineColor = (titleEl.style && titleEl.style.color) || '';
-            const isTransparent = /transparent|rgba\((\d+,){3}0\)/i.test(color)
-                || /transparent/i.test(inlineColor)
-                || /transparent/i.test(remote.style.color || '');
-            if (isTransparent) {
-                const fallback = (config && config.color) ? config.color : '#ffe100';
-                remote.style.setProperty('color', fallback, 'important');
-                remote.style.setProperty('-webkit-text-fill-color', fallback, 'important');
-                remote.style.setProperty('background-image', 'none', 'important');
-                remote.style.setProperty('background', 'transparent', 'important');
-                remote.style.setProperty('-webkit-background-clip', 'border-box', 'important');
-                remote.style.setProperty('background-clip', 'border-box', 'important');
-                remote.style.setProperty('text-shadow',
-                    '0 0 4px #000, 0 0 8px #000, 1px 1px 2px #000', 'important');
-                remote.style.setProperty('filter', 'none', 'important');
-            }
-
-            // 竖排保留
+        // 强制可见（不管父页是不是彩虹透明字）
+        try {
+            let color = '#ffe100';
+            try { if (config && config.color) color = config.color; } catch (e) {}
+            let fs = '42px';
             try {
-                const cs = window.getComputedStyle(titleEl);
-                if (cs.writingMode) remote.style.setProperty('writing-mode', cs.writingMode, 'important');
-                if (cs.textOrientation) remote.style.setProperty('text-orientation', cs.textOrientation, 'important');
-                if (cs.fontSize) remote.style.setProperty('font-size', cs.fontSize, 'important');
-                if (cs.fontWeight) remote.style.setProperty('font-weight', cs.fontWeight, 'important');
-                if (cs.fontFamily) remote.style.setProperty('font-family', cs.fontFamily, 'important');
+                if (titleEl) {
+                    const cfs = window.getComputedStyle(titleEl).fontSize;
+                    if (cfs) fs = cfs;
+                }
             } catch (e) {}
-        } catch (e) {}
-        return true;
+
+            remote.style.cssText = '';
+            const set = function (k, v) { remote.style.setProperty(k, v, 'important'); };
+            set('position', 'fixed');
+            set('left', '12px');
+            set('top', '10vh');
+            set('right', 'auto');
+            set('bottom', 'auto');
+            set('inset', 'auto');
+            set('z-index', '2147483647');
+            set('display', 'block');
+            set('visibility', 'visible');
+            set('opacity', '1');
+            set('pointer-events', 'none');
+            set('transform', 'none');
+            set('writing-mode', 'vertical-lr');
+            set('text-orientation', 'upright');
+            set('font-weight', '900');
+            set('font-size', fs);
+            set('color', color);
+            set('-webkit-text-fill-color', color);
+            set('background', 'transparent');
+            set('background-image', 'none');
+            set('text-shadow', '0 0 4px #000, 0 0 8px #000, 2px 2px 3px #000');
+            set('filter', 'none');
+            set('max-height', '80vh');
+            set('width', 'fit-content');
+        } catch (e) { return false; }
+
+        return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
 
-
-    // 播放器 iframe 内：从父页同步剧名（PC 大全屏与移动端同一路径）
     function isInPlayerFrame() {
         try { return window.top !== window.self; } catch (e) { return true; }
     }
@@ -6752,7 +6756,8 @@
         try { mountOverlays(); } catch (e) {}
         try { bridgeVideoFullscreen(); } catch (e) {}
 
-    // ===== PC 华人直播：与移动端相同——帧内画字 + 父页防重复；不拦截全屏 =====
+
+    // ===== PC 华人直播大全屏：父页强写镜像；失败才 CSS 降级 =====
     (function huarenPcFsBoost() {
         try {
             if (!isHuarenHost() && !(typeof isInPlayerFrame === 'function' && isInPlayerFrame())) return;
@@ -6760,40 +6765,100 @@
         if (window.__etsHuarenPcBoost) return;
         window.__etsHuarenPcBoost = true;
 
-        function tick() {
-            try { paintFrameLocalTitle(); } catch (e) {}
-            try {
-                if (typeof isInPlayerFrame === 'function' && !isInPlayerFrame()) {
-                    const fs = getNativeFullscreenElement();
-                    if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') {
+        let __etsLastFs = false;
+
+        function handleFs() {
+            // 帧内脚本路径
+            try { if (typeof paintFrameLocalTitle === 'function') paintFrameLocalTitle(); } catch (e) {}
+
+            if (typeof isInPlayerFrame === 'function' && isInPlayerFrame()) return;
+
+            let fsEl = null;
+            try { fsEl = getNativeFullscreenElement(); } catch (e) {}
+            const isIframeFs = !!(fsEl && String(fsEl.tagName || '').toUpperCase() === 'IFRAME');
+
+            if (isIframeFs) {
+                __etsLastFs = true;
+                // 先不要藏顶层，等镜像成功再藏（避免既无镜像又藏字）
+                let ok = false;
+                try { ok = !!syncTitleIntoFullscreenIframe(); } catch (e) { ok = false; }
+
+                if (ok) {
+                    try {
                         if (titleEl) {
                             titleEl.style.setProperty('display', 'none', 'important');
                             titleEl.style.setProperty('opacity', '0', 'important');
                         }
-                        try { syncTitleIntoFullscreenIframe(); } catch (e) {}
-                    } else if (titleEl && !(typeof __etsCssFsActive !== 'undefined' && __etsCssFsActive)) {
-                        titleEl.style.removeProperty('display');
-                        titleEl.style.removeProperty('opacity');
+                    } catch (e) {}
+                } else {
+                    // contentDocument 不可用：CSS 降级，让顶层字显示
+                    try {
+                        if (titleEl) {
+                            titleEl.style.removeProperty('display');
+                            titleEl.style.removeProperty('opacity');
+                        }
+                        applyCssFullscreenIframe(fsEl);
+                        __etsDemoting = true;
+                        const exitFn = document.exitFullscreen || document.webkitExitFullscreen ||
+                            document.mozCancelFullScreen || document.msExitFullscreen;
+                        if (exitFn) {
+                            try {
+                                const p = exitFn.call(document);
+                                if (p && p.catch) p.catch(function () {});
+                            } catch (e) {}
+                        }
+                        setTimeout(function () {
+                            applyCssFullscreenIframe(fsEl);
+                            try { forceTitleOnTop(); } catch (e) {}
+                            try { applyTitleStyle(true); } catch (e) {}
+                            __etsDemoting = false;
+                        }, 80);
+                    } catch (e) {
+                        __etsDemoting = false;
                     }
                 }
-            } catch (e) {}
+            } else {
+                if (__etsLastFs) {
+                    __etsLastFs = false;
+                    try { clearIframeTitleMirror(); } catch (e) {}
+                    try {
+                        if (titleEl) {
+                            titleEl.style.removeProperty('display');
+                            titleEl.style.removeProperty('opacity');
+                        }
+                        applyTitleStyle(true);
+                    } catch (e) {}
+                }
+            }
         }
 
         ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(function (ev) {
             document.addEventListener(ev, function () {
-                tick();
-                setTimeout(tick, 50);
-                setTimeout(tick, 200);
+                handleFs();
+                setTimeout(handleFs, 30);
+                setTimeout(handleFs, 120);
+                setTimeout(handleFs, 350);
+                setTimeout(handleFs, 800);
             }, true);
         });
+
         document.addEventListener('click', function () {
-            setTimeout(tick, 100);
-            setTimeout(tick, 400);
+            setTimeout(handleFs, 100);
+            setTimeout(handleFs, 400);
+            setTimeout(handleFs, 900);
         }, true);
 
-        setInterval(tick, 1000);
-        setTimeout(tick, 300);
+        // 全屏期间持续刷新镜像（防止播放器重绘清掉节点）
+        setInterval(function () {
+            try {
+                const fs = getNativeFullscreenElement();
+                if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') {
+                    handleFs();
+                }
+            } catch (e) {}
+        }, 800);
     })();
+
 
         try { refreshMenuCommands(); } catch (e) {}
 
