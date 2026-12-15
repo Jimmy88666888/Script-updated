@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.52
+// @version      10.1.53
+// @changelog   2026-12-15 10.1.53 修复进不了原生全屏：demoteIframeNativeFullscreen 不再 exitFullscreen / stop auto-exiting native fullscreen
 // @changelog   2026-12-14 10.1.52 横排去掉胶囊形胶囊外壳：border-radius 999px→10px，overflow 改为 visible，避免外框像椭圆裁切 / horizontal: drop pill radius 999px, use 10px rounded rect, overflow visible
 // @changelog   2026-12-14 10.1.51 PC 华人直播：网页全屏只显示父页一层剧名；仅原生 iframe 大全屏才用帧内一层；互斥避免双层叠字 / page-FS parent only; native iframe-FS frame only; no double overlay
 // @changelog   2026-12-14 10.1.50 PC 大全屏竖排：按实测高度把 top 钳进视口（与 clampVerticalTitleTop 同逻辑），居中不再因 translateY(-50%) 把「两京十五」顶出屏幕只剩「日第01集」 / clamp FS vertical title into viewport by measured height
@@ -1157,7 +1158,8 @@
         __etsCssFsPrevStyle = '';
     }
 
-    /** 若原生全屏的是播放器 iframe：退出原生全屏，改 CSS 铺满，顶层剧名继续显示 */
+    /** 原生全屏是播放器 iframe 时：不要 exit（否则用户进不了大全屏）。
+     *  只协调剧名：藏父页一层，通知帧内绘制 / 必要时镜像。 */
     function demoteIframeNativeFullscreen() {
         if (!isHuarenHost()) return false;
         let fsEl = null;
@@ -1171,34 +1173,38 @@
             } catch (e) {}
             return false;
         }
-        // 不再藏顶层；交给 CSS 降级路径，保证剧名与设置都在父页可见
+        // 父页不在 top layer：藏顶层剧名，避免误以为还在
         try {
             if (titleEl) {
-                titleEl.style.removeProperty('display');
-                titleEl.style.removeProperty('opacity');
+                titleEl.style.setProperty('display', 'none', 'important');
+                titleEl.style.setProperty('opacity', '0', 'important');
             }
         } catch (e) {}
         try { clearIframeTitleMirror(); } catch (e) {}
         try {
-            applyCssFullscreenIframe(fsEl);
-            __etsDemoting = true;
-            const exitFn = document.exitFullscreen || document.webkitExitFullscreen ||
-                document.mozCancelFullScreen || document.msExitFullscreen;
-            if (exitFn) {
-                try {
-                    const p = exitFn.call(document);
-                    if (p && p.catch) p.catch(function () {});
-                } catch (e) {}
+            if (fsEl.contentWindow) {
+                fsEl.contentWindow.postMessage({ type: 'ets-paint-frame-title' }, '*');
             }
-            setTimeout(function () {
-                try { applyCssFullscreenIframe(fsEl); } catch (e) {}
-                try { forceTitleOnTop(); } catch (e) {}
-                try { applyTitleStyle(true); } catch (e) {}
-                __etsDemoting = false;
-            }, 80);
-        } catch (e) {
-            __etsDemoting = false;
-        }
+        } catch (e) {}
+        // 帧内没有剧名时再镜像一份（不 exit 全屏）
+        setTimeout(function () {
+            try {
+                const still = getNativeFullscreenElement();
+                if (!(still && String(still.tagName || '').toUpperCase() === 'IFRAME')) return;
+                let hasFrame = false;
+                try {
+                    const idoc = still.contentDocument;
+                    const fl = idoc && idoc.querySelector('[data-ets-frame-local]');
+                    if (fl && (fl.textContent || '').trim()) {
+                        const d = (fl.style && fl.style.display) || '';
+                        if (d !== 'none') hasFrame = true;
+                    }
+                } catch (e) {}
+                if (!hasFrame) {
+                    try { syncTitleIntoFullscreenIframe(); } catch (e) {}
+                }
+            } catch (e) {}
+        }, 150);
         return true;
     }
 
