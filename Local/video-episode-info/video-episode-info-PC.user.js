@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.46
+// @version      10.1.47
+// @changelog   2026-12-14 10.1.47 PC 大全屏镜像：强制 position:fixed 相对 iframe 视口（不再 absolute 挂 video 父级）；居中 top:50%+translate 不再因父级高度未撑满而飞出屏幕顶端 / PC FS mirror: always fixed to iframe viewport so center stays on-screen
 // @changelog   2026-12-14 10.1.46 PC 大全屏镜像：同步 titleEl 的 innerHTML（保留竖排多列/集数结构），不再只写 textContent；位置与 applyTitleStyle 对齐（贴边 0+margin）；补 padding/flex/letter-spacing；样式表不再写死颜色与 writing-mode / PC FS mirror: copy full title HTML, match side pin rules, keep column layout
 // @changelog   2026-12-14 10.1.45 PC 大全屏位置/颜色：按 config.position+offsetY 重算（居中用 50%+translate，不再贴顶）；颜色固定用 config.color；渐变在镜像中用纯色近似 / PC FS: recompute center/offsets from config; solid color from config.color
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
@@ -1245,25 +1246,19 @@
 
         const MIRROR_ID = 'ets-fs-title-mirror';
 
-        // 宿主：优先 video 父节点（时间脚本同款），否则 .dplayer，最后 body
-        let host = null;
-        let useAbsolute = false;
+        // 大全屏镜像必须 position:fixed 相对 iframe 视口。
+        // 旧逻辑挂到 video 父级并用 absolute：父级高度未按视口撑满时，top:50%+translateY(-50%)
+        // 会按内容高度计算，整块剧名被拽出屏幕顶端（用户报「居中变飞出顶部」）。
+        // 挂 body/documentElement + fixed，百分比始终相对全屏视口，与顶层 applyTitleStyle 一致。
+        let host = doc.body || doc.documentElement;
+        let useAbsolute = false; // 保留变量名，下方固定用 fixed
         try {
+            // 齿轮仍可贴播放器容器；剧名本身不依赖此 host 做定位参考
             const video = doc.querySelector('video');
             if (video && video.parentElement && video.parentElement !== doc.documentElement) {
-                host = video.parentElement;
-                useAbsolute = true;
-                try {
-                    const pos = (doc.defaultView || window).getComputedStyle(host).position;
-                    if (pos === 'static') host.style.position = 'relative';
-                } catch (e) {}
+                // no-op for title positioning
             }
         } catch (e) {}
-        if (!host) {
-            try { host = doc.querySelector('.dplayer, .dplayer-video-wrap, #player'); } catch (e) {}
-            if (host) useAbsolute = true;
-        }
-        if (!host) host = doc.body || doc.documentElement;
 
         try {
             if (!__etsIframeStyle || !doc.contains(__etsIframeStyle)) {
@@ -1304,22 +1299,14 @@
             remote.id = MIRROR_ID;
             remote.setAttribute('data-ets-iframe-mirror', '1');
             try {
-                if (useAbsolute && host.querySelector && host.querySelector('video')) {
-                    host.insertBefore(remote, host.querySelector('video'));
-                } else {
-                    host.appendChild(remote);
-                }
+                host.appendChild(remote);
             } catch (e) {
                 try { (doc.body || doc.documentElement).appendChild(remote); } catch (e2) { return false; }
             }
             __etsIframeTitle = remote;
         } else if (remote.parentNode !== host) {
             try {
-                if (useAbsolute && host.querySelector('video')) {
-                    host.insertBefore(remote, host.querySelector('video'));
-                } else {
-                    host.appendChild(remote);
-                }
+                host.appendChild(remote);
             } catch (e) {}
         }
 
@@ -1434,7 +1421,8 @@
             }
         }
 
-        const posType = useAbsolute ? 'absolute' : 'fixed';
+        // 始终 fixed：相对 iframe 全屏视口，避免 absolute 百分比参照错误父级
+        const posType = 'fixed';
         const gapPx = Math.max(0, Number((config && config.columnGap) || 0));
         try {
             const set = function (k, v) {
@@ -1503,7 +1491,7 @@
                 gear.textContent = '设置';
                 gear.setAttribute('title', '剧名设置');
                 const gstyle = [
-                    'position:absolute', 'right:12px', 'top:12px',
+                    'position:fixed', 'right:12px', 'top:12px',
                     'z-index:2147483647', 'pointer-events:auto', 'cursor:pointer',
                     'padding:8px 12px', 'border-radius:8px',
                     'background:rgba(0,0,0,0.65)', 'color:#fff',
@@ -1520,7 +1508,7 @@
                         }
                     } catch (e) {}
                 }, true);
-                try { host.appendChild(gear); } catch (e) {}
+                try { (doc.body || doc.documentElement).appendChild(gear); } catch (e) {}
             }
         } catch (e) {}
 
