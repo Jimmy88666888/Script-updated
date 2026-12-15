@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.44
-// @changelog   2026-12-14 10.1.44 修复进全屏页面无响应：去掉 sync↔applyTitleStyle 递归；镜像只读已有样式；全屏同步加节流 / fix FS freeze: no sync/applyTitleStyle recursion; throttle mirror updates
+// @version      10.1.45
+// @changelog   2026-12-14 10.1.45 PC 大全屏位置/颜色：按 config.position+offsetY 重算（居中用 50%+translate，不再贴顶）；颜色固定用 config.color；渐变在镜像中用纯色近似 / PC FS: recompute center/offsets from config; solid color from config.color
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
@@ -1319,57 +1319,81 @@
 
         try { remote.textContent = text; } catch (e) { return false; }
 
-        // 只读 titleEl 上已有样式（不在此处调用 applyTitleStyle，避免递归卡死）
+        // 按 config 重算位置/颜色（不依赖 display:none 的 titleEl 计算样式）
+        const pos = (config && config.position) || 'left';
+        const oy = (config && typeof config.offsetY === 'number') ? config.offsetY : 50;
+        const oyPx = (config && typeof config.offsetYPx === 'number') ? config.offsetYPx : 0;
+        const oxPx = (config && typeof config.offsetXPx === 'number') ? config.offsetXPx : 0;
+        const isVertical = !(config && config.layout === 'horizontal');
+        const nearBottom = oy >= 85;
 
-        let color = (config && config.color) ? config.color : '#ffffff';
-        let fsPx = (config && config.fontSize) ? Number(config.fontSize) : 36;
-        let isVertical = !(config && config.layout === 'horizontal');
-        let pinLeft = '12px', pinRight = 'auto', pinTop = '12px', pinBottom = 'auto', pinTransform = 'none';
+        let color = '#ffffff';
+        try {
+            if (config && config.color) color = String(config.color);
+        } catch (e) {}
+        // 渐变/彩虹在 iframe 镜像里用纯色（取 config.color），避免 transparent 看不见
+        try {
+            if (config && config.rainbowText && config.color) color = String(config.color);
+        } catch (e) {}
 
+        let fsPx = 36;
+        try {
+            if (config && config.fontSize) fsPx = Math.round(Number(config.fontSize)) || 36;
+        } catch (e) {}
         try {
             if (titleEl) {
-                const st = titleEl.style;
-                const cs = window.getComputedStyle(titleEl);
-                // 位置：优先 style 上的 !important 结果
-                if (st.left && st.left !== 'auto') pinLeft = st.left;
-                else if (cs.left && cs.left !== 'auto') pinLeft = cs.left;
-                if (st.right && st.right !== 'auto') pinRight = st.right;
-                else if (cs.right && cs.right !== 'auto') pinRight = cs.right;
-                if (st.top && st.top !== 'auto') pinTop = st.top;
-                else if (cs.top && cs.top !== 'auto') pinTop = cs.top;
-                if (st.bottom && st.bottom !== 'auto') pinBottom = st.bottom;
-                else if (cs.bottom && cs.bottom !== 'auto') pinBottom = cs.bottom;
-                if (st.transform && st.transform !== 'none') pinTransform = st.transform;
-                else if (cs.transform && cs.transform !== 'none') pinTransform = cs.transform;
-
-                const cfs = parseFloat(cs.fontSize);
+                const cfs = parseFloat(window.getComputedStyle(titleEl).fontSize);
                 if (cfs > 10) fsPx = Math.round(cfs);
-
-                const wm = (st.writingMode || cs.writingMode || '');
-                if (/horizontal/i.test(wm)) isVertical = false;
-                if (/vertical/i.test(wm)) isVertical = true;
-
-                // 颜色：config.color 优先；否则用计算色（非透明）
-                if (config && config.color) color = config.color;
-                else {
-                    const cc = (cs.color || '').replace(/\s/g, '');
-                    if (cc && !/transparent|rgba\((\d+,){3}0\)/i.test(cc)) color = cs.color;
-                }
-                // 彩虹模式仍用 config.color，保证可见
-                if (config && config.rainbowText && config.color) color = config.color;
             }
         } catch (e) {}
 
-        // 若父页在左侧但 left 变成 auto 且 right 有值，保留右侧贴边
-        try {
-            const pos = (config && config.position) || 'left';
-            if (pos === 'left' && (pinLeft === 'auto' || !pinLeft)) {
-                pinLeft = '12px'; pinRight = 'auto';
+        let pinLeft = '12px';
+        let pinRight = 'auto';
+        let pinTop = '12px';
+        let pinBottom = 'auto';
+        let pinTransform = 'none';
+
+        // 与 applyTitleStyle 的 sidePin 规则对齐
+        if (pos === 'center') {
+            pinLeft = 'calc(50% + ' + oxPx + 'px)';
+            pinRight = 'auto';
+            if (nearBottom) {
+                pinTop = 'auto';
+                pinBottom = (-oyPx) + 'px';
+                pinTransform = 'translateX(-50%)';
+            } else {
+                pinTop = 'calc(' + oy + '% + ' + oyPx + 'px)';
+                pinBottom = 'auto';
+                pinTransform = 'translate(-50%, -50%)';
             }
-            if (pos === 'right' && (pinRight === 'auto' || !pinRight)) {
-                pinRight = '12px'; pinLeft = 'auto';
+        } else if (pos === 'right') {
+            pinRight = '12px';
+            pinLeft = 'auto';
+            if (oxPx) pinRight = 'calc(12px + ' + (-oxPx) + 'px)';
+            if (nearBottom) {
+                pinTop = 'auto';
+                pinBottom = (-oyPx) + 'px';
+                pinTransform = 'none';
+            } else {
+                pinTop = 'calc(' + oy + '% + ' + oyPx + 'px)';
+                pinBottom = 'auto';
+                pinTransform = 'translateY(-50%)';
             }
-        } catch (e) {}
+        } else {
+            // left
+            pinLeft = '12px';
+            pinRight = 'auto';
+            if (oxPx) pinLeft = 'calc(12px + ' + oxPx + 'px)';
+            if (nearBottom) {
+                pinTop = 'auto';
+                pinBottom = (-oyPx) + 'px';
+                pinTransform = 'none';
+            } else {
+                pinTop = 'calc(' + oy + '% + ' + oyPx + 'px)';
+                pinBottom = 'auto';
+                pinTransform = 'translateY(-50%)';
+            }
+        }
 
         const posType = useAbsolute ? 'absolute' : 'fixed';
         try {
@@ -1389,7 +1413,9 @@
             set('visibility', 'visible');
             set('opacity', '1');
             set('pointer-events', 'none');
-            set('writing-mode', isVertical ? (config && config.verticalDir === 'rl' ? 'vertical-rl' : 'vertical-lr') : 'horizontal-tb');
+            set('writing-mode', isVertical
+                ? ((config && config.verticalDir === 'rl') ? 'vertical-rl' : 'vertical-lr')
+                : 'horizontal-tb');
             set('text-orientation', 'upright');
             set('font-weight', (config && config.fontWeight) ? String(config.fontWeight) : '900');
             set('font-size', fsPx + 'px');
@@ -1400,7 +1426,7 @@
             set('background-image', 'none');
             set('-webkit-background-clip', 'border-box');
             set('background-clip', 'border-box');
-            set('text-shadow', '0 0 4px #000,0 0 8px #000,2px 2px 3px #000');
+            set('text-shadow', '0 0 4px #000, 0 0 8px #000, 2px 2px 3px #000');
             set('filter', 'none');
             set('max-height', isVertical ? '90%' : 'none');
             set('width', 'fit-content');
