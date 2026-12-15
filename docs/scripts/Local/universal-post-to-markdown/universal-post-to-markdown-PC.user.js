@@ -2,7 +2,9 @@
 // @name         Markdown（电脑版）
 // @name:en      Post to Markdown (Desktop)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.2.15
+// @version      0.3.2.15
+// 版本号规则：四段式 A.B.C.D —— A 为平台位（0 = 电脑版，1 = 手机版）；B 为脚本大变动次数；C 为脚本小变动次数；D 为同一小变动内的补丁次数。之后每次改动都按此规则递进。
+// @changelog   2026-12-16 0.3.2.15 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-16 3.2.15 轮询节流：注入兜底从 1.5~2.5 秒放到 8 秒且后台标签直接跳过（新内容本来就由 MutationObserver 兜住）；FB 抓包 pull 2 秒→4 秒并跳过后台
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。帖旁悬浮导出；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；电脑端支持 ZIP/同名文件夹/浏览器直下。
 // @description:en Export posts from X / Threads / Reddit / Instagram / Facebook / Pinterest / DM / TikTok / Telegram / Weibo / Xiaohongshu / CSDN / Zhihu to Markdown with images and videos; per-post floating export, per-site video mining and multi-video merge; Reddit keeps audio and video together.

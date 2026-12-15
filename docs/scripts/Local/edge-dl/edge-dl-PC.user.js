@@ -2,7 +2,9 @@
 // @name         EdgeDL 下载接管（电脑版）
 // @name:en      EdgeDL Download Handler (Desktop)
 // @namespace    local.edge-userscripts/edge-dl
-// @version      3.1.4
+// @version      0.3.1.4
+// 版本号规则：四段式 A.B.C.D —— A 为平台位（0 = 电脑版，1 = 手机版）；B 为脚本大变动次数；C 为脚本小变动次数；D 为同一小变动内的补丁次数。之后每次改动都按此规则递进。
+// @changelog   2026-12-16 0.3.1.4 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-12 3.1.4 YouTube：强化 TT 注入；FAB 注入失败不再中断菜单/快捷键；init 各模块 try/catch 隔离
 // @changelog   2026-12-11 3.1.2 修复 YouTube 上仍不显示按钮：Trusted Types 兜底不再只依赖 DOMParser，补 createHTMLDocument 无 CSP 文档解析路径（沙箱内 DOMParser 不可用时）
 // @changelog   2026-12-11 3.1.1 修复 YouTube 电脑端不启用：YouTube 强制 Trusted Types 会拦掉 innerHTML，浮动按钮/控制面板/任务列表改为 TT 兜底注入（DOMParser 解析后导入节点），其余行为不变

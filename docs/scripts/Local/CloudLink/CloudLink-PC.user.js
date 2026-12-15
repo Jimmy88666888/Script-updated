@@ -3,7 +3,9 @@
 // @name:en      CloudLink PC
 // @name:zh-CN     国际网盘直链助手（电脑版）
 // @namespace         local.edge-userscripts/CloudLink
-// @version           1.0.7
+// @version           0.1.0.7
+// 版本号规则：四段式 A.B.C.D —— A 为平台位（0 = 电脑版，1 = 手机版）；B 为脚本大变动次数；C 为脚本小变动次数；D 为同一小变动内的补丁次数。之后每次改动都按此规则递进。
+// @changelog   2026-12-16 0.1.0.7 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-16 1.0.7 首页地址改为 CloudLink 目录（原 CloudLink-Desktop 已改名，点主页会 404）；Dropbox 只对文件/分享页加 dl=1，目录页与帮助页不再生成假直链；Aria2 推送时 GM_xmlhttpRequest 抛错会记为失败而不是让整批卡住；1drv.ms 支持 www 前缀
 // @changelog   1.0.3 增加 MDM 剪贴板导入提示、Aria2 推送结果反馈（成功/失败计数）与导出/复制失败提示
 // @changelog   1.0.4 导出与解析流程修订，界面文案未变（608→627 行）

@@ -2,7 +2,9 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.36
+// @version      0.2.0.36
+// 版本号规则：四段式 A.B.C.D —— A 为平台位（0 = 电脑版，1 = 手机版）；B 为脚本大变动次数；C 为脚本小变动次数；D 为同一小变动内的补丁次数。之后每次改动都按此规则递进。
+// @changelog   2026-12-16 0.2.0.36 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-15 2.0.36 通盘优化：启动判定加通用播放器容器兜底；修帧内白名单判断踩 TDZ；菜单只注册一次；白名单缓存。
 // @changelog   2026-12-15 2.0.35 白名单支持导入/导出（txt 每行一个域名或 JSON）与多行粘贴；与剧集脚本名单互通
 // @changelog   2026-12-15 2.0.33 原生 CC 在正常出字时不再另起脚本自己那层（iqBelowBar 显式设成开才照旧接管）

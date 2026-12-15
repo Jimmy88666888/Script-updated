@@ -2,7 +2,9 @@
 // @name         多引擎搜索（电脑版）
 // @name:en      Multi-Engine Search (PC)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      10.9.2
+// @version      0.10.9.2
+// 版本号规则：四段式 A.B.C.D —— A 为平台位（0 = 电脑版，1 = 手机版）；B 为脚本大变动次数；C 为脚本小变动次数；D 为同一小变动内的补丁次数。之后每次改动都按此规则递进。
+// @changelog   2026-12-16 0.10.9.2 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js
 // @description  多引擎搜索（电脑版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制

@@ -2,7 +2,9 @@
 // @name         视频全屏显示时间（手机版）
 // @name:en      Fullscreen Clock (Mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      1.1.0
+// @version      1.1.1.0
+// 版本号规则：四段式 A.B.C.D —— A 为平台位（0 = 电脑版，1 = 手机版）；B 为脚本大变动次数；C 为脚本小变动次数；D 为同一小变动内的补丁次数。之后每次改动都按此规则递进。
+// @changelog   2026-12-16 1.1.1.0 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-14 1.0.10 县级市/区/县天气改走中国天气网站号（收录到县，昆山/原平/五台都能取到），请求统一走 GM_xmlhttpRequest 不再被站点 CSP 拦截；经纬度解析（Photon/Open-Meteo）降为兜底，查不到时 10 分钟重试而不是空一整天
 // @changelog   2026-12-14 1.1.0 仅跟版本号（电脑版新增页面/播放窗口分工）
 // @changelog   2026-12-13 1.0.9 与电脑版同步：加强县市天气（Photon/OSM 解析县区 + 省市打分），支持「浙江省杭州市」全称，同名区县分不出唯一结果时不猜

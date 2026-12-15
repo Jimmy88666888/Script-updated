@@ -2,7 +2,9 @@
 // @name         Markdown（手机版）
 // @name:en      Post to Markdown (Mobile)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.2.15
+// @version      1.3.2.15
+// 版本号规则：四段式 A.B.C.D —— A 为平台位（0 = 电脑版，1 = 手机版）；B 为脚本大变动次数；C 为脚本小变动次数；D 为同一小变动内的补丁次数。之后每次改动都按此规则递进。
+// @changelog   2026-12-16 1.3.2.15 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-16 3.2.15 注入兜底轮询从 1.5~2.5 秒放到 8 秒，页签在后台时跳过，不再空转扫 DOM
 // @changelog   2026-12-13 3.2.14 统一双端版本号，与电脑版对齐
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。手机端帖旁悬浮/总开关；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下 + 可选 1DM/1DM+。
