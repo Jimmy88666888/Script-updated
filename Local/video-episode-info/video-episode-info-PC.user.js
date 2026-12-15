@@ -2,7 +2,9 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.61
+// @version      10.1.63
+// @changelog   2026-12-15 v10.1.63 通盘优化：iframe 播放器帧改通用识别（isInPlayerFrame 不再「任意 iframe 都算播放器帧」）；油猴菜单不再重复注册；白名单读取加缓存。
+// @changelog   2026-12-15 10.1.62 设置面板新增「视频站白名单（自定义）」+ 名单导入导出（txt/json，每行一个域名，与手机版/字幕脚本互通）；门户/社交/电商等默认不启动，被挡页面只留一个油猴菜单「把当前站点加入视频站白名单」
 // @changelog   2026-12-15 10.1.61 假第1集：标题含电影/完整版时强制去掉；综艺无第2期证据也去掉误加第1
 // @changelog   2026-12-15 10.1.60 修复假第1集仍不剥：多集判断不再因页脚「电视剧/综艺」误判为多集；改按选集列表与标题内第2+集/期
 // @changelog   2026-12-15 10.1.59 综艺类：多期保留「第N期」；单期/无列表时剥掉误加的第1集/第1期（与电影页同逻辑）
@@ -326,6 +328,84 @@
 (function () {
     'use strict';
 
+    // ===== 自定义视频站白名单（v10.1.62）：门户/社交/电商默认不启动，面板里加过的域名强制启用 =====
+    const KV_HOSTS_WL = 'ets.hosts.wl';
+    const WL_LS_PREFIX = 'episode_title_kv_';
+    function normalizeHostEntry(v) {
+        return String(v || '').trim().toLowerCase()
+            .replace(/^[a-z]+:\/\//, '')
+            .replace(/^www\./, '')
+            .replace(/[\/?#].*$/, '')
+            .replace(/^\*\./, '');
+    }
+    function readWlRaw() {
+        try {
+            if (typeof GM_getValue === 'function') {
+                const v = GM_getValue(KV_HOSTS_WL, null);
+                if (v !== null && v !== undefined) return String(v);
+            }
+        } catch (e) {}
+        try { return localStorage.getItem(WL_LS_PREFIX + KV_HOSTS_WL); } catch (e) { return null; }
+    }
+    let __etsWlCache = null;
+    function etsWlInvalidate() { __etsWlCache = null; }
+    function customHostsList() {
+        if (__etsWlCache) return __etsWlCache;
+        try {
+            const raw = readWlRaw();
+            const v = raw ? JSON.parse(raw) : [];
+            const arr = Array.isArray(v) ? v : (v && Array.isArray(v.hosts) ? v.hosts : []);
+            __etsWlCache = arr.map(normalizeHostEntry).filter(Boolean);
+            return __etsWlCache;
+        } catch (e) { return []; }
+    }
+    function writeCustomHosts(arr) {
+        const data = JSON.stringify(arr.map(normalizeHostEntry).filter(Boolean));
+        try { if (typeof GM_setValue === 'function') GM_setValue(KV_HOSTS_WL, data); } catch (e) {}
+        try { localStorage.setItem(WL_LS_PREFIX + KV_HOSTS_WL, data); } catch (e) {}
+        try { etsWlInvalidate(); } catch (e) {}
+    }
+    function hostInCustomList(host) {
+        const h = normalizeHostEntry(host);
+        if (!h) return false;
+        const list = customHostsList();
+        for (let i = 0; i < list.length; i++) {
+            const e = list[i];
+            if (h === e || h.endsWith('.' + e)) return true;
+        }
+        return false;
+    }
+    function addHostToCustomList(host) {
+        const h = normalizeHostEntry(host);
+        if (!h) return false;
+        const arr = customHostsList();
+        if (arr.indexOf(h) < 0) arr.push(h);
+        writeCustomHosts(arr);
+        return true;
+    }
+
+    // ===== 白名单导入/导出（剧集脚本与字幕脚本通用格式：每行一个域名，# 开头为注释）=====
+    function wlDownloadText(name, text) {
+        const blob = new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name; a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+    }
+    function wlParseHostsText(text) {
+        const out = [];
+        String(text || '').split(/[\r\n,;\s]+/).forEach((line) => {
+            const t = String(line || '').trim();
+            if (!t || t.charAt(0) === '#') return;
+            const h = normalizeHostEntry(t);
+            if (/^[a-z0-9][a-z0-9.\-]*\.[a-z]{2,}$/.test(h) && out.indexOf(h) < 0) out.push(h);
+        });
+        return out;
+    }
+
     // 运行时再拦一层：敏感登录/支付路径（@exclude 对 hash 路由、部分 SPA 可能漏网）
     // 视频站自己的 /login 也不该挂剧集浮层，避免挡表单、抢焦点。
     function isSensitivePage() {
@@ -337,16 +417,30 @@
                 || /(^|\.)(youtube|bilibili|iqiyi|youku|netflix|disney|hulu|twitch)\./i.test(host);
             // 明显非视频站（搜索/社交/电商/办公/新闻/云/AI/游戏商店等）
             const nonVideo = /(^|\.)(google|baidu|bing|duckduckgo|yahoo|wikipedia|zhihu|weibo|twitter|x\.com|facebook|instagram|linkedin|reddit|github|gitlab|stackoverflow|stackexchange|notion|feishu|larksuite|dingtalk|taobao|tmall|jd|pinduoduo|yangkeduo|aliexpress|amazon|ebay|etsy|shopify|alipay|paypal|stripe|apple|icloud|microsoft|office|office365|sharepoint|onedrive|dropbox|box\.com|figma|canva|adobe|chatgpt|openai|claude|anthropic|perplexity|copilot|nytimes|bbc|cnn|reuters|bloomberg|theguardian|wsj|xinhuanet|people\.com\.cn|cctv|toutiao|jianshu|csdn|juejin|cnblogs|segmentfault|leetcode|atlassian|salesforce|oracle|sap|aliyun|huaweicloud|azure|cloudflare|vercel|netlify|booking|airbnb|tripadvisor|ctrip|trip\.com|qunar|12306|steamcommunity|steampowered|epicgames|xbox|playstation|nintendo|roblox|meituan|dianping|ele\.me|discord|slack|telegram|whatsapp|zoom\.us|webex|aws\.amazon|amazonaws)\b/i.test(host);
-            if (nonVideo && !isVideoHost) return true;
+            // 面板里加过的站点：不受“门户名单/搜索结果路径”拦截（登录/支付路径仍然拦）
+            const custom = hostInCustomList(host);
+            if (!custom && nonVideo && !isVideoHost) return true;
             // 纯搜索结果/文档/网盘路径（即使宿主含 video 子串）
-            if (/\/(search|s\?|webhp|maps|translate|mail|docs?|sheets|slides|drive|calendar)\b/i.test(path) && /google|baidu|bing|yahoo/.test(host)) return true;
+            if (!custom && /\/(search|s\?|webhp|maps|translate|mail|docs?|sheets|slides|drive|calendar)\b/i.test(path) && /google|baidu|bing|yahoo/.test(host)) return true;
             return /\/(login|log-in|signin|sign-in|sign_in|signup|sign-up|sign_up|register|passport|oauth|sso|auth(?:enticate)?|account\/login|accounts\/login|user\/login|users\/sign_in|session(?:s)?\/new|cas\/login|idp\/|password\/(reset|forgot)|forgot[-_]?password|reset[-_]?password|2fa|mfa|captcha|checkout|cashier|payment|wallet)(\b|\/|$|\?|#)/i.test(path)
                 || /[?#].*(login|signin|sign-in|oauth|sso|auth)=/i.test(location.href || '');
         } catch (e) {
             return false;
         }
     }
-    if (isSensitivePage()) return;
+    if (isSensitivePage()) {
+        // 不在白名单：不挂任何 UI，只留一个菜单入口，方便把当前站点加进白名单（避免无关站点白跑）
+        try {
+            if (typeof GM_registerMenuCommand === 'function' && window.top === window.self) {
+                GM_registerMenuCommand('把当前站点加入视频站白名单', () => {
+                    const h = normalizeHostEntry(location.hostname);
+                    const ok = addHostToCustomList(h);
+                    try { alert(ok ? ('已加入白名单：' + h + '\n刷新页面后生效') : '添加失败'); } catch (e) {}
+                });
+            }
+        } catch (e) {}
+        return;
+    }
 
     // ============ 主题定义 ============
     const THEMES = {
@@ -6409,6 +6503,20 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 <label><input type="checkbox" id="ets-enabled"> 启用显示</label>
                 <label><input type="checkbox" id="ets-perSite"> 按网站独立配置</label>
 
+                <div class="ets-divider">视频站白名单（自定义）</div>
+                <div class="ets-hint">门户/社交/电商等站点默认不启动；加到这里的域名会强制启用（子域自动包含）。</div>
+                <input type="text" id="ets-hostInput" data-nonpreset placeholder="example.com（可粘贴多行/逗号分隔）">
+                <div class="ets-row" data-nonpreset>
+                    <button id="ets-hostAdd" class="ets-half-btn">添加域名</button>
+                    <button id="ets-hostAddCur" class="ets-half-btn">加入当前站点</button>
+                </div>
+                <div class="ets-row" data-nonpreset>
+                    <button id="ets-hostExport" class="ets-half-btn">导出名单</button>
+                    <button id="ets-hostImport" class="ets-half-btn">导入名单</button>
+                </div>
+                <input type="file" id="ets-hostFile" data-nonpreset accept=".txt,.json,text/plain,application/json" style="display:none">
+                <div id="ets-hostList" data-nonpreset></div>
+
                 <label>位置</label>
                 <select id="ets-position">
                     <option value="left">左侧</option>
@@ -6574,6 +6682,87 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             saveConfig();
             location.reload();
         };
+
+        // 视频站白名单：可手动加/粘贴多行，可导入导出（txt/json，每行一个域名），改完刷新页面完全生效
+        const wlListEl = panelEl.querySelector('#ets-hostList');
+        const wlInputEl = panelEl.querySelector('#ets-hostInput');
+        const wlFileEl = panelEl.querySelector('#ets-hostFile');
+        const renderWlList = () => {
+            if (!wlListEl) return;
+            const list = customHostsList();
+            if (!list.length) {
+                etsSetHTML(wlListEl, '<div class="ets-hint" style="opacity:.65">还没有添加站点</div>');
+                return;
+            }
+            const cur = normalizeHostEntry(location.hostname);
+            const html = list.map((h, i) => {
+                const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80">（本站）</span>' : '';
+                return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.1);font-size:12px;color:#ddd">' +
+                    '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + h + on + '</span>' +
+                    '<button type="button" data-wl-del="' + i + '" style="flex:none;padding:3px 8px;border-radius:6px;border:0;background:#333;color:#eee;font-size:11px;cursor:pointer">删除</button></div>';
+            }).join('');
+            if (!etsSetHTML(wlListEl, html)) return;
+            wlListEl.querySelectorAll('[data-wl-del]').forEach((btn) => {
+                btn.onclick = () => {
+                    const i = Number(btn.getAttribute('data-wl-del'));
+                    const arr = customHostsList();
+                    const gone = arr[i];
+                    arr.splice(i, 1);
+                    writeCustomHosts(arr);
+                    renderWlList();
+                    try { showToast('已移出白名单：' + gone); } catch (e) {}
+                };
+            });
+        };
+        const addWlHosts = (raw, quiet) => {
+            const incoming = wlParseHostsText(raw);
+            if (!incoming.length) { if (!quiet) { try { showToast('没有识别到有效域名'); } catch (e) {} } return 0; }
+            const arr = customHostsList();
+            let added = 0;
+            incoming.forEach((h) => { if (arr.indexOf(h) < 0) { arr.push(h); added++; } });
+            writeCustomHosts(arr);
+            renderWlList();
+            if (wlInputEl) wlInputEl.value = '';
+            if (!quiet) { try { showToast(added ? ('已加入 ' + added + ' 个站点（刷新后生效）') : '这些站点已在名单里'); } catch (e) {} }
+            return added;
+        };
+        const wlAddBtn = panelEl.querySelector('#ets-hostAdd');
+        if (wlAddBtn) wlAddBtn.onclick = () => addWlHosts(wlInputEl ? wlInputEl.value : '');
+        const wlAddCurBtn = panelEl.querySelector('#ets-hostAddCur');
+        if (wlAddCurBtn) wlAddCurBtn.onclick = () => addWlHosts(location.hostname);
+        const wlExportBtn = panelEl.querySelector('#ets-hostExport');
+        if (wlExportBtn) wlExportBtn.onclick = () => {
+            const list = customHostsList();
+            if (!list.length) { try { showToast('白名单为空'); } catch (e) {} return; }
+            const text = '# 视频站白名单（每行一个域名，导入时 # 行会忽略）\n' + list.join('\n') + '\n';
+            try { wlDownloadText('video-episode-whitelist.txt', text); showToast('已导出 ' + list.length + ' 个站点'); }
+            catch (e) { try { showToast('导出失败：' + e.message); } catch (e2) {} }
+        };
+        const wlImportBtn = panelEl.querySelector('#ets-hostImport');
+        if (wlImportBtn) wlImportBtn.onclick = () => {
+            // 输入框里有内容就先按内容导入（免选文件），否则弹文件选择
+            if (wlInputEl && wlInputEl.value.trim()) { addWlHosts(wlInputEl.value); return; }
+            if (wlFileEl) wlFileEl.click();
+        };
+        if (wlFileEl) wlFileEl.onchange = () => {
+            const f = wlFileEl.files && wlFileEl.files[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const txt = String(reader.result || '');
+                let str = txt;
+                try {
+                    const j = JSON.parse(txt);
+                    const arr = Array.isArray(j) ? j : (j && Array.isArray(j.hosts) ? j.hosts : (j && Array.isArray(j.customHosts) ? j.customHosts : null));
+                    if (arr) str = arr.join('\n');
+                } catch (e) {}
+                addWlHosts(str);
+            };
+            reader.onerror = () => { try { showToast('读取文件失败'); } catch (e) {} };
+            try { reader.readAsText(f); } catch (e) { try { showToast('读取文件失败'); } catch (e2) {} }
+            try { wlFileEl.value = ''; } catch (e) {}
+        };
+        renderWlList();
 
         const posEl = panelEl.querySelector('#ets-position');
         posEl.value = config.position;
@@ -7400,7 +7589,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 手机上快捷键不可用、头像默认仅全屏显示，用户常找不到设置入口。
     // 通过 Tampermonkey / Violentmonkey 的脚本菜单暴露常用操作。
     let menuIds = [];
+    let menusRegisteredOnce = false;
     function refreshMenuCommands() {
+        // 菜单管理器不支持注销时（部分版本/浏览器），二次调用会把条目翻倍 → 只注册一次
+        if (typeof GM_unregisterMenuCommand !== 'function' && menusRegisteredOnce) return;
+        menusRegisteredOnce = true;
         try {
             if (typeof GM_unregisterMenuCommand === 'function') {
                 menuIds.forEach(id => { try { GM_unregisterMenuCommand(id); } catch (e) {} });
@@ -7778,14 +7971,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     function start() {
         if (started) return;
-        if (window.top !== window.self) {
-            var ok = false;
-            try {
-                ok = /\/Player\//i.test(location.pathname || '')
-                    || !!document.querySelector('video, .dplayer');
-            } catch (e) {}
-            if (!ok) return;
-        }
+        if (window.top !== window.self && !looksLikePlayerFrame()) return;
         started = true;
         if (gateObserver) { try { gateObserver.disconnect(); } catch (e) {} gateObserver = null; }
         if (gateTimer) { clearInterval(gateTimer); gateTimer = null; }

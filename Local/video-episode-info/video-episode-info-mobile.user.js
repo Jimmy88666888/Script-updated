@@ -2,28 +2,13 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.59
-// @changelog   2026-12-15 10.1.59 综艺类：多期保留「第N期」；单期/无列表时剥掉误加的第1集/第1期（与电影页同逻辑）
-// @changelog   2026-12-15 10.1.58 华人站：电影页不再误加「第1集」（仅单集/无多集列表时剥掉假第1集）
-// @changelog   2026-12-15 10.1.57 与电脑版对齐：设置面板全控件抗站点污染（checkbox/select/range/button 强制可见可点）
-// @changelog   2026-12-14 10.1.33 移动版帧内剧名不再用独立简化样式：从父页同步 innerHTML 与主要样式（字号/位置/颜色/竖排），与页面显示一致 / mobile frame title: sync parent HTML+styles so FS matches page title
-// @changelog   2026-12-14 10.1.19 版本号跟电脑版对齐（竖排合成字位、连续符号收敛都只在电脑版生效）
-// @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
-// @changelog   2026-12-14 10.1.14 与电脑端同版本号（手机版无列盒落底逻辑，仅同步版本）/ keep version in sync
-// @changelog   2026-12-14 10.1.12 与电脑端同版：竖排容量按实测调整、JSON-LD 卡片名过滤（手机版不走列盒落底逻辑）/ same version as desktop: measured capacity and card-name filtering; the mobile renderer has no column boxes
-// @changelog   2026-12-14 10.1.13 与电脑端同版本号（手机版渲染引擎不同，仅同步版本号）/ keep version in sync with the desktop build
-// @changelog   2026-12-14 10.1.11 竖排容量允许按实测回退、JSON-LD 里的「精彩短视频」等卡片名不再当剧名 / allow measured capacity fallback and ignore card-style JSON-LD names
-// @changelog   2026-12-14 10.1.10 修刷新后剧名掉尾数字（辣警狂花3 → 辣警狂花）：播放器标题区先挂系列名时，只要标签标题/其它标题区以该名字开头并紧跟 1~3 位数字，就把编号补回剧名；已识别到集数时不补 / restore a trailing sequel number (e.g. 辣警狂花3) that the player header drops after a reload, unless an episode number was already detected
-// @changelog   2026-12-14 10.1.9 设置面板直接显示「诊断」：标签标题、标题区候选、JSON-LD/爱奇艺专用解析、旧覆盖清扫条数，刷新后不用开控制台就能判断旧剧名是从哪来的 / show a compact diagnostic block in the settings panel (tab title, heading candidates, JSON-LD and iQiyi parser results, purged count) so the stale title source is visible without the console
-// @changelog   2026-12-14 10.1.8 彻底清旧数据：启动时扫遍统一键/全局键/子域键，凡不是手动填的「自定义文字」一律抹掉并回写；面板识别结果加「来源」标注（自动/自定义），控制台留一行存储残留诊断，便于确认刷新后旧剧名到底从哪来 / purge stale custom titles across every storage key on startup, label the title source in the panel, and log a one-line storage diagnostic
-// @changelog   2026-12-14 10.1.7 不再保留旧数据：旧脚本存下的「自定义文字」升级时直接清空（面板不留旧名、没有恢复入口），显示完全走新规则；旧版按子域存的站点配置与 localStorage 旧键一并丢弃 / no legacy data is kept: old custom titles are wiped on upgrade, panel starts clean and automatic detection always wins
-// @changelog   2026-12-14 10.1.6 自定义文字改为「显式启用」：开关默认关闭，旧配置里残留的剧名（哪怕已被标成用户设置）一律不参与显示，自动识别始终优先；面板输入框旁新增「启用自定义文字」勾选，恢复/丢弃按钮同步开关 / custom title now needs an explicit switch that defaults off, so any leftover name in old storage can never override automatic detection
-// @changelog   2026-12-14 10.1.5 旧版遗留的「自定义文字」不再挡住新解析规则：启动时自动降级为「已停用」（保留原文，面板可一键恢复），爱奇艺登录/登出两套子域里的旧覆盖一并失效；旧版按子域存的站点配置补齐到同族统一键，面板改动一律视为新配置 / legacy custom title is retired on upgrade so new parsing rules win on iQIYI; per-subdomain site configs are merged into one key and panel edits count as new config
-// @changelog   2026-12-13 10.1.4 与电脑版同步：爱奇艺同族域名共用一份配置；自定义文字只覆盖剧名、集数照常识别；旧版覆盖值面板提示并可一键清除 / Same as desktop: shared iQIYI subdomain config, title-only override, legacy override hint with one-click clear
-// @changelog   2026-12-13 10.1.3 与电脑版同步：集数不再从片名里删掉，-03/_03/空格 03/多喜一家人01 归一化为补 0 集数标记（占一个汉字位），第N集/EP2/S1E2 同样归一化；只剥类型词与时长
-// @changelog   2026-12-13 10.1.2 修片名尾部数字被削掉（「某某某3」只剩「某某某」），只在有分隔符或「空格+补零集数」时才剥尾部集数数字
-// @changelog   2026-12-13 10.1.1 标题含超过三位数的长数字/日期时也自动转横排（仍排除 EP 与普通第N期/季）；手机列数/横排宽度规则沿用 10.1.0
-// @changelog   2026-12-12 10.0.5 与电脑版同步：竖排内边距收紧——底部 20px→4px（VERT_PAD_Y 40→24），文字压到屏幕最底
+// @version      10.2.16
+// @changelog   10.2.13 横排标题去掉圆角（竖排保持原样：贴左/贴右单边圆角、居中胶囊）
+// @changelog   10.2.x 全屏只留一份字：iframe 播放器按「画面在哪个文档就由谁画字」处理，父页是正本，帧内只在本帧全屏时用父页文字自绘；镜像只在原生全屏真的落在 iframe 上才注入，容器/网页全屏不注入（清掉左上角那层 ghost 竖排小字）。
+// @changelog   10.2.x 帧内不再自建、不自猜标题：不再拿「视频播放器」这类 document.title 或 h1 当剧名，统一沿用父页识别结果，父页没认出来就留空。
+// @changelog   10.2.x 节点唯一 + 静默自愈：同屏只留一份标题，清理重复时脚本自己那份永不删；节点被站点重渲染摘掉时只放回原位，不重算样式、不重放入场动画（重绘才是闪的根源）。
+// @changelog   10.2.x 不拦站点原生全屏：bilibili.tv 放行 requestFullscreen / webkitEnterFullscreen，恢复横屏；撤掉所有自动位移校正，避免把原本正常的位置带偏。
+// @changelog   10.2.x 自动兼容兜底：compatWatch 每 1.5 秒自检「认到字却看不见 / 出现两份」，连续 3 次异常（且出字超 4 秒）即自动切兼容方式并按站记忆，面板诊断显示启用状态；普通站点不受影响。
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 
@@ -261,6 +246,69 @@
 // ==/UserScript==
 
 /*
+ * ============================================================================
+ * v10.2.16 通盘优化：iframe 播放器帧改通用识别（路径/播放器容器/尺寸，不再只认 huaren·szctv·/Player/，
+ *          广告小帧不跑）；油猴菜单不再重复注册；白名单读取缓存 + 名单归一化（大小写/www/端口/路径）。
+ * v10.2.15 白名单支持导入导出（txt/json，每行一个域名，与字幕脚本互通）、多行粘贴添加。
+ * v10.2.14 设置面板新增「视频站白名单（自定义）」：门户/社交/电商等默认不启动的站点，
+ *          填域名（或一键「加入当前站点」）即强制启用，子域自动包含；被挡页面只留一个
+ *          油猴菜单「把当前站点加入视频站白名单」，不再整页空跑。
+ * 站点适配总则（v10.2.10 整理）
+ * ----------------------------------------------------------------------------
+ * 通用站点走默认逻辑就够；一旦出现「叠字 / 全屏无字 / 位置跑到播放器外 / 一直闪 /
+ * 全屏转不了横屏」，按下面五条顺序排查，命中哪条就补哪条，不要一次改多处。
+ *
+ * 一、画面归属：画面在哪个文档里，就由哪个文档画字
+ *     父页永远是「正本」——哪怕 video 在 iframe 里，父页标题铺在最上层照样能看。
+ *     帧内只在「全屏真的落在本帧文档里」时才自绘，并且文字沿用父页的。
+ *     相关：frameYieldsToParent() / parentShouldYieldToFrame()
+ *     反例：曾让父页「让位」给 iframe，结果两边都不画，全屏直接空白。
+ *
+ * 二、全屏镜像按需注入
+ *     只有原生全屏真的落在播放器 iframe 上（父页整页不渲染）才往帧里塞镜像；
+ *     容器全屏 / 网页全屏一律不注入，否则会多出一层贴在左上角的竖排 ghost 字。
+ *     相关：syncTitleIntoFullscreenIframe()
+ *
+ * 三、帧内不自建、不自猜标题
+ *     帧内别拿自己的 document.title（通常是「视频播放器」）或 h1 猜剧名，
+ *     一律沿用父页识别结果；父页没认出来就不画，宁可空着也别凭空造一层。
+ *     相关：adoptParentTitleText() / createTitleElement()
+ *
+ * 四、节点唯一 + 节点自愈
+ *     同一文档只留一份标题节点；清理重复时脚本自己那份永不删。
+ *     站点重渲染把节点摘掉时只做「静默重挂」，不重算样式、不重放入场动画——重绘才是闪的根源。
+ *     相关：sweepFrameTitleNodes() / ensureTitleNodeAlive()
+ *
+ * 五、不拦站点原生全屏行为
+ *     会自己管全屏与转屏的站（如 bilibili.tv）放行 requestFullscreen / webkitEnterFullscreen。
+ *     为叠字把全屏改到容器上，浏览器就不再自动转横屏，表现为卡竖屏。
+ *     另外别做「自动位移校正」——它会把原本正常的位置带偏。
+ *     相关：bridgeVideoFullscreen()
+ *
+ * ----------------------------------------------------------------------------
+ * 分站结果（实测通过）
+ *   huaren.live  播放器 iframe + 原生全屏落在 iframe 上。
+ *                页面态父页画；全屏态父页隐藏、帧内镜像；网页全屏不注入。
+ *                普通 / 网页全屏 / iframe 原生全屏三态均只有一份字，坐标一致不漂。
+ *   szctv.net    （数字潮）播放器 iframe，全屏发生在 iframe 内部的 div 上。
+ *                页面态父页画、帧内让位；全屏态父页不渲染，帧内用父页文字自绘。
+ *                另治两处：帧内 2 秒镜像清扫会误删自己那份（闪）；节点被重渲染摘掉（无字）。
+ *   bilibili.tv  脚本接管全屏导致无法转横屏 → 放行全屏请求，交回站点自己处理。
+ *
+ * 新增站点时的顺序：先确认画面在哪个文档（定画字方）→ 再看全屏落在哪个元素
+ * （定要不要注入镜像）→ 最后看是否需要放弃接管（会改方向的站一律不拦）。
+ * 三步都不命中就走原有逻辑，别叠加任何「自动纠偏」。
+ *
+ * ----------------------------------------------------------------------------
+ * 上面五条已内置成自动兜底，不需要手动开关：
+ *   compatWatch() 每 1.5 秒检查本页是否「认到了字却看不见 / 出现两份」，连续 3 次
+ *   不正常（且出字超过 4 秒）就 enableCompat() 按站把兼容方式记下来并立刻 repairOverlay()，
+ *   下次进同一个站直接生效。设置面板「诊断」里会显示「兼容兜底：已启用/未启用」。
+ *   iframe 类播放器（huaren.live、szctv.net 这种）走的就是这条路，普通站点不受影响。
+ * ============================================================================
+ */
+
+/*
  * ========== 改动记录（近期） ==========
  * v6.8.36  加强非视频站排除（搜索/社交/电商/办公/新闻/AI/云等 @exclude + 运行时名单）
  * v6.8.35  竖排顶距 35px；自动横排再下移 15px；YouTube 降低叠层避免挡官方 CC
@@ -309,6 +357,84 @@
 (function () {
     'use strict';
 
+    // ===== 自定义视频站白名单（v10.2.14）：门户/社交/电商默认不启动，面板里加过的域名强制启用 =====
+    const KV_HOSTS_WL = 'ets.hosts.wl';
+    const WL_LS_PREFIX = 'episode_title_kv_';
+    function normalizeHostEntry(v) {
+        return String(v || '').trim().toLowerCase()
+            .replace(/^[a-z]+:\/\//, '')
+            .replace(/^www\./, '')
+            .replace(/[\/?#].*$/, '')
+            .replace(/^\*\./, '');
+    }
+    function readWlRaw() {
+        try {
+            if (typeof GM_getValue === 'function') {
+                const v = GM_getValue(KV_HOSTS_WL, null);
+                if (v !== null && v !== undefined) return String(v);
+            }
+        } catch (e) {}
+        try { return localStorage.getItem(WL_LS_PREFIX + KV_HOSTS_WL); } catch (e) { return null; }
+    }
+    let __etsWlCache = null;
+    function etsWlInvalidate() { __etsWlCache = null; }
+    function customHostsList() {
+        if (__etsWlCache) return __etsWlCache;
+        try {
+            const raw = readWlRaw();
+            const v = raw ? JSON.parse(raw) : [];
+            const arr = Array.isArray(v) ? v : (v && Array.isArray(v.hosts) ? v.hosts : []);
+            __etsWlCache = arr.map(normalizeHostEntry).filter(Boolean);
+            return __etsWlCache;
+        } catch (e) { return []; }
+    }
+    function writeCustomHosts(arr) {
+        const data = JSON.stringify(arr.map(normalizeHostEntry).filter(Boolean));
+        try { if (typeof GM_setValue === 'function') GM_setValue(KV_HOSTS_WL, data); } catch (e) {}
+        try { localStorage.setItem(WL_LS_PREFIX + KV_HOSTS_WL, data); } catch (e) {}
+        try { etsWlInvalidate(); } catch (e) {}
+    }
+    function hostInCustomList(host) {
+        const h = normalizeHostEntry(host);
+        if (!h) return false;
+        const list = customHostsList();
+        for (let i = 0; i < list.length; i++) {
+            const e = list[i];
+            if (h === e || h.endsWith('.' + e)) return true;
+        }
+        return false;
+    }
+    function addHostToCustomList(host) {
+        const h = normalizeHostEntry(host);
+        if (!h) return false;
+        const arr = customHostsList();
+        if (arr.indexOf(h) < 0) arr.push(h);
+        writeCustomHosts(arr);
+        return true;
+    }
+
+    // ===== 白名单导入/导出（剧集脚本与字幕脚本通用格式：每行一个域名，# 开头为注释）=====
+    function wlDownloadText(name, text) {
+        const blob = new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name; a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+    }
+    function wlParseHostsText(text) {
+        const out = [];
+        String(text || '').split(/[\r\n,;\s]+/).forEach((line) => {
+            const t = String(line || '').trim();
+            if (!t || t.charAt(0) === '#') return;
+            const h = normalizeHostEntry(t);
+            if (/^[a-z0-9][a-z0-9.\-]*\.[a-z]{2,}$/.test(h) && out.indexOf(h) < 0) out.push(h);
+        });
+        return out;
+    }
+
     // 运行时再拦一层：敏感登录/支付路径（@exclude 对 hash 路由、部分 SPA 可能漏网）
     // 视频站自己的 /login 也不该挂剧集浮层，避免挡表单、抢焦点。
     function isSensitivePage() {
@@ -320,16 +446,30 @@
                 || /(^|\.)(youtube|bilibili|iqiyi|youku|netflix|disney|hulu|twitch)\./i.test(host);
             // 明显非视频站（搜索/社交/电商/办公/新闻/云/AI/游戏商店等）
             const nonVideo = /(^|\.)(google|baidu|bing|duckduckgo|yahoo|wikipedia|zhihu|weibo|twitter|x\.com|facebook|instagram|linkedin|reddit|github|gitlab|stackoverflow|stackexchange|notion|feishu|larksuite|dingtalk|taobao|tmall|jd|pinduoduo|yangkeduo|aliexpress|amazon|ebay|etsy|shopify|alipay|paypal|stripe|apple|icloud|microsoft|office|office365|sharepoint|onedrive|dropbox|box\.com|figma|canva|adobe|chatgpt|openai|claude|anthropic|perplexity|copilot|nytimes|bbc|cnn|reuters|bloomberg|theguardian|wsj|xinhuanet|people\.com\.cn|cctv|toutiao|jianshu|csdn|juejin|cnblogs|segmentfault|leetcode|atlassian|salesforce|oracle|sap|aliyun|huaweicloud|azure|cloudflare|vercel|netlify|booking|airbnb|tripadvisor|ctrip|trip\.com|qunar|12306|steamcommunity|steampowered|epicgames|xbox|playstation|nintendo|roblox|meituan|dianping|ele\.me|discord|slack|telegram|whatsapp|zoom\.us|webex|aws\.amazon|amazonaws)\b/i.test(host);
-            if (nonVideo && !isVideoHost) return true;
+            // 面板里加过的站点：不受“门户名单/搜索结果路径”拦截（登录/支付路径仍然拦）
+            const custom = hostInCustomList(host);
+            if (!custom && nonVideo && !isVideoHost) return true;
             // 纯搜索结果/文档/网盘路径（即使宿主含 video 子串）
-            if (/\/(search|s\?|webhp|maps|translate|mail|docs?|sheets|slides|drive|calendar)\b/i.test(path) && /google|baidu|bing|yahoo/.test(host)) return true;
+            if (!custom && /\/(search|s\?|webhp|maps|translate|mail|docs?|sheets|slides|drive|calendar)\b/i.test(path) && /google|baidu|bing|yahoo/.test(host)) return true;
             return /\/(login|log-in|signin|sign-in|sign_in|signup|sign-up|sign_up|register|passport|oauth|sso|auth(?:enticate)?|account\/login|accounts\/login|user\/login|users\/sign_in|session(?:s)?\/new|cas\/login|idp\/|password\/(reset|forgot)|forgot[-_]?password|reset[-_]?password|2fa|mfa|captcha|checkout|cashier|payment|wallet)(\b|\/|$|\?|#)/i.test(path)
                 || /[?#].*(login|signin|sign-in|oauth|sso|auth)=/i.test(location.href || '');
         } catch (e) {
             return false;
         }
     }
-    if (isSensitivePage()) return;
+    if (isSensitivePage()) {
+        // 不在白名单：不挂任何 UI，只留一个菜单入口，方便把当前站点加进白名单（避免无关站点白跑）
+        try {
+            if (typeof GM_registerMenuCommand === 'function' && window.top === window.self) {
+                GM_registerMenuCommand('把当前站点加入视频站白名单', () => {
+                    const h = normalizeHostEntry(location.hostname);
+                    const ok = addHostToCustomList(h);
+                    try { alert(ok ? ('已加入白名单：' + h + '\n刷新页面后生效') : '添加失败'); } catch (e) {}
+                });
+            }
+        } catch (e) {}
+        return;
+    }
 
     // ============ 主题定义 ============
     const THEMES = {
@@ -892,6 +1032,34 @@
     }
 
     let __etsFsRecovering = false;
+
+    // v10.2.1：父页能否给本帧画镜像（同源 + 父页有标题节点 + 华人站）
+    function canFrameMirrorTitle() {
+        try {
+            if (!isInPlayerFrame() || !window.frameElement) return false;
+            if (typeof isHuarenHost === 'function' && !isHuarenHost()) return false;
+            const pd = window.parent.document;
+            return !!(pd && pd.getElementById && pd.getElementById('episode-vertical-title'));
+        } catch (e) { return false; }
+    }
+
+    // v10.2.1：播放器帧内的全屏请求 → 改为全屏父页的 <iframe>。
+    // 全屏落在帧内 <video> 上时浏览器会弹系统播放器独占屏幕，脚本没有地方画剧名；
+    // 全屏 iframe 则画面一样铺满，父页还能在帧内镜像出剧名。
+    let __etsFrameFsForwarding = 0;
+    function forwardFrameFullscreen() {
+        if (!canFrameMirrorTitle()) return false;
+        if (parentShowsFrameFullscreen()) return false;
+        const fe = window.frameElement;
+        const api = fe.requestFullscreen || fe.webkitRequestFullscreen || fe.webkitRequestFullScreen ||
+            fe.mozRequestFullScreen || fe.msRequestFullscreen;
+        if (typeof api !== 'function') return false;
+        if (__etsFrameFsForwarding > 0) return true;
+        __etsFrameFsForwarding += 1;
+        setTimeout(function () { __etsFrameFsForwarding = Math.max(0, __etsFrameFsForwarding - 1); }, 1200);
+        try { api.call(fe); return true; } catch (e) { return false; }
+    }
+
     function recoverVideoFullscreenHost() {
         // huaren/DPlayer：不要在 fullscreenchange 里 exit+request（会吞掉用户手势，表现为要点两次）。
         // 只在全屏落在 video 上时尝试把剧名挂到可显示的宿主；真正的容器全屏由 bridge 在点击时完成。
@@ -913,12 +1081,18 @@
             if (!desc || typeof desc.value !== 'function' || desc.value.__etsFsBridged) return;
             const orig = desc.value;
             function wrapped() {
+                // v10.2.6：b 站国际版（bilibili.tv）自己处理全屏与转屏，转成容器全屏会卡在竖屏
+                try { if (/(^|\.)bilibili\.tv$/i.test(location.hostname || '')) return orig.apply(this, arguments); } catch (e) {}
+                // v10.2.1：播放器在 iframe 里请求全屏（DPlayer/ArtPlayer 的 video 或容器）时，
+                // 直接全屏 iframe 本身。否则全屏的是帧内的 video，浏览器弹系统播放器独占屏幕，
+                // 剧名无处可画（父页看不见、帧内也没有 top layer 之外的空间）。
+                try { if (forwardFrameFullscreen()) return; } catch (e) {}
                 try {
                     let target = this;
                     if (target && target.tagName === 'VIDEO') {
                         const host = fsHostFor(target);
                         if (host && host !== target) target = host;
-                    } else if (target && target.closest) {
+                    } else if (target && target.tagName !== 'IFRAME' && target.closest) {
                         const dp = target.closest('.dplayer');
                         if (dp && target !== dp && !target.classList.contains('dplayer')) target = dp;
                     }
@@ -936,6 +1110,9 @@
                     const orig = proto[name];
                     if (typeof orig !== 'function' || orig.__etsFsBridged) return;
                     function wrappedWebkit() {
+                        try { if (/(^|\.)bilibili\.tv$/i.test(location.hostname || '')) return orig.apply(this, arguments); } catch (e) {}
+                        // v10.2.1：iOS 帧内的系统播放器同样无法叠字 —— 先试着全屏父页 iframe
+                        try { if (forwardFrameFullscreen()) return; } catch (e) {}
                         try {
                             const host = fsHostFor(this);
                             if (host && host !== this) {
@@ -1045,20 +1222,20 @@
             if (m && parseInt(m[1], 10) > 1) return true;
             m = path.match(/-episode-(\d{1,4})(?:-|\/|$)/i);
             if (m && parseInt(m[1], 10) > 1) return true;
-            const page = String(document.title || '') + ' ' + String(document.body && document.body.innerText ? document.body.innerText.slice(0, 2500) : '');
-            if (/第\s*[2-9]\d*\s*[集话期]|第\s*1\d+\s*[集话期]|全\s*[2-9]\d*\s*[集期]|更新至\s*\d+|第\s*[2-9]\d*\s*期/.test(page)) return true;
-            // 综艺：有「第N期」且 N>=2，或页内多期列表
-            if (/(综艺|真人秀|脱口秀)/.test(page) && /第\s*[2-9]\d*\s*期|第\s*1\d+\s*期|期数|往期/.test(page)) return true;
-            if (/(电视剧|连续剧|网剧|系列|季完|连载|综艺)/.test(page) && !/(电影|影片|院线)/.test(page)) return true;
+            // 只看标签标题 + 短页面摘要，避免侧栏/页脚「电视剧|综艺」误判成多集
+            const title = String(document.title || '');
+            if (/第\s*[2-9]\d*\s*[集话期章]|第\s*1\d+\s*[集话期章]|全\s*[2-9]\d*\s*[集期]|更新至\s*[2-9]|更新至\s*1\d+/.test(title)) return true;
+            // 选集列表：出现两个及以上不同集号才算多集
             const links = document.querySelectorAll(
                 '.stui-content__playlist a, .playlist a, .play-list a, .hl-plays-list a, ' +
                 '.module-play-list a, .module-list a, [class*="playlist"] a, [class*="anthology"] a, ' +
-                '.hl-list-wrap a, #playlist a, .player-list a, .playfrom a, .play_list a'
+                '.hl-list-wrap a, #playlist a, .player-list a, .playfrom a, .play_list a, ' +
+                '.content__playlist a, .play-btn-group a, [class*="play-list"] a'
             );
             const nums = new Set();
-            for (let i = 0; i < Math.min(links.length, 100); i++) {
+            for (let i = 0; i < Math.min(links.length, 120); i++) {
                 const t = String(links[i].textContent || '').replace(/\s+/g, ' ').trim();
-                if (!t || t.length > 20) continue;
+                if (!t || t.length > 24) continue;
                 let mm = t.match(/^0*(\d{1,3})$/);
                 if (!mm) mm = t.match(/第\s*0*(\d{1,4})\s*[集话期]/);
                 if (!mm) mm = t.match(/^(?:EP|E)\s*0*(\d{1,3})$/i);
@@ -1072,14 +1249,27 @@
         return false;
     }
 
-    /** 华人站电影/综艺单期：URL/列表常只给 nid=1，误成「第1集/第1期」→ 无多集列表时剥掉 */
+    function huarenIsFirstEpisodeLabel(episode) {
+        const e = String(episode || '').replace(/[\u200b\u200c\u200d\u2060\ufeff]/g, '').trim();
+        if (!e) return false;
+        return /^第\s*0*1\s*[集话期章]?$|^EP\s*0*1$|^E\s*0*1$|^0*1$|^P\s*0*1$/i.test(e);
+    }
+
+    /** 华人站：无可靠多集证据时剥掉假「第1集/第1期」；标题写明电影/单片时即使列表噪音也剥 */
     function huarenStripBogusFirstEpisode(episode) {
         try {
             if (typeof isHuarenHost !== 'function' || !isHuarenHost()) return episode;
-            const e = String(episode || '').trim();
-            if (!e) return '';
-            if (!/^第\s*0*1\s*[集话期]$|^EP\s*0*1$|^0*1$/i.test(e)) return episode;
-            // 多集电视剧 / 多期综艺：保留真实第1集/第1期
+            if (!huarenIsFirstEpisodeLabel(episode)) return episode;
+            let title = '';
+            try { title = String(document.title || ''); } catch (e) {}
+            // 标题明确电影/影片/完整版正片 → 直接剥（推荐区里的 01/02 不算本片多集）
+            if (/(电影|影片|院线|完整版|大片)/.test(title) && !/第\s*[2-9]\d*\s*[集话期]|第\s*1\d+\s*[集话期]/.test(title)) {
+                return '';
+            }
+            // 综艺：标题只有节目名、没有「第2期+」→ 剥掉误加第1期（有多期会在 multi 里保留）
+            if (/(综艺|真人秀|脱口秀)/.test(title) && !/第\s*[2-9]\d*\s*期|第\s*1\d+\s*期/.test(title)) {
+                if (!huarenLooksLikeMultiEp()) return '';
+            }
             if (huarenLooksLikeMultiEp()) return episode;
             return '';
         } catch (e) { return episode; }
@@ -1210,13 +1400,17 @@
     }
 
     function syncTitleIntoFullscreenIframe() {
-        const iframe = getPlayerFullscreenIframe() || (function () {
-            try {
-                const fs = getNativeFullscreenElement();
-                if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') return fs;
-            } catch (e) {}
-            return null;
-        })();
+        const fsNow = getNativeFullscreenElement();
+        const fsIsIframe = !!fsNow && String(fsNow.tagName || '').toUpperCase() === 'IFRAME';
+        // v10.2.3：只有「原生全屏真的落在 iframe 上」才需要往帧里塞镜像 ——
+        // 这时父页整页不渲染，帧内是唯一能画的地方。
+        // 网页全屏/容器全屏（.dplayer-fulled 之类）时父页照样渲染、标题就在最上层，
+        // 再塞一份就是截图里那层贴在左上角的竖排 ghost 字。
+        if (!fsIsIframe && isHuarenHost()) {
+            clearIframeTitleMirror();
+            return false;
+        }
+        const iframe = fsIsIframe ? fsNow : getPlayerFullscreenIframe();
         if (!iframe) {
             clearIframeTitleMirror();
             return false;
@@ -1226,6 +1420,15 @@
             clearIframeTitleMirror();
             return false;
         }
+        // v10.2.1：帧内脚本自己在画（huaren 播放器帧）时，父页不要再往里塞一份。
+        // 旧版父页塞一份、帧内自己画一份、帧内自识别再画一份，三份错位 = 横排来回横跳。
+        try {
+            const fw = iframe.contentWindow;
+            if (fw && fw.__etsHuarenMobileBoost) {
+                clearIframeTitleMirror();
+                return false;
+            }
+        } catch (e) {}
         if (!titleEl || !config.enabled) {
             clearIframeTitleMirror();
             return false;
@@ -1247,17 +1450,10 @@
                 __etsIframeStyle.id = 'ets-iframe-mirror-style';
                 __etsIframeStyle.textContent = [
                     '#episode-vertical-title[data-ets-iframe-mirror]{',
-                    'position:fixed!important;left:8px!important;top:8vh!important;',
-                    'right:auto!important;bottom:auto!important;inset:auto!important;',
+                    'position:fixed!important;',
                     'z-index:2147483647!important;display:block!important;',
                     'visibility:visible!important;opacity:1!important;',
-                    'pointer-events:none!important;transform:none!important;',
-                    'max-height:85vh!important;width:fit-content!important;',
-                    'color:#ffe100!important;-webkit-text-fill-color:#ffe100!important;',
-                    'background:none!important;background-image:none!important;',
-                    'text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 2px #000!important;',
-                    'filter:none!important;font-weight:900!important;',
-                    'writing-mode:vertical-lr!important;text-orientation:upright!important;',
+                    'pointer-events:none!important;transition:none!important;',
                     '}',
                 ].join('');
                 (doc.head || doc.documentElement).appendChild(__etsIframeStyle);
@@ -1280,33 +1476,27 @@
             if (html && remote.innerHTML !== html) remote.innerHTML = html;
             else if (!html) remote.textContent = text;
 
-            remote.style.cssText = '';
+            remote.style.cssText = titleEl.style.cssText || '';
             remote.style.setProperty('position', 'fixed', 'important');
-            remote.style.setProperty('left', '8px', 'important');
-            remote.style.setProperty('top', '8vh', 'important');
-            remote.style.setProperty('right', 'auto', 'important');
-            remote.style.setProperty('bottom', 'auto', 'important');
             remote.style.setProperty('z-index', '2147483647', 'important');
             remote.style.setProperty('display', 'block', 'important');
             remote.style.setProperty('visibility', 'visible', 'important');
             remote.style.setProperty('opacity', '1', 'important');
             remote.style.setProperty('pointer-events', 'none', 'important');
-            remote.style.setProperty('transform', 'none', 'important');
-            remote.style.setProperty('max-height', '85vh', 'important');
-            remote.style.setProperty('width', 'fit-content', 'important');
-            remote.style.setProperty('color', (config && config.color) || '#ffe100', 'important');
-            remote.style.setProperty('-webkit-text-fill-color', (config && config.color) || '#ffe100', 'important');
-            remote.style.setProperty('background', 'transparent', 'important');
-            remote.style.setProperty('background-image', 'none', 'important');
-            remote.style.setProperty('text-shadow', '0 0 4px #000,0 0 8px #000,1px 1px 2px #000', 'important');
-            remote.style.setProperty('filter', 'none', 'important');
-            remote.style.setProperty('font-weight', '900', 'important');
-            remote.style.setProperty('writing-mode', 'vertical-lr', 'important');
-            remote.style.setProperty('text-orientation', 'upright', 'important');
+            remote.style.setProperty('transition', 'none', 'important');
             try {
                 const cs = window.getComputedStyle(titleEl);
-                if (cs.fontSize) remote.style.setProperty('font-size', cs.fontSize, 'important');
-                if (cs.fontFamily) remote.style.setProperty('font-family', cs.fontFamily, 'important');
+                const copy = ['fontSize', 'fontFamily', 'fontWeight', 'lineHeight', 'letterSpacing',
+                    'writingMode', 'textOrientation', 'textAlign', 'color', 'textShadow',
+                    'WebkitTextFillColor', 'padding', 'borderRadius', 'maxWidth', 'maxHeight',
+                    'whiteSpace', 'width', 'boxSizing', 'wordBreak', 'overflowWrap'];
+                for (let i = 0; i < copy.length; i++) {
+                    const p = copy[i];
+                    const v = cs[p];
+                    if (!v) continue;
+                    const cssName = p.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); });
+                    remote.style.setProperty(cssName, v, 'important');
+                }
             } catch (e) {}
         } catch (e) { return false; }
 
@@ -1317,6 +1507,22 @@
     // 播放器 iframe 内：从父页同步剧名并本地绘制（原生全屏时唯一可见路径）
     function isInPlayerFrame() {
         try { return window.top !== window.self; } catch (e) { return true; }
+    }
+
+    // v10.2.2：父页发现 iframe 被原生全屏后，主动敲一下帧内，让它立刻重画镜像。
+    // 帧自己的文档没有 fullscreenchange（全屏元素在父页），否则要等 2 秒轮询、先空一拍。
+    function nudgeFrameMirror() {
+        let fsEl = null;
+        try { fsEl = getNativeFullscreenElement(); } catch (e) {}
+        if (!fsEl || String(fsEl.tagName || '').toUpperCase() !== 'IFRAME') return;
+        let w = null;
+        try { w = fsEl.contentWindow; } catch (e) { return; }
+        if (!w) return;
+        [0, 120, 400].forEach(function (d) {
+            setTimeout(function () {
+                try { w.dispatchEvent(new w.Event('ets-frame-fs')); } catch (e) {}
+            }, d);
+        });
     }
     function getHuarenTitleText() {
         try {
@@ -1340,9 +1546,24 @@
     }
 
     let __etsFrameTitleEl = null;
+    let __etsFrameMirrorOn = false;
+
+    /** 本帧是否正处于父页的原生全屏（fullscreenElement === 本 iframe）：只有这时父页看不见，才需要帧内镜像 */
+    function parentShowsFrameFullscreen() {
+        try {
+            if (!isInPlayerFrame() || !window.frameElement) return false;
+            const pd = window.parent.document;
+            const fsEl = pd.fullscreenElement || pd.webkitFullscreenElement ||
+                pd.mozFullScreenElement || pd.msFullscreenElement || null;
+            return !!fsEl && fsEl === window.frameElement;
+        } catch (e) { return false; }
+    }
 
     function ensureFrameLocalTitle() {
         if (!isInPlayerFrame()) return null;
+        // v10.2.1：复用帧内已有的标题节点。旧版另建一个同 id 的节点，
+        // 于是 iframe 里同时存在「自己识别的标题（视频播放器）」和「父页镜像」两份，错位叠加就是来回横跳。
+        if (titleEl && titleEl.isConnected) { __etsFrameTitleEl = titleEl; return titleEl; }
         if (__etsFrameTitleEl && document.contains(__etsFrameTitleEl)) return __etsFrameTitleEl;
         const el = document.createElement('div');
         el.id = 'episode-vertical-title';
@@ -1353,10 +1574,45 @@
     }
 
     /** 从父页剧名节点抄内容+样式，使全屏与页面一致（非独立简化条） */
+    // v10.2.2：帧内只允许存在一份标题节点。旧版按需新建，createTitleElement 重建、
+    // 节点暂时离树等时机都会留下一个「旧的镜像」，于是全屏里出现一层正常字 + 一层幽灵镜像。
+    const FRAME_TITLE_NODE_RE = '#episode-vertical-title, [data-ets-frame-local], [data-ets-iframe-mirror]';
+    function sweepFrameTitleNodes(keep) {
+        try {
+            const nodes = document.querySelectorAll(FRAME_TITLE_NODE_RE);
+            for (let i = 0; i < nodes.length; i++) {
+                const n = nodes[i];
+                if (n === keep) continue;
+                // v10.2.9：脚本自己的那份标题永远不删（删了会闪一下再挂回来）
+                if (n === titleEl) continue;
+                try { n.parentNode && n.parentNode.removeChild(n); } catch (e) {}
+            }
+        } catch (e) {}
+    }
+
     function paintFrameLocalTitle() {
         if (!isInPlayerFrame()) return;
+        // v10.2.9：非华人站不走「帧内镜像」这套。帧内那份标题由 applyTitleStyle 正常画，
+        // 这里每 2 秒扫一遍会把它当重复节点删掉再挂回来 —— 表现就是一直闪。
+        if (!isHuarenHost()) return;
+        // 先清掉任何遗留的重复标题节点（只保留当前这一个）
+        const keep = (__etsFrameTitleEl && document.contains(__etsFrameTitleEl)) ? __etsFrameTitleEl : null;
+        sweepFrameTitleNodes(keep);
         const el = ensureFrameLocalTitle();
         if (!el) return;
+        sweepFrameTitleNodes(el);
+
+        // v10.2.1：只有「父页看不见本帧」（iframe 被原生全屏）时才在帧内画。
+        // 否则父页自己那份才是唯一可见的一份，帧内再画一份就是错位重影 —— 也就是来回横跳。
+        if (!parentShowsFrameFullscreen()) {
+            if (__etsFrameMirrorOn || el.style.display !== 'none') {
+                __etsFrameMirrorOn = false;
+                el.style.setProperty('display', 'none', 'important');
+                el.style.setProperty('opacity', '0', 'important');
+            }
+            return;
+        }
+        __etsFrameMirrorOn = true;
 
         let parentEl = null;
         try {
@@ -1366,7 +1622,7 @@
         } catch (e) {}
 
         // 本地 titleEl（帧内若完整跑了脚本也可能有）
-        const src = parentEl || titleEl;
+        const src = (parentEl && parentEl !== el) ? parentEl : (titleEl && titleEl !== el ? titleEl : null);
         let text = '';
         let html = '';
         try {
@@ -1375,8 +1631,11 @@
                 html = src.innerHTML || '';
             }
         } catch (e) {}
-        if (!text) {
-            text = getHuarenTitleText();
+        // v10.2.2：只画「父页本来就会显示的那一份」。父页没识别到（或关掉了脚本）时，
+        // 帧内也不许自己从 h1/document.title 猜一段出来 —— 那就是凭空多出的一层「镜像文字」。
+        if (typeof config !== 'undefined' && config && config.enabled === false) {
+            el.style.setProperty('display', 'none', 'important');
+            return;
         }
         if (!text) {
             el.style.setProperty('display', 'none', 'important');
@@ -1434,20 +1693,118 @@
             }
         } catch (e) {}
 
-        // 位置：尽量跟父页；失败则左上竖排默认
+        // v10.2.2：父页节点还没上样式（或压根找不到）时，别让镜像退化成 16px 纯文字。
+        // 帧内 config 与父页同键同值，可以直接兜一套。
         try {
-            if (parentEl) {
-                const cs = window.parent.getComputedStyle(parentEl);
-                if (cs.top && cs.top !== 'auto') el.style.setProperty('top', cs.top, 'important');
-                if (cs.left && cs.left !== 'auto') el.style.setProperty('left', cs.left, 'important');
-                if (cs.right && cs.right !== 'auto') el.style.setProperty('right', cs.right, 'important');
-                if (cs.bottom && cs.bottom !== 'auto') el.style.setProperty('bottom', cs.bottom, 'important');
+            if (!el.style.fontSize) {
+                const cfgF = (typeof config !== 'undefined' && config) ? config : {};
+                const fsF = Math.round(Number(cfgF.fontSize) || 36);
+                const colF = cfgF.color || '#ffffff';
+                el.style.setProperty('font-size', fsF + 'px', 'important');
+                el.style.setProperty('line-height', Math.round(fsF * 1.35) + 'px', 'important');
+                el.style.setProperty('font-weight', String(cfgF.fontWeight || 900), 'important');
+                el.style.setProperty('color', colF, 'important');
+                el.style.setProperty('-webkit-text-fill-color', colF, 'important');
+                el.style.setProperty('background', 'transparent', 'important');
+                el.style.setProperty('background-image', 'none', 'important');
+                el.style.setProperty('text-shadow', '0 0 4px #000, 0 0 8px #000, 1px 1px 2px #000', 'important');
+                el.style.setProperty('white-space', 'pre-wrap', 'important');
+                el.style.setProperty('border-radius', '999px', 'important');
+            }
+        } catch (e) {}
+
+        // 位置：按本页 config 重算，禁止抄父页 left/right/transform
+        // （父页与 iframe 视口不同，抄 computed left 会在全屏横排下来回横跳）
+        try {
+            const cfg = (typeof config !== 'undefined' && config) ? config : {};
+            const isVert = String(cfg.layout || 'vertical') !== 'horizontal'
+                && !(el.style && /horizontal-tb/i.test(el.style.writingMode || ''));
+            // 以实际 writing-mode 为准
+            let writing = '';
+            try { writing = (el.style && el.style.writingMode) || ''; } catch (e) {}
+            const horizontal = /horizontal/i.test(writing) || String(cfg.layout || '') === 'horizontal';
+            const pos = cfg.position === 'right' ? 'right'
+                : cfg.position === 'center' ? 'center' : 'left';
+            const oy = Math.max(0, Math.min(100, Number(cfg.offsetY) || 50));
+            const oyPx = Number(cfg.offsetYPx) || 0;
+            const oxPx = Number(cfg.offsetXPx) || 0;
+            // 取整，避免 subpixel + 安全区抖动
+            const ox = Math.round(oxPx);
+            const oyy = Math.round(oyPx);
+
+            el.style.setProperty('position', 'fixed', 'important');
+            el.style.setProperty('inset', 'auto', 'important');
+            el.style.setProperty('margin', '0', 'important');
+
+            if (horizontal) {
+                // 横排：左/中/右固定公式，与 applyTitleStyle 一致且不依赖父页。
+                // v10.2.1：左侧留白 5px、垂直 +10px、最大宽度 28/52vw 全部与父页同源，
+                // 进出全屏切换那一份时不会左右/上下跳一下。
+                if (pos === 'left') {
+                    el.style.setProperty('left', 'calc(env(safe-area-inset-left, 0px) + ' + (5 + ox) + 'px)', 'important');
+                    el.style.setProperty('right', 'auto', 'important');
+                    el.style.setProperty('transform', 'none', 'important');
+                    el.style.setProperty('text-align', 'left', 'important');
+                } else if (pos === 'right') {
+                    el.style.setProperty('right', 'calc(env(safe-area-inset-right, 0px) + ' + (5 - ox) + 'px)', 'important');
+                    el.style.setProperty('left', 'auto', 'important');
+                    el.style.setProperty('transform', 'none', 'important');
+                    el.style.setProperty('text-align', 'right', 'important');
+                } else {
+                    el.style.setProperty('left', 'calc(50% + ' + ox + 'px)', 'important');
+                    el.style.setProperty('right', 'auto', 'important');
+                    el.style.setProperty('transform', 'translateX(-50%)', 'important');
+                    el.style.setProperty('text-align', 'center', 'important');
+                }
+                // 垂直：与父页同一套（显式横排按 offsetY；自动转横排贴屏幕底；偏底改 bottom 锚定）
+                const autoH = String(cfg.layout || 'vertical') === 'vertical';
+                if (autoH) {
+                    el.style.setProperty('top', 'auto', 'important');
+                    el.style.setProperty('bottom', 'calc(env(safe-area-inset-bottom, 0px) + ' + Math.max(0, 6 - oyy) + 'px)', 'important');
+                } else if (oy >= 78) {
+                    el.style.setProperty('top', 'auto', 'important');
+                    el.style.setProperty('bottom', 'calc(' + (100 - oy) + '% + env(safe-area-inset-bottom, 0px) + ' + (-(oyy + 10)) + 'px)', 'important');
+                } else {
+                    el.style.setProperty('top', 'calc(' + oy + '% + env(safe-area-inset-top, 0px) + ' + (oyy + 10) + 'px)', 'important');
+                    el.style.setProperty('bottom', 'auto', 'important');
+                }
+                el.style.setProperty('max-width', pos === 'center' ? 'min(52vw, 400px)' : 'min(28vw, 260px)', 'important');
+                el.style.setProperty('writing-mode', 'horizontal-tb', 'important');
+            } else {
+                // 竖排：贴边 + 垂直居中百分比，稳定不抖
+                if (pos === 'right') {
+                    el.style.setProperty('right', '0px', 'important');
+                    el.style.setProperty('left', 'auto', 'important');
+                    el.style.setProperty('margin-right', 'calc(env(safe-area-inset-right, 0px) + ' + ox + 'px)', 'important');
+                } else if (pos === 'center') {
+                    el.style.setProperty('left', 'calc(50% + ' + ox + 'px)', 'important');
+                    el.style.setProperty('right', 'auto', 'important');
+                    el.style.setProperty('transform', 'translate(-50%, -50%)', 'important');
+                } else {
+                    el.style.setProperty('left', '0px', 'important');
+                    el.style.setProperty('right', 'auto', 'important');
+                    el.style.setProperty('margin-left', 'calc(env(safe-area-inset-left, 0px) + ' + ox + 'px)', 'important');
+                }
+                if (pos !== 'center') {
+                    el.style.setProperty('transform', 'translateY(-50%)', 'important');
+                }
+                if (oy >= 85) {
+                    // 与父页一致：贴底档改用 bottom 锚定，不再按百分比居中
+                    el.style.setProperty('top', 'auto', 'important');
+                    el.style.setProperty('bottom', (-oyy) + 'px', 'important');
+                    el.style.setProperty('transform', pos === 'center' ? 'translateX(-50%)' : 'none', 'important');
+                } else {
+                    el.style.setProperty('top', 'calc(' + oy + '% + ' + oyy + 'px)', 'important');
+                    el.style.setProperty('bottom', 'auto', 'important');
+                }
             }
         } catch (e) {
-            el.style.setProperty('left', '8px', 'important');
-            el.style.setProperty('top', '8vh', 'important');
-            el.style.setProperty('right', 'auto', 'important');
-            el.style.setProperty('bottom', 'auto', 'important');
+            // v10.2.3：定位算错时宁可不画，也不要甩一个 8px/12% 的幽灵字在左上角
+            try {
+                el.style.setProperty('display', 'none', 'important');
+                el.style.setProperty('opacity', '0', 'important');
+            } catch (e2) {}
+            return;
         }
 
         el.style.setProperty('position', 'fixed', 'important');
@@ -1456,13 +1813,8 @@
         el.style.setProperty('opacity', '1', 'important');
         el.style.setProperty('visibility', 'visible', 'important');
         el.style.setProperty('pointer-events', 'none', 'important');
-        el.style.setProperty('transform', 'none', 'important');
-        el.style.setProperty('inset', 'auto', 'important');
-        // 清掉可能从父页抄来的错误 inset
-        try {
-            const inset = el.style.inset;
-            if (inset && inset !== 'auto') el.style.setProperty('inset', 'auto', 'important');
-        } catch (e) {}
+        // 禁止父页 cssText 里的 transition 带动画横移
+        el.style.setProperty('transition', 'none', 'important');
     }
 
     function getOverlayHost() {
@@ -1570,10 +1922,192 @@
         } catch (e) {}
         return !!config.enabled && overlayHasText
             && !(isFS && hideOnFs)
-            && !(config.fullscreenOnly && !isFS);
+            && !(config.fullscreenOnly && !isFS)
+            && !iframeOwnsFullscreen();
+    }
+
+    // v10.2.2：原生全屏落在播放器 iframe 上时，父页这份标题一律不画（只有帧内镜像该出现）。
+    // 否则 applyTitleStyle 每 2 秒会把父页标题重新设成 display:block，和镜像叠成两层字。
+    function iframeOwnsFullscreen() {
+        try {
+            const fsEl = getNativeFullscreenElement();
+            return !!fsEl && String(fsEl.tagName || '').toUpperCase() === 'IFRAME';
+        } catch (e) { return false; }
+    }
+
+    // v10.2.5：谁是「画面所在的那个文档」，谁负责画字。
+    // 数字潮（szctv）这类站把 video 放在同源播放器 iframe 里：父页也会认出一个剧名画在页面上，
+    // 帧内自己再画一份，就成了「一层正常、一层镜像」。这里按画面归属二选一。
+    function ownDocHasVideo() {
+        try { return !!document.querySelector('video'); } catch (e) { return false; }
+    }
+
+    // 父页里有没有「跑着本脚本的同源播放器帧」
+    function scriptedPlayerFrame() {
+        try {
+            const list = document.querySelectorAll('iframe');
+            for (let i = 0; i < list.length; i++) {
+                let w = null;
+                try { w = list[i].contentWindow; } catch (e) { continue; }
+                if (!w) continue;
+                try { if (w.__etsHuarenMobileBoost) return list[i]; } catch (e) {}
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    // 帧内：父页自己就有 video、而且已经画出剧名 → 帧内让位，别多画一份
+    function frameYieldsToParent() {
+        if (!isInPlayerFrame() || !window.frameElement) return false;
+        try {
+            // v10.2.8：全屏落在本帧文档里（帧内 document.fullscreenElement 有值）时，
+            // 父页整页不渲染，帧内必须自己画，不能让位。
+            if (document.fullscreenElement || document.webkitFullscreenElement) return false;
+            const pd = window.parent.document;
+            const pfs = pd.fullscreenElement || pd.webkitFullscreenElement;
+            if (pfs && pfs === window.frameElement) return false;
+            const pt = pd.getElementById('episode-vertical-title');
+            if (!pt || !String(pt.textContent || '').trim()) return false;
+            return true;
+        } catch (e) { return false; }
+    }
+
+    // v10.2.8：节点被站点重渲染摘掉、或重建后没挂上时，标题会「存在但 0×0、宿主为空」。
+    // 定时自检：没挂上就挂回去再重画一次。
+    function ensureTitleNodeAlive() {
+        try {
+            if (!config || config.enabled === false) return;
+            if (frameYieldsToParent() || parentShouldYieldToFrame()) return;
+            if (!titleEl) { try { createTitleElement(); } catch (e) {} }
+            if (!titleEl) return;
+            if (titleEl.isConnected) {
+                // 挂着但从来没上过样式（极少见）才补一次，其余情况一律不动，免得反复重绘闪
+                if (!titleEl.style.display) { try { applyTitleStyle(true); } catch (e) {} }
+                return;
+            }
+            // 只做「静默重挂」：把同一份节点放回宿主，不重算样式、不重放入场动画 —— 重绘才是闪的根源
+            const host = getOverlayHost();
+            if (host) { try { host.appendChild(titleEl); } catch (e) {} }
+        } catch (e) {}
+    }
+
+    // 父页：自己文档里没有画面、画面在同源播放器帧里 → 父页不画（画了也会飘到播放器外面）
+    function parentShouldYieldToFrame() {
+        // v10.2.8：父页永远是「正本」——就算画面在 iframe 里，父页的标题也铺在最上层能看。
+        // 之前让父页让位，数字潮直接变成哪儿都没字。
+        return false;
+    }
+
+    // v10.2.5：画面在帧里、父页没画面时，帧内直接沿用父页识别出来的剧名，
+    // 免得帧内对着「视频播放器」这种 document.title 瞎猜（猜不到就是全屏没字）。
+    function adoptParentTitleText() {
+        try {
+            if (!isInPlayerFrame() || !window.frameElement) return;
+            const pd = window.parent.document;
+            if (!pd) return;
+            const pt = pd.getElementById('episode-vertical-title');
+            const txt = pt && String(pt.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!txt) return;
+            Object.defineProperty(document, 'title', {
+                configurable: true,
+                get: function () { return txt; },
+                set: function () {}
+            });
+        } catch (e) {}
+    }
+
+    // ==========================================================================
+    // v10.2.11 兼容兜底（iframe 类播放器的自动降级）
+    // 通用逻辑在这些站上失效时（认到剧名却看不见 / 出现两份 / 全屏没字），
+    // 自动切到「兼容方式」：本帧沿用父页文字、只留一份节点、按需注入镜像，
+    // 并按站记住，下次进入直接用。不需要用户去手动开开关。
+    // ==========================================================================
+    let __etsCompat = { on: false, reason: '', fails: 0, lastRepairAt: 0 };
+    let __etsTextSince = 0;
+
+    function compatStoreKey() {
+        try { return 'ets.compat.' + String(location.hostname || '').toLowerCase(); } catch (e) { return 'ets.compat'; }
+    }
+
+    function loadCompatFlag() {
+        try { __etsCompat.on = rawGet(compatStoreKey()) === '1'; } catch (e) {}
+    }
+
+    // 本页此刻「正常显示」吗：认到了文字，就别出现 不可见 / 零尺寸 / 两份
+    function compatOverlayOk() {
+        try {
+            if (frameYieldsToParent()) return true;      // 轮到父页负责，帧内不参与判定
+            if (!overlayHasText) return true;            // 还没认到，不算失败
+            // 原生全屏落在 iframe 上时父页整页不渲染，父页不发字是正常的，字由帧内画
+            const fsNow = getNativeFullscreenElement();
+            if (fsNow && String(fsNow.tagName || '').toUpperCase() === 'IFRAME') return true;
+            const t = titleEl;
+            if (!t || !t.isConnected) return false;
+            const r = t.getBoundingClientRect();
+            if (!r.width || !r.height) return false;
+            const cs = window.getComputedStyle(t);
+            if (cs.display === 'none' && !(isInPlayerFrame() && (document.fullscreenElement || document.webkitFullscreenElement))) return false;
+            if (Number(cs.opacity) < 0.05) return false;
+            let n = 0;
+            try { n = document.querySelectorAll(FRAME_TITLE_NODE_RE).length; } catch (e) {}
+            if (n > 1) return false;
+            return true;
+        } catch (e) { return true; }
+    }
+
+    // 兼容修复：把五条总则重新走一遍
+    function repairOverlay() {
+        try {
+            if (frameYieldsToParent() || parentShouldYieldToFrame()) return;
+            if (isInPlayerFrame()) { try { adoptParentTitleText(); } catch (e) {} }
+            if (!titleEl) { try { createTitleElement(); } catch (e) {} }
+            if (titleEl) { try { sweepFrameTitleNodes(titleEl); } catch (e) {} }
+            try { mountOverlays(); } catch (e) {}
+            try { applyTitleStyle(true); } catch (e) {}
+            try { if (isInPlayerFrame()) paintFrameLocalTitle(); } catch (e) {}
+            let fsEl = null;
+            try { fsEl = getNativeFullscreenElement(); } catch (e) {}
+            if (fsEl && String(fsEl.tagName || '').toUpperCase() === 'IFRAME') {
+                try { syncTitleIntoFullscreenIframe(); } catch (e) {}
+            }
+        } catch (e) {}
+    }
+
+    function enableCompat(reason) {
+        __etsCompat.on = true;
+        __etsCompat.reason = reason || '';
+        __etsCompat.fails = 0;
+        __etsCompat.lastRepairAt = Date.now();
+        try { rawSet(compatStoreKey(), '1'); } catch (e) {}
+        repairOverlay();
+    }
+
+    function compatWatch() {
+        try {
+            if (!config || config.enabled === false) return;
+            const ok = compatOverlayOk();
+            if (__etsCompat.on) {
+                // 已开兼容：只在不正常时修，且 6 秒最多修一次，避免反复重绘
+                if (!ok && Date.now() - __etsCompat.lastRepairAt > 6000) {
+                    __etsCompat.lastRepairAt = Date.now();
+                    repairOverlay();
+                }
+                return;
+            }
+            if (ok) { __etsCompat.fails = 0; return; }
+            // 刚开始出字的那几秒本来就可能在排版/进全屏，别急着判死刑
+            if (!__etsTextSince || Date.now() - __etsTextSince < 4000) return;
+            __etsCompat.fails++;
+            if (__etsCompat.fails >= 3) enableCompat('标题未正常显示');
+        } catch (e) {}
     }
 
     function createTitleElement() {
+        // v10.2.2：华人站播放器帧内不自建标题节点，只保留父页镜像一份。
+        // 帧内自识别的名字是 iframe 的 document.title（「视频播放器」），画出来就是多出来的一层。
+        if (isInPlayerFrame() && isHuarenHost()) { titleEl = null; return; }
+        // v10.2.5：父页自己就是播放器（有自己的 video）且已经画好了 → 帧内让位
+        if (frameYieldsToParent()) { titleEl = null; return; }
         if (titleEl) titleEl.remove();
         titleEl = document.createElement('div');
         titleEl.id = 'episode-vertical-title';
@@ -2004,6 +2538,17 @@
 
     function applyTitleStyle(forcePaint) {
         if (!titleEl) return;
+        // v10.2.1：华人站播放器帧内不再自行上样式/定位。
+        // 帧内统一由父页镜像绘制（paintFrameLocalTitle），否则同一文档会出现第二份标题与父页叠字。
+        if (isInPlayerFrame() && isHuarenHost()) return;
+        // v10.2.5：画面在谁手里，谁画。另一种文档一律不画，避免「一层正常 + 一层镜像」。
+        if (frameYieldsToParent() || parentShouldYieldToFrame()) {
+            try {
+                titleEl.style.setProperty('display', 'none', 'important');
+                titleEl.style.setProperty('opacity', '0', 'important');
+            } catch (e) {}
+            return;
+        }
         const theme = getTheme();
         const isFS = isFullscreen();
         lastFsState = isFS;
@@ -2249,9 +2794,9 @@
             ${rainbowFgCSS}
             ${rainbowBgCSS}
             padding: ${isVertical ? '20px 8px 4px' : '8px 16px'} !important;
-            border-radius: ${!isVertical || pos === 'center'
-                ? '999px'
-                : (pos === 'left' ? '0 12px 12px 0' : '12px 0 0 12px')} !important;
+            border-radius: ${!isVertical
+                ? '0'
+                : (pos === 'center' ? '999px' : (pos === 'left' ? '0 12px 12px 0' : '12px 0 0 12px'))} !important;
             pointer-events: ${interactive ? 'auto' : 'none'};
             caret-color: transparent !important;
             -webkit-user-select: none !important;
@@ -3699,21 +4244,32 @@
     function sanitizeDetect(info) {
         const out = { title: (info && info.title) || '', episode: (info && info.episode) || '' };
         try {
-            const page = String(document.title || '');
+            let page = String(document.title || '');
+            // 剧名里残留的时长词一并剔掉
             out.title = out.title.replace(/[\s·|｜,，]*\d{1,5}\s*(?:分钟|小时|秒钟|秒)\s*(?:钟|左右)?/g, ' ').replace(/\s+/g, ' ').trim();
             out.title = dropDurationTailNumber(out.title);
             if (/^\d{1,4}$/.test(String(out.episode).trim())) {
                 const ctx = page + ' ' + String(out.title || '');
                 const durNear = /\d{1,5}\s*(?:分钟|小时|秒钟|秒)/.test(ctx);
                 const isMovie = /电影|影片|完整版/.test(page) && !/(综艺|第\s*\d+\s*期)/.test(page);
+                // 裸数字 + 时长线索 / 电影页 → 不是集数；综艺期数保留
                 if (durNear || isMovie) out.episode = '';
             }
-        } catch (e) {}
-                    try {
+            // 华人站：电影/综艺单片 URL 常带 nid=1，误成「第1集」
+            try {
                 if (typeof huarenStripBogusFirstEpisode === 'function') {
                     out.episode = huarenStripBogusFirstEpisode(out.episode);
                 }
             } catch (e) {}
+            // 再扫一遍去掉零宽字符后的「第1集」
+            try {
+                if (out.episode && typeof huarenStripBogusFirstEpisode === 'function') {
+                    const cleaned = String(out.episode).replace(/[\u200b\u200c\u200d\u2060\ufeff]/g, '');
+                    const stripped = huarenStripBogusFirstEpisode(cleaned);
+                    if (!stripped) out.episode = '';
+                }
+            } catch (e) {}
+        } catch (e) {}
         return out;
     }
 
@@ -3885,6 +4441,34 @@
         } catch (e) {}
         out.push('JSON-LD：' + (ld || '—') + '　爱奇艺专用：' + (iq || '—'));
         out.push('旧覆盖：' + (purgeReport && purgeReport.hit ? ('已清 ' + purgeReport.hit + ' 条') : '无'));
+        // v10.2.7：全屏没字时不用开控制台，这里直接摊出标题节点自己的状态
+        try {
+            const t = titleEl;
+            let line = '标题节点：';
+            if (!t) line += '无';
+            else {
+                const cs = window.getComputedStyle(t);
+                const r = t.getBoundingClientRect();
+                line += 'disp=' + cs.display + ' op=' + cs.opacity + ' '
+                    + Math.round(r.width) + '×' + Math.round(r.height)
+                    + ' @' + Math.round(r.left) + ',' + Math.round(r.top);
+            }
+            let hostTag = '—';
+            try {
+                const h = t && t.parentElement;
+                if (h) {
+                    const cls = typeof h.className === 'string' ? h.className : '';
+                    hostTag = h.tagName.toLowerCase() + (h.id ? '#' + h.id : '') + (cls ? '.' + cls.trim().split(/\s+/)[0] : '');
+                }
+            } catch (e) {}
+            let fsTag = '无';
+            try {
+                const f = getNativeFullscreenElement();
+                if (f) fsTag = f.tagName.toLowerCase() + (f.id ? '#' + f.id : '');
+            } catch (e) {}
+            out.push(line + '　宿主：' + hostTag + '　全屏：' + fsTag + '　角色：' + (isInPlayerFrame() ? '帧内' : '父页'));
+            out.push('兼容兜底：' + (__etsCompat.on ? ('已启用（' + (__etsCompat.reason || '按站记忆') + '）') : '未启用'));
+        } catch (e) {}
         return out.join('\n');
     }
 
@@ -4586,7 +5170,7 @@
         const nowHasText = !!text.trim();
         if (nowHasText) {
             lastHasTextAt = Date.now();
-            if (!overlayHasText) { overlayHasText = true; applyTitleStyle(); }
+            if (!overlayHasText) { overlayHasText = true; __etsTextSince = Date.now(); applyTitleStyle(); }
         } else if (overlayHasText && Date.now() - lastHasTextAt > 1500) {
             // 识别瞬时为空不立刻隐藏，宽限 1.5s，避免标题整条闪一下又恢复
             overlayHasText = false;
@@ -4666,6 +5250,8 @@
         try { recoverVideoFullscreenHost(); } catch (e) {}
         // 华人直播：iframe 原生大全屏 → CSS 铺满，剧名留在顶层
         try { demoteIframeNativeFullscreen(); } catch (e) {}
+        // 通知帧内立刻重画镜像（帧自己的 fullscreenchange 不会触发，靠 2 秒轮询会先空一拍）
+        try { nudgeFrameMirror(); } catch (e) {}
         boostDetect();   // v6.8.73：切全屏/换宿主后短时间内加快探测，稳定两拍即生效
         mountOverlays();
         applyTitleStyle(true); // 全屏切换必须强制重绘，避免样式指纹跳过导致「全屏不显示」
@@ -5333,6 +5919,20 @@
                 <label><input type="checkbox" id="ets-enabled"> 启用显示</label>
                 <label><input type="checkbox" id="ets-perSite"> 按网站独立配置</label>
 
+                <div class="ets-divider">视频站白名单（自定义）</div>
+                <div class="ets-hint">门户/社交/电商等站点默认不启动；加到这里的域名会强制启用（子域自动包含）。</div>
+                <input type="text" id="ets-hostInput" data-nonpreset placeholder="example.com（可粘贴多行/逗号分隔）">
+                <div class="ets-row" data-nonpreset>
+                    <button id="ets-hostAdd" class="ets-half-btn">添加域名</button>
+                    <button id="ets-hostAddCur" class="ets-half-btn">加入当前站点</button>
+                </div>
+                <div class="ets-row" data-nonpreset>
+                    <button id="ets-hostExport" class="ets-half-btn">导出名单</button>
+                    <button id="ets-hostImport" class="ets-half-btn">导入名单</button>
+                </div>
+                <input type="file" id="ets-hostFile" data-nonpreset accept=".txt,.json,text/plain,application/json" style="display:none">
+                <div id="ets-hostList" data-nonpreset></div>
+
                 <label>位置</label>
                 <select id="ets-position">
                     <option value="left">左侧</option>
@@ -5498,6 +6098,87 @@
             saveConfig();
             location.reload();
         };
+
+        // 视频站白名单：可手动加/粘贴多行，可导入导出（txt/json，每行一个域名），改完刷新页面完全生效
+        const wlListEl = panelEl.querySelector('#ets-hostList');
+        const wlInputEl = panelEl.querySelector('#ets-hostInput');
+        const wlFileEl = panelEl.querySelector('#ets-hostFile');
+        const renderWlList = () => {
+            if (!wlListEl) return;
+            const list = customHostsList();
+            if (!list.length) {
+                etsSetHTML(wlListEl, '<div class="ets-hint" style="opacity:.65">还没有添加站点</div>');
+                return;
+            }
+            const cur = normalizeHostEntry(location.hostname);
+            const html = list.map((h, i) => {
+                const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80">（本站）</span>' : '';
+                return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.1);font-size:12px;color:#ddd">' +
+                    '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + h + on + '</span>' +
+                    '<button type="button" data-wl-del="' + i + '" style="flex:none;padding:3px 8px;border-radius:6px;border:0;background:#333;color:#eee;font-size:11px;cursor:pointer">删除</button></div>';
+            }).join('');
+            if (!etsSetHTML(wlListEl, html)) return;
+            wlListEl.querySelectorAll('[data-wl-del]').forEach((btn) => {
+                btn.onclick = () => {
+                    const i = Number(btn.getAttribute('data-wl-del'));
+                    const arr = customHostsList();
+                    const gone = arr[i];
+                    arr.splice(i, 1);
+                    writeCustomHosts(arr);
+                    renderWlList();
+                    try { showToast('已移出白名单：' + gone); } catch (e) {}
+                };
+            });
+        };
+        const addWlHosts = (raw, quiet) => {
+            const incoming = wlParseHostsText(raw);
+            if (!incoming.length) { if (!quiet) { try { showToast('没有识别到有效域名'); } catch (e) {} } return 0; }
+            const arr = customHostsList();
+            let added = 0;
+            incoming.forEach((h) => { if (arr.indexOf(h) < 0) { arr.push(h); added++; } });
+            writeCustomHosts(arr);
+            renderWlList();
+            if (wlInputEl) wlInputEl.value = '';
+            if (!quiet) { try { showToast(added ? ('已加入 ' + added + ' 个站点（刷新后生效）') : '这些站点已在名单里'); } catch (e) {} }
+            return added;
+        };
+        const wlAddBtn = panelEl.querySelector('#ets-hostAdd');
+        if (wlAddBtn) wlAddBtn.onclick = () => addWlHosts(wlInputEl ? wlInputEl.value : '');
+        const wlAddCurBtn = panelEl.querySelector('#ets-hostAddCur');
+        if (wlAddCurBtn) wlAddCurBtn.onclick = () => addWlHosts(location.hostname);
+        const wlExportBtn = panelEl.querySelector('#ets-hostExport');
+        if (wlExportBtn) wlExportBtn.onclick = () => {
+            const list = customHostsList();
+            if (!list.length) { try { showToast('白名单为空'); } catch (e) {} return; }
+            const text = '# 视频站白名单（每行一个域名，导入时 # 行会忽略）\n' + list.join('\n') + '\n';
+            try { wlDownloadText('video-episode-whitelist.txt', text); showToast('已导出 ' + list.length + ' 个站点'); }
+            catch (e) { try { showToast('导出失败：' + e.message); } catch (e2) {} }
+        };
+        const wlImportBtn = panelEl.querySelector('#ets-hostImport');
+        if (wlImportBtn) wlImportBtn.onclick = () => {
+            // 输入框里有内容就先按内容导入（免选文件），否则弹文件选择
+            if (wlInputEl && wlInputEl.value.trim()) { addWlHosts(wlInputEl.value); return; }
+            if (wlFileEl) wlFileEl.click();
+        };
+        if (wlFileEl) wlFileEl.onchange = () => {
+            const f = wlFileEl.files && wlFileEl.files[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const txt = String(reader.result || '');
+                let str = txt;
+                try {
+                    const j = JSON.parse(txt);
+                    const arr = Array.isArray(j) ? j : (j && Array.isArray(j.hosts) ? j.hosts : (j && Array.isArray(j.customHosts) ? j.customHosts : null));
+                    if (arr) str = arr.join('\n');
+                } catch (e) {}
+                addWlHosts(str);
+            };
+            reader.onerror = () => { try { showToast('读取文件失败'); } catch (e) {} };
+            try { reader.readAsText(f); } catch (e) { try { showToast('读取文件失败'); } catch (e2) {} }
+            try { wlFileEl.value = ''; } catch (e) {}
+        };
+        renderWlList();
 
         const posEl = panelEl.querySelector('#ets-position');
         posEl.value = config.position;
@@ -6349,7 +7030,11 @@
     // 手机上快捷键不可用、头像默认仅全屏显示，用户常找不到设置入口。
     // 通过 Tampermonkey / Violentmonkey 的脚本菜单暴露常用操作。
     let menuIds = [];
+    let menusRegisteredOnce = false;
     function refreshMenuCommands() {
+        // 菜单管理器不支持注销时（部分版本/浏览器），二次调用会把条目翻倍 → 只注册一次
+        if (typeof GM_unregisterMenuCommand !== 'function' && menusRegisteredOnce) return;
+        menusRegisteredOnce = true;
         try {
             if (typeof GM_unregisterMenuCommand === 'function') {
                 menuIds.forEach(id => { try { GM_unregisterMenuCommand(id); } catch (e) {} });
@@ -6431,10 +7116,20 @@
         if (config._needsSave) saveConfig(); // 写入一次性迁移结果
 
         // 面板/头像优先创建，避免标题识别异常导致设置入口永远出不来
+        try { adoptParentTitleText(); } catch (e) {}
         try { createPanel(); } catch (e) { try { console.warn('[ets] createPanel', e); } catch (e2) {} }
         try { createGearButton(); } catch (e) { try { console.warn('[ets] createGear', e); } catch (e2) {} }
         try { createTitleElement(); } catch (e) { try { console.warn('[ets] createTitle', e); } catch (e2) {} }
         boostDetect(5000);   // v6.8.73：首屏 5 秒内快速探测，稳定两拍再显示，不闪临时标题
+        // v10.2.8：兜底自检，防止标题节点被站点重渲染摘掉后再也回不来
+        if (!window.__etsEnsureTitleTimer) {
+            window.__etsEnsureTitleTimer = setInterval(function () { try { ensureTitleNodeAlive(); } catch (e) {} }, 1500);
+        }
+        // v10.2.11：兼容兜底——这几个站的播放器都在 iframe 里，通用逻辑失效时自动换方式
+        try { loadCompatFlag(); } catch (e) {}
+        if (!window.__etsCompatTimer) {
+            window.__etsCompatTimer = setInterval(function () { try { compatWatch(); } catch (e) {} }, 1500);
+        }
         try { bindTitleTouch(); } catch (e) {}
         try { mountOverlays(); } catch (e) {}
         try { bridgeVideoFullscreen(); } catch (e) {}
@@ -6482,7 +7177,22 @@
         }, true);
         document.addEventListener('touchend', function () { setTimeout(tick, 100); setTimeout(tick, 400); }, true);
 
-        setInterval(tick, 1000);
+        // v10.2.2：父页敲一下（或帧视口变了）就立刻重画，别等 2 秒轮询
+        window.addEventListener('ets-frame-fs', function () { try { paintFrameLocalTitle(); } catch (e) {} }, true);
+        window.addEventListener('resize', function () {
+            setTimeout(function () { try { paintFrameLocalTitle(); } catch (e) {} }, 60);
+            setTimeout(function () { try { paintFrameLocalTitle(); } catch (e) {} }, 320);
+        }, true);
+
+        // 横排全屏时降低刷新频率，避免反复写 left 造成横跳感
+        setInterval(function () {
+            try {
+                if (typeof config !== 'undefined' && config && String(config.layout) === 'horizontal') {
+                    // 仍同步文案，但 paint 内部已固定定位公式
+                }
+                tick();
+            } catch (e) { tick(); }
+        }, 2000);
         setTimeout(tick, 300);
     })();
 
@@ -6560,16 +7270,8 @@
 
     function watchForVideo() {
         // 播放器 iframe 里没有剧名信息，且会重复注入，直接不在框架内工作
-        if (window.top !== window.self) {
-        // 允许华人直播播放器 iframe 运行（全屏发生在帧内，父页镜像看不到）
-        var __etsAllowFrame = false;
-        try {
-            __etsAllowFrame = /\/Player\//i.test(location.pathname || '')
-                || /huaren\.live$/i.test(location.hostname || '')
-                || !!document.querySelector('video, .dplayer');
-        } catch (e) {}
-        if (!__etsAllowFrame) return;
-    }
+        // 播放器帧才在帧内工作（通用识别，不再只认华人站/Player 路径）
+        if (window.top !== window.self && !looksLikePlayerFrame()) return;
         if (pageHasVideo()) { start(); return; }
 
         let queued = false;

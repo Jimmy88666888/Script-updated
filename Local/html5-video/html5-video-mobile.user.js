@@ -6,7 +6,10 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
-// @version      100.2.0
+// @version      100.2.4
+// @changelog   2026-12-15 100.2.3 画面比例改成只缩放、不动布局：不再改写 video 与画面区的宽高/定位，站点按内容比例重排时不会互相拆台（之前 1.5 秒补刀和站点排版互相抢，表现就是拉伸/原样来回跳）；「原始比例」= 完全不缩放，等于站点原生画面；缩放后自动对到播放器正中
+// @changelog   2026-12-15 100.2.2 「原始比例」不再拆回站点排版（拆回会留下错位），改成同一套铺满盒子 + object-fit: contain，画面和站点原生一致；周期补刀对三种比例都生效
+// @changelog   2026-12-15 100.2.1 画面比例在 YouTube 生效：播放器里的 video 元素本身贴合内容比例，改 object-fit 看不出变化；现在「铺满裁切/暴力拉伸」会先把画面区与 video 一起撑满播放器再裁切，切画质/进全屏被站点改回会自动补回，双指缩放也不再跑位
 // @changelog   2026-12-14 100.2.0 版本号跟电脑版对齐（音量增强只在电脑版）
 // @changelog   2026-12-14 100.1.2 版本号跟电脑版对齐（贴边进度条纯黑底只在电脑版）
 // @changelog   2026-12-14 100.1.1 版本号跟电脑版对齐（贴边时间块只在电脑版贴边进度条上有）
@@ -565,6 +568,69 @@
         }
     };
 
+    // ===== 自定义视频站白名单（v100.2.4）：面板可增删/导入导出，命中则无视门户黑名单，子域自动包含 =====
+    const WL_KEY = 'gt_hosts_wl';
+    const normHost = (v) => String(v || '').trim().toLowerCase()
+        .replace(/^[a-z]+:\/\//, '').replace(/^www\./, '')
+        .replace(/[\/?#].*/, '').replace(/^\*\./, '')
+        .replace(/:\d+$/, '');
+    const wlReadRaw = () => {
+        try {
+            const v = GM_getValue(WL_KEY, null);
+            if (v !== null && v !== undefined) return typeof v === 'string' ? v : JSON.stringify(v);
+        } catch (e) {}
+        try { return localStorage.getItem('gt_hosts_wl'); } catch (e) { return null; }
+    };
+    let __wlCache = null;
+    const wlInvalidate = () => { __wlCache = null; };
+    const wlList = () => {
+        if (__wlCache) return __wlCache;
+        try {
+            const raw = wlReadRaw();
+            const v = raw ? JSON.parse(raw) : [];
+            const arr = Array.isArray(v) ? v : (v && Array.isArray(v.hosts) ? v.hosts : []);
+            __wlCache = arr.map(normHost).filter(Boolean);
+        } catch (e) { __wlCache = []; }
+        return __wlCache;
+    };
+    const wlWrite = (arr) => {
+        const data = JSON.stringify(arr.map(normHost).filter(Boolean));
+        try { GM_setValue(WL_KEY, data); } catch (e) {}
+        try { localStorage.setItem('gt_hosts_wl', data); } catch (e) {}
+        wlInvalidate();
+    };
+    const hostInWhitelist = (host) => {
+        const h = normHost(host || (location.hostname || ''));
+        if (!h) return false;
+        return wlList().some((e) => h === e || h.endsWith('.' + e));
+    };
+    const addHostToWhitelist = (host) => {
+        const h = normHost(host);
+        if (!h) return false;
+        const arr = wlList().slice();
+        if (arr.indexOf(h) < 0) arr.push(h);
+        wlWrite(arr);
+        return true;
+    };
+    const wlParseHostsText = (text) => {
+        const out = [];
+        String(text || '').split(/[\r\n,;\s]+/).forEach((line) => {
+            const t = String(line || '').trim();
+            if (!t || t.charAt(0) === '#') return;
+            const h = normHost(t);
+            if (/^[a-z0-9][a-z0-9.\-]*\.[a-z]{2,}$/.test(h) && out.indexOf(h) < 0) out.push(h);
+        });
+        return out;
+    };
+    const wlDownloadText = (name, text) => {
+        const blob = new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name; a.rel = 'noopener'; a.style.display = 'none';
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+    };
+
     let sniffedUrl = ''; const mediaReg = /\.(m3u8|mpd|mp4|webm|flv)(\?|$)/i;
     // 敏感域名/路径：不挂钩 fetch/XHR，避免在登录/支付/银行页做网络嗅探
     const SENSITIVE_HOST_RE = /(?:alipay\.|tenpay\.|paypal\.|stripe\.|unionpay\.|icbc\.|ccb\.com|boc\.cn|abchina\.|cmbchina\.|bankcomm\.|spdb\.|cmbc\.|cebbank\.|psbc\.|accounts\.google|login\.microsoftonline|login\.live\.com|id\.apple\.com|passport\.|signin\.|checkout\.|pay\.weixin|facebook\.com|\.fb\.com|instagram\.com|threads\.net|reddit\.com|zhihu\.com|csdn\.net|xiaohongshu\.com|pinterest\.com|weibo\.com|tieba\.baidu\.com|douyin\.com|iesdouyin\.com|kuaishou\.com|gifshow\.com|tiktok\.com|ixigua\.com|weishi\.qq\.com|haokan\.baidu\.com|huoshan\.com|pipix\.com|kwai\.com|snackvideo\.com|likee\.video|x\.com$|twitter\.com|spotify\.com|soundcloud\.com|tidal\.com|deezer\.com|pandora\.com|mixcloud\.com|audiomack\.com|music\.youtube\.com|music\.apple\.com|music\.amazon\.com|music\.163\.com|y\.qq\.com|kugou\.com|kuwo\.cn|music\.migu\.cn|linkedin\.com|tumblr\.com|discord\.com|discordapp\.com|slack\.com|whatsapp\.com|telegram\.org|^t\.me$|v2ex\.com|juejin\.cn|segmentfault\.com|jianshu\.com|cnblogs\.com|oschina\.net|stackoverflow\.com|stackexchange\.com|quora\.com|medium\.com|sspai\.com|hupu\.com|ngabbs\.com|nga\.cn|chat\.openai\.com|chatgpt\.com|claude\.ai|gemini\.google\.com|tongyi\.aliyun\.com|yiyan\.baidu\.com|xinghuo\.xfyun\.cn|kimi\.moonshot\.cn|doubao\.com|yuanbao\.tencent\.com|docs\.google\.com|sheets\.google\.com|slides\.google\.com|drive\.google\.com|dropbox\.com|evernote\.com|yinxiang\.com|wolai\.com|flowus\.cn|notion\.so|yuque\.com|feishu\.cn|larksuite\.com|dingtalk\.com|office\.com|office365\.com|sharepoint\.com|onedrive\.com|gmail\.com|mail\.google\.com|outlook\.com|outlook\.live\.com|mail\.163\.com|mail\.126\.com|mail\.qq\.com|mail\.sina\.com\.cn|proton\.me|protonmail\.com|1password\.com|lastpass\.com|bitwarden\.com|dashlane\.com|recaptcha\.|hcaptcha\.com|geetest\.com|funcaptcha\.com|arkoselabs\.com|wikipedia\.org|wikimedia\.org|baike\.baidu\.com|gov\.cn$)/i;
@@ -573,6 +639,8 @@
         try {
             const host = (location.hostname || '').toLowerCase();
             const path = (location.pathname || '') + (location.search || '');
+            // 白名单站点：无视门户黑名单（登录/支付路径仍拦，避免在表单上插手势与网络嗅探）
+            if (hostInWhitelist(host)) return SENSITIVE_PATH_RE.test(path);
             if (SENSITIVE_HOST_RE.test(host)) return true;
             if (SENSITIVE_PATH_RE.test(path)) return true;
             return false;
@@ -580,12 +648,27 @@
     };
     const sniff = (url) => { try { if (url && typeof url === 'string' && mediaReg.test(url) && url.startsWith('http')) sniffedUrl = url; } catch(e){} };
     
-    if (isSensitivePage()) return;
+    if (isSensitivePage()) {
+        // 不在白名单：整页不挂 UI/手势/网络钩子，只留一个菜单入口，方便把当前站加进白名单
+        try {
+            if (typeof GM_registerMenuCommand === 'function' && window.top === window.self) {
+                GM_registerMenuCommand('把当前站点加入视频站白名单', () => {
+                    const h = normHost(location.hostname);
+                    const ok = addHostToWhitelist(h);
+                    try { alert(ok ? ('已加入白名单：' + h + '\n刷新页面后生效') : '添加失败'); } catch (e) {}
+                });
+            }
+        } catch (e) {}
+        return;
+    }
     const isSafeEnv = window.location.protocol.startsWith('http') && !isSensitivePage();
     // 已知视频站：可主动注入；其它站仅在检测到真实 video 后才挂钩
     const VIDEO_SITE_HOST_RE = /(?:youtube\.com|youtu\.be|bilibili\.com|b23\.tv|youku\.com|iqiyi\.com|v\.qq\.com|video\.qq\.com|mgtv\.com|pptv\.com|le\.com|sohu\.com|acfun\.cn|miguvideo\.com|ixigua\.com|douyu\.com|huya\.com|twitch\.tv|vimeo\.com|dailymotion\.com|nicovideo\.jp|netflix\.com|primevideo\.com|disneyplus\.com|hbo\.com|max\.com|hotstar\.com|iq\.com|wetv\.vip|tencentvideo\.com|fun\.tv|1905\.com|1905\.com\.cn|cctv\.com|mango\.com|yangkeduo\.com|pornhub\.com|xvideos\.com|xnxx\.com|xhamster\.com|missav\.|jable\.|hanime\.|nnyy\.|cupfox\.|dianying|ysgogo|libvio|ddys\.|zimuzu|agefans|yhdm|bangumi)/i;
     const isKnownVideoSite = () => {
-        try { return VIDEO_SITE_HOST_RE.test((location.hostname || '').toLowerCase()); } catch (e) { return false; }
+        try {
+            if (hostInWhitelist(location.hostname)) return true;
+            return VIDEO_SITE_HOST_RE.test((location.hostname || '').toLowerCase());
+        } catch (e) { return false; }
     };
     let __gtNetHooked = false;
     let __gtGestureHooked = false;
@@ -1300,6 +1383,21 @@
                             <div class="gt-row"><span>${i18n.lblXMode}</span><select class="gt-select" id="ui-xmode">${xModeSelectHTML}</select></div>
                             <div class="gt-row" style="margin-bottom: 0;"><span>${i18n.lblMargin} (<span id="ui-margin-val">${draftState.margin}</span>px)</span><input type="range" class="gt-range" id="ui-margin" min="0" max="45" value="${draftState.margin}"></div>
                         </div>
+                        <div class="gt-group" style="margin-bottom: 20px;">
+                            <div class="gt-group-lbl">视频站白名单（自定义）</div>
+                            <div style="font-size:12px; color:rgba(255,255,255,0.6); line-height:1.5; margin-bottom:8px;">门户/社交/电商等默认不跑；加到这里的域名强制启用（子域自动包含），可粘贴多行或用逗号分隔。</div>
+                            <input type="text" id="ui-wl-input" placeholder="example.com" style="width:100%; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none;">
+                            <div style="display:flex; gap:8px; margin-top:8px;">
+                                <div class="gt-btn gt-btn-secondary" id="ui-wl-add" style="flex:1; padding:9px; font-size:14px;">添加域名</div>
+                                <div class="gt-btn gt-btn-secondary" id="ui-wl-addcur" style="flex:1; padding:9px; font-size:14px;">加入当前站点</div>
+                            </div>
+                            <div style="display:flex; gap:8px; margin-top:8px;">
+                                <div class="gt-btn gt-btn-secondary" id="ui-wl-export" style="flex:1; padding:9px; font-size:14px;">导出名单</div>
+                                <div class="gt-btn gt-btn-secondary" id="ui-wl-import" style="flex:1; padding:9px; font-size:14px;">导入名单</div>
+                            </div>
+                            <input type="file" id="ui-wl-file" accept=".txt,.json,text/plain,application/json" style="display:none">
+                            <div id="ui-wl-list" style="margin-top:8px;"></div>
+                        </div>
                     </div>
                     <div class="gt-footer"><div class="gt-btn gt-btn-primary ui-close-btn">${i18n.btnClose}</div></div>
                 </div>
@@ -1413,6 +1511,84 @@
             btnFloat.addEventListener('click', handler);
             btnFloat.addEventListener('touchend', handler);
         }
+        // 视频站白名单：增删 / 一键加本站 / 导入导出（txt 每行一个域名或 JSON，与剧集、字幕脚本互通）
+        (() => {
+            const listEl = dialog.querySelector('#ui-wl-list');
+            const inputEl = dialog.querySelector('#ui-wl-input');
+            const fileEl = dialog.querySelector('#ui-wl-file');
+            if (!listEl) return;
+            const render = () => {
+                const list = wlList();
+                if (!list.length) { listEl.innerHTML = '<div style="font-size:12px;opacity:.55;">还没有添加站点</div>'; return; }
+                const cur = normHost(location.hostname);
+                listEl.innerHTML = list.map((h, i) => {
+                    const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80;">（本站）</span>' : '';
+                    return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.12);font-size:13px;">' +
+                        '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + h + on + '</span>' +
+                        '<span data-wl-del="' + i + '" style="flex:none;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.14);font-size:12px;cursor:pointer;">删除</span></div>';
+                }).join('');
+                listEl.querySelectorAll('[data-wl-del]').forEach((btn) => {
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault(); e.stopPropagation();
+                        const i = Number(btn.getAttribute('data-wl-del'));
+                        const arr = wlList().slice();
+                        arr.splice(i, 1);
+                        wlWrite(arr);
+                        render();
+                        try { showMsg('已移出白名单'); } catch (err) {}
+                    });
+                });
+            };
+            const add = (raw) => {
+                const incoming = wlParseHostsText(raw);
+                if (!incoming.length) { try { showMsg('没有识别到有效域名'); } catch (err) {} return; }
+                const arr = wlList().slice();
+                let added = 0;
+                incoming.forEach((h) => { if (arr.indexOf(h) < 0) { arr.push(h); added++; } });
+                wlWrite(arr);
+                if (inputEl) inputEl.value = '';
+                render();
+                try { showMsg(added ? ('已加入 ' + added + ' 个站点（刷新后生效）') : '这些站点已在名单里'); } catch (err) {}
+            };
+            const addBtn = dialog.querySelector('#ui-wl-add');
+            if (addBtn) addBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); add(inputEl ? inputEl.value : ''); });
+            const curBtn = dialog.querySelector('#ui-wl-addcur');
+            if (curBtn) curBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); add(location.hostname); });
+            const expBtn = dialog.querySelector('#ui-wl-export');
+            if (expBtn) expBtn.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                const list = wlList();
+                if (!list.length) { try { showMsg('白名单为空'); } catch (err) {} return; }
+                try { wlDownloadText('video-site-whitelist.txt', '# 视频站白名单（每行一个域名，导入时 # 行会忽略）\n' + list.join('\n') + '\n'); showMsg('已导出 ' + list.length + ' 个站点'); }
+                catch (err) { try { showMsg('导出失败：' + err.message); } catch (err2) {} }
+            });
+            const impBtn = dialog.querySelector('#ui-wl-import');
+            if (impBtn) impBtn.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                if (inputEl && inputEl.value.trim()) { add(inputEl.value); return; }
+                if (fileEl) fileEl.click();
+            });
+            if (fileEl) fileEl.addEventListener('change', () => {
+                const f = fileEl.files && fileEl.files[0];
+                if (!f) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const txt = String(reader.result || '');
+                    let str = txt;
+                    try {
+                        const j = JSON.parse(txt);
+                        const arr = Array.isArray(j) ? j : (j && Array.isArray(j.hosts) ? j.hosts : (j && Array.isArray(j.customHosts) ? j.customHosts : null));
+                        if (arr) str = arr.join('\n');
+                    } catch (err) {}
+                    add(str);
+                };
+                reader.onerror = () => { try { showMsg('读取文件失败'); } catch (err) {} };
+                try { reader.readAsText(f); } catch (err) {}
+                try { fileEl.value = ''; } catch (err) {}
+            });
+            render();
+        })();
+
         dialog.querySelectorAll('.btn-back-main').forEach(btn => {
             const handler = (e) => { e.preventDefault(); e.stopPropagation(); dialog.classList.remove('show-pb', 'show-ges', 'show-float'); };
             btn.addEventListener('click', handler);
@@ -2229,6 +2405,157 @@
         }
     };
 
+    // ===== 画面比例（cover / fill / contain）= v100.2.1 =====
+    // 普通站点：脚本已经把 video 撑满自建 wrapper，直接改 object-fit 就好。
+    // YouTube 这类站点：video 元素的盒子本身就贴着画面内容的比例，object-fit 再改也看不出来，
+    // 必须先把元素撑满「播放器画面区」才谈得上裁切/拉伸。
+    const needsForcedFit = (video) => {
+        try {
+            return !!(video.closest('.html5-video-container') ||
+                      video.closest('#movie_player') ||
+                      video.closest('.html5-video-player'));
+        } catch (e) { return false; }
+    };
+
+    const getFitContainer = (video) => {
+        try {
+            const hvc = video.closest('.html5-video-container');
+            if (hvc) return hvc;
+            const mp = video.closest('#movie_player') || video.closest('.html5-video-player');
+            if (mp) return mp.querySelector('.html5-video-container') || mp;
+        } catch (e) {}
+        return video.parentElement || null;
+    };
+
+    // 播放器画面区（真正显示画面的那块），YouTube 用它当目标框
+    const getFitTarget = (video) => {
+        try {
+            const mp = video.closest('#movie_player') || video.closest('.html5-video-player');
+            if (mp) return mp;
+        } catch (e) {}
+        return getFitContainer(video);
+    };
+
+    // 我们的 transform 走样式表（带 !important），站点用 style.transform=... 覆盖不掉，
+    // 数值放在自定义属性 --gt-tf 里
+    try {
+        if (!document.getElementById('gt-fit-style')) {
+            const st = document.createElement('style');
+            st.id = 'gt-fit-style';
+            st.textContent = 'video[data-gt-fit]{transform:var(--gt-tf, none) !important;transform-origin:50% 50% !important;}';
+            (document.head || document.documentElement).appendChild(st);
+        }
+    } catch (e) {}
+
+    // 读站点自己原来的 transform（临时摘掉我们的规则，同一帧内立刻放回，不会闪）
+    const readBaseTransform = (video) => {
+        if (video.dataset.gtBase !== undefined) return video.dataset.gtBase || '';
+        let base = '';
+        try {
+            const had = video.dataset.gtFit;
+            if (had) delete video.dataset.gtFit;
+            const cs = window.getComputedStyle(video).transform;
+            if (had) video.dataset.gtFit = had;
+            if (cs && cs !== 'none') base = cs;
+        } catch (e) {}
+        video.dataset.gtBase = base;
+        return base;
+    };
+
+    // 只改 transform，不碰 width/height/position：站点自己按内容比例排版时不会互相拆台，
+    // 也就不会再出现「拉伸 / 原样」来回跳。原始比例 = 不缩放，等于站点原生画面。
+    const renderVideoTransform = (video, allowAdjust) => {
+        if (!video || !needsForcedFit(video)) return;
+        const mode = video.dataset.gtFit || 'contain';
+        const st = video.gtState || {};
+        const ps = (st.scale && st.scale > 1.0001) ? st.scale : 1;
+        const px = ps > 1 ? (st.panX || 0) : 0;
+        const py = ps > 1 ? (st.panY || 0) : 0;
+        let sx = 1, sy = 1;
+        let target = null, tr = null;
+        if (mode === 'cover' || mode === 'fill') {
+            try {
+                const lw = video.clientWidth, lh = video.clientHeight;
+                target = getFitTarget(video);
+                tr = target ? target.getBoundingClientRect() : null;
+                const vw = video.videoWidth || lw, vh = video.videoHeight || lh;
+                if (lw > 0 && lh > 0 && tr && tr.width > 0 && tr.height > 0 && vw > 0 && vh > 0) {
+                    // 画面以 contain 方式落在元素盒子里的实际显示尺寸
+                    const k = Math.min(lw / vw, lh / vh);
+                    const cw = vw * k, ch = vh * k;
+                    if (cw > 0 && ch > 0) {
+                        sx = tr.width / cw; sy = tr.height / ch;
+                        if (mode === 'cover') { const s = Math.max(sx, sy); sx = s; sy = s; }
+                    }
+                }
+            } catch (e) {}
+        }
+        const totalX = sx * ps, totalY = sy * ps;
+        const parts = [];
+        const base = readBaseTransform(video);
+        // 有些站点把画面区放得不是正中，缩放后要整体挪回播放器中心
+        let fx = 0, fy = 0;
+        if (mode !== 'contain' && video.dataset.gtFix) {
+            const seg = video.dataset.gtFix.split(',');
+            fx = Number(seg[0]) || 0; fy = Number(seg[1]) || 0;
+        }
+        if (fx || fy) parts.push(`translate(${fx.toFixed(2)}px, ${fy.toFixed(2)}px)`);
+        if (base) parts.push(base);
+        if (px || py) parts.push(`translate(${px.toFixed(2)}px, ${py.toFixed(2)}px)`);
+        const needScale = Math.abs(totalX - 1) > 0.002 || Math.abs(totalY - 1) > 0.002;
+        if (needScale) parts.push(`scale(${totalX.toFixed(4)}, ${totalY.toFixed(4)})`);
+        try {
+            if (!video.dataset.gtFit) video.dataset.gtFit = mode;
+            video.style.setProperty('--gt-tf', parts.length ? parts.join(' ') : 'none');
+        } catch (e) {}
+        // 量一次实际中心，没对齐就记下偏差，下一帧补一次（只在缩放状态做，最多一两轮）
+        if (allowAdjust !== false && mode !== 'contain' && target && tr && ps === 1 && !video.__gtFixing) {
+            video.__gtFixing = true;
+            requestAnimationFrame(() => {
+                video.__gtFixing = false;
+                try {
+                    if (video.dataset.gtFit !== mode || (video.gtState && video.gtState.scale > 1.0001)) return;
+                    const r = video.getBoundingClientRect();
+                    const t = getFitTarget(video);
+                    if (!t) return;
+                    const tr2 = t.getBoundingClientRect();
+                    const dx = (tr2.left + tr2.width / 2) - (r.left + r.width / 2);
+                    const dy = (tr2.top + tr2.height / 2) - (r.top + r.height / 2);
+                    if (Math.abs(dx) > 1.5 || Math.abs(dy) > 1.5) {
+                        const seg = (video.dataset.gtFix || '0,0').split(',');
+                        const nx = (Number(seg[0]) || 0) + dx, ny = (Number(seg[1]) || 0) + dy;
+                        video.dataset.gtFix = `${nx.toFixed(2)},${ny.toFixed(2)}`;
+                        renderVideoTransform(video, false);
+                    }
+                } catch (e) {}
+            });
+        }
+        if (mode === 'contain') { try { delete video.dataset.gtFix; } catch (e) {} }
+    };
+
+    const applyVideoFit = (video, mode) => {
+        if (!video) return;
+        mode = (mode === 'cover' || mode === 'fill') ? mode : 'contain';
+        video.dataset.gtFit = mode;
+        if (!needsForcedFit(video)) {
+            video.style.setProperty('object-fit', mode, 'important');
+            return;
+        }
+        if (mode === 'contain') { try { delete video.dataset.gtFix; } catch (e) {} }
+        renderVideoTransform(video);
+    };
+
+    // 站点点尺寸/进全屏后重新算一次（只在算法结果变了才会真的写，不会来回抖）
+    const reapplyFit = () => {
+        try {
+            const vids = document.getElementsByTagName('video');
+            for (let i = 0; i < vids.length; i++) {
+                const v = vids[i];
+                if (v.dataset && v.dataset.gtFit) renderVideoTransform(v);
+            }
+        } catch (e) {}
+    };
+
     const applyTransform = (video) => {
         if(!video || !video.gtState) return;
         const vState = video.gtState;
@@ -2239,6 +2566,11 @@
             vState.panX = Math.max(-mX, Math.min(mX, vState.panX)); vState.panY = Math.max(-mY, Math.min(mY, vState.panY));
         }
         video.style.setProperty('transition', 'none', 'important');
+        if (needsForcedFit(video)) {
+            // 站点靠 transform 居中，走统一渲染把基准位移一起带上，避免跑位
+            renderVideoTransform(video);
+            return;
+        }
         video.style.setProperty('will-change', 'transform', 'important');
         video.style.transform = `translate(${vState.panX}px, ${vState.panY}px) scale(${vState.scale})`;
     };
@@ -2329,9 +2661,10 @@
         const fitBtn = document.createElement('div'); fitBtn.className = 'gt-btn-base gt-fit-btn'; fitBtn.innerHTML = TT(SVG_FIT);
         bindTap(fitBtn, () => {
             const fits = ['contain', 'cover', 'fill'];
-            const current = video.style.objectFit || 'contain';
+            const current = video.dataset.gtFit || video.style.objectFit || 'contain';
             const next = fits[(fits.indexOf(current) + 1) % fits.length];
-            video.style.objectFit = next;
+            applyVideoFit(video, next);
+            try { GM_setValue('gt_fit', next); } catch (e) {}
             showMsg(next === 'cover' ? i18n.fitCover : (next === 'fill' ? i18n.fitFill : i18n.fitContain), video);
             wakeUpUI(root, video);
         });
@@ -2632,6 +2965,12 @@
         try { ensureActivated('initVideoCore'); } catch (e) {}
         video.dataset.gtCoreInit = 'true';
 
+        // v100.2.1：把上次选的画面比例套回来（YouTube 这类需要强制撑满才生效的站）
+        try {
+            const savedFit = GM_getValue('gt_fit', 'contain');
+            if (savedFit && savedFit !== 'contain' && needsForcedFit(video)) applyVideoFit(video, savedFit);
+        } catch (e) {}
+
         // 【按需加载】捕获到播放器组件后，才激活去广告模块
         if (!hasInjectedAdblock) {
             hasInjectedAdblock = true;
@@ -2880,10 +3219,26 @@
         const __gtScanTimer = setInterval(() => {
             __gtScanTicks++;
             scanAndInitCore();
+            reapplyFit();
             if (!__gtFullyActivated && !isKnownVideoSite() && __gtScanTicks > 20) {
                 clearInterval(__gtScanTimer);
             }
         }, 1500);
+
+        // 进/退全屏、转屏后站点会重排，基准位移与缩放都要重算
+        ['fullscreenchange', 'webkitfullscreenchange', 'orientationchange', 'resize'].forEach((evt) => {
+            document.addEventListener(evt, () => {
+                try {
+                    const vids = document.getElementsByTagName('video');
+                    for (let i = 0; i < vids.length; i++) {
+                        const v = vids[i];
+                        if (!v.dataset || !v.dataset.gtFit) continue;
+                        delete v.dataset.gtBase;
+                        renderVideoTransform(v);
+                    }
+                } catch (e) {}
+            }, { capture: true, passive: true });
+        });
 
         ['play', 'loadedmetadata'].forEach(evt => {
             document.addEventListener(evt, (e) => {

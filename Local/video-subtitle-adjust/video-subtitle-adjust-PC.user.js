@@ -2,7 +2,11 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.31
+// @version      2.0.36
+// @changelog   2026-12-15 2.0.36 通盘优化：启动判定加通用播放器容器兜底；修帧内白名单判断踩 TDZ；菜单只注册一次；白名单缓存。
+// @changelog   2026-12-15 2.0.35 白名单支持导入/导出（txt 每行一个域名或 JSON）与多行粘贴；与剧集脚本名单互通
+// @changelog   2026-12-15 2.0.33 原生 CC 在正常出字时不再另起脚本自己那层（iqBelowBar 显式设成开才照旧接管）
+// @changelog   2026-12-15 2.0.32 数字潮 szctv.net/.com 加进白名单与播放器帧白名单；已有 CC 字幕或翻译插件字幕在显示且用户没挂本地外挂时，不再启用脚本自己的镜像/接管层；帧内每 4 秒重读一次配置，父页面板改动能跟上
 // @changelog   2026-12-15 2.0.31 通用：已适配站优先正常模式；非适配站在 iframe 播放器场景启用华人式 CSS-only/帧内路径
 // @changelog   2026-12-15 2.0.30 华人站：字幕只写 CSS；禁用 1.2s 内联轮询与裁切/overflow，避免进度条与剧名消失
 // @changelog   2026-12-15 2.0.29 修复误伤：iframe 强制样式不再抬超高 z-index/display:block；跳过进度条与剧名层；字幕层 pointer-events:none
@@ -25,6 +29,7 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
+// @grant        GM_unregisterMenuCommand
 // @grant        GM_xmlhttpRequest
 // @grant        GM_openInTab
 // @connect      *
@@ -416,14 +421,18 @@
     'use strict';
 
     // 帧内运行：华人 /Player/ 始终允许；非适配站在播放器路径或有 video 时允许（系统大全屏需要）
+    // 白名单键与缓存提前声明：帧判定(IN_FRAME)阶段就会用到 hostInCustomList，晚声明会踩 TDZ 直接 return
+    const CFG_KEY_EARLY = 'video_subtitle_adjust_cfg_v1';
+    let __vsaWlCache = null;
+
     var __vsaInFrame = false;
     try { __vsaInFrame = window.top !== window.self; } catch (e) { __vsaInFrame = true; }
     if (__vsaInFrame) {
         try {
             var __h = String(location.hostname || '').toLowerCase();
             var __p = String(location.pathname || '');
-            var __adapted = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|huaren\.live)$/i.test(__h);
-            var __huarenPlayer = /(^|\.)huaren\.live$/i.test(__h) && (/\/Player\//i.test(__p) || /player/i.test(__p));
+            var __adapted = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|huaren\.live|szctv\.net|szctv\.com)$/i.test(__h);
+            var __huarenPlayer = /(^|\.)(huaren\.live|szctv\.net|szctv\.com)$/i.test(__h) && (/\/Player\//i.test(__p) || /player/i.test(__p) || /\/play/i.test(__p));
             var __playerPath = /\/Player\//i.test(__p) || /\/player\//i.test(__p) || /play\./i.test(__p);
             // 已适配站的 iframe（广告/嵌套）不跑；非适配播放器帧或华人播放器帧才跑
             if (__adapted && !__huarenPlayer) return;
@@ -432,6 +441,80 @@
                 if (__adapted) return;
             }
         } catch (e) { return; }
+    }
+
+    // 自定义白名单（面板里可增删）：命中就强制当作视频站启用，子域自动包含
+    function normalizeHostEntry(v) {
+        return String(v || '').trim().toLowerCase()
+            .replace(/^[a-z]+:\/\//, '')
+            .replace(/^www\./, '')
+            .replace(/[\/?#].*$/, '')
+            .replace(/^\*\./, '');
+    }
+    // ===== 白名单导入/导出（剧集脚本与字幕脚本通用格式：每行一个域名，# 开头为注释）=====
+    function wlDownloadText(name, text) {
+        const blob = new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name; a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+    }
+    function wlParseHostsText(text) {
+        const out = [];
+        String(text || '').split(/[\r\n,;\s]+/).forEach((line) => {
+            const t = String(line || '').trim();
+            if (!t || t.charAt(0) === '#') return;
+            const h = normalizeHostEntry(t);
+            if (/^[a-z0-9][a-z0-9.\-]*\.[a-z]{2,}$/.test(h) && out.indexOf(h) < 0) out.push(h);
+        });
+        return out;
+    }
+
+    function vsaWlInvalidate() { __vsaWlCache = null; }
+    function customHostsRaw() {
+        if (__vsaWlCache) return __vsaWlCache;
+        try {
+            let raw = null;
+            try { if (typeof GM_getValue === 'function') raw = GM_getValue(CFG_KEY_EARLY, null); } catch (e) { /* ignore */ }
+            if (!raw) { try { raw = localStorage.getItem(CFG_KEY_EARLY); } catch (e) { /* ignore */ } }
+            const obj = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : null;
+            const arr = obj && Array.isArray(obj.customHosts) ? obj.customHosts : [];
+            __vsaWlCache = arr.map(normalizeHostEntry).filter(Boolean);
+            return __vsaWlCache;
+        } catch (e) { return []; }
+    }
+    function hostInCustomList(host) {
+        const h = normalizeHostEntry(host);
+        if (!h) return false;
+        const list = customHostsRaw();
+        for (let i = 0; i < list.length; i++) {
+            const e = list[i];
+            if (h === e || h.endsWith('.' + e)) return true;
+        }
+        return false;
+    }
+    function addHostToCustomList(host) {
+        const h = normalizeHostEntry(host);
+        if (!h) return false;
+        let obj = {};
+        try {
+            let raw = null;
+            try { if (typeof GM_getValue === 'function') raw = GM_getValue(CFG_KEY_EARLY, null); } catch (e) { /* ignore */ }
+            if (!raw) { try { raw = localStorage.getItem(CFG_KEY_EARLY); } catch (e) { /* ignore */ } }
+            obj = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : {};
+            if (!obj || typeof obj !== 'object') obj = {};
+        } catch (e) { obj = {}; }
+        const arr = Array.isArray(obj.customHosts) ? obj.customHosts.map(normalizeHostEntry).filter(Boolean) : [];
+        if (arr.indexOf(h) < 0) arr.push(h);
+        obj.customHosts = arr;
+        const data = JSON.stringify(obj);
+        try { if (typeof GM_setValue === 'function') GM_setValue(CFG_KEY_EARLY, data); } catch (e) { /* ignore */ }
+        try { localStorage.setItem(CFG_KEY_EARLY, data); } catch (e) { /* ignore */ }
+        try { vsaWlInvalidate(); } catch (e) { /* ignore */ }
+        return true;
     }
 
     // 非视频站 / 敏感路径：运行时再挡一层（@exclude 漏网或 SPA 动态路由）
@@ -443,8 +526,9 @@
     function isBlockedHost() {
         const h = (location.hostname || '').toLowerCase();
         if (!h) return true;
+        if (hostInCustomList(h)) return false;   // 面板里加过的视频站直接放行
         // 明显视频站白名单：命中则不拦（避免误伤子域）
-        if (/(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|mgtv\.com|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|huaren\.live|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|hulu\.com|max\.com|hbomax\.com|vimeo\.com|dailymotion\.com)$/.test(h)) {
+        if (/(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|mgtv\.com|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|huaren\.live|szctv\.net|szctv\.com|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|hulu\.com|max\.com|hbomax\.com|vimeo\.com|dailymotion\.com)$/.test(h)) {
             return false;
         }
         return (
@@ -463,7 +547,20 @@
             /(^|\.)(gov\.cn|gov$)/.test(h)
         );
     }
-    if (isSensitivePath() || isBlockedHost()) return;
+    if (isSensitivePath()) return;
+    if (isBlockedHost()) {
+        // 不在白名单：不给整页跑，但留一个菜单入口，方便把当前站点加进白名单
+        try {
+            if (typeof GM_registerMenuCommand === 'function') {
+                GM_registerMenuCommand('把当前站点加入视频站白名单', () => {
+                    const h = normalizeHostEntry(location.hostname);
+                    const ok = addHostToCustomList(h);
+                    try { alert(ok ? ('已加入白名单：' + h + '\n刷新页面后生效') : '添加失败'); } catch (e) { /* ignore */ }
+                });
+            }
+        } catch (e) { /* ignore */ }
+        return;
+    }
 
     const STORAGE_KEY = 'video_subtitle_adjust_cfg_v1';
     const STYLE_ID = 'vsa-subtitle-style';
@@ -483,6 +580,7 @@
         bottom: 12,            // % 距底部
         bottomOffset: 0,       // px：位置微调，正值 = 继续下移（最多 150，可越过播放条），负值 = 上移（最多 30）
         iqBelowBar: 'auto',    // 字幕搬到进度条下方（独立覆盖层）：'auto' = 按站点档案的默认值（爱奇艺默认开，其余站点默认关）；true/false = 用户显式指定
+        customHosts: [],       // 自定义视频站白名单（强制启用，子域自动包含）
         perSite: false,        // 按站单独配置：外观设置只记到当前站点，未配置站点沿用全局
         letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
         cropBars: false,       // 去四周黑边：letterbox 裁左右、pillarbox 裁上下，外圈空隙一并压掉
@@ -664,6 +762,15 @@
                 } catch (e) { /* ignore */ }
                 if (w >= 200 && h >= 120) return true;
                 if ((Number(v.videoWidth) || 0) >= 320 && (Number(v.videoHeight) || 0) >= 180 && w >= 120) return true;
+            }
+        } catch (e) { /* ignore */ }
+        // 通用播放器兜底（参照剧集脚本 pageHasVideo）：<video> 还没注入/尺寸为 0 时，
+        // 只要存在主流播放器容器就认为这是播放页，避免 artplayer/dplayer/plyr/video-js/MacCMS 等站晚注入时脚本一直不启动
+        try {
+            const box = document.querySelector('.artplayer, .art-video-player, [class*="artplayer"], .dplayer, .jwplayer, .plyr, .video-js, .vjs-tech, .xgplayer, #movie_player, .html5-video-player, .MacPlayer, #player-con, #playleft, .hl-player-wrap, #m-player, .player-box, [class*="player-container"]');
+            if (box) {
+                const r = box.getBoundingClientRect();
+                if (r.width >= 200 && r.height >= 120) return true;
             }
         } catch (e) { /* ignore */ }
         return false;
@@ -2441,7 +2548,86 @@ aa-videoplayer .vjs-text-track-cue > div,
     }
 
     /** 「字幕放到进度条下方」：隐藏原生层，用 body 级覆盖层贴在控制栏下沿 */
+    /** 原生 CC / 站点字幕层此刻是否真的在出字（有台词、看得见） */
+    function nativeCcOn(layer) {
+        try {
+            const vids = document.querySelectorAll('video');
+            for (let i = 0; i < vids.length; i++) {
+                const tracks = vids[i].textTracks;
+                if (!tracks) continue;
+                for (let j = 0; j < tracks.length; j++) {
+                    const t = tracks[j];
+                    if (!t || t.mode !== 'showing') continue;
+                    if (t.kind !== 'captions' && t.kind !== 'subtitles') continue;
+                    const cues = t.activeCues;
+                    if (cues && cues.length) return true;
+                }
+            }
+        } catch (e) { /* ignore */ }
+        try {
+            const el = layer || (currentSubProfile() ? findSubLayer(currentSubProfile()) : null);
+            if (!el) return false;
+            let cs = null;
+            try { cs = getComputedStyle(el); } catch (e) { return false; }
+            if (!cs) return false;
+            if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+            const r = el.getBoundingClientRect();
+            if (r.width < 8 || r.height < 8) return false;
+            return !!String(el.textContent || '').trim();
+        } catch (e) { return false; }
+    }
+
+    /**
+     * 页面上是否已经有别的字幕在放：原生 CC/字幕轨（正在出字），或翻译/双语插件自己的字幕层。
+     * 命中就不再启用脚本自己的外挂字幕层（镜像/接管），免得两层叠一起、或把别人的字幕藏掉。
+     */
+    function externalSubActive(primary) {
+        try {
+            const vids = document.querySelectorAll('video');
+            for (let i = 0; i < vids.length; i++) {
+                const tracks = vids[i].textTracks;
+                if (!tracks) continue;
+                for (let j = 0; j < tracks.length; j++) {
+                    const t = tracks[j];
+                    if (!t || t.mode !== 'showing') continue;
+                    if (t.kind !== 'captions' && t.kind !== 'subtitles') continue;
+                    const cues = t.activeCues;
+                    if (cues && cues.length) return true;
+                }
+            }
+        } catch (e) { /* ignore */ }
+        try {
+            const SEL = '[class*="immersive-translate"], [id*="immersive-translate"], ' +
+                '[class*="translate-subtitle"], [class*="subtitle-translate"], ' +
+                '[class*="bilingual-subtitle"], [class*="dual-subtitle"], ' +
+                '[class*="vsf-subtitle"], [class*="subtitle-plugin"], ' +
+                '.ytp-caption-window-container';
+            const list = document.querySelectorAll(SEL);
+            for (let i = 0; i < list.length; i++) {
+                const el = list[i];
+                if (!el) continue;
+                try {
+                    if (el.closest('#' + PANEL_ID) || el.closest('#' + FAB_ID)) continue;
+                    if (primary && (el === primary || primary.contains(el) || el.contains(primary))) continue;
+                } catch (e) { /* ignore */ }
+                let cs = null;
+                try { cs = getComputedStyle(el); } catch (e) { continue; }
+                if (!cs) continue;
+                if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+                if (String(el.textContent || '').trim()) return true;
+            }
+        } catch (e) { /* ignore */ }
+        return false;
+    }
+
     function applyBelowBar(layer, profile) {
+        // 原生 CC / 站点字幕本身就在正常出字（或翻译插件在出字），且用户没自己挂外挂字幕 → 不另起脚本这一层
+        // 例外：用户显式把「字幕搬到进度条下方」设成开（iqBelowBar === true）才照旧接管
+        try {
+            const hasLocal = (typeof localCues !== 'undefined' && localCues && localCues.length);
+            const forced = (config.iqBelowBar === true);
+            if (!hasLocal && !forced && (nativeCcOn(layer) || externalSubActive(layer))) { clearIqMirror(); return; }
+        } catch (e) { /* ignore */ }
         const video = pickVideo();
         const vr = video ? video.getBoundingClientRect() : null;
         const at = (layer.offsetParent && layer.offsetParent !== document.body)
@@ -3048,6 +3234,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         // SPA 切集 / 站点重绘字幕层时回刷
         setInterval(() => {
             if (hasVideo() || isKnownPlayerPage()) {
+                if (__vsaInFrame) { try { config = loadConfig(); } catch (e) { /* ignore */ } }
                 applyStyle();
                 try { syncSubTypeSoft(); } catch (e) { /* ignore */ }
             }
@@ -3208,7 +3395,8 @@ aa-videoplayer .vjs-text-track-cue > div,
 
     function isKnownPlayerPage() {
         const h = location.hostname;
-        return /youtube\.com|bilibili\.com|bilibili\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|huaren\.live/.test(h);
+        if (hostInCustomList(h)) return true;
+        return /youtube\.com|bilibili\.com|bilibili\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|huaren\.live|szctv\.net|szctv\.com/.test(h);
     }
 
     // ---------- 在线字幕 ----------
@@ -4676,6 +4864,20 @@ aa-videoplayer .vjs-text-track-cue > div,
                 <label><input type="checkbox" id="vsa-persit"> 当前站点单独配置（<span id="vsa-sitekey"></span>）</label>
                 <label class="vsa-hint" style="opacity:.75">勾选后，本站在面板里改的外观只记在本站；未单独配置的站点仍用全局设置。</label>
 
+                <div class="vsa-sep">视频站白名单（自定义）</div>
+                <label class="vsa-hint" style="opacity:.75">黑名单站点（新闻/社交/电商等）默认不跑；加到这里的域名会被强制启用，子域自动包含。</label>
+                <input type="text" id="vsa-host-input" placeholder="example.com（可粘贴多行/逗号分隔）">
+                <div class="vsa-actions">
+                    <button type="button" id="vsa-host-add">添加域名</button>
+                    <button type="button" id="vsa-host-addcur">加入当前站点</button>
+                </div>
+                <div class="vsa-actions">
+                    <button type="button" id="vsa-host-export">导出名单</button>
+                    <button type="button" id="vsa-host-import">导入名单</button>
+                </div>
+                <input type="file" id="vsa-host-file" accept=".txt,.json,text/plain,application/json" style="display:none">
+                <div id="vsa-host-list"></div>
+
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                 <input type="range" id="vsa-fontSize" min="12" max="100" step="1" value="${config.fontSize}">
 
@@ -4840,6 +5042,11 @@ aa-videoplayer .vjs-text-track-cue > div,
     background: #333; color: #eee; font-size: 11px; font-weight: 600; cursor: pointer;
 }
 #${PANEL_ID} .vsa-mini:hover { background: #3f3f46; }
+#${PANEL_ID} .vsa-host-row {
+    display: flex; align-items: center; gap: 8px; padding: 5px 0;
+    border-bottom: 1px dashed rgba(255,255,255,.08); font-size: 12px; color: #ddd;
+}
+#${PANEL_ID} .vsa-host-row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #${PANEL_ID} label { display: flex; align-items: center; gap: 6px; color: #ddd; cursor: pointer; }
 /* 勾选框：国际站（iq.com / wetv.vip 等）常把原生 checkbox 做成 appearance:none 或透明，自绘方框+勾 */
 #${PANEL_ID} input[type="checkbox"] {
@@ -5176,6 +5383,98 @@ aa-videoplayer .vjs-text-track-cue > div,
         const siteKeyEl = panelEl.querySelector('#vsa-sitekey');
         if (siteKeyEl) siteKeyEl.textContent = siteKey() || '当前站点';
 
+        // 自定义视频站白名单：可手动加域名，也可一键把当前站点加进来
+        const hostListEl = panelEl.querySelector('#vsa-host-list');
+        const hostInput = panelEl.querySelector('#vsa-host-input');
+        const renderHostList = () => {
+            if (!hostListEl) return;
+            const list = Array.isArray(config.customHosts) ? config.customHosts : [];
+            if (!list.length) {
+                vsaSetHTML(hostListEl, '<div class="vsa-hint" style="opacity:.6">还没有添加站点</div>');
+                return;
+            }
+            const cur = normalizeHostEntry(location.hostname);
+            const html = list.map((h, i) => {
+                const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80">（本站）</span>' : '';
+                return '<div class="vsa-host-row"><span>' + h + on + '</span>' +
+                    '<button type="button" class="vsa-mini" data-host-del="' + i + '">删除</button></div>';
+            }).join('');
+            if (!vsaSetHTML(hostListEl, html)) return;
+            hostListEl.querySelectorAll('[data-host-del]').forEach((btn) => {
+                btn.onclick = () => {
+                    const i = Number(btn.getAttribute('data-host-del'));
+                    if (!Array.isArray(config.customHosts)) config.customHosts = [];
+                    const gone = config.customHosts[i];
+                    config.customHosts.splice(i, 1);
+                    saveConfig();
+                    renderHostList();
+                    toast('已移出白名单：' + gone);
+                };
+            });
+        };
+        const addHost = (raw) => {
+            const incoming = wlParseHostsText(raw);
+            if (!incoming.length) { toast('没有识别到有效域名'); return; }
+            if (!Array.isArray(config.customHosts)) config.customHosts = [];
+            let added = 0;
+            incoming.forEach((h) => { if (config.customHosts.indexOf(h) < 0) { config.customHosts.push(h); added++; } });
+            saveConfig();
+            renderHostList();
+            if (hostInput) hostInput.value = '';
+            toast(added ? ('已加入 ' + added + ' 个站点（刷新后对已打开的页面完全生效）') : '这些站点已在名单里');
+        };
+        const hostAddBtn = panelEl.querySelector('#vsa-host-add');
+        if (hostAddBtn) hostAddBtn.onclick = () => addHost(hostInput ? hostInput.value : '');
+        const hostAddCurBtn = panelEl.querySelector('#vsa-host-addcur');
+        if (hostAddCurBtn) hostAddCurBtn.onclick = () => addHost(location.hostname);
+        renderHostList();
+        // 白名单导入/导出：txt 每行一个域名（也吃 JSON），与剧集脚本互通
+        const wlFileEl = panelEl.querySelector('#vsa-host-file');
+        const wlExportBtn = panelEl.querySelector('#vsa-host-export');
+        const wlImportBtn = panelEl.querySelector('#vsa-host-import');
+        const refreshHostList = () => { if (typeof renderHostList === 'function') renderHostList(); };
+        const importHostsText = (text) => {
+            const incoming = wlParseHostsText(text);
+            if (!incoming.length) { toast('没有识别到有效域名'); return 0; }
+            if (!Array.isArray(config.customHosts)) config.customHosts = [];
+            let added = 0;
+            incoming.forEach((h) => { if (config.customHosts.indexOf(h) < 0) { config.customHosts.push(h); added++; } });
+            saveConfig();
+            refreshHostList();
+            toast(added ? ('已导入 ' + added + ' 个站点（刷新后生效）') : '这些站点已在名单里');
+            return added;
+        };
+        if (wlExportBtn) wlExportBtn.onclick = () => {
+            const list = Array.isArray(config.customHosts) ? config.customHosts.filter(Boolean) : [];
+            if (!list.length) { toast('白名单为空'); return; }
+            const text = '# 视频站白名单（每行一个域名，导入时 # 行会忽略）\n' + list.join('\n') + '\n';
+            try { wlDownloadText('video-site-whitelist.txt', text); toast('已导出 ' + list.length + ' 个站点'); }
+            catch (e) { toast('导出失败：' + e.message); }
+        };
+        if (wlImportBtn) wlImportBtn.onclick = () => {
+            if (hostInput && hostInput.value.trim()) { importHostsText(hostInput.value); if (hostInput) hostInput.value = ''; return; }
+            if (wlFileEl) wlFileEl.click();
+        };
+        if (wlFileEl) wlFileEl.onchange = () => {
+            const f = wlFileEl.files && wlFileEl.files[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const txt = String(reader.result || '');
+                let str = txt;
+                try {
+                    const j = JSON.parse(txt);
+                    const arr = Array.isArray(j) ? j : (j && Array.isArray(j.hosts) ? j.hosts : (j && Array.isArray(j.customHosts) ? j.customHosts : null));
+                    if (arr) str = arr.join('\n');
+                } catch (e) {}
+                importHostsText(str);
+            };
+            reader.onerror = () => toast('读取文件失败');
+            try { reader.readAsText(f); } catch (e) { toast('读取文件失败'); }
+            try { wlFileEl.value = ''; } catch (e) {}
+        };
+
+
         const saveBtn = panelEl.querySelector('#vsa-save');
         if (saveBtn) saveBtn.onclick = () => {
             saveConfig();
@@ -5418,7 +5717,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         ensureFab();
         document.addEventListener('keydown', onKey, true);
         document.addEventListener('pointerdown', onDocPointerDown, true);
-        if (typeof GM_registerMenuCommand === 'function') {
+        if (typeof GM_registerMenuCommand === 'function' && !window.__vsaMenusDone) {
+            window.__vsaMenusDone = true;   // SPA 反复重进只注册一次，避免菜单条目翻倍
             // 菜单一律 force 打开，避免「看不见的面板被当成已打开 → 点菜单反而关掉」看起来像没反应
             GM_registerMenuCommand('打开字幕调节面板', () => {
                 try { openPanel(true); } catch (err) {
