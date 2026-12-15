@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.41
-// @changelog   2026-12-14 10.1.41 PC：仅原生 iframe 大全屏才写镜像（网页全屏不写，避免双层）；大全屏在 iframe 内放可点设置钮，点后降级 CSS 全屏并打开父页设置 / PC: mirror only on native iframe FS; gear in iframe opens parent settings
+// @version      10.1.42
+// @changelog   2026-12-14 10.1.42 PC 大全屏镜像跟随设置：字号/颜色/位置/竖横排从 config 与父页 titleEl 同步；applyTitleStyle 后若在 iframe 全屏则刷新镜像 / PC FS mirror follows settings: size/color/pos/orientation from config
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
@@ -1308,9 +1308,29 @@
 
         try { remote.textContent = text; } catch (e) { return false; }
 
+        // 从 config + 父页 titleEl 同步样式，使大全屏与设置一致
         let color = '#ffe100';
-        try { if (config && config.color) color = config.color; } catch (e) {}
+        try {
+            if (config && config.color) color = config.color;
+            else if (titleEl) {
+                const c = window.getComputedStyle(titleEl).color;
+                if (c && !/transparent/i.test(c)) color = c;
+            }
+        } catch (e) {}
+        // 彩虹透明字在镜像里改可读纯色
+        try {
+            if (config && config.rainbowText) {
+                color = (config.color && !/transparent/i.test(config.color)) ? config.color : '#ffe100';
+            }
+        } catch (e) {}
+
         let fsPx = 42;
+        try {
+            if (config && (config.fontSize || config.fs)) {
+                const n = Number(config.fontSize || config.fs);
+                if (n > 10) fsPx = Math.round(n);
+            }
+        } catch (e) {}
         try {
             if (titleEl) {
                 const cfs = parseFloat(window.getComputedStyle(titleEl).fontSize);
@@ -1318,24 +1338,68 @@
             }
         } catch (e) {}
 
+        let isVertical = true;
+        try {
+            if (config && config.orientation === 'horizontal') isVertical = false;
+            if (config && config.orientation === 'vertical') isVertical = true;
+            if (titleEl) {
+                const wm = window.getComputedStyle(titleEl).writingMode || '';
+                if (/horizontal/i.test(wm)) isVertical = false;
+                if (/vertical/i.test(wm)) isVertical = true;
+            }
+        } catch (e) {}
+
+        let leftPx = 12, topPx = 12, rightPx = null;
+        try {
+            const pos = (config && config.position) || 'left';
+            if (pos === 'right') { rightPx = 12; leftPx = null; }
+            else if (pos === 'center') { leftPx = null; rightPx = null; }
+            else { leftPx = 12; rightPx = null; }
+        } catch (e) {}
+        try {
+            if (titleEl) {
+                const cs = window.getComputedStyle(titleEl);
+                if (cs.left && cs.left !== 'auto') leftPx = parseInt(cs.left, 10) || leftPx;
+                if (cs.top && cs.top !== 'auto') topPx = parseInt(cs.top, 10) || topPx;
+                if (cs.right && cs.right !== 'auto' && (config && config.position) === 'right') {
+                    rightPx = parseInt(cs.right, 10) || 12;
+                    leftPx = null;
+                }
+            }
+        } catch (e) {}
+        try {
+            if (config && typeof config.offsetYPx === 'number') topPx = Math.max(0, topPx + config.offsetYPx);
+            if (config && typeof config.offsetXPx === 'number' && leftPx != null) leftPx = Math.max(0, leftPx + config.offsetXPx);
+        } catch (e) {}
+
         const posType = useAbsolute ? 'absolute' : 'fixed';
         try {
-            const set = function (k, v) { remote.style.setProperty(k, v, 'important'); };
+            const set = function (k, v) {
+                if (v == null || v === '') return;
+                remote.style.setProperty(k, String(v), 'important');
+            };
             set('position', posType);
-            set('left', '12px');
-            set('top', '12px');
-            set('right', 'auto');
+            if (leftPx != null) set('left', leftPx + 'px');
+            else set('left', 'auto');
+            if (rightPx != null) set('right', rightPx + 'px');
+            else set('right', 'auto');
+            set('top', topPx + 'px');
             set('bottom', 'auto');
             set('inset', 'auto');
+            if (leftPx == null && rightPx == null) {
+                set('left', '50%');
+                set('transform', 'translateX(-50%)');
+            } else {
+                set('transform', 'none');
+            }
             set('z-index', '2147483647');
             set('display', 'block');
             set('visibility', 'visible');
             set('opacity', '1');
             set('pointer-events', 'none');
-            set('transform', 'none');
-            set('writing-mode', 'vertical-lr');
-            set('text-orientation', 'upright');
-            set('font-weight', '900');
+            set('writing-mode', isVertical ? 'vertical-lr' : 'horizontal-tb');
+            set('text-orientation', isVertical ? 'upright' : 'mixed');
+            set('font-weight', (config && config.fontWeight) ? String(config.fontWeight) : '900');
             set('font-size', fsPx + 'px');
             set('line-height', '1.25');
             set('color', color);
@@ -1344,29 +1408,28 @@
             set('background-image', 'none');
             set('text-shadow', '0 0 4px #000,0 0 8px #000,2px 2px 3px #000');
             set('filter', 'none');
-            set('max-height', '90%');
+            set('max-height', isVertical ? '90%' : 'none');
+            set('max-width', isVertical ? 'none' : '90%');
             set('width', 'fit-content');
             set('overflow', 'visible');
             set('margin', '0');
+            try {
+                if (titleEl) {
+                    const ff = window.getComputedStyle(titleEl).fontFamily;
+                    if (ff) set('font-family', ff);
+                }
+            } catch (e) {}
         } catch (e) { return false; }
 
-        // 二次确认：若仍出屏或 left 为 auto，整段 style 写死
+        // 二次确认定位
         try {
-            const r = remote.getBoundingClientRect();
-            const win = doc.defaultView || iframe.contentWindow;
-            const ih = (win && win.innerHeight) || 0;
-            if (!remote.style.left || remote.style.left === 'auto' || (ih && r.top > ih * 0.75)) {
-                remote.setAttribute('style',
-                    'position:' + posType + '!important;left:12px!important;top:12px!important;' +
-                    'z-index:2147483647!important;display:block!important;visibility:visible!important;' +
-                    'opacity:1!important;pointer-events:none!important;writing-mode:vertical-lr!important;' +
-                    'text-orientation:upright!important;font-weight:900!important;font-size:' + fsPx +
-                    'px!important;color:' + color + '!important;-webkit-text-fill-color:' + color +
-                    '!important;text-shadow:0 0 4px #000,0 0 8px #000,2px 2px 3px #000!important;');
+            if (!remote.style.left || remote.style.left === 'auto') {
+                if (leftPx != null) remote.style.setProperty('left', leftPx + 'px', 'important');
+            }
+            if (!remote.style.top || remote.style.top === 'auto') {
+                remote.style.setProperty('top', topPx + 'px', 'important');
             }
         } catch (e) {}
-
-        
 
         // 大全屏可设置：在 iframe 内放一个可点击齿轮，通知父页打开设置（并降级为 CSS 全屏以便看见面板）
         try {
@@ -2252,6 +2315,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const theme = getTheme();
         const isFS = isFullscreen();
         lastFsState = isFS;
+        // 设置变更后：若正在 iframe 大全屏，刷新镜像样式
+        try {
+            const fs = getNativeFullscreenElement();
+            if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') {
+                syncTitleIntoFullscreenIframe();
+            }
+        } catch (e) {}
+
 
         // v4.1 关键修复 3：可见性一次算清，直接写进 cssText。
         // 旧实现是 cssText 里先写 opacity:0，再靠两层 requestAnimationFrame 补成 1；
