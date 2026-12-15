@@ -3,7 +3,8 @@
 // @name:en      CloudLink PC
 // @name:zh-CN     国际网盘直链助手（电脑版）
 // @namespace         local.edge-userscripts/CloudLink
-// @version           1.0.6
+// @version           1.0.7
+// @changelog   2026-12-16 1.0.7 首页地址改为 CloudLink 目录（原 CloudLink-Desktop 已改名，点主页会 404）；Dropbox 只对文件/分享页加 dl=1，目录页与帮助页不再生成假直链；Aria2 推送时 GM_xmlhttpRequest 抛错会记为失败而不是让整批卡住；1drv.ms 支持 www 前缀
 // @changelog   1.0.3 增加 MDM 剪贴板导入提示、Aria2 推送结果反馈（成功/失败计数）与导出/复制失败提示
 // @changelog   1.0.4 导出与解析流程修订，界面文案未变（608→627 行）
 // @changelog   2026-12-02 1.0.5 电脑版脚本改名为 CloudLink-PC（原 CloudLink-Desktop），@namespace 归一为 local.edge-userscripts/CloudLink；版本号升 1 触发客户端自动更新
@@ -38,7 +39,7 @@
 // @run-at            document-idle
 // @updateURL         https://jimmy88666888.github.io/Script-updated/scripts/Local/CloudLink/CloudLink-PC.user.js
 // @downloadURL       https://jimmy88666888.github.io/Script-updated/scripts/Local/CloudLink/CloudLink-PC.user.js
-// @homepageURL       https://github.com/Jimmy88666888/Script-updated/tree/main/Local/CloudLink-Desktop
+// @homepageURL       https://github.com/Jimmy88666888/Script-updated/tree/main/Local/CloudLink
 // @supportURL        https://github.com/Jimmy88666888/Script-updated/issues
 // @exclude      *://accounts.google.com/*
 // @exclude      *://login.microsoftonline.com/*
@@ -263,7 +264,8 @@
       const params = [[it.url], opts];
       if (token) params.unshift(`token:${token}`);
       return new Promise((resolve) => {
-        GM_xmlhttpRequest({
+        try {
+          GM_xmlhttpRequest({
           method: "POST",
           url,
           headers: { "Content-Type": "application/json" },
@@ -287,10 +289,17 @@
             fail++;
             resolve();
           },
-        });
+          });
+        } catch (_) {
+          // GM_xmlhttpRequest 本身抛错（权限/参数异常）时别让 Promise.all 一直挂着
+          fail++;
+          resolve();
+        }
       });
     });
     Promise.all(jobs).then(() => {
+      toast(`Aria2 推送完成：成功 ${ok}，失败 ${fail}`);
+    }).catch(() => {
       toast(`Aria2 推送完成：成功 ${ok}，失败 ${fail}`);
     });
   }
@@ -563,10 +572,15 @@
   function dropboxDirect(url) {
     try {
       const u = new URL(url);
-      if (u.hostname.includes("dropbox.com")) {
-        u.searchParams.set("dl", "1");
-        return u.toString();
-      }
+      if (!u.hostname.includes("dropbox.com")) return url;
+      // 只有文件/分享页加 dl=1 才是直链；对首页、目录页、helpcenter 之类硬加 dl=1
+      // 只会拿到一段错误页 HTML，点了反而更迷糊
+      const isFile =
+        /^\/(s|sh|scl\/fi|scl\/aj)\//i.test(u.pathname) ||
+        /\/(?:s|sh)\/[A-Za-z0-9_-]{6,}/.test(u.pathname);
+      if (!isFile) return url;
+      u.searchParams.set("dl", "1");
+      return u.toString();
     } catch (_) {}
     return url;
   }
@@ -604,9 +618,9 @@
       HOST.includes("onedrive.live.com") ||
       HOST.includes("sharepoint.com") ||
       HOST.includes("sharepoint.cn") ||
-      HOST === "1drv.ms"
+      /^www\.1drv\.ms$|^1drv\.ms$/.test(HOST)
     ) {
-      if (HOST === "1drv.ms") {
+      if (/^www\.1drv\.ms$|^1drv\.ms$/.test(HOST)) {
         toast("请等待跳转到 OneDrive/SharePoint 页面后再点 CloudLink");
         return;
       }

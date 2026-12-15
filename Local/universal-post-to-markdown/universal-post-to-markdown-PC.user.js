@@ -2,7 +2,8 @@
 // @name         Markdown（电脑版）
 // @name:en      Post to Markdown (Desktop)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.2.14
+// @version      3.2.15
+// @changelog   2026-12-16 3.2.15 轮询节流：注入兜底从 1.5~2.5 秒放到 8 秒且后台标签直接跳过（新内容本来就由 MutationObserver 兜住）；FB 抓包 pull 2 秒→4 秒并跳过后台
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。帖旁悬浮导出；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；电脑端支持 ZIP/同名文件夹/浏览器直下。
 // @description:en Export posts from X / Threads / Reddit / Instagram / Facebook / Pinterest / DM / TikTok / Telegram / Weibo / Xiaohongshu / CSDN / Zhihu to Markdown with images and videos; per-post floating export, per-site video mining and multi-video merge; Reddit keeps audio and video together.
 // @changelog   2026-12-10 3.2.14 【Facebook】防串帖：有 post/video id 时禁止无条件挑链；去掉 recent 缓存兜底；全局 script 仅 ID 窗口内取 playable_url
@@ -598,7 +599,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             try { fbScanPerformanceEntries(); } catch (_) {}
         };
         pull();
-        setInterval(pull, 2000);
+        // 页签在后台时不扫 performance 条目：FB 的资源条目只增不减，空转纯属浪费
+        setInterval(() => { if (!document.hidden) pull(); }, 4000);
         console.log("[UPMD] FB network hooks installed (unsafeWindow=" + hooked + ")");
     }
 
@@ -1889,7 +1891,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     setTimeout(injectAll, 800);
     setTimeout(injectAll, 2000);
     setTimeout(injectAll, 4000);
-    setInterval(injectAll, platform === "facebook" ? 1500 : 2500);
+    // 兜底轮询：新内容已由上面的 MutationObserver 兜住，这里只防漏，
+    // 从 1.5~2.5 秒放到 8 秒，并且在页签隐藏时直接跳过，避免后台空转扫 DOM
+    setInterval(() => { if (document.hidden) return; injectAll(); }, 8000);
 
     document.addEventListener("click", () => {
         // 刚打开时忽略（避免同一手势里 touchend 开菜单、随后 click 又关掉）

@@ -2,7 +2,8 @@
 // @name         Markdown（手机版）
 // @name:en      Post to Markdown (Mobile)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      3.2.14
+// @version      3.2.15
+// @changelog   2026-12-16 3.2.15 注入兜底轮询从 1.5~2.5 秒放到 8 秒，页签在后台时跳过，不再空转扫 DOM
 // @changelog   2026-12-13 3.2.14 统一双端版本号，与电脑版对齐
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。手机端帖旁悬浮/总开关；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下 + 可选 1DM/1DM+。
 // @description:en Mobile build: floating export button on each post plus a master switch; per-site video mining and multi-video merge; Reddit keeps audio and video together.
@@ -1424,7 +1425,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     setTimeout(injectAll, 800);
     setTimeout(injectAll, 2000);
     setTimeout(injectAll, 4000);
-    setInterval(injectAll, platform === "facebook" ? 1500 : 2500);
+    // 兜底轮询：新内容已由上面的 MutationObserver 兜住，这里只防漏，
+    // 从 1.5~2.5 秒放到 8 秒，并且在页签隐藏时直接跳过，避免后台空转扫 DOM
+    setInterval(() => { if (document.hidden) return; injectAll(); }, 8000);
 
     document.addEventListener("click", () => {
         // 刚打开时忽略（避免同一手势里 touchend 开菜单、随后 click 又关掉）
