@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.48
+// @version      10.1.49
+// @changelog   2026-12-14 10.1.49 PC 华人直播大全屏：修复帧内剧名被父页镜像逻辑 display:none；帧内居中按 config 重算（不再 transform:none）；父页/帧内双通道强制显示 / fix frame-local hidden by parent; center via config; dual-path show
 // @changelog   2026-12-14 10.1.48 PC 华人直播大全屏：改为始终 CSS 降级（退出 iframe 原生全屏并铺满），顶层剧名+设置常显；不再因「镜像成功」藏掉顶层导致全无 / PC huaren FS: always CSS-demote so title and settings stay on parent top layer
 // @changelog   2026-12-14 10.1.47 PC 大全屏镜像：强制 position:fixed 相对 iframe 视口（不再 absolute 挂 video 父级）；居中 top:50%+translate 不再因父级高度未撑满而飞出屏幕顶端 / PC FS mirror: always fixed to iframe viewport so center stays on-screen
 // @changelog   2026-12-14 10.1.46 PC 大全屏镜像：同步 titleEl 的 innerHTML（保留竖排多列/集数结构），不再只写 textContent；位置与 applyTitleStyle 对齐（贴边 0+margin）；补 padding/flex/letter-spacing；样式表不再写死颜色与 writing-mode / PC FS mirror: copy full title HTML, match side pin rules, keep column layout
@@ -1533,12 +1534,13 @@
             }
         } catch (e) {}
 
-        // 只留一份：藏掉 iframe 内其它剧名节点（帧内脚本 / 旧镜像）
+        // 只藏旧的父页注入镜像；绝不动 data-ets-frame-local（帧内剧名）
         try {
-            const nodes = doc.querySelectorAll('#episode-vertical-title, [data-ets-frame-local], [data-ets-iframe-mirror]');
+            const nodes = doc.querySelectorAll('[data-ets-iframe-mirror], #ets-fs-title-mirror');
             for (let i = 0; i < nodes.length; i++) {
                 const n = nodes[i];
                 if (n === remote || n.id === MIRROR_ID) continue;
+                if (n.getAttribute && n.getAttribute('data-ets-frame-local') === '1') continue;
                 try {
                     n.style.setProperty('display', 'none', 'important');
                     n.style.setProperty('opacity', '0', 'important');
@@ -1657,20 +1659,82 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } catch (e) {}
 
+        // 按 config 重算位置（不要抄父页 computed：父页 title 可能 display:none，且 transform:none 会毁掉居中）
         try {
-            if (parentEl) {
-                const cs = window.parent.getComputedStyle(parentEl);
-                if (cs.top && cs.top !== 'auto') el.style.setProperty('top', cs.top, 'important');
-                if (cs.left && cs.left !== 'auto') el.style.setProperty('left', cs.left, 'important');
-                if (cs.right && cs.right !== 'auto') el.style.setProperty('right', cs.right, 'important');
-                if (cs.bottom && cs.bottom !== 'auto') el.style.setProperty('bottom', cs.bottom, 'important');
+            const pos = (config && config.position) || 'left';
+            const oy = (config && typeof config.offsetY === 'number') ? config.offsetY : 50;
+            const oyPx = (config && typeof config.offsetYPx === 'number') ? config.offsetYPx : 0;
+            const oxPx = (config && typeof config.offsetXPx === 'number') ? config.offsetXPx : 0;
+            const nearBottom = oy >= 85;
+            let pinLeft = '0';
+            let pinRight = 'auto';
+            let pinTop = '12px';
+            let pinBottom = 'auto';
+            let pinTransform = 'none';
+            let marginLeft = '0';
+            let marginRight = '0';
+            const sidePad = '12px';
+            if (pos === 'center') {
+                pinLeft = 'calc(50% + ' + oxPx + 'px)';
+                if (nearBottom) {
+                    pinTop = 'auto';
+                    pinBottom = (-oyPx) + 'px';
+                    pinTransform = 'translateX(-50%)';
+                } else {
+                    pinTop = 'calc(' + oy + '% + ' + oyPx + 'px)';
+                    pinTransform = 'translate(-50%, -50%)';
+                }
+            } else if (pos === 'right') {
+                pinLeft = 'auto';
+                pinRight = '0';
+                marginRight = 'calc(' + sidePad + ' + ' + (-oxPx) + 'px)';
+                if (nearBottom) {
+                    pinTop = 'auto';
+                    pinBottom = (-oyPx) + 'px';
+                } else {
+                    pinTop = 'calc(' + oy + '% + ' + oyPx + 'px)';
+                    pinTransform = 'translateY(-50%)';
+                }
+            } else {
+                pinLeft = '0';
+                marginLeft = 'calc(' + sidePad + ' + ' + oxPx + 'px)';
+                if (nearBottom) {
+                    pinTop = 'auto';
+                    pinBottom = (-oyPx) + 'px';
+                } else {
+                    pinTop = 'calc(' + oy + '% + ' + oyPx + 'px)';
+                    pinTransform = 'translateY(-50%)';
+                }
             }
+            el.style.setProperty('left', pinLeft, 'important');
+            el.style.setProperty('right', pinRight, 'important');
+            el.style.setProperty('top', pinTop, 'important');
+            el.style.setProperty('bottom', pinBottom, 'important');
+            el.style.setProperty('transform', pinTransform, 'important');
+            el.style.setProperty('margin-left', marginLeft, 'important');
+            el.style.setProperty('margin-right', marginRight, 'important');
         } catch (e) {
-            el.style.setProperty('left', '10px', 'important');
-            el.style.setProperty('top', '10vh', 'important');
-            el.style.setProperty('right', 'auto', 'important');
-            el.style.setProperty('bottom', 'auto', 'important');
+            el.style.setProperty('left', '12px', 'important');
+            el.style.setProperty('top', '50%', 'important');
+            el.style.setProperty('transform', 'translateY(-50%)', 'important');
         }
+
+        // 挂到帧内全屏根（.dplayer-fulled / 原生全屏节点），确保在 top layer 子树里
+        try {
+            let host = null;
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+            if (fsEl && fsEl !== document.body && fsEl !== document.documentElement
+                && fsEl.tagName !== 'VIDEO' && fsEl.tagName !== 'IFRAME') {
+                host = fsEl;
+            }
+            if (!host) {
+                host = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled, .dplayer');
+            }
+            if (!host) host = document.body || document.documentElement;
+            if (el.parentElement !== host) {
+                try { host.appendChild(el); } catch (e2) {}
+            }
+        } catch (e) {}
 
         el.style.setProperty('position', 'fixed', 'important');
         el.style.setProperty('z-index', '2147483647', 'important');
@@ -1678,8 +1742,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         el.style.setProperty('opacity', '1', 'important');
         el.style.setProperty('visibility', 'visible', 'important');
         el.style.setProperty('pointer-events', 'none', 'important');
-        el.style.setProperty('transform', 'none', 'important');
         el.style.setProperty('inset', 'auto', 'important');
+        el.removeAttribute('data-ets-hidden-dup');
     }
 
     function getOverlayHost() {
@@ -7034,10 +7098,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         let __etsLastFs = false;
 
         function handleFs() {
-            // 帧内脚本路径
+            // 帧内脚本路径：大全屏时帧内是唯一稳妥的可见层
             try { if (typeof paintFrameLocalTitle === 'function') paintFrameLocalTitle(); } catch (e) {}
 
-            if (typeof isInPlayerFrame === 'function' && isInPlayerFrame()) return;
+            if (typeof isInPlayerFrame === 'function' && isInPlayerFrame()) {
+                // 帧内也监听原生/网页全屏，持续保证剧名 fixed 居中
+                try { if (typeof paintFrameLocalTitle === 'function') paintFrameLocalTitle(); } catch (e) {}
+                return;
+            }
 
             let fsEl = null;
             try { fsEl = getNativeFullscreenElement(); } catch (e) {}
@@ -7045,16 +7113,22 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
             if (isIframeFs) {
                 __etsLastFs = true;
-                // PC 华人：iframe 原生大全屏时，父页剧名/设置不在 top layer，镜像又常被播放器盖住或写丢。
-                // 一律 CSS 降级——退出原生全屏、iframe 用 fixed 铺满视口，顶层剧名与设置头像继续 fixed 显示。
-                // 不再在「镜像成功」时 display:none 顶层（那是「字和设置全没了」的根因）。
-                try { clearIframeTitleMirror(); } catch (e) {}
+                // 双通道：
+                // A) 通知帧内脚本立刻 paint（帧内节点在 iframe 全屏 top layer 内，一定能看见）
+                // B) CSS 降级：退出原生全屏后父页剧名+设置也可显示
+                // 绝不 display:none 顶层剧名
                 try {
                     if (titleEl) {
                         titleEl.style.removeProperty('display');
                         titleEl.style.removeProperty('opacity');
                     }
                 } catch (e) {}
+                try {
+                    if (fsEl && fsEl.contentWindow) {
+                        fsEl.contentWindow.postMessage({ type: 'ets-paint-frame-title' }, '*');
+                    }
+                } catch (e) {}
+                try { syncTitleIntoFullscreenIframe(); } catch (e) {}
                 try {
                     applyCssFullscreenIframe(fsEl);
                     __etsDemoting = true;
@@ -7066,19 +7140,20 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                             if (p && p.catch) p.catch(function () {});
                         } catch (e) {}
                     }
-                    setTimeout(function () {
+                    const after = function () {
                         try { applyCssFullscreenIframe(fsEl); } catch (e) {}
                         try { forceTitleOnTop(); } catch (e) {}
                         try { applyTitleStyle(true); } catch (e) {}
+                        try { if (typeof applyAvatarStyle === 'function') applyAvatarStyle(); } catch (e) {}
                         try {
-                            if (typeof applyAvatarStyle === 'function') applyAvatarStyle();
+                            if (fsEl && fsEl.contentWindow) {
+                                fsEl.contentWindow.postMessage({ type: 'ets-paint-frame-title' }, '*');
+                            }
                         } catch (e) {}
-                        __etsDemoting = false;
-                    }, 80);
-                    setTimeout(function () {
-                        try { forceTitleOnTop(); } catch (e) {}
-                        try { applyTitleStyle(true); } catch (e) {}
-                    }, 300);
+                    };
+                    setTimeout(function () { after(); __etsDemoting = false; }, 80);
+                    setTimeout(after, 300);
+                    setTimeout(after, 800);
                 } catch (e) {
                     __etsDemoting = false;
                     try { forceTitleOnTop(); } catch (e2) {}
@@ -7155,6 +7230,18 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     })();
 
     // 大全屏 iframe「设置」按钮 → 父页打开设置
+    // 父页通知帧内：立刻重绘剧名（大全屏）
+    if (!window.__etsPaintFrameMsg) {
+        window.__etsPaintFrameMsg = true;
+        window.addEventListener('message', function (ev) {
+            try {
+                const data = ev && ev.data;
+                if (!data || data.type !== 'ets-paint-frame-title') return;
+                if (typeof paintFrameLocalTitle === 'function') paintFrameLocalTitle();
+            } catch (e) {}
+        });
+    }
+
     if (!window.__etsFsSettingsMsg) {
         window.__etsFsSettingsMsg = true;
         window.addEventListener('message', function (ev) {
@@ -7214,6 +7301,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         setInterval(updateTitle, 2000);
         // 全屏 / 伪全屏兜底校准：事件丢失、播放器重建容器、iframe 抢焦点时都能自愈
         setInterval(() => syncOverlay(false), 1000);
+        if (!window.__etsFramePaintWatch) {
+            window.__etsFramePaintWatch = setInterval(function () {
+                try {
+                    if (typeof isInPlayerFrame === 'function' && isInPlayerFrame()) {
+                        if (typeof paintFrameLocalTitle === 'function') paintFrameLocalTitle();
+                    }
+                } catch (e) {}
+            }, 1000);
+        }
         if (!window.__etsIframeMirrorWatch) {
             window.__etsIframeMirrorWatch = setInterval(() => {
                 try { syncTitleIntoFullscreenIframe(); } catch (e) {}
