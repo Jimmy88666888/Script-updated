@@ -2,8 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.37
-// @changelog   2026-12-14 10.1.37 PC 镜像有字不可见：强制 left/top 像素定位（避免 fixed+inset:auto 落到视口外）；整段 cssText 一次写死 / PC mirror off-screen: force pixel left/top, write full cssText
+// @version      10.1.38
+// @changelog   2026-12-14 10.1.38 PC 镜像 y=896 在视口外：镜像改用独立 id，setProperty 强制 left/top 像素，写完后若 getBoundingClientRect 出屏则拉回；防止被其它逻辑盖成 auto / PC mirror off-screen fix: unique id, force pixel left/top, clamp rect into view
 // @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
 // @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
 // @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
@@ -1030,6 +1030,12 @@
             }
         } catch (e) {}
         try {
+            if (__etsIframeDoc) {
+                const n = __etsIframeDoc.getElementById('ets-fs-title-mirror');
+                if (n && n.parentNode) n.parentNode.removeChild(n);
+            }
+        } catch (e) {}
+        try {
             if (__etsIframeStyle && __etsIframeStyle.parentNode) {
                 __etsIframeStyle.parentNode.removeChild(__etsIframeStyle);
             }
@@ -1180,7 +1186,7 @@
     }
 
     function syncTitleIntoFullscreenIframe() {
-        // PC：父页把剧名强写进全屏 iframe（不依赖帧内是否注入了脚本）
+        // PC：父页强写镜像到全屏 iframe（独立 id，避免与帧内脚本抢 #episode-vertical-title）
         let iframe = null;
         try {
             const fs = getNativeFullscreenElement();
@@ -1201,7 +1207,6 @@
             return false;
         }
 
-        // 取文本：titleEl → 缓存 → 页面标题（全屏前缓存，防止藏字后取空）
         let text = '';
         let html = '';
         try {
@@ -1222,8 +1227,7 @@
         }
         if (!text) {
             try {
-                // 页面上其它剧名线索
-                const cand = document.querySelector('h1, h2, .vod-title, .title, [class*="episode"]');
+                const cand = document.querySelector('h1, h2, .vod-title, .title');
                 if (cand) text = (cand.textContent || '').trim().slice(0, 80);
             } catch (e) {}
         }
@@ -1234,43 +1238,49 @@
             clearIframeTitleMirror();
             return false;
         }
-        // 有字就刷新缓存
         __etsLastTitleText = text;
         if (html) __etsLastTitleHtml = html;
 
         if (__etsIframeDoc && __etsIframeDoc !== doc) clearIframeTitleMirror();
         __etsIframeDoc = doc;
 
-        // 样式标签
+        const MIRROR_ID = 'ets-fs-title-mirror';
+
         try {
             if (!__etsIframeStyle || !doc.contains(__etsIframeStyle)) {
                 __etsIframeStyle = doc.createElement('style');
                 __etsIframeStyle.id = 'ets-iframe-mirror-style';
-                __etsIframeStyle.textContent = [
-                    '#episode-vertical-title[data-ets-iframe-mirror]{',
-                    'position:fixed!important;',
-                    'left:12px!important;top:48px!important;',
-                    'right:auto!important;bottom:auto!important;inset:auto!important;',
-                    'z-index:2147483647!important;',
-                    'display:block!important;visibility:visible!important;opacity:1!important;',
-                    'pointer-events:none!important;transform:none!important;',
-                    'writing-mode:vertical-lr!important;text-orientation:upright!important;',
-                    'font-weight:900!important;font-size:42px!important;',
-                    'color:#ffe100!important;-webkit-text-fill-color:#ffe100!important;',
-                    'background:none!important;background-image:none!important;',
-                    'text-shadow:0 0 4px #000,0 0 8px #000,2px 2px 3px #000!important;',
-                    'filter:none!important;max-height:80vh!important;width:fit-content!important;',
-                    '}',
-                ].join('');
+                __etsIframeStyle.textContent = '#' + MIRROR_ID + '{' +
+                    'position:fixed!important;left:12px!important;top:48px!important;' +
+                    'right:auto!important;bottom:auto!important;z-index:2147483647!important;' +
+                    'display:block!important;visibility:visible!important;opacity:1!important;' +
+                    'pointer-events:none!important;writing-mode:vertical-lr!important;' +
+                    'text-orientation:upright!important;font-weight:900!important;' +
+                    'color:#ffe100!important;-webkit-text-fill-color:#ffe100!important;' +
+                    'text-shadow:0 0 4px #000,0 0 8px #000,2px 2px 3px #000!important;' +
+                    '}';
                 (doc.head || doc.documentElement).appendChild(__etsIframeStyle);
             }
         } catch (e) {}
 
+        // 清掉旧 id 镜像，避免冲突
+        try {
+            const old = doc.getElementById('episode-vertical-title');
+            if (old && old.getAttribute('data-ets-iframe-mirror') === '1') {
+                old.parentNode && old.parentNode.removeChild(old);
+            }
+        } catch (e) {}
+
         let remote = __etsIframeTitle;
+        if (remote && remote.id !== MIRROR_ID) {
+            try { remote.parentNode && remote.parentNode.removeChild(remote); } catch (e) {}
+            remote = null;
+            __etsIframeTitle = null;
+        }
         const host = doc.body || doc.documentElement;
         if (!remote || !doc.contains(remote)) {
             remote = doc.createElement('div');
-            remote.id = 'episode-vertical-title';
+            remote.id = MIRROR_ID;
             remote.setAttribute('data-ets-iframe-mirror', '1');
             try { host.appendChild(remote); } catch (e) { return false; }
             __etsIframeTitle = remote;
@@ -1279,67 +1289,83 @@
         }
 
         try {
-            // 优先纯文本，保证一定有可见字；有结构化 html 再套
             remote.textContent = text;
-            if (html && html.length > 10 && (html.replace(/<[^>]+>/g, '').trim() === text || html.indexOf(text.slice(0, 4)) >= 0)) {
-                try { remote.innerHTML = html; } catch (e) {}
-                // html 写完若仍空则回退文本
-                if (!(remote.textContent || '').trim()) remote.textContent = text;
-            }
-        } catch (e) {
-            try { remote.textContent = text; } catch (e2) { return false; }
-        }
-
-        // 强制可见 + 像素定位（fixed 若无 top/left 会按 static 落点排到播放器下方视口外）
-        try {
-            let color = '#ffe100';
-            try { if (config && config.color) color = config.color; } catch (e) {}
-            let fsPx = 42;
-            try {
-                if (titleEl) {
-                    const cfs = parseFloat(window.getComputedStyle(titleEl).fontSize);
-                    if (cfs > 10) fsPx = Math.round(cfs);
-                }
-            } catch (e) {}
-            // 用 iframe 视口高度估 top，避免 10vh 在部分内核异常
-            let topPx = 48;
-            try {
-                const ih = (doc.defaultView && doc.defaultView.innerHeight) || 0;
-                if (ih > 0) topPx = Math.round(ih * 0.1);
-            } catch (e) {}
-
-            remote.style.cssText = [
-                'position:fixed !important',
-                'left:12px !important',
-                'top:' + topPx + 'px !important',
-                'right:auto !important',
-                'bottom:auto !important',
-                'inset:auto !important',
-                'z-index:2147483647 !important',
-                'display:block !important',
-                'visibility:visible !important',
-                'opacity:1 !important',
-                'pointer-events:none !important',
-                'transform:none !important',
-                'writing-mode:vertical-lr !important',
-                'text-orientation:upright !important',
-                'font-weight:900 !important',
-                'font-size:' + fsPx + 'px !important',
-                'line-height:1.25 !important',
-                'color:' + color + ' !important',
-                '-webkit-text-fill-color:' + color + ' !important',
-                'background:transparent !important',
-                'background-image:none !important',
-                'text-shadow:0 0 4px #000,0 0 8px #000,2px 2px 3px #000 !important',
-                'filter:none !important',
-                'max-height:80vh !important',
-                'width:fit-content !important',
-                'height:auto !important',
-                'overflow:visible !important',
-                'margin:0 !important',
-                'padding:8px 6px !important',
-            ].join(';');
         } catch (e) { return false; }
+
+        let color = '#ffe100';
+        try { if (config && config.color) color = config.color; } catch (e) {}
+        let fsPx = 42;
+        try {
+            if (titleEl) {
+                const cfs = parseFloat(window.getComputedStyle(titleEl).fontSize);
+                if (cfs > 10) fsPx = Math.round(cfs);
+            }
+        } catch (e) {}
+        let topPx = 48;
+        let leftPx = 12;
+        try {
+            const win = doc.defaultView || iframe.contentWindow;
+            const ih = (win && win.innerHeight) || 800;
+            const iw = (win && win.innerWidth) || 1200;
+            topPx = Math.max(24, Math.round(ih * 0.08));
+            leftPx = Math.max(8, Math.round(iw * 0.01));
+        } catch (e) {}
+
+        function applyPos() {
+            try {
+                remote.style.setProperty('position', 'fixed', 'important');
+                remote.style.setProperty('left', leftPx + 'px', 'important');
+                remote.style.setProperty('top', topPx + 'px', 'important');
+                remote.style.setProperty('right', 'auto', 'important');
+                remote.style.setProperty('bottom', 'auto', 'important');
+                remote.style.setProperty('inset', 'auto', 'important');
+                remote.style.setProperty('z-index', '2147483647', 'important');
+                remote.style.setProperty('display', 'block', 'important');
+                remote.style.setProperty('visibility', 'visible', 'important');
+                remote.style.setProperty('opacity', '1', 'important');
+                remote.style.setProperty('pointer-events', 'none', 'important');
+                remote.style.setProperty('transform', 'none', 'important');
+                remote.style.setProperty('writing-mode', 'vertical-lr', 'important');
+                remote.style.setProperty('text-orientation', 'upright', 'important');
+                remote.style.setProperty('font-weight', '900', 'important');
+                remote.style.setProperty('font-size', fsPx + 'px', 'important');
+                remote.style.setProperty('line-height', '1.25', 'important');
+                remote.style.setProperty('color', color, 'important');
+                remote.style.setProperty('-webkit-text-fill-color', color, 'important');
+                remote.style.setProperty('background', 'transparent', 'important');
+                remote.style.setProperty('background-image', 'none', 'important');
+                remote.style.setProperty('text-shadow', '0 0 4px #000,0 0 8px #000,2px 2px 3px #000', 'important');
+                remote.style.setProperty('filter', 'none', 'important');
+                remote.style.setProperty('max-height', '80vh', 'important');
+                remote.style.setProperty('width', 'fit-content', 'important');
+                remote.style.setProperty('overflow', 'visible', 'important');
+                remote.style.setProperty('margin', '0', 'important');
+            } catch (e) {}
+        }
+        applyPos();
+
+        // 若仍在视口外，硬拉回
+        try {
+            const win = doc.defaultView || iframe.contentWindow;
+            const ih = (win && win.innerHeight) || 0;
+            const r = remote.getBoundingClientRect();
+            if (ih > 0 && (r.top > ih * 0.7 || r.bottom < 0 || r.top < -20)) {
+                topPx = Math.max(24, Math.round(ih * 0.08));
+                leftPx = 12;
+                applyPos();
+            }
+            // 再读一次 style，若仍是 auto 则用 setAttribute 整段写入
+            if (!remote.style.left || remote.style.left === 'auto') {
+                remote.setAttribute('style',
+                    'position:fixed!important;left:' + leftPx + 'px!important;top:' + topPx +
+                    'px!important;z-index:2147483647!important;display:block!important;' +
+                    'visibility:visible!important;opacity:1!important;pointer-events:none!important;' +
+                    'writing-mode:vertical-lr!important;text-orientation:upright!important;' +
+                    'font-weight:900!important;font-size:' + fsPx + 'px!important;color:' + color +
+                    '!important;-webkit-text-fill-color:' + color + '!important;' +
+                    'text-shadow:0 0 4px #000,0 0 8px #000,2px 2px 3px #000!important;');
+            }
+        } catch (e) {}
 
         return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
