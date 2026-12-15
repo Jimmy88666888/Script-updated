@@ -2,7 +2,8 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.47
+// @version      10.1.48
+// @changelog   2026-12-14 10.1.48 PC 华人直播大全屏：改为始终 CSS 降级（退出 iframe 原生全屏并铺满），顶层剧名+设置常显；不再因「镜像成功」藏掉顶层导致全无 / PC huaren FS: always CSS-demote so title and settings stay on parent top layer
 // @changelog   2026-12-14 10.1.47 PC 大全屏镜像：强制 position:fixed 相对 iframe 视口（不再 absolute 挂 video 父级）；居中 top:50%+translate 不再因父级高度未撑满而飞出屏幕顶端 / PC FS mirror: always fixed to iframe viewport so center stays on-screen
 // @changelog   2026-12-14 10.1.46 PC 大全屏镜像：同步 titleEl 的 innerHTML（保留竖排多列/集数结构），不再只写 textContent；位置与 applyTitleStyle 对齐（贴边 0+margin）；补 padding/flex/letter-spacing；样式表不再写死颜色与 writing-mode / PC FS mirror: copy full title HTML, match side pin rules, keep column layout
 // @changelog   2026-12-14 10.1.45 PC 大全屏位置/颜色：按 config.position+offsetY 重算（居中用 50%+translate，不再贴顶）；颜色固定用 config.color；渐变在镜像中用纯色近似 / PC FS: recompute center/offsets from config; solid color from config.color
@@ -1152,9 +1153,8 @@
         __etsCssFsPrevStyle = '';
     }
 
-    /** 若原生全屏的是播放器 iframe：退出原生全屏，改 CSS 铺满 */
+    /** 若原生全屏的是播放器 iframe：退出原生全屏，改 CSS 铺满，顶层剧名继续显示 */
     function demoteIframeNativeFullscreen() {
-        // PC 与移动端一致：不 exit 原生全屏；仅在 iframe 全屏时藏顶层并靠帧内剧名显示
         if (!isHuarenHost()) return false;
         let fsEl = null;
         try { fsEl = getNativeFullscreenElement(); } catch (e) {}
@@ -1167,13 +1167,34 @@
             } catch (e) {}
             return false;
         }
+        // 不再藏顶层；交给 CSS 降级路径，保证剧名与设置都在父页可见
         try {
             if (titleEl) {
-                titleEl.style.setProperty('display', 'none', 'important');
-                titleEl.style.setProperty('opacity', '0', 'important');
+                titleEl.style.removeProperty('display');
+                titleEl.style.removeProperty('opacity');
             }
         } catch (e) {}
-        try { syncTitleIntoFullscreenIframe(); } catch (e) {}
+        try { clearIframeTitleMirror(); } catch (e) {}
+        try {
+            applyCssFullscreenIframe(fsEl);
+            __etsDemoting = true;
+            const exitFn = document.exitFullscreen || document.webkitExitFullscreen ||
+                document.mozCancelFullScreen || document.msExitFullscreen;
+            if (exitFn) {
+                try {
+                    const p = exitFn.call(document);
+                    if (p && p.catch) p.catch(function () {});
+                } catch (e) {}
+            }
+            setTimeout(function () {
+                try { applyCssFullscreenIframe(fsEl); } catch (e) {}
+                try { forceTitleOnTop(); } catch (e) {}
+                try { applyTitleStyle(true); } catch (e) {}
+                __etsDemoting = false;
+            }, 80);
+        } catch (e) {
+            __etsDemoting = false;
+        }
         return true;
     }
 
@@ -7024,43 +7045,43 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
             if (isIframeFs) {
                 __etsLastFs = true;
-                // 先不要藏顶层，等镜像成功再藏（避免既无镜像又藏字）
-                let ok = false;
-                try { ok = !!syncTitleIntoFullscreenIframe(); } catch (e) { ok = false; }
-
-                if (ok) {
-                    try {
-                        if (titleEl) {
-                            titleEl.style.setProperty('display', 'none', 'important');
-                            titleEl.style.setProperty('opacity', '0', 'important');
-                        }
-                    } catch (e) {}
-                } else {
-                    // contentDocument 不可用：CSS 降级，让顶层字显示
-                    try {
-                        if (titleEl) {
-                            titleEl.style.removeProperty('display');
-                            titleEl.style.removeProperty('opacity');
-                        }
-                        applyCssFullscreenIframe(fsEl);
-                        __etsDemoting = true;
-                        const exitFn = document.exitFullscreen || document.webkitExitFullscreen ||
-                            document.mozCancelFullScreen || document.msExitFullscreen;
-                        if (exitFn) {
-                            try {
-                                const p = exitFn.call(document);
-                                if (p && p.catch) p.catch(function () {});
-                            } catch (e) {}
-                        }
-                        setTimeout(function () {
-                            applyCssFullscreenIframe(fsEl);
-                            try { forceTitleOnTop(); } catch (e) {}
-                            try { applyTitleStyle(true); } catch (e) {}
-                            __etsDemoting = false;
-                        }, 80);
-                    } catch (e) {
-                        __etsDemoting = false;
+                // PC 华人：iframe 原生大全屏时，父页剧名/设置不在 top layer，镜像又常被播放器盖住或写丢。
+                // 一律 CSS 降级——退出原生全屏、iframe 用 fixed 铺满视口，顶层剧名与设置头像继续 fixed 显示。
+                // 不再在「镜像成功」时 display:none 顶层（那是「字和设置全没了」的根因）。
+                try { clearIframeTitleMirror(); } catch (e) {}
+                try {
+                    if (titleEl) {
+                        titleEl.style.removeProperty('display');
+                        titleEl.style.removeProperty('opacity');
                     }
+                } catch (e) {}
+                try {
+                    applyCssFullscreenIframe(fsEl);
+                    __etsDemoting = true;
+                    const exitFn = document.exitFullscreen || document.webkitExitFullscreen ||
+                        document.mozCancelFullScreen || document.msExitFullscreen;
+                    if (exitFn) {
+                        try {
+                            const p = exitFn.call(document);
+                            if (p && p.catch) p.catch(function () {});
+                        } catch (e) {}
+                    }
+                    setTimeout(function () {
+                        try { applyCssFullscreenIframe(fsEl); } catch (e) {}
+                        try { forceTitleOnTop(); } catch (e) {}
+                        try { applyTitleStyle(true); } catch (e) {}
+                        try {
+                            if (typeof applyAvatarStyle === 'function') applyAvatarStyle();
+                        } catch (e) {}
+                        __etsDemoting = false;
+                    }, 80);
+                    setTimeout(function () {
+                        try { forceTitleOnTop(); } catch (e) {}
+                        try { applyTitleStyle(true); } catch (e) {}
+                    }, 300);
+                } catch (e) {
+                    __etsDemoting = false;
+                    try { forceTitleOnTop(); } catch (e2) {}
                 }
             } else {
                 // 非原生 iframe 大全屏：清镜像，避免网页全屏双层
