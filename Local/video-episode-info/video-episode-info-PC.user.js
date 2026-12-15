@@ -2,7 +2,10 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      10.1.54
+// @version      10.1.57
+// @changelog   2026-12-15 10.1.57 通用：已适配站优先正常显示；非适配站在 iframe 播放器场景启用华人式帧内剧名/不抢全屏
+// @changelog   2026-12-15 10.1.56 设置面板全控件抗站点污染：checkbox/select/range/button 等强制可见可点（iq/wetv/youku 等）
+// @changelog   2026-12-15 10.1.55 设置面板勾选框：强制显示原生 checkbox（对抗 iq.com/wetv 站点把 input 藏掉）
 // @changelog   2026-12-15 10.1.54 进全屏：华人站禁用 requestFullscreen 桥接；checkFullscreen 不再调 demote；启动时清掉残留 CSS 伪全屏样式 / huaren: no FS bridge, no demote on change, clear leftover CSS-FS
 // @changelog   2026-12-15 10.1.53 修复进不了原生全屏：demoteIframeNativeFullscreen 不再 exitFullscreen / stop auto-exiting native fullscreen
 // @changelog   2026-12-14 10.1.52 横排去掉胶囊形胶囊外壳：border-radius 999px→10px，overflow 改为 visible，避免外框像椭圆裁切 / horizontal: drop pill radius 999px, use 10px rounded rect, overflow visible
@@ -935,6 +938,7 @@
         // 华人直播 / 播放器 iframe：不要改写 requestFullscreen。
         // 桥接曾把目标改挂到其它节点，配合 demote 会导致「点了全屏马上退出 / 进不去」。
         try {
+            if (typeof useIframeSafeMode === 'function' && useIframeSafeMode()) return;
             if (typeof isHuarenHost === 'function' && isHuarenHost()) return;
             if (typeof isInPlayerFrame === 'function' && isInPlayerFrame()) {
                 if (/(^|\.)huaren\.live$/i.test(location.hostname || '') || /\/Player\//i.test(location.pathname || '')) return;
@@ -1084,6 +1088,42 @@
         return false;
     }
 
+    /** 已专项适配站点：优先父页正常挂载剧名 */
+    function isAdaptedVideoSite() {
+        try {
+            const h = String(location.hostname || '').toLowerCase();
+            return /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|iq\.com|youku\.com|v\.qq\.com|wetv\.vip|wetv\.com|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|sohu\.com|le\.com)$/i.test(h);
+        } catch (e) { return false; }
+    }
+
+    /**
+     * 华人式安全模式（帧内剧名 / 不 exit 全屏 / 不桥接 requestFullscreen）：
+     * - 华人站：始终
+     * - 已适配站：否（走正常方式）
+     * - 非适配站：处于播放器 iframe、或原生全屏元素是 iframe 时启用
+     */
+    function useIframeSafeMode() {
+        try {
+            if (isHuarenHost()) return true;
+            if (isAdaptedVideoSite()) return false;
+            try {
+                if (typeof isInPlayerFrame === 'function' && isInPlayerFrame()) return true;
+            } catch (e) {}
+            try {
+                if (window.top !== window.self) {
+                    const p = String(location.pathname || '');
+                    if (/\/Player\//i.test(p) || /\/player\//i.test(p)) return true;
+                }
+            } catch (e) {}
+            try {
+                const fs = document.fullscreenElement || document.webkitFullscreenElement ||
+                    document.mozFullScreenElement || document.msFullscreenElement;
+                if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') return true;
+            } catch (e) {}
+        } catch (e) {}
+        return false;
+    }
+
     function forceTitleOnTop() {
         try {
             if (!titleEl || !config.enabled) return;
@@ -1169,7 +1209,7 @@
 
     /** 已废弃自动降级：绝不能在进全屏时 exit / 改 CSS，否则表现为进不了全屏。仅同步剧名。 */
     function demoteIframeNativeFullscreen() {
-        if (!isHuarenHost()) return false;
+        if (!useIframeSafeMode()) return false;
         let fsEl = null;
         try { fsEl = getNativeFullscreenElement(); } catch (e) {}
         if (!fsEl || String(fsEl.tagName || '').toUpperCase() !== 'IFRAME') return false;
@@ -1979,7 +2019,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // huaren.live：全屏也显示，忽略 autoHideFullscreen
         let hideOnFs = config.autoHideFullscreen;
         try {
-            if (/(^|\.)huaren\.live$/i.test(location.hostname || '')) hideOnFs = false;
+            if (/(^|\.)huaren\.live$/i.test(location.hostname || '') ||
+                (typeof useIframeSafeMode === 'function' && useIframeSafeMode())) hideOnFs = false;
         } catch (e) {}
         return !!config.enabled && overlayHasText
             && !(isFS && hideOnFs)
@@ -5510,7 +5551,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         try { recoverVideoFullscreenHost(); } catch (e) {}
         // 不再 demote/exit：只同步剧名显示
         try {
-            if (typeof isHuarenHost === 'function' && isHuarenHost()) {
+            if (typeof useIframeSafeMode === 'function' && useIframeSafeMode()) {
                 const fsEl = getNativeFullscreenElement();
                 if (fsEl && String(fsEl.tagName || '').toUpperCase() === 'IFRAME') {
                     try {
@@ -5697,30 +5738,156 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
             #episode-title-settings-panel input[type="text"],
             #episode-title-settings-panel input[type="color"],
+            /* —— 抗站点全局表单样式（iq.com / wetv / youku / bilibili 等常会藏 input、改 appearance）—— */
+            #episode-title-settings-panel input,
+            #episode-title-settings-panel select,
+            #episode-title-settings-panel button,
+            #episode-title-settings-panel textarea,
+            #episode-title-settings-panel label {
+                font-family: "Microsoft YaHei", system-ui, sans-serif !important;
+                pointer-events: auto !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                clip: auto !important;
+                clip-path: none !important;
+                transform: none !important;
+                filter: none !important;
+                max-height: none !important;
+            }
             #episode-title-settings-panel select {
-                width: 100%;
-                background: rgba(255,255,255,0.1);
-                border: 1px solid ${theme.panelBorder};
-                border-radius: 6px;
-                color: #fff;
-                padding: 6px 8px;
-                font-size: 12px;
-                box-sizing: border-box;
+                width: 100% !important;
+                min-height: 32px !important;
+                height: auto !important;
+                background: rgba(255,255,255,0.1) !important;
+                border: 1px solid ${theme.panelBorder} !important;
+                border-radius: 6px !important;
+                color: #fff !important;
+                padding: 6px 8px !important;
+                font-size: 12px !important;
+                box-sizing: border-box !important;
+                display: block !important;
+                -webkit-appearance: menulist !important;
+                appearance: menulist !important;
+                cursor: pointer !important;
             }
-            #episode-title-settings-panel input[type="color"] { height: 32px; cursor: pointer; }
+            #episode-title-settings-panel select option {
+                color: #111 !important;
+                background: #fff !important;
+            }
+            #episode-title-settings-panel input[type="color"] {
+                height: 32px !important;
+                width: 100% !important;
+                min-height: 32px !important;
+                cursor: pointer !important;
+                display: block !important;
+                -webkit-appearance: auto !important;
+                appearance: auto !important;
+                background: transparent !important;
+                border: 1px solid ${theme.panelBorder} !important;
+                border-radius: 6px !important;
+                padding: 2px !important;
+            }
+            #episode-title-settings-panel input[type="range"] {
+                width: 100% !important;
+                height: 24px !important;
+                min-height: 24px !important;
+                display: block !important;
+                -webkit-appearance: auto !important;
+                appearance: auto !important;
+                background: transparent !important;
+                cursor: pointer !important;
+                margin: 4px 0 !important;
+            }
+            #episode-title-settings-panel input[type="text"],
+            #episode-title-settings-panel input[type="number"],
+            #episode-title-settings-panel input:not([type]) {
+                width: 100% !important;
+                min-height: 30px !important;
+                display: block !important;
+                box-sizing: border-box !important;
+                background: rgba(255,255,255,0.1) !important;
+                border: 1px solid ${theme.panelBorder} !important;
+                border-radius: 6px !important;
+                color: #fff !important;
+                padding: 6px 8px !important;
+                font-size: 12px !important;
+                -webkit-appearance: none !important;
+                appearance: none !important;
+            }
             #episode-title-settings-panel button {
-                width: 100%;
-                margin-top: 12px;
-                padding: 8px;
-                background: rgba(255,255,255,0.1);
-                border: 1px solid ${theme.panelBorder};
-                border-radius: 6px;
-                color: ${theme.accent};
-                cursor: pointer;
-                font-size: 12px;
+                width: 100% !important;
+                margin-top: 12px !important;
+                padding: 8px !important;
+                min-height: 34px !important;
+                background: rgba(255,255,255,0.1) !important;
+                border: 1px solid ${theme.panelBorder} !important;
+                border-radius: 6px !important;
+                color: ${theme.accent} !important;
+                cursor: pointer !important;
+                font-size: 12px !important;
+                display: inline-block !important;
+                -webkit-appearance: none !important;
+                appearance: none !important;
             }
-            #episode-title-settings-panel button:hover { background: rgba(255,255,255,0.2); }
-            #episode-title-settings-panel input[type="checkbox"] { margin-right: 6px; }
+            #episode-title-settings-panel button:hover { background: rgba(255,255,255,0.2) !important; }
+            #episode-title-settings-panel input[type="checkbox"],
+            #episode-title-settings-panel input[type="radio"] {
+                margin-right: 8px !important;
+                margin-left: 0 !important;
+                width: 16px !important;
+                height: 16px !important;
+                min-width: 16px !important;
+                min-height: 16px !important;
+                max-width: 18px !important;
+                max-height: 18px !important;
+                display: inline-block !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                position: static !important;
+                left: auto !important;
+                top: auto !important;
+                right: auto !important;
+                bottom: auto !important;
+                clip: auto !important;
+                clip-path: none !important;
+                transform: none !important;
+                -webkit-appearance: checkbox !important;
+                appearance: checkbox !important;
+                accent-color: ${theme.accent} !important;
+                background: #fff !important;
+                border: 1px solid rgba(255,255,255,0.55) !important;
+                border-radius: 3px !important;
+                vertical-align: -3px !important;
+                pointer-events: auto !important;
+                flex-shrink: 0 !important;
+                box-sizing: border-box !important;
+                float: none !important;
+                scale: 1 !important;
+            }
+            #episode-title-settings-panel input[type="radio"] {
+                -webkit-appearance: radio !important;
+                appearance: radio !important;
+                border-radius: 50% !important;
+            }
+            #episode-title-settings-panel label {
+                display: flex !important;
+                align-items: center !important;
+                flex-wrap: wrap !important;
+                gap: 6px !important;
+                cursor: pointer !important;
+                line-height: 1.45 !important;
+                color: #eee !important;
+                margin: 6px 0 !important;
+                padding: 0 !important;
+                width: auto !important;
+                height: auto !important;
+                position: static !important;
+            }
+            #episode-title-settings-panel label input[type="checkbox"],
+            #episode-title-settings-panel label input[type="radio"] {
+                flex: 0 0 16px !important;
+                order: 0 !important;
+            }
             #episode-title-settings-panel .ets-divider {
                 border-top: 1px solid ${theme.panelBorder};
                 margin: 12px 0 4px;
@@ -7247,7 +7414,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // ===== PC 华人直播大全屏：父页强写镜像；失败才 CSS 降级 =====
     (function huarenPcFsBoost() {
         try {
-            if (!isHuarenHost() && !(typeof isInPlayerFrame === 'function' && isInPlayerFrame())) return;
+            if (!useIframeSafeMode() && !isHuarenHost() && !(typeof isInPlayerFrame === 'function' && isInPlayerFrame())) return;
         } catch (e) { return; }
         if (window.__etsHuarenPcBoost) return;
         window.__etsHuarenPcBoost = true;
