@@ -2,7 +2,8 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      2.0.27
+// @version      2.0.28
+// @changelog   2026-12-15 2.0.28 华人站系统大全屏根因：去掉 @noframes + 允许 /Player/ iframe 内运行，字幕样式在 top layer 内直接生效
 // @changelog   2026-12-15 2.0.27 华人站系统大全屏：加强同源 iframe 字幕注入（不依赖 effectsActive 误判；全屏后多轮重试；cue/art 内联强制）
 // @changelog   2026-12-15 2.0.26 华人站：父页 @noframes 进不了播放器 iframe，大全屏时往同源 /Player/ iframe 注入字幕 CSS，使样式在原生全屏下生效
 // @changelog   2026-12-15 2.0.25 修复误伤：取消「原生大全屏一律不启用样式」，恢复各站正常覆盖；仅保留华人站不 exit/不桥接全屏
@@ -18,7 +19,6 @@
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22ring%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22bar%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c4b5fd%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23ring%29%22%20stroke-width%3D%222.2%22/%3E%20%3C%21--%20subtitle%20bars%20--%3E%20%3Crect%20x%3D%2214%22%20y%3D%2216%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.95%22/%3E%20%3Crect%20x%3D%2218%22%20y%3D%2225%22%20width%3D%2228%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.7%22/%3E%20%3C%21--%20big%20%E5%AD%97%20--%3E%20%3Ctext%20x%3D%2232%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2222%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%AD%97%3C/text%3E%20%3C/svg%3E
 // @match        *://*/*
-// @noframes
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
@@ -412,7 +412,17 @@
 (function () {
     'use strict';
 
-    if (window.top !== window.self) return;
+    // 允许华人站播放器 iframe 内运行（系统大全屏只渲染该帧；@noframes 已去掉）
+    var __vsaInFrame = false;
+    try { __vsaInFrame = window.top !== window.self; } catch (e) { __vsaInFrame = true; }
+    if (__vsaInFrame) {
+        try {
+            var __h = location.hostname || '';
+            var __p = location.pathname || '';
+            if (!/(^|\.)huaren\.live$/i.test(__h)) return;
+            if (!/\/Player\//i.test(__p) && !/player/i.test(__p)) return;
+        } catch (e) { return; }
+    }
 
     // 非视频站 / 敏感路径：运行时再挡一层（@exclude 漏网或 SPA 动态路由）
     function isSensitivePath() {
@@ -2916,10 +2926,9 @@ aa-videoplayer .vjs-text-track-cue > div,
         } catch (e) { /* ignore */ }
         // 电影黑边：按开关决定是否裁切铺满（关掉/离开全屏立即还原原始 object-fit）
         try { applyCrop(); } catch (e) { /* ignore */ }
-        // 华人站：字幕在播放器 iframe 内，父页样式无效 → 写入同源 iframe（系统大全屏必走）
+        // 华人站：父页把 CSS 写入播放器 iframe；帧内自己跑脚本时不必再写
         try {
-            if (isHuarenHost()) scheduleHuarenIframeSync();
-            else syncHuarenIframeSubtitleStyle();
+            if (isHuarenHost() && !__vsaInFrame) scheduleHuarenIframeSync();
         } catch (e) { /* ignore */ }
         // 外挂在用：持续隐藏站点软字幕 / textTracks；无外挂时再按 CC 优先规则打开轨
         if (typeof localCues !== 'undefined' && localCues && localCues.length) {
