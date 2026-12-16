@@ -2,12 +2,13 @@
 // @name         站点设置守护（手机版）
 // @name:en      Site Settings Guard (Mobile)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      12.0.0.0.0
+// @version      12.1.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 12.1.0.0.0 新增自定义黑白名单（参照剧集/字幕做法）：白黑互斥、按子域匹配、只在顶层注册三条菜单；内置默认白名单自动启用国内外主流视频站与小众站，名单页可增删、可一键全站启用（*）；黑名单键 gt_hosts_bl 与剧集/字幕/手势脚本共用，原「停用本站」自动并入黑名单
 // @changelog   2026-12-16 12.0.0.0.0 首个版本：storage/cookie 写入拦截（保持/强制/仅观察三档）+ 可见控件回纠正 + 快照 diff 自动识别设置项并打分；规则按主域共享、同站主站与播放器 iframe 共用一份；底部抽屉面板、大号控件；记录窗口 1/3/5 分钟可选，到点只提醒不清数据
-// @description  手机/平板触摸优化版：底部抽屉面板、大号控件。让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe。
-// @description:en Mobile build: bottom-sheet panel with large touch targets. Same per-site settings guard — storage/cookie write protection in three modes, UI re-apply, snapshot-diff auto-detection, per-domain rules and iframe support.
+// @description  手机/平板触摸优化版：底部抽屉面板、大号控件。让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理。
+// @description:en Mobile build: bottom-sheet panel with large touch targets. Same per-site settings guard — storage/cookie write protection in three modes, UI re-apply, snapshot-diff auto-detection, per-domain rules and iframe support. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url(%23g)%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2229%22%20r%3D%229.5%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%223%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2229%22%20r%3D%223%22%20fill%3D%22%2367e8f9%22%2F%3E%3Cpath%20d%3D%22M32%2012.5v6M32%2039.5v6M15.5%2029h6M42.5%2029h6%22%20stroke%3D%22%2367e8f9%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M20%2022l4%204M44%2022l-4%204M20%2036l4-4M44%2036l-4-4%22%20stroke%3D%22%23a78bfa%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.85%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2257%22%20text-anchor%3D%22middle%22%20font-size%3D%228.5%22%20font-weight%3D%22700%22%20fill%3D%22%23a8b6d4%22%20font-family%3D%22system-ui%2Csans-serif%22%3ESETTINGS%3C%2Ftext%3E%3C%2Fsvg%3E
 // @match        *://*/*
@@ -118,12 +119,42 @@
 
   const SITE = baseDomain(HOST) || HOST || 'unknown';
   const K_RULES = 'sg:rules:' + SITE;
-  const K_OFF = 'sg:off';
   const K_WIN = 'sg:window';
   const K_POS = 'sg:pos:' + SITE;
-  const K_OLD = 'kms:rules:' + SITE;      // 早期原型版本留下的键，读一次做迁移
+  const K_OLD = 'kms:rules:' + SITE;    // 早期原型版本留下的键，读一次做迁移
+  const K_WL = 'sg.hosts.wl';           // 本脚本自己的白名单
+  const K_BL = 'gt_hosts_bl';           // 与剧集 / 字幕 / 手势三套脚本共用的黑名单
+  const K_LEGACY_OFF = 'sg:off';        // 旧版「停用本站」，启动时并入黑名单
+
+  /* 内置默认白名单：国内外主流视频站 + 小众站，命中即启用，不需要手动维护。
+     条目写裸域即可，匹配时自动包含子域（m.iyf.tv 命中 iyf.tv）。 */
+  const DEFAULT_WL = [
+    // —— 国内 ——
+    'bilibili.com', 'b23.tv', 'acfun.cn',
+    'iqiyi.com', 'iq.com', 'youku.com', 'v.qq.com', 'film.qq.com',
+    'mgtv.com', 'sohu.com', 'tv.sohu.com', 'le.com', '1905.com', 'pptv.com',
+    'douyin.com', 'iesdouyin.com', 'ixigua.com', 'kuaishou.com', 'haokan.baidu.com',
+    'miguvideo.com', 'wasu.tv', 'cntv.cn', 'cctv.com', 'yangshipin.cn',
+    // —— 海外 ——
+    'youtube.com', 'youtu.be', 'netflix.com', 'disneyplus.com', 'hulu.com',
+    'primevideo.com', 'max.com', 'hbomax.com', 'peacocktv.com', 'paramountplus.com',
+    'twitch.tv', 'vimeo.com', 'dailymotion.com', 'crunchyroll.com',
+    'niconico.jp', 'nicovideo.jp', 'abema.tv', 'viki.com', 'wetv.vip', 'bilibili.tv',
+    'ted.com', 'weverse.io',
+    // —— 小众（按需补充）——
+    'olevod.com', 'iyf.tv', 'huaren.live', 'kubb.tv', 'szctv.com', 'ondemandchina.com'
+  ];
 
   const WIN_OPTS = [60000, 180000, 300000];
+
+  function normHost(v) {
+    return String(v || '').trim().toLowerCase()
+      .replace(/^[a-z]+:\/\//, '')
+      .replace(/^www\./, '')
+      .replace(/[\/?#].*$/, '')
+      .replace(/^\*\./, '')
+      .replace(/:\d+$/, '');
+  }
 
   function jget(key, dflt) {
     try {
@@ -136,6 +167,67 @@
 
   function jset(key, val) {
     try { GM_setValue(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  /* 名单读写：GM 存储 + localStorage 双写。双写是为了让电脑版/手机版两个独立脚本
+     （油猴按脚本隔离 GM 存储）在同一域名下读到同一份名单。 */
+  function readList(key) {
+    let raw = null;
+    try { raw = GM_getValue(key, ''); } catch (e) {}
+    if (!raw) { try { raw = localStorage.getItem(key); } catch (e) {} }
+    let arr = [];
+    if (Array.isArray(raw)) arr = raw;
+    else if (typeof raw === 'string' && raw.trim()) {
+      try {
+        const j = JSON.parse(raw);
+        arr = Array.isArray(j) ? j : [];
+      } catch (e) { arr = raw.split(/[\r\n,;\s]+/); }
+    }
+    return arr.map(normHost).filter(Boolean)
+      .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
+  }
+
+  function writeList(key, arr) {
+    const list = (arr || []).map(normHost).filter(Boolean)
+      .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
+    const data = JSON.stringify(list);
+    try { GM_setValue(key, data); } catch (e) {}
+    const prev = bypass;
+    bypass = true;
+    try { localStorage.setItem(key, data); } catch (e) {} finally { bypass = prev; }
+    return list;
+  }
+
+  function listHas(list, host) {
+    const h = normHost(host || HOST);
+    if (!h) return false;
+    if (list.indexOf('*') !== -1) return true;
+    return list.some(function (e) { return h === e || h.slice(-(e.length + 1)) === ('.' + e); });
+  }
+
+  function wlCustom() { return readList(K_WL); }
+  function blCustom() { return readList(K_BL); }
+  function inBuiltinWl(h) { return listHas(DEFAULT_WL, h); }
+  function inCustomWl(h) { return listHas(wlCustom(), h); }
+  function inBl(h) { return listHas(blCustom(), h); }
+  function wlAdd(h) { writeList(K_WL, wlCustom().concat([normHost(h)])); }
+  function wlDrop(h) { const n = normHost(h); writeList(K_WL, wlCustom().filter(function (x) { return x !== n; })); }
+  function blAdd(h) { writeList(K_BL, blCustom().concat([normHost(h)])); }
+  function blDrop(h) { const n = normHost(h); writeList(K_BL, blCustom().filter(function (x) { return x !== n; })); }
+
+  function enabled() {
+    const h = normHost(HOST);
+    if (!h) return false;
+    if (inBl(h)) return false;
+    return inCustomWl(h) || inBuiltinWl(h);
+  }
+
+  function stateInfo() {
+    const h = normHost(HOST);
+    if (inBl(h)) return { t: '黑名单', d: '整页不启用，脚本不装任何拦截', cls: 'low' };
+    if (inCustomWl(h)) return { t: '白名单（自定义）', d: '已启用', cls: 'hi' };
+    if (inBuiltinWl(h)) return { t: '白名单（内置默认）', d: '已启用', cls: 'hi' };
+    return { t: '未列入', d: '不启用，可从下方一键加入白名单', cls: 'mid' };
   }
 
   const state = {
@@ -151,8 +243,13 @@
   let WIN_MS = Number(GM_getValue(K_WIN, 60000));
   if (!WIN_MS || WIN_OPTS.indexOf(WIN_MS) === -1) WIN_MS = 60000;
 
-  function offList() { const a = jget(K_OFF, []); return Array.isArray(a) ? a : []; }
-  function isOff() { return offList().indexOf(SITE) !== -1; }
+  function offListMigrate() {
+    const old = jget(K_LEGACY_OFF, []);
+    if (Array.isArray(old) && old.length) {
+      writeList(K_BL, blCustom().concat(old));
+      jset(K_LEGACY_OFF, []);
+    }
+  }
 
   /* ===================== 规则存取 ===================== */
 
@@ -397,6 +494,7 @@
 
   function noteWrite(type, scope, key, value) {
     if (!state.rec) return;
+    if (key === K_WL || key === K_BL || key === K_LEGACY_OFF) return;  // 脚本自己的名单键，不算站点设置
     const id = type + SEP + scope + SEP + key;
     const c = state.rec.counts[id] || (state.rec.counts[id] = { count: 0, vals: [] });
     c.count++;
@@ -757,10 +855,9 @@
 
   function renderFab() {
     if (!state.ui) return;
-    const off = isOff();
-    state.ui.fab.classList.toggle('off', off);
-    state.ui.fab.textContent = off ? '停' : '设';
-    state.ui.fab.title = off ? '本站已停用（点击打开面板）' : '站点设置守护';
+    state.ui.fab.classList.remove('off');
+    state.ui.fab.textContent = '设';
+    state.ui.fab.title = '站点设置守护';
   }
 
   function togglePanel() {
@@ -805,7 +902,7 @@
 
     /* 标签 */
     const tabs = el('div', 'tabs');
-    [['rules', '规则'], ['record', '记录'], ['about', '说明']].forEach(function (t) {
+    [['rules', '规则'], ['record', '记录'], ['list', '名单'], ['about', '说明']].forEach(function (t) {
       const b = el('div', 'tab' + (state.tab === t[0] ? ' on' : ''), t[1]);
       b.addEventListener('click', function () {
         state.tab = t[0];
@@ -818,6 +915,7 @@
     const bd = el('div', 'bd');
     if (state.tab === 'rules') buildRules(bd);
     else if (state.tab === 'record') buildRecord(bd);
+    else if (state.tab === 'list') buildList(bd);
     else buildAbout(bd);
     panel.appendChild(bd);
 
@@ -851,21 +949,6 @@
   }
 
   function buildRules(bd) {
-    if (isOff()) {
-      const warn = el('div', 'warn', '本站已被停用：脚本不注入任何拦截，齿轮变灰。');
-      bd.appendChild(warn);
-      const bar = el('div', 'bar');
-      const on = el('button', 'btn pri', '重新启用本站');
-      on.addEventListener('click', function () {
-        const list = offList().filter(function (s) { return s !== SITE; });
-        jset(K_OFF, list);
-        renderPanel();
-        toast('已启用，刷新页面后生效');
-      });
-      bar.appendChild(on);
-      bd.appendChild(bar);
-    }
-
     const st = state.cfg.storage || [];
     const ck = state.cfg.cookie || [];
     const ui = state.cfg.ui || [];
@@ -975,25 +1058,8 @@
       '「保持」= 站点怎么写都无效；「强制」= 替它改写成你的值；「仅观察」= 只记录不干预。');
     bd.appendChild(tip);
 
-    if (isOff()) {
-      const btns = el('div', 'bar');
-      const offBtn = el('button', 'btn dan', '停用本站');
-      offBtn.disabled = true;
-      btns.appendChild(offBtn);
-      bd.appendChild(btns);
-    } else {
-      const btns = el('div', 'bar');
-      const offBtn = el('button', 'btn dan', '停用本站');
-      offBtn.addEventListener('click', function () {
-        const list = offList();
-        if (list.indexOf(SITE) === -1) list.push(SITE);
-        jset(K_OFF, list);
-        renderPanel();
-        toast('已停用，刷新页面后生效');
-      });
-      btns.appendChild(offBtn);
-      bd.appendChild(btns);
-    }
+    const listTip = el('div', 'hint', '想停用本站或加进名单，去「名单」页。');
+    bd.appendChild(listTip);
   }
 
   /* ---------- 记录页 ---------- */
@@ -1093,6 +1159,126 @@
     bd.appendChild(tip);
   }
 
+  /* ---------- 名单页 ---------- */
+
+  function buildList(bd) {
+    const h = normHost(HOST);
+    const info = stateInfo();
+
+    const card = el('div', 'row sel');
+    const col = el('div', 'col');
+    const badge = el('span', 'badge ' + info.cls, info.t);
+    col.appendChild(badge);
+    col.appendChild(el('div', 'k', h || '(空)'));
+    col.appendChild(el('div', 'v', info.d));
+    card.appendChild(col);
+    bd.appendChild(card);
+
+    /* 操作 */
+    const bar = el('div', 'bar');
+    const inW = inCustomWl(h);
+    const inB = inBl(h);
+
+    const bW = el('button', 'btn' + (inW || inB || !inBuiltinWl(h) ? ' pri' : ' gho'), inW ? '刷新白名单记录' : '加入白名单');
+    bW.addEventListener('click', function () {
+      blDrop(h);
+      wlAdd(h);
+      renderPanel();
+      toast('已加入白名单，同时移出黑名单；刷新后生效');
+    });
+    bar.appendChild(bW);
+
+    const bB = el('button', 'btn' + (inB ? ' dan' : ' gho'), inB ? '已在黑名单' : '加入黑名单');
+    bB.addEventListener('click', function () {
+      wlDrop(h);
+      blAdd(h);
+      renderPanel();
+      toast('已加入黑名单，同时移出白名单；刷新后生效');
+    });
+    bar.appendChild(bB);
+    bd.appendChild(bar);
+
+    const bar2 = el('div', 'bar');
+    const bOut = el('button', 'btn gho', '移出名单');
+    bOut.addEventListener('click', function () {
+      wlDrop(h);
+      blDrop(h);
+      renderPanel();
+      toast('已移出名单；刷新后生效');
+    });
+    bar2.appendChild(bOut);
+    const reload = el('button', 'btn gho', '刷新页面');
+    reload.addEventListener('click', function () { location.reload(); });
+    bar2.appendChild(reload);
+    bd.appendChild(bar2);
+
+    /* 自定义白名单 */
+    const wl = wlCustom();
+    bd.appendChild(el('div', 'sec', '自定义白名单 · ' + wl.length));
+    if (!wl.length) {
+      bd.appendChild(el('div', 'empty', '还没有自定义白名单。\n内置默认白名单已覆盖主流视频站，陌生站用上面的「加入白名单」。'));
+    }
+    wl.forEach(function (host) {
+      const row = el('div', 'row');
+      const c = el('div', 'col');
+      c.appendChild(el('div', 'k', host));
+      if (host === '*') c.appendChild(el('div', 'v', '通配：所有站点都启用'));
+      row.appendChild(c);
+      const del = el('button', 'btn sm dan', '删');
+      del.addEventListener('click', function () {
+        wlDrop(host);
+        renderPanel();
+        toast('已移出白名单');
+      });
+      row.appendChild(del);
+      bd.appendChild(row);
+    });
+
+    const bar3 = el('div', 'bar');
+    const allBtn = el('button', 'btn gho', wl.indexOf('*') === -1 ? '所有站点启用（*）' : '取消全站启用');
+    allBtn.addEventListener('click', function () {
+      if (wl.indexOf('*') === -1) wlAdd('*'); else wlDrop('*');
+      renderPanel();
+      toast('已更新，刷新后生效');
+    });
+    bar3.appendChild(allBtn);
+    bd.appendChild(bar3);
+
+    /* 黑名单 */
+    const bl = blCustom();
+    bd.appendChild(el('div', 'sec', '黑名单 · ' + bl.length));
+    if (!bl.length) {
+      bd.appendChild(el('div', 'empty', '黑名单为空。\n黑名单优先于白名单，命中的站点整页不启用。'));
+    }
+    bl.forEach(function (host) {
+      const row = el('div', 'row');
+      const c = el('div', 'col');
+      c.appendChild(el('div', 'k', host));
+      row.appendChild(c);
+      const del = el('button', 'btn sm dan', '删');
+      del.addEventListener('click', function () {
+        blDrop(host);
+        renderPanel();
+        toast('已移出黑名单');
+      });
+      row.appendChild(del);
+      bd.appendChild(row);
+    });
+
+    /* 内置清单 */
+    bd.appendChild(el('div', 'sec', '内置默认白名单 · ' + DEFAULT_WL.length));
+    const box = el('div', 'hint');
+    box.style.maxHeight = '132px';
+    box.style.overflowY = 'auto';
+    box.textContent = DEFAULT_WL.join('、');
+    bd.appendChild(box);
+
+    const note = el('div', 'hint',
+      '内置清单只读，随脚本更新；想强制启用内置站以外的站点，用「加入白名单」。' +
+      '黑名单键与剧集 / 字幕 / 手势三套脚本共用（gt_hosts_bl），在任一处拉黑都会同步生效。');
+    bd.appendChild(note);
+  }
+
   /* ---------- 说明页 ---------- */
 
   function buildAbout(bd) {
@@ -1104,7 +1290,9 @@
       ['规则数', 'storage ' + (state.cfg.storage || []).length +
         ' ／ cookie ' + (state.cfg.cookie || []).length +
         ' ／ ui ' + (state.cfg.ui || []).length],
-      ['本站状态', isOff() ? '已停用' : '启用中'],
+      ['本站状态', stateInfo().t + ' · ' + stateInfo().d],
+      ['白名单键', K_WL],
+      ['黑名单键', K_BL + '（共用）'],
       ['运行平台', IS_MOBILE ? '手机版' : '电脑版']
     ];
     rows.forEach(function (r) {
@@ -1131,6 +1319,14 @@
       '规则按主域存，同主域的主站、移动站、播放器 iframe 共用一份。';
     bd.appendChild(scope);
 
+    bd.appendChild(el('div', 'sec', '启用范围'));
+    const wlNote = el('div', 'hint');
+    wlNote.textContent =
+      '只在白名单站点运行，内置默认白名单已覆盖国内外主流视频站。\n' +
+      '陌生站点从油猴菜单「名单：一键加入白名单」启用，或在「名单」页操作。\n' +
+      '黑名单优先于白名单，键 gt_hosts_bl 与剧集 / 字幕 / 手势三套脚本共用。';
+    bd.appendChild(wlNote);
+
     bd.appendChild(el('div', 'sec', '注意'));
     const note = el('div', 'hint');
     note.textContent =
@@ -1141,35 +1337,64 @@
 
   /* ===================== 菜单 ===================== */
 
-  GM_registerMenuCommand('⚙️ 打开设置守护面板', function () {
-    if (state.ui && state.ui.panel) closePanel(); else openPanel();
-  });
+  /* 名单菜单：常驻且只在顶层页注册（iframe 里注册会在每个键盘出重复项）。
+     白黑互斥：加白自动移出黑，加黑自动移出白。 */
+  function registerListMenus() {
+    if (window.top !== window.self) return;
+    if (window.__sgListMenusDone) return;
+    window.__sgListMenusDone = true;
+    const h = normHost(HOST);
 
-  GM_registerMenuCommand('⏺ 开始记录设置变化', function () {
-    startRecord();
-    toast('开始记录，改完设置回面板点「结束并分析」');
-  });
+    GM_registerMenuCommand('⬜ 名单：一键加入白名单（本站）', function () {
+      blDrop(h); wlAdd(h);
+      toast('已加入白名单并移出黑名单，刷新生效');
+    });
 
-  GM_registerMenuCommand('✅ 结束并分析', function () {
-    if (!state.rec) { toast('还没有开始记录'); return; }
-    finishRecord();
-    if (state.ui && !state.ui.panel) openPanel();
-  });
+    GM_registerMenuCommand('⬛ 名单：一键加入黑名单（本站）', function () {
+      wlDrop(h); blAdd(h);
+      toast('已加入黑名单并移出白名单，刷新生效');
+    });
 
-  GM_registerMenuCommand(isOff() ? '🟢 本站重新启用' : '⚫ 停用本站', function () {
-    const list = offList();
-    const i = list.indexOf(SITE);
-    if (i === -1) list.push(SITE); else list.splice(i, 1);
-    jset(K_OFF, list);
-    renderFab();
-    toast(i === -1 ? '已停用，刷新生效' : '已启用，刷新生效');
-  });
+    GM_registerMenuCommand('↩️ 名单：本站移出黑白名单', function () {
+      wlDrop(h); blDrop(h);
+      toast('已移出名单，刷新生效');
+    });
+  }
+
+  function registerMainMenus() {
+    GM_registerMenuCommand('⚙️ 打开设置守护面板', function () {
+      if (state.ui && state.ui.panel) closePanel(); else openPanel();
+    });
+
+    GM_registerMenuCommand('⏺ 开始记录设置变化', function () {
+      startRecord();
+      toast('开始记录，改完设置回面板点「结束并分析」');
+    });
+
+    GM_registerMenuCommand('✅ 结束并分析', function () {
+      if (!state.rec) { toast('还没有开始记录'); return; }
+      finishRecord();
+      if (state.ui && !state.ui.panel) openPanel();
+    });
+  }
 
   /* ===================== 启动 ===================== */
 
   function boot() {
     if (!HOST) return;
-    if (isOff()) return;
+    offListMigrate();      // 旧版 sg:off 并入共用黑名单
+    registerListMenus();
+
+    if (!enabled()) {
+      // 黑名单命中或未列入白名单：整页不注入，只在控制台留一行说明
+      try {
+        console.info('[SG] 本站未启用：' + normHost(HOST) +
+          (inBl(normHost(HOST)) ? '（在黑名单）' : '（不在白名单，可从油猴菜单一键加入）'));
+      } catch (e) {}
+      return;
+    }
+
+    registerMainMenus();
 
     state.cfg = loadCfg();
     rebuildMaps();
