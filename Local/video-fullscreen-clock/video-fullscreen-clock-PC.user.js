@@ -510,6 +510,19 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
 
     applyOnlineFontStyle();// 按当前选中的字体挂载在线字体
     let menu1 = GM_registerMenuCommand ("设置", openSetting, "");
+    // 面板开/关快捷键（Ctrl+Alt+T），与插件菜单「设置」等价
+    (function bindClockHotkey() {
+        document.addEventListener("keydown", function (e) {
+            if (e.repeat) return;
+            var t = e.target;
+            if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName || ""))) return;
+            if (!e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey) return;
+            if (String(e.key || "").toLowerCase() !== "t") return;
+            e.preventDefault();
+            e.stopPropagation();
+            try { openSetting(); } catch (err) {}
+        }, true);
+    })();
 
     // 手机端入口：Tampermonkey 菜单在手机上不好点（iOS 还得先进扩展弹窗），
     // 给一个半透明的悬浮小按钮，点一下直接开设置面板；桌面端不出现。
