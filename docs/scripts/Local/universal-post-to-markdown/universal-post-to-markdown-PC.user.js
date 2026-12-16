@@ -92,8 +92,8 @@
 // @connect      *
 // @run-at       document-idle
 // @license      MIT
-// @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js
-// @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js
+// @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js
+// @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js
 // @exclude      *://accounts.google.com/*
 // @exclude      *://login.microsoftonline.com/*
 // @exclude      *://login.live.com/*

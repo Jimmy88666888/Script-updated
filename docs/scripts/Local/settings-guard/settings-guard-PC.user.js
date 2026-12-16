@@ -20,8 +20,8 @@
 // @grant        unsafeWindow
 // 执行时机：本脚本必须在站点初始化写入默认值之前装好拦截，故用 document-start（视觉类脚本用 document-body 是排版需要，这里不适用）。
 // @run-at       document-start
-// @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/settings-guard/settings-guard-PC.user.js
-// @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/settings-guard/settings-guard-PC.user.js
+// @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/settings-guard/settings-guard-PC.user.js
+// @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/settings-guard/settings-guard-PC.user.js
 // 发布版：上面两条指向本仓库 Pages 副本，管理器可自动更新到新版本
 // @exclude      *://localhost/*
 // @exclude      *://127.0.0.1/*

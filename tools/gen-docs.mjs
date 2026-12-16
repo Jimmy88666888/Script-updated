@@ -40,19 +40,18 @@ const GROUPS = ['Local', 'Author'];
 const CHECK = process.argv.includes('--check');
 const DRY = process.argv.includes('--dry-run');
 
-// 电脑端镜像：GitHub Pages 从 docs/ 发布，把脚本副本放在 docs/scripts/ 下即可得到
-// https://<owner>.github.io/<repo>/scripts/<脚本路径> 的稳定地址（无 jsDelivr 缓存问题）。
+// 更新与安装地址统一走 raw 直链：https://raw.githubusercontent.com/<owner>/<repo>/main/<脚本路径>
+// （早期电脑端曾走 GitHub Pages 镜像 docs/scripts/，现已统一为直链，不再区分通道）
 const SITE = `https://${OWNER.toLowerCase()}.github.io/${REPO}`;
 const pagesUrl = (f) => `${SITE}/scripts/${f}`;
-const raw = (f) => `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/${f}`;  // 手机端走直链（手机网络可达）
+const raw = (f) => `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/${f}`;
 const blob = (f) => `https://github.com/${OWNER}/${REPO}/blob/main/${f}`;
 
-/** 电脑端地址：只有 Local 走 Pages 镜像（副本入库），Author 一律直链，避免镜像目录膨胀 */
-const desktopUrl = (rec) => (rec.group === 'Local' ? pagesUrl(rec.file) : raw(rec.file));
+/** 电脑端地址：全仓统一直链（Local / Author 一致） */
+const desktopUrl = (rec) => raw(rec.file);
 
-/** 脚本头部更新地址的规范值：mirror 通道走电脑端地址，否则走动手机端直链 */
-const headerUrl = (rec) =>
-  encodeURI(rec.mirror === 'jsdelivr' ? desktopUrl(rec) : raw(rec.file));
+/** 脚本头部更新地址的规范值：一律 raw 直链 */
+const headerUrl = (rec) => encodeURI(raw(rec.file));
 
 const decodeUrl = (u) => {
   try {
@@ -186,10 +185,8 @@ async function buildRecords() {
     const derived = stem === `${item.folder}-mobile` ? 'mobile' : 'pc';
     const platform = prev?.platform_override === 'mobile' ? 'mobile' : derived;
     const universal = false; // 已取消合并：电脑端、手机端各自独立入口与通道
-    // 通道：只有 Local 的电脑版走 Pages 镜像（副本入库）；Author 一律直链，手机端也是直链
-    // -raw-update 变体固定走 raw 直链，避免序号生成器把它归一成 Pages 地址
-    const useMirror =
-      platform === 'pc' && item.group === 'Local' && !/-raw-update\.user\.js$/.test(item.file);
+    // 通道：全仓统一直链，不再有 Pages 镜像通道（历史上 Local 电脑版曾走 docs/scripts 镜像）
+    const useMirror = false;
     const pick = (key, fallback) =>
       prev && prev[key] !== undefined && prev[key] !== '' ? prev[key] : fallback;
 
@@ -272,11 +269,11 @@ function readmeLocalTable(scripts) {
   for (const s of scripts) {
     const main = s.pc || s.mobile;
     const href = encodeURI(main.file);
-    // 电脑端走 jsDelivr 镜像（本机网络可达），手机端走 raw 直链（手机网络可达）
-    const single = s.pc ? pagesUrl(main.file) : raw(main.file);
+    // 安装地址统一走 raw 直链
+    const single = raw(main.file);
     const install =
       s.pc && s.mobile
-        ? `[电脑端]( ${pagesUrl(s.pc.file)} ) · [手机端]( ${raw(s.mobile.file)} )`
+        ? `[电脑端]( ${raw(s.pc.file)} ) · [手机端]( ${raw(s.mobile.file)} )`
         : `[安装]( ${single} )`;
     rows.push(`| [${main.name}](${href}) | ${main.version} | ${install} | \`${s.dir}/\` |`);
   }
@@ -317,17 +314,16 @@ function pageCards(scripts) {
           ? '<span class="badge upstream">上游镜像</span>'
           : '<span class="badge chip">第三方收录</span>';
     // 通用脚本额外挂一个「通用」标记，按钮只留一个默认安装
-    // 不再有「通用」合并入口：电脑端走镜像，手机端走直链
+    // 不再有「通用」合并入口：电脑端、手机端安装地址统一为 raw 直链
     const universalTag = '';
     const meta = main.author
       ? `v${esc(main.version)} · 作者 ${esc(main.author)}`
       : `v${esc(main.version)}`;
     const buttons = [];
-    // Local 的电脑端走 Pages 镜像，Author 走直链，按钮文案随之变化
+    // 安装按钮统一走 raw 直链
     const pcRec = s.pc || null;
-    const pcHref = pcRec ? desktopUrl(pcRec) : '';
-    const pcLabel =
-      pcRec && pcRec.group === 'Local' ? '电脑端安装（镜像）' : '电脑端安装（直链）';
+    const pcHref = pcRec ? raw(pcRec.file) : '';
+    const pcLabel = '电脑端安装（直链）';
     if (s.pc && s.mobile) {
       buttons.push(`<a class="btn primary" href="${pcHref}">${pcLabel}</a>`);
       buttons.push(`<a class="btn primary" href="${raw(s.mobile.file)}">手机端安装（直链）</a>`);

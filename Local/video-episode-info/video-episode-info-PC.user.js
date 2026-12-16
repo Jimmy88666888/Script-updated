@@ -24,8 +24,8 @@
 // @grant        GM_setValue
 // @grant        GM_listValues
 // @run-at       document-body
-// @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info-PC.user.js
-// @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info-PC.user.js
+// @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-PC.user.js
+// @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-PC.user.js
 // @exclude      *://accounts.google.com/*
 // @exclude      *://login.microsoftonline.com/*
 // @exclude      *://login.live.com/*

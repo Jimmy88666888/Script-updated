@@ -39,8 +39,8 @@
 // @connect           localhost
 // @connect           *
 // @run-at            document-idle
-// @updateURL         https://jimmy88666888.github.io/Script-updated/scripts/Local/CloudLink/CloudLink-PC.user.js
-// @downloadURL       https://jimmy88666888.github.io/Script-updated/scripts/Local/CloudLink/CloudLink-PC.user.js
+// @updateURL         https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/CloudLink/CloudLink-PC.user.js
+// @downloadURL       https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/CloudLink/CloudLink-PC.user.js
 // @homepageURL       https://github.com/Jimmy88666888/Script-updated/tree/main/Local/CloudLink
 // @supportURL        https://github.com/Jimmy88666888/Script-updated/issues
 // @exclude      *://accounts.google.com/*

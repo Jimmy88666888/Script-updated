@@ -12,8 +12,8 @@
 // @changelog   2026-12-16 0.1.18.1 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-13 1.17.0 新增「框选区域」（截图 / 长截屏 / 动图 / 录制只取选区）、「长截屏」（整页 PNG）、「动图」（低帧率采帧导出 GIF，无需联网组件）
 // @changelog   2026-12-14 1.18.1 修复 CSS 内联把 url(#…) / url(%23…) 页内引用改写成绝对地址，导致 SVG 滤镜、渐变失效
-// @updateURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/universal-web-recorder/universal-web-recorder-PC.user.js
-// @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/universal-web-recorder/universal-web-recorder-PC.user.js
+// @updateURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-PC.user.js
+// @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-PC.user.js
 // @description  PC edition: screen/tab recording, video-only recording (no overlays), real-pixel screenshots, single-file webpage saving, draggable gear panel with lock/hide.
 // @description:zh-CN 电脑版：屏幕/标签页录制、仅视频录制（无浮层）、真实像素截图、单文件网页保存。
 // @match        *://*/*

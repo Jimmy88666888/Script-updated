@@ -43,9 +43,9 @@ LICENSE
 ## 命名与更新通道
 
 - **目录名 = 脚本文件名主干**（如 `Author/pagetual/` 放 `pagetual.user.js`）。
-- **电脑版**走 jsDelivr 镜像：
-  `https://cdn.jsdelivr.net/gh/Jimmy88666888/Script-updated@main/<Local|Author>/<脚本名>/<脚本名>.user.js`
-- **手机版**走 raw 默认：
+- **电脑版**走 raw 直链：
+  `https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/<Local|Author>/<脚本名>/<脚本名>.user.js`
+- **手机版**同样走 raw 直链：
   `https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/<Local|Author>/<脚本名>/<脚本名>-mobile.user.js`
 - **旧版本归档**统一放脚本目录下的 `archive/<版本号>.user.js`。
 
@@ -55,17 +55,17 @@ LICENSE
 
 | 脚本 | 版本 | 安装 | 位置 |
 | --- | --- | --- | --- |
-| [CloudLink PC](Local/CloudLink/CloudLink-PC.user.js) | 11.0.0.0.0 | [安装]( https://jimmy88666888.github.io/Script-updated/scripts/Local/CloudLink/CloudLink-PC.user.js ) | `Local/CloudLink/` |
-| [EdgeDL 下载接管（电脑版）](Local/edge-dl/edge-dl-PC.user.js) | 11.2.0.0.0 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-mobile.user.js ) | `Local/edge-dl/` |
-| [HTML5视频播放工具（电脑版·增强合并）](Local/html5-video/html5-video-PC.user.js) | 111.4.0.0.0 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/html5-video/html5-video-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/html5-video/html5-video-mobile.user.js ) | `Local/html5-video/` |
+| [CloudLink PC](Local/CloudLink/CloudLink-PC.user.js) | 11.0.0.0.0 | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/CloudLink/CloudLink-PC.user.js ) | `Local/CloudLink/` |
+| [EdgeDL 下载接管（电脑版）](Local/edge-dl/edge-dl-PC.user.js) | 11.2.0.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-mobile.user.js ) | `Local/edge-dl/` |
+| [HTML5视频播放工具（电脑版·增强合并）](Local/html5-video/html5-video-PC.user.js) | 111.4.0.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/html5-video/html5-video-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/html5-video/html5-video-mobile.user.js ) | `Local/html5-video/` |
 | [云链直链助手 手机版](Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js) | 12.0.0.0.0 | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js ) | `Local/LinkSwift-CloudLink/` |
-| [多引擎搜索（电脑版）](Local/multi-engine-search/multi-engine-search.user.js) | 11.0.0.0.0 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/multi-engine-search.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js ) | `Local/multi-engine-search/` |
-| [站点设置守护（电脑版）](Local/settings-guard/settings-guard-PC.user.js) | 11.2.0.0.0 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/settings-guard/settings-guard-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/settings-guard/settings-guard-mobile.user.js ) | `Local/settings-guard/` |
-| [Markdown（电脑版）](Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js) | 11.0.0.0.0 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-post-to-markdown/universal-post-to-markdown-mobile.user.js ) | `Local/universal-post-to-markdown/` |
-| [Universal Web Recorder - PC](Local/universal-web-recorder/universal-web-recorder-PC.user.js) | 11.0.0.0.0 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/universal-web-recorder/universal-web-recorder-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-mobile.user.js ) | `Local/universal-web-recorder/` |
-| [视频剧集信息显示（电脑版）](Local/video-episode-info/video-episode-info-PC.user.js) | 11.3.0.0.0 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js ) | `Local/video-episode-info/` |
-| [视频全屏显示时间（电脑版）](Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js) | 11.0.0.0.0 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js ) | `Local/video-fullscreen-clock/` |
-| [视频字幕外挂调节（电脑版）](Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js) | 11.3.0.0.0 | [电脑端]( https://jimmy88666888.github.io/Script-updated/scripts/Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-mobile.user.js ) | `Local/video-subtitle-adjust/` |
+| [多引擎搜索（电脑版）](Local/multi-engine-search/multi-engine-search.user.js) | 11.0.0.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js ) | `Local/multi-engine-search/` |
+| [站点设置守护（电脑版）](Local/settings-guard/settings-guard-PC.user.js) | 11.2.0.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/settings-guard/settings-guard-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/settings-guard/settings-guard-mobile.user.js ) | `Local/settings-guard/` |
+| [Markdown（电脑版）](Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js) | 11.0.0.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-post-to-markdown/universal-post-to-markdown-mobile.user.js ) | `Local/universal-post-to-markdown/` |
+| [Universal Web Recorder - PC](Local/universal-web-recorder/universal-web-recorder-PC.user.js) | 11.0.0.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-mobile.user.js ) | `Local/universal-web-recorder/` |
+| [视频剧集信息显示（电脑版）](Local/video-episode-info/video-episode-info-PC.user.js) | 11.3.0.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js ) | `Local/video-episode-info/` |
+| [视频全屏显示时间（电脑版）](Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js) | 11.0.0.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js ) | `Local/video-fullscreen-clock/` |
+| [视频字幕外挂调节（电脑版）](Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js) | 11.3.0.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-mobile.user.js ) | `Local/video-subtitle-adjust/` |
 
 ### Author（24 个，第三方收录）
 
@@ -101,7 +101,7 @@ LICENSE
 - **更新通道是本仓库**：所有脚本的 `@updateURL` / `@downloadURL` 都指向上面的路径，装一次之后即可自动检查更新。
 - **上游脚本**：`updates.json` 里保留各自上游地址作为数据来源，GitHub Actions 每日 03:17（UTC）比对上游 `@version`，命中新版就同步电脑版与手机版两份文件并重写更新地址。同步器只处理 `upstream` 非空的记录。
 - **本地脚本**：`@namespace` 为 `local.*` 或没有上游地址的，只由本仓库驱动；发新版时改掉文件里的 `// @version` 并推送即可。
-- **通道**：电脑端统一走 GitHub Pages 镜像（`docs/scripts/` 由 `tools/gen-docs.mjs` 在每次发布时自动同步，地址形如 `https://jimmy88666888.github.io/Script-updated/scripts/...`）；手机端走 `raw.githubusercontent.com` 直链。JS 副本推送后约 1 分钟内生效，不再受 jsDelivr 缓存影响。
+- **通道**：电脑端与手机端统一走 `raw.githubusercontent.com` 直链（形如 `https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/<目录>/<文件>.user.js`），不再区分镜像通道；`docs/scripts/` 下的副本仅作 GitHub Pages 站的备份展示，安装与更新都直连 raw。
 
 ## 配套工具
 
@@ -110,6 +110,12 @@ LICENSE
 - `Local/edge-dl/tools/` — EdgeDL 下载接管（电脑版）的本地助手（Python，仅监听 `127.0.0.1:47631`），把网页下载请求转交给 MDM / IDM / aria2 / yt-dlp 并回传进度。详见该目录的 `README.md`。
 
 ## 变更记录
+
+### 2026-12-16 全部 Local 脚本更新地址改为 raw 直链
+
+- `Local` 全部 20 个脚本的 `@updateURL` / `@downloadURL` 统一指向 `raw.githubusercontent.com` 直链，不再走 GitHub Pages 镜像通道（原先 10 个电脑版指向 `jimmy88666888.github.io/.../scripts/...`）。
+- `tools/gen-docs.mjs`：`desktopUrl` 与清单 `update_url`、README 安装表、安装页按钮全部改为 raw，「电脑端安装（镜像）」文案改为「（直链）」，`useMirror` 恒为 false；`docs/scripts/` 副本仍同步，仅作 Pages 站备份展示。
+- 注：已装脚本要等对应脚本下一次升版本时，头部新地址才会随更新落到本地；之后就从 raw 取更新。
 
 ### 2026-11-28 镜像范围收窄到 Local，Author 改走直链
 
