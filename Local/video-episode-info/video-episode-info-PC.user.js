@@ -2,14 +2,14 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      11.1.0.0.1
+// @version      11.2.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 11.2.0.0.0 新增「备份 / 导入设置」菜单（电脑版专属）：把本脚本全部设置项（含白/黑名单）导出成 JSON 或复制到剪贴板，导入按同名键以文件为准合并并统计新增/覆盖/相同；支持另存到 OneDrive 同步文件夹由网盘客户端上传；为此补 GM_listValues 授权用于枚举键名，取不到时退回扫 localStorage 镜像
 // @changelog   2026-12-16 11.1.0.0.1 页面/全屏分型：页面模式以播放窗口为参照（自动取正在播放的 video 或常见播放器容器，取不到才退回整页），全屏模式以整屏为参照；新增 #evt-box-frame 精确盖住参照框并 overflow:hidden，剧名层改 absolute 镶嵌其中、百分比尺寸全部相对参照框，任何情况都不越出播放窗口；字号分两类：全屏用「字体大小」，页面模式用新增的「非全屏字体大小」滑条（0=跟随），并纳入自适应缩放；补丁：齿轮/设置面板不再被塞进播放器容器（原先每秒被搬一次、还会被容器的 transform 与 overflow:hidden 带偏或裁掉），改固定挂 html（全屏挂全屏节点），页面状态下面板位置、尺寸恢复正常
 // @changelog   2026-12-16 11.0.0.1.0 新增「名单：一键加入白名单/黑名单（本站）」常驻菜单：任何站点都能从扩展菜单一键加名单，方便悬浮面板打不开的陌生站（黑名单存 gt_hosts_bl，三套脚本两端互通，与白名单互斥）；黑名单站点整页不启用，其余功能触发条件不变
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.10.1.63.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
-// @changelog   2026-12-16 0.10.1.63 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 
@@ -22,6 +22,7 @@
 // @grant        GM_unregisterMenuCommand
 // @grant        GM_getValue
 // @grant        GM_setValue
+// @grant        GM_listValues
 // @run-at       document-body
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info-PC.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info/video-episode-info-PC.user.js
@@ -8230,4 +8231,278 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     // 脚本一加载就挂油猴菜单（不必等 video），方便手机端随时打开设置
     try { refreshMenuCommands(); } catch (e) {}
+})();
+
+/* ===== 备份 / 导入（导出全部设置、剪贴板、文件、OneDrive 文件夹同步） =====
+   自带一套 Shadow DOM 小面板，不改动脚本原有面板；只在电脑版出现，入口是油猴菜单。
+   导出：把本脚本存储里命中的键值打包成 JSON（含白/黑名单），可下载、可复制。
+   导入：按「同名键以文件为准」合并，只接受符合前缀的键，不会写入陌生数据。 */
+(function () {
+  'use strict';
+
+  const APP = "video-episode-info";
+  const TITLE = "剧集信息";
+  const PREFIXES = ["ets."];
+  const SCAN = ["ets."];            // 没有 GM_listValues 时，按这些前缀扫 localStorage 镜像
+  const EXTRA = ["gt_hosts_bl"];
+  const LS_PREFIX = "episode_title_kv_";   // 原脚本在 localStorage 里的镜像前缀（无镜像则为空串）
+
+  function matchKey(k) {
+    if (!k || typeof k !== 'string') return false;
+    if (EXTRA.indexOf(k) !== -1) return true;
+    for (let i = 0; i < PREFIXES.length; i++) {
+      if (k.indexOf(PREFIXES[i]) === 0) return true;
+    }
+    return false;
+  }
+
+  function lsKey(k) { return LS_PREFIX ? LS_PREFIX + k : k; }
+
+  /* 导入白名单：前缀匹配；「全量导出」型脚本（PREFIXES 里有空串）只认已存在的键或符合扫描前缀的键，
+     避免一份陌生 JSON 把不相干的 GM 键写进来。 */
+  function importable(k) {
+    if (EXTRA.indexOf(k) !== -1) return true;
+    if (PREFIXES.indexOf('') !== -1) {
+      if (readKey(k) !== null) return true;
+      for (let i = 0; i < SCAN.length; i++) {
+        if (SCAN[i] && k.indexOf(SCAN[i]) === 0) return true;
+      }
+      return false;
+    }
+    return matchKey(k);
+  }
+
+  function readKey(k) {
+    let v = null;
+    try { v = GM_getValue(k, null); } catch (e) { v = null; }
+    if (v === null || v === undefined) {
+      try { v = localStorage.getItem(lsKey(k)); } catch (e) { v = null; }
+    }
+    return (v === null || v === undefined) ? null : v;
+  }
+
+  function writeKey(k, v) {
+    try { GM_setValue(k, v); } catch (e) {}
+    try {
+      localStorage.setItem(lsKey(k), typeof v === 'string' ? v : JSON.stringify(v));
+    } catch (e) {}
+  }
+
+  function allKeys() {
+    let keys = [];
+    try { if (typeof GM_listValues === 'function') keys = GM_listValues() || []; } catch (e) { keys = []; }
+    if (!keys.length) {
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const raw = localStorage.key(i);
+          if (!raw) continue;
+          let k = raw;
+          if (LS_PREFIX) {
+            if (raw.indexOf(LS_PREFIX) !== 0) continue;
+            k = raw.slice(LS_PREFIX.length);
+          }
+          for (let j = 0; j < SCAN.length; j++) {
+            if (SCAN[j] && k.indexOf(SCAN[j]) === 0) { keys.push(k); break; }
+          }
+        }
+      } catch (e) {}
+    }
+    const out = [];
+    (keys || []).forEach(function (k) {
+      if (matchKey(k) && out.indexOf(k) === -1) out.push(k);
+    });
+    EXTRA.forEach(function (k) {
+      if (out.indexOf(k) === -1 && readKey(k) !== null) out.push(k);
+    });
+    return out.sort();
+  }
+
+  function collect() {
+    const data = {};
+    allKeys().forEach(function (k) {
+      const v = readKey(k);
+      if (v === null) return;
+      data[k] = v;
+    });
+    return {
+      app: APP,
+      schema: 1,
+      exportedAt: new Date().toISOString(),
+      platform: 'pc',
+      data: data
+    };
+  }
+
+  function stamp() {
+    const d = new Date();
+    const p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  }
+
+  /* 写文件：优先系统保存框（可选中 OneDrive 同步目录），不支持时退回普通下载 */
+  function saveJson(name, text) {
+    return new Promise(function (resolve) {
+      const blob = new Blob([text], { type: 'application/json' });
+      const fallback = function () {
+        try {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = name;
+          a.style.display = 'none';
+          (document.body || document.documentElement).appendChild(a);
+          a.click();
+          setTimeout(function () { try { URL.revokeObjectURL(url); a.remove(); } catch (e) {} }, 5000);
+          resolve('已下载（可手动移到网盘同步目录）');
+        } catch (e) { resolve('导出失败：' + e.message); }
+      };
+      let picker = null;
+      try { picker = window.showSaveFilePicker; } catch (e) { picker = null; }
+      if (typeof picker !== 'function') { fallback(); return; }
+      try {
+        picker({
+          suggestedName: name,
+          types: [{ description: 'JSON 备份', accept: { 'application/json': ['.json'] } }]
+        }).then(function (h) {
+          return h.createWritable().then(function (w) {
+            return w.write(blob).then(function () { return w.close(); });
+          });
+        }).then(function () { resolve('已保存到所选文件夹'); })
+          .catch(function (e) {
+            if (e && e.name === 'AbortError') resolve('已取消');
+            else fallback();
+          });
+      } catch (e) { fallback(); }
+    });
+  }
+
+  function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function merge(obj) {
+    const res = { added: 0, replaced: 0, same: 0, skipped: 0, keys: 0, err: '' };
+    if (!obj || typeof obj !== 'object') { res.err = '不是有效的 JSON 对象'; return res; }
+    if (obj.app && obj.app !== APP) { res.err = '这份备份来自「' + obj.app + '」，不是本脚本的'; return res; }
+    const data = (obj.data && typeof obj.data === 'object') ? obj.data : null;
+    if (!data) { res.err = '备份里没有 data 字段'; return res; }
+    Object.keys(data).forEach(function (k) {
+      if (!importable(k)) { res.skipped++; return; }
+      const v = data[k];
+      const old = readKey(k);
+      if (old === null) { writeKey(k, v); res.added++; }
+      else if (String(old) !== String(v)) { writeKey(k, v); res.replaced++; }
+      else res.same++;
+      res.keys++;
+    });
+    return res;
+  }
+
+  /* ---------- 面板 ---------- */
+
+  const HOST_ID = 'sg-backup-host-' + APP;
+
+  function open() {
+    let host = document.getElementById(HOST_ID);
+    if (host) { host.remove(); return; }
+    host = document.createElement('div');
+    host.id = HOST_ID;
+    host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;right:18px;bottom:18px;';
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = [
+      '<style>',
+      ':host{all:initial}',
+      '.m{width:332px;max-width:92vw;border-radius:14px;overflow:hidden;color:#e6ecff;',
+      'background:linear-gradient(180deg,#151d31,#0c1222);border:1px solid rgba(120,180,255,.26);',
+      'box-shadow:0 18px 48px rgba(0,0,0,.5);font:12px/1.5 system-ui,-apple-system,"Microsoft YaHei",sans-serif}',
+      '.h{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;',
+      'background:linear-gradient(140deg,rgba(34,211,238,.16),rgba(167,139,250,.16));',
+      'border-bottom:1px solid rgba(120,180,255,.18);font-weight:700;font-size:12.5px}',
+      '.x{cursor:pointer;padding:0 4px;color:#9fb0cc;font-size:15px;line-height:1}',
+      '.b{padding:10px 12px 12px}',
+      '.tip{color:#8fa1c0;font-size:11px;line-height:1.6;margin-bottom:8px}',
+      '.row{display:flex;gap:6px;margin-bottom:7px}',
+      'button{flex:1;padding:7px 8px;border-radius:9px;cursor:pointer;font:600 11.5px/1.2 system-ui,sans-serif;',
+      'border:1px solid rgba(140,180,255,.26);background:transparent;color:#a9bade}',
+      'button.p{background:linear-gradient(140deg,#22d3ee,#a78bfa);color:#06121f;border:0}',
+      'button:hover{filter:brightness(1.1)}',
+      'textarea{width:100%;box-sizing:border-box;min-height:74px;resize:vertical;border-radius:9px;',
+      'border:1px solid rgba(140,180,255,.24);background:rgba(4,10,22,.7);color:#e6ecff;padding:7px 9px;',
+      'font:11px/1.5 ui-monospace,Consolas,monospace;outline:none}',
+      '.st{margin-top:6px;font-size:11px;color:#86efac;min-height:15px;word-break:break-all}',
+      '</style>',
+      '<div class="m"><div class="h"><span>' + TITLE + ' · 备份 / 导入</span><span class="x">×</span></div>',
+      '<div class="b">',
+      '<div class="tip">导出把本脚本的全部设置（含白/黑名单）打包成 JSON；导入按「同名键以文件为准」合并，不会清空其它设置。</div>',
+      '<div class="row"><button class="p" data-a="exp">导出到文件…</button><button data-a="cpy">复制 JSON</button></div>',
+      '<div class="row"><button data-a="one">另存到 OneDrive 文件夹…</button></div>',
+      '<textarea placeholder="粘贴备份 JSON 后点导入"></textarea>',
+      '<div class="row"><button data-a="imp">导入</button></div>',
+      '<div class="st"></div>',
+      '</div></div>'
+    ].join('');
+
+    const st = root.querySelector('.st');
+    const ta = root.querySelector('textarea');
+    const say = function (msg) { st.textContent = msg; };
+
+    root.querySelector('.x').addEventListener('click', function () { host.remove(); });
+
+    root.addEventListener('click', function (ev) {
+      const btn = ev.target.closest ? ev.target.closest('button[data-a]') : null;
+      if (!btn) return;
+      const act = btn.getAttribute('data-a');
+
+      if (act === 'exp' || act === 'one') {
+        const bundle = collect();
+        const n = Object.keys(bundle.data).length;
+        const name = APP + '-' + stamp() + '.json';
+        saveJson(name, JSON.stringify(bundle, null, 2)).then(function (how) {
+          say(how + '：' + n + ' 项设置');
+        });
+        if (act === 'one') say('在弹出的保存框里选 OneDrive 同步文件夹，客户端会自动上传');
+        return;
+      }
+
+      if (act === 'cpy') {
+        const text = JSON.stringify(collect(), null, 2);
+        say(copyText(text) ? '已复制 ' + Object.keys(collect().data).length + ' 项设置（' + text.length + ' 字符）' : '复制失败，请改用导出');
+        return;
+      }
+
+      if (act === 'imp') {
+        const text = (ta.value || '').trim();
+        if (!text) { say('先粘贴 JSON'); return; }
+        let obj = null;
+        try { obj = JSON.parse(text); } catch (e) { say('JSON 解析失败：' + e.message); return; }
+        const r = merge(obj);
+        if (r.err) { say(r.err); return; }
+        say('导入完成：新增 ' + r.added + ' / 覆盖 ' + r.replaced + ' / 相同 ' + r.same +
+          (r.skipped ? ' / 忽略 ' + r.skipped + ' 个无关键' : '') + '，刷新页面后生效');
+        ta.value = '';
+      }
+    });
+
+    (document.body || document.documentElement).appendChild(host);
+  }
+
+  try {
+    GM_registerMenuCommand('💾 ' + TITLE + '：备份 / 导入设置', open);
+  } catch (e) {}
 })();
