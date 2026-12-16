@@ -2,14 +2,14 @@
 // @name         EdgeDL 下载接管（电脑版）
 // @name:en      EdgeDL Download Handler (Desktop)
 // @namespace    local.edge-userscripts/edge-dl
-// @version      11.0.0.0.0
+// @version      11.2.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 11.2.0.0.0 三块独立面板合并成一个总面板「EdgeDL」，用顶部标签栏分区管理「下载 / 助手 / 设置」：标题栏拖动、右上角 × 关闭、位置与开关存 edgedlpc-fpanel-pos-main / edgedlpc-fpanel-on-main、当前分区存 edgedlpc-fpanel-tab-main，下次进站按记忆恢复；扩展菜单里原来的三个「面板开启/关闭」收成「【EdgeDL 面板】开启 / 关闭」两项，下载任务面板与锁定悬浮按钮保留；老版本的分键开关（edgedlpc-fpanel-on-actions 等）会自动迁移成总面板开着
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.3.1.4.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 0.3.1.4 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-12 3.1.4 YouTube：强化 TT 注入；FAB 注入失败不再中断菜单/快捷键；init 各模块 try/catch 隔离
-// @changelog   2026-12-11 3.1.2 修复 YouTube 上仍不显示按钮：Trusted Types 兜底不再只依赖 DOMParser，补 createHTMLDocument 无 CSP 文档解析路径（沙箱内 DOMParser 不可用时）
 // @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/edge-dl-PC.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/icon.svg
@@ -817,6 +817,23 @@
             '#edgedlpc-settings .edgedlpc-sbtn.primary:hover{filter:brightness(1.08);}',
             '.edgedlpc-settings-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px 16px;background:rgba(255,255,255,.03);}',
             '.edgedlpc-settings-foot span{font-size:11px!important;color:#71717a!important;line-height:1.45!important;}',
+            '.edgedlpc-fp{position:fixed;z-index:2147483643;width:320px;max-width:94vw;box-sizing:border-box;background:#18181b;color:#f4f4f5;border:1px solid rgba(255,255,255,.12);border-radius:14px;box-shadow:0 18px 46px rgba(0,0,0,.5);font:12.5px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;overflow:hidden;}',
+            '.edgedlpc-fp-h{display:flex;align-items:center;gap:8px;padding:10px 12px;background:linear-gradient(135deg,rgba(37,99,235,.32),rgba(6,182,212,.2));border-bottom:1px solid rgba(255,255,255,.1);font-weight:700;font-size:13px;cursor:grab;-webkit-user-select:none;user-select:none;touch-action:none;}',
+            '.edgedlpc-fp-h.dragging{cursor:grabbing;}',
+            '.edgedlpc-fp-x{margin-left:auto;background:none;border:0;color:#d4d4d8;font-size:18px;line-height:1;cursor:pointer;padding:0 4px;border-radius:6px;font-weight:400;}',
+            '.edgedlpc-fp-x:hover{background:rgba(255,255,255,.12);}',
+            '.edgedlpc-fp-tabs{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px 7px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.1);}',
+            '.edgedlpc-fp-tab{padding:3px 10px;border-radius:8px;cursor:pointer;font-size:12px;color:#a1a1aa;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);white-space:nowrap;-webkit-user-select:none;user-select:none;}',
+            '.edgedlpc-fp-tab:hover{color:#fff;background:rgba(255,255,255,.1);}',
+            '.edgedlpc-fp-tab.on{background:linear-gradient(135deg,rgba(37,99,235,.5),rgba(6,182,212,.42));border-color:rgba(96,165,250,.6);color:#fff;font-weight:700;}',
+            '.edgedlpc-fp-b{padding:6px 12px 12px;max-height:60vh;overflow-y:auto;overflow-x:hidden;}',
+            '.edgedlpc-fp .edgedlpc-setting{padding:7px 0;gap:10px;}',
+            '.edgedlpc-fp .edgedlpc-setting select,.edgedlpc-fp .edgedlpc-setting input[type="text"]{max-width:150px!important;}',
+            '.edgedlpc-fp .edgedlpc-sbtn{box-sizing:border-box!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;position:static!important;float:none!important;margin:0!important;padding:7px 11px!important;border:1px solid #3f3f46!important;background:#27272a!important;color:#f4f4f5!important;border-radius:9px!important;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif!important;font-size:12px!important;font-weight:600!important;font-style:normal!important;line-height:1.25!important;letter-spacing:0!important;text-align:center!important;text-transform:none!important;white-space:nowrap!important;cursor:pointer!important;-webkit-appearance:none!important;appearance:none!important;}',
+            '.edgedlpc-fp .edgedlpc-sbtn:hover{background:#323238!important;border-color:#52525b!important;}',
+            '.edgedlpc-fp .edgedlpc-sbtn.primary{background:linear-gradient(135deg,#2563eb,#0891b2)!important;border-color:transparent!important;}',
+            '.edgedlpc-fp-act{display:flex!important;width:100%!important;margin-top:6px!important;justify-content:flex-start!important;text-align:left!important;padding:8px 10px!important;}',
+            '.edgedlpc-fp-note{margin-top:8px;padding-top:7px;border-top:1px dashed rgba(255,255,255,.12);font-size:11px;color:#8b8b95;line-height:1.55;}',
             '.edgedlpc-float{position:fixed;width:26px;height:26px;border-radius:50%;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:2147483640;box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto;-webkit-user-select:none;user-select:none;}',
             '#edgedlpc-panel{position:fixed;right:16px;bottom:16px;z-index:2147483645;width:322px;max-height:52vh;overflow:auto;background:rgba(24,24,26,.95);color:#fff;border-radius:14px;padding:11px 12px 8px;font:12.5px/1.5 system-ui,-apple-system,"Microsoft YaHei",sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.4);backdrop-filter:blur(12px);}',
             '#edgedlpc-panel h4{margin:0 0 8px;font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;}',
@@ -1090,7 +1107,6 @@
 
     let fabEl = null;
     let fabDrag = null;
-    let settingsEl = null;
 
     const FAB_MAIN_ICON = '<svg class="edpc-fab-main" viewBox="0 0 24 24" aria-hidden="true">' +
         '<path d="M4 6.5h6M14 6.5h6M4 12h9M17 12h3M4 17.5h3M11 17.5h9" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/>' +
@@ -1153,94 +1169,280 @@
         setFabLocked(!fabLocked());
     }
 
-    function closeSettings() {
-        if (!settingsEl) return;
-        settingsEl.remove();
-        settingsEl = null;
+    /* =====================================================================
+     * 6.2 独立悬浮面板：下载动作 / 本地助手 / 设置
+     *   —— 原来散在扩展菜单里的十几条命令、以及设置弹窗里的助手分区，各自独立成一块面板：
+     *      标题栏可拖动、右上角 × 关闭，位置与开/关状态都记进 GM 存储；
+     *      菜单里只留「【xx】面板：开启 / 面板：关闭」，其余动作都在面板里点。
+     * ===================================================================== */
+
+    const FP_POS = 'edgedlpc-fpanel-pos-main';
+    const FP_ON = 'edgedlpc-fpanel-on-main';
+    const FP_TAB = 'edgedlpc-fpanel-tab-main';
+    const fpReg = {};
+    const fpLive = {
+        host: null,
+        body: null,
+        bar: null,
+        cur: null,
+    };
+
+    function fpRow(labelText, hint, ctrl) {
+        const row = document.createElement('div');
+        row.className = 'edgedlpc-setting';
+        const lbl = document.createElement('div');
+        lbl.className = 'lbl';
+        const b = document.createElement('b');
+        b.textContent = labelText;
+        lbl.appendChild(b);
+        if (hint) {
+            const i = document.createElement('i');
+            i.textContent = hint;
+            lbl.appendChild(i);
+        }
+        row.appendChild(lbl);
+        row.appendChild(ctrl);
+        return row;
     }
 
-    function openSettingsPanel() {
-        injectStyle();
-        if (settingsEl) { closeSettings(); return; }
-        if (window.top !== window.self) return;
+    function fpCheck(checked, onChange) {
+        const c = document.createElement('input');
+        c.type = 'checkbox';
+        c.checked = !!checked;
+        c.addEventListener('change', () => onChange(!!c.checked));
+        return c;
+    }
 
-        const def = store(DEFAULT_BACKEND_KEY, '');
-        const helper = helperBase();
-        const siteOn = siteInterceptOn();
-        const floatOn = floatEnabled();
-        const autoOn = !!store(AUTO_PANEL_KEY, true);
-        const esc = s => String(s).replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        const icon = FAB_MAIN_ICON.replace('edpc-fab-main', 'edpc-settings-mark-svg');
+    function fpBtn(text, onClick, primary) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'edgedlpc-sbtn' + (primary ? ' primary' : '');
+        b.textContent = text;
+        b.addEventListener('click', () => { try { onClick(); } catch (e) { toast(String(e && e.message || e), 'error', 3000); } });
+        return b;
+    }
 
-        settingsEl = document.createElement('div');
-        settingsEl.id = 'edgedlpc-settings';
-        settingsEl.className = 'edgedlpc-mask';
-        settingsEl.innerHTML =
-            '<div class="edgedlpc-card edgedlpc-settings-card" style="position:relative">' +
-            '<div class="edgedlpc-settings-head">' +
-            '<div class="edgedlpc-settings-mark">' + icon + '</div>' +
-            '<div class="edgedlpc-settings-title">EdgeDL 下载接管 控制面板<small>v' + esc(VER) + ' · 下载接管 / 媒体嗅探 / 设置</small></div>' +
-            '<button class="edgedlpc-settings-close" title="关闭">×</button>' +
-            '</div>' +
-            '<div class="edgedlpc-settings-body">' +
-            '<div class="edgedlpc-settings-section">' +
-            '<h5>下载与接管</h5>' +
-            '<div class="edgedlpc-setting"><div class="lbl"><b>默认下载方式</b><i>不改时每次询问</i></div>' +
-            '<select id="edpc-set-backend"><option value="">每次询问</option>' +
-            BACKENDS.map(b => '<option value="' + b.key + '"' + (def === b.key ? ' selected' : '') + '>' + esc(b.short) + '（' + esc(b.name) + '）</option>').join('') +
-            '</select></div>' +
-            '<div class="edgedlpc-setting"><div class="lbl"><b>本站点击接管</b><i>关闭后只做主动嗅探</i></div>' +
-            '<input id="edpc-set-site" type="checkbox"' + (siteOn ? ' checked' : '') + '></div>' +
-            '<div class="edgedlpc-setting"><div class="lbl"><b>图片/视频悬浮下载按钮</b><i>悬停大图或视频时显示</i></div>' +
-            '<input id="edpc-set-float" type="checkbox"' + (floatOn ? ' checked' : '') + '></div>' +
-            '<div class="edgedlpc-setting"><div class="lbl"><b>下载后自动打开任务面板</b><i>提交任务后展示进度</i></div>' +
-            '<input id="edpc-set-auto" type="checkbox"' + (autoOn ? ' checked' : '') + '></div>' +
-            '</div>' +
-            '<div class="edgedlpc-settings-section">' +
-            '<h5>本地助手</h5>' +
-            '<div class="edgedlpc-setting"><div class="lbl"><b>助手地址</b><i>仅允许本机地址</i></div>' +
-            '<input id="edpc-set-helper" type="text" value="' + esc(helper) + '" spellcheck="false"></div>' +
-            '<div class="edgedlpc-settings-status" id="edpc-set-status">正在检查助手状态…</div>' +
-            '<div class="edgedlpc-settings-actions">' +
-            '<button class="edgedlpc-sbtn" data-act="status">检查助手状态</button>' +
-            '<button class="edgedlpc-sbtn" data-act="pair">重新配对</button>' +
-            '<button class="edgedlpc-sbtn" data-act="tasks">下载任务面板</button>' +
-            '</div>' +
-            '</div>' +
-            '</div>' +
-            '<div class="edgedlpc-settings-foot">' +
-            '<span>拖动按钮可移动；右键或小锁可锁定位置</span>' +
-            '<div style="display:flex;gap:8px"><button class="edgedlpc-sbtn" data-act="close">关闭</button>' +
-            '<button class="edgedlpc-sbtn primary" data-act="save">保存设置</button></div>' +
-            '</div></div>';
-        document.documentElement.appendChild(settingsEl);
+    function fpNote(text) {
+        const d = document.createElement('div');
+        d.className = 'edgedlpc-fp-note';
+        d.textContent = text;
+        return d;
+    }
 
-        const card = settingsEl.querySelector('.edgedlpc-settings-card');
-        const status = card.querySelector('#edpc-set-status');
-        const onKey = (e) => { if (e.key === 'Escape') done(); };
-        const done = () => {
-            document.removeEventListener('keydown', onKey, true);
-            closeSettings();
+    const ORD_LEGACY = ['actions', 'helper', 'settings'];
+
+    /* 一个总面板 + 分区（标签栏切换），不再是三块独立面板 */
+    const fpanel = {
+        ORD: ['actions', 'helper', 'settings'],
+        register(id, opt) { fpReg[id] = opt; },
+        list() {
+            const rank = (id) => { const i = this.ORD.indexOf(id); return i < 0 ? 99 : i; };
+            return Object.keys(fpReg).map((id) => Object.assign({ id }, fpReg[id]))
+                .sort((a, b) => rank(a.id) - rank(b.id));
+        },
+        label(s) { return s.tab || s.title || s.id; },
+        // 总面板只有一个开关键；老版本是每块一个面板，任意一块开着就迁移成总面板开着
+        isOn() {
+            const v = store(FP_ON, null);
+            if (v === null || v === undefined) {
+                const legacy = ORD_LEGACY.some((id) => store('edgedlpc-fpanel-on-' + id, false) === true);
+                if (legacy) { this.setOn(true); return true; }
+                return false;
+            }
+            return v === true;
+        },
+        setOn(on) { save(FP_ON, !!on); },
+        pos() {
+            const p = store(FP_POS, null);
+            return (p && Number.isFinite(p.x) && Number.isFinite(p.y)) ? p : null;
+        },
+        place(x, y) {
+            const host = fpLive.host;
+            if (!host) return;
+            const w = host.offsetWidth || 320;
+            x = Math.max(4, Math.min(Math.max(4, innerWidth - w - 4), x));
+            y = Math.max(4, Math.min(Math.max(4, innerHeight - 44), y));
+            host.style.left = x + 'px';
+            host.style.top = y + 'px';
+            host.style.right = 'auto';
+            host.style.bottom = 'auto';
+        },
+        drag(handle) {
+            let st = null;
+            const host = fpLive.host;
+            const move = (ev) => {
+                if (!st) return;
+                ev.preventDefault();
+                this.place(st.x + ev.clientX - st.px, st.y + ev.clientY - st.py);
+            };
+            const up = () => {
+                if (!st) return;
+                st = null;
+                handle.classList.remove('dragging');
+                document.removeEventListener('pointermove', move, true);
+                document.removeEventListener('pointerup', up, true);
+                save(FP_POS, { x: Math.round(parseFloat(host.style.left) || 0), y: Math.round(parseFloat(host.style.top) || 0) });
+            };
+            handle.addEventListener('pointerdown', (ev) => {
+                if (ev.button) return;
+                if (ev.target && ev.target.classList && ev.target.classList.contains('edgedlpc-fp-x')) return;
+                st = { px: ev.clientX, py: ev.clientY, x: parseFloat(host.style.left) || 0, y: parseFloat(host.style.top) || 0 };
+                handle.classList.add('dragging');
+                document.addEventListener('pointermove', move, true);
+                document.addEventListener('pointerup', up, true);
+                ev.preventDefault();
+            });
+        },
+        open(id) {
+            if (!Object.keys(fpReg).length) return;
+            if (window.top !== window.self) return;
+            injectStyle();
+            this.setOn(true);
+            if (fpLive.host) { if (id) this.show(id); return; }
+            const host = document.createElement('div');
+            host.className = 'edgedlpc-fp';
+            host.setAttribute('data-edpc-panel', 'main');
+            const head = document.createElement('div');
+            head.className = 'edgedlpc-fp-h';
+            const title = document.createElement('span');
+            title.textContent = 'EdgeDL';
+            const close = document.createElement('button');
+            close.className = 'edgedlpc-fp-x';
+            close.type = 'button';
+            close.textContent = '×';
+            close.title = '关闭面板（扩展菜单里可再打开）';
+            head.appendChild(title);
+            head.appendChild(close);
+            const bar = document.createElement('div');
+            bar.className = 'edgedlpc-fp-tabs';
+            const body = document.createElement('div');
+            body.className = 'edgedlpc-fp-b';
+            host.appendChild(head);
+            host.appendChild(bar);
+            host.appendChild(body);
+            document.documentElement.appendChild(host);
+            fpLive.host = host;
+            fpLive.bar = bar;
+            fpLive.body = body;
+            const p = this.pos();
+            this.place(p ? p.x : innerWidth - 320 - 18, p ? p.y : 96);
+            close.addEventListener('click', () => this.close());
+            this.drag(head);
+            let tab = id;
+            if (!tab) { try { tab = store(FP_TAB, ''); } catch (_) { } }
+            this.show(tab);
+        },
+        show(id) {
+            if (!fpLive.host) return;
+            const list = this.list();
+            if (!list.length) return;
+            const s = list.find((x) => x.id === id) || list.find((x) => x.id === fpLive.cur) || list[0];
+            fpLive.cur = s.id;
+            save(FP_TAB, s.id);
+            const bar = fpLive.bar;
+            bar.textContent = '';
+            list.forEach((x) => {
+                const t = document.createElement('span');
+                t.className = 'edgedlpc-fp-tab' + (x.id === s.id ? ' on' : '');
+                t.textContent = this.label(x);
+                t.addEventListener('click', () => this.show(x.id));
+                bar.appendChild(t);
+            });
+            const body = fpLive.body;
+            body.textContent = '';
+            body.scrollTop = 0;
+            try {
+                s.build(body, s.id);
+            } catch (e) {
+                body.textContent = '面板渲染失败：' + (e && e.message);
+            }
+        },
+        render() { this.show(fpLive.cur); },
+        close() {
+            this.setOn(false);
+            const host = fpLive.host;
+            if (!host) return;
+            try { host.remove(); } catch (_) { }
+            fpLive.host = null;
+            fpLive.body = null;
+            fpLive.bar = null;
+        },
+        toggle(id) { fpLive.host ? this.close() : this.open(id); },
+        isOpen() { return !!fpLive.host; },
+        restore() {
+            if (this.isOn()) { try { this.open(); } catch (_) { } }
+        },
+    };
+
+    /* ---------- 下载动作面板 ---------- */
+    function buildActionsPanel(body) {
+        const act = (label, fn) => {
+            const b = fpBtn(label, fn);
+            b.classList.add('edgedlpc-fp-act');
+            body.appendChild(b);
         };
-        document.addEventListener('keydown', onKey, true);
-        settingsEl.addEventListener('click', (e) => { if (e.target === settingsEl) done(); });
-        card.querySelector('.edgedlpc-settings-close').addEventListener('click', done);
+        act('嗅探本页媒体并下载（Alt+Shift+D）', () => sniffAndDownload());
+        act('解析本页视频（yt-dlp / MDM）', () => detectVideo(''));
+        act('解析本页视频 → 只下音频 MP3', () => detectVideo('audio'));
+        act('用本机播放器打开本页媒体', () => {
+            const m = collectMedia();
+            const t = m.videos.find(u => /\.m3u8/i.test(u)) || m.videos[0];
+            if (!t) { toast('本页没有可直接播放的媒体流', 'error', 2200); return; }
+            playMedia(t, extractMediaTitle(), '');
+        });
+        act('嗅探视频链接 → PotPlayer 播放', () => sniffVideoToPotPlayer());
+        act('复制本页最佳媒体直链（Alt+Shift+C）', () => copyBestLink());
+        body.appendChild(fpNote('下载方式、本站接管在「设置」分区；进度在「下载任务」面板。'));
+    }
 
-        // 打开即刷新助手状态；不阻塞面板出现
-        probeHelper().then(p => {
-            if (!settingsEl) return;
-            if (p.state === 'down') {
-                status.textContent = '助手未响应（' + helper + '）。' + HELPER_START_HINT;
+    /* ---------- 本地助手面板 ---------- */
+    function buildHelperPanel(body) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = 'edpc-fp-helper';
+        input.value = helperBase();
+        input.spellcheck = false;
+        body.appendChild(fpRow('助手地址', '仅允许本机地址', input));
+
+        const status = document.createElement('div');
+        status.className = 'edgedlpc-settings-status';
+        status.textContent = '正在检查助手状态…';
+        body.appendChild(status);
+
+        const acts = document.createElement('div');
+        acts.className = 'edgedlpc-settings-actions';
+        acts.appendChild(fpBtn('检查状态 / 排错', async () => { await menuSelfTest(); }));
+        acts.appendChild(fpBtn('重新配对', async () => {
+            save(TOKEN_KEY, '');
+            token = '';
+            handshakeTried = true;
+            const ok = await pairWithCode();
+            if (!ok) toast('配对未完成：助手需在线并允许当前站点', 'error', 4000);
+        }));
+        acts.appendChild(fpBtn('下载任务', () => openPanel()));
+        body.appendChild(acts);
+
+        const saveBtn = fpBtn('保存助手地址', () => {
+            const hv = (input.value || '').trim().replace(/\/+$/, '');
+            if (!hv) return;
+            if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(hv)) {
+                toast('助手地址只允许 http(s)://127.0.0.1 或 http(s)://localhost', 'error', 4200);
                 return;
             }
-            if (p.state === 'blocked') {
-                status.textContent = '助手在线，但脚本的本机访问被拦了：请在 Tampermonkey 里给本脚本放行 127.0.0.1（@connect）。';
-                return;
-            }
-            if (p.state === 'untrusted') {
-                status.textContent = '助手在线，但当前站点还没配对（配对码：%LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt 第一行）。点「重新配对」。';
-                return;
-            }
+            if (hv === helperBase()) { toast('地址没变', 'info', 1600); return; }
+            save(HELPER_KEY, hv);
+            drop(TOKEN_KEY);
+            token = '';
+            toast('已保存；助手地址变更需刷新页面生效', 'ok', 3600);
+        }, true);
+        body.appendChild(saveBtn);
+
+        // 打开即刷新助手状态；面板被关掉 / 重绘后不再写入
+        probeHelper().then((p) => {
+            if (!status.isConnected) return;
+            if (p.state === 'down') { status.textContent = '助手未响应（' + helperBase() + '）。' + HELPER_START_HINT; return; }
+            if (p.state === 'blocked') { status.textContent = '助手在线，但脚本的本机访问被拦了：请在 Tampermonkey 里给本脚本放行 127.0.0.1（@connect）。'; return; }
+            if (p.state === 'untrusted') { status.textContent = '助手在线，但当前站点还没配对（配对码：%LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt 第一行）。点「重新配对」。'; return; }
             const h = p.health || {};
             const b = h.backends || {};
             const marks = ['MDM' + (b.mdm ? '✓' : '✗'), 'IDM' + (b.idm ? '✓' : '✗'),
@@ -1248,55 +1450,64 @@
                 'yt-dlp' + (b.ytdlp ? '✓' : '✗'), '播放器:' + ((b.player || []).join('/') || '无')];
             status.textContent = '助手 v' + (h.version || '?') + ' 在线 · ' + marks.join('  ');
         }).catch(() => {
-            if (settingsEl) status.textContent = '助手未响应（' + helper + '）。' + HELPER_START_HINT;
+            if (status.isConnected) status.textContent = '助手未响应（' + helperBase() + '）。' + HELPER_START_HINT;
         });
+    }
 
-        card.addEventListener('click', async (e) => {
-            const btn = e.target.closest('[data-act]');
-            if (!btn) return;
-            const act = btn.dataset.act;
-            if (act === 'close') { done(); return; }
-            if (act === 'tasks') { done(); openPanel(); return; }
-            if (act === 'status') { await menuSelfTest(); return; }
-            if (act === 'pair') {
-                done();
-                save(TOKEN_KEY, '');
-                token = '';
-                handshakeTried = true;
-                const ok = await pairWithCode();
-                if (!ok) toast('配对未完成：助手需在线并允许当前站点', 'error', 4000);
-                return;
-            }
-            if (act === 'save') {
-                const sel = card.querySelector('#edpc-set-backend').value;
-                if (sel) save(DEFAULT_BACKEND_KEY, sel); else drop(DEFAULT_BACKEND_KEY);
-
-                const wantSite = !!card.querySelector('#edpc-set-site').checked;
-                if (wantSite !== siteInterceptOn()) {
-                    siteModes()[controlledHost()] = wantSite ? 'on' : 'off';
-                    save(SITE_MODE_KEY, siteModes());
-                }
-
-                const wantFloat = !!card.querySelector('#edpc-set-float').checked;
-                save(FLOAT_KEY, wantFloat);
-                if (!wantFloat) hideFloat();
-                save(AUTO_PANEL_KEY, !!card.querySelector('#edpc-set-auto').checked);
-
-                const hv = card.querySelector('#edpc-set-helper').value.trim().replace(/\/+$/, '');
-                if (hv && hv !== helperBase()) {
-                    if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(hv)) {
-                        toast('助手地址只允许 http(s)://127.0.0.1 或 http(s)://localhost', 'error', 4200);
-                        return;
-                    }
-                    save(HELPER_KEY, hv);
-                    drop(TOKEN_KEY);
-                    token = '';
-                    toast('设置已保存；助手地址变更需刷新页面生效', 'ok', 3600);
-                } else {
-                    toast('设置已保存', 'ok', 1800);
-                }
-            }
+    /* ---------- 设置面板 ---------- */
+    function buildSettingsPanel(body) {
+        const def = store(DEFAULT_BACKEND_KEY, '');
+        const sel = document.createElement('select');
+        sel.id = 'edpc-set-backend';
+        const opt0 = document.createElement('option');
+        opt0.value = '';
+        opt0.textContent = '每次询问';
+        sel.appendChild(opt0);
+        BACKENDS.forEach((b) => {
+            const o = document.createElement('option');
+            o.value = b.key;
+            o.textContent = b.short + '（' + b.name + '）';
+            if (def === b.key) o.selected = true;
+            sel.appendChild(o);
         });
+        body.appendChild(fpRow('默认下载方式', '不改时每次询问', sel));
+
+        const site = fpCheck(siteInterceptOn(), () => { });
+        body.appendChild(fpRow('本站点击接管', '关闭后只做主动嗅探', site));
+
+        const float = fpCheck(floatEnabled(), () => { });
+        body.appendChild(fpRow('图片/视频悬浮下载按钮', '悬停大图或视频时显示', float));
+
+        const auto = fpCheck(!!store(AUTO_PANEL_KEY, true), () => { });
+        body.appendChild(fpRow('下载后自动打开任务面板', '提交任务后展示进度', auto));
+
+        const acts = document.createElement('div');
+        acts.className = 'edgedlpc-settings-actions';
+        acts.appendChild(fpBtn('保存设置', () => {
+            const want = sel.value;
+            if (want) save(DEFAULT_BACKEND_KEY, want); else drop(DEFAULT_BACKEND_KEY);
+
+            const wantSite = site.checked;
+            if (wantSite !== siteInterceptOn()) {
+                siteModes()[controlledHost()] = wantSite ? 'on' : 'off';
+                save(SITE_MODE_KEY, siteModes());
+            }
+
+            const wantFloat = float.checked;
+            save(FLOAT_KEY, wantFloat);
+            if (!wantFloat) hideFloat();
+            save(AUTO_PANEL_KEY, auto.checked);
+            toast('设置已保存', 'ok', 1800);
+            fpanel.render('settings');
+        }, true));
+        body.appendChild(acts);
+        body.appendChild(fpNote('拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。'));
+    }
+
+    function registerPanels() {
+        fpanel.register('actions', { title: '下载动作', tab: '下载', build: buildActionsPanel });
+        fpanel.register('helper', { title: '本地助手', tab: '助手', build: buildHelperPanel });
+        fpanel.register('settings', { title: 'EdgeDL 设置', tab: '设置', build: buildSettingsPanel });
     }
 
     function attachFab() {
@@ -1378,7 +1589,7 @@
         el.addEventListener('click', (e) => {
             if (e.target.closest('.edgedlpc-fab-lock')) return;
             if (el.dataset.dragged === '1') return;
-            openSettingsPanel();
+            fpanel.toggle('settings');
         });
 
         window.addEventListener('resize', () => { if (fabEl) applyFabPos(); }, true);
@@ -2014,58 +2225,11 @@
     function registerMenu() {
         if (typeof GM_registerMenuCommand !== 'function') return;
 
-        GM_registerMenuCommand('嗅探本页媒体并下载（Alt+Shift+D）', () => sniffAndDownload());
-        GM_registerMenuCommand('解析本页视频（yt-dlp / MDM）', () => detectVideo(''));
-        GM_registerMenuCommand('解析本页视频 → 只下音频 MP3', () => detectVideo('audio'));
-        GM_registerMenuCommand('用本机播放器打开本页媒体', () => {
-            const m = collectMedia();
-            const t = m.videos.find(u => /\.m3u8/i.test(u)) || m.videos[0];
-            if (!t) { toast('本页没有可直接播放的媒体流', 'error', 2200); return; }
-            playMedia(t, extractMediaTitle(), '');
-        });
-        GM_registerMenuCommand('嗅探视频链接 → PotPlayer 播放', () => sniffVideoToPotPlayer());
-        GM_registerMenuCommand('复制本页最佳媒体直链（Alt+Shift+C）', () => copyBestLink());
-        GM_registerMenuCommand('更改默认下载方式', async () => {
-            drop(DEFAULT_BACKEND_KEY);
-            const k = await pickBackend('（设置默认下载方式）', true);
-            if (k) toast('默认下载方式：' + (BACKENDS.find(b => b.key === k) || {}).short, 'ok');
-            else toast('已设为每次都询问', 'info');
-        });
-        GM_registerMenuCommand('本站接管：' + (siteInterceptOn() ? '开（点击下载即接管）' : '关（只做主动嗅探）') + ' — 点击切换', () => {
-            const on = toggleSiteIntercept();
-            toast(on ? '已接管本站：点文件链接会交给下载器' : '已放行本站：只嗅探，不劫持点击', 'info', 2600);
-        });
-        GM_registerMenuCommand('切换图片/视频悬浮下载按钮', () => {
-            const next = !floatEnabled();
-            save(FLOAT_KEY, next);
-            if (!next) hideFloat();
-            toast(next ? '已开启悬浮下载按钮（鼠标悬停大图/视频生效）' : '已关闭悬浮下载按钮', 'info', 2400);
-        });
+        // 菜单只留总面板开关 + 两个真正需要常驻的入口，动作类都搬进总面板的分区里
+        GM_registerMenuCommand('【EdgeDL 面板】开启', () => fpanel.open());
+        GM_registerMenuCommand('【EdgeDL 面板】关闭', () => fpanel.close());
         GM_registerMenuCommand('下载任务面板', () => (panelEl ? closePanel() : openPanel()));
-        GM_registerMenuCommand('打开 EdgeDL 控制面板（设置）', () => openSettingsPanel());
         GM_registerMenuCommand('锁定 / 解锁设置悬浮按钮位置', () => toggleFabLock());
-        GM_registerMenuCommand('与本地助手配对 / 重连', async () => {
-            save(TOKEN_KEY, '');
-            token = '';
-            handshakeTried = true;
-            const ok = await pairWithCode();
-            if (ok) return;
-            const h = await helperStatus();
-            if (!h) toast('助手没在运行，请先双击「静默后台启动.vbs」或「启动本地助手.bat」', 'error', 5000);
-            else toast('助手在线但拒绝连接，请把来源加入助手配置 allow_origins', 'error', 5000);
-        });
-        GM_registerMenuCommand('本地助手状态 / 排错', () => menuSelfTest());
-        GM_registerMenuCommand('设置助手地址（当前 ' + helperBase() + '）', () => {
-            const v = prompt('本地助手 HTTP 地址', helperBase());
-            if (v && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(v.trim())) {
-                save(HELPER_KEY, v.trim());
-                save(TOKEN_KEY, '');
-                token = '';
-                toast('已保存，刷新页面生效', 'ok', 2000);
-            } else if (v) {
-                toast('只允许本机地址（127.0.0.1 / localhost）', 'error', 3000);
-            }
-        });
     }
 
     function bindShortcuts() {
@@ -2084,8 +2248,11 @@
         try { attachNavigationGuard(); } catch (err) { console.warn('[EdgeDL] navigation guard', err); }
         try { attachFloatLayer(); } catch (err) { console.warn('[EdgeDL] float layer', err); }
         try { attachFab(); } catch (err) { console.warn('[EdgeDL] fab', err); }
+        try { registerPanels(); } catch (err) { console.warn('[EdgeDL] panels', err); }
         try { registerMenu(); } catch (err) { console.warn('[EdgeDL] menu', err); }
         try { bindShortcuts(); } catch (err) { console.warn('[EdgeDL] shortcuts', err); }
+        // 上次留着的面板按记忆恢复（gt/edgedlpc-fpanel-on-*）
+        try { fpanel.restore(); } catch (err) { console.warn('[EdgeDL] panels restore', err); }
         // 预热握手，让第一次下载不用等；失败时静默
         setTimeout(() => { void handshake(); }, 800);
     }
