@@ -2245,5 +2245,47 @@
     "update_url": "https://jimmy88666888.github.io/Script-updated/scripts/Local/CloudLink/CloudLink-PC.user.js",
     "raw": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/CloudLink/CloudLink-PC.user.js",
     "group": "Local"
+  },
+  {
+    "file": "Local/settings-guard/settings-guard-mobile.user.js",
+    "platform": "mobile",
+    "name": "站点设置守护（手机版）",
+    "version": "12.0.0.0.0",
+    "author": "Jackson Smith",
+    "license": "",
+    "namespace": "local.edge-userscripts/settings-guard",
+    "description": "手机/平板触摸优化版：底部抽屉面板、大号控件。让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe。",
+    "upstream": "",
+    "upstream_install": "",
+    "match": [
+      "*://*/*"
+    ],
+    "update_channel": "repo-raw",
+    "mirror": "raw",
+    "universal": false,
+    "update_url": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/settings-guard/settings-guard-mobile.user.js",
+    "raw": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/settings-guard/settings-guard-mobile.user.js",
+    "group": "Local"
+  },
+  {
+    "file": "Local/settings-guard/settings-guard-PC.user.js",
+    "platform": "pc",
+    "name": "站点设置守护（电脑版）",
+    "version": "11.0.0.0.0",
+    "author": "Jackson Smith",
+    "license": "",
+    "namespace": "local.edge-userscripts/settings-guard",
+    "description": "让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；悬浮齿轮 + 面板管理，不改站点代码。",
+    "upstream": "",
+    "upstream_install": "",
+    "match": [
+      "*://*/*"
+    ],
+    "update_channel": "repo-mirror",
+    "mirror": "jsdelivr",
+    "universal": false,
+    "update_url": "https://jimmy88666888.github.io/Script-updated/scripts/Local/settings-guard/settings-guard-PC.user.js",
+    "raw": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/settings-guard/settings-guard-PC.user.js",
+    "group": "Local"
   }
 ]
