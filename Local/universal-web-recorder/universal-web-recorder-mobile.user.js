@@ -80,9 +80,8 @@
 // @connect      *
 // ==/UserScript==
 
-/* ===== 移动端工具面板：插件菜单收敛为「⚙️ 工具面板 + 名单项」，其余功能与设置入口进面板（框架见下方 __mkMPanel） ===== */
 /* ===== 移动端工具面板（MP）：把插件菜单收敛成「面板 + 名单项」，其余功能进悬浮面板 =====
-   用法：脚本里原来的 GM_registerMenuCommand(...) 一律改走 MP.reg(...)，GM_unregisterMenuCommand(...) 走 MP.unreg(...)。
+   用法：脚本里的 GM_registerMenuCommand(...) 全部改成 MP.reg(...)，GM_unregisterMenuCommand(...) 改成 MP.unreg(...)。
    规则：
    - 标签里带「名单 / 白名单 / 黑名单」的条目必须留在插件菜单里，MP 直接注册到真实菜单；
    - 其余条目不再占用插件菜单，改为面板里的一行按钮（标签含「设置 / 面板 / 配置」的排进「设置」分区）；
@@ -134,6 +133,10 @@ function __mkMPanel(key, titleText) {
       '.tt{flex:1;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.x{width:30px;height:30px;line-height:28px;text-align:center;border-radius:8px;',
       'background:rgba(255,255,255,.1);font-size:17px;cursor:pointer}',
+      '.bk{display:none;width:30px;height:30px;line-height:28px;text-align:center;border-radius:8px;',
+      'background:rgba(255,255,255,.1);font-size:19px;cursor:pointer;margin-right:2px}',
+      '.wrap.view .bk{display:block}',
+      '.bd iframe{max-width:100%}',
       '.bd{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 10px 12px}',
       '.sec{font-size:12px;color:#9aa4b2;margin:10px 2px 6px}',
       '.row{display:flex;flex-direction:column;gap:2px;width:100%;box-sizing:border-box;margin:0 0 6px;',
@@ -155,13 +158,17 @@ function __mkMPanel(key, titleText) {
     wrap.className = 'wrap';
     var hd = document.createElement('div');
     hd.className = 'hd';
+    var bk = document.createElement('div');
+    bk.className = 'bk';
+    bk.textContent = '‹';
+    bk.title = '返回';
     var tt = document.createElement('div');
     tt.className = 'tt';
     tt.textContent = titleText || '工具面板';
     var x = document.createElement('div');
     x.className = 'x';
     x.textContent = '×';
-    hd.appendChild(tt); hd.appendChild(x);
+    hd.appendChild(bk); hd.appendChild(tt); hd.appendChild(x);
     var bd = document.createElement('div');
     bd.className = 'bd';
     listEl = bd;
@@ -174,8 +181,9 @@ function __mkMPanel(key, titleText) {
     shadow.appendChild(fab);
 
     x.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); close(); });
+    bk.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); backToList(); });
     fab.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); toggle(); });
-    host.__wrap = wrap; host.__fab = fab;
+    host.__wrap = wrap; host.__fab = fab; host.__tt = tt; host.__bk = bk;
 
     // 拖动：只认标题栏，松手写回位置
     var drag = null;
@@ -255,7 +263,7 @@ function __mkMPanel(key, titleText) {
     if (!shown) {
       var em = document.createElement('div');
       em.className = 'empty';
-      em.textContent = '当前页面还没有可放进面板的功能（多数脚本要进到播放页、或本站被名单启用后才会出现）';
+      em.textContent = '这个脚本没有需要放进面板的功能';
       listEl.appendChild(em);
     }
   }
@@ -282,12 +290,51 @@ function __mkMPanel(key, titleText) {
     b.addEventListener('click', function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
-      // 「打开设置/面板」这类行会自己弹窗，先把本面板收起来，避免两层叠在一起
-      if (/设置|面板|配置/.test(String(e.label))) close();
       Promise.resolve().then(function () { return e.fn(); }).catch(function (err) { try { console.warn('[MP]', e.label, err); } catch (_) {} });
       setTimeout(render, 60);                        // 动作可能改了状态文案，稍后刷新
     });
     return b;
+  }
+
+  /* ---------- 内嵌视图：把脚本自己的设置面板整块搬进本面板 ---------- */
+  var viewEl = null;
+
+  /** 把外部面板元素挂进面板主体（重置定位/尺寸/边框，隐藏它自己的标题与关闭键） */
+  function view(title, el, opts) {
+    ensurePanel();
+    if (!el) return false;
+    opts = opts || {};
+    try {
+      (opts.hide || []).forEach(function (sel) {
+        var nodes = el.querySelectorAll(sel);
+        for (var i = 0; i < nodes.length; i++) nodes[i].style.setProperty('display', 'none', 'important');
+      });
+      [['position', 'static'], ['max-height', 'none'], ['min-height', '0'], ['height', 'auto'],
+       ['width', '100%'], ['max-width', '100%'], ['min-width', '0'], ['margin', '0'],
+       ['border', '0'], ['border-radius', '0'], ['box-shadow', 'none'], ['background', 'transparent'],
+       ['color', 'inherit'], ['z-index', 'auto'], ['overflow', 'visible'], ['display', 'block'],
+       ['left', 'auto'], ['right', 'auto'], ['top', 'auto'], ['bottom', 'auto'], ['inset', 'auto'],
+       ['transform', 'none'], ['backdrop-filter', 'none'], ['flex', 'none']
+      ].forEach(function (p) { try { el.style.setProperty(p[0], p[1], 'important'); } catch (e) {} });
+      while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
+      listEl.appendChild(el);
+    } catch (e) {
+      try { console.warn('[MP] view', e); } catch (_) {}
+      return false;
+    }
+    viewEl = el;
+    host.__tt.textContent = title || '设置';
+    host.__wrap.classList.add('view', 'on');
+    host.__fab.classList.remove('on');
+    gset(ST + 'on', true);
+    return true;
+  }
+
+  function backToList() {
+    viewEl = null;
+    if (host && host.__tt) host.__tt.textContent = titleText || '工具面板';
+    if (host && host.__wrap) host.__wrap.classList.remove('view');
+    render();
   }
 
   /* ---------- 开关 ---------- */
@@ -301,6 +348,7 @@ function __mkMPanel(key, titleText) {
   function close() {
     if (host) { host.__wrap.classList.remove('on'); }
     gset(ST + 'on', false);
+    if (viewEl) backToList();
   }
   function toggle() {
     if (host && host.__wrap.classList.contains('on')) close(); else open();
@@ -338,6 +386,7 @@ function __mkMPanel(key, titleText) {
 
   var api = {
     reg: reg, unreg: unreg, open: open, close: close, toggle: toggle, render: render,
+    view: view, back: backToList, isView: function () { return !!viewEl; },
     list: function () { return entries.slice(); },
     hasMenu: !!realReg
   };
@@ -777,6 +826,8 @@ var MP = __mkMPanel('uwrec', '录制面板');
 
   const root = document.createElement('div');
   root.id = 'uwr-root';
+  // 12.5：悬浮球入口取消，面板改为嵌进插件菜单的「⚙️ 工具面板」（保留 DOM 供面板搬移）
+  try { root.style.setProperty('display', 'none', 'important'); } catch (e) {}
   __ttHTML(root, `
     <button id="uwr-toggle" type="button" title="录屏工具（可拖动 / 点击展开）" aria-label="录屏工具">
       ${ICONS.gear}
@@ -1557,21 +1608,15 @@ var MP = __mkMPanel('uwrec', '录制面板');
 
   function registerMenus() {
     if (typeof GM_registerMenuCommand !== 'function') return;
-    MP.reg('打开 / 关闭面板', () => {
-      if (state.hidden) setHidden(false);
-      togglePanel();
-    });
-    MP.reg('显示 / 隐藏悬浮球', () => setHidden(!state.hidden));
-    MP.reg('打开 / 关闭设置面板', () => {
-      if (state.hidden) setHidden(false);
-      if (!root.classList.contains('uwr-open')) openPanel();
-      setSettingsOpen(!state.settingsOpen);
-    });
-    MP.reg('复位到右上角', () => {
-      setHidden(false);
-      resetPosition();
-      setStatus('已复位到屏幕右上角。');
-    });
+    // 面板整块嵌进工具面板（单窗口滚动），不再另开独立浮窗
+    const mountUwr = (title, openSettings) => {
+      const el = document.getElementById('uwr-panel');
+      if (!el) { setStatus('面板尚未就绪，请刷新页面重试'); return; }
+      if (openSettings) setSettingsOpen(true, true);
+      MP.view(title, el, { hide: ['.uwr-head'] });
+    };
+    MP.reg('打开录制面板', () => mountUwr('录制工具', false));
+    MP.reg('打开录制设置面板', () => mountUwr('录制设置', true));
   }
 
   registerMenus();
