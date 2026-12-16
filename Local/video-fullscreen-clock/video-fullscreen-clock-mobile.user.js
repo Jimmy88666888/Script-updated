@@ -2,14 +2,14 @@
 // @name         视频全屏显示时间（手机版）
 // @name:en      Fullscreen Clock (Mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.0.1.0.0
+// @version      12.1.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-17 12.1.0.0.0 菜单接入统一的「🧰 面板：开启 / 关闭」：直接开关脚本自带的全屏时钟设置面板（关闭=隐藏，重开不再叠层），原「设置」单项被这两项取代
 // @changelog   2026-12-16 12.0.1.0.0 删除手机端 ⏱ 悬浮入口按钮，设置面板统一从插件菜单「设置」打开
 // @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 1.1.1.0.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 1.1.1.0 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
-// @changelog   2026-12-14 1.0.10 县级市/区/县天气改走中国天气网站号（收录到县，昆山/原平/五台都能取到），请求统一走 GM_xmlhttpRequest 不再被站点 CSP 拦截；经纬度解析（Photon/Open-Meteo）降为兜底，查不到时 10 分钟重试而不是空一整天
 
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整。
 // @description:en Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
@@ -107,6 +107,186 @@
 // @exclude      *://*.bing.com/turing/*
 // @exclude      *://*.bing.com/challenge/*
 // ==/UserScript==
+
+/* ===== 移动端工具面板（MP v2）：只做路由，不再自带窗口 =====
+   规则：
+   - 标签含「名单 / 白名单 / 黑名单」的项照旧注册到真实插件菜单（脚本必要项，必须独立可点）；
+   - 其余 MP.reg 项不占插件菜单，统一进脚本自身面板底部的「🧰 工具」区（挂载点由 MP.attach 的 mount 提供）；
+   - 真实菜单固定两项：「🧰 面板：开启」「🧰 面板：关闭」，直接开/关脚本自己的面板（不再多套一层）；
+   - 登记了 MP.attachFab 时，菜单再多一项悬浮按钮显隐开关，文案随状态变化（🙈 显示中 / 👁 已隐藏），真隐藏为 display:none 由脚本自身实现。
+   面板行直接复用原来菜单项的同一函数，脚本业务逻辑一行不动。 */
+function __mkMPanel(key, titleText) {
+  var entries = [];      // 全部登记项
+  var tools = [];        // 需要进面板「工具」区的项
+  var surf = [];         // 已挂载过的容器（容器重建后靠 open() 时的 mount 回调补挂）
+  var seq = 0;
+  var ad = null;         // 面板适配器 {open, close, isOpen, mount}
+  var fab = null;        // 悬浮按钮适配器 {label, isHidden, setHidden}
+  var ids = {};          // 固定菜单项 id
+
+  var realReg = (typeof GM_registerMenuCommand === 'function') ? GM_registerMenuCommand : null;
+  var realUnreg = (typeof GM_unregisterMenuCommand === 'function') ? GM_unregisterMenuCommand : null;
+
+  function isMenuBound(label) { return /名单|白名单|黑名单/.test(String(label)); }
+  function later(fn) {
+    try { Promise.resolve().then(fn).catch(function (e) { try { console.warn('[MP]', e); } catch (_) {} }); } catch (e) {}
+  }
+
+  /* ---------- 工具区 ---------- */
+  function buildBox() {
+    var box = document.createElement('div');
+    box.className = 'mp-tools';
+    box.style.cssText = 'margin:14px 0 4px;padding-top:10px;border-top:1px dashed rgba(127,127,127,.45);'
+      + 'font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;';
+    var hd = document.createElement('div');
+    hd.textContent = '🧰 工具';
+    hd.style.cssText = 'font-size:12px;opacity:.7;margin:0 0 8px 2px;';
+    box.appendChild(hd);
+    tools.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = t.label;
+      b.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:0 0 6px;padding:11px 12px;min-height:42px;'
+        + 'text-align:left;font:inherit;color:inherit;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.4);'
+        + 'border-radius:9px;cursor:pointer;-webkit-tap-highlight-color:transparent;';
+      b.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (/设置|面板|配置/.test(String(t.label)) && ad && ad.close) { try { ad.close(); } catch (_) {} }
+        later(t.fn);
+      });
+      box.appendChild(b);
+    });
+    return box;
+  }
+
+  function mount(el) {
+    if (!el || !tools.length) return;
+    if (el.__mpTools && el.__mpTools.parentNode === el) return;
+    var box = buildBox();
+    el.appendChild(box);
+    el.__mpTools = box;
+    if (surf.indexOf(el) < 0) surf.push(el);
+  }
+
+  function remountAll() {
+    surf.forEach(function (el) {
+      if (!el || !el.isConnected) return;
+      var old = el.__mpTools;
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      el.__mpTools = null;
+      mount(el);
+    });
+  }
+
+  /* ---------- 面板开关（委派给脚本自己的面板） ---------- */
+  function isOn() {
+    if (!ad) return false;
+    try { return !!(ad.isOpen && ad.isOpen()); } catch (e) { return false; }
+  }
+  function open() {
+    if (!ad) return;
+    try { if (ad.open) ad.open(); } catch (e) { try { console.warn('[MP]', e); } catch (_) {} }
+    var finder = ad.mount;
+    if (finder) {
+      [0, 80, 240, 600, 1200].forEach(function (d) {
+        setTimeout(function () { try { mount(finder()); } catch (e) {} }, d);
+      });
+    }
+    setTimeout(refresh, 300);
+  }
+  function close() {
+    if (!ad) return;
+    try { if (ad.close) ad.close(); } catch (e) {}
+    setTimeout(refresh, 300);
+  }
+  function toggle() { if (isOn()) close(); else open(); }
+
+  function attach(a) { ad = a || {}; refresh(); }
+  function attachFab(o) {
+    fab = o || null;
+    refresh();
+    // 部分脚本的悬浮按钮是异步建出来的（或页面加载后才出现），过一会儿按真实状态校正一次菜单文案
+    [80, 600, 2000].forEach(function (d) { setTimeout(refresh, d); });
+  }
+
+  function fabHidden() {
+    if (!fab) return false;
+    try { return !!fab.isHidden(); } catch (e) { return false; }
+  }
+  function toggleFab() {
+    if (!fab) return;
+    var h = !fabHidden();
+    try { fab.setHidden(h); } catch (e) {}
+    setTimeout(refresh, 60);
+    refresh();
+  }
+
+  /* ---------- 菜单 ---------- */
+  function setItem(name, label, fn) {
+    if (!realReg) return;
+    if (ids[name] !== undefined && ids[name] !== null && realUnreg) { try { realUnreg(ids[name]); } catch (e) {} }
+    var id = null;
+    try { id = realReg(label, fn); } catch (e) { try { id = realReg(label, fn, ''); } catch (e2) {} }
+    ids[name] = id;
+  }
+
+  var panelMenuReady = false;
+  function refresh() {
+    if (!realReg) return;
+    if (!panelMenuReady) {
+      panelMenuReady = true;
+      setItem('open', '🧰 面板：开启', open);
+      setItem('close', '🧰 面板：关闭', close);
+    }
+    if (fab) {
+      var h = fabHidden();
+      setItem('fab', (h ? '👁 ' : '🙈 ') + (fab.label || '悬浮按钮') + (h ? '：已隐藏（点击显示）' : '：显示中（点击隐藏）'), toggleFab);
+    }
+  }
+
+  /* ---------- 登记 ---------- */
+  function reg(label, fn) {
+    var item = { id: 'mp' + (++seq), label: String(label), fn: fn };
+    if (isMenuBound(label)) {
+      item.realId = null;
+      if (realReg) {
+        try { item.realId = realReg(item.label, fn); }
+        catch (e) { try { item.realId = realReg(item.label, fn, ''); } catch (e2) {} }
+      }
+    } else {
+      tools.push(item);
+      if (surf.length) remountAll();
+    }
+    entries.push(item);
+    return item.id;
+  }
+
+  function unreg(id) {
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i].id !== id) continue;
+      var e = entries[i];
+      if (e.realId !== null && e.realId !== undefined && realUnreg) { try { realUnreg(e.realId); } catch (_) {} }
+      var ti = tools.indexOf(e);
+      if (ti >= 0) tools.splice(ti, 1);
+      entries.splice(i, 1);
+      if (ti >= 0 && surf.length) remountAll();
+      return true;
+    }
+    return false;
+  }
+
+  refresh();
+
+  return {
+    reg: reg, unreg: unreg,
+    open: open, close: close, toggle: toggle, isOn: isOn,
+    attach: attach, attachFab: attachFab, mount: mount,
+    list: function () { return entries.slice(); },
+    tools: function () { return tools.slice(); },
+    title: titleText || '面板',
+    hasMenu: !!realReg
+  };
+}
 
 (function() {
     'use strict';
@@ -507,7 +687,20 @@
     strokeColor = normalizeColor(strokeColor, DEFAULT_STROKE_COLOR);
 
     applyOnlineFontStyle();// 按当前选中的字体挂载在线字体
-    let menu1 = GM_registerMenuCommand ("设置", openSetting, "");
+    /* ===== MP v2：菜单只留「面板：开启 / 面板：关闭」，直接开关脚本自带的设置面板 ===== */
+    var MP = __mkMPanel('vtclock', '全屏时钟设置');
+    function closeSetting() {
+        try { if (settingBox) settingBox.style.display = 'none'; } catch (e) {}
+    }
+    MP.attach({
+        open: openSetting,
+        close: closeSetting,
+        isOpen: function () {
+            try { return !!(settingBox && settingBox.isConnected && settingBox.style.display !== 'none'); } catch (e) { return false; }
+        },
+        mount: function () { return settingBox || null; }
+    });
+    let menu1 = null;   // 原「设置」项已并入 MP 的面板开启/关闭
 
     // 手机端入口悬浮按钮 ⏱ 已移除：设置面板统一从插件菜单「设置」打开
     // // 计时器位置
@@ -523,7 +716,11 @@
     function openSetting() {
         // 面板本体在 shadow DOM 里，document.querySelector("#vt-setting") 永远查不到，
         // 之前每次点菜单都会叠一层新面板，这里改用宿主节点判断
-        if (document.getElementById("vt-setting-shadow")) return;
+        var _vtHost = document.getElementById("vt-setting-shadow");
+        if (_vtHost) {           // 已建过：关闭只是隐藏，重新打开时直接显示回来
+            try { if (settingBox) settingBox.style.display = 'block'; } catch (e) {}
+            return;
+        }
         settingBox = null;
         var settingStyle = document.createElement("style");
         settingStyle.type="text/css";

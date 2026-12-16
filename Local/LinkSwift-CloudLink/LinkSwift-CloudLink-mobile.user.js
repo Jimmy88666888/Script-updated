@@ -2,14 +2,14 @@
 // @name              云链直链助手 手机版
 // @name:en           CloudLink Direct Link (Mobile)
 // @namespace         local.edge-userscripts/LinkSwift-CloudLink
-// @version      12.1.1.0.0
+// @version      12.2.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-17 12.2.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 直链悬浮按钮」显隐 + 名单项，面板开关直接开自带设置对话框；美化、更新、调试、获取直链并入该对话框底部「🧰 工具」区
 // @changelog   2026-12-16 12.1.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关），触屏取点做兜底
 // @changelog   2026-12-16 12.1.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
 // @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 1.1.2.2.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
-// @changelog   2026-12-16 1.1.2.2 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @updateURL         https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
 // @downloadURL       https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
 // @author            Jackson Smith
@@ -197,306 +197,187 @@
 // @exclude           *://*.bing.com/challenge/*
 // ==/UserScript==
 
-/* ===== 移动端工具面板：插件菜单收敛为「⚙️ 工具面板 + 名单项」，其余功能与设置入口进面板（框架见下方 __mkMPanel） ===== */
-/* ===== 移动端工具面板（MP）：把插件菜单收敛成「面板 + 名单项」，其余功能进悬浮面板 =====
-   用法：脚本里原来的 GM_registerMenuCommand(...) 一律改走 MP.reg(...)，GM_unregisterMenuCommand(...) 走 MP.unreg(...)。
+/* ===== 移动端工具面板（MP v2）：只做路由，不再自带窗口 =====
    规则：
-   - 标签里带「名单 / 白名单 / 黑名单」的条目必须留在插件菜单里，MP 直接注册到真实菜单；
-   - 其余条目不再占用插件菜单，改为面板里的一行按钮（标签含「设置 / 面板 / 配置」的排进「设置」分区）；
-   - 真实菜单只多出一项「⚙️ 工具面板」，点它开/关面板；面板可拖动、可关闭，位置与开关状态写 GM 存储。
-   面板行直接复用原来菜单项的函数，脚本逻辑一行不动。 */
+   - 标签含「名单 / 白名单 / 黑名单」的项照旧注册到真实插件菜单（脚本必要项，必须独立可点）；
+   - 其余 MP.reg 项不占插件菜单，统一进脚本自身面板底部的「🧰 工具」区（挂载点由 MP.attach 的 mount 提供）；
+   - 真实菜单固定两项：「🧰 面板：开启」「🧰 面板：关闭」，直接开/关脚本自己的面板（不再多套一层）；
+   - 登记了 MP.attachFab 时，菜单再多一项悬浮按钮显隐开关，文案随状态变化（🙈 显示中 / 👁 已隐藏），真隐藏为 display:none 由脚本自身实现。
+   面板行直接复用原来菜单项的同一函数，脚本业务逻辑一行不动。 */
 function __mkMPanel(key, titleText) {
-  var ST = 'mp:' + key + ':';
-  var entries = [];          // {id, label, fn, realId, inMenu}
-  var host = null, shadow = null, listEl = null, secEls = {};
+  var entries = [];      // 全部登记项
+  var tools = [];        // 需要进面板「工具」区的项
+  var surf = [];         // 已挂载过的容器（容器重建后靠 open() 时的 mount 回调补挂）
   var seq = 0;
+  var ad = null;         // 面板适配器 {open, close, isOpen, mount}
+  var fab = null;        // 悬浮按钮适配器 {label, isHidden, setHidden}
+  var ids = {};          // 固定菜单项 id
 
   var realReg = (typeof GM_registerMenuCommand === 'function') ? GM_registerMenuCommand : null;
   var realUnreg = (typeof GM_unregisterMenuCommand === 'function') ? GM_unregisterMenuCommand : null;
 
-  function gget(k, d) {
-    try { if (typeof GM_getValue === 'function') { var v = GM_getValue(k, null); if (v !== null && v !== undefined) return v; } } catch (e) {}
-    try { var s = localStorage.getItem(k); if (s !== null) return JSON.parse(s); } catch (e) {}
-    return d;
-  }
-  function gset(k, v) {
-    try { if (typeof GM_setValue === 'function') { GM_setValue(k, v); return; } } catch (e) {}
-    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  function isMenuBound(label) { return /名单|白名单|黑名单/.test(String(label)); }
+  function later(fn) {
+    try { Promise.resolve().then(fn).catch(function (e) { try { console.warn('[MP]', e); } catch (_) {} }); } catch (e) {}
   }
 
-  function isMenuBound(label) {
-    return /名单|白名单|黑名单/.test(String(label));
-  }
-
-  /* ---------- 面板骨架 ---------- */
-  function ensurePanel() {
-    if (host && document.documentElement.contains(host)) return;
-    host = document.createElement('div');
-    host.id = 'mpanel-host-' + key;
-    host.style.cssText = 'all:initial;position:fixed;z-index:2147483000;left:0;top:0;width:0;height:0;';
-    (document.body || document.documentElement).appendChild(host);
-    shadow = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
-
-    var style = document.createElement('style');
-    style.textContent = [
-      ':host{all:initial}',
-      '.wrap{position:fixed;left:10px;right:10px;top:calc(12px + env(safe-area-inset-top,0px));',
-      'max-width:420px;margin:0 auto;max-height:78vh;display:none;flex-direction:column;',
-      'background:rgba(28,30,34,.96);color:#f2f3f5;border:1px solid rgba(255,255,255,.16);',
-      'border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden;',
-      'font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}',
-      '.wrap.on{display:flex}',
-      '.hd{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(255,255,255,.07);',
-      'cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}',
-      '.tt{flex:1;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.x{width:30px;height:30px;line-height:28px;text-align:center;border-radius:8px;',
-      'background:rgba(255,255,255,.1);font-size:17px;cursor:pointer}',
-      '.bd{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 10px 12px}',
-      '.sec{font-size:12px;color:#9aa4b2;margin:10px 2px 6px}',
-      '.row{display:flex;flex-direction:column;gap:2px;width:100%;box-sizing:border-box;margin:0 0 6px;',
-      'padding:10px 12px;min-height:44px;justify-content:center;text-align:left;',
-      'background:rgba(255,255,255,.08);color:inherit;border:0;border-radius:9px;font:inherit;cursor:pointer}',
-      '.row:active{background:rgba(255,255,255,.18)}',
-      '.row .lb{font-size:14px}',
-      '.row .ht{font-size:11px;color:#9aa4b2}',
-      '.empty{padding:14px 4px;color:#9aa4b2;font-size:13px}',
-      '.fab{position:fixed;right:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));width:44px;height:44px;',
-      'border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:none;align-items:center;',
-      'justify-content:center;font-size:20px;box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer;',
-      'touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
-      '.fab.on{display:flex}',
-    ].join('');
-    shadow.appendChild(style);
-
-    var wrap = document.createElement('div');
-    wrap.className = 'wrap';
+  /* ---------- 工具区 ---------- */
+  function buildBox() {
+    var box = document.createElement('div');
+    box.className = 'mp-tools';
+    box.style.cssText = 'margin:14px 0 4px;padding-top:10px;border-top:1px dashed rgba(127,127,127,.45);'
+      + 'font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;';
     var hd = document.createElement('div');
-    hd.className = 'hd';
-    var tt = document.createElement('div');
-    tt.className = 'tt';
-    tt.textContent = titleText || '工具面板';
-    var x = document.createElement('div');
-    x.className = 'x';
-    x.textContent = '×';
-    hd.appendChild(tt); hd.appendChild(x);
-    var bd = document.createElement('div');
-    bd.className = 'bd';
-    listEl = bd;
-    wrap.appendChild(hd); wrap.appendChild(bd);
-    shadow.appendChild(wrap);
-
-    var fab = document.createElement('div');
-    fab.className = 'fab';
-    fab.textContent = '⚙️';
-    shadow.appendChild(fab);
-
-    x.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); close(); });
-    fab.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); toggle(); });
-    host.__wrap = wrap; host.__fab = fab;
-
-    // 拖动：只认标题栏，松手写回位置
-    var drag = null;
-    // 触屏上标题栏 touchstart 里的 preventDefault 会把随后的合成 click 一起吞掉，
-    // 关闭键 / 返回键不能只靠 click：在按下阶段直接处理（手机端「×」点不动就是这个原因）
-    function btnOf(e) {
-      var t = e.target;
-      while (t && t !== hd) {
-        if (t.className === 'x' || t.className === 'bk') return t;
-        t = t.parentNode;
-      }
-      return null;
-    }
-    function onDown(e) {
-      var btn = btnOf(e);
-      if (btn) {
-        if (e.cancelable) e.preventDefault();
-        if (btn.className === 'x') close(); else backToList();
-        drag = null;
-        return;
-      }
-      var p = (e.touches && e.touches[0]) || e;
-      var r = wrap.getBoundingClientRect();
-      drag = { dx: p.clientX - r.left, dy: p.clientY - r.top, moved: false };
-      wrap.style.left = r.left + 'px';
-      wrap.style.top = r.top + 'px';
-      wrap.style.right = 'auto';
-      wrap.style.margin = '0';
-      if (e.cancelable) e.preventDefault();
-    }
-    function onMove(e) {
-      if (!drag) return;
-      var p = (e.touches && e.touches[0]) || e;
-      var w = wrap.offsetWidth, h = wrap.offsetHeight;
-      var l = Math.max(4, Math.min(p.clientX - drag.dx, innerWidth - w - 4));
-      var t = Math.max(4, Math.min(p.clientY - drag.dy, innerHeight - h - 4));
-      wrap.style.left = l + 'px';
-      wrap.style.top = t + 'px';
-      drag.moved = true;
-      if (e.cancelable) e.preventDefault();
-    }
-    function onUp() {
-      if (!drag) return;
-      if (drag.moved) gset(ST + 'pos', { left: parseFloat(wrap.style.left) || 0, top: parseFloat(wrap.style.top) || 0 });
-      drag = null;
-    }
-    hd.addEventListener('mousedown', onDown);
-    hd.addEventListener('touchstart', onDown, { passive: false });
-    document.addEventListener('mousemove', onMove, true);
-    document.addEventListener('touchmove', onMove, { capture: true, passive: false });
-    document.addEventListener('mouseup', onUp, true);
-    document.addEventListener('touchend', onUp, true);
-
-    applyPos();
-  }
-
-  function applyPos() {
-    if (!host) return;
-    var wrap = host.__wrap;
-    if (!wrap) return;
-    var pos = gget(ST + 'pos', null);
-    if (pos && typeof pos.left === 'number' && typeof pos.top === 'number') {
-      wrap.style.left = Math.max(4, pos.left) + 'px';
-      wrap.style.top = Math.max(4, pos.top) + 'px';
-      wrap.style.right = 'auto';
-      wrap.style.margin = '0';
-    }
-  }
-
-  /* ---------- 渲染 ---------- */
-  function render() {
-    if (!host || !listEl) return;
-    while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
-    var groups = [{ name: '设置', re: /设置|面板|配置|选项/ }, { name: '操作', re: null }];
-    var shown = 0;
-    for (var g = 0; g < groups.length; g++) {
-      var rows = [];
-      for (var i = 0; i < entries.length; i++) {
-        var e = entries[i];
-        if (e.inMenu) continue;                       // 留在菜单里的名单项不重复进面板
-        var hit = groups[g].re ? groups[g].re.test(e.label) : !groups[0].re.test(e.label);
-        if (hit) rows.push(e);
-      }
-      if (!rows.length) continue;
-      var sec = document.createElement('div');
-      sec.className = 'sec';
-      sec.textContent = groups[g].name;
-      listEl.appendChild(sec);
-      for (var j = 0; j < rows.length; j++) {
-        listEl.appendChild(makeRow(rows[j]));
-        shown++;
-      }
-    }
-    if (!shown) {
-      var em = document.createElement('div');
-      em.className = 'empty';
-      em.textContent = '当前页面还没有可放进面板的功能（多数脚本要进到播放页、或本站被名单启用后才会出现）';
-      listEl.appendChild(em);
-    }
-  }
-
-  function makeRow(e) {
-    var b = document.createElement('button');
-    b.className = 'row';
-    b.type = 'button';
-    var raw = String(e.label).trim();
-    var main = raw, hint = '';
-    var m = raw.match(/^(.*?)[：:]\s*(\S[^：:]{0,24})$/);
-    if (m) { main = m[1].trim() || raw; hint = m[2].trim(); }
-    var lb = document.createElement('span');
-    lb.className = 'lb';
-    lb.textContent = main;
-    b.appendChild(lb);
-    // 标签里的状态尾巴（如「切换本站接管状态：已接管」）单独一行显示，便于看状态
-    if (hint) {
-      var ht = document.createElement('span');
-      ht.className = 'ht';
-      ht.textContent = hint;
-      b.appendChild(ht);
-    }
-    b.addEventListener('click', function (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      // 「打开设置/面板」这类行会自己弹窗，先把本面板收起来，避免两层叠在一起
-      if (/设置|面板|配置/.test(String(e.label))) close();
-      Promise.resolve().then(function () { return e.fn(); }).catch(function (err) { try { console.warn('[MP]', e.label, err); } catch (_) {} });
-      setTimeout(render, 60);                        // 动作可能改了状态文案，稍后刷新
+    hd.textContent = '🧰 工具';
+    hd.style.cssText = 'font-size:12px;opacity:.7;margin:0 0 8px 2px;';
+    box.appendChild(hd);
+    tools.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = t.label;
+      b.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:0 0 6px;padding:11px 12px;min-height:42px;'
+        + 'text-align:left;font:inherit;color:inherit;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.4);'
+        + 'border-radius:9px;cursor:pointer;-webkit-tap-highlight-color:transparent;';
+      b.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (/设置|面板|配置/.test(String(t.label)) && ad && ad.close) { try { ad.close(); } catch (_) {} }
+        later(t.fn);
+      });
+      box.appendChild(b);
     });
-    return b;
+    return box;
   }
 
-  /* ---------- 开关 ---------- */
+  function mount(el) {
+    if (!el || !tools.length) return;
+    if (el.__mpTools && el.__mpTools.parentNode === el) return;
+    var box = buildBox();
+    el.appendChild(box);
+    el.__mpTools = box;
+    if (surf.indexOf(el) < 0) surf.push(el);
+  }
+
+  function remountAll() {
+    surf.forEach(function (el) {
+      if (!el || !el.isConnected) return;
+      var old = el.__mpTools;
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      el.__mpTools = null;
+      mount(el);
+    });
+  }
+
+  /* ---------- 面板开关（委派给脚本自己的面板） ---------- */
+  function isOn() {
+    if (!ad) return false;
+    try { return !!(ad.isOpen && ad.isOpen()); } catch (e) { return false; }
+  }
   function open() {
-    ensurePanel();
-    render();
-    host.__wrap.classList.add('on');
-    host.__fab.classList.remove('on');
-    gset(ST + 'on', true);
+    if (!ad) return;
+    try { if (ad.open) ad.open(); } catch (e) { try { console.warn('[MP]', e); } catch (_) {} }
+    var finder = ad.mount;
+    if (finder) {
+      [0, 80, 240, 600, 1200].forEach(function (d) {
+        setTimeout(function () { try { mount(finder()); } catch (e) {} }, d);
+      });
+    }
+    setTimeout(refresh, 300);
   }
   function close() {
-    if (host) { host.__wrap.classList.remove('on'); }
-    gset(ST + 'on', false);
+    if (!ad) return;
+    try { if (ad.close) ad.close(); } catch (e) {}
+    setTimeout(refresh, 300);
   }
-  function toggle() {
-    if (host && host.__wrap.classList.contains('on')) close(); else open();
+  function toggle() { if (isOn()) close(); else open(); }
+
+  function attach(a) { ad = a || {}; refresh(); }
+  function attachFab(o) {
+    fab = o || null;
+    refresh();
+    // 部分脚本的悬浮按钮是异步建出来的（或页面加载后才出现），过一会儿按真实状态校正一次菜单文案
+    [80, 600, 2000].forEach(function (d) { setTimeout(refresh, d); });
   }
 
-  /* ---------- 菜单接管 ---------- */
-  function reg(label, fn) {
-    var id = 'mp' + (++seq);
-    var inMenu = isMenuBound(label);
-    var realId = null;
-    if (inMenu && realReg) {
-      try { realId = realReg(label, fn); } catch (e) { try { realId = realReg(label, fn, ''); } catch (e2) {} }
+  function fabHidden() {
+    if (!fab) return false;
+    try { return !!fab.isHidden(); } catch (e) { return false; }
+  }
+  function toggleFab() {
+    if (!fab) return;
+    var h = !fabHidden();
+    try { fab.setHidden(h); } catch (e) {}
+    setTimeout(refresh, 60);
+    refresh();
+  }
+
+  /* ---------- 菜单 ---------- */
+  function setItem(name, label, fn) {
+    if (!realReg) return;
+    if (ids[name] !== undefined && ids[name] !== null && realUnreg) { try { realUnreg(ids[name]); } catch (e) {} }
+    var id = null;
+    try { id = realReg(label, fn); } catch (e) { try { id = realReg(label, fn, ''); } catch (e2) {} }
+    ids[name] = id;
+  }
+
+  var panelMenuReady = false;
+  function refresh() {
+    if (!realReg) return;
+    if (!panelMenuReady) {
+      panelMenuReady = true;
+      setItem('open', '🧰 面板：开启', open);
+      setItem('close', '🧰 面板：关闭', close);
     }
-    entries.push({ id: id, label: String(label), fn: fn, realId: realId, inMenu: inMenu });
-    if (host && host.__wrap && host.__wrap.classList.contains('on')) render();
-    return id;
+    if (fab) {
+      var h = fabHidden();
+      setItem('fab', (h ? '👁 ' : '🙈 ') + (fab.label || '悬浮按钮') + (h ? '：已隐藏（点击显示）' : '：显示中（点击隐藏）'), toggleFab);
+    }
+  }
+
+  /* ---------- 登记 ---------- */
+  function reg(label, fn) {
+    var item = { id: 'mp' + (++seq), label: String(label), fn: fn };
+    if (isMenuBound(label)) {
+      item.realId = null;
+      if (realReg) {
+        try { item.realId = realReg(item.label, fn); }
+        catch (e) { try { item.realId = realReg(item.label, fn, ''); } catch (e2) {} }
+      }
+    } else {
+      tools.push(item);
+      if (surf.length) remountAll();
+    }
+    entries.push(item);
+    return item.id;
   }
 
   function unreg(id) {
     for (var i = 0; i < entries.length; i++) {
       if (entries[i].id !== id) continue;
       var e = entries[i];
-      if (e.realId !== null && realUnreg) { try { realUnreg(e.realId); } catch (_) {} }
+      if (e.realId !== null && e.realId !== undefined && realUnreg) { try { realUnreg(e.realId); } catch (_) {} }
+      var ti = tools.indexOf(e);
+      if (ti >= 0) tools.splice(ti, 1);
       entries.splice(i, 1);
-      if (host && host.__wrap && host.__wrap.classList.contains('on')) render();
+      if (ti >= 0 && surf.length) remountAll();
       return true;
     }
     return false;
   }
 
-  // 真实菜单里的唯一入口：「⚙️ 工具面板」
-  if (realReg) {
-    try { realReg('⚙️ 工具面板', function () { toggle(); }); } catch (e) {}
-  }
+  refresh();
 
-  var api = {
-    reg: reg, unreg: unreg, open: open, close: close, toggle: toggle, render: render,
+  return {
+    reg: reg, unreg: unreg,
+    open: open, close: close, toggle: toggle, isOn: isOn,
+    attach: attach, attachFab: attachFab, mount: mount,
     list: function () { return entries.slice(); },
+    tools: function () { return tools.slice(); },
+    title: titleText || '面板',
     hasMenu: !!realReg
   };
-
-  // 没有插件菜单可用时给个悬浮入口，保证面板还能打开（有菜单就不加，避免遮挡页面）
-  if (!realReg) {
-    var boot = function () {
-      ensurePanel();
-      host.__fab.classList.add('on');
-      if (gget(ST + 'on', false)) open();
-    };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
-    else boot();
-  } else if (gget(ST + 'on', false)) {
-    var boot2 = function () { open(); };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot2, { once: true });
-    else boot2();
-  }
-
-  return api;
 }
 
 var MP = __mkMPanel('cloudlink', 'CloudLink 面板');
-
-
 
 /* ==== 本地化内嵌依赖（开始） ==== */
 /* 依赖内嵌：jQuery 3.6.0 / SweetAlert2 11.4.8 / js-md5 0.7.3 / js-sha256 0.11.1（均为 MIT 许可） */
@@ -1352,9 +1233,6 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 		 * @description 包含 "设置"、"美化"、"更新" 和 "调试" 四个功能入口
 		 */
 		registerMenuCommand() {
-			MP.reg("⚙️ 设置", () => {
-				base.showSetting();
-			});
 			MP.reg("🍃️ 美化", () => {
 				base.showBeautify();
 			});
@@ -9540,4 +9418,24 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 		}
 		return charArray.join("");
 	}
+	/* ===== MP v2 接线：面板开启/关闭直接开关自带的设置对话框；工具项追加到该对话框内容区 ===== */
+	MP.attach({
+		open: function () { try { base.showSetting(); } catch (e) {} },
+		close: function () { try { if (window.Swal && typeof window.Swal.close === 'function') window.Swal.close(); } catch (e) {} },
+		isOpen: function () { return !!document.querySelector('.swal2-popup'); },
+		mount: function () {
+			var pops = document.querySelectorAll('.swal2-popup');
+			return pops.length ? pops[pops.length - 1].querySelector('.swal2-html-container') : null;
+		}
+	});
+	MP.attachFab({
+		label: '直链悬浮按钮',
+		isHidden: function () { return !document.querySelector('.plc-fab'); },
+		setHidden: function (h) {
+			try {
+				if (h) { var el = document.querySelector('.plc-fab'); if (el) el.remove(); }
+				else if (typeof $cloudlink !== 'undefined' && $cloudlink.addFab) $cloudlink.addFab();
+			} catch (e) {}
+		}
+	});
 })($ ?? jQuery);
