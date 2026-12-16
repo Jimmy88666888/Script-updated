@@ -2,10 +2,10 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      11.1.0.0.0
+// @version      11.1.0.0.1
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-16 11.1.0.0.0 页面/全屏分型：页面模式以播放窗口为参照（自动取正在播放的 video 或常见播放器容器，取不到才退回整页），全屏模式以整屏为参照；新增 #evt-box-frame 精确盖住参照框并 overflow:hidden，剧名层改 absolute 镶嵌其中、百分比尺寸全部相对参照框，任何情况都不越出播放窗口；字号分两类：全屏用「字体大小」，页面模式用新增的「非全屏字体大小」滑条（0=跟随），并纳入自适应缩放
+// @changelog   2026-12-16 11.1.0.0.1 页面/全屏分型：页面模式以播放窗口为参照（自动取正在播放的 video 或常见播放器容器，取不到才退回整页），全屏模式以整屏为参照；新增 #evt-box-frame 精确盖住参照框并 overflow:hidden，剧名层改 absolute 镶嵌其中、百分比尺寸全部相对参照框，任何情况都不越出播放窗口；字号分两类：全屏用「字体大小」，页面模式用新增的「非全屏字体大小」滑条（0=跟随），并纳入自适应缩放；补丁：齿轮/设置面板不再被塞进播放器容器（原先每秒被搬一次、还会被容器的 transform 与 overflow:hidden 带偏或裁掉），改固定挂 html（全屏挂全屏节点），页面状态下面板位置、尺寸恢复正常
 // @changelog   2026-12-16 11.0.0.1.0 新增「名单：一键加入白名单/黑名单（本站）」常驻菜单：任何站点都能从扩展菜单一键加名单，方便悬浮面板打不开的陌生站（黑名单存 gt_hosts_bl，三套脚本两端互通，与白名单互斥）；黑名单站点整页不启用，其余功能触发条件不变
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.10.1.63.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
@@ -2099,6 +2099,27 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         } catch (e) {}
     }
 
+    // v11.1.0.0.1：齿轮/面板的宿主与「剧名参照框」分开算。
+    // 面板用 position:fixed，一旦被塞进带 transform / overflow:hidden 的播放器容器，
+    // 定位基准变成容器、还会被裁掉——这正是「页面状态下面板显示不正常」的根因。
+    function frameHostFor() {
+        try {
+            const fsEl = getNativeFullscreenElement();
+            if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
+                && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) return fsEl;
+        } catch (e) { /* ignore */ }
+        return document.body || document.documentElement;
+    }
+
+    function uiHostFor() {
+        try {
+            const fsEl = getNativeFullscreenElement();
+            if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
+                && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) return fsEl;
+        } catch (e) { /* ignore */ }
+        return document.documentElement || document.body;
+    }
+
     function getOverlayHost() {
         // 参照 video-fullscreen-clock：全屏只渲染 fullscreenElement 子树，
         // 时间条挂在 video 父节点上所以能显示；剧名同样优先跟 video 同层，
@@ -2186,9 +2207,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 frame.appendChild(titleEl);
             }
         } catch (e) {}
+        // 齿轮/设置面板不进播放器容器：固定挂到 html（全屏时挂全屏节点），
+        // 否则被容器的 transform / overflow:hidden 带偏或裁掉
+        const uiHost = uiHostFor();
         [gearEl, panelEl].forEach(el => {
-            if (el && (el.parentElement !== host || !el.isConnected)) {
-                try { host.appendChild(el); } catch (e) {}
+            if (!el) return;
+            if (el === panelEl && !isPanelVisible()) return; // 面板关着就别来回搬
+            if (el.parentElement !== uiHost || !el.isConnected) {
+                try { uiHost.appendChild(el); } catch (e) {}
             }
         });
         // 全屏强制可见（时间脚本在 applyTagStyle 里 display:block + fixed）
@@ -2608,12 +2634,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     let boxFrame = null;
     function ensureBoxFrame() {
         const b = refBox();
-        let host = document.body || document.documentElement;
-        try {
-            const fsEl = getNativeFullscreenElement();
-            if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
-                && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) host = fsEl;
-        } catch (e) { /* ignore */ }
+        const host = frameHostFor();
         if (!boxFrame || !boxFrame.isConnected) {
             boxFrame = document.createElement('div');
             boxFrame.id = 'evt-box-frame';
@@ -5925,21 +5946,40 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     // 轻量校准：只在「宿主变了 / 全屏状态变了 / 节点被播放器重建摘掉」时才重绘，
     // 避免高频重写 cssText 造成闪烁。
+    let lastBoxSig = '';
     function syncOverlay(force) {
         if (!titleEl) return;
-        const host = getOverlayHost();
         const fsChanged = isFullscreen() !== lastFsState;
-        // v11.1.0.0.0：剧名层现在常驻 #evt-box-frame，宿主比较要落到框上，否则每秒都判「宿主变了」
-        const frameOk = !!(boxFrame && boxFrame.isConnected && titleEl.parentElement === boxFrame);
-        const hostChanged = !titleEl.isConnected || !frameOk || (getOverlayHost() !== (boxFrame ? boxFrame.parentElement : null));
+        // v11.1.0.0.1：分别核对「框挂在参照框宿主」与「齿轮/面板挂在 uiHost」，
+        // 不能拿 getOverlayHost() 跟框的父节点比（页面模式下二者本来就不同，会每秒重绘）
+        const frameOk = !!(boxFrame && boxFrame.isConnected
+            && titleEl.parentElement === boxFrame
+            && boxFrame.parentElement === frameHostFor());
+        const uiOk = !!(gearEl && gearEl.isConnected && gearEl.parentElement === uiHostFor())
+            && (!isPanelVisible() || !panelEl || panelEl.parentElement === uiHostFor());
+        const hostChanged = !titleEl.isConnected || !frameOk || !uiOk;
         const fadeChanged = shouldFadeNow() !== lastFaded;
-        if (force || fsChanged || hostChanged || fadeChanged) checkFullscreen();
+        // v11.1.0.0.1：参照框挪了（页面滚动、播放窗口改尺寸）也要重排，否则剧名停在旧位置
+        const b = refBox();
+        const sig = (b.fs ? 1 : 0) + ':' + Math.round(b.left) + ':' + Math.round(b.top)
+            + ':' + Math.round(b.width) + ':' + Math.round(b.height);
+        const boxMoved = sig !== lastBoxSig;
+        lastBoxSig = sig;
+        if (force || fsChanged || hostChanged || fadeChanged || boxMoved) checkFullscreen();
     }
 
     ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange']
         .forEach(evt => document.addEventListener(evt, checkFullscreen));
     // 部分站点进入/退出伪全屏只触发 fullscreenerror 或不触发事件，靠下面的轮询兜底
     window.addEventListener('resize', () => syncOverlay(true));
+    // 页面滚动时播放器可能随内容移动：只把「参照框」挪到位（剧名是框内的 absolute 子元素，
+    // 框一动就跟着走），不重写字号/排版，滚动过程不会有额外开销
+    let scrollTick = false;
+    window.addEventListener('scroll', () => {
+        if (scrollTick) return;
+        scrollTick = true;
+        requestAnimationFrame(() => { scrollTick = false; try { ensureBoxFrame(); } catch (e) {} });
+    }, true);
 
     // ============ 爱奇艺伪全屏监听 ============
     const IQIYI_FS_SELECTORS = [
