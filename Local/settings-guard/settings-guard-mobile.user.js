@@ -2,9 +2,10 @@
 // @name         站点设置守护（手机版）
 // @name:en      Site Settings Guard (Mobile)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      12.1.0.0.0
+// @version      12.2.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 12.2.0.0.0 新增「备份」页：名单（白/黑）+ 规则（storage/cookie/ui）可导出为 JSON（本页 / 全部站点）、可复制到剪贴板、可从文本或文件导入并按站点合并（同项以文件为准）；支持「另存到 OneDrive 文件夹」走网盘客户端同步；新增站点索引，导出全部时按它遍历
 // @changelog   2026-12-16 12.1.0.0.0 新增自定义黑白名单（参照剧集/字幕做法）：白黑互斥、按子域匹配、只在顶层注册三条菜单；内置默认白名单自动启用国内外主流视频站与小众站，名单页可增删、可一键全站启用（*）；黑名单键 gt_hosts_bl 与剧集/字幕/手势脚本共用，原「停用本站」自动并入黑名单
 // @changelog   2026-12-16 12.0.0.0.0 首个版本：storage/cookie 写入拦截（保持/强制/仅观察三档）+ 可见控件回纠正 + 快照 diff 自动识别设置项并打分；规则按主域共享、同站主站与播放器 iframe 共用一份；底部抽屉面板、大号控件；记录窗口 1/3/5 分钟可选，到点只提醒不清数据
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理。
@@ -125,6 +126,7 @@
   const K_WL = 'sg.hosts.wl';           // 本脚本自己的白名单
   const K_BL = 'gt_hosts_bl';           // 与剧集 / 字幕 / 手势三套脚本共用的黑名单
   const K_LEGACY_OFF = 'sg:off';        // 旧版「停用本站」，启动时并入黑名单
+  const K_SITES = 'sg.sites';           // 有规则的站点索引，导出「全部」时按它遍历
 
   /* 内置默认白名单：国内外主流视频站 + 小众站，命中即启用，不需要手动维护。
      条目写裸域即可，匹配时自动包含子域（m.iyf.tv 命中 iyf.tv）。 */
@@ -272,9 +274,25 @@
 
   function saveCfg() {
     jset(K_RULES, state.cfg);
+    touchSiteIndex();
     rebuildMaps();
     applyStorage();
     applyCookie();
+  }
+
+  function readSiteIndex() {
+    const a = jget(K_SITES, []);
+    return Array.isArray(a) ? a.filter(Boolean) : [];
+  }
+
+  function touchSiteIndex() {
+    const list = readSiteIndex();
+    const n = (state.cfg.storage || []).length + (state.cfg.cookie || []).length + (state.cfg.ui || []).length;
+    if (!n) return;
+    if (list.indexOf(SITE) === -1) {
+      list.push(SITE);
+      jset(K_SITES, list.sort());
+    }
   }
 
   const storageMap = new Map();
@@ -694,10 +712,10 @@
 .sub{font-size:11px;color:#7f90b0;font-weight:400;margin-left:6px}
 .x{width:${IS_MOBILE ? '32px' : '26px'};height:${IS_MOBILE ? '32px' : '26px'};border:0;border-radius:8px;
   background:rgba(255,255,255,.07);color:#c8d4ee;font-size:15px;cursor:pointer;line-height:1}
-.tabs{display:flex;gap:6px;padding:10px 12px 8px}
-.tab{flex:1;text-align:center;padding:${IS_MOBILE ? '10px' : '7px'};border-radius:9px;cursor:pointer;
-  background:rgba(255,255,255,.05);color:#93a3c2;font-size:${IS_MOBILE ? '13px' : '12px'};font-weight:600;
-  border:1px solid transparent;user-select:none}
+.tabs{display:flex;gap:5px;padding:10px 12px 8px}
+.tab{flex:1;text-align:center;padding:${IS_MOBILE ? '10px 2px' : '7px 2px'};border-radius:9px;cursor:pointer;
+  background:rgba(255,255,255,.05);color:#93a3c2;font-size:${IS_MOBILE ? '12px' : '11.5px'};font-weight:600;
+  white-space:nowrap;border:1px solid transparent;user-select:none}
 .tab.on{background:linear-gradient(140deg,rgba(34,211,238,.2),rgba(167,139,250,.2));
   color:#e9f4ff;border-color:rgba(120,180,255,.3)}
 .bd{flex:1;overflow-y:auto;padding:2px 12px 12px;overscroll-behavior:contain}
@@ -731,6 +749,8 @@
   border:1px solid rgba(140,180,255,.24);background:rgba(4,10,22,.7);color:#e6ecff;
   font-size:${IS_MOBILE ? '14px' : '12px'};font-family:inherit;outline:none}
 .inp:focus{border-color:rgba(34,211,238,.6)}
+.inp.ta{min-height:96px;resize:vertical;line-height:1.5;word-break:break-all;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px}
 .field{margin-bottom:7px}
 .field label{display:block;font-size:11px;color:#7d8fae;margin-bottom:4px}
 .badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:5px;
@@ -902,7 +922,7 @@
 
     /* 标签 */
     const tabs = el('div', 'tabs');
-    [['rules', '规则'], ['record', '记录'], ['list', '名单'], ['about', '说明']].forEach(function (t) {
+    [['rules', '规则'], ['record', '记录'], ['list', '名单'], ['backup', '备份'], ['about', '说明']].forEach(function (t) {
       const b = el('div', 'tab' + (state.tab === t[0] ? ' on' : ''), t[1]);
       b.addEventListener('click', function () {
         state.tab = t[0];
@@ -916,6 +936,7 @@
     if (state.tab === 'rules') buildRules(bd);
     else if (state.tab === 'record') buildRecord(bd);
     else if (state.tab === 'list') buildList(bd);
+    else if (state.tab === 'backup') buildBackup(bd);
     else buildAbout(bd);
     panel.appendChild(bd);
 
@@ -1279,6 +1300,261 @@
     bd.appendChild(note);
   }
 
+  /* ---------- 备份页：导入 / 导出 ---------- */
+
+  const BK_APP = 'settings-guard';
+
+  function buildBundle(all) {
+    const sites = {};
+    const add = function (site) {
+      if (!site || sites[site]) return;
+      let raw = null;
+      if (site === SITE && state.cfg) raw = state.cfg;
+      else raw = jget('sg:rules:' + site, null);
+      if (!raw) return;
+      const c = normalize(JSON.parse(JSON.stringify(raw)));
+      if (!c.storage.length && !c.cookie.length && !c.ui.length) return;
+      sites[site] = c;
+    };
+    if (all) readSiteIndex().forEach(add);
+    add(SITE);
+    return {
+      app: BK_APP,
+      schema: 1,
+      exportedAt: new Date().toISOString(),
+      platform: IS_MOBILE ? 'mobile' : 'pc',
+      hosts: { wl: wlCustom(), bl: blCustom() },
+      sites: sites
+    };
+  }
+
+  function stamp() {
+    const d = new Date();
+    const p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  }
+
+  function saveText(name, text) {
+    return new Promise(function (resolve) {
+      const blob = new Blob([text], { type: 'application/json' });
+      const fallback = function () {
+        try {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = name;
+          a.style.display = 'none';
+          (document.body || document.documentElement).appendChild(a);
+          a.click();
+          setTimeout(function () { try { URL.revokeObjectURL(url); a.remove(); } catch (e) {} }, 5000);
+          resolve('下载');
+        } catch (e) { resolve('失败'); }
+      };
+      let picker = null;
+      try { picker = W.showSaveFilePicker; } catch (e) { picker = null; }
+      if (typeof picker !== 'function') { fallback(); return; }
+      try {
+        W.showSaveFilePicker({
+          suggestedName: name,
+          types: [{ description: 'JSON 备份', accept: { 'application/json': ['.json'] } }]
+        }).then(function (handle) {
+          return handle.createWritable().then(function (w) {
+            return w.write(blob).then(function () { return w.close(); });
+          });
+        }).then(function () { resolve('已保存'); })
+          .catch(function (e) {
+            if (e && e.name === 'AbortError') resolve('已取消');
+            else fallback();
+          });
+      } catch (e) { fallback(); }
+    });
+  }
+
+  function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function mergeCfg(cur, inc, res) {
+    const out = normalize(JSON.parse(JSON.stringify(cur || {})));
+    const sk = function (it) { return (it.scope === 'session' ? 'session' : 'local') + '|' + it.key; };
+    inc.storage.forEach(function (it) {
+      const i = out.storage.findIndex(function (x) { return sk(x) === sk(it); });
+      if (i === -1) { out.storage.push(it); res.added++; }
+      else if (JSON.stringify(out.storage[i]) !== JSON.stringify(it)) { out.storage[i] = it; res.replaced++; }
+    });
+    inc.cookie.forEach(function (it) {
+      const i = out.cookie.findIndex(function (x) { return x.name === it.name; });
+      if (i === -1) { out.cookie.push(it); res.added++; }
+      else if (JSON.stringify(out.cookie[i]) !== JSON.stringify(it)) { out.cookie[i] = it; res.replaced++; }
+    });
+    inc.ui.forEach(function (it) {
+      const i = out.ui.findIndex(function (x) { return x.check === it.check && x.click === it.click; });
+      if (i === -1) { out.ui.push(it); res.added++; }
+    });
+    return out;
+  }
+
+  function mergeImport(obj) {
+    const res = { sites: 0, added: 0, replaced: 0, wl: 0, bl: 0, err: '' };
+    if (!obj || typeof obj !== 'object') { res.err = '不是有效的 JSON 对象'; return res; }
+    if (obj.app && obj.app !== BK_APP) { res.err = '不是本脚本的备份（app = ' + obj.app + '）'; return res; }
+    if (!obj.sites && !obj.hosts) { res.err = '备份里既没有 sites 也没有 hosts'; return res; }
+
+    const hosts = obj.hosts || {};
+    if (Array.isArray(hosts.wl)) {
+      const before = wlCustom().length;
+      writeList(K_WL, wlCustom().concat(hosts.wl));
+      res.wl = wlCustom().length - before;
+    }
+    if (Array.isArray(hosts.bl)) {
+      const before = blCustom().length;
+      writeList(K_BL, blCustom().concat(hosts.bl));
+      res.bl = blCustom().length - before;
+    }
+
+    const sites = obj.sites || {};
+    const index = readSiteIndex();
+    let touchedSelf = false;
+    Object.keys(sites).forEach(function (site) {
+      const inc = normalize(sites[site]);
+      const key = 'sg:rules:' + site;
+      const cur = (site === SITE && state.cfg) ? state.cfg : normalize(jget(key, null));
+      const out = mergeCfg(cur, inc, res);
+      if (site === SITE) { state.cfg = out; touchedSelf = true; }
+      else jset(key, out);
+      if (index.indexOf(site) === -1) index.push(site);
+      res.sites++;
+    });
+    jset(K_SITES, index.sort());
+    if (touchedSelf) saveCfg();
+    return res;
+  }
+
+  function buildBackup(bd) {
+    const tip0 = el('div', 'hint',
+      '导出会把「名单（白/黑）+ 规则（storage / cookie / ui）」打包成一个 JSON。' +
+      '导入是合并：同站同项以文件里的为准，其余保留，不会清空你现有的东西。');
+    bd.appendChild(tip0);
+
+    /* 导出 */
+    bd.appendChild(el('div', 'sec', '导出'));
+
+    const b1 = el('div', 'bar');
+    const expCur = el('button', 'btn pri', '导出本页');
+    expCur.addEventListener('click', function () {
+      const bd2 = buildBundle(false);
+      const name = 'settings-guard-' + normHost(HOST) + '-' + stamp() + '.json';
+      const n = Object.keys(bd2.sites).length;
+      saveText(name, JSON.stringify(bd2, null, 2)).then(function (how) {
+        toast(how + '：' + n + ' 个站点规则 + 名单 ' + (bd2.hosts.wl.length + bd2.hosts.bl.length) + ' 条');
+      });
+    });
+    b1.appendChild(expCur);
+
+    const expAll = el('button', 'btn gho', '导出全部站点');
+    expAll.addEventListener('click', function () {
+      const bd2 = buildBundle(true);
+      const name = 'settings-guard-all-' + stamp() + '.json';
+      const keys = Object.keys(bd2.sites);
+      saveText(name, JSON.stringify(bd2, null, 2)).then(function (how) {
+        toast(how + '：' + keys.length + ' 个站点' + (keys.length ? '（' + keys.join('、').slice(0, 40) + '…）' : ''));
+      });
+    });
+    b1.appendChild(expAll);
+    bd.appendChild(b1);
+
+    const b2 = el('div', 'bar');
+    const cp = el('button', 'btn gho', '复制全部到剪贴板');
+    cp.addEventListener('click', function () {
+      const text = JSON.stringify(buildBundle(true), null, 2);
+      toast(copyText(text) ? '已复制 ' + text.length + ' 字符' : '复制失败，改用导出');
+    });
+    b2.appendChild(cp);
+    bd.appendChild(b2);
+
+    /* 导入 */
+    bd.appendChild(el('div', 'sec', '导入'));
+    const ta = el('textarea', 'inp ta');
+    ta.placeholder = '把备份 JSON 粘到这里，或点下面的「选择文件」';
+    ta.spellcheck = false;
+    bd.appendChild(ta);
+
+    const fileRow = el('div', 'bar');
+    const pick = el('button', 'btn gho', '选择文件…');
+    const fi = document.createElement('input');
+    fi.type = 'file';
+    fi.accept = '.json,application/json';
+    fi.style.display = 'none';
+    fi.addEventListener('change', function () {
+      const f = fi.files && fi.files[0];
+      if (!f) return;
+      const fr = new FileReader();
+      fr.onload = function () { ta.value = String(fr.result || ''); toast('已读入 ' + f.name + '，点「导入」确认'); };
+      fr.onerror = function () { toast('读取文件失败'); };
+      fr.readAsText(f);
+      fi.value = '';
+    });
+    pick.addEventListener('click', function () { fi.click(); });
+    fileRow.appendChild(pick);
+
+    const doImport = el('button', 'btn pri', '导入');
+    doImport.addEventListener('click', function () {
+      const text = (ta.value || '').trim();
+      if (!text) { toast('先粘贴 JSON 或选择文件'); return; }
+      let obj = null;
+      try { obj = JSON.parse(text); } catch (e) { toast('JSON 解析失败：' + e.message); return; }
+      const r = mergeImport(obj);
+      if (r.err) { toast(r.err); return; }
+      ta.value = '';
+      renderPanel();
+      toast('导入完成：' + r.sites + ' 站，新增 ' + r.added + ' 项 / 覆盖 ' + r.replaced +
+        ' 项，名单 +' + (r.wl + r.bl) + ' 条（刷新后生效）');
+    });
+    fileRow.appendChild(doImport);
+    bd.appendChild(fileRow);
+    bd.appendChild(fi);
+
+    /* 云盘 */
+    bd.appendChild(el('div', 'sec', '云盘同步'));
+    const cloud = el('div', 'hint');
+    cloud.textContent =
+      '自动同步到 OneDrive 需要你先在 Azure 注册应用、拿 client_id 走 OAuth 授权，' +
+      '浏览器脚本做不到「免配置静默同步」，所以脚本不内置账号登录。\n' +
+      '能用的做法是「导出文件 + 网盘客户端同步」：点「导出」时把保存位置选到 OneDrive 同步文件夹' +
+      '（如 C:\\Users\\你\\OneDrive\\Backup），文件就会被 OneDrive 自动传上去；换机器后从那个文件夹' +
+      '选文件导入即可。\n' +
+      '手机会直接走浏览器下载，把文件放进 OneDrive / 坚果云 / 微云 的同步目录也行。';
+    bd.appendChild(cloud);
+
+    const b3 = el('div', 'bar');
+    const toCloud = el('button', 'btn gho', '另存到 OneDrive 文件夹…');
+    toCloud.addEventListener('click', function () {
+      const bd2 = buildBundle(true);
+      saveText('settings-guard-all-' + stamp() + '.json', JSON.stringify(bd2, null, 2)).then(function (how) {
+        if (how === '已取消') { toast('已取消'); return; }
+        toast(how === '下载' ? '已下载，请手动移到 OneDrive 同步文件夹' : '已保存到所选文件夹（选 OneDrive 目录即自动同步）');
+      });
+    });
+    b3.appendChild(toCloud);
+    bd.appendChild(b3);
+  }
+
   /* ---------- 说明页 ---------- */
 
   function buildAbout(bd) {
@@ -1326,6 +1602,14 @@
       '陌生站点从油猴菜单「名单：一键加入白名单」启用，或在「名单」页操作。\n' +
       '黑名单优先于白名单，键 gt_hosts_bl 与剧集 / 字幕 / 手势三套脚本共用。';
     bd.appendChild(wlNote);
+
+    bd.appendChild(el('div', 'sec', '备份与迁移'));
+    const bkNote = el('div', 'hint');
+    bkNote.textContent =
+      '「备份」页可以把名单和规则导出成 JSON，或把别处的备份合并进来。\n' +
+      '云同步走「导出到网盘文件夹」，脚本不内置网盘登录：自动同步 OneDrive 需要 Azure 应用注册和 OAuth，' +
+      '浏览器脚本做不成免配置的静默同步。';
+    bd.appendChild(bkNote);
 
     bd.appendChild(el('div', 'sec', '注意'));
     const note = el('div', 'hint');
@@ -1375,6 +1659,12 @@
       if (!state.rec) { toast('还没有开始记录'); return; }
       finishRecord();
       if (state.ui && !state.ui.panel) openPanel();
+    });
+
+    GM_registerMenuCommand('💾 备份 / 导入设置', function () {
+      if (!state.ui || !state.ui.panel) openPanel();
+      state.tab = 'backup';
+      renderPanel();
     });
   }
 
