@@ -2,8 +2,9 @@
 // @name         视频字幕外挂调节（手机版）
 // @name:en      Subtitle Adjuster (Mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.0.0.1.3
+// @version      12.0.0.1.4
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// @changelog   2026-12-16 12.0.0.1.4 修「全屏后悬浮按钮不见」与「退出接管后站点字幕不显示」：补上一直缺失的 syncToFullscreen()（原先调用的是不存在的函数，异常被吞掉，进全屏后站点重建 DOM 就没人再搬一次悬浮钮，且位置被全屏容器 transform 顶出界时自动夹回）；退出接管时把内部文字节点的 font-size/color/visibility 一起还原（以前只还原外层，原生字幕被永久涂成透明）；悬浮钮显示改用 !important 抵消站点全屏规则
 // @changelog   2026-12-16 12.0.0.1.3 修「接管原生字幕只闪一下就没了」：新增 iqVisibleText()，只抄页面上真正看得见的字（爱奇艺双语容器里带一个隐藏的备用语言块，原先把整层文抄进来、又把隐藏块当成正文，于是每次都判成「没字幕」直接把覆盖层收起）；删掉「猜文字块」的淡出判定；不再把脚本自己加的隐藏样式误当成站点淡出（那是自锁死循环）；隐藏日志增加「收起原因/是否自己盖住」
 // @changelog   2026-12-16 12.0.0.1.2 修「字幕/镜像层只出一句就停」：观察器改写按节点身份去重（原先站点新建同 class 的字幕层时仍挂在旧节点上，镜像从此不刷新）；镜像同步遇到已脱离文档的主层会自动找回当前层；控制台自检 __vsaLocalDebug() 改为直接打印 JSON 文本，并新增 [vsa] 轨迹日志（镜像显示/隐藏、重绑、外挂区间未命中），导出的控制台日志里能看到值
 // @changelog   2026-12-16 12.0.0.1.1 修外挂字幕「闪一下就消失」：刷新循环从 rAF 链改为 200ms 常驻定时器（暂停、站点换 video、重建 DOM 都不会断链），每轮自动重绑播放器并补挂覆盖层；定位结果统一夹进视口，避免有字却被顶到画面外；新增控制台自检 __vsaLocalDebug()
@@ -986,6 +987,38 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 try { host.appendChild(el); } catch (e) {}
             }
         });
+    }
+
+    /**
+     * 全屏时把面板 / 悬浮钮搬进 top layer 那棵子树。
+     * 原先 applyStyle 里调用的 syncToFullscreen() 根本没有定义，异常被外层 try/catch 吞掉，
+     * 于是「进全屏后站点又重建了一次播放器 DOM」就没人再搬一次 —— 悬浮钮留在被丢弃的节点里，全屏下看不见。
+     */
+    function syncToFullscreen() {
+        if (IN_FRAME) return;
+        const host = getUiHost();
+        try { mountUiChrome(); } catch (e) { /* ignore */ }
+        if (!fabEl || !fabEl.isConnected) return;
+        try {
+            if (fabEl.parentElement !== host) host.appendChild(fabEl);
+            // 站点常给全屏容器加 transform/overflow，fixed 的参照系会换成它，位置可能被算出界
+            if (host && host !== document.documentElement) {
+                const box = host.getBoundingClientRect();
+                if (box.width > 0 && box.height > 0) {
+                    const now = fabEl.getBoundingClientRect();
+                    const outY = now.top < box.top - 1 || now.bottom > box.bottom + 1;
+                    const outX = now.left < box.left - 1 || now.right > box.right + 1;
+                    if (outY) {
+                        fabEl.style.setProperty('top', Math.round(box.height / 2 - 23) + 'px', 'important');
+                        fabEl.style.setProperty('bottom', 'auto', 'important');
+                    }
+                    if (outX) {
+                        fabEl.style.setProperty('right', '12px', 'important');
+                        fabEl.style.removeProperty('left');
+                    }
+                }
+            }
+        } catch (e) { /* ignore */ }
     }
 
     /** 位置微调：正值 = 继续下移（0..150），负值 = 上移（0..-30）。统一在这里取，别在各处再算一遍符号 */
@@ -1981,11 +2014,21 @@ aa-videoplayer .vjs-text-track-cue > div,
             const line = iqMirrorEl.firstElementChild;
             if (line) line.textContent = '';
         }
+        // 还原被覆盖层顶掉的原生字幕（含子节点！）
+        // 之前只还原了字幕层本身，iqHideSources 压在内部 span/p/div 上的
+        // font-size:0 / color:transparent / visibility:hidden 全留着，
+        // 于是「关掉接管 / 退出全屏」后站点原生字幕被永久涂黑 —— 表现就是页面模式下字幕不显示。
         document.querySelectorAll('[data-vsa-iqhide]').forEach((el) => {
-            el.style.removeProperty('visibility');
-            el.style.removeProperty('opacity');
-            el.style.removeProperty('display');
-            el.style.removeProperty('pointer-events');
+            ['visibility', 'opacity', 'display', 'pointer-events', 'font-size', 'color', 'line-height'].forEach((p) => {
+                try { el.style.removeProperty(p); } catch (e) { /* ignore */ }
+            });
+            try {
+                el.querySelectorAll('span, p, div').forEach((ch) => {
+                    ['visibility', 'opacity', 'font-size', 'color'].forEach((p) => {
+                        try { ch.style.removeProperty(p); } catch (e) { /* ignore */ }
+                    });
+                });
+            } catch (e) { /* ignore */ }
             el.removeAttribute('data-vsa-iqhide');
         });
     }
@@ -5515,9 +5558,10 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (fabEl && !fabEl.isConnected) fabEl = null;
         if (fabEl && fabEl.isConnected) {
             try {
-                fabEl.style.display = 'flex';
-                fabEl.style.visibility = 'visible';
-                fabEl.style.opacity = fabEl.style.opacity || '1';
+                // 用 !important 压：全屏态站点常给自己容器里的元素写 display:none 一类的规则
+                fabEl.style.setProperty('display', 'flex', 'important');
+                fabEl.style.setProperty('visibility', 'visible', 'important');
+                if (!fabEl.style.opacity) fabEl.style.opacity = '1';
                 const host = getUiHost();
                 if (fabEl.parentElement !== host) host.appendChild(fabEl);
             } catch (e) { /* ignore */ }
