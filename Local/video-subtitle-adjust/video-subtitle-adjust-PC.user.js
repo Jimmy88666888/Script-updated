@@ -2,8 +2,9 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.0.0.1.0
+// @version      11.0.0.1.1
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// @changelog   2026-12-16 11.0.0.1.1 修外挂字幕「闪一下就消失」：刷新循环从 rAF 链改为 200ms 常驻定时器（暂停、站点换 video、重建 DOM 都不会断链），每轮自动重绑播放器并补挂覆盖层；定位结果统一夹进视口，避免有字却被顶到画面外；新增控制台自检 __vsaLocalDebug()
 // @changelog   2026-12-16 11.0.0.1.0 新增「名单：一键加入白名单/黑名单（本站）」常驻菜单：任何站点都能从扩展菜单一键加名单，方便悬浮面板打不开的陌生站（黑名单存 gt_hosts_bl，三套脚本两端互通，与白名单互斥）；黑名单站点整页不启用，其余功能触发条件不变
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.2.0.36.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
@@ -3809,6 +3810,17 @@ aa-videoplayer .vjs-text-track-cue > div,
     let localName = '';
     let localEl = null;
     let localRaf = 0;
+    let localTimer = 0;
+    /** 外挂字幕刷新循环：用定时器而不是 rAF 链，暂停/换 video/站点重建 DOM 都不会让字幕卡死 */
+    function startLocalLoop() {
+        if (localTimer) return;
+        localTimer = setInterval(() => { try { localTick(); } catch (e) { /* ignore */ } }, 200);
+    }
+    function stopLocalLoop() {
+        if (!localTimer) return;
+        try { clearInterval(localTimer); } catch (e) { /* ignore */ }
+        localTimer = 0;
+    }
     let localKey = '';
 
     /** 优先 UTF-8；出现替换字符说明多是 GBK/GB18030 字幕，再回退一次 */
@@ -3934,6 +3946,8 @@ aa-videoplayer .vjs-text-track-cue > div,
                 top = Math.min(top, window.innerHeight - need - 2);
                 top = Math.max(0, Math.round(top));
             }
+            // 兜底：算出来的位置必须落在视口里，避免「有字但被顶到画面外」看起来像字幕消失
+            top = Math.min(Math.max(0, Math.round(top)), Math.max(0, window.innerHeight - need));
             line.style.removeProperty('bottom');
             line.style.setProperty('top', (top - vr.top) + 'px', 'important');
             return;
@@ -3951,7 +3965,8 @@ aa-videoplayer .vjs-text-track-cue > div,
     function localTick() {
         localRaf = 0;
         const video = pickVideo();
-        if (!video || !localCues.length) { hideLocal(); return; }
+        if (!localCues.length) { hideLocal(); stopLocalLoop(); return; }
+        if (!video) return;   // 播放器还没就绪：循环继续，等它出现
         // SPA / YouTube 可能重建字幕层或重新打开 CC，外挂在用时周期性再藏一次
         // YouTube 更勤（约每 400ms 一轮），其它站仍约 1.5s
         try {
@@ -3963,6 +3978,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 syncLocalOverSiteSoft();
             }
         } catch (e) { /* ignore */ }
+        try { bindLocalVideo(video); } catch (e) { /* ignore */ }
         const layer = ensureLocalLayer(video);
         const line = layer.querySelector('.vsa-sub-line');
         const t = video.currentTime;
@@ -3984,7 +4000,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         } else {
             hideLocal();
         }
-        if (!video.paused) localRaf = requestAnimationFrame(localTick);
+        // 循环由 startLocalLoop 的定时器驱动：不再依赖「正在播放」才续命
     }
 
     function bindLocalVideo(video) {
@@ -3992,7 +4008,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         video.__vsaLocalBound = true;
         ['play', 'seeked', 'timeupdate', 'loadedmetadata'].forEach((ev) => {
             video.addEventListener(ev, () => {
-                if (localCues.length && !localRaf) localRaf = requestAnimationFrame(localTick);
+                if (localCues.length) startLocalLoop();
             });
         });
     }
@@ -4003,6 +4019,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (!video) { hideLocal(); return; }
         bindLocalVideo(video);
         ensureLocalLayer(video);
+        startLocalLoop();
         localTick();
     }
 
@@ -4153,6 +4170,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (video) bindLocalVideo(video);
         applyLocalHideSoft(true);
         try { applyStyle(); } catch (e) { /* ignore */ } // 刷新外挂不透明度与隐藏 CSS
+        startLocalLoop();
         localTick();
         refreshPanelSubstatus();
     }
@@ -4161,6 +4179,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         localCues = [];
         localName = '';
         localKey = '';
+        stopLocalLoop();
         if (localRaf) { cancelAnimationFrame(localRaf); localRaf = 0; }
         if (localEl) { localEl.remove(); localEl = null; }
         applyLocalHideSoft(false);
@@ -4168,6 +4187,20 @@ aa-videoplayer .vjs-text-track-cue > div,
         refreshPanelSubstatus();
         toast('已清除本地字幕');
     }
+
+    // 排查用：控制台执行 __vsaLocalDebug() 打印外挂字幕当前状态
+    try {
+        window.__vsaLocalDebug = () => {
+            let v = null;
+            try {
+                const vv = pickVideo();
+                if (vv) { const r = vv.getBoundingClientRect(); v = { t: +vv.currentTime.toFixed(2), paused: vv.paused, w: Math.round(r.width), h: Math.round(r.height) }; }
+            } catch (e) { /* ignore */ }
+            let disp = null;
+            try { disp = localEl ? getComputedStyle(localEl).display : null; } catch (e) { /* ignore */ }
+            return { 字幕条数: localCues.length, 文件名: localName, 元素在页面上: !!(localEl && localEl.isConnected), 元素display: disp, 定时器: !!localTimer, 已隐藏站点字幕: localHideSoftActive, 播放器: v, 开关: config.enabled };
+        };
+    } catch (e) { /* ignore */ }
 
     function refreshPanelSubstatus() {
         if (!panelEl || !panelEl.isConnected) return;
