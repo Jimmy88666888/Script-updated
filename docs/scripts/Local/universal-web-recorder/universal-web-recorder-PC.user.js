@@ -11,11 +11,6 @@
 // @changelog   2026-12-16 0.1.18.1 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-13 1.17.0 新增「框选区域」（截图 / 长截屏 / 动图 / 录制只取选区）、「长截屏」（整页 PNG）、「动图」（低帧率采帧导出 GIF，无需联网组件）
 // @changelog   2026-12-14 1.18.1 修复 CSS 内联把 url(#…) / url(%23…) 页内引用改写成绝对地址，导致 SVG 滤镜、渐变失效
-// @changelog   2026-12-14 1.18.0 单文件保存向 SingleFile 靠拢：CSS 里的背景图/字体真正内联成 data URL（原来只转成绝对地址）、页面内 <style> 一起处理、canvas 转图片、<picture><source> 清理、video poster 内联；资源去重 + 字体与单资源上限
-// @changelog   2026-12-13 1.16.0 隐藏后去掉原位细条与残留阴影，仅保留边缘恢复条；清理 box-shadow 残留
-// @changelog   2026-12-12 1.15.4 YouTube 强制 TT 下强化注入：createPolicy + DOMParser/iframe 导入节点，避免 createHTMLDocument/createContextualFragment sink 失败导致录屏面板不出现
-// @changelog   2026-12-12 1.15.3 修复 YouTube 上仍可能“不启用”：TT 兜底 createHTMLDocument 路径改走原生 innerHTML setter，避免 patch 后递归失败；replaceChildren 不可用时降级清空再 append
-// @changelog   2026-12-11 1.15.2 修复 YouTube 上仍不显示悬浮球：Trusted Types 兜底补 createHTMLDocument 解析路径（沙箱内 DOMParser 不可用时），面板仍按原模板注入
 // @updateURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/universal-web-recorder/universal-web-recorder-PC.user.js
 // @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/universal-web-recorder/universal-web-recorder-PC.user.js
 // @description  PC edition: screen/tab recording, video-only recording (no overlays), real-pixel screenshots, single-file webpage saving, draggable gear panel with lock/hide.

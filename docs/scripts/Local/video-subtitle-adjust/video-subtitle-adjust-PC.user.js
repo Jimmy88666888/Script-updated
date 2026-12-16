@@ -2,34 +2,14 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.0.0.1.4
+// @version      11.0.0.2.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// @changelog   2026-12-16 11.0.0.2.0 新增「非全屏字号」滑条：页面模式可以用独立字号（0 = 跟随主字号），进全屏自动用主字号；样式、外挂行高估算、原生层保底全部改用 effectiveFontSize() 统一取值，避免两处字号不一致
 // @changelog   2026-12-16 11.0.0.1.4 修「全屏后悬浮按钮不见」与「退出接管后站点字幕不显示」：补上一直缺失的 syncToFullscreen()（原先调用的是不存在的函数，异常被吞掉，进全屏后站点重建 DOM 就没人再搬一次悬浮钮，且位置被全屏容器 transform 顶出界时自动夹回）；退出接管时把内部文字节点的 font-size/color/visibility 一起还原（以前只还原外层，原生字幕被永久涂成透明）；悬浮钮显示改用 !important 抵消站点全屏规则
 // @changelog   2026-12-16 11.0.0.1.3 修「接管原生字幕只闪一下就没了」：新增 iqVisibleText()，只抄页面上真正看得见的字（爱奇艺双语容器里带一个隐藏的备用语言块，原先把整层文抄进来、又把隐藏块当成正文，于是每次都判成「没字幕」直接把覆盖层收起）；删掉「猜文字块」的淡出判定；不再把脚本自己加的隐藏样式误当成站点淡出（那是自锁死循环）；隐藏日志增加「收起原因/是否自己盖住」
 // @changelog   2026-12-16 11.0.0.1.2 修「字幕/镜像层只出一句就停」：观察器改写按节点身份去重（原先站点新建同 class 的字幕层时仍挂在旧节点上，镜像从此不刷新）；镜像同步遇到已脱离文档的主层会自动找回当前层；控制台自检 __vsaLocalDebug() 改为直接打印 JSON 文本，并新增 [vsa] 轨迹日志（镜像显示/隐藏、重绑、外挂区间未命中），导出的控制台日志里能看到值
 // @changelog   2026-12-16 11.0.0.1.1 修外挂字幕「闪一下就消失」：刷新循环从 rAF 链改为 200ms 常驻定时器（暂停、站点换 video、重建 DOM 都不会断链），每轮自动重绑播放器并补挂覆盖层；定位结果统一夹进视口，避免有字却被顶到画面外；新增控制台自检 __vsaLocalDebug()
 // @changelog   2026-12-16 11.0.0.1.0 新增「名单：一键加入白名单/黑名单（本站）」常驻菜单：任何站点都能从扩展菜单一键加名单，方便悬浮面板打不开的陌生站（黑名单存 gt_hosts_bl，三套脚本两端互通，与白名单互斥）；黑名单站点整页不启用，其余功能触发条件不变
-// @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
-// @changelog   2026-12-16 0.2.0.36.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
-// @changelog   2026-12-16 0.2.0.36 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
-// @changelog   2026-12-15 2.0.36 通盘优化：启动判定加通用播放器容器兜底；修帧内白名单判断踩 TDZ；菜单只注册一次；白名单缓存。
-// @changelog   2026-12-15 2.0.35 白名单支持导入/导出（txt 每行一个域名或 JSON）与多行粘贴；与剧集脚本名单互通
-// @changelog   2026-12-15 2.0.33 原生 CC 在正常出字时不再另起脚本自己那层（iqBelowBar 显式设成开才照旧接管）
-// @changelog   2026-12-15 2.0.32 数字潮 szctv.net/.com 加进白名单与播放器帧白名单；已有 CC 字幕或翻译插件字幕在显示且用户没挂本地外挂时，不再启用脚本自己的镜像/接管层；帧内每 4 秒重读一次配置，父页面板改动能跟上
-// @changelog   2026-12-15 2.0.31 通用：已适配站优先正常模式；非适配站在 iframe 播放器场景启用华人式 CSS-only/帧内路径
-// @changelog   2026-12-15 2.0.30 华人站：字幕只写 CSS；禁用 1.2s 内联轮询与裁切/overflow，避免进度条与剧名消失
-// @changelog   2026-12-15 2.0.29 修复误伤：iframe 强制样式不再抬超高 z-index/display:block；跳过进度条与剧名层；字幕层 pointer-events:none
-// @changelog   2026-12-15 2.0.28 华人站系统大全屏根因：去掉 @noframes + 允许 /Player/ iframe 内运行，字幕样式在 top layer 内直接生效
-// @changelog   2026-12-15 2.0.27 华人站系统大全屏：加强同源 iframe 字幕注入（不依赖 effectsActive 误判；全屏后多轮重试；cue/art 内联强制）
-// @changelog   2026-12-15 2.0.26 华人站：父页 @noframes 进不了播放器 iframe，大全屏时往同源 /Player/ iframe 注入字幕 CSS，使样式在原生全屏下生效
-// @changelog   2026-12-15 2.0.25 修复误伤：取消「原生大全屏一律不启用样式」，恢复各站正常覆盖；仅保留华人站不 exit/不桥接全屏
-// @changelog   2026-12-15 2.0.24 大全屏不启用样式；华人站禁用 recover exit+request 与 FS 桥接
-// @changelog   2026-12-14 2.0.23 华人直播 huaren.live：修复字幕脚本不启动——加入视频站白名单与 isKnownPlayerPage；加强 ArtPlayer 字幕选择器；原生全屏落在 <video> 时改挂播放器容器 / fix startup on huaren.live: whitelist + known player; ArtPlayer selectors; FS host recovery
-// @changelog   2026-12-13 2.0.21 修爱奇艺全屏时外挂字幕角标拖不动：播放器在捕获阶段吞掉 pointerdown，角标自身监听收不到；改为 window 捕获阶段接管拖动，锁定态给出提示，拖动不再触发播放器控件
-// @changelog   2026-12-13 2.0.20 过滤今日热播类型标签（支持「都市 · 家庭」带空格分隔）；补充常见类型词整行丢弃
-// @changelog   2026-12-13 2.0.19 放宽对白保留：短台词不再误删；仅滤明确轨名/剧名/类型；全滤空时回退最长行防漏句
-// @changelog   2026-12-13 2.0.18 WeTV：过滤剧名后缀（未剪辑版等）与热播标题叠字；覆盖层去重只留一句对白；藏原生时连子节点字体一并压掉
-// @changelog   2026-12-13 2.0.17 WeTV 覆盖层：加强过滤节目标题/类型串（如「出发团…4.0」「爱情·奇幻·古装」），按对白特征打分保留真台词
 // @description  调节页面视频字幕（字号/颜色/描边/背景/位置/透明度）；自动排除弹幕、屏幕弹窗、菜单与占位文案，仅作用于真字幕层；仅在有效长视频页启用。
 // @description:en Adjust subtitle size, color, outline, background, position and opacity; ignores danmaku, popups, menus and placeholder text; only active on real long-form video pages.
 // @author       Jackson Smith
@@ -664,6 +644,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         schema: 3,             // 配置结构版本：老配置（无此字段或更小）用于迁移判断
         enabled: true,
         fontSize: 22,          // px
+        fontSizeWindow: 0,     // px：非全屏（页面模式）专用字号；0 = 跟随上面的 fontSize
         fontWeight: 600,
         color: '#ffffff',
         strokeColor: '#000000',
@@ -694,7 +675,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     };
 
     const SITE_STORAGE_KEY = 'video_subtitle_adjust_site_v1';
-    const SITE_KEYS = ['fontSize', 'fontWeight', 'color', 'strokeColor', 'strokeWidth', 'bgColor', 'bgOpacity', 'bottom', 'bottomOffset', 'iqBelowBar', 'letterbox', 'cropBars', 'opacity', 'letterSpacing', 'lineHeight', 'maxWidth', 'fullscreenOnly'];
+    const SITE_KEYS = ['fontSize', 'fontSizeWindow', 'fontWeight', 'color', 'strokeColor', 'strokeWidth', 'bgColor', 'bgOpacity', 'bottom', 'bottomOffset', 'iqBelowBar', 'letterbox', 'cropBars', 'opacity', 'letterSpacing', 'lineHeight', 'maxWidth', 'fullscreenOnly'];
     let siteOverrides = {};
     let globalConfig = null;
 
@@ -1203,10 +1184,17 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function bottomOffsetPx() {
         return Math.max(-30, Math.min(150, Math.round(Number(config.bottomOffset) || 0)));
     }
+    /** 当前生效字号：非全屏且单独设了「非全屏字号」时用它，否则用主字号 */
+    function effectiveFontSize() {
+        const main = Math.max(10, Math.min(100, Number(config.fontSize) || 22));
+        const win = Number(config.fontSizeWindow) || 0;
+        if (win > 0 && !isFullscreen()) return Math.max(10, Math.min(100, win));
+        return main;
+    }
 
     /** 把面板配置折算成一组样式值：站点字幕与本地外挂字幕共用同一套口径 */
     function styleVars() {
-        const fs = Math.max(10, Math.min(100, Number(config.fontSize) || 22));
+        const fs = effectiveFontSize();
         const fw = config.fontWeight || 600;
         const color = config.color || '#ffffff';
         const stroke = config.strokeColor || '#000000';
@@ -2906,7 +2894,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         const off = bottomOffsetPx();
         const lineEl = el.firstElementChild;
         const lineH = lineEl ? lineEl.getBoundingClientRect().height : 0;
-        const fs0 = Number(config.fontSize) || 22;
+        const fs0 = effectiveFontSize();
         const lh0 = Number(config.lineHeight) || 1.35;
         // 高度按最多两行估算，多行片头不会把 top 顶到画面中部
         const maxNeed = Math.round(fs0 * lh0 * 2.35 + 12);
@@ -4066,7 +4054,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (prof && belowBarOn(prof) && vr.height > 0) {
             const off = bottomOffsetPx();
             const lh = line.getBoundingClientRect().height || 0;
-            const estH = lh || Math.round((Number(config.fontSize) || 22) * (Number(config.lineHeight) || 1.35)) + 8;
+            const estH = lh || Math.round(effectiveFontSize() * (Number(config.lineHeight) || 1.35)) + 8;
             const need = estH + 4;
             // 与站点字幕覆盖层同一口径：放进画面外黑区（黑区通到屏幕底就贴底）
             const band = outerBlackBand(video);
@@ -5167,6 +5155,8 @@ aa-videoplayer .vjs-text-track-cue > div,
 
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                 <input type="range" id="vsa-fontSize" min="12" max="100" step="1" value="${config.fontSize}">
+                <label>非全屏字号 <span id="vsa-fontSizeWindow-val">${config.fontSizeWindow || 0}</span>px（0 = 跟随上面的字号）</label>
+                <input type="range" id="vsa-fontSizeWindow" min="0" max="100" step="1" value="${config.fontSizeWindow || 0}">
 
                 <label>距底部 <span id="vsa-bottom-val">${config.bottom}</span>%</label>
                 <input type="range" id="vsa-bottom" min="0" max="35" step="1" value="${config.bottom}">
@@ -5535,6 +5525,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             };
         };
         bindRange('vsa-fontSize', 'fontSize', (v) => parseInt(v, 10));
+        bindRange('vsa-fontSizeWindow', 'fontSizeWindow', (v) => parseInt(v, 10));
         bindRange('vsa-bottom', 'bottom', (v) => parseInt(v, 10));
         bindRange('vsa-bottomOffset', 'bottomOffset', (v) => parseInt(v, 10));
         bindRange('vsa-opacity', 'opacity');

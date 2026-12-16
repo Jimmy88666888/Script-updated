@@ -14,18 +14,6 @@
 // @changelog   2026-12-16 0.100.2.5.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 0.100.2.5 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-16 100.2.5 白名单与手机版对齐：菜单可把当前站点加入/导出/导入/清空（共用 gt_hosts_wl，名单互通），命中白名单无视非视频站黑名单；被挡站点只留一个「加入白名单」菜单入口；贴边进度条 120ms 定时器在页签隐藏时暂停；音量增强菜单初始化失败不再连带贴边进度条不启动 / site whitelist shared with the mobile build; edge progress ticker pauses when the tab is hidden
-// @changelog   2026-12-14 100.2.0 音量增强：超过 100% 走 WebAudio GainNode（最高 6 倍），音量键/手势越过后自动进增强档，每站记住增强档；同源才接管，跨域需手动开且可能无声；不改 DOM，不影响全屏 / volume boost over 100% via WebAudio gain
-// @changelog   2026-12-14 100.1.2 贴边进度条未播放段改为纯黑底（原为半透明灰），缓冲段压到很淡的白，未走区域看起来是纯黑 / the track (unplayed part) of the edge progress bar is now solid black
-// @changelog   2026-12-14 100.1.1 时间块改为紧贴屏幕左/右边缘、上下两行（「总 1:46:32」上、「剩 0:12:05」下），且只在全屏时出现；非全屏与原生视频全屏都不显示 / time chip hugs the left or right edge as two stacked rows, fullscreen only
-// @changelog   2026-12-14 100.1.0 时间显示改两列纵叠：左列「总 / 1:46:32」、右列「剩 / 0:12:05」，标签在上、数值在下且数字保持横排，纯黑底 + 纯白字 / total & remaining time as two stacked-label columns on a solid black chip
-// @changelog   2026-12-14 100.0.9 时间小字可切左右：菜单新增「时间显示位置（右/左）」，底部条默认贴右端上方 6px；右侧与站点播放控件撞车时切到左边即可 / time label can sit at the left or right end
-// @changelog   2026-12-14 100.0.8 贴边进度条右端加总时长/剩余时间小字（「总 1:46:32 · 剩 0:12:05」，11px 半透明底、不挡鼠标），菜单可开关；时间层单独一个节点，避免被进度条 overflow:hidden 裁掉 / show small total & remaining time at the right end of the edge progress bar
-// @changelog   2026-12-14 100.0.7 贴边进度条支持渐变色：填充由纯色改为「起始色 → 结束色」线性渐变，颜色锚在整条轨道上（进度 30% 只露出前 30% 的渐变，不会被压缩）；菜单新增「渐变色 开/关」与「渐变结束色」，关掉即退回原来的纯色
-// @changelog   2026-12-12 100.0.6 修复 YouTube 上仍可能“不启用”：TT 兜底 createHTMLDocument 路径改走原生 innerHTML setter，避免 patch 后递归失败；replaceChildren 不可用时降级清空再 append
-// @changelog   2026-12-11 100.0.5 修复贴边进度条在 YouTube 上不显示：进度条容器子元素缺失时自动重建（ensureChildren），tick/applyStyle 加空容器兜底，不再抛 TypeError
-// @changelog   2026-12-11 100.0.4 修复 YouTube 上贴边进度条不显示：子元素改用 createElement 建节点（不再依赖 HTML 解析），TT 兜底补 createHTMLDocument 解析路径（沙箱内 DOMParser 不可用时）
-// @changelog   2026-12-11 100.0.3 修复 YouTube 电脑端贴边进度条与顶部提示不显示：Trusted Types 拦掉 innerHTML / jQuery 建元素，改为 TT 兜底注入与 DOM 建节点
-// @changelog   2026-12-11 100.0.2 贴边进度条加粗 50%：默认高度 4px → 6px（菜单【贴边进度条】高度仍可 1–12px 自调）
 // @author       Jackson Smith
 // @namespace  local.edge-userscripts/html5-video
 // @license    MIT

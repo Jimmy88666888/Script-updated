@@ -11,10 +11,6 @@
 // @changelog   2026-12-16 1.1.18.1 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-14 1.18.0 版本号跟电脑版对齐（单文件保存增强只在电脑版）
 // @changelog   2026-12-14 1.18.1 仅跟版本号（电脑版修复 CSS 内联误改页内 #fragment 引用）
-// @changelog   2026-12-13 1.17.0 新增「框选区域」（截图 / 长截屏 / 动图 / 录制只取选区）、「长截屏」（整页 PNG）、「动图」（低帧率采帧导出 GIF，无需联网组件）
-// @changelog   2026-12-13 1.16.0 隐藏后去掉原位细条与残留阴影；移动端悬浮球加大触控、适配安全区，边缘恢复条更易点
-// @changelog   2026-12-12 1.14.2 YouTube 强制 TT 下强化注入：createPolicy + DOMParser/iframe 导入节点
-// @changelog   2026-12-12 1.14.1 适配 YouTube Trusted Types：补 TT 兜底注入，避免 innerHTML 被拦导致悬浮球不出现（“不启用”）
 // @updateURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-mobile.user.js
 // @description  Mobile edition: touch-friendly recording, video-only recording (no overlays), real-pixel screenshots, single-file webpage saving, draggable gear panel with lock/hide.

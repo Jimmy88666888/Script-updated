@@ -9,44 +9,6 @@
 // @changelog   2026-12-16 0.10.1.63.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 0.10.1.63 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-15 v10.1.63 通盘优化：iframe 播放器帧改通用识别（isInPlayerFrame 不再「任意 iframe 都算播放器帧」）；油猴菜单不再重复注册；白名单读取加缓存。
-// @changelog   2026-12-15 10.1.62 设置面板新增「视频站白名单（自定义）」+ 名单导入导出（txt/json，每行一个域名，与手机版/字幕脚本互通）；门户/社交/电商等默认不启动，被挡页面只留一个油猴菜单「把当前站点加入视频站白名单」
-// @changelog   2026-12-15 10.1.61 假第1集：标题含电影/完整版时强制去掉；综艺无第2期证据也去掉误加第1
-// @changelog   2026-12-15 10.1.60 修复假第1集仍不剥：多集判断不再因页脚「电视剧/综艺」误判为多集；改按选集列表与标题内第2+集/期
-// @changelog   2026-12-15 10.1.59 综艺类：多期保留「第N期」；单期/无列表时剥掉误加的第1集/第1期（与电影页同逻辑）
-// @changelog   2026-12-15 10.1.58 华人站：电影页不再误加「第1集」（仅单集/无多集列表时剥掉假第1集）
-// @changelog   2026-12-15 10.1.57 通用：已适配站优先正常显示；非适配站在 iframe 播放器场景启用华人式帧内剧名/不抢全屏
-// @changelog   2026-12-15 10.1.56 设置面板全控件抗站点污染：checkbox/select/range/button 等强制可见可点（iq/wetv/youku 等）
-// @changelog   2026-12-15 10.1.55 设置面板勾选框：强制显示原生 checkbox（对抗 iq.com/wetv 站点把 input 藏掉）
-// @changelog   2026-12-15 10.1.54 进全屏：华人站禁用 requestFullscreen 桥接；checkFullscreen 不再调 demote；启动时清掉残留 CSS 伪全屏样式 / huaren: no FS bridge, no demote on change, clear leftover CSS-FS
-// @changelog   2026-12-15 10.1.53 修复进不了原生全屏：demoteIframeNativeFullscreen 不再 exitFullscreen / stop auto-exiting native fullscreen
-// @changelog   2026-12-14 10.1.52 横排去掉胶囊形胶囊外壳：border-radius 999px→10px，overflow 改为 visible，避免外框像椭圆裁切 / horizontal: drop pill radius 999px, use 10px rounded rect, overflow visible
-// @changelog   2026-12-14 10.1.51 PC 华人直播：网页全屏只显示父页一层剧名；仅原生 iframe 大全屏才用帧内一层；互斥避免双层叠字 / page-FS parent only; native iframe-FS frame only; no double overlay
-// @changelog   2026-12-14 10.1.50 PC 大全屏竖排：按实测高度把 top 钳进视口（与 clampVerticalTitleTop 同逻辑），居中不再因 translateY(-50%) 把「两京十五」顶出屏幕只剩「日第01集」 / clamp FS vertical title into viewport by measured height
-// @changelog   2026-12-14 10.1.49 PC 华人直播大全屏：修复帧内剧名被父页镜像逻辑 display:none；帧内居中按 config 重算（不再 transform:none）；父页/帧内双通道强制显示 / fix frame-local hidden by parent; center via config; dual-path show
-// @changelog   2026-12-14 10.1.48 PC 华人直播大全屏：改为始终 CSS 降级（退出 iframe 原生全屏并铺满），顶层剧名+设置常显；不再因「镜像成功」藏掉顶层导致全无 / PC huaren FS: always CSS-demote so title and settings stay on parent top layer
-// @changelog   2026-12-14 10.1.47 PC 大全屏镜像：强制 position:fixed 相对 iframe 视口（不再 absolute 挂 video 父级）；居中 top:50%+translate 不再因父级高度未撑满而飞出屏幕顶端 / PC FS mirror: always fixed to iframe viewport so center stays on-screen
-// @changelog   2026-12-14 10.1.46 PC 大全屏镜像：同步 titleEl 的 innerHTML（保留竖排多列/集数结构），不再只写 textContent；位置与 applyTitleStyle 对齐（贴边 0+margin）；补 padding/flex/letter-spacing；样式表不再写死颜色与 writing-mode / PC FS mirror: copy full title HTML, match side pin rules, keep column layout
-// @changelog   2026-12-14 10.1.45 PC 大全屏位置/颜色：按 config.position+offsetY 重算（居中用 50%+translate，不再贴顶）；颜色固定用 config.color；渐变在镜像中用纯色近似 / PC FS: recompute center/offsets from config; solid color from config.color
-// @changelog   2026-12-14 10.1.19 竖排细节：2~3 个字母/数字的短词（4K/3D/HD）用 text-combine-upright 合成一个汉字位，仍留在竖排流里；连着摆的装饰符号（——、··、|—）只留一个，占一个字位；字格计算同步这两条，折列点不再被多算 / short alnum runs and repeated decorative symbols now each occupy a single hanzi cell
-// @changelog   2026-12-14 10.1.18 电影页时长被拆成两个节点时（剧名+84 / 分钟），剧名尾巴只剩裸数字（火线狙击84、危情风云63）。新增兜底：标题尾部 2-4 位数字若在标题区里紧跟「分钟/小时」，且页面是电影/完整版，就整段剥掉 / when the runtime is split across nodes, drop the trailing bare digits that the page itself follows with a duration unit
-// @changelog   2026-12-14 10.1.17 时长过滤挪到统一出口：爱奇艺/国际站是提前 return 的，原来的过滤对它完全没生效（分钟数照旧挂到剧名后）；同时在标题清洗里整段剥除「106分钟 / 1小时46分」，电影页的裸数字集数一律不认 / move the runtime filter to the single exit point (the iQiyi path returns early and skipped it), strip runtime phrases anywhere, and never accept bare numbers as episodes on movie pages
-// @changelog   2026-12-14 10.1.16 折列容量改成「量已渲染的字」双向自校正：用 Range 逐字取矩形算真实字步，容量算多就少排一格、算少就多排一格（单段渲染也跑一次），大字号下「预估一列、实际两列」不再发生；诊断首行打上版本号 / calibrate the per-column capacity from the rendered glyph advance in both directions, and stamp the version into the diagnostics
-// @changelog   2026-12-14 10.1.15 集数不补零（第6期就是第6期，不再显示第06集）；集数单位以标签标题为准，爱奇艺综艺把「期」写成「集」时按标签标题改回；时长数字不再当集数（「106分钟」被吃成「什么意思夫妇 106」），电影页面的裸数字一律不认 / no zero-padding for episode numbers, take the unit from the tab title, and never treat runtime minutes as an episode number
-// @changelog   2026-12-14 10.1.14 字格步进改为离屏实测：53px 档真实步进约 74px（≈1.4×字号），原来按「字号+6」算成 59px，容量多算 2~3 格，导致整段剧名被判定「一列装得下」而走单段渲染、由 CSS 自动折列（第二列无从落底，诊断里显示「非FLEX / 1列」）；同时多列改为塞进自建 flex 容器按交叉轴落底，不再依赖宿主是否 flex / padding 量高 / derive the per-cell step from a real off-screen measurement and put column boxes inside a self-owned flex wrapper for bottom alignment
-// @changelog   2026-12-14 10.1.12 末列给集数留位：单列排满时不再把「集」挤到下一列顶上 / keep room for the episode cell in the last column instead of spilling the final glyph into a new column
-// @changelog   2026-12-14 10.1.13 竖排折列改为按首列实测字步反推容量（大字号的「没排到底就折列」根因是估算字步偏大），落底在 flex 宿主改用 align-self 交叉轴对齐，面板诊断新增一行「布局」真实数字 / derive column capacity from the measured glyph step, bottom-align columns via flex align-self, and print real layout numbers in the panel
-// @changelog   2026-12-14 10.1.11 竖排折列按实测校正（不再提前折列、末列真落底）；多列测高不再被父级拉伸污染；JSON-LD 里的「精彩短视频/精彩片段」等卡片标题一律当噪声丢弃 / fit vertical columns against the measured glyph bottom instead of the estimate, stop parent stretching from skewing column heights, and drop card-style JSON-LD names such as 精彩短视频
-// @changelog   2026-12-14 10.1.10 修刷新后剧名掉尾数字（辣警狂花3 → 辣警狂花）：播放器标题区先挂系列名时，只要标签标题/其它标题区以该名字开头并紧跟 1~3 位数字，就把编号补回剧名；已识别到集数时不补 / restore a trailing sequel number (e.g. 辣警狂花3) that the player header drops after a reload, unless an episode number was already detected
-// @changelog   2026-12-14 10.1.9 设置面板直接显示「诊断」：标签标题、标题区候选、JSON-LD/爱奇艺专用解析、旧覆盖清扫条数，刷新后不用开控制台就能判断旧剧名是从哪来的 / show a compact diagnostic block in the settings panel (tab title, heading candidates, JSON-LD and iQiyi parser results, purged count) so the stale title source is visible without the console
-// @changelog   2026-12-14 10.1.8 彻底清旧数据：启动时扫遍统一键/全局键/子域键，凡不是手动填的「自定义文字」一律抹掉并回写；面板识别结果加「来源」标注（自动/自定义），控制台留一行存储残留诊断，便于确认刷新后旧剧名到底从哪来 / purge stale custom titles across every storage key on startup, label the title source in the panel, and log a one-line storage diagnostic
-// @changelog   2026-12-14 10.1.7 不再保留旧数据：旧脚本存下的「自定义文字」升级时直接清空（面板不留旧名、没有恢复入口），显示完全走新规则；旧版按子域存的站点配置与 localStorage 旧键一并丢弃 / no legacy data is kept: old custom titles are wiped on upgrade, panel starts clean and automatic detection always wins
-// @changelog   2026-12-14 10.1.6 自定义文字改为「显式启用」：开关默认关闭，旧配置里残留的剧名（哪怕已被标成用户设置）一律不参与显示，自动识别始终优先；面板输入框旁新增「启用自定义文字」勾选，恢复/丢弃按钮同步开关 / custom title now needs an explicit switch that defaults off, so any leftover name in old storage can never override automatic detection
-// @changelog   2026-12-14 10.1.5 旧版遗留的「自定义文字」不再挡住新解析规则：启动时自动降级为「已停用」（保留原文，面板可一键恢复），爱奇艺登录/登出两套子域里的旧覆盖一并失效；旧版按子域存的站点配置补齐到同族统一键，面板改动一律视为新配置 / legacy custom title is retired on upgrade so new parsing rules win on iQIYI; per-subdomain site configs are merged into one key and panel edits count as new config
-// @changelog   2026-12-13 10.1.4 爱奇艺同族域名共用一份站点配置（登录/登出不再各读一套）；自定义文字只覆盖剧名、集数仍按页面识别；旧版遗留覆盖值在面板提示并可一键清除 / iQIYI subdomains share one config; custom text overrides the title only, episode still auto-detected; legacy overrides are flagged in the panel with a one-click clear
-// @changelog   2026-12-13 10.1.3 集数不再从片名里删掉：-03/_03/空格 03/多喜一家人01 归一化为补 0 集数标记（占一个汉字位），第N集/EP2/S1E2 同样归一化；只剥类型词（_电视剧）与时长（12秒）
-// @changelog   2026-12-13 10.1.2 修片名尾部数字被削掉（「某某某3」只剩「某某某」）：只在有分隔符或「空格+补零集数」时才剥尾部集数数字，片名自带的 2/3/10 等数字保留
-// @changelog   2026-12-13 10.1.1 标题含超过三位数的长数字/日期时也自动转横排（仍排除 EP 与普通第N期/季）
-// @changelog   2026-12-12 10.0.11 竖排内边距收紧：底部 20px→4px（VERT_PAD_Y 40→24），文字压到屏幕最底、直贴播放条上沿；列容量同步放宽 16px
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 

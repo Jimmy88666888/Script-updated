@@ -10,9 +10,6 @@
 // @changelog   2026-12-16 0.1.0.7 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-16 1.0.7 首页地址改为 CloudLink 目录（原 CloudLink-Desktop 已改名，点主页会 404）；Dropbox 只对文件/分享页加 dl=1，目录页与帮助页不再生成假直链；Aria2 推送时 GM_xmlhttpRequest 抛错会记为失败而不是让整批卡住；1drv.ms 支持 www 前缀
 // @changelog   1.0.3 增加 MDM 剪贴板导入提示、Aria2 推送结果反馈（成功/失败计数）与导出/复制失败提示
-// @changelog   1.0.4 导出与解析流程修订，界面文案未变（608→627 行）
-// @changelog   2026-12-02 1.0.5 电脑版脚本改名为 CloudLink-PC（原 CloudLink-Desktop），@namespace 归一为 local.edge-userscripts/CloudLink；版本号升 1 触发客户端自动更新
-// @changelog   2026-12-02 1.0.6 补全 1.0.3–1.0.4 历版改动说明
 // @description       国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。
 // @description:en Direct-link helper for international cloud drives: Google Drive / OneDrive / Dropbox. Copy direct links; export to IDM (.ef2), Mister Download Manager (MDM), Aria2 RPC, curl/aria2c.
 // @description:zh-CN 国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。

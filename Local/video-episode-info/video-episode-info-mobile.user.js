@@ -9,11 +9,6 @@
 // @changelog   2026-12-16 1.10.2.16.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 1.10.2.16 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   10.2.13 横排标题去掉圆角（竖排保持原样：贴左/贴右单边圆角、居中胶囊）
-// @changelog   10.2.x 全屏只留一份字：iframe 播放器按「画面在哪个文档就由谁画字」处理，父页是正本，帧内只在本帧全屏时用父页文字自绘；镜像只在原生全屏真的落在 iframe 上才注入，容器/网页全屏不注入（清掉左上角那层 ghost 竖排小字）。
-// @changelog   10.2.x 帧内不再自建、不自猜标题：不再拿「视频播放器」这类 document.title 或 h1 当剧名，统一沿用父页识别结果，父页没认出来就留空。
-// @changelog   10.2.x 节点唯一 + 静默自愈：同屏只留一份标题，清理重复时脚本自己那份永不删；节点被站点重渲染摘掉时只放回原位，不重算样式、不重放入场动画（重绘才是闪的根源）。
-// @changelog   10.2.x 不拦站点原生全屏：bilibili.tv 放行 requestFullscreen / webkitEnterFullscreen，恢复横屏；撤掉所有自动位移校正，避免把原本正常的位置带偏。
-// @changelog   10.2.x 自动兼容兜底：compatWatch 每 1.5 秒自检「认到字却看不见 / 出现两份」，连续 3 次异常（且出字超 4 秒）即自动切兼容方式并按站记忆，面板诊断显示启用状态；普通站点不受影响。
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 
