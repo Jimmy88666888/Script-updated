@@ -6,14 +6,14 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.0.0.1.0
+// @version      112.2.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 112.2.0.0.0 与电脑版同步：已知视频站不再无条件激活，改为 __gtHasRealPlayer() 判定（video 可见、有尺寸、占视口 5% 以上且已装载媒体，或播放器容器可见且够大）；不满足时退回探测循环，20 秒内每 0.5 秒重试并监听 DOM 变化，首页 / 详情页的预览小视频不会再误触发
 // @changelog   2026-12-16 112.0.0.1.0 新增「名单：一键加入白名单/黑名单（本站）」常驻菜单：任何站点都能从扩展菜单一键加名单，方便悬浮面板打不开的陌生站（黑名单存 gt_hosts_bl，三套脚本两端互通，与白名单互斥）；黑名单站点整页不启用，其余功能触发条件不变
 // @changelog   2026-12-16 112.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁）；本脚本历史首位到过 100，平台位取 112 保证比任何已装旧版都大，仅改号功能不变
 // @changelog   2026-12-16 1.100.2.4.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 1.100.2.4 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
-// @changelog   2026-12-15 100.2.3 画面比例改成只缩放、不动布局：不再改写 video 与画面区的宽高/定位，站点按内容比例重排时不会互相拆台（之前 1.5 秒补刀和站点排版互相抢，表现就是拉伸/原样来回跳）；「原始比例」= 完全不缩放，等于站点原生画面；缩放后自动对到播放器正中
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:zh-CN 手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探）
 // @description:zh-TW 手機瀏覽器觸摸手勢插件（含畫中畫增強）
@@ -3800,16 +3800,42 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         });
     };
 
-    // 非视频页：不立刻挂全局触摸/网络；仅轻量探测 video
-    // 已知视频站：可立即激活手势与嗅探
-    if (isKnownVideoSite()) {
+    // 非视频页：不立刻挂全局触摸/网络；仅轻量探测播放器
+    // 已知视频站也要真的在播放器页才立即激活（首页/详情页的预览小视频不算）
+    const __gtHasRealPlayer = () => {
+        try {
+            const vp = (window.innerWidth || 0) * (window.innerHeight || 0);
+            const okBox = (el, minW, minH) => {
+                if (!el) return false;
+                if (el.getClientRects && el.getClientRects().length === 0) return false;
+                const r = el.getBoundingClientRect();
+                if (!r || r.width < minW || r.height < minH) return false;
+                const cs = window.getComputedStyle ? getComputedStyle(el) : null;
+                if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0)) return false;
+                if (vp && r.width * r.height < vp * 0.05) return false;   // 手机竖屏播放器占比偏低，门槛取 5%
+                return true;
+            };
+            const vids = document.querySelectorAll('video');
+            for (let i = 0; i < vids.length; i++) {
+                const v = vids[i];
+                if (v.muted && v.loop && !v.controls) continue;   // 背景 / 预览循环小片
+                if (!okBox(v, 200, 112)) continue;
+                if (v.currentSrc || v.getAttribute('src') || v.duration > 0 || v.readyState > 0) return true;
+            }
+            const box = document.querySelector('.html5-video-player, #movie_player, .bpx-player-container, .txp_player, .h5player, .dplayer, .artplayer, .art-video-player, .jwplayer, .video-js, .plyr, .xgplayer, .MacPlayer, #player-con');
+            if (okBox(box, 200, 112)) return true;
+        } catch (e) { /* ignore */ }
+        return false;
+    };
+
+    if (isKnownVideoSite() && __gtHasRealPlayer()) {
         ensureActivated('known-video-site');
     } else {
         let __gtProbeTries = 0;
         const __gtMaxProbe = 40; // ~20s
         const __gtProbe = () => {
             __gtProbeTries++;
-            const hasVideo = !!(document.querySelector && document.querySelector('video'));
+            const hasVideo = __gtHasRealPlayer();
             if (hasVideo) {
                 ensureActivated('video-detected');
                 return true;
@@ -3824,10 +3850,10 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             const __gtProbeTimer = setInterval(() => {
                 if (__gtProbe()) clearInterval(__gtProbeTimer);
             }, 500);
-            // DOM 变化时提前发现 video
+            // DOM 变化时提前发现播放器
             try {
                 const mo = new MutationObserver(() => {
-                    if (document.querySelector('video')) {
+                    if (__gtHasRealPlayer()) {
                         ensureActivated('video-mutation');
                         try { mo.disconnect(); } catch(e) {}
                         clearInterval(__gtProbeTimer);

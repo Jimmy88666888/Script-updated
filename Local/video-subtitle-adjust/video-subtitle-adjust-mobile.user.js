@@ -2,9 +2,10 @@
 // @name         视频字幕外挂调节（手机版）
 // @name:en      Subtitle Adjuster (Mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.0.0.2.0
+// @version      12.2.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 12.2.0.0.0 与电脑版同步：修「首页 / 详情页也挂悬浮钮和设置面板」。不再用 isKnownPlayerPage() 按域名放行，只认 hasVideo()——video 必须可见、有尺寸、占视口 8% 以上且已装载媒体，静音+循环+无控件的预览小片直接跳过，播放器容器必须可见且够大；等待窗口放宽到 60 秒并加 5 秒兜底轮询；新增在场守卫，没有播放器时隐藏悬浮钮与面板，从播放页跳走后自动关面板，回到播放页自动恢复
 // @changelog   2026-12-16 12.0.0.2.0 新增「非全屏字号」滑条：页面模式可以用独立字号（0 = 跟随主字号），进全屏自动用主字号；样式、外挂行高估算、原生层保底全部改用 effectiveFontSize() 统一取值，避免两处字号不一致
 // @changelog   2026-12-16 12.0.0.1.4 修「外挂/接管字幕闪一下就消失、只出一句就停」（由 12.0.0.1.1–.4 多次补丁合并成一条）：刷新循环从 rAF 链改为 200ms 常驻定时器，暂停/换 video/重建 DOM 都能续上；镜像观察器改按节点身份去重，站点新建同 class 字幕层时不再失联；接管层只抄页面上真正可见的文字块，双语容器里隐藏的备用块不再被当成「站点淡出」；补上一直缺失的 syncToFullscreen()，退出接管时连同子节点样式完整还原站点字幕
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
@@ -812,34 +813,78 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         e.target.value = '';
     }
 
+    function vsaVisible(el) {
+        if (!el) return false;
+        try {
+            if (el.getClientRects && el.getClientRects().length === 0) return false;
+            const cs = window.getComputedStyle ? getComputedStyle(el) : null;
+            if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0)) return false;
+            return true;
+        } catch (e) { return true; }
+    }
+
+    function vsaBigEnough(el, minW, minH, ratio) {
+        if (!vsaVisible(el)) return false;
+        try {
+            const r = el.getBoundingClientRect();
+            if (r.width < minW || r.height < minH) return false;
+            const vp = (window.innerWidth || 0) * (window.innerHeight || 0);
+            if (!vp) return true;
+            return (r.width * r.height) >= vp * (ratio || 0.05);
+        } catch (e) { return true; }
+    }
+
     function hasVideo() {
-        // 忽略站点装饰用的小 video / 未显示节点，减少新闻/电商页误启动
+        // 只看「真的在用的播放器」：可见、有尺寸、已装载媒体。
+        // 首页 / 详情页的隐藏壳子、卡片上的悬停预览小视频都不再算命中。
         try {
             const list = document.querySelectorAll('video');
             for (let i = 0; i < list.length; i++) {
                 const v = list[i];
-                if (v.muted && v.loop && (v.autoplay || v.hasAttribute('autoplay')) && !v.controls) {
-                    // 常见背景循环小片，仍可能较大；用尺寸再筛
-                }
-                let w = 0, h = 0;
-                try {
-                    const r = v.getBoundingClientRect();
-                    w = r.width; h = r.height;
-                } catch (e) { /* ignore */ }
-                if (w >= 200 && h >= 120) return true;
-                if ((Number(v.videoWidth) || 0) >= 320 && (Number(v.videoHeight) || 0) >= 180 && w >= 120) return true;
+                if (v.muted && v.loop && !v.controls) continue;   // 背景 / 预览循环小片
+                if (!vsaBigEnough(v, 200, 112, 0.08)) continue;
+                if (v.currentSrc || v.getAttribute('src') || (v.duration > 0) || v.readyState > 0) return true;
             }
         } catch (e) { /* ignore */ }
-        // 通用播放器兜底（参照剧集脚本 pageHasVideo）：<video> 还没注入/尺寸为 0 时，
-        // 只要存在主流播放器容器就认为这是播放页，避免 artplayer/dplayer/plyr/video-js/MacCMS 等站晚注入时脚本一直不启动
+        // 播放器容器兜底：<video> 还没注入时也能认出来，但必须可见且够大
         try {
-            const box = document.querySelector('.artplayer, .art-video-player, [class*="artplayer"], .dplayer, .jwplayer, .plyr, .video-js, .vjs-tech, .xgplayer, #movie_player, .html5-video-player, .MacPlayer, #player-con, #playleft, .hl-player-wrap, #m-player, .player-box, [class*="player-container"]');
-            if (box) {
-                const r = box.getBoundingClientRect();
-                if (r.width >= 200 && r.height >= 120) return true;
-            }
+            const box = document.querySelector('.artplayer, .art-video-player, .dplayer, .jwplayer, .plyr, .video-js, .vjs-tech, .xgplayer, #movie_player, .html5-video-player, .MacPlayer, #player-con, #playleft, .hl-player-wrap, #m-player, .player-box');
+            if (vsaBigEnough(box, 240, 130, 0.08)) return true;
         } catch (e) { /* ignore */ }
         return false;
+    }
+
+    /* ---------- 在场守卫：没有播放器时收起悬浮钮与设置面板 ---------- */
+
+    function ensureNoPlayerStyle() {
+        if (document.getElementById('vsa-no-player-style')) return;
+        const s = document.createElement('style');
+        s.id = 'vsa-no-player-style';
+        s.textContent = 'html.vsa-no-player #' + FAB_ID + ',html.vsa-no-player #' + PANEL_ID + '{display:none!important}';
+        try { (document.head || document.documentElement).appendChild(s); } catch (e) {}
+    }
+
+    function installPresenceGuard() {
+        ensureNoPlayerStyle();
+        if (window.__vsaPresenceTimer) return;
+        let miss = 0;
+        let on = true;
+        let had = false;
+        window.__vsaPresenceTimer = setInterval(() => {
+            if (document.fullscreenElement) { miss = 0; return; }
+            if (hasVideo()) {
+                miss = 0; had = true;
+                if (!on) { on = true; try { document.documentElement.classList.remove('vsa-no-player'); } catch (e) {} }
+                return;
+            }
+            miss++;
+            if (miss >= 2 && on) {
+                on = false;
+                try { document.documentElement.classList.add('vsa-no-player'); } catch (e) {}
+                if (had) { try { if (isPanelOpen() && closePanel) closePanel(); } catch (e) {} }
+                had = false;
+            }
+        }, 1500);
     }
 
     /**
@@ -5709,6 +5754,8 @@ aa-videoplayer .vjs-text-track-cue > div,
     }
 
     function bootWhenVideo() {
+        window.__vsaBooted = true;
+        try { installPresenceGuard(); } catch (e) {}
         try { bridgeVideoFullscreen(); } catch (e) {}
         applyStyle();
         ensureObserver();
@@ -5751,7 +5798,8 @@ aa-videoplayer .vjs-text-track-cue > div,
     // 无 video 的页面不注入；已知视频站或稍后出现 video 再启用
     function tryBoot() {
         if (isSensitivePath()) return;
-        if (hasVideo() || isKnownPlayerPage()) {
+        // 只认真的播放器；首页 / 详情页即便在已知视频站也不再启动
+        if (hasVideo()) {
             bootWhenVideo();
             return true;
         }
@@ -5763,8 +5811,15 @@ aa-videoplayer .vjs-text-track-cue > div,
         let tries = 0;
         const t = setInterval(() => {
             tries += 1;
-            if (tryBoot() || tries > 15) clearInterval(t); // 约 15s 内等到 video
+            if (tryBoot() || tries > 60) clearInterval(t); // 约 60s 内等到播放器（含点击播放后才注入的站）
         }, 1000);
+        // 兜底：SPA 站 60 秒后才进播放页也还能起来（每 5 秒看一次，成本可忽略）
+        if (!window.__vsaLateBoot) {
+            window.__vsaLateBoot = setInterval(() => {
+                if (window.__vsaBooted) { clearInterval(window.__vsaLateBoot); return; }
+                if (hasVideo()) { bootWhenVideo(); }
+            }, 5000);
+        }
     }
 
     if (document.readyState === 'loading') {

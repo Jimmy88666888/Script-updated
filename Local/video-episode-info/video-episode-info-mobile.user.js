@@ -2,14 +2,14 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      12.1.0.0.1
+// @version      12.3.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 12.3.0.0.0 与电脑版同步：首页 / 介绍页不再显示悬浮齿轮与剧名层。启动闸门从「页面上有 video 标签或播放器容器」改判「真播放器」——video 必须可见、有尺寸、已装载媒体，播放器容器必须可见且够大（门槛统一取视口 8%，静音+循环+无控件的预览小片直接跳过），藏在 display:none 或 0×0 壳子里的不再算命中；新增在场守卫每 1.5 秒复核，连续两拍确认没有播放器才收起齿轮、剧名层与已打开的面板，SPA 从播放页跳回首页也会自动收起，回到播放页自动恢复；全屏期间不触发
 // @changelog   2026-12-16 12.1.0.0.1 页面/全屏分型：页面模式以播放窗口为参照（自动取正在播放的 video 或常见播放器容器，取不到才退回整页），全屏模式以整屏为参照；新增 #evt-box-frame 精确盖住参照框并 overflow:hidden，剧名层改 absolute 镶嵌其中、百分比尺寸全部相对参照框，任何情况都不越出播放窗口；字号分两类：全屏用「字体大小」，页面模式用新增的「非全屏字体大小」滑条（0=跟随），并纳入自适应缩放；补丁：齿轮/设置面板不再被塞进播放器容器（原先每秒被搬一次、还会被容器的 transform 与 overflow:hidden 带偏或裁掉），改固定挂 html（全屏挂全屏节点），页面状态下面板位置、尺寸恢复正常
 // @changelog   2026-12-16 12.0.0.1.0 新增「名单：一键加入白名单/黑名单（本站）」常驻菜单：任何站点都能从扩展菜单一键加名单，方便悬浮面板打不开的陌生站（黑名单存 gt_hosts_bl，三套脚本两端互通，与白名单互斥）；黑名单站点整页不启用，其余功能触发条件不变
 // @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 1.10.2.16.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
-// @changelog   2026-12-16 1.10.2.16 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 
@@ -7465,19 +7465,103 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     let gateObserver = null;
     let gateTimer = null;
 
-    function pageHasVideo() {
+    // 元素是否「真的占据屏幕」：有尺寸、可见。
+    // 首页/详情页常有一个隐藏的播放器壳子（display:none 或 0×0），只按选择器命中会误判。
+    function isElemUsable(el, minW, minH) {
+        if (!el) return false;
         try {
-            if (document.querySelector('video')) return true;
-            // 已知站点的播放器容器：<video> 可能是点击播放后才注入的
-            if (isIqiyi() && document.querySelector('.iqp-player, .iqp-player-container, #flashbox, #player')) return true;
-            if (/v\.qq\.com|youku\.com|bilibili\.com|mgtv\.com|youtube\.com|netflix\.com/.test(location.hostname) &&
-                document.querySelector('.txp_player, .h5player, .bpx-player-container, #bilibili-player, .mgtv-player, #movie_player')) return true;
-            // MacCMS / 海螺 / ArtPlayer（huaren.live）/ 常见第三方播放页
-            if (document.querySelector('.MacPlayer, #player-con, #playleft, .dplayer, .jwplayer, .artplayer, .art-video-player, [class*="artplayer"], .plyr, .video-js, #m-player, .player-box, .hl-player-wrap')) return true;
-            if (/(^|\.)huaren\.live$/i.test(location.hostname || '') &&
-                document.querySelector('video, .artplayer, .art-video-player, [class*="player"]')) return true;
+            if (el.getClientRects && el.getClientRects().length === 0) return false;
+            const r = el.getBoundingClientRect();
+            if (!r || r.width < minW || r.height < minH) return false;
+            const cs = window.getComputedStyle ? getComputedStyle(el) : null;
+            if (cs) {
+                if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+                if (parseFloat(cs.opacity) === 0) return false;
+            }
+            return true;
+        } catch (e) { return false; }
+    }
+
+    /* 还要够大：列表页/首页的悬停预览小视频、卡片封面视频都只有一两百像素，
+       按「占视口 8% 以上」把它们挡掉，真正的播放器基本都在 15% 以上。 */
+    function bigEnough(el, minW, minH, ratio) {
+        if (!isElemUsable(el, minW, minH)) return false;
+        try {
+            const r = el.getBoundingClientRect();
+            const vp = (window.innerWidth || 0) * (window.innerHeight || 0);
+            if (!vp) return true;
+            return (r.width * r.height) >= vp * (ratio || 0.08);
+        } catch (e) { return true; }
+    }
+
+    // 真正的播放器：可见的 video 且已经装载媒体，或够大的播放器容器
+    function hasRealPlayer() {
+        try {
+            const vids = document.querySelectorAll('video');
+            for (let i = 0; i < vids.length; i++) {
+                const v = vids[i];
+                if (v.muted && v.loop && !v.controls) continue;   // 背景 / 预览循环小片
+                if (!bigEnough(v, 200, 112, 0.08)) continue;
+                if (v.currentSrc || v.getAttribute('src') || (v.duration > 0) || v.readyState > 0) return true;
+            }
+            const sel = '.MacPlayer, #player-con, #playleft, .dplayer, .jwplayer, .artplayer, .art-video-player, .plyr, .video-js, #m-player, .player-box, .hl-player-wrap, .bpx-player-container, #bilibili-player, .txp_player, .h5player, .iqp-player, .mgtv-player, #movie_player';
+            const boxes = document.querySelectorAll(sel);
+            for (let i = 0; i < boxes.length; i++) {
+                if (bigEnough(boxes[i], 240, 130, 0.08)) return true;
+            }
         } catch (e) {}
         return false;
+    }
+
+    function pageHasVideo() {
+        return hasRealPlayer();
+    }
+
+    /* ---------- 在场守卫：首页 / 介绍页没有播放器时收起齿轮和剧名层 ---------- */
+
+    function ensureNoPlayerStyle() {
+        if (document.getElementById('ets-no-player-style')) return;
+        const s = document.createElement('style');
+        s.id = 'ets-no-player-style';
+        s.textContent = 'html.ets-no-player #episode-title-gear,' +
+            'html.ets-no-player #ets-fs-settings-gear,' +
+            'html.ets-no-player #episode-vertical-title,' +
+            'html.ets-no-player #evt-box-frame{display:none!important}';
+        try { (document.head || document.documentElement).appendChild(s); } catch (e) {}
+    }
+
+    function setChromeVisible(v, closePanel) {
+        try { document.documentElement.classList.toggle('ets-no-player', !v); } catch (e) {}
+        if (!v && closePanel) {
+            try { if (isPanelVisible() && setPanelVisible) setPanelVisible(false); } catch (e) {}
+        }
+    }
+
+    let presenceTimer = null;
+    let presenceMiss = 0;
+    let presenceChromeOn = true;
+    let presenceHadPlayer = false;
+
+    function installPresenceGuard() {
+        ensureNoPlayerStyle();
+        if (presenceTimer) return;
+        // 全屏里 video 一定在，不重复判；切走页面（SPA 回首页）后两拍内收起 UI。
+        presenceTimer = setInterval(function () {
+            if (document.fullscreenElement) { presenceMiss = 0; return; }
+            if (hasRealPlayer()) {
+                presenceMiss = 0;
+                presenceHadPlayer = true;
+                if (!presenceChromeOn) { presenceChromeOn = true; setChromeVisible(true, false); }
+                return;
+            }
+            presenceMiss++;
+            if (presenceMiss >= 2 && presenceChromeOn) {
+                presenceChromeOn = false;
+                // 从播放页跳走时顺手收起面板；在无播放器页面用菜单手动打开的则保留，别抢用户的操作
+                setChromeVisible(false, presenceHadPlayer);
+                presenceHadPlayer = false;
+            }
+        }, 1500);
     }
 
     function start() {
@@ -7494,6 +7578,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (gateObserver) { try { gateObserver.disconnect(); } catch (e) {} gateObserver = null; }
         if (gateTimer) { clearInterval(gateTimer); gateTimer = null; }
         init();
+        try { installPresenceGuard(); } catch (e) {}
     }
 
     function watchForVideo() {

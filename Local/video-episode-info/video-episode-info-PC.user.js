@@ -8195,6 +8195,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             const vids = document.querySelectorAll('video');
             for (let i = 0; i < vids.length; i++) {
                 const v = vids[i];
+                if (v.muted && v.loop && !v.controls) continue;   // 背景 / 预览循环小片
                 if (!bigEnough(v, 240, 120)) continue;
                 if (v.currentSrc || v.getAttribute('src') || (v.duration > 0) || v.readyState > 0) return true;
             }
