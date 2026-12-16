@@ -2,9 +2,10 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.2.0.0.0
+// @version      11.3.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 11.3.0.0.0 设置面板新增「只保留中文字幕」勾选：同一画面同时挂中/英/日/韩多语言字幕时只留含汉字的那一行——原生 textTracks 多轨同开时只开中文轨、其余轨关掉；脚本自己的外挂字幕与爱奇艺「进度条下方」覆盖层出字前先按行过滤；站点 DOM 字幕层按行隐藏非中文行（\n 或 <br> 分行的整块改写文本），整块没有汉字就直接隐藏；判不准时一律保留原文，不会把字幕整段弄没
 // @changelog   2026-12-16 11.2.0.0.0 修「首页 / 详情页也挂悬浮钮和设置面板」：原来 tryBoot 里 isKnownPlayerPage() 纯按域名放行，只要在 B 站 / 爱奇艺 / YouTube 等站就无条件启动。现在只认 hasVideo()——video 必须可见、有尺寸、占视口 6% 以上且已装载媒体，静音+循环+无控件的预览小片直接跳过，播放器容器必须可见且够大；等待窗口从 15 秒放宽到 60 秒并加一条 5 秒兜底轮询，点击播放后才注入播放器的站照样能起来；新增在场守卫，没有播放器时隐藏悬浮钮与面板，从播放页跳走后自动关面板，回到播放页自动恢复
 // @changelog   2026-12-16 11.1.0.0.0 新增「备份 / 导入设置」菜单（电脑版专属）：把本脚本全部设置项（含白/黑名单）导出成 JSON 或复制到剪贴板，导入按同名键以文件为准合并并统计新增/覆盖/相同；支持另存到 OneDrive 同步文件夹由网盘客户端上传；为此补 GM_listValues 授权用于枚举键名，取不到时退回扫 localStorage 镜像
 // @changelog   2026-12-16 11.0.0.2.0 新增「非全屏字号」滑条：页面模式可以用独立字号（0 = 跟随主字号），进全屏自动用主字号；样式、外挂行高估算、原生层保底全部改用 effectiveFontSize() 统一取值，避免两处字号不一致
@@ -658,6 +659,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         perSite: false,        // 按站单独配置：外观设置只记到当前站点，未配置站点沿用全局
         letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
         cropBars: false,       // 去四周黑边：letterbox 裁左右、pillarbox 裁上下，外圈空隙一并压掉
+        cnOnly: false,           // 只保留中文字幕：多语言同时显示时藏掉非中文行
         opacity: 1,
         letterSpacing: 0,
         lineHeight: 1.35,
@@ -2706,6 +2708,11 @@ aa-videoplayer .vjs-text-track-cue > div,
         }
         // WeTV/腾讯：先滤掉轨名/类型标签，再限制最多 2 行（片头标签墙）
         text = cleanSubLines(text);
+        // 只要中文字幕：覆盖层里同样只留中文行（一行中文都没有就原样显示，别让字幕整段消失）
+        if (config && config.cnOnly) {
+            const cnText = cnOnlyText(text);
+            if (cnText) text = cnText;
+        }
         let shown = !!text;
         let why = '';
         // 本脚本自己盖住源层时会写 opacity:0 / display:none / visibility:hidden。
@@ -3355,6 +3362,278 @@ aa-videoplayer .vjs-text-track-cue > div,
             video.style.removeProperty('transform-origin');
         } catch (e) { /* ignore */ }
     }
+    /* ================= 只保留中文字幕（多语言同时显示时） =================
+       一个播放窗口里同时挂着中文 + 英文 / 日文 / 韩文（双语字幕、双 textTrack、站点叠行）时，
+       只留下含汉字的那一行，其余按行藏掉。三类来源都管：
+       1) 原生 textTracks：多轨同时 showing 时只留中文轨，其余轨关掉；
+       2) 脚本自己渲染的外挂字幕 / 爱奇艺覆盖层：出字前先按行过滤；
+       3) 站点 DOM 字幕层：整行外语的行元素藏掉，整块多行（\n 或 <br> 分行）的改写文本。
+       判不准时一律保留原文——宁可多留一行，也不让整句消失。 */
+    const CN_ONLY_ATTR = 'data-vsa-cn';
+    const CN_SKIP_SEL = '#vsa-local-sub,#vsa-iq-mirror,#vsa-settings-panel,#vsa-fab,#vsa-substate';
+
+    /** 各语种字符计数 */
+    function vsaScriptStats(s) {
+        const t = String(s == null ? '' : s);
+        const g = (re) => (t.match(re) || []).length;
+        return {
+            cjk: g(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3005\u3007]/g),
+            kana: g(/[\u3040-\u30ff\u31f0-\u31ff]/g),
+            hangul: g(/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/g),
+            latin: g(/[A-Za-z\u00c0-\u024f]/g),
+            cyr: g(/[\u0400-\u04ff]/g),
+            thai: g(/[\u0e00-\u0e7f]/g),
+        };
+    }
+
+    /** 这一行算不算中文行 */
+    function isChineseLine(s) {
+        const st = vsaScriptStats(s);
+        const foreign = st.kana + st.hangul + st.cyr + st.thai;
+        if (!st.cjk) {
+            // 没有汉字：纯符号 / 数字 / ♪ 不算外语，留着；出现字母才算外语
+            return !(foreign || st.latin);
+        }
+        // 假名 / 谚文比汉字还多 → 日文 / 韩文行
+        if (foreign > st.cjk) return false;
+        return true;
+    }
+
+    /** 多行文本 → 只留中文行；一行中文都没有时返回空串（调用方自己决定回退） */
+    function cnOnlyText(text) {
+        const raw = String(text == null ? '' : text);
+        if (!raw.trim()) return raw;
+        const lines = raw.split(/\r?\n/);
+        if (lines.length < 2) return isChineseLine(raw) ? raw : '';
+        const kept = lines.filter((l) => !l.trim() || isChineseLine(l));
+        return kept.some((l) => l.trim()) ? kept.join('\n') : '';
+    }
+
+    /** 过滤要不要生效：配置开关 + 启用 + 全屏限定 */
+    function cnStrictOn() {
+        if (!config || !config.cnOnly) return false;
+        if (config.enabled === false) return false;
+        try { if (config.fullscreenOnly && typeof isFullscreen === 'function' && !isFullscreen()) return false; } catch (e) { /* ignore */ }
+        try { if (typeof effectsActive === 'function' && !effectsActive()) return false; } catch (e) { /* ignore */ }
+        return true;
+    }
+
+    /** 轨是不是中文轨 */
+    function isChineseTrack(t) {
+        if (!t) return false;
+        const lang = String(t.language || t.srclang || '').toLowerCase();
+        const label = String(t.label || '');
+        if (/^(zh|cmn|chi|zho|yue)/.test(lang)) return true;
+        return /中文|中字|简中|繁中|简体|繁体|繁體|汉语|漢語|汉化|chinese|chs|cht/i.test(label);
+    }
+
+    /** 这个元素自己就占了整行（父层除了它没别的字），藏它不会把中文行切碎 */
+    function cnIsWholeLine(el) {
+        try {
+            if (!el || el.nodeType !== 1) return false;
+            const own = (el.textContent || '').replace(/\s+/g, '');
+            if (!own) return false;
+            const p = el.parentElement;
+            if (!p) return true;
+            return (p.textContent || '').replace(/\s+/g, '') === own;
+        } catch (e) { return false; }
+    }
+
+    function cnHideLine(el) {
+        try {
+            if (el.getAttribute(CN_ONLY_ATTR) === 'hide') return;
+            if (el.__vsaCnDisplay === undefined) el.__vsaCnDisplay = el.style.display || '';
+            el.setAttribute(CN_ONLY_ATTR, 'hide');
+            el.style.setProperty('display', 'none', 'important');
+        } catch (e) { /* ignore */ }
+    }
+
+    function cnShowLine(el) {
+        try {
+            if (el.getAttribute(CN_ONLY_ATTR) !== 'hide') return;
+            el.removeAttribute(CN_ONLY_ATTR);
+            const prev = el.__vsaCnDisplay || '';
+            if (prev) el.style.setProperty('display', prev);
+            else el.style.removeProperty('display');
+        } catch (e) { /* ignore */ }
+    }
+
+    /** 开关关掉 / 离开播放器时把藏过、改过的行还原 */
+    function cnRestoreIn(docObj) {
+        const d = docObj || document;
+        try {
+            d.querySelectorAll('[' + CN_ONLY_ATTR + ']').forEach((el) => {
+                const mode = el.getAttribute(CN_ONLY_ATTR);
+                if (mode === 'hide') { cnShowLine(el); return; }
+                if (mode === 'trim' && el.__vsaCnOrig != null && (el.textContent || '') === (el.__vsaCnWrote || '')) {
+                    try { el.innerHTML = el.__vsaCnOrig; } catch (e) { /* ignore */ }
+                }
+                el.removeAttribute(CN_ONLY_ATTR);
+            });
+        } catch (e) { /* ignore */ }
+    }
+
+    function cnRestoreLines() {
+        cnRestoreIn(document);
+        // 同源播放器 iframe（华人站等）
+        try {
+            document.querySelectorAll('iframe').forEach((ifr) => {
+                const doc = getSameOriginDoc(ifr);
+                if (doc) cnRestoreIn(doc);
+            });
+        } catch (e) { /* ignore */ }
+    }
+
+    /** 取元素文字，<br> 当换行（textContent 会把 <br> 两侧直接粘起来） */
+    function cnElementText(el) {
+        let out = '';
+        try {
+            const walk = (node) => {
+                for (let n = node.firstChild; n; n = n.nextSibling) {
+                    if (n.nodeType === 3) out += n.nodeValue;
+                    else if (n.nodeType === 1) {
+                        if (n.tagName === 'BR') out += '\n';
+                        else walk(n);
+                    }
+                }
+            };
+            walk(el);
+        } catch (e) { /* ignore */ }
+        return out;
+    }
+
+    /** 这个外语片段是不是单独占一行（跟含中文的兄弟不在同一水平线） */
+    function cnOnOwnLine(el) {
+        try {
+            const p = el.parentElement;
+            if (!p) return true;
+            const r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+            if (!r || !r.height) return false;
+            for (let i = 0; i < p.children.length; i++) {
+                const sib = p.children[i];
+                if (sib === el) continue;
+                if (!isChineseLine(cnElementText(sib))) continue;
+                const sr = sib.getBoundingClientRect ? sib.getBoundingClientRect() : null;
+                if (!sr) continue;
+                if (Math.abs(sr.top - r.top) >= Math.max(6, r.height * 0.5)) return true;
+            }
+            return false;
+        } catch (e) { return false; }
+    }
+
+    /** 一个字幕层里按行过滤 */
+    function cnFilterLayer(layer) {
+        if (!layer || !layer.isConnected) return;
+        try {
+            if (layer.closest && layer.closest(CN_SKIP_SEL)) return;
+            // 带控件 / 链接 / 菜单项的块是播放器 UI，不是字幕显示层
+            if (layer.querySelector && layer.querySelector('button,select,input,a[href],[role="menuitem"],[role="option"],[role="button"]')) return;
+            if (typeof isSubUiChrome === 'function' && isSubUiChrome(layer)) return;
+        } catch (e) { /* ignore */ }
+        const leaves = [];
+        try {
+            const all = layer.querySelectorAll('*');
+            for (let i = 0; i < all.length; i++) {
+                const el = all[i];
+                if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
+                if (el.closest && el.closest(CN_SKIP_SEL)) continue;
+                if (el.childElementCount === 0) { leaves.push(el); continue; }
+                // 只由 <br> 分行的块也算「行容器」
+                let onlyBr = true;
+                for (let j = 0; j < el.children.length; j++) {
+                    if (el.children[j].tagName !== 'BR') { onlyBr = false; break; }
+                }
+                if (onlyBr) leaves.push(el);
+            }
+        } catch (e) { /* ignore */ }
+        if (!leaves.length && layer.childElementCount === 0) leaves.push(layer);
+        for (let i = 0; i < leaves.length; i++) {
+            const el = leaves[i];
+            try {
+                const raw = cnElementText(el).replace(/\u00a0/g, ' ');
+                // 规范化后再比：行尾空白、连续空行都不算「内容变了」，否则每轮都会重写一遍
+                const norm = raw.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').replace(/^\n+|\n+$/g, '');
+                if (!norm.trim()) continue;
+                if (norm.indexOf('\n') >= 0) {
+                    const kept = cnOnlyText(norm);
+                    if (kept === norm) continue;              // 本来就纯中文（或判不出外语），不动
+                    if (!kept) { cnHideLine(el); continue; }  // 整块没中文：这就是外语字幕
+                    if (el.__vsaCnOrig == null) el.__vsaCnOrig = el.innerHTML;
+                    el.textContent = '';
+                    kept.split('\n').forEach((p, k) => {
+                        if (k) el.appendChild(el.ownerDocument.createElement('br'));
+                        el.appendChild(el.ownerDocument.createTextNode(p));
+                    });
+                    el.__vsaCnWrote = cnElementText(el);
+                    el.setAttribute(CN_ONLY_ATTR, 'trim');
+                    continue;
+                }
+                if (isChineseLine(norm)) { cnShowLine(el); continue; }
+                // 外语行：整行独占，或与中文兄弟不在同一水平线，才藏；长行里的英文片段不动，免得把中文行切碎
+                if (!cnIsWholeLine(el) && !cnOnOwnLine(el)) continue;
+                cnHideLine(el);
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    /** 常见字幕层选择器（含同源 iframe 里的播放器） */
+    const CN_LAYER_SEL = [
+        '.bpx-player-subtitle-panel-text', '.bpx-player-subtitle-panel', '.bpx-player-subtitle-area',
+        '.ytp-caption-segment', '.caption-visual-line', '.ytp-caption-window span',
+        '.vjs-text-track-cue', '.vjs-text-track-display',
+        '.art-subtitle', '.dplayer-subtitle', '.xgplayer-subtitle',
+        '.jw-text-track-display', '.plyr__captions', '.shaka-text-container',
+        '.txp-subtitles', '.iqp-subtitle-text', '.youku-subtitle', '#subtitleContainer',
+        '[class*="subtitle-text"]', '[class*="caption-line"]', '[class*="caption-window"]'
+    ].join(',');
+
+    function cnDocTargets(docObj) {
+        const out = [];
+        try {
+            docObj.querySelectorAll(CN_LAYER_SEL).forEach((el) => { if (out.indexOf(el) < 0) out.push(el); });
+        } catch (e) { /* ignore */ }
+        return out;
+    }
+
+    /** 主入口：每轮样式刷新后调一次 */
+    function cnOnlyTick() {
+        if (!cnStrictOn()) { cnRestoreLines(); return; }
+        // 1) 原生 textTracks：多轨同时开着时只留中文轨
+        try {
+            document.querySelectorAll('video').forEach((v) => {
+                const tracks = v.textTracks;
+                if (!tracks || tracks.length < 2) return;
+                const showing = [];
+                for (let i = 0; i < tracks.length; i++) {
+                    const t = tracks[i];
+                    if (t && t.mode === 'showing') showing.push(t);
+                }
+                if (showing.length < 2) return;
+                const cn = showing.filter(isChineseTrack);
+                if (!cn.length) return;   // 没有中文轨就别动，免得字幕全关
+                showing.forEach((t) => {
+                    if (cn.indexOf(t) < 0) { try { t.mode = 'disabled'; } catch (e) { /* ignore */ } }
+                });
+            });
+        } catch (e) { /* ignore */ }
+        // 2) 站点 DOM 字幕层：按行过滤
+        const layers = [];
+        const push = (el) => { if (el && layers.indexOf(el) < 0) layers.push(el); };
+        try {
+            const prof = currentSubProfile();
+            if (prof) push(findSubLayer(prof));
+        } catch (e) { /* ignore */ }
+        try { push(findTxLayer()); } catch (e) { /* ignore */ }
+        cnDocTargets(document).forEach(push);
+        try {
+            document.querySelectorAll('iframe').forEach((ifr) => {
+                const doc = getSameOriginDoc(ifr);
+                if (doc) cnDocTargets(doc).forEach(push);
+            });
+        } catch (e) { /* ignore */ }
+        layers.forEach((el) => { try { cnFilterLayer(el); } catch (e) { /* ignore */ } });
+    }
+
     function applyStyle() {
         if (!styleEl) {
             styleEl = document.getElementById(STYLE_ID);
@@ -3369,6 +3648,8 @@ aa-videoplayer .vjs-text-track-cue > div,
             styleEl.textContent = css;
             styleCss = css;
         }
+        // 多语言字幕：只留中文（原生轨 / 站点字幕层 / 同源 iframe 一起处理）
+        try { cnOnlyTick(); } catch (e) { /* ignore */ }
         // 华人站（含播放器 iframe）：只维护 CSS，绝不做裁切 / overflow 解锁 / 内联强制
         // 这些布局改动会在数秒内把进度条、剧名层弄没
         try {
@@ -3416,6 +3697,17 @@ aa-videoplayer .vjs-text-track-cue > div,
                         else if (t.kind === 'subtitles') subs.push(t);
                     }
                     const ordered = captions.length ? captions.concat(subs) : subs;
+                    // 只要中文字幕：多轨并存时只开中文轨，其余轨关掉（否则中英日韩会叠在一起）
+                    if (config.cnOnly) {
+                        const cn = ordered.filter(isChineseTrack);
+                        if (cn.length) {
+                            ordered.forEach((t) => {
+                                if (cn.indexOf(t) < 0 && t.mode === 'showing') { try { t.mode = 'disabled'; } catch (e) { /* ignore */ } }
+                            });
+                            if (config.enabled && cn[0].mode === 'disabled') cn[0].mode = 'showing';
+                            return;
+                        }
+                    }
                     for (let i = 0; i < ordered.length; i++) {
                         const t = ordered[i];
                         if (config.enabled && t.mode === 'disabled') t.mode = 'showing';
@@ -4153,9 +4445,15 @@ aa-videoplayer .vjs-text-track-cue > div,
             if (t <= c.e) { active = c; break; }
         }
         if (active) {
-            const key = active.s + '|' + active.e + '|' + active.t;
+            // 只要中文字幕：外挂里的双语条目出字前先按行过滤
+            let showText = active.t;
+            if (config && config.cnOnly) {
+                const cnText = cnOnlyText(active.t);
+                if (cnText) showText = cnText;
+            }
+            const key = active.s + '|' + active.e + '|' + showText + (config && config.cnOnly ? '|cn' : '');
             if (key !== localKey) {
-                line.textContent = active.t;
+                line.textContent = showText;
                 localKey = key;
             }
             layer.style.display = 'block';
@@ -5208,6 +5506,8 @@ aa-videoplayer .vjs-text-track-cue > div,
                 <label>位置微调 <span id="vsa-bottomOffset-val">${config.bottomOffset}</span>px（正值下移，最多 150px；负值上移，最多 30px）</label>
                 <input type="range" id="vsa-bottomOffset" min="-30" max="150" step="1" value="${config.bottomOffset}">
                 <label><input type="checkbox" id="vsa-letterbox"> 字幕优先放进底部黑条</label>
+                <label><input type="checkbox" id="vsa-cnonly"> 只保留中文字幕（同一画面多语言叠字时，藏掉英文 / 日文 / 韩文行）</label>
+                <label class="vsa-hint" style="opacity:.75">双语字幕（中文 + 英文两行）、播放器同时开了多条字幕轨时生效：只留含汉字的那一行；整段没有汉字就原样显示，不会把字幕弄没。</label>
                 <label><input type="checkbox" id="vsa-iqbelowbar"> <span id="vsa-belowbar-label">字幕放进画面外黑条/屏幕底（独立覆盖层，爱奇艺默认开）</span></label>
                 <label class="vsa-hint" style="opacity:.75">勾选后字幕改用挂在页面顶层的覆盖层，始终贴屏幕底部一行显示，不再被播放器裁掉或被进度条压住，也不随控制栏自动收起/弹出上下跳；「位置微调」负值上移。</label>
 
@@ -5599,6 +5899,19 @@ aa-videoplayer .vjs-text-track-cue > div,
                 config.letterbox = e.target.checked;
                 applyStyle();
                 toast(config.letterbox ? '字幕将压进底部黑条（无黑边时仍按距底部 %）' : '已恢复按距底部 % 定位');
+            };
+        }
+        const cnBox = panelEl.querySelector('#vsa-cnonly');
+        if (cnBox) {
+            cnBox.checked = !!config.cnOnly;
+            cnBox.onchange = (e) => {
+                config.cnOnly = !!e.target.checked;
+                saveConfig();
+                localKey = '';
+                try { if (!config.cnOnly) cnRestoreLines(); } catch (err) { /* ignore */ }
+                applyStyle();
+                try { repositionLocal(); } catch (err) { /* ignore */ }
+                toast(config.cnOnly ? '只保留中文字幕：其它语言的行已隐藏' : '已恢复显示全部语言的字幕');
             };
         }
         const iqBelowBar = panelEl.querySelector('#vsa-iqbelowbar');
