@@ -2,8 +2,9 @@
 // @name         视频字幕外挂调节（手机版）
 // @name:en      Subtitle Adjuster (Mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.0.0.1.2
+// @version      12.0.0.1.3
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// @changelog   2026-12-16 12.0.0.1.3 修「接管原生字幕只闪一下就没了」：新增 iqVisibleText()，只抄页面上真正看得见的字（爱奇艺双语容器里带一个隐藏的备用语言块，原先把整层文抄进来、又把隐藏块当成正文，于是每次都判成「没字幕」直接把覆盖层收起）；删掉「猜文字块」的淡出判定；不再把脚本自己加的隐藏样式误当成站点淡出（那是自锁死循环）；隐藏日志增加「收起原因/是否自己盖住」
 // @changelog   2026-12-16 12.0.0.1.2 修「字幕/镜像层只出一句就停」：观察器改写按节点身份去重（原先站点新建同 class 的字幕层时仍挂在旧节点上，镜像从此不刷新）；镜像同步遇到已脱离文档的主层会自动找回当前层；控制台自检 __vsaLocalDebug() 改为直接打印 JSON 文本，并新增 [vsa] 轨迹日志（镜像显示/隐藏、重绑、外挂区间未命中），导出的控制台日志里能看到值
 // @changelog   2026-12-16 12.0.0.1.1 修外挂字幕「闪一下就消失」：刷新循环从 rAF 链改为 200ms 常驻定时器（暂停、站点换 video、重建 DOM 都不会断链），每轮自动重绑播放器并补挂覆盖层；定位结果统一夹进视口，避免有字却被顶到画面外；新增控制台自检 __vsaLocalDebug()
 // @changelog   2026-12-16 12.0.0.1.0 新增「名单：一键加入白名单/黑名单（本站）」常驻菜单：任何站点都能从扩展菜单一键加名单，方便悬浮面板打不开的陌生站（黑名单存 gt_hosts_bl，三套脚本两端互通，与白名单互斥）；黑名单站点整页不启用，其余功能触发条件不变
@@ -1999,13 +2000,50 @@ aa-videoplayer .vjs-text-track-cue > div,
         return String(box.textContent || '');
     }
 
+    /**
+     * 只抄页面上真正看得见的那几行字：站点双语容器里常有一个 display:none 的备用语言块，
+     * 直接抄 innerHTML 会把没显示的那条也抄进来；更糟的是主层整体铺满时，
+     * 猜出来的「文字块」可能正是那个隐藏块，于是被判定成「没有字幕」→ 覆盖层永远不显示。
+     */
+    function iqVisibleText(root) {
+        if (!root || !root.isConnected) return '';
+        const parts = [];
+        const seen = new Set();
+        const collect = (el, depth) => {
+            if (depth > 6) return;
+            const kids = el.children;
+            if (!kids || !kids.length) return;
+            for (let i = 0; i < kids.length; i++) {
+                const ch = kids[i];
+                let cs = null;
+                try { cs = getComputedStyle(ch); } catch (e) { continue; }
+                if (!cs) continue;
+                if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.02) continue;
+                const t = String(ch.textContent || '').replace(/\u00a0/g, ' ').trim();
+                if (t) {
+                    const key = t.replace(/\s+/g, ' ');
+                    if (!seen.has(key)) { seen.add(key); parts.push(t); }
+                } else {
+                    collect(ch, depth + 1);
+                }
+            }
+        };
+        collect(root, 0);
+        if (!parts.length) {
+            const t = String(root.textContent || '').replace(/\u00a0/g, ' ').trim();
+            if (t) parts.push(t);
+        }
+        return parts.join('\n');
+    }
+
     /** 合并多条字幕层文案（中英双语常分两层；只读一层会丢中文） */
     function iqLayersText(layers) {
         const seen = new Set();
         const parts = [];
         (layers || []).forEach((layer) => {
             if (!layer || !layer.isConnected) return;
-            let t = iqLayerText(layer);
+            let t = iqVisibleText(layer);
+            if (!t) t = iqLayerText(layer);   // 结构特殊（文字直接挂在层上）时退回整层文本
             t = t.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
             if (!t) return;
             const key = t.replace(/\s+/g, ' ');
@@ -2049,42 +2087,42 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (layer && layers.indexOf(layer) < 0) layers.unshift(layer);
         let text = iqLayersText(layers);
         if (!text && layer) {
-            text = iqLayerText(layer);
+            // 兜底也走「只抄可见字」：整层抄法会把隐藏的备用语言块一起抄进来，页面上并没有这些字
+            text = iqVisibleText(layer) || iqLayerText(layer);
             text = text.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
         }
         // WeTV/腾讯：先滤掉轨名/类型标签，再限制最多 2 行（片头标签墙）
         text = cleanSubLines(text);
         let shown = !!text;
+        let why = '';
+        // 本脚本自己盖住源层时会写 opacity:0 / display:none / visibility:hidden。
+        // 不排除这一种，「覆盖层→盖住源层→下一轮读到自己的隐藏→判成站点淡出→收起覆盖层」
+        // 就成了死循环：字幕只闪一次，之后永远不显示。
+        const selfHid = (el) => !!(el && el.getAttribute && el.getAttribute('data-vsa-iqhide') === '1');
+        const otherText = () => cleanSubLines(iqLayersText(layers.filter((x) => x !== layer)));
         if (shown && layer) {
             // 站点逐句淡入淡出常用三种手段：整层 opacity、文字块内联 opacity、display:none。
             // 文字块的 computed opacity 会被本脚本的 !important 样式顶成 1，所以内联值要单独读。
-            try {
-                const lcs = getComputedStyle(layer);
-                if (lcs.display === 'none' || parseFloat(lcs.opacity) < 0.05) {
-                    // 主层淡出时仍尝试其它层
-                    if (!cleanSubLines(iqLayersText(layers.filter((x) => x !== layer)))) shown = false;
-                }
-            } catch (e) { /* ignore */ }
-        }
-        if (shown && layer) {
-            const block = iqTextBlock(layer);
-            if (block && block !== layer) {
+            if (!selfHid(layer)) {
                 try {
-                    if (getComputedStyle(block).display === 'none') {
-                        if (!cleanSubLines(iqLayersText(layers.filter((x) => x !== layer)))) shown = false;
-                    }
-                    const inlineOp = block.style && block.style.opacity;
-                    if (inlineOp !== '' && inlineOp !== undefined && parseFloat(inlineOp) < 0.05) {
-                        if (!cleanSubLines(iqLayersText(layers.filter((x) => x !== layer)))) shown = false;
+                    const lcs = getComputedStyle(layer);
+                    // 阈值压到 0.02：淡出过渡的中间值不应被当成「已消失」
+                    if (lcs.display === 'none' || lcs.visibility === 'hidden' || parseFloat(lcs.opacity) < 0.02) {
+                        // 主层淡出时仍尝试其它层
+                        if (!otherText()) { shown = false; why = '主层淡出 opacity=' + lcs.opacity + ' display=' + lcs.display; }
                     }
                 } catch (e) { /* ignore */ }
             }
         }
+        // 「猜文字块」的淡出判定已移除：可见性由 iqVisibleText 在取字阶段就过滤掉了，
+        // 再按 iqTextBlock 的结果判一次，只会在双语容器上误判成「没字幕」而把覆盖层收起。
         if (!shown) {
             vsaLogT('mirror-hide', 2000, '镜像隐藏', {
                 layer: layer ? (layer.id || layer.className || layer.tagName) : null,
                 层数: layers.length,
                 取到的字: String(text || '').slice(0, 24),
+                收起原因: why || '无文字',
+                自己盖住: selfHid(layer),
                 主层可见: (() => { try { return !!layer && layer.isConnected ? getComputedStyle(layer).display : 'detached'; } catch (e) { return '?'; } })()
             });
             iqMirrorEl.style.display = 'none';
