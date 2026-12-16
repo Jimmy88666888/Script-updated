@@ -6,8 +6,9 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.0.0.0.0
+// @version      112.0.0.1.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// @changelog   2026-12-16 112.0.0.1.0 新增「名单：一键加入白名单/黑名单（本站）」常驻菜单：任何站点都能从扩展菜单一键加名单，方便悬浮面板打不开的陌生站（黑名单存 gt_hosts_bl，三套脚本两端互通，与白名单互斥）；黑名单站点整页不启用，其余功能触发条件不变
 // @changelog   2026-12-16 112.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁）；本脚本历史首位到过 100，平台位取 112 保证比任何已装旧版都大，仅改号功能不变
 // @changelog   2026-12-16 1.100.2.4.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 1.100.2.4 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
@@ -635,6 +636,84 @@
         setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
     };
 
+/* ==== 名单：一键加入白名单 / 黑名单（常驻菜单）====
+ * 陌生站点的悬浮面板打不开、或整站被默认规则挡住时，仍可从油猴/扩展菜单一键把本站
+ * 加进白名单（强制启用）或黑名单（强制不启用）；只有这三个名单菜单常驻，其余功能照旧按站点条件启动。
+ * 黑名单存 gt_hosts_bl（JSON 数组），PC 版/手机版、剧集/字幕/手势三套脚本共用同一份；
+ * 两份名单互斥：加白名单自动移出黑名单，反之亦然。@exclude 的站点脚本不注入，自然没有这些菜单。
+ */
+const __gtBlKey = 'gt_hosts_bl';
+const __gtBlNorm = (v) => String(v || '').trim().toLowerCase()
+    .replace(/^[a-z]+:\/\//, '')
+    .replace(/^www\./, '')
+    .replace(/[\/?#].*$/, '')
+    .replace(/^\*\./, '')
+    .replace(/:\d+$/, '');
+const __gtBlRead = () => {
+    let raw = null;
+    try { raw = (typeof GM_getValue === 'function') ? GM_getValue(__gtBlKey, null) : null; } catch (e) {}
+    if (raw == null) { try { raw = localStorage.getItem(__gtBlKey); } catch (e) {} }
+    let arr = [];
+    if (Array.isArray(raw)) arr = raw;
+    else if (typeof raw === 'string' && raw.trim()) {
+        try {
+            const j = JSON.parse(raw);
+            arr = Array.isArray(j) ? j : ((j && (j.hosts || j.blacklist)) || []);
+        } catch (e) { arr = raw.split(/[\r\n,;\s]+/); }
+    }
+    return arr.map(__gtBlNorm).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
+};
+const __gtBlWrite = (arr) => {
+    const list = (arr || []).map(__gtBlNorm).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+    let data = '[]';
+    try { data = JSON.stringify(list); } catch (e) {}
+    try { if (typeof GM_setValue === 'function') GM_setValue(__gtBlKey, data); } catch (e) {}
+    try { localStorage.setItem(__gtBlKey, data); } catch (e) {}
+    return list;
+};
+const __gtHostInBl = (host) => {
+    const h = __gtBlNorm(host || (location.hostname || ''));
+    if (!h) return false;
+    return __gtBlRead().some((e) => h === e || h.endsWith('.' + e));
+};
+const __gtBlDrop = (h) => __gtBlWrite(__gtBlRead().filter((x) => x !== h));
+// wlHas / wlAdd / wlDrop 由各脚本传入自己的白名单实现，黑名单统一走 gt_hosts_bl
+const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
+    try {
+        if (typeof GM_registerMenuCommand !== 'function') return;
+        if (window.top !== window.self) return;         // 只在顶层页注册，iframe 里不重复
+        if (window.__gtListMenusDone) return;           // SPA 反复注入只注册一次
+        window.__gtListMenusDone = true;
+        const here = () => __gtBlNorm(location.hostname);
+        GM_registerMenuCommand('名单：一键加入白名单（本站）', () => {
+            const h = here();
+            if (!h) return;
+            __gtBlDrop(h);                              // 互斥：先移出黑名单
+            try { if (wlAdd) wlAdd(h); } catch (e) {}
+            try { alert('已加入白名单：' + h + '\n（同时移出黑名单）刷新页面后生效'); } catch (e) {}
+        });
+        GM_registerMenuCommand('名单：一键加入黑名单（本站）', () => {
+            const h = here();
+            if (!h) return;
+            __gtBlWrite(__gtBlRead().concat([h]));
+            try { if (wlDrop) wlDrop(h); } catch (e) {}  // 互斥：移出白名单
+            try { alert('已加入黑名单：' + h + '\n（同时移出白名单）刷新页面后生效'); } catch (e) {}
+        });
+        GM_registerMenuCommand('名单：本站移出白名单/黑名单', () => {
+            const h = here();
+            if (!h) return;
+            let inWl = false;
+            try { inWl = !!(wlHas && wlHas(h)); } catch (e) {}
+            const inBl = __gtHostInBl(h);
+            if (!inWl && !inBl) { try { alert('本站不在任何名单里：' + h); } catch (e) {} return; }
+            if (inBl) __gtBlDrop(h);
+            if (inWl) { try { if (wlDrop) wlDrop(h); } catch (e) {} }
+            try { alert('已移出名单：' + h + '\n刷新页面后生效'); } catch (e) {}
+        });
+    } catch (e) {}
+};
+__gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().filter((x) => x !== h)); });
+
     let sniffedUrl = ''; const mediaReg = /\.(m3u8|mpd|mp4|webm|flv)(\?|$)/i;
     // 敏感域名/路径：不挂钩 fetch/XHR，避免在登录/支付/银行页做网络嗅探
     const SENSITIVE_HOST_RE = /(?:alipay\.|tenpay\.|paypal\.|stripe\.|unionpay\.|icbc\.|ccb\.com|boc\.cn|abchina\.|cmbchina\.|bankcomm\.|spdb\.|cmbc\.|cebbank\.|psbc\.|accounts\.google|login\.microsoftonline|login\.live\.com|id\.apple\.com|passport\.|signin\.|checkout\.|pay\.weixin|facebook\.com|\.fb\.com|instagram\.com|threads\.net|reddit\.com|zhihu\.com|csdn\.net|xiaohongshu\.com|pinterest\.com|weibo\.com|tieba\.baidu\.com|douyin\.com|iesdouyin\.com|kuaishou\.com|gifshow\.com|tiktok\.com|ixigua\.com|weishi\.qq\.com|haokan\.baidu\.com|huoshan\.com|pipix\.com|kwai\.com|snackvideo\.com|likee\.video|x\.com$|twitter\.com|spotify\.com|soundcloud\.com|tidal\.com|deezer\.com|pandora\.com|mixcloud\.com|audiomack\.com|music\.youtube\.com|music\.apple\.com|music\.amazon\.com|music\.163\.com|y\.qq\.com|kugou\.com|kuwo\.cn|music\.migu\.cn|linkedin\.com|tumblr\.com|discord\.com|discordapp\.com|slack\.com|whatsapp\.com|telegram\.org|^t\.me$|v2ex\.com|juejin\.cn|segmentfault\.com|jianshu\.com|cnblogs\.com|oschina\.net|stackoverflow\.com|stackexchange\.com|quora\.com|medium\.com|sspai\.com|hupu\.com|ngabbs\.com|nga\.cn|chat\.openai\.com|chatgpt\.com|claude\.ai|gemini\.google\.com|tongyi\.aliyun\.com|yiyan\.baidu\.com|xinghuo\.xfyun\.cn|kimi\.moonshot\.cn|doubao\.com|yuanbao\.tencent\.com|docs\.google\.com|sheets\.google\.com|slides\.google\.com|drive\.google\.com|dropbox\.com|evernote\.com|yinxiang\.com|wolai\.com|flowus\.cn|notion\.so|yuque\.com|feishu\.cn|larksuite\.com|dingtalk\.com|office\.com|office365\.com|sharepoint\.com|onedrive\.com|gmail\.com|mail\.google\.com|outlook\.com|outlook\.live\.com|mail\.163\.com|mail\.126\.com|mail\.qq\.com|mail\.sina\.com\.cn|proton\.me|protonmail\.com|1password\.com|lastpass\.com|bitwarden\.com|dashlane\.com|recaptcha\.|hcaptcha\.com|geetest\.com|funcaptcha\.com|arkoselabs\.com|wikipedia\.org|wikimedia\.org|baike\.baidu\.com|gov\.cn$)/i;
@@ -643,6 +722,7 @@
         try {
             const host = (location.hostname || '').toLowerCase();
             const path = (location.pathname || '') + (location.search || '');
+            if (__gtHostInBl(host)) return true;   // 黑名单站点：整页不启用
             // 白名单站点：无视门户黑名单（登录/支付路径仍拦，避免在表单上插手势与网络嗅探）
             if (hostInWhitelist(host)) return SENSITIVE_PATH_RE.test(path);
             if (SENSITIVE_HOST_RE.test(host)) return true;
@@ -653,16 +733,7 @@
     const sniff = (url) => { try { if (url && typeof url === 'string' && mediaReg.test(url) && url.startsWith('http')) sniffedUrl = url; } catch(e){} };
     
     if (isSensitivePage()) {
-        // 不在白名单：整页不挂 UI/手势/网络钩子，只留一个菜单入口，方便把当前站加进白名单
-        try {
-            if (typeof GM_registerMenuCommand === 'function' && window.top === window.self) {
-                GM_registerMenuCommand('把当前站点加入视频站白名单', () => {
-                    const h = normHost(location.hostname);
-                    const ok = addHostToWhitelist(h);
-                    try { alert(ok ? ('已加入白名单：' + h + '\n刷新页面后生效') : '添加失败'); } catch (e) {}
-                });
-            }
-        } catch (e) {}
+        // 整页不挂 UI/手势/网络钩子；加白名单/黑名单走常驻的「名单：…」菜单
         return;
     }
     const isSafeEnv = window.location.protocol.startsWith('http') && !isSensitivePage();

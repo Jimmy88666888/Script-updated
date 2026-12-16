@@ -2,8 +2,9 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.0.0.0.0
+// @version      11.0.0.1.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// @changelog   2026-12-16 11.0.0.1.0 新增「名单：一键加入白名单/黑名单（本站）」常驻菜单：任何站点都能从扩展菜单一键加名单，方便悬浮面板打不开的陌生站（黑名单存 gt_hosts_bl，三套脚本两端互通，与白名单互斥）；黑名单站点整页不启用，其余功能触发条件不变
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.2.0.36.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 0.2.0.36 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
@@ -521,6 +522,98 @@
         return true;
     }
 
+/* ==== 名单：一键加入白名单 / 黑名单（常驻菜单）====
+ * 陌生站点的悬浮面板打不开、或整站被默认规则挡住时，仍可从油猴/扩展菜单一键把本站
+ * 加进白名单（强制启用）或黑名单（强制不启用）；只有这三个名单菜单常驻，其余功能照旧按站点条件启动。
+ * 黑名单存 gt_hosts_bl（JSON 数组），PC 版/手机版、剧集/字幕/手势三套脚本共用同一份；
+ * 两份名单互斥：加白名单自动移出黑名单，反之亦然。@exclude 的站点脚本不注入，自然没有这些菜单。
+ */
+const __gtBlKey = 'gt_hosts_bl';
+const __gtBlNorm = (v) => String(v || '').trim().toLowerCase()
+    .replace(/^[a-z]+:\/\//, '')
+    .replace(/^www\./, '')
+    .replace(/[\/?#].*$/, '')
+    .replace(/^\*\./, '')
+    .replace(/:\d+$/, '');
+const __gtBlRead = () => {
+    let raw = null;
+    try { raw = (typeof GM_getValue === 'function') ? GM_getValue(__gtBlKey, null) : null; } catch (e) {}
+    if (raw == null) { try { raw = localStorage.getItem(__gtBlKey); } catch (e) {} }
+    let arr = [];
+    if (Array.isArray(raw)) arr = raw;
+    else if (typeof raw === 'string' && raw.trim()) {
+        try {
+            const j = JSON.parse(raw);
+            arr = Array.isArray(j) ? j : ((j && (j.hosts || j.blacklist)) || []);
+        } catch (e) { arr = raw.split(/[\r\n,;\s]+/); }
+    }
+    return arr.map(__gtBlNorm).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
+};
+const __gtBlWrite = (arr) => {
+    const list = (arr || []).map(__gtBlNorm).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+    let data = '[]';
+    try { data = JSON.stringify(list); } catch (e) {}
+    try { if (typeof GM_setValue === 'function') GM_setValue(__gtBlKey, data); } catch (e) {}
+    try { localStorage.setItem(__gtBlKey, data); } catch (e) {}
+    return list;
+};
+const __gtHostInBl = (host) => {
+    const h = __gtBlNorm(host || (location.hostname || ''));
+    if (!h) return false;
+    return __gtBlRead().some((e) => h === e || h.endsWith('.' + e));
+};
+const __gtBlDrop = (h) => __gtBlWrite(__gtBlRead().filter((x) => x !== h));
+// wlHas / wlAdd / wlDrop 由各脚本传入自己的白名单实现，黑名单统一走 gt_hosts_bl
+const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
+    try {
+        if (typeof GM_registerMenuCommand !== 'function') return;
+        if (window.top !== window.self) return;         // 只在顶层页注册，iframe 里不重复
+        if (window.__gtListMenusDone) return;           // SPA 反复注入只注册一次
+        window.__gtListMenusDone = true;
+        const here = () => __gtBlNorm(location.hostname);
+        GM_registerMenuCommand('名单：一键加入白名单（本站）', () => {
+            const h = here();
+            if (!h) return;
+            __gtBlDrop(h);                              // 互斥：先移出黑名单
+            try { if (wlAdd) wlAdd(h); } catch (e) {}
+            try { alert('已加入白名单：' + h + '\n（同时移出黑名单）刷新页面后生效'); } catch (e) {}
+        });
+        GM_registerMenuCommand('名单：一键加入黑名单（本站）', () => {
+            const h = here();
+            if (!h) return;
+            __gtBlWrite(__gtBlRead().concat([h]));
+            try { if (wlDrop) wlDrop(h); } catch (e) {}  // 互斥：移出白名单
+            try { alert('已加入黑名单：' + h + '\n（同时移出白名单）刷新页面后生效'); } catch (e) {}
+        });
+        GM_registerMenuCommand('名单：本站移出白名单/黑名单', () => {
+            const h = here();
+            if (!h) return;
+            let inWl = false;
+            try { inWl = !!(wlHas && wlHas(h)); } catch (e) {}
+            const inBl = __gtHostInBl(h);
+            if (!inWl && !inBl) { try { alert('本站不在任何名单里：' + h); } catch (e) {} return; }
+            if (inBl) __gtBlDrop(h);
+            if (inWl) { try { if (wlDrop) wlDrop(h); } catch (e) {} }
+            try { alert('已移出名单：' + h + '\n刷新页面后生效'); } catch (e) {}
+        });
+    } catch (e) {}
+};    // 从面板配置里摘掉一个域名（白名单移除共用）
+    function vsaWlRemove(h) {
+        try {
+            let raw = null;
+            try { if (typeof GM_getValue === 'function') raw = GM_getValue(CFG_KEY_EARLY, null); } catch (e) {}
+            if (!raw) { try { raw = localStorage.getItem(CFG_KEY_EARLY); } catch (e) {} }
+            const obj = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : {};
+            if (!obj || typeof obj !== 'object') return;
+            obj.customHosts = (Array.isArray(obj.customHosts) ? obj.customHosts : []).map(normalizeHostEntry).filter(Boolean).filter((x) => x !== h);
+            const data = JSON.stringify(obj);
+            try { if (typeof GM_setValue === 'function') GM_setValue(CFG_KEY_EARLY, data); } catch (e) {}
+            try { localStorage.setItem(CFG_KEY_EARLY, data); } catch (e) {}
+            vsaWlInvalidate();
+        } catch (e) {}
+    }
+    __gtListMenus(hostInCustomList, addHostToCustomList, vsaWlRemove);
+
     // 非视频站 / 敏感路径：运行时再挡一层（@exclude 漏网或 SPA 动态路由）
     function isSensitivePath() {
         const p = (location.pathname + location.search).toLowerCase();
@@ -530,6 +623,7 @@
     function isBlockedHost() {
         const h = (location.hostname || '').toLowerCase();
         if (!h) return true;
+        if (__gtHostInBl(h)) return true;   // 黑名单站点：整页不启用
         if (hostInCustomList(h)) return false;   // 面板里加过的视频站直接放行
         // 明显视频站白名单：命中则不拦（避免误伤子域）
         if (/(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|mgtv\.com|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|huaren\.live|szctv\.net|szctv\.com|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|hulu\.com|max\.com|hbomax\.com|vimeo\.com|dailymotion\.com)$/.test(h)) {
@@ -553,16 +647,7 @@
     }
     if (isSensitivePath()) return;
     if (isBlockedHost()) {
-        // 不在白名单：不给整页跑，但留一个菜单入口，方便把当前站点加进白名单
-        try {
-            if (typeof GM_registerMenuCommand === 'function') {
-                GM_registerMenuCommand('把当前站点加入视频站白名单', () => {
-                    const h = normalizeHostEntry(location.hostname);
-                    const ok = addHostToCustomList(h);
-                    try { alert(ok ? ('已加入白名单：' + h + '\n刷新页面后生效') : '添加失败'); } catch (e) { /* ignore */ }
-                });
-            }
-        } catch (e) { /* ignore */ }
+        // 整页不挂 UI；加白名单/黑名单走常驻的「名单：…」菜单
         return;
     }
 
