@@ -2,13 +2,13 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      11.0.0.1.0
+// @version      11.1.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// @changelog   2026-12-16 11.1.0.0.0 页面/全屏分型：页面模式以播放窗口为参照（自动取正在播放的 video 或常见播放器容器，取不到才退回整页），全屏模式以整屏为参照；新增 #evt-box-frame 精确盖住参照框并 overflow:hidden，剧名层改 absolute 镶嵌其中、百分比尺寸全部相对参照框，任何情况都不越出播放窗口；字号分两类：全屏用「字体大小」，页面模式用新增的「非全屏字体大小」滑条（0=跟随），并纳入自适应缩放
 // @changelog   2026-12-16 11.0.0.1.0 新增「名单：一键加入白名单/黑名单（本站）」常驻菜单：任何站点都能从扩展菜单一键加名单，方便悬浮面板打不开的陌生站（黑名单存 gt_hosts_bl，三套脚本两端互通，与白名单互斥）；黑名单站点整页不启用，其余功能触发条件不变
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.10.1.63.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 0.10.1.63 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
-// @changelog   2026-12-15 v10.1.63 通盘优化：iframe 播放器帧改通用识别（isInPlayerFrame 不再「任意 iframe 都算播放器帧」）；油猴菜单不再重复注册；白名单读取加缓存。
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 
@@ -611,6 +611,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         position: 'left',
         layout: 'vertical',
         fontSize: 36,
+        fontSizeWindow: 0, // v11.1.0.0.0：页面模式（非全屏）专用字号；0 = 跟随 fontSize
         fontWeight: 900,
         color: '#ffffff',
         bgOpacity: 0.6,
@@ -2177,7 +2178,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 if (pos === 'static') host.style.position = 'relative';
             }
         } catch (e) {}
-        [titleEl, gearEl, panelEl].forEach(el => {
+        // 剧名层单独放进「参照框」：百分比与像素坐标都相对播放窗口（全屏时即整屏）
+        try {
+            const frame = ensureBoxFrame();
+            if (titleEl && frame && (titleEl.parentElement !== frame || !titleEl.isConnected)) {
+                frame.appendChild(titleEl);
+            }
+        } catch (e) {}
+        [gearEl, panelEl].forEach(el => {
             if (el && (el.parentElement !== host || !el.isConnected)) {
                 try { host.appendChild(el); } catch (e) {}
             }
@@ -2191,8 +2199,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 || !!(dpFull && dpFull.contains && dpFull.contains(titleEl));
             if (inFsTree || (host && host.classList && (host.classList.contains('dplayer') || host.classList.contains('dplayer-fulled')))
                 || (host && host.querySelector && host.querySelector('video'))) {
-                titleEl.style.setProperty('position', 'fixed', 'important');
-                titleEl.style.setProperty('z-index', '2147483647', 'important');
+                titleEl.style.setProperty('position', 'absolute', 'important');
+                titleEl.style.setProperty('z-index', refBox().fs ? '2147483647' : '2147483646', 'important');
                 titleEl.style.setProperty('pointer-events', 'none', 'important');
                 titleEl.style.setProperty('visibility', 'visible', 'important');
                 if (isTitleVisibleNow()) {
@@ -2515,7 +2523,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // v10.0.11：底部内边距 20→4px，文字压到屏幕最底；常量与 CSS 同源（上 20 + 下 4）
     const VERT_PAD_Y = 24; // padding: 20px 8px 4px
 
-    function viewportHeight() {
+    function rawViewportHeight() {
         try {
             const vv = window.visualViewport;
             if (vv && vv.height) return Math.round(vv.height);
@@ -2523,12 +2531,113 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return Math.round(window.innerHeight || document.documentElement.clientHeight || 0);
     }
 
-    function viewportWidth() {
+    function rawViewportWidth() {
         try {
             const vv = window.visualViewport;
             if (vv && vv.width) return Math.round(vv.width);
         } catch (e) {}
         return Math.round(window.innerWidth || document.documentElement.clientWidth || 0);
+    }
+
+    // ============ 参照系（v11.1.0.0.0） ============
+    // 页面模式：一切尺寸/位置以「播放窗口」为准（video 的矩形），整块剧名必须留在窗口内；
+    // 全屏模式：以整个屏幕（视口）为准。
+    // 这样窗口播放时不会跑到播放器外面（比如压到网页正文、被顶部导航挡住），
+    // 而全屏时又能用满整屏高度折列。
+    const SITE_BOX_SEL = '.iqp-player, .iqp-player-container, #flashbox, .txp_player, .txp_player_wrap,' +
+        ' .bpx-player-container, #bilibili-player, .mgtv-player, #movie_player, .html5-video-player,' +
+        ' .dplayer, .artplayer, .art-video-player, .jwplayer, .video-js, .plyr, .MacPlayer, #player-con, #mplayer';
+
+    function playerBox() {
+        let r = null;
+        try {
+            const vids = document.querySelectorAll('video');
+            for (let i = 0; i < vids.length; i++) {
+                const v = vids[i];
+                if (v.paused && v.readyState < 2) continue;
+                const b = v.getBoundingClientRect();
+                if (b && b.width > 160 && b.height > 90) { r = b; break; }
+            }
+            if (!r) {
+                for (let i = 0; i < vids.length; i++) {
+                    const b = vids[i].getBoundingClientRect();
+                    if (b && b.width > 160 && b.height > 90) { r = b; break; }
+                }
+            }
+            if (!r) {
+                const box = document.querySelector(SITE_BOX_SEL);
+                if (box) {
+                    const b = box.getBoundingClientRect();
+                    if (b && b.width > 160 && b.height > 90) r = b;
+                }
+            }
+        } catch (e) { /* ignore */ }
+        if (!r) return { left: 0, top: 0, width: rawViewportWidth(), height: rawViewportHeight(), fs: false };
+        return { left: r.left, top: r.top, width: r.width, height: r.height, fs: false };
+    }
+
+    let refBoxCache = null;
+    let refBoxAt = 0;
+    function refBox() {
+        const now = Date.now();
+        if (refBoxCache && now - refBoxAt < 100) return refBoxCache;
+        refBoxAt = now;
+        if (isFullscreen()) {
+            refBoxCache = { left: 0, top: 0, width: rawViewportWidth(), height: rawViewportHeight(), fs: true };
+        } else {
+            refBoxCache = playerBox();
+        }
+        return refBoxCache;
+    }
+    function refTop() { return Math.round(refBox().top); }
+    function refLeft() { return Math.round(refBox().left); }
+
+    // 折列 / 容量 / 自适应字号都走这两个函数：页面模式自动变成「播放窗口的宽高」
+    function viewportHeight() {
+        const b = refBox();
+        return Math.round(b.height) || rawViewportHeight();
+    }
+
+    function viewportWidth() {
+        const b = refBox();
+        return Math.round(b.width) || rawViewportWidth();
+    }
+
+    // ---------- 标题层容器：尺寸与参照系完全一致，超出即裁掉 ----------
+    let boxFrame = null;
+    function ensureBoxFrame() {
+        const b = refBox();
+        let host = document.body || document.documentElement;
+        try {
+            const fsEl = getNativeFullscreenElement();
+            if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
+                && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) host = fsEl;
+        } catch (e) { /* ignore */ }
+        if (!boxFrame || !boxFrame.isConnected) {
+            boxFrame = document.createElement('div');
+            boxFrame.id = 'evt-box-frame';
+            host.appendChild(boxFrame);
+        }
+        if (boxFrame.parentElement !== host) {
+            try { host.appendChild(boxFrame); } catch (e) { /* ignore */ }
+        }
+        const st = boxFrame.style;
+        st.setProperty('position', 'fixed', 'important');
+        st.setProperty('left', Math.round(b.left) + 'px', 'important');
+        st.setProperty('top', Math.round(b.top) + 'px', 'important');
+        st.setProperty('width', Math.round(b.width) + 'px', 'important');
+        st.setProperty('height', Math.round(b.height) + 'px', 'important');
+        // 全部镶嵌于窗口内：多出来的部分直接裁掉，不允许跑到播放器外面
+        st.setProperty('overflow', 'hidden', 'important');
+        st.setProperty('pointer-events', 'none', 'important');
+        st.setProperty('margin', '0', 'important');
+        st.setProperty('padding', '0', 'important');
+        st.setProperty('border', '0', 'important');
+        st.setProperty('background', 'transparent', 'important');
+        st.setProperty('z-index', b.fs ? '2147483646' : '99999', 'important');
+        // 建立包含块：绝对定位的子元素按这个框量 %，不再按视口
+        st.setProperty('contain', 'layout paint', 'important');
+        return boxFrame;
     }
 
     // 单列能排多少个字：屏幕底边即折列线。shrink 是实测溢出后的回退格数
@@ -2865,7 +2974,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const fixedColsForCss = columnCountResolved();
         const verticalAutoWrap = !fixedColsForCss || fixedColsForCss === 1 || titleWrapFallback;
         const maxHeightCSS = isVertical
-            ? (layoutColsMode ? 'none' : (verticalAutoWrap ? `calc(100vh - ${VERT_MARGIN_TOP}px)` : 'none'))
+            ? (layoutColsMode ? 'none' : (verticalAutoWrap ? `calc(100% - ${VERT_MARGIN_TOP}px)` : 'none'))
             : 'none';
 
         const faded = shouldFadeNow();
@@ -2882,8 +2991,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             config.rainbowText ? 1 : 0, config.rainbowStyle || '',
             config.offsetY, config.offsetYPx, config.offsetXPx, config.bgOpacity,
             latinMode ? 1 : 0, config.orientation || '',
+            // v11.1.0.0.0：参照框变了（窗口/全屏切换、播放器尺寸变化）必须重排，否则整块还按旧框算
+            refBox().fs ? 1 : 0, refLeft(), refTop(), viewportWidth(), viewportHeight(),
         ].join('|');
         if (!forcePaint && styleKey === stableStyleKey && titleEl.dataset.epTopClamped === '1' && !latinMode) {
+            try { ensureBoxFrame(); } catch (e) { /* ignore */ }
             // 宿主已变（进/出全屏）时不能跳过，否则剧名停在旧层不可见
             try {
                 const hostNow = titleEl.parentElement;
@@ -2984,8 +3096,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
             // v6.8.6：靠左/靠右横排收窄最大宽度，避免横条伸到画面中部挡住字幕；居中仍可用较宽区域
             const hMaxW = (pos === 'left' || pos === 'right')
-                ? 'min(36vw, 340px)'
-                : 'min(72vw, 560px)';
+                ? 'min(36%, 340px)'
+                : 'min(72%, 560px)';
             extraCSS = `
                 ${hAlign}
                 ${vAlign}
@@ -3073,11 +3185,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         }
 
         titleEl.style.cssText = `
-            position: fixed !important;
+            position: absolute !important;
             ${sidePin}
             width: ${isVertical ? 'fit-content' : 'auto'};
             box-sizing: border-box !important;
-            max-width: ${isVertical ? '78vw' : ((pos === 'left' || pos === 'right') ? 'min(36vw, 340px)' : 'min(72vw, 560px)')};
+            max-width: ${isVertical ? '78%' : ((pos === 'left' || pos === 'right') ? 'min(36%, 340px)' : 'min(72%, 560px)')};
             writing-mode: ${isVertical ? (config.verticalDir === 'rl' ? 'vertical-rl' : 'vertical-lr') : 'horizontal-tb'} !important;
             text-orientation: upright !important; /* 文字数字默认直立；仅 .evt-sym 在关闭竖立时用 mixed */
             font-size: ${fs}px !important;
@@ -3128,17 +3240,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } catch (e) {}
 
-        // transform / filter 祖先会让 position:fixed 失效；爱奇艺播放器容器一般干净，
-        // 这里只做兜底：发现宿主带 transform 时改用 absolute 贴宿主定位。
-        const host = titleEl.parentElement;
-        const hostHasTransform = host && host !== document.body &&
-            host !== document.documentElement &&
-            /matrix|translate|rotate|scale/i.test(getComputedStyle(host).transform || 'none');
-        if (hostHasTransform && isVertical) {
-            titleEl.style.position = 'absolute';
-        } else {
-            titleEl.style.position = 'fixed';
-        }
+        // 标题层始终 absolute 贴在「参照框」#evt-box-frame 里：
+        // 站点宿主的 transform 不再影响定位，也不会在 fixed/absolute 之间来回切。
+        titleEl.style.position = 'absolute';
 
         if (isVertical) {
             clampVerticalTitleTop(fs);
@@ -3167,8 +3271,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         for (let i = 0; i < 80; i++) {
             const r = titleEl.getBoundingClientRect();
             if (!r.height) break;
-            const overBottom = !nearBottom && r.bottom > vh - 4;
-            const overTop = nearBottom && r.top < 4;
+            const overBottom = !nearBottom && r.bottom > refTop() + vh - 4;
+            const overTop = nearBottom && r.top < refTop() + 4;
             if ((!overBottom && !overTop) || cur <= minFs) break;
             cur -= 1;
             titleEl.style.setProperty('font-size', cur + 'px', 'important');
@@ -5100,10 +5204,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 不每帧清零 wrap 状态：英文长标题在临界高度上会在 1/2 列间来回跳
         // titleWrapFallback 仅在字符数明显变短时复位
         const prevWrap = titleWrapFallback;
+        // v11.1.0.0.0：字号分两类 —— 全屏用「字号」，页面模式用「非全屏字号」（0 = 跟随）
+        const baseFs = (!isFullscreen() && Number(config.fontSizeWindow) > 0)
+            ? Math.max(10, Number(config.fontSizeWindow))
+            : Math.max(10, Number(config.fontSize) || 36);
         const viewportScale = config.adaptiveFontSize
-            ? Math.min(1, window.innerWidth / 1200, window.innerHeight / 720)
+            ? Math.min(1, viewportWidth() / 1200, viewportHeight() / 720)
             : 1;
-        let fs = Math.max(14, Math.round(config.fontSize * viewportScale));
+        let fs = Math.max(14, Math.round(baseFs * viewportScale));
         if (isVertical) {
             const raw = String(textOverride != null ? textOverride : ((titleEl && titleEl.textContent) || ''));
             // v6.8.40：字号估算与单列极限对齐（顶 45 + 底 0 + padding 40）
@@ -5115,7 +5223,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 const flatLen = Math.max(1, verticalCellCount(raw));
                 const perCol = Math.ceil(flatLen / fixedCols);
                 const maxByH = Math.floor(avail / perCol) - gapFixed;
-                const maxByW = Math.floor((window.innerWidth * 0.78 - 16) / fixedCols) - gapFixed;
+                const maxByW = Math.floor((viewportWidth() * 0.78 - 16) / fixedCols) - gapFixed;
                 // v6.8.2：先按可用高度收缩字号；压到 12px 还放不下（超长剧名挤成 1 列会超出屏幕），
                 // 就退回自动折列，宁可多一列也不让文字跑到屏幕外。
                 const minFs = Math.max(16, Math.round(fs * 0.7));
@@ -5169,14 +5277,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 // v6.8.6：靠左/靠右与样式 max-width 对齐，避免字号仍按全宽估算
                 const sideNarrow = config.position === 'left' || config.position === 'right';
                 const maxWX = (sideNarrow
-                    ? Math.min(window.innerWidth * 0.36, 340)
-                    : Math.min(window.innerWidth * 0.72, 560)) - 36;
+                    ? Math.min(viewportWidth() * 0.36, 340)
+                    : Math.min(viewportWidth() * 0.72, 560)) - 36;
                 const linesX = fixedColsX >= 2
                     ? fixedColsX
                     : Math.max(1, Math.ceil((flatLenX * fs) / Math.max(1, maxWX)));
                 const perLineX = Math.ceil(flatLenX / linesX);
                 const byWX = Math.floor(maxWX / Math.max(1, perLineX));
-                const byHX = Math.floor((window.innerHeight * 0.65) / Math.max(1, linesX) / 1.35);
+                const byHX = Math.floor((viewportHeight() * 0.65) / Math.max(1, linesX) / 1.35);
                 // v6.8.31：超长单词以「整词不拆」为先，字号压到单列能放下该词
                 const longWord = longestLatinWordLen(rawX);
                 const byWord = longWord > 0 ? Math.floor(maxWX / longWord) : fs;
@@ -5209,7 +5317,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const manual = Number(config.episodeFontSize) || 0;
         if (manual > 0) {
             // 手动值同样按当前缩放比例折算，小屏上不会比剧名还大
-            const ratio = fs / Math.max(1, config.fontSize || 1);
+            const mainFs = (!isFullscreen() && Number(config.fontSizeWindow) > 0)
+                ? Math.max(10, Number(config.fontSizeWindow))
+                : Math.max(1, Number(config.fontSize) || 36);
+            const ratio = fs / mainFs;
             return Math.max(10, Math.round(manual * ratio));
         }
         return Math.max(12, Math.round(fs * 0.7));
@@ -5817,7 +5928,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (!titleEl) return;
         const host = getOverlayHost();
         const fsChanged = isFullscreen() !== lastFsState;
-        const hostChanged = !titleEl.isConnected || titleEl.parentElement !== host;
+        // v11.1.0.0.0：剧名层现在常驻 #evt-box-frame，宿主比较要落到框上，否则每秒都判「宿主变了」
+        const frameOk = !!(boxFrame && boxFrame.isConnected && titleEl.parentElement === boxFrame);
+        const hostChanged = !titleEl.isConnected || !frameOk || (getOverlayHost() !== (boxFrame ? boxFrame.parentElement : null));
         const fadeChanged = shouldFadeNow() !== lastFaded;
         if (force || fsChanged || hostChanged || fadeChanged) checkFullscreen();
     }
@@ -6580,8 +6693,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
                 </select>
 
-                <label>字体大小: <span id="ets-fontSize-val">${config.fontSize}</span>px</label>
+                <label>字体大小: <span id="ets-fontSize-val">${config.fontSize}</span>px（全屏）</label>
                 <input type="range" id="ets-fontSize" min="16" max="80" value="${config.fontSize}">
+
+                <label>非全屏字体大小: <span id="ets-fontSizeWindow-val">${config.fontSizeWindow || 0}</span>px（0 = 跟随上面的字号；页面模式参照播放窗口）</label>
+                <input type="range" id="ets-fontSizeWindow" min="0" max="80" value="${config.fontSizeWindow || 0}">
 
                 <label>字体粗细</label>
                 <select id="ets-fontWeight">
@@ -6831,6 +6947,17 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const fsVal = panelEl.querySelector('#ets-fontSize-val');
 
         fsEl.oninput = () => { config.fontSize = parseInt(fsEl.value); fsVal.textContent = config.fontSize; saveConfig(); applyTitleStyle(); };
+
+        const fsWinEl = panelEl.querySelector('#ets-fontSizeWindow');
+        const fsWinVal = panelEl.querySelector('#ets-fontSizeWindow-val');
+        if (fsWinEl) {
+            fsWinEl.oninput = () => {
+                config.fontSizeWindow = parseInt(fsWinEl.value) || 0;
+                if (fsWinVal) fsWinVal.textContent = config.fontSizeWindow;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
 
         const fwEl = panelEl.querySelector('#ets-fontWeight');
         fwEl.value = config.fontWeight;

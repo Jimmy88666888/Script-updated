@@ -2,13 +2,13 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      12.0.0.1.0
+// @version      12.1.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// @changelog   2026-12-16 12.1.0.0.0 页面/全屏分型：页面模式以播放窗口为参照（自动取正在播放的 video 或常见播放器容器，取不到才退回整页），全屏模式以整屏为参照；新增 #evt-box-frame 精确盖住参照框并 overflow:hidden，剧名层改 absolute 镶嵌其中、百分比尺寸全部相对参照框，任何情况都不越出播放窗口；字号分两类：全屏用「字体大小」，页面模式用新增的「非全屏字体大小」滑条（0=跟随），并纳入自适应缩放
 // @changelog   2026-12-16 12.0.0.1.0 新增「名单：一键加入白名单/黑名单（本站）」常驻菜单：任何站点都能从扩展菜单一键加名单，方便悬浮面板打不开的陌生站（黑名单存 gt_hosts_bl，三套脚本两端互通，与白名单互斥）；黑名单站点整页不启用，其余功能触发条件不变
 // @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 1.10.2.16.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 1.10.2.16 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
-// @changelog   10.2.13 横排标题去掉圆角（竖排保持原样：贴左/贴右单边圆角、居中胶囊）
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 
@@ -673,6 +673,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         position: 'left',
         layout: 'vertical',
         fontSize: 36,
+        fontSizeWindow: 0, // v12.1.0.0.0：页面模式（非全屏）专用字号；0 = 跟随 fontSize
         fontWeight: 900,
         color: '#ffffff',
         bgOpacity: 0.6,
@@ -1949,7 +1950,14 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 if (pos === 'static') host.style.position = 'relative';
             }
         } catch (e) {}
-        [titleEl, gearEl, panelEl].forEach(el => {
+        // 剧名层单独放进「参照框」：百分比与像素坐标都相对播放窗口（全屏时即整屏）
+        try {
+            const frame = ensureBoxFrame();
+            if (titleEl && frame && (titleEl.parentElement !== frame || !titleEl.isConnected)) {
+                frame.appendChild(titleEl);
+            }
+        } catch (e) {}
+        [gearEl, panelEl].forEach(el => {
             if (el && (el.parentElement !== host || !el.isConnected)) {
                 try { host.appendChild(el); } catch (e) {}
             }
@@ -1963,8 +1971,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 || !!(dpFull && dpFull.contains && dpFull.contains(titleEl));
             if (inFsTree || (host && host.classList && (host.classList.contains('dplayer') || host.classList.contains('dplayer-fulled')))
                 || (host && host.querySelector && host.querySelector('video'))) {
-                titleEl.style.setProperty('position', 'fixed', 'important');
-                titleEl.style.setProperty('z-index', '2147483647', 'important');
+                titleEl.style.setProperty('position', 'absolute', 'important');
+                titleEl.style.setProperty('z-index', refBox().fs ? '2147483647' : '2147483646', 'important');
                 titleEl.style.setProperty('pointer-events', 'none', 'important');
                 titleEl.style.setProperty('visibility', 'visible', 'important');
                 if (isTitleVisibleNow()) {
@@ -2400,7 +2408,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // v10.0.5：底部内边距 20→4px，文字压到屏幕最底；常量与 CSS 同源（上 20 + 下 4）
     const VERT_PAD_Y = 24; // padding: 20px 8px 4px
 
-    function viewportHeight() {
+    function rawViewportHeight() {
         try {
             const vv = window.visualViewport;
             if (vv && vv.height) return Math.round(vv.height);
@@ -2408,12 +2416,108 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return Math.round(window.innerHeight || document.documentElement.clientHeight || 0);
     }
 
-    function viewportWidth() {
+    function rawViewportWidth() {
         try {
             const vv = window.visualViewport;
             if (vv && vv.width) return Math.round(vv.width);
         } catch (e) {}
         return Math.round(window.innerWidth || document.documentElement.clientWidth || 0);
+    }
+
+    // ============ 参照系（v12.1.0.0.0） ============
+    // 页面模式：尺寸/位置以「播放窗口」为准，整块剧名必须留在窗口内；
+    // 全屏模式：以整个屏幕（视口）为准。
+    const SITE_BOX_SEL = '.iqp-player, .iqp-player-container, #flashbox, .txp_player, .txp_player_wrap,' +
+        ' .bpx-player-container, #bilibili-player, .mgtv-player, #movie_player, .html5-video-player,' +
+        ' .dplayer, .artplayer, .art-video-player, .jwplayer, .video-js, .plyr, .MacPlayer, #player-con, #mplayer';
+
+    function playerBox() {
+        let r = null;
+        try {
+            const vids = document.querySelectorAll('video');
+            for (let i = 0; i < vids.length; i++) {
+                const v = vids[i];
+                if (v.paused && v.readyState < 2) continue;
+                const b = v.getBoundingClientRect();
+                if (b && b.width > 120 && b.height > 80) { r = b; break; }
+            }
+            if (!r) {
+                for (let i = 0; i < vids.length; i++) {
+                    const b = vids[i].getBoundingClientRect();
+                    if (b && b.width > 120 && b.height > 80) { r = b; break; }
+                }
+            }
+            if (!r) {
+                const box = document.querySelector(SITE_BOX_SEL);
+                if (box) {
+                    const b = box.getBoundingClientRect();
+                    if (b && b.width > 120 && b.height > 80) r = b;
+                }
+            }
+        } catch (e) { /* ignore */ }
+        if (!r) return { left: 0, top: 0, width: rawViewportWidth(), height: rawViewportHeight(), fs: false };
+        return { left: r.left, top: r.top, width: r.width, height: r.height, fs: false };
+    }
+
+    let refBoxCache = null;
+    let refBoxAt = 0;
+    function refBox() {
+        const now = Date.now();
+        if (refBoxCache && now - refBoxAt < 100) return refBoxCache;
+        refBoxAt = now;
+        if (isFullscreen()) {
+            refBoxCache = { left: 0, top: 0, width: rawViewportWidth(), height: rawViewportHeight(), fs: true };
+        } else {
+            refBoxCache = playerBox();
+        }
+        return refBoxCache;
+    }
+    function refTop() { return Math.round(refBox().top); }
+    function refLeft() { return Math.round(refBox().left); }
+
+    function viewportHeight() {
+        const b = refBox();
+        return Math.round(b.height) || rawViewportHeight();
+    }
+
+    function viewportWidth() {
+        const b = refBox();
+        return Math.round(b.width) || rawViewportWidth();
+    }
+
+    // ---------- 标题层容器：尺寸与参照系一致，超出即裁掉 ----------
+    let boxFrame = null;
+    function ensureBoxFrame() {
+        const b = refBox();
+        let host = document.body || document.documentElement;
+        try {
+            const fsEl = getNativeFullscreenElement();
+            if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
+                && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) host = fsEl;
+        } catch (e) { /* ignore */ }
+        if (!boxFrame || !boxFrame.isConnected) {
+            boxFrame = document.createElement('div');
+            boxFrame.id = 'evt-box-frame';
+            host.appendChild(boxFrame);
+        }
+        if (boxFrame.parentElement !== host) {
+            try { host.appendChild(boxFrame); } catch (e) { /* ignore */ }
+        }
+        const st = boxFrame.style;
+        st.setProperty('position', 'fixed', 'important');
+        st.setProperty('left', Math.round(b.left) + 'px', 'important');
+        st.setProperty('top', Math.round(b.top) + 'px', 'important');
+        st.setProperty('width', Math.round(b.width) + 'px', 'important');
+        st.setProperty('height', Math.round(b.height) + 'px', 'important');
+        st.setProperty('overflow', 'hidden', 'important');
+        st.setProperty('pointer-events', 'none', 'important');
+        st.setProperty('margin', '0', 'important');
+        st.setProperty('padding', '0', 'important');
+        st.setProperty('border', '0', 'important');
+        st.setProperty('background', 'transparent', 'important');
+        st.setProperty('z-index', b.fs ? '2147483646' : '99999', 'important');
+        st.setProperty('contain', 'layout paint', 'important');
+        return boxFrame;
     }
 
     // 单列能排多少个字：屏幕底边即折列线。shrink 是实测溢出后的回退格数
@@ -2651,7 +2755,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const fixedColsForCss = columnCountResolved();
         const verticalAutoWrap = !fixedColsForCss || fixedColsForCss === 1 || titleWrapFallback;
         const maxHeightCSS = isVertical
-            ? (layoutColsMode ? 'none' : (verticalAutoWrap ? `calc(100vh - ${VERT_MARGIN_TOP}px)` : 'none'))
+            ? (layoutColsMode ? 'none' : (verticalAutoWrap ? `calc(100% - ${VERT_MARGIN_TOP}px)` : 'none'))
             : 'none';
 
         const faded = shouldFadeNow();
@@ -2667,8 +2771,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             config.rainbowText ? 1 : 0, config.rainbowStyle || '',
             config.offsetY, config.offsetYPx, config.offsetXPx, config.bgOpacity,
             latinMode ? 1 : 0, config.orientation || '',
+            // v12.1.0.0.0：参照框变了（进/出全屏、播放窗口尺寸变化）必须重排
+            refBox().fs ? 1 : 0, refLeft(), refTop(), viewportWidth(), viewportHeight(),
         ].join('|');
         if (!forcePaint && styleKey === stableStyleKey && titleEl.dataset.epTopClamped === '1' && !latinMode) {
+            try { ensureBoxFrame(); } catch (e) { /* ignore */ }
             try {
                 const hostNow = titleEl.parentElement;
                 const fsNow = getNativeFullscreenElement();
@@ -2851,11 +2958,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
 
         titleEl.style.cssText = `
-            position: fixed !important;
+            position: absolute !important;
             ${sidePin}
             width: ${isVertical ? 'fit-content' : 'auto'};
             box-sizing: border-box !important;
-            max-width: ${isVertical ? '78vw' : ((pos === 'left' || pos === 'right') ? 'min(28vw, 260px)' : 'min(52vw, 400px)')};
+            max-width: ${isVertical ? '78%' : ((pos === 'left' || pos === 'right') ? 'min(28%, 260px)' : 'min(52%, 400px)')};
             writing-mode: ${isVertical ? (config.verticalDir === 'rl' ? 'vertical-rl' : 'vertical-lr') : 'horizontal-tb'} !important;
             text-orientation: upright !important; /* 文字数字默认直立；仅 .evt-sym 在关闭竖立时用 mixed */
             font-size: ${fs}px !important;
@@ -2902,17 +3009,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             }
         } catch (e) {}
 
-        // transform / filter 祖先会让 position:fixed 失效；爱奇艺播放器容器一般干净，
-        // 这里只做兜底：发现宿主带 transform 时改用 absolute 贴宿主定位。
-        const host = titleEl.parentElement;
-        const hostHasTransform = host && host !== document.body &&
-            host !== document.documentElement &&
-            /matrix|translate|rotate|scale/i.test(getComputedStyle(host).transform || 'none');
-        if (hostHasTransform && isVertical) {
-            titleEl.style.position = 'absolute';
-        } else {
-            titleEl.style.position = 'fixed';
-        }
+        // v12.1.0.0.0：剧名层统一常驻 #evt-box-frame 并 absolute 定位，坐标/百分比都相对该框，
+        // 不再按宿主有没有 transform 在 fixed / absolute 之间来回切（那正是抖动来源）。
+        titleEl.style.position = 'absolute';
 
         if (isVertical) {
             clampVerticalTitleTop(fs);
@@ -2941,7 +3040,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         for (let i = 0; i < 80; i++) {
             const r = titleEl.getBoundingClientRect();
             if (!r.height) break;
-            const overBottom = !nearBottom && r.bottom > vh - 4;
+            const overBottom = !nearBottom && r.bottom > refTop() + vh - 4;
             const overTop = nearBottom && r.top < 4;
             if ((!overBottom && !overTop) || cur <= minFs) break;
             cur -= 1;
@@ -4699,10 +4798,14 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // v10.0.2：末列合并标志每帧复位（竖排命中时置位，末尾绕过字号滞后）
         tailMergeApplied = false;
         const prevWrap = titleWrapFallback;
+        // v12.1.0.0.0：字号分两类 —— 全屏用「字号」，页面模式用「非全屏字号」（0 = 跟随）
+        const baseFs = (!isFullscreen() && Number(config.fontSizeWindow) > 0)
+            ? Math.max(10, Number(config.fontSizeWindow))
+            : Math.max(10, Number(config.fontSize) || 36);
         const viewportScale = config.adaptiveFontSize
-            ? Math.min(1, window.innerWidth / 1200, window.innerHeight / 720)
+            ? Math.min(1, viewportWidth() / 1200, viewportHeight() / 720)
             : 1;
-        let fs = Math.max(14, Math.round(config.fontSize * viewportScale));
+        let fs = Math.max(14, Math.round(baseFs * viewportScale));
         if (isVertical) {
             const raw = String(textOverride != null ? textOverride : ((titleEl && titleEl.textContent) || ''));
             // v6.8.40：字号估算与单列极限对齐（顶 45 + 底 0 + padding 40）
@@ -4714,7 +4817,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 const flatLen = Math.max(1, verticalCellCount(raw));
                 const perCol = Math.ceil(flatLen / fixedCols);
                 const maxByH = Math.floor(avail / perCol) - gapFixed;
-                const maxByW = Math.floor((window.innerWidth * 0.78 - 16) / fixedCols) - gapFixed;
+                const maxByW = Math.floor((viewportWidth() * 0.78 - 16) / fixedCols) - gapFixed;
                 // v6.8.2：先按可用高度收缩字号；压到 12px 还放不下（超长剧名挤成 1 列会超出屏幕），
                 // 就退回自动折列，宁可多一列也不让文字跑到屏幕外。
                 const minFs = Math.max(16, Math.round(fs * 0.7));
@@ -4768,15 +4871,15 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 // v6.8.6：靠左/靠右与样式 max-width 对齐，避免字号仍按全宽估算
                 const sideNarrow = config.position === 'left' || config.position === 'right';
                 const maxWX = (sideNarrow
-                    ? Math.min(window.innerWidth * 0.28, 260)
-                    : Math.min(window.innerWidth * 0.52, 400)) - 36;
+                    ? Math.min(viewportWidth() * 0.28, 260)
+                    : Math.min(viewportWidth() * 0.52, 400)) - 36;
                 // 手机端横排最多 4 行
                 const linesX = fixedColsX >= 2
                     ? Math.min(4, fixedColsX)
                     : Math.min(4, Math.max(1, Math.ceil((flatLenX * fs) / Math.max(1, maxWX))));
                 const perLineX = Math.ceil(flatLenX / linesX);
                 const byWX = Math.floor(maxWX / Math.max(1, perLineX));
-                const byHX = Math.floor((window.innerHeight * 0.65) / Math.max(1, linesX) / 1.35);
+                const byHX = Math.floor((viewportHeight() * 0.65) / Math.max(1, linesX) / 1.35);
                 // v6.8.31：超长单词以「整词不拆」为先，字号压到单列能放下该词
                 const longWord = longestLatinWordLen(rawX);
                 const byWord = longWord > 0 ? Math.floor(maxWX / longWord) : fs;
@@ -5352,7 +5455,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (!titleEl) return;
         const host = getOverlayHost();
         const fsChanged = isFullscreen() !== lastFsState;
-        const hostChanged = !titleEl.isConnected || titleEl.parentElement !== host;
+        // v11.1.0.0.0：剧名层现在常驻 #evt-box-frame，宿主比较要落到框上，否则每秒都判「宿主变了」
+        const frameOk = !!(boxFrame && boxFrame.isConnected && titleEl.parentElement === boxFrame);
+        const hostChanged = !titleEl.isConnected || !frameOk || (getOverlayHost() !== (boxFrame ? boxFrame.parentElement : null));
         const fadeChanged = shouldFadeNow() !== lastFaded;
         if (force || fsChanged || hostChanged || fadeChanged) checkFullscreen();
     }
@@ -6029,8 +6134,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
                 </select>
 
-                <label>字体大小: <span id="ets-fontSize-val">${config.fontSize}</span>px</label>
+                <label>字体大小: <span id="ets-fontSize-val">${config.fontSize}</span>px（全屏）</label>
+                <label>非全屏字体大小: <span id="ets-fontSizeWindow-val">${config.fontSizeWindow || 0}</span>px（0 = 跟随上面的字号；页面模式参照播放窗口）</label>
                 <div class="ets-range-row"><input type="range" id="ets-fontSize" min="16" max="80" value="${config.fontSize}"><button type="button" class="ets-lock-btn" data-lock-for="ets-fontSize" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <div class="ets-range-row"><input type="range" id="ets-fontSizeWindow" min="0" max="80" value="${config.fontSizeWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-fontSizeWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
 
                 <label>字体粗细</label>
                 <select id="ets-fontWeight">
@@ -6280,6 +6387,17 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const fsVal = panelEl.querySelector('#ets-fontSize-val');
 
         fsEl.oninput = () => { config.fontSize = parseInt(fsEl.value); fsVal.textContent = config.fontSize; saveConfig(); applyTitleStyle(); };
+
+        const fsWinEl = panelEl.querySelector('#ets-fontSizeWindow');
+        const fsWinVal = panelEl.querySelector('#ets-fontSizeWindow-val');
+        if (fsWinEl) {
+            fsWinEl.oninput = () => {
+                config.fontSizeWindow = parseInt(fsWinEl.value) || 0;
+                if (fsWinVal) fsWinVal.textContent = config.fontSizeWindow;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
 
         const fwEl = panelEl.querySelector('#ets-fontWeight');
         fwEl.value = config.fontWeight;
