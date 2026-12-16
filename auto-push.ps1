@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
   油猴脚本目录自动推送到 GitHub
 
@@ -6,14 +6,17 @@
   SSH 私钥目录也不可读，所以推送统一调用 tools/push-api.mjs（以远端 head 为父提交快进），
   收件箱远端核验与状态查询同样直读 API，不依赖本地 refs/remotes/<remote>/<branch>。
 
-  常用命令：
-    powershell -ExecutionPolicy Bypass -File auto-push.ps1 -Mode start     # 后台启动实时监控
-    powershell -ExecutionPolicy Bypass -File auto-push.ps1 -Mode status   # 查看状态与日志
-    powershell -ExecutionPolicy Bypass -File auto-push.ps1 -Mode sync     # 立刻同步一次
-    powershell -ExecutionPolicy Bypass -File auto-push.ps1 -Mode watch    # 前台运行监控
-    powershell -ExecutionPolicy Bypass -File auto-push.ps1 -Mode stop     # 停止后台监控
-    powershell -ExecutionPolicy Bypass -File auto-push.ps1 -Mode autostart    # 注册开机自启
-    powershell -ExecutionPolicy Bypass -File auto-push.ps1 -Mode unautostart  # 取消开机自启
+  常用命令（pwsh 与 powershell 都能用：被 5.1 启动时会自动转到 pwsh 7 重跑）：
+    pwsh -ExecutionPolicy Bypass -File auto-push.ps1 -Mode start     # 后台启动实时监控
+    pwsh -ExecutionPolicy Bypass -File auto-push.ps1 -Mode status   # 查看状态与日志
+    pwsh -ExecutionPolicy Bypass -File auto-push.ps1 -Mode sync     # 立刻同步一次
+    pwsh -ExecutionPolicy Bypass -File auto-push.ps1 -Mode watch    # 前台运行监控
+    pwsh -ExecutionPolicy Bypass -File auto-push.ps1 -Mode stop     # 停止后台监控
+    pwsh -ExecutionPolicy Bypass -File auto-push.ps1 -Mode autostart    # 注册开机自启
+    pwsh -ExecutionPolicy Bypass -File auto-push.ps1 -Mode unautostart  # 取消开机自启
+
+  注意：文件必须保持「UTF-8 带 BOM」。Windows PowerShell 5.1 不会按 UTF-8 读无 BOM 的 .ps1，
+  中文字符会被按 GBK 解码，可能吃掉引号导致整份脚本解析失败（Unexpected token '}' 这类报错）。
 
   参数：
     -RepoPath         仓库目录，默认 D:\script
@@ -38,13 +41,48 @@ param(
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 
+# ---------------------------------------------------------------- 运行时自举
+# 本脚本依赖 .NET Core 专有 API（ProcessStartInfo.ArgumentList）和 7.x 的数组实参展开行为，
+# Windows PowerShell 5.1 跑不动。若被 powershell.exe（5.1）以 -File 方式启动，
+# 这里自动改用同一个脚本、同样的参数在 pwsh 7 下重跑，用户照旧敲 powershell ... 也能用。
+if ($PSVersionTable.PSVersion.Major -lt 7 -and $PSCommandPath -and (Test-Path -LiteralPath $PSCommandPath)) {
+    $pwshExe = $null
+    $cands = @()
+    try {
+        $cands += @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps') -Directory -Filter 'Microsoft.PowerShell_*' -ErrorAction Stop |
+            Sort-Object Name -Descending | ForEach-Object { Join-Path $_.FullName 'pwsh.exe' })
+    } catch { }
+    $cands += @(
+        (Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\PowerShell\7\pwsh.exe')
+    )
+    foreach ($c in $cands) {
+        if ($c -and (Test-Path -LiteralPath $c)) { $pwshExe = $c; break }
+    }
+    if (-not $pwshExe) {
+        $g = Get-Command pwsh -ErrorAction SilentlyContinue
+        if ($g -and $g.Source -and ($g.Source -notmatch '\\WindowsApps\\pwsh\.exe$')) { $pwshExe = $g.Source }
+    }
+    if (-not $pwshExe) {
+        Write-Host '需要 PowerShell 7（pwsh）才能运行本脚本，但没找到 pwsh.exe。请先安装：winget install Microsoft.PowerShell' -ForegroundColor Red
+        exit 1
+    }
+    $fwd = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
+    foreach ($k in $PSBoundParameters.Keys) {
+        $v = $PSBoundParameters[$k]
+        if ($v -is [switch]) { if ($v.IsPresent) { $fwd += ('-' + $k) } }
+        elseif ($null -ne $v -and "$v" -ne '') { $fwd += ('-' + $k); $fwd += [string]$v }
+    }
+    & $pwshExe @fwd
+    exit $LASTEXITCODE
+}
+
+$RepoPath = (Resolve-Path -LiteralPath $RepoPath).Path
+$LogFile = Join-Path $RepoPath 'auto-push.log'
 # 后台守护绝不能停在交互提问上：禁止终端与凭据管理器的交互，失败直接返回
 $env:GIT_TERMINAL_PROMPT = '0'
 $env:GCM_INTERACTIVE = 'never'
 $env:GCM_GUI_PROMPT = 'never'
-
-$RepoPath = (Resolve-Path -LiteralPath $RepoPath).Path
-$LogFile = Join-Path $RepoPath 'auto-push.log'
 # GitHub slug 缓存：首次需要拼更新地址时再解析远程，避免每次同步都调 git
 $script:RepoSlug = $null
 # 进程号文件放系统临时目录：不污染仓库，也不受仓库目录权限限制
@@ -1279,7 +1317,7 @@ switch ($Mode) {
         }
         if (Test-Path -LiteralPath $LogFile) {
             Write-Host '--- 最近 10 条日志 ---'
-            Get-Content -LiteralPath $LogFile -Tail 10 | ForEach-Object { Write-Host ([string]$_) }
+            Get-Content -LiteralPath $LogFile -Tail 10 -Encoding UTF8 | ForEach-Object { Write-Host ([string]$_) }
         }
     }
 }
