@@ -2,8 +2,9 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.0.0.1.1
+// @version      11.0.0.1.2
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// @changelog   2026-12-16 11.0.0.1.2 修「字幕/镜像层只出一句就停」：观察器改写按节点身份去重（原先站点新建同 class 的字幕层时仍挂在旧节点上，镜像从此不刷新）；镜像同步遇到已脱离文档的主层会自动找回当前层；控制台自检 __vsaLocalDebug() 改为直接打印 JSON 文本，并新增 [vsa] 轨迹日志（镜像显示/隐藏、重绑、外挂区间未命中），导出的控制台日志里能看到值
 // @changelog   2026-12-16 11.0.0.1.1 修外挂字幕「闪一下就消失」：刷新循环从 rAF 链改为 200ms 常驻定时器（暂停、站点换 video、重建 DOM 都不会断链），每轮自动重绑播放器并补挂覆盖层；定位结果统一夹进视口，避免有字却被顶到画面外；新增控制台自检 __vsaLocalDebug()
 // @changelog   2026-12-16 11.0.0.1.0 新增「名单：一键加入白名单/黑名单（本站）」常驻菜单：任何站点都能从扩展菜单一键加名单，方便悬浮面板打不开的陌生站（黑名单存 gt_hosts_bl，三套脚本两端互通，与白名单互斥）；黑名单站点整页不启用，其余功能触发条件不变
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
@@ -2417,8 +2418,32 @@ aa-videoplayer .vjs-text-track-cue > div,
     let iqMirrorMo = null;
     let iqMirrorMoLayer = null;
     let iqMirrorRaf = 0;
+    let iqObsSeq = 0;             // 给每个被监听的字幕层发唯一号：站点换节点时 class 可能一模一样，只认节点身份
     let iqHideEls = [];          // 需要盖住的原生字幕层
     let iqMirrorWorks = false;   // 覆盖层真的取到过文字，才敢藏原生层（取不到就保持原样，绝不把字幕弄没）
+    let iqMirrorLiveLayer = null; // 当前这轮真正在用的主字幕层（观察器回调一律读它，避免闭包里抓着已被丢弃的旧节点）
+
+    /**
+     * 轻量自诊断：状态切换时打一行**字符串**日志。
+     * 控制台里 return 出来的对象在导出日志时只剩一句回显、抓不到值，所以统一 JSON.stringify 成文本。
+     */
+    const vsaTraceBuf = [];
+    const vsaThrottleAt = {};
+    function vsaLog(tag, extra) {
+        let line = '[' + new Date().toTimeString().slice(0, 8) + '][vsa] ' + tag;
+        if (extra !== undefined) {
+            try { line += ' ' + JSON.stringify(extra); } catch (e) { line += ' ' + String(extra); }
+        }
+        vsaTraceBuf.push(line);
+        if (vsaTraceBuf.length > 80) vsaTraceBuf.shift();
+        try { console.log(line); } catch (e) { /* ignore */ }
+    }
+    function vsaLogT(key, ms, tag, extra) {
+        const now = Date.now();
+        if (now - (vsaThrottleAt[key] || 0) < ms) return;
+        vsaThrottleAt[key] = now;
+        vsaLog(tag, extra);
+    }
 
     function ensureIqMirror() {
         // 原生全屏只渲染 fullscreenElement 子树：覆盖层要跟着搬进去，否则全屏下看不见
@@ -2539,6 +2564,14 @@ aa-videoplayer .vjs-text-track-cue > div,
     /** 把原生字幕当前这句同步到覆盖层；站点淡出或清空时一起隐藏 */
     function syncIqMirror(layer) {
         if (!iqMirrorEl || !iqMirrorEl.isConnected) return;
+        // 主层被站点换掉（新建节点 / 切集）时立刻找回当前层，避免对着已脱离文档的旧节点读空文字
+        if (layer && !layer.isConnected) {
+            const prof0 = currentSubProfile();
+            const again = prof0 ? findSubLayer(prof0) : null;
+            if (again) { layer = again; iqMirrorLiveLayer = again; }
+        } else if (!layer) {
+            layer = iqMirrorLiveLayer;
+        }
         const line = iqMirrorEl.firstElementChild;
         if (!line) return;
         // 每帧重扫：B站/腾讯/优酷/爱奇艺双语常分多轨，且中英文不同步出现
@@ -2586,7 +2619,17 @@ aa-videoplayer .vjs-text-track-cue > div,
                 } catch (e) { /* ignore */ }
             }
         }
-        if (!shown) { iqMirrorEl.style.display = 'none'; iqHideSources(iqMirrorWorks); return; }
+        if (!shown) {
+            vsaLogT('mirror-hide', 2000, '镜像隐藏', {
+                layer: layer ? (layer.id || layer.className || layer.tagName) : null,
+                层数: layers.length,
+                取到的字: String(text || '').slice(0, 24),
+                主层可见: (() => { try { return !!layer && layer.isConnected ? getComputedStyle(layer).display : 'detached'; } catch (e) { return '?'; } })()
+            });
+            iqMirrorEl.style.display = 'none';
+            iqHideSources(iqMirrorWorks);
+            return;
+        }
         // 覆盖层支持多行（中文一行、英文一行）
         if (line.tagName === 'DIV' || line.tagName === 'SPAN') {
             if (line.textContent !== text) {
@@ -2606,6 +2649,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             line.textContent = text;
         }
         iqMirrorEl.style.display = 'block';
+        vsaLogT('mirror-show', 2000, '镜像显示', { 层数: layers.length, 文字: String(text).slice(0, 24) });
         markSubLive(text);             // 覆盖层真取到台词了，同样是「有外挂字幕可显示」的硬证据
         // 只有抄到「像真台词」的内容才永久藏原生层；仅轨名/标签时绝不藏，避免字幕整段消失
         if (isRealDialogueText(text)) {
@@ -2711,6 +2755,7 @@ aa-videoplayer .vjs-text-track-cue > div,
     }
 
     function applyBelowBar(layer, profile) {
+        iqMirrorLiveLayer = layer || iqMirrorLiveLayer;
         // 原生 CC / 站点字幕本身就在正常出字（或翻译插件在出字），且用户没自己挂外挂字幕 → 不另起脚本这一层
         // 例外：用户显式把「字幕搬到进度条下方」设成开（iqBelowBar === true）才照旧接管
         try {
@@ -2742,9 +2787,15 @@ aa-videoplayer .vjs-text-track-cue > div,
         const observeTargets = [];
         iqHideEls.forEach((el) => { if (el && observeTargets.indexOf(el) < 0) observeTargets.push(el); });
         if (layer && observeTargets.indexOf(layer) < 0) observeTargets.push(layer);
+        // 去重键必须带节点身份：爱奇艺/B站换句或切集时会新建一个 class 完全相同的字幕层，
+        // 旧键（class 名）看起来没变，观察器就一直挂在已经被丢弃的旧节点上，镜像层从此不再刷新 → 「闪一下就不显示」
         const moKey = observeTargets.map((el) => {
-            try { return el.id || el.className || el.tagName; } catch (e) { return '?'; }
-        }).join('|') + '#' + observeTargets.length;
+            try {
+                if (!el.__vsaObsUid) el.__vsaObsUid = ++iqObsSeq;
+                return el.id || el.className || el.tagName;
+            } catch (e) { return '?'; }
+        }).join('|') + '#' + observeTargets.length + '@' +
+            observeTargets.map((el) => String(el.__vsaObsUid || 0)).join(',');
         if (iqMirrorMoLayer !== moKey) {
             if (iqMirrorMo) { try { iqMirrorMo.disconnect(); } catch (e) { /* ignore */ } }
             iqMirrorMoLayer = moKey;
@@ -2752,7 +2803,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 if (iqMirrorRaf) return;
                 iqMirrorRaf = requestAnimationFrame(() => {
                     iqMirrorRaf = 0;
-                    try { syncIqMirror(layer); } catch (e) { /* ignore */ }
+                    try { syncIqMirror(iqMirrorLiveLayer); } catch (e) { /* ignore */ }
                 });
             });
             observeTargets.forEach((el) => {
@@ -2763,6 +2814,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                     });
                 } catch (e) { /* ignore */ }
             });
+            vsaLog('镜像重绑观察', { 层数: observeTargets.length, 主层: layer ? (layer.id || layer.className || layer.tagName) : null });
         }
         syncIqMirror(layer);
         // 换句/换层时文字来源可能搬了家，每轮都重新算一遍要盖住的层
@@ -3966,7 +4018,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         localRaf = 0;
         const video = pickVideo();
         if (!localCues.length) { hideLocal(); stopLocalLoop(); return; }
-        if (!video) return;   // 播放器还没就绪：循环继续，等它出现
+        if (!video) { vsaLogT('local-novideo', 3000, '外挂在用但找不到播放器', { 条数: localCues.length }); return; }
         // SPA / YouTube 可能重建字幕层或重新打开 CC，外挂在用时周期性再藏一次
         // YouTube 更勤（约每 400ms 一轮），其它站仍约 1.5s
         try {
@@ -3998,6 +4050,15 @@ aa-videoplayer .vjs-text-track-cue > div,
             // 先显示再定位：line 隐藏时量不到高度
             placeLocalLine(line, video);
         } else {
+            // 只在「外挂有这个时间的字幕、却没显示」时才值得报警；纯空档不打
+            const inRange = localCues.length && t >= localCues[0].s && t <= localCues[localCues.length - 1].e;
+            if (inRange) {
+                vsaLogT('local-miss', 1500, '外挂区间内未命中', {
+                    t: +t.toFixed(2), 条数: localCues.length,
+                    首句: localCues[0].s, 末句: localCues[localCues.length - 1].e,
+                    display: layer.style.display
+                });
+            }
             hideLocal();
         }
         // 循环由 startLocalLoop 的定时器驱动：不再依赖「正在播放」才续命
@@ -4188,7 +4249,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         toast('已清除本地字幕');
     }
 
-    // 排查用：控制台执行 __vsaLocalDebug() 打印外挂字幕当前状态
+    // 排查用：控制台执行 __vsaLocalDebug() 会直接打一行 JSON 文本（导出日志里能看到值，不再是空回显）
     try {
         window.__vsaLocalDebug = () => {
             let v = null;
@@ -4198,7 +4259,32 @@ aa-videoplayer .vjs-text-track-cue > div,
             } catch (e) { /* ignore */ }
             let disp = null;
             try { disp = localEl ? getComputedStyle(localEl).display : null; } catch (e) { /* ignore */ }
-            return { 字幕条数: localCues.length, 文件名: localName, 元素在页面上: !!(localEl && localEl.isConnected), 元素display: disp, 定时器: !!localTimer, 已隐藏站点字幕: localHideSoftActive, 播放器: v, 开关: config.enabled };
+            let mir = null;
+            try {
+                const line = iqMirrorEl && iqMirrorEl.firstElementChild;
+                mir = {
+                    在页面上: !!(iqMirrorEl && iqMirrorEl.isConnected),
+                    display: iqMirrorEl ? iqMirrorEl.style.display : null,
+                    文字: line ? String(line.textContent || '').slice(0, 30) : null,
+                    接管生效: iqMirrorWorks,
+                    盖住的层: iqHideEls.filter((x) => x && x.isConnected).length,
+                    主层在页面上: !!(iqMirrorLiveLayer && iqMirrorLiveLayer.isConnected)
+                };
+            } catch (e) { /* ignore */ }
+            let cue = null;
+            if (localCues.length && v) {
+                for (let i = 0; i < localCues.length; i++) {
+                    if (localCues[i].s > v.t) { cue = { 下一句: localCues[i].s, 上一句末: i ? localCues[i - 1].e : null }; break; }
+                }
+            }
+            const out = {
+                字幕条数: localCues.length, 文件名: localName, 元素在页面上: !!(localEl && localEl.isConnected),
+                元素display: disp, 定时器: !!localTimer, 已隐藏站点字幕: localHideSoftActive,
+                播放器: v, 首句: localCues[0] ? localCues[0].s : null, 定位: cue, 镜像: mir,
+                开关: config.enabled, 轨迹: vsaTraceBuf.slice(-12)
+            };
+            try { console.log('[vsa] 自检 ' + JSON.stringify(out)); } catch (e) { /* ignore */ }
+            return out;
         };
     } catch (e) { /* ignore */ }
 
