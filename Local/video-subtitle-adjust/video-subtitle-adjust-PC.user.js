@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.4.0.0.0
+// @version      11.5.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 11.5.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+U 直接开 / 关字幕调节面板；打开面板 / 样式开关 / 隐藏悬浮按钮这些面板里已有的菜单项删除；插件菜单新增「悬浮按钮」开关（fabVisible，真移除按钮）
 // @changelog   2026-12-16 11.4.0.0.0 菜单项并入悬浮面板，只留面板开 / 关；新增「隐藏 / 显示悬浮按钮」（落盘 + display:none 真隐藏）；Ctrl+Alt+U 开关面板
 // @changelog   2026-12-16 11.3.0.0.0 设置面板新增「只保留中文字幕」勾选：同一画面同时挂中/英/日/韩多语言字幕时只留含汉字的那一行——原生 textTracks 多轨同开时只开中文轨、其余轨关掉；脚本自己的外挂字幕与爱奇艺「进度条下方」覆盖层出字前先按行过滤；站点 DOM 字幕层按行隐藏非中文行（\n 或 <br> 分行的整块改写文本），整块没有汉字就直接隐藏；判不准时一律保留原文，不会把字幕整段弄没
 // @changelog   2026-12-16 11.2.0.0.0 修「首页 / 详情页也挂悬浮钮和设置面板」：原来 tryBoot 里 isKnownPlayerPage() 纯按域名放行，只要在 B 站 / 爱奇艺 / YouTube 等站就无条件启动。现在只认 hasVideo()——video 必须可见、有尺寸、占视口 6% 以上且已装载媒体，静音+循环+无控件的预览小片直接跳过，播放器容器必须可见且够大；等待窗口从 15 秒放宽到 60 秒并加一条 5 秒兜底轮询，点击播放后才注入播放器的站照样能起来；新增在场守卫，没有播放器时隐藏悬浮钮与面板，从播放页跳走后自动关面板，回到播放页自动恢复
 // @changelog   2026-12-16 11.1.0.0.0 新增「备份 / 导入设置」菜单（电脑版专属）：把本脚本全部设置项（含白/黑名单）导出成 JSON 或复制到剪贴板，导入按同名键以文件为准合并并统计新增/覆盖/相同；支持另存到 OneDrive 同步文件夹由网盘客户端上传；为此补 GM_listValues 授权用于枚举键名，取不到时退回扫 localStorage 镜像
-// @changelog   2026-12-16 11.0.0.2.0 新增「非全屏字号」滑条：页面模式可以用独立字号（0 = 跟随主字号），进全屏自动用主字号；样式、外挂行高估算、原生层保底全部改用 effectiveFontSize() 统一取值，避免两处字号不一致
 // @description  调节页面视频字幕（字号/颜色/描边/背景/位置/透明度）；自动排除弹幕、屏幕弹窗、菜单与占位文案，仅作用于真字幕层；仅在有效长视频页启用。
 // @description:en Adjust subtitle size, color, outline, background, position and opacity; ignores danmaku, popups, menus and placeholder text; only active on real long-form video pages.
 // @author       Jackson Smith
@@ -317,31 +317,19 @@
 // @exclude      *://*/wallet*
 // ==/UserScript==
 
-/* ===== 电脑端工具面板（PCP）：插件菜单只留必要项 + 面板开启/关闭，其余功能进可拖动悬浮面板 =====
-   用法：脚本里原本的 GM_registerMenuCommand(...) 改走 PCP.reg(...)，GM_unregisterMenuCommand(...) 改走 PCP.unreg(...)。
+/* ===== 电脑端工具面板（PCP v3）：不再自带第二层窗口，全部并入脚本自己的总面板 =====
    规则：
-   - 标签里带「名单 / 白名单 / 黑名单」的条目仍留在插件菜单；
-   - 其余条目不再占用插件菜单，改为面板里的一行按钮（含「设置 / 面板 / 配置」的排进「设置」分区）；
-   - 插件菜单固定多出「⚙️ 工具面板：开启 / 关闭」两项；
-   - 面板可拖动、可关闭，开关与位置写 GM 存储；PCP.bindHotkey('Ctrl+Alt+X') 绑开关快捷键。 */
+   - 标签里带「名单 / 白名单 / 黑名单」的条目仍注册进油猴插件菜单（真正必要项）；
+   - 其余条目不再占用插件菜单，改为挂进脚本自身面板底部（PCP.mount(面板根节点)）；
+   - 插件菜单固定两项「⚙️ 工具面板：开启 / 关闭」，直接调用脚本自身面板的开 / 关；
+   - PCP.bindHotkey('Ctrl+Alt+X') 绑的快捷键同样直接开 / 关自身面板。 */
 function __mkPCPanel(key, titleText) {
-  var ST = 'pcp:' + key + ':';
   var entries = [];
-  var host = null, shadow = null, listEl = null;
   var seq = 0;
+  var adapter = null;
 
   var realReg = (typeof GM_registerMenuCommand === 'function') ? GM_registerMenuCommand : null;
   var realUnreg = (typeof GM_unregisterMenuCommand === 'function') ? GM_unregisterMenuCommand : null;
-
-  function gget(k, d) {
-    try { if (typeof GM_getValue === 'function') { var v = GM_getValue(k, null); if (v !== null && v !== undefined) return v; } } catch (e) {}
-    try { var s = localStorage.getItem(k); if (s !== null) return JSON.parse(s); } catch (e) {}
-    return d;
-  }
-  function gset(k, v) {
-    try { if (typeof GM_setValue === 'function') { GM_setValue(k, v); return; } } catch (e) {}
-    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
-  }
 
   function isMenuBound(label) {
     return /名单|白名单|黑名单/.test(String(label));
@@ -350,146 +338,43 @@ function __mkPCPanel(key, titleText) {
     return /设置|面板|配置|选项/.test(String(label));
   }
 
-  function ensurePanel() {
-    if (host && document.documentElement.contains(host)) return;
-    host = document.createElement('div');
-    host.id = 'pcpanel-host-' + key;
-    host.style.cssText = 'all:initial;position:fixed;z-index:2147483000;left:0;top:0;width:0;height:0;';
-    (document.body || document.documentElement).appendChild(host);
-    shadow = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
-
-    var style = document.createElement('style');
-    style.textContent = [
-      '.wrap{position:fixed;right:14px;top:84px;width:342px;max-width:calc(100vw - 24px);',
-      'max-height:min(76vh,720px);display:none;flex-direction:column;border-radius:12px;',
-      'background:rgba(24,26,30,.97);color:#e7ebf2;border:1px solid rgba(255,255,255,.11);',
-      'box-shadow:0 16px 44px rgba(0,0,0,.52);overflow:hidden;',
-      'font:13px/1.55 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}',
-      '.wrap.on{display:flex}',
-      '.hd{display:flex;align-items:center;gap:6px;padding:9px 10px;cursor:move;touch-action:none;',
-      'background:rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.08)}',
-      '.tt{flex:1;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.x{width:26px;height:26px;line-height:24px;text-align:center;border-radius:7px;',
-      'background:rgba(255,255,255,.1);font-size:15px;cursor:pointer}',
-      '.x:hover{background:rgba(255,255,255,.2)}',
-      '.bd{padding:8px 10px 12px;overflow:auto;overscroll-behavior:contain}',
-      '.sec{margin:8px 0 5px;font-size:11.5px;color:#8b95a7;letter-spacing:.04em}',
-      '.row{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:4px 0;',
-      'padding:8px 10px;border:1px solid rgba(255,255,255,.09);border-radius:9px;',
-      'background:rgba(255,255,255,.05);color:#e7ebf2;font:inherit;text-align:left;cursor:pointer}',
-      '.row:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2)}',
-      '.ht{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.hs{font-size:11px;color:#93a0b4;margin-left:6px}',
-      '.empty{color:#8b95a7;font-size:12px;padding:10px 2px}',
-      '.fab{display:none;position:fixed;right:14px;bottom:80px;width:40px;height:40px;border-radius:50%;',
-      'align-items:center;justify-content:center;font-size:18px;cursor:pointer;color:#fff;',
-      'background:linear-gradient(135deg,#3b82f6,#8b5cf6);box-shadow:0 8px 20px rgba(0,0,0,.42)}',
-      '.fab.on{display:flex}'
-    ].join('');
-    shadow.appendChild(style);
-
-    var wrap = document.createElement('div');
-    wrap.className = 'wrap';
-
-    var hd = document.createElement('div');
-    hd.className = 'hd';
-    var tt = document.createElement('div');
-    tt.className = 'tt';
-    tt.textContent = titleText || '工具面板';
-    var x = document.createElement('div');
-    x.className = 'x';
-    x.textContent = '×';
-    hd.appendChild(tt); hd.appendChild(x);
-
-    var bd = document.createElement('div');
-    bd.className = 'bd';
-    listEl = bd;
-
-    wrap.appendChild(hd); wrap.appendChild(bd);
-    shadow.appendChild(wrap);
-
-    var fab = document.createElement('div');
-    fab.className = 'fab';
-    fab.textContent = '⚙';
-    shadow.appendChild(fab);
-
-    x.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); close(); });
-    fab.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); toggle(); });
-    host.__wrap = wrap; host.__tt = tt; host.__fab = fab;
-
-    var drag = null;
-    function onDown(e) {
-      if (e.target === x || (x.contains && x.contains(e.target))) { if (e.cancelable) e.preventDefault(); close(); return; }
-      var p = (e.touches && e.touches[0]) || e;
-      var r = wrap.getBoundingClientRect();
-      drag = { dx: p.clientX - r.left, dy: p.clientY - r.top, moved: false };
-      wrap.style.left = r.left + 'px';
-      wrap.style.top = r.top + 'px';
-      wrap.style.right = 'auto';
-      if (e.cancelable) e.preventDefault();
-    }
-    function onMove(e) {
-      if (!drag) return;
-      var p = (e.touches && e.touches[0]) || e;
-      var w = wrap.offsetWidth, h = wrap.offsetHeight;
-      wrap.style.left = Math.max(4, Math.min(p.clientX - drag.dx, innerWidth - w - 4)) + 'px';
-      wrap.style.top = Math.max(4, Math.min(p.clientY - drag.dy, innerHeight - 44)) + 'px';
-      drag.moved = true;
-      if (e.cancelable) e.preventDefault();
-    }
-    function onUp() {
-      if (!drag) return;
-      if (drag.moved) gset(ST + 'pos', { left: parseFloat(wrap.style.left) || 0, top: parseFloat(wrap.style.top) || 0 });
-      drag = null;
-    }
-    hd.addEventListener('mousedown', onDown);
-    hd.addEventListener('touchstart', onDown, { passive: false });
-    document.addEventListener('mousemove', onMove, true);
-    document.addEventListener('touchmove', onMove, { capture: true, passive: false });
-    document.addEventListener('mouseup', onUp, true);
-    document.addEventListener('touchend', onUp, true);
-
-    var pos = gget(ST + 'pos', null);
-    if (pos && typeof pos.left === 'number') {
-      wrap.style.left = Math.max(4, Math.min(pos.left, innerWidth - 60)) + 'px';
-      wrap.style.top = Math.max(4, Math.min(pos.top, innerHeight - 44)) + 'px';
-      wrap.style.right = 'auto';
-    }
-  }
-
+  /* 把一行做成按钮，内联样式，浅色 / 深色面板都能看清 */
   function makeRow(label, fn) {
     var row = document.createElement('button');
     row.type = 'button';
-    row.className = 'row';
-    var m = String(label).match(/^(.*?)[：:]\s*(\S[^：:]{0,26})$/);
-    var ht = document.createElement('span');
-    ht.className = 'ht';
-    ht.textContent = m ? m[1] : String(label);
-    row.appendChild(ht);
-    if (m) {
-      var hs = document.createElement('span');
-      hs.className = 'hs';
-      hs.textContent = m[2];
-      row.appendChild(hs);
-    }
     row.title = String(label);
-    row.addEventListener('click', function () {
-      try {
-        if (isSettingRow(label)) close();
-        Promise.resolve().then(fn);
-      } catch (e) {
-        try { console.warn('[PCP]', e); } catch (_) {}
+    row.textContent = String(label);
+    row.style.cssText = [
+      'display:block', 'width:100%', 'box-sizing:border-box', 'text-align:left',
+      'margin:0', 'padding:7px 10px', 'border-radius:8px',
+      'border:1px solid rgba(127,127,127,.4)', 'background:rgba(127,127,127,.12)',
+      'color:inherit', 'font:inherit', 'font-size:12px', 'line-height:1.35',
+      'cursor:pointer', 'white-space:normal'
+    ].join(';');
+    row.addEventListener('mouseenter', function () { row.style.background = 'rgba(127,127,127,.22)'; });
+    row.addEventListener('mouseleave', function () { row.style.background = 'rgba(127,127,127,.12)'; });
+    row.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      try { Promise.resolve().then(fn); } catch (err) {
+        try { console.warn('[PCP]', err); } catch (_) {}
       }
-      setTimeout(render, 80);
     });
     return row;
   }
 
-  function render() {
-    if (!listEl) return;
-    while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
+  /* 面板底部那一块：设置组在前、操作组在后 */
+  function block() {
+    var box = document.createElement('div');
+    box.className = 'pcp-mount';
+    box.style.cssText = 'margin:10px 0 2px;padding-top:8px;border-top:1px dashed rgba(127,127,127,.45);display:flex;flex-direction:column;gap:6px';
+    var head = document.createElement('div');
+    head.textContent = '工具（' + (titleText || key) + '）';
+    head.style.cssText = 'font-size:11px;letter-spacing:.06em;opacity:.7';
+    box.appendChild(head);
     var groups = { '设置': [], '操作': [] };
     entries.forEach(function (en) {
+      if (en.inMenu || en.hide) return;
       (isSettingRow(en.label) ? groups['设置'] : groups['操作']).push(en);
     });
     var any = false;
@@ -497,28 +382,44 @@ function __mkPCPanel(key, titleText) {
       if (!groups[g].length) return;
       any = true;
       var sec = document.createElement('div');
-      sec.className = 'sec';
       sec.textContent = g;
-      listEl.appendChild(sec);
-      groups[g].forEach(function (en) { listEl.appendChild(makeRow(en.label, en.fn)); });
+      sec.style.cssText = 'font-size:11px;opacity:.55;margin-top:2px';
+      box.appendChild(sec);
+      groups[g].forEach(function (en) { box.appendChild(makeRow(en.label, en.fn)); });
     });
     if (!any) {
       var em = document.createElement('div');
-      em.className = 'empty';
-      em.textContent = '这个脚本没有面板项，直接在页面上用。';
-      listEl.appendChild(em);
+      em.textContent = '没有额外工具项。';
+      em.style.cssText = 'font-size:11px;opacity:.6';
+      box.appendChild(em);
+    }
+    return box;
+  }
+
+  /* 挂进脚本自身面板（重复调用只挂一次，且没有条目时不挂） */
+  function mount(el) {
+    try {
+      if (!el) return null;
+      var has = false;
+      entries.forEach(function (en) { if (!en.inMenu && !en.hide) has = true; });
+      if (!has) return null;
+      if (el.querySelector && el.querySelector('.pcp-mount')) return el.querySelector('.pcp-mount');
+      var b = block();
+      el.appendChild(b);
+      return b;
+    } catch (e) {
+      try { console.warn('[PCP] mount', e); } catch (_) {}
+      return null;
     }
   }
 
-  function reg(label, fn) {
+  /* opt.block === false：这条只走插件菜单 / 脚本自身菜单，不进面板底部的工具区 */
+  function reg(label, fn, opt) {
     var id = 'e' + (++seq);
-    var en = { id: id, label: label, fn: fn, realId: null, inMenu: false };
+    var en = { id: id, label: label, fn: fn, realId: null, inMenu: false, hide: !!(opt && opt.block === false) };
     entries.push(en);
     if (isMenuBound(label) && realReg) {
-      en.realId = realReg(label, fn);
-      en.inMenu = true;
-    } else {
-      render();
+      try { en.realId = realReg(label, fn); en.inMenu = true; } catch (e) {}
     }
     return id;
   }
@@ -527,38 +428,42 @@ function __mkPCPanel(key, titleText) {
       if (entries[i].id === id) {
         if (entries[i].realId && realUnreg) { try { realUnreg(entries[i].realId); } catch (e) {} }
         entries.splice(i, 1);
-        render();
         return;
       }
     }
   }
 
+  /* 接管脚本自己的总面板：open / close / isOpen 三个真函数 */
+  function attach(a) {
+    adapter = a || null;
+    return true;
+  }
+  function isOn() {
+    try { return !!(adapter && adapter.isOpen && adapter.isOpen()); } catch (e) { return false; }
+  }
   function open() {
-    ensurePanel();
-    render();
-    host.__wrap.classList.add('on');
-    gset(ST + 'on', true);
+    try {
+      if (adapter && adapter.open) { adapter.open(); return true; }
+    } catch (e) { try { console.warn('[PCP] open', e); } catch (_) {} }
+    return false;
   }
   function close() {
-    if (host) host.__wrap.classList.remove('on');
-    gset(ST + 'on', false);
+    try {
+      if (adapter && adapter.close) { adapter.close(); return true; }
+    } catch (e) { try { console.warn('[PCP] close', e); } catch (_) {} }
+    return false;
   }
   function toggle() {
-    ensurePanel();
-    if (host.__wrap.classList.contains('on')) close(); else open();
+    if (isOn()) close(); else open();
   }
 
-  /* 面板开启/关闭：插件菜单固定两项（有 GM 菜单时） */
-  var openId = realReg ? realReg('⚙️ 工具面板：开启', function () { open(); }) : null;
-  var closeId = realReg ? realReg('⚙️ 工具面板：关闭', function () { close(); }) : null;
-  if (!realReg) {
-    setTimeout(function () {
-      ensurePanel();
-      host.__fab.classList.add('on');
-    }, 1200);
+  /* 插件菜单固定两项：直接开 / 关脚本自己的总面板 */
+  if (realReg) {
+    try { realReg('⚙️ 工具面板：开启', function () { open(); }); } catch (e) {}
+    try { realReg('⚙️ 工具面板：关闭', function () { close(); }); } catch (e) {}
   }
 
-  /* 快捷键：'Ctrl+Alt+H' 这类写法 */
+  /* 快捷键：'Ctrl+Alt+H' 这类写法，同样是开 / 关自身面板 */
   function bindHotkey(combo) {
     if (!combo) return;
     var parts = String(combo).split('+').map(function (s) { return s.trim().toLowerCase(); });
@@ -580,9 +485,37 @@ function __mkPCPanel(key, titleText) {
     }, true);
   }
 
+  /* 悬浮按钮显隐：菜单里固定一项，点一下切换，文案跟着状态走 */
+  var fabAdapter = null;
+  var fabMenuId = null;
+
+  function fabHidden() {
+    try { return !!(fabAdapter && fabAdapter.isHidden && fabAdapter.isHidden()); } catch (e) { return false; }
+  }
+  function refreshFabMenu() {
+    if (!realReg || !fabAdapter) return;
+    if (fabMenuId && realUnreg) { try { realUnreg(fabMenuId); } catch (e) {} }
+    var label = fabAdapter.label || '悬浮按钮';
+    var text = fabHidden() ? '👁 ' + label + '：已隐藏（点击显示）' : '🙈 ' + label + '：显示中（点击隐藏）';
+    try {
+      fabMenuId = realReg(text, function () {
+        try { fabAdapter.setHidden(!fabHidden()); } catch (e) {
+          try { console.warn('[PCP] fab', e); } catch (_) {}
+        }
+        refreshFabMenu();
+      });
+    } catch (e) {}
+  }
+  function attachFab(a) {
+    fabAdapter = a || null;
+    if (fabAdapter) refreshFabMenu();
+    return true;
+  }
+
   return {
-    reg: reg, unreg: unreg, open: open, close: close, toggle: toggle,
-    render: render, bindHotkey: bindHotkey, list: function () { return entries.slice(); }
+    reg: reg, unreg: unreg, attach: attach, attachFab: attachFab, mount: mount, block: block,
+    open: open, close: close, toggle: toggle, isOn: isOn,
+    bindHotkey: bindHotkey, list: function () { return entries.slice(); }
   };
 }
 
@@ -5692,6 +5625,20 @@ aa-videoplayer .vjs-text-track-cue > div,
         return panelEl.childElementCount > 0;
     }
 
+    PCP.attach({
+        open: function () { try { openPanel(true); PCP.mount(panelEl); } catch (e) {} },
+        close: function () { try { closePanel(); } catch (e) {} },
+        isOpen: function () { try { return isPanelOpen(); } catch (e) { return !!(panelEl && panelEl.style.display !== 'none'); } }
+    });
+    PCP.attachFab({
+        label: '悬浮按钮',
+        isHidden: function () { try { return config.fabVisible === false; } catch (e) { return false; } },
+        setHidden: function (h) {
+            try { config.fabVisible = !h; saveConfig(); } catch (e) {}
+            try { if (h) { if (typeof removeFab === 'function') removeFab(); else if (fabEl) fabEl.remove(); } else { ensureFab(); } } catch (e) {}
+        }
+    });
+
     /** force=true：菜单/快捷键强制打开（不 toggle）；默认点击悬浮钮仍可 toggle */
     function openPanel(force) {
         try {
@@ -6632,28 +6579,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (typeof GM_registerMenuCommand === 'function' && !window.__vsaMenusDone) {
             window.__vsaMenusDone = true;   // SPA 反复重进只注册一次，避免菜单条目翻倍
             // 菜单一律 force 打开，避免「看不见的面板被当成已打开 → 点菜单反而关掉」看起来像没反应
-            PCP.reg('打开字幕调节面板', () => {
-                try { openPanel(true); } catch (err) {
-                    try { alert('打开字幕面板失败：' + (err && err.message ? err.message : err)); } catch (e) {}
-                }
-            });
-            PCP.reg('开关字幕样式', () => {
-                config.enabled = !config.enabled;
-                saveConfig();
-                applyStyle();
-            });
-            PCP.reg('隐藏悬浮按钮', () => {
-                config.fabVisible = false;
-                saveConfig();
-                try { removeFab(); } catch (e) {}
-                try { toast('已隐藏悬浮按钮，面板仍可从菜单打开'); } catch (e) {}
-            });
-            PCP.reg('显示悬浮按钮', () => {
-                config.fabVisible = true;
-                saveConfig();
-                ensureFab();
-                try { toast('已显示悬浮按钮'); } catch (e) {}
-            });
+            // 打开面板 / 样式开关 / 悬浮按钮显隐 都在面板自身与插件菜单里，此处不再重复注册
         }
         setTimeout(applyStyle, 1000);
         setTimeout(applyStyle, 3000);
