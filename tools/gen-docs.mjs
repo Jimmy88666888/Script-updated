@@ -263,8 +263,8 @@ const esc = (s) =>
 /** README：Local 表（脚本 / 版本 / 安装 / 位置） */
 function readmeLocalTable(scripts) {
   const rows = [
-    '| 脚本 | 版本 | 安装 | 位置 |',
-    '| --- | --- | --- | --- |',
+    '| 脚本 | 电脑端版本 | 手机端版本 | 安装 | 位置 |',
+    '| --- | --- | --- | --- | --- |',
   ];
   for (const s of scripts) {
     const main = s.pc || s.mobile;
@@ -275,28 +275,34 @@ function readmeLocalTable(scripts) {
       s.pc && s.mobile
         ? `[电脑端]( ${raw(s.pc.file)} ) · [手机端]( ${raw(s.mobile.file)} )`
         : `[安装]( ${single} )`;
-    rows.push(`| [${main.name}](${href}) | ${main.version} | ${install} | \`${s.dir}/\` |`);
+    const pcVer = s.pc ? s.pc.version : '—';
+    const mobileVer = s.mobile ? s.mobile.version : '—';
+    rows.push(
+      `| [${main.name}](${href}) | ${pcVer} | ${mobileVer} | ${install} | \`${s.dir}/\` |`
+    );
   }
   return rows.join('\n');
 }
 
-/** README：Author 表（脚本 / 版本 / 电脑端 / 手机端 / 原始来源） */
+/** README：Author 表（脚本 / 电脑端版本 / 手机端版本 / 电脑端 / 手机端 / 原始来源） */
 function readmeAuthorTable(scripts) {
   const rows = [
-    '| 脚本 | 版本 | 电脑端 | 手机端 | 原始来源 |',
-    '| --- | --- | --- | --- | --- |',
+    '| 脚本 | 电脑端版本 | 手机端版本 | 电脑端 | 手机端 | 原始来源 |',
+    '| --- | --- | --- | --- | --- | --- |',
   ];
   for (const s of scripts) {
     const main = s.pc || s.mobile;
     const href = encodeURI(main.file);
     const pcCell = s.pc ? `[电脑端]( ${raw(s.pc.file)} )` : '—';
     const mobileCell = s.mobile ? `[手机端]( ${raw(s.mobile.file)} )` : '—';
+    const pcVer = s.pc ? s.pc.version : '—';
+    const mobileVer = s.mobile ? s.mobile.version : '—';
     const origin = main.upstream_install
       ? main.upstream_install.replace(/^https?:\/\//, '').slice(0, 64) +
         (main.upstream_install.replace(/^https?:\/\//, '').length > 64 ? '…' : '')
       : '第三方收录';
     rows.push(
-      `| [${main.name}](${href}) | ${main.version} | ${pcCell} | ${mobileCell} | ${origin} |`
+      `| [${main.name}](${href}) | ${pcVer} | ${mobileVer} | ${pcCell} | ${mobileCell} | ${origin} |`
     );
   }
   return rows.join('\n');
@@ -316,9 +322,14 @@ function pageCards(scripts) {
     // 通用脚本额外挂一个「通用」标记，按钮只留一个默认安装
     // 不再有「通用」合并入口：电脑端、手机端安装地址统一为 raw 直链
     const universalTag = '';
+    // 版本号：电脑端 / 手机端各显示自己的版本，避免两份文件版本不同步时看不出来
+    const verText =
+      s.pc && s.mobile
+        ? `电脑端 v${esc(s.pc.version)} · 手机端 v${esc(s.mobile.version)}`
+        : `v${esc(main.version)}`;
     const meta = main.author
-      ? `v${esc(main.version)} · 作者 ${esc(main.author)}`
-      : `v${esc(main.version)}`;
+      ? `${verText} · 作者 ${esc(main.author)}`
+      : verText;
     const buttons = [];
     // 安装按钮统一走 raw 直链
     const pcRec = s.pc || null;
