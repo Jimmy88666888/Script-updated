@@ -3,14 +3,14 @@
 // @name:en      CloudLink PC
 // @name:zh-CN     国际网盘直链助手（电脑版）
 // @namespace         local.edge-userscripts/CloudLink
-// @version      11.0.0.0.0
+// @version      11.1.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 11.1.0.0.0 插件菜单只留「⚙️ 工具面板：开启 / 关闭」，收集本页链接等原菜单项全部并入悬浮面板；新增「隐藏 / 显示悬浮按钮」（display:none 真隐藏）；面板快捷键 Ctrl+Alt+K
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.1.0.7.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 0.1.0.7 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-16 1.0.7 首页地址改为 CloudLink 目录（原 CloudLink-Desktop 已改名，点主页会 404）；Dropbox 只对文件/分享页加 dl=1，目录页与帮助页不再生成假直链；Aria2 推送时 GM_xmlhttpRequest 抛错会记为失败而不是让整批卡住；1drv.ms 支持 www 前缀
-// @changelog   1.0.3 增加 MDM 剪贴板导入提示、Aria2 推送结果反馈（成功/失败计数）与导出/复制失败提示
 // @description       国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。
 // @description:en Direct-link helper for international cloud drives: Google Drive / OneDrive / Dropbox. Copy direct links; export to IDM (.ef2), Mister Download Manager (MDM), Aria2 RPC, curl/aria2c.
 // @description:zh-CN 国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。
@@ -117,7 +117,7 @@
 // ==/UserScript==
 
 /* ===== 电脑端工具面板（PCP）：插件菜单只留必要项 + 面板开启/关闭，其余功能进可拖动悬浮面板 =====
-   用法：脚本里原本的 PCP.reg(...) 改走 PCP.reg(...)，PCP.unreg(...) 改走 PCP.unreg(...)。
+   用法：脚本里原本的 GM_registerMenuCommand(...) 改走 PCP.reg(...)，GM_unregisterMenuCommand(...) 改走 PCP.unreg(...)。
    规则：
    - 标签里带「名单 / 白名单 / 黑名单」的条目仍留在插件菜单；
    - 其余条目不再占用插件菜单，改为面板里的一行按钮（含「设置 / 面板 / 配置」的排进「设置」分区）；
@@ -920,6 +920,27 @@ PCP.bindHotkey('Ctrl+Alt+K');
       }, 400);
     }
     fab(runCollect);
+    // 悬浮按钮真隐藏（display:none），状态记在本地
+    const CLD_FAB_HIDDEN = 'cld.fabHidden';
+    const applyFabHidden = () => {
+      const btn = document.getElementById("cld-fab");
+      if (!btn) return;
+      let hid = false;
+      try { hid = localStorage.getItem(CLD_FAB_HIDDEN) === '1'; } catch (e) {}
+      btn.style.display = hid ? 'none' : '';
+    };
+    applyFabHidden();
+    PCP.reg('收集本页链接（打开面板）', () => { try { runCollect(); } catch (e) {} });
+    PCP.reg('🙈 隐藏悬浮按钮', () => {
+      try { localStorage.setItem(CLD_FAB_HIDDEN, '1'); } catch (e) {}
+      applyFabHidden();
+      toast('已隐藏悬浮按钮，面板里可随时恢复');
+    });
+    PCP.reg('👁 显示悬浮按钮', () => {
+      try { localStorage.removeItem(CLD_FAB_HIDDEN); } catch (e) {}
+      applyFabHidden();
+      toast('已显示悬浮按钮');
+    });
   }
 
   if (document.readyState === "loading") {

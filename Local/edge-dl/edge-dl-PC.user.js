@@ -2,14 +2,14 @@
 // @name         EdgeDL 下载接管（电脑版）
 // @name:en      EdgeDL Download Handler (Desktop)
 // @namespace    local.edge-userscripts/edge-dl
-// @version      11.2.0.0.0
+// @version      11.3.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 11.3.0.0.0 菜单收成「⚙️ 工具面板：开启 / 关闭」，「下载任务面板」「锁定 / 解锁悬浮按钮位置」并入面板「设置」分区；Alt+Shift+D/C/V 与截录屏脚本撞车，整组改 Ctrl+Alt+D/C/V，另加 Ctrl+Alt+E 开关面板
 // @changelog   2026-12-16 11.2.0.0.0 三块独立面板合并成一个总面板「EdgeDL」，用顶部标签栏分区管理「下载 / 助手 / 设置」：标题栏拖动、右上角 × 关闭、位置与开关存 edgedlpc-fpanel-pos-main / edgedlpc-fpanel-on-main、当前分区存 edgedlpc-fpanel-tab-main，下次进站按记忆恢复；扩展菜单里原来的三个「面板开启/关闭」收成「【EdgeDL 面板】开启 / 关闭」两项，下载任务面板与锁定悬浮按钮保留；老版本的分键开关（edgedlpc-fpanel-on-actions 等）会自动迁移成总面板开着
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.3.1.4.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 0.3.1.4 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
-// @changelog   2026-12-12 3.1.4 YouTube：强化 TT 注入；FAB 注入失败不再中断菜单/快捷键；init 各模块 try/catch 隔离
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-PC.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-PC.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/icon.svg
@@ -1501,7 +1501,9 @@
             fpanel.render('settings');
         }, true));
         body.appendChild(acts);
-        body.appendChild(fpNote('拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。'));
+        body.appendChild(fpBtn('下载任务面板（开 / 关）', () => (panelEl ? closePanel() : openPanel())));
+        body.appendChild(fpBtn('锁定 / 解锁设置悬浮按钮位置', () => toggleFabLock()));
+        body.appendChild(fpNote('拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。快捷键 Ctrl+Alt+E 开 / 关本面板。'));
     }
 
     function registerPanels() {
@@ -2226,16 +2228,26 @@
         if (typeof GM_registerMenuCommand !== 'function') return;
 
         // 菜单只留总面板开关 + 两个真正需要常驻的入口，动作类都搬进总面板的分区里
-        GM_registerMenuCommand('【EdgeDL 面板】开启', () => fpanel.open());
-        GM_registerMenuCommand('【EdgeDL 面板】关闭', () => fpanel.close());
-        GM_registerMenuCommand('下载任务面板', () => (panelEl ? closePanel() : openPanel()));
-        GM_registerMenuCommand('锁定 / 解锁设置悬浮按钮位置', () => toggleFabLock());
+        GM_registerMenuCommand('⚙️ 工具面板：开启', () => fpanel.open());
+        GM_registerMenuCommand('⚙️ 工具面板：关闭', () => fpanel.close());
+        // 「下载任务面板」「锁定 / 解锁悬浮按钮位置」已并入面板「设置」分区；Ctrl+Alt+E 开 / 关面板
+        document.addEventListener('keydown', (e) => {
+            if (e.repeat || e.isTrusted === false) return;
+            if (!e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey) return;
+            const t = e.target;
+            if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName || ''))) return;
+            if (String(e.key || '').toLowerCase() !== 'e') return;
+            e.preventDefault();
+            e.stopPropagation();
+            try { if (fpanel.host) fpanel.close(); else fpanel.open(); } catch (err) {}
+        }, true);
     }
 
     function bindShortcuts() {
         document.addEventListener('keydown', (e) => {
-            if (!e.altKey || !e.shiftKey || e.isTrusted === false) return;
-            if (e.ctrlKey || e.metaKey) return;
+            // Alt+Shift+D 与截录屏脚本冲突，整组改到 Ctrl+Alt+D / C / V
+            if (!e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey) return;
+            if (e.isTrusted === false) return;
             if (e.key === 'D' || e.key === 'd') { e.preventDefault(); sniffAndDownload(); }
             if (e.key === 'C' || e.key === 'c') { e.preventDefault(); copyBestLink(); }
             if (e.key === 'V' || e.key === 'v') { e.preventDefault(); detectVideo(''); }

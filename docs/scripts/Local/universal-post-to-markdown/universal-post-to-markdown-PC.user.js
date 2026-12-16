@@ -2,16 +2,14 @@
 // @name         Markdown（电脑版）
 // @name:en      Post to Markdown (Desktop)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      11.0.0.0.0
+// @version      11.1.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 11.1.0.0.0 菜单项并入悬浮面板，只留面板开 / 关；悬浮按钮隐藏保持 display:none 真隐藏；新增 Ctrl+Alt+M 开关面板
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.3.2.15.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 0.3.2.15 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-16 3.2.15 轮询节流：注入兜底从 1.5~2.5 秒放到 8 秒且后台标签直接跳过（新内容本来就由 MutationObserver 兜住）；FB 抓包 pull 2 秒→4 秒并跳过后台
-// @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。帖旁悬浮导出；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；电脑端支持 ZIP/同名文件夹/浏览器直下。
-// @description:en Export posts from X / Threads / Reddit / Instagram / Facebook / Pinterest / DM / TikTok / Telegram / Weibo / Xiaohongshu / CSDN / Zhihu to Markdown with images and videos; per-post floating export, per-site video mining and multi-video merge; Reddit keeps audio and video together.
-// @changelog   2026-12-10 3.2.14 【Facebook】防串帖：有 post/video id 时禁止无条件挑链；去掉 recent 缓存兜底；全局 script 仅 ID 窗口内取 playable_url
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*
@@ -168,7 +166,7 @@
 // ==/UserScript==
 
 /* ===== 电脑端工具面板（PCP）：插件菜单只留必要项 + 面板开启/关闭，其余功能进可拖动悬浮面板 =====
-   用法：脚本里原本的 PCP.reg(...) 改走 PCP.reg(...)，PCP.unreg(...) 改走 PCP.unreg(...)。
+   用法：脚本里原本的 GM_registerMenuCommand(...) 改走 PCP.reg(...)，GM_unregisterMenuCommand(...) 改走 PCP.unreg(...)。
    规则：
    - 标签里带「名单 / 白名单 / 黑名单」的条目仍留在插件菜单；
    - 其余条目不再占用插件菜单，改为面板里的一行按钮（含「设置 / 面板 / 配置」的排进「设置」分区）；

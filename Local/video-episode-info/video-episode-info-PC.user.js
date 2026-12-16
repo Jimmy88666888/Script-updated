@@ -2,14 +2,14 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      11.3.0.0.0
+// @version      11.4.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 11.4.0.0.0 菜单项并入悬浮面板，只留面板开 / 关；「🙈 隐藏悬浮设置按钮」改为落盘 + display:none 真隐藏；Ctrl+Alt+I 开关面板
 // @changelog   2026-12-16 11.3.0.0.0 首页 / 介绍页不再显示齿轮和剧名层：启动闸门从「页面上有 video 标签或播放器容器」改判「真播放器」——video 必须可见且有尺寸、已装载媒体（currentSrc / src / duration / readyState），播放器容器必须可见且不小于 240×120，藏在 display:none 或 0×0 壳子里的不再算命中；新增在场守卫，每 1.5 秒复核、连续两拍确认没有播放器才收起齿轮、剧名层与已打开的面板，从播放页跳走（SPA 回首页）也会自动收起，回到播放页自动恢复；全屏期间不触发；没有播放器时用菜单手动打开的面板不抢着关
 // @changelog   2026-12-16 11.2.0.0.0 新增「备份 / 导入设置」菜单（电脑版专属）：把本脚本全部设置项（含白/黑名单）导出成 JSON 或复制到剪贴板，导入按同名键以文件为准合并并统计新增/覆盖/相同；支持另存到 OneDrive 同步文件夹由网盘客户端上传；为此补 GM_listValues 授权用于枚举键名，取不到时退回扫 localStorage 镜像
 // @changelog   2026-12-16 11.1.0.0.1 页面/全屏分型：页面模式以播放窗口为参照（自动取正在播放的 video 或常见播放器容器，取不到才退回整页），全屏模式以整屏为参照；新增 #evt-box-frame 精确盖住参照框并 overflow:hidden，剧名层改 absolute 镶嵌其中、百分比尺寸全部相对参照框，任何情况都不越出播放窗口；字号分两类：全屏用「字体大小」，页面模式用新增的「非全屏字体大小」滑条（0=跟随），并纳入自适应缩放；补丁：齿轮/设置面板不再被塞进播放器容器（原先每秒被搬一次、还会被容器的 transform 与 overflow:hidden 带偏或裁掉），改固定挂 html（全屏挂全屏节点），页面状态下面板位置、尺寸恢复正常
 // @changelog   2026-12-16 11.0.0.1.0 新增「名单：一键加入白名单/黑名单（本站）」常驻菜单：任何站点都能从扩展菜单一键加名单，方便悬浮面板打不开的陌生站（黑名单存 gt_hosts_bl，三套脚本两端互通，与白名单互斥）；黑名单站点整页不启用，其余功能触发条件不变
-// @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 
@@ -248,7 +248,7 @@
 // ==/UserScript==
 
 /* ===== 电脑端工具面板（PCP）：插件菜单只留必要项 + 面板开启/关闭，其余功能进可拖动悬浮面板 =====
-   用法：脚本里原本的 PCP.reg(...) 改走 PCP.reg(...)，PCP.unreg(...) 改走 PCP.unreg(...)。
+   用法：脚本里原本的 GM_registerMenuCommand(...) 改走 PCP.reg(...)，GM_unregisterMenuCommand(...) 改走 PCP.unreg(...)。
    规则：
    - 标签里带「名单 / 白名单 / 黑名单」的条目仍留在插件菜单；
    - 其余条目不再占用插件菜单，改为面板里的一行按钮（含「设置 / 面板 / 配置」的排进「设置」分区）；
@@ -538,11 +538,11 @@ PCP.bindHotkey('Ctrl+Alt+I');
  * v6.8.21  手机设置滑杆右侧锁定防误触；YouTube 营销长标题优先取 #作品名（如生死金三角），过滤古天乐等明星名误取
  * v6.8.20  酷播 kubb.tv / m.kubb.tv 专属适配（.player-title / 标题「剧名-01-免费…-酷播」）；
  *          合并模式下两位集数（01/02…）整体压缩为 1 个汉字字位（竖排字格与横排宽度均按 1 格计）
- * v6.8.19  面板「页面悬浮」项改为「隐藏页面设置悬浮按钮」：勾选即隐藏右上角悬浮设置入口（Alt+S / 油猴菜单仍可打开）
+ * v6.8.19  面板「页面悬浮」项改为「隐藏页面设置悬浮按钮」：勾选即隐藏右上角悬浮设置入口（Alt+J / 油猴菜单仍可打开）
  * v6.8.18  带符号剧名的单列优先排版：显示层去掉首尾装饰符号、合并 ——/……；竖排按真实字格估列高，
  *          剧名与集数用 WJ 绑定不拆列；长拉丁/符号串到顶也折行，仍遵循「单列先整体上移，距顶 20px 才折多列」
  * v6.8.17  页面悬浮设置按钮可拖动定位；面板增加「锁定悬浮位置」开关
- * v6.8.16  面板新增「页面悬浮设置按钮」开关：可关闭右上角悬浮头像，仍可用 Alt+S / 油猴菜单打开设置
+ * v6.8.16  面板新增「页面悬浮设置按钮」开关：可关闭右上角悬浮头像，仍可用 Alt+J / 油猴菜单打开设置
  * v6.8.15  通用站也启用营销长标题精简 + 设置头像默认常驻；竖排稳定逻辑本就全局生效
  * v6.8.14  修复 B站/YouTube 英文标题竖排抖动：位置/字号滞后稳定、样式指纹跳过无变化重绘、拉丁字母固定列宽
  * v6.8.13  【2026最新电视剧】资本女王42 | … #中国电视剧 → 资本女王　42（正文「剧名+集数」优先于泛化#标签）
@@ -911,7 +911,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         adaptiveFontSize: true,
         immersiveFade: 0, // 0=常驻显示；>0 表示切集静默 N 秒后淡到半透明
         hotkeyToggle: 'Alt+E',
-        hotkeySettings: 'Alt+S',
+        hotkeySettings: 'Alt+J',
         perSite: true,
         preset: '', // '' = 未套用预设；手动调整后变 'custom'
         uprightDigits: true, // 竖排：true=全部直立；false=仅纯符号可 mixed，文字/数字仍直立
@@ -7496,7 +7496,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 config.showFloatingSettings = !floatEl.checked;
                 saveConfig();
                 applyAvatarStyle();
-                try { showToast(config.showFloatingSettings ? '已显示页面悬浮设置' : '已隐藏页面悬浮设置，可用 Alt+S 或油猴菜单打开设置'); } catch (e) {}
+                try { showToast(config.showFloatingSettings ? '已显示页面悬浮设置' : '已隐藏页面悬浮设置，可用 Alt+J 或油猴菜单打开设置'); } catch (e) {}
             };
         }
         const floatLockEl = panelEl.querySelector('#ets-floatLocked');
@@ -8010,7 +8010,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 if (isPanelVisible()) setPanelVisible(false);
                 else openSettingsPanel(true);
             } catch (err) {
-                try { showToast('打开设置失败，请用油猴菜单或 Alt+S'); } catch (e2) {}
+                try { showToast('打开设置失败，请用油猴菜单或 Alt+J'); } catch (e2) {}
             }
         };
         btn.addEventListener('click', openPanel, true);

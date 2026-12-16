@@ -2,14 +2,14 @@
 // @name         视频全屏显示时间（电脑版）
 // @name:en      Fullscreen Clock (Desktop)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.0.0.0.0
+// @version      11.1.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 11.1.0.0.0 新增 Ctrl+Alt+T 打开时钟设置面板；菜单仍保留「设置」；避开 Alt+Shift 组合，防止和截录屏脚本抢键
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.1.1.0.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 0.1.1.0 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @changelog   2026-12-14 1.1.0 页面/播放窗口分工（默认开）：底部多时区条只在页面显示、全屏隐藏，顶部时间条只在全屏/播放窗口显示、页面不挂；设置里可关掉恢复旧行为
-// @changelog   2026-12-14 1.0.10 县级市/区/县天气改走中国天气网站号（收录到县，昆山/原平/五台都能取到），请求统一走 GM_xmlhttpRequest 不再被站点 CSP 拦截；经纬度解析（Photon/Open-Meteo）降为兜底，查不到时 10 分钟重试而不是空一整天
 
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整。
 // @description:en Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
@@ -510,6 +510,19 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
 
     applyOnlineFontStyle();// 按当前选中的字体挂载在线字体
     let menu1 = GM_registerMenuCommand ("设置", openSetting, "");
+    // 面板开/关快捷键（Ctrl+Alt+T），与插件菜单「设置」等价
+    (function bindClockHotkey() {
+        document.addEventListener("keydown", function (e) {
+            if (e.repeat) return;
+            var t = e.target;
+            if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName || ""))) return;
+            if (!e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey) return;
+            if (String(e.key || "").toLowerCase() !== "t") return;
+            e.preventDefault();
+            e.stopPropagation();
+            try { openSetting(); } catch (err) {}
+        }, true);
+    })();
 
     // 手机端入口：Tampermonkey 菜单在手机上不好点（iOS 还得先进扩展弹窗），
     // 给一个半透明的悬浮小按钮，点一下直接开设置面板；桌面端不出现。
