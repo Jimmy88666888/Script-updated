@@ -2,14 +2,14 @@
 // @name              云链直链助手 手机版
 // @name:en           CloudLink Direct Link (Mobile)
 // @namespace         local.edge-userscripts/LinkSwift-CloudLink
-// @version      12.1.0.0.0
+// @version      12.1.1.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 12.1.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关），触屏取点做兜底
 // @changelog   2026-12-16 12.1.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
 // @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 1.1.2.2.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 1.1.2.2 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
-// @changelog   1.2.0 由原 LinkSwift 手机版与 CloudLink 手机版合并为「云链直链助手 手机版」，历史版本见 archive/legacy-*
 // @updateURL         https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
 // @downloadURL       https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
 // @author            Jackson Smith
@@ -197,8 +197,9 @@
 // @exclude           *://*.bing.com/challenge/*
 // ==/UserScript==
 
+/* ===== 移动端工具面板：插件菜单收敛为「⚙️ 工具面板 + 名单项」，其余功能与设置入口进面板（框架见下方 __mkMPanel） ===== */
 /* ===== 移动端工具面板（MP）：把插件菜单收敛成「面板 + 名单项」，其余功能进悬浮面板 =====
-   用法：脚本里的 GM_registerMenuCommand(...) 全部改成 MP.reg(...)，GM_unregisterMenuCommand(...) 改成 MP.unreg(...)。
+   用法：脚本里原来的 GM_registerMenuCommand(...) 一律改走 MP.reg(...)，GM_unregisterMenuCommand(...) 走 MP.unreg(...)。
    规则：
    - 标签里带「名单 / 白名单 / 黑名单」的条目必须留在插件菜单里，MP 直接注册到真实菜单；
    - 其余条目不再占用插件菜单，改为面板里的一行按钮（标签含「设置 / 面板 / 配置」的排进「设置」分区）；
@@ -250,10 +251,6 @@ function __mkMPanel(key, titleText) {
       '.tt{flex:1;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.x{width:30px;height:30px;line-height:28px;text-align:center;border-radius:8px;',
       'background:rgba(255,255,255,.1);font-size:17px;cursor:pointer}',
-      '.bk{display:none;width:30px;height:30px;line-height:28px;text-align:center;border-radius:8px;',
-      'background:rgba(255,255,255,.1);font-size:19px;cursor:pointer;margin-right:2px}',
-      '.wrap.view .bk{display:block}',
-      '.bd iframe{max-width:100%}',
       '.bd{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 10px 12px}',
       '.sec{font-size:12px;color:#9aa4b2;margin:10px 2px 6px}',
       '.row{display:flex;flex-direction:column;gap:2px;width:100%;box-sizing:border-box;margin:0 0 6px;',
@@ -275,17 +272,13 @@ function __mkMPanel(key, titleText) {
     wrap.className = 'wrap';
     var hd = document.createElement('div');
     hd.className = 'hd';
-    var bk = document.createElement('div');
-    bk.className = 'bk';
-    bk.textContent = '‹';
-    bk.title = '返回';
     var tt = document.createElement('div');
     tt.className = 'tt';
     tt.textContent = titleText || '工具面板';
     var x = document.createElement('div');
     x.className = 'x';
     x.textContent = '×';
-    hd.appendChild(bk); hd.appendChild(tt); hd.appendChild(x);
+    hd.appendChild(tt); hd.appendChild(x);
     var bd = document.createElement('div');
     bd.className = 'bd';
     listEl = bd;
@@ -298,14 +291,30 @@ function __mkMPanel(key, titleText) {
     shadow.appendChild(fab);
 
     x.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); close(); });
-    bk.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); backToList(); });
     fab.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); toggle(); });
-    host.__wrap = wrap; host.__fab = fab; host.__tt = tt; host.__bk = bk;
+    host.__wrap = wrap; host.__fab = fab;
 
     // 拖动：只认标题栏，松手写回位置
     var drag = null;
+    // 触屏上标题栏 touchstart 里的 preventDefault 会把随后的合成 click 一起吞掉，
+    // 关闭键 / 返回键不能只靠 click：在按下阶段直接处理（手机端「×」点不动就是这个原因）
+    function btnOf(e) {
+      var t = e.target;
+      while (t && t !== hd) {
+        if (t.className === 'x' || t.className === 'bk') return t;
+        t = t.parentNode;
+      }
+      return null;
+    }
     function onDown(e) {
-      var p = e.touches ? e.touches[0] : e;
+      var btn = btnOf(e);
+      if (btn) {
+        if (e.cancelable) e.preventDefault();
+        if (btn.className === 'x') close(); else backToList();
+        drag = null;
+        return;
+      }
+      var p = (e.touches && e.touches[0]) || e;
       var r = wrap.getBoundingClientRect();
       drag = { dx: p.clientX - r.left, dy: p.clientY - r.top, moved: false };
       wrap.style.left = r.left + 'px';
@@ -316,7 +325,7 @@ function __mkMPanel(key, titleText) {
     }
     function onMove(e) {
       if (!drag) return;
-      var p = e.touches ? e.touches[0] : e;
+      var p = (e.touches && e.touches[0]) || e;
       var w = wrap.offsetWidth, h = wrap.offsetHeight;
       var l = Math.max(4, Math.min(p.clientX - drag.dx, innerWidth - w - 4));
       var t = Math.max(4, Math.min(p.clientY - drag.dy, innerHeight - h - 4));
@@ -380,7 +389,7 @@ function __mkMPanel(key, titleText) {
     if (!shown) {
       var em = document.createElement('div');
       em.className = 'empty';
-      em.textContent = '这个脚本没有需要放进面板的功能';
+      em.textContent = '当前页面还没有可放进面板的功能（多数脚本要进到播放页、或本站被名单启用后才会出现）';
       listEl.appendChild(em);
     }
   }
@@ -407,51 +416,12 @@ function __mkMPanel(key, titleText) {
     b.addEventListener('click', function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
+      // 「打开设置/面板」这类行会自己弹窗，先把本面板收起来，避免两层叠在一起
+      if (/设置|面板|配置/.test(String(e.label))) close();
       Promise.resolve().then(function () { return e.fn(); }).catch(function (err) { try { console.warn('[MP]', e.label, err); } catch (_) {} });
       setTimeout(render, 60);                        // 动作可能改了状态文案，稍后刷新
     });
     return b;
-  }
-
-  /* ---------- 内嵌视图：把脚本自己的设置面板整块搬进本面板 ---------- */
-  var viewEl = null;
-
-  /** 把外部面板元素挂进面板主体（重置定位/尺寸/边框，隐藏它自己的标题与关闭键） */
-  function view(title, el, opts) {
-    ensurePanel();
-    if (!el) return false;
-    opts = opts || {};
-    try {
-      (opts.hide || []).forEach(function (sel) {
-        var nodes = el.querySelectorAll(sel);
-        for (var i = 0; i < nodes.length; i++) nodes[i].style.setProperty('display', 'none', 'important');
-      });
-      [['position', 'static'], ['max-height', 'none'], ['min-height', '0'], ['height', 'auto'],
-       ['width', '100%'], ['max-width', '100%'], ['min-width', '0'], ['margin', '0'],
-       ['border', '0'], ['border-radius', '0'], ['box-shadow', 'none'], ['background', 'transparent'],
-       ['color', 'inherit'], ['z-index', 'auto'], ['overflow', 'visible'], ['display', 'block'],
-       ['left', 'auto'], ['right', 'auto'], ['top', 'auto'], ['bottom', 'auto'], ['inset', 'auto'],
-       ['transform', 'none'], ['backdrop-filter', 'none'], ['flex', 'none']
-      ].forEach(function (p) { try { el.style.setProperty(p[0], p[1], 'important'); } catch (e) {} });
-      while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
-      listEl.appendChild(el);
-    } catch (e) {
-      try { console.warn('[MP] view', e); } catch (_) {}
-      return false;
-    }
-    viewEl = el;
-    host.__tt.textContent = title || '设置';
-    host.__wrap.classList.add('view', 'on');
-    host.__fab.classList.remove('on');
-    gset(ST + 'on', true);
-    return true;
-  }
-
-  function backToList() {
-    viewEl = null;
-    if (host && host.__tt) host.__tt.textContent = titleText || '工具面板';
-    if (host && host.__wrap) host.__wrap.classList.remove('view');
-    render();
   }
 
   /* ---------- 开关 ---------- */
@@ -465,7 +435,6 @@ function __mkMPanel(key, titleText) {
   function close() {
     if (host) { host.__wrap.classList.remove('on'); }
     gset(ST + 'on', false);
-    if (viewEl) backToList();
   }
   function toggle() {
     if (host && host.__wrap.classList.contains('on')) close(); else open();
@@ -503,7 +472,6 @@ function __mkMPanel(key, titleText) {
 
   var api = {
     reg: reg, unreg: unreg, open: open, close: close, toggle: toggle, render: render,
-    view: view, back: backToList, isView: function () { return !!viewEl; },
     list: function () { return entries.slice(); },
     hasMenu: !!realReg
   };
