@@ -2604,27 +2604,13 @@ aa-videoplayer .vjs-text-track-cue > div,
         const maxNeed = Math.round(fs0 * lh0 * 2.35 + 12);
         const estH = lineH || Math.round(fs0 * lh0) + 8;
         const need = Math.min(maxNeed, estH + 4);
-        // 定位基准是「画面外黑区」：画面底边 → 播放器底/屏幕底。
-        // 黑条通到屏幕底就贴底；竖屏片源被塞进横向播放器时按播放器宽度排，免得一个字一行；
-        // 只有真的撞上成块的页面内容（推荐流、剧集列表）才上收，浮层按钮不再影响位置。
+        // 站点字幕镜像覆盖层：底沿锚定页面/视口最底（fixed 屏幕底），不被播放器下方
+        // 的推荐流/简介上沿截断；竖屏片源被塞进横向播放器时宽度仍按播放器排，免得一个字一行。
         let band = outerBlackBand(video);
         const pic = band ? band.pic : { left: rect.left, width: rect.width };
         const box = (band && band.box) ? band.box : { left: pic.left, width: pic.width };
         const vp = window.innerHeight || 0;
-        // 爱奇艺国内站：播放器下方几乎无缝接推荐流/选集，覆盖层改贴屏幕底
-        if (band && vp > 0) {
-            let hostBottom = band.pic ? band.pic.bottom : 0;
-            try {
-                const host = findPlayerHost(video);
-                if (host) hostBottom = Math.max(hostBottom, host.getBoundingClientRect().bottom);
-            } catch (e) { /* ignore */ }
-            const bandH = Math.max(0, band.bottom - band.top);
-            const glued = (band.bottom - hostBottom) < 56;
-            const thin = bandH < need + 28;
-            if (glued || thin) {
-                band = { top: band.top, bottom: vp, pic: band.pic, box: band.box };
-            }
-        }
+        if (band && vp > 0) band.bottom = vp;   // 覆盖层贴视口最底，不再收在播放器/正文上沿
         let top;
         if (band) top = bandTop(band, need, off);
         else {
