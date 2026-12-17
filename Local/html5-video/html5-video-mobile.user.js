@@ -718,6 +718,18 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
         return false;
     };
 
+    // 清除某剧的某一条记录（intro=片头 / outro=片尾）；两条都清完则整部剧从列表删除
+    const clearSeriesSkipField = (key, field) => {
+        if (!key) return false;
+        const all = GM_getValue('gt_series_skip', {});
+        if (!all[key]) return false;
+        all[key][field] = 0;
+        if (!all[key].intro && !all[key].outro) delete all[key];
+        else all[key].ts = Date.now();
+        GM_setValue('gt_series_skip', all);
+        return true;
+    };
+
     // 自动跳过逻辑（片头：开播附近跳过；片尾：到点跳到结尾）
     const tryAutoSkip = (video) => {
         if (!video || video.dataset.gtIsPreview === 'true') return;
@@ -1677,6 +1689,11 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                             <input type="file" id="ui-wl-file" accept=".txt,.json,text/plain,application/json" style="display:none">
                             <div id="ui-wl-list" style="margin-top:8px;"></div>
                         </div>
+                        <div class="gt-group" style="margin-bottom: 20px;">
+                            <div class="gt-group-lbl">剧集片头 / 片尾记录</div>
+                            <div style="font-size:12px; color:rgba(255,255,255,0.6); line-height:1.5; margin-bottom:8px;">按剧名保存的片头结束 / 片尾开始时间，可单条清除。</div>
+                            <div id="ui-series-list" style="margin-top:8px;"></div>
+                        </div>
                     </div>
                     <div class="gt-footer"><div class="gt-btn gt-btn-primary ui-close-btn">${i18n.btnClose}</div></div>
                 </div>
@@ -1821,6 +1838,45 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     });
                 });
             };
+
+            // 剧集片头/片尾记录列表：按剧名分组，每条可单条清除
+            const seriesListEl = dialog.querySelector('#ui-series-list');
+            if (seriesListEl) {
+                const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+                const renderSeries = () => {
+                    const all = GM_getValue('gt_series_skip', {});
+                    const keys = Object.keys(all).sort((a, b) => (all[b].ts || 0) - (all[a].ts || 0));
+                    if (!keys.length) { seriesListEl.innerHTML = '<div style="font-size:12px;opacity:.55;">还没有剧集片头 / 片尾记录</div>'; return; }
+                    seriesListEl.innerHTML = keys.map((key) => {
+                        const conf = all[key] || {};
+                        const sep = key.indexOf('|');
+                        const host = sep > 0 ? key.slice(0, sep) : '';
+                        const title = sep > 0 ? key.slice(sep + 1) : key;
+                        const recRow = (field, label, time) =>
+                            '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.12);font-size:13px;">' +
+                            '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + label + ' <span style="opacity:.7;">' + time + '</span></span>' +
+                            '<span data-series-del="' + field + '" data-series-key="' + escHtml(key) + '" style="flex:none;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.14);font-size:12px;cursor:pointer;">清除</span></div>';
+                        const rows = [];
+                        if (conf.intro > 0) rows.push(recRow('intro', '片头', formatTime(conf.intro)));
+                        if (conf.outro > 0) rows.push(recRow('outro', '片尾', formatTime(conf.outro)));
+                        if (!rows.length) return '';
+                        const head = '<div style="font-size:13px;font-weight:700;margin:6px 0 2px;">' + escHtml(title) + (host ? ' <span style="opacity:.5;font-weight:400;font-size:11px;">' + escHtml(host) + '</span>' : '') + '</div>';
+                        return head + rows.join('');
+                    }).join('');
+                    seriesListEl.querySelectorAll('[data-series-del]').forEach((btn) => {
+                        btn.addEventListener('click', (e) => {
+                            e.preventDefault(); e.stopPropagation();
+                            const k = btn.getAttribute('data-series-key');
+                            const f = btn.getAttribute('data-series-del');
+                            clearSeriesSkipField(k, f);
+                            renderSeries();
+                            try { showMsg('已清除本条记录'); } catch (err) {}
+                        });
+                    });
+                };
+                renderSeries();
+            }
+
             const add = (raw) => {
                 const incoming = wlParseHostsText(raw);
                 if (!incoming.length) { try { showMsg('没有识别到有效域名'); } catch (err) {} return; }
@@ -2098,14 +2154,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         if (!getSeriesKey()) { showMsg(i18n.noSeries || '无法识别剧名', v); return; }
         if (setSeriesSkip('outro', v.currentTime)) {
             showMsg((i18n.setOutroOk || '已记录片尾开始: ') + formatTime(v.currentTime), v);
-        }
-    });
-    MP.reg(i18n.menuClearSkip || '🗑️ 清除本剧跳过设置', () => {
-        const v = getActiveVideoForMenu();
-        if (clearSeriesSkip()) {
-            showMsg(i18n.clearSkipOk || '已清除本剧跳过设置', v);
-        } else {
-            showMsg(i18n.noSeries || '无法识别剧名', v);
         }
     });
 
