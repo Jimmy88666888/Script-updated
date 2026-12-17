@@ -2,7 +2,7 @@
 // @name         站点设置守护（电脑版）
 // @name:en      Site Settings Guard (Desktop)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      11.7.2.0.0
+// @version      11.7.3.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-16 11.7.2.0.0 识别爱奇艺这类键：QP 开头的数字键标成「站点配置」（播放器下发的配置参数），qydsk-storage-changed 标成「存储变更记录」；这两类同时计入噪声、QP 再扣 3 分，记录时默认不勾，避免把站点内部记账当成设置
@@ -1354,6 +1354,8 @@ PCP.bindHotkey('Ctrl+Alt+G');
       ['站点配置', /^(qp|qc)\d{2,}$/i],
       // xplayer/cats_/tvg/xfind/dogs/liquid：播放器下发配置（非用户设置，置于播放器设置前避免被吞）
       ['播放器下发配置', /xplayer|cats_|tvg|xfind|dogs|liquid/i],
+      // flag/flags：本地偏好开关集合（兼容驼峰后缀 localFlags）
+      ['偏好开关', /flags?/i],
       // player/player_config/setting/prefer 播放器设置
       ['播放器设置', /player|player_?config|setting|prefer/i]
     ];

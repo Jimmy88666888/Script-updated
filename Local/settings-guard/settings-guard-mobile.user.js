@@ -1315,6 +1315,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       ['站点配置', /^(qp|qc)\d{2,}$/i],
       // xplayer/cats_/tvg/xfind/dogs/liquid：播放器下发配置（非用户设置，置于播放器设置前避免被吞）
       ['播放器下发配置', /xplayer|cats_|tvg|xfind|dogs|liquid/i],
+      // flag/flags：本地偏好开关集合（兼容驼峰后缀 localFlags）
+      ['偏好开关', /flags?/i],
       // player/player_config/setting/prefer 播放器设置
       ['播放器设置', /player|player_?config|setting|prefer/i]
     ];
