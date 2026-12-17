@@ -10,7 +10,6 @@
 // @changelog   2026-12-17 12.7.3.0.0 以爱奇艺实测加固识别：噪声关键词扩充到日志/设备指纹/AB 实验/平台探测/播放器下发配置/登录账号/播放统计/心跳指标/本地库清理/首次使用时间等，噪声键不再按取值枚举、写入次数、值长短凑分，指纹 hex@时间戳与 UA 串也判为噪声；字幕补 CC 驼峰后缀识别，新增「日志记录 / 站点配置 / 播放器下发配置 / 偏好开关」归类，QC 编号并入站点配置；同时为脚本内英文名称（关键词、枚举、标识符、界面值）补中文注释
 // @changelog   2026-12-16 12.7.2.0.0 识别爱奇艺这类键：QP 数字键标成「站点配置」、qydsk-storage-changed 标成「存储变更记录」，两类都计入噪声、QP 再扣 3 分，记录时默认不勾
 // @changelog   2026-12-16 12.7.1.0.0 chip 兜底标签不再一律写「其他」，认不出类别时显示 key（截断 16 字），长按看「类别：未识别」与完整 key；规则页与记录页同时生效
-// @changelog   2026-12-16 12.7.0.0.0 记录页改动项列表改成可点 chip（类别 + 人话值）：点一下勾选/取消、亮边表示会写成规则，分数高低三档颜色，长按看原始 key 与打分理由；原勾选框行整段去掉，全选 / 全不选 / 应用选中保留
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理。
 // @description:en Mobile build: bottom-sheet panel with large touch targets. Same per-site settings guard — storage/cookie write protection in three modes, UI re-apply, snapshot-diff auto-detection, per-domain rules and iframe support. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @author       Jackson Smith
@@ -2533,4 +2532,12 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   });
   MP.attachFab({
     label: '悬浮按钮',
-    isHidden: function () { try { return !!jget('sg.fabHidden', false); } catch (e) { ret
+    isHidden: function () { try { return !!jget('sg.fabHidden', false); } catch (e) { return false; } },
+    setHidden: function (h) {
+      try { jset('sg.fabHidden', !!h); } catch (e) {}
+      // 菜单切换要立刻生效：直接改 display，别指望 renderFab（它只管文案）
+      try { if (state.ui && state.ui.fab) state.ui.fab.style.display = h ? 'none' : ''; } catch (e) {}
+      try { renderFab(); } catch (e) {}
+    }
+  });
+})();
