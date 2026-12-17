@@ -2,14 +2,14 @@
 // @name         站点设置守护（电脑版）
 // @name:en      Site Settings Guard (Desktop)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      11.5.0.0.0
+// @version      11.5.1.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 11.5.1.0.0 记录页候选加「全选 / 全不选」，并在没勾任何项就点「应用选中」时提示先勾选（以前会静默写入 0 条）；候选下方补一行说明：分数 ≥ 4 默认勾上
 // @changelog   2026-12-16 11.5.0.0.0 未启用站点打开面板不再报错（先载入规则再判断启用，面板顶部提示未启用、可直接加白名单）；面板开关菜单只在顶层帧注册，iframe 不再重复一套；规则页补全手动添加 cookie / ui 回纠正规则、规则值可就地改、一键清空本站规则；名单页可手动添加任意域名；导出复制按真实结果提示；视口变化不再重建面板（手机弹键盘不清空输入）；记录窗口到点弹提醒；名单读取改以 localStorage 为准，电脑版 / 手机版名单不再互相遮蔽
 // @changelog   2026-12-16 11.4.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+G 直接开 / 关设置守护面板；打开面板、开始记录、结束分析、备份导入这些面板标签页里已有的菜单项删除；插件菜单新增「悬浮按钮」开关（sg.fabHidden，真 display:none）
 // @changelog   2026-12-16 11.3.0.0.0 菜单只留名单项与面板开关，其余并入悬浮面板；新增「隐藏 / 显示悬浮按钮」（sg.fabHidden + display:none 真隐藏）；Ctrl+Alt+G 开关面板
 // @changelog   2026-12-16 11.2.0.0.0 新增「备份」页：名单（白/黑）+ 规则（storage/cookie/ui）可导出为 JSON（本页 / 全部站点）、可复制到剪贴板、可从文本或文件导入并按站点合并（同项以文件为准）；支持「另存到 OneDrive 文件夹」走网盘客户端同步；新增站点索引，导出全部时按它遍历
-// @changelog   2026-12-16 11.1.0.0.0 新增自定义黑白名单（参照剧集/字幕做法）：白黑互斥、按子域匹配、只在顶层注册三条菜单；内置默认白名单自动启用国内外主流视频站与小众站，名单页可增删、可一键全站启用（*）；黑名单键 gt_hosts_bl 与剧集/字幕/手势脚本共用，原「停用本站」自动并入黑名单
 // @description  让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理，悬浮齿轮 + 面板，不改站点代码。
 // @description:en Keep per-site settings (video quality, danmaku, playback speed, autoplay) alive across reloads: guards storage and cookie writes in three modes, re-applies visible UI choices, auto-detects changed keys by snapshot diff, stores rules per registrable domain and works inside iframes. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @author       Jackson Smith
