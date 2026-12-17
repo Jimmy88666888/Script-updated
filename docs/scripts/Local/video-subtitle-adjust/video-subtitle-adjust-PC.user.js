@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.5.3.0.0
+// @version      11.5.3.1.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-17 11.5.3.1.0 YouTube 外挂字幕仍贴不了播放窗口底：覆盖层改为对齐播放器宿主（html5-video-player 并集），相对坐标改用 localEl 实际 top；贴底基准取宿主/画面/覆盖层最大 bottom，全屏再贴屏幕底；强制 reflow 再量行高，避免刚显示时高度为 0 导致算高偏上
 // @changelog   2026-12-17 11.5.3.0.0 修 YouTube 外挂字幕仍然落不了底：样式表里的「距底部 %」没被清掉，绝对定位层被 top/bottom 上下同时夹住、文字被顶到盒子顶部，实际位置比算出来的高一行；现在写 top 时一并写 bottom:auto（YouTube 贴底分支与「放进黑条/屏幕底」分支都改）——非全屏停在播放器底，全屏贴屏幕底
 // @changelog   2026-12-17 11.5.2.0.0 YouTube 外挂字幕落不了底：外挂字幕在 YouTube 上改按底定位——全屏贴屏幕底、非全屏停播放器/画面底，不再走「距底部 %」让字幕悬在半空；手机版同步
 // @changelog   2026-12-17 11.5.1.0.0 修「非全屏字幕以页面为底、跳出窗口外」：站点字幕层挂在整页级容器时按 offsetParent 换算 px 钉回画面底；「字幕放进黑条/屏幕底」覆盖层不再无条件贴视口底——全屏才落屏幕底（YouTube 全屏），非全屏停播放器/画面底；手机版同步
 // @changelog   2026-12-17 11.5.0.1.0 「进度条下方」站点字幕覆盖层改贴页面/视口最底：底沿锚定屏幕底（fixed），不再被播放器下方推荐流/简介上沿截断；本地外挂字幕定位口径不变，手机版同步
-// @changelog   2026-12-16 11.5.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+U 直接开 / 关字幕调节面板；打开面板 / 样式开关 / 隐藏悬浮按钮这些面板里已有的菜单项删除；插件菜单新增「悬浮按钮」开关（fabVisible，真移除按钮）
 
 
 
@@ -1489,6 +1489,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const localSub = `
 #vsa-local-sub {
     position: fixed; z-index: 2147483644; pointer-events: none; display: none;
+    overflow: visible !important;
 }
 #vsa-local-sub .vsa-sub-line {
     position: absolute; left: 50%; bottom: ${bottom}%; transform: translateX(-50%);
@@ -4656,7 +4657,23 @@ aa-videoplayer .vjs-text-track-cue > div,
             localEl.innerHTML = '<div class="vsa-sub-line"></div>';
         }
         if (localEl.parentElement !== host) host.appendChild(localEl);
-        const r = video.getBoundingClientRect();
+        // YouTube：覆盖层对齐播放器宿主（html5-video-player），以播放窗口为准贴底；其它站仍对齐 video
+        let r = video.getBoundingClientRect();
+        try {
+            const hn = (location.hostname || '').toLowerCase();
+            if (/(^|\.)(youtube\.com|youtu\.be)$/.test(hn)) {
+                const ph = findPlayerHost(video);
+                if (ph) {
+                    const hr = ph.getBoundingClientRect();
+                    // 取 video 与宿主的并集，避免宿主比 video 矮时裁切字幕
+                    const left = Math.min(r.left, hr.left);
+                    const top = Math.min(r.top, hr.top);
+                    const right = Math.max(r.right, hr.right);
+                    const bottom = Math.max(r.bottom, hr.bottom);
+                    r = { left, top, width: right - left, height: bottom - top, right, bottom };
+                }
+            }
+        } catch (e) { /* ignore */ }
         localEl.style.left = Math.round(r.left) + 'px';
         localEl.style.top = Math.round(r.top) + 'px';
         localEl.style.width = Math.round(r.width) + 'px';
@@ -4666,38 +4683,47 @@ aa-videoplayer .vjs-text-track-cue > div,
 
     /** 有底部黑条时把外挂字幕行压进黑条里居中；没有黑条就退回 CSS 的「距底部 %」 */
     function placeLocalLine(line, video) {
-        // 覆盖层已对齐视频框，这里直接以 video 自身为基准，避免取整误差
+        // 覆盖层坐标：优先用 localEl 实际位置（YouTube 已对齐播放器宿主），否则退回 video
         const vr = video.getBoundingClientRect();
-        // YouTube 专用：外挂字幕一律贴底，不走「距底部 %」的通用口径（那里离底一截，看着就是「落不了底」）
-        // 全屏 → 屏幕底；非全屏 → 播放器/画面底（不落到窗口最底，也不压到下方推荐流）
+        const layer = line && line.parentElement;
+        const lr = (layer && layer.id === 'vsa-local-sub') ? layer.getBoundingClientRect() : vr;
+        // YouTube 专用：外挂字幕一律贴播放窗口底，不走「距底部 %」的通用口径（那里离底一截，看着就是「落不了底」）
+        // 全屏 → 屏幕底；非全屏 → 播放器宿主底（以播放窗口为准，不落到页面推荐流）
         try {
             const ytHostName = (location.hostname || '').toLowerCase();
-            if (/(^|\.)(youtube\.com|youtu\.be)$/.test(ytHostName) && vr.height > 0) {
+            if (/(^|\.)(youtube\.com|youtu\.be)$/.test(ytHostName) && (lr.height > 0 || vr.height > 0)) {
                 const offYt = bottomOffsetPx();
-                const lhYt = line.getBoundingClientRect().height || 0;
+                // 强制一次 reflow，避免刚 display:block 时量到 0 高
+                let lhYt = 0;
+                try { lhYt = line.offsetHeight || line.getBoundingClientRect().height || 0; } catch (e) { lhYt = 0; }
                 const estHYt = lhYt || Math.round(effectiveFontSize() * (Number(config.lineHeight) || 1.35)) + 8;
-                const needYt = estHYt + 4;
+                const needYt = Math.max(estHYt + 4, Math.round(effectiveFontSize() * 1.1));
                 const vpYt = window.innerHeight || 0;
                 const fsYt = !!(document.fullscreenElement || document.webkitFullscreenElement);
                 const hostYt = findPlayerHost(video);
                 const hrYt = hostYt ? hostYt.getBoundingClientRect() : vr;
                 const picYt = pictureBox(video) || { bottom: vr.bottom };
-                const baseYt = fsYt ? vpYt : Math.min(vpYt, Math.max(hrYt.bottom, picYt.bottom));
-                let topYt = Math.round(baseYt - needYt - 6 + (Number(offYt) || 0));
+                // 贴播放窗口底：取宿主/画面/覆盖层三者最大 bottom；全屏再贴屏幕底
+                let baseYt = Math.max(hrYt.bottom, picYt.bottom, lr.bottom);
+                if (fsYt) baseYt = Math.max(baseYt, vpYt);
+                baseYt = Math.min(baseYt, vpYt);
+                let topYt = Math.round(baseYt - needYt - 4 + (Number(offYt) || 0));
                 topYt = Math.min(topYt, vpYt - needYt - 2);
                 topYt = Math.max(0, topYt);
-                // 关键：样式表里还有 `bottom: N%`，只删 inline 底部会让绝对定位层被上下同时夹住、
+                // 关键：样式表里还有 `bottom: N%`，只写 top 会让绝对定位层被 top/bottom 上下同时夹住、
                 // 文本被顶到盒子顶端 → 看着比实际算出来的位置高一行（就是「落不了底」）。
+                // 必须同时清掉 bottom，并以 localEl 实际 top 为原点算相对坐标。
                 line.style.setProperty('bottom', 'auto', 'important');
-                line.style.setProperty('top', (topYt - vr.top) + 'px', 'important');
+                line.style.setProperty('top', (topYt - lr.top) + 'px', 'important');
                 return;
             }
         } catch (e) { /* ignore */ }
-        // 外挂字幕与站点字幕覆盖层同一口径：始终贴视口底部，不跟控制栏下沿（本层以视频框为坐标系，最后减 vr.top）
+        // 外挂字幕与站点字幕覆盖层同一口径：始终贴视口底部，不跟控制栏下沿（本层以覆盖层为坐标系，最后减 lr.top）
         const prof = currentSubProfile();
-        if (prof && belowBarOn(prof) && vr.height > 0) {
+        if (prof && belowBarOn(prof) && (lr.height > 0 || vr.height > 0)) {
             const off = bottomOffsetPx();
-            const lh = line.getBoundingClientRect().height || 0;
+            let lh = 0;
+            try { lh = line.offsetHeight || line.getBoundingClientRect().height || 0; } catch (e) { lh = 0; }
             const estH = lh || Math.round(effectiveFontSize() * (Number(config.lineHeight) || 1.35)) + 8;
             const need = estH + 4;
             // 与站点字幕覆盖层同一口径：放进画面外黑区（黑区通到屏幕底就贴底）
@@ -4712,13 +4738,14 @@ aa-videoplayer .vjs-text-track-cue > div,
             // 兜底：算出来的位置必须落在视口里，避免「有字但被顶到画面外」看起来像字幕消失
             top = Math.min(Math.max(0, Math.round(top)), Math.max(0, window.innerHeight - need));
             line.style.setProperty('bottom', 'auto', 'important');
-            line.style.setProperty('top', (top - vr.top) + 'px', 'important');
+            line.style.setProperty('top', (top - lr.top) + 'px', 'important');
             return;
         }
         const bar = letterboxBottom(video, video);
         if (!bar) { line.style.removeProperty('bottom'); line.style.removeProperty('top'); return; }
         line.style.removeProperty('top');
-        const lh = line.getBoundingClientRect().height || 0;
+        let lh = 0;
+        try { lh = line.offsetHeight || line.getBoundingClientRect().height || 0; } catch (e) { lh = 0; }
         const px = lh > 0
             ? Math.max(2, Math.round((bar - lh) / 2))
             : Math.max(2, Math.round(bar * 0.45));
