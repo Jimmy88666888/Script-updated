@@ -2,14 +2,14 @@
 // @name         站点设置守护（手机版）
 // @name:en      Site Settings Guard (Mobile)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      12.4.0.0.0
+// @version      12.5.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 12.5.0.0.0 未启用站点打开面板不再报错（先载入规则再判断启用，顶部提示未启用）；面板开关菜单只在顶层帧注册；工具区改挂到面板滚动区、切换标签不再消失；悬浮按钮显隐菜单点了立刻生效（真 display:none）；工具项不再按标签乱关面板（只有「开始记录」会收起面板）；规则页补全手动添加 cookie / ui 规则、就地改值、一键清空本站；名单页可手动加任意域名；名单读取改以 localStorage 为准
 // @changelog   2026-12-17 12.4.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 悬浮按钮」显隐 + 名单项，面板开关直接开设置守护面板；记录设置变化、结束并分析、备份导入并入面板底部「🧰 工具」区
 // @changelog   2026-12-16 12.3.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关）；新增「隐藏悬浮按钮 / 显示悬浮按钮」两项（真隐藏 display:none，不是贴边缩起），状态记入存储
 // @changelog   2026-12-16 12.3.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
 // @changelog   2026-12-16 12.2.0.0.0 新增「备份」页：名单（白/黑）+ 规则（storage/cookie/ui）可导出为 JSON（本页 / 全部站点）、可复制到剪贴板、可从文本或文件导入并按站点合并（同项以文件为准）；支持「另存到 OneDrive 文件夹」走网盘客户端同步；新增站点索引，导出全部时按它遍历
-// @changelog   2026-12-16 12.1.0.0.0 新增自定义黑白名单（参照剧集/字幕做法）：白黑互斥、按子域匹配、只在顶层注册三条菜单；内置默认白名单自动启用国内外主流视频站与小众站，名单页可增删、可一键全站启用（*）；黑名单键 gt_hosts_bl 与剧集/字幕/手势脚本共用，原「停用本站」自动并入黑名单
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理。
 // @description:en Mobile build: bottom-sheet panel with large touch targets. Same per-site settings guard — storage/cookie write protection in three modes, UI re-apply, snapshot-diff auto-detection, per-domain rules and iframe support. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @author       Jackson Smith
@@ -108,6 +108,8 @@ function __mkMPanel(key, titleText) {
 
   var realReg = (typeof GM_registerMenuCommand === 'function') ? GM_registerMenuCommand : null;
   var realUnreg = (typeof GM_unregisterMenuCommand === 'function') ? GM_unregisterMenuCommand : null;
+  /* 面板开关只挂顶层帧：每个 iframe 各挂一套会让插件菜单翻倍 */
+  var IS_TOP_FRAME = (function () { try { return window.top === window.self; } catch (e) { return false; } })();
 
   function isMenuBound(label) { return /名单|白名单|黑名单/.test(String(label)); }
   function later(fn) {
@@ -133,7 +135,7 @@ function __mkMPanel(key, titleText) {
         + 'border-radius:9px;cursor:pointer;-webkit-tap-highlight-color:transparent;';
       b.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
-        if (/设置|面板|配置/.test(String(t.label)) && ad && ad.close) { try { ad.close(); } catch (_) {} }
+        if (t.close && ad && ad.close) { try { ad.close(); } catch (_) {} }
         later(t.fn);
       });
       box.appendChild(b);
@@ -205,7 +207,7 @@ function __mkMPanel(key, titleText) {
 
   /* ---------- 菜单 ---------- */
   function setItem(name, label, fn) {
-    if (!realReg) return;
+    if (!realReg || !IS_TOP_FRAME) return;
     if (ids[name] !== undefined && ids[name] !== null && realUnreg) { try { realUnreg(ids[name]); } catch (e) {} }
     var id = null;
     try { id = realReg(label, fn); } catch (e) { try { id = realReg(label, fn, ''); } catch (e2) {} }
@@ -214,7 +216,7 @@ function __mkMPanel(key, titleText) {
 
   var panelMenuReady = false;
   function refresh() {
-    if (!realReg) return;
+    if (!realReg || !IS_TOP_FRAME) return;
     if (!panelMenuReady) {
       panelMenuReady = true;
       setItem('open', '🧰 面板：开启', open);
@@ -227,8 +229,8 @@ function __mkMPanel(key, titleText) {
   }
 
   /* ---------- 登记 ---------- */
-  function reg(label, fn) {
-    var item = { id: 'mp' + (++seq), label: String(label), fn: fn };
+  function reg(label, fn, opt) {
+    var item = { id: 'mp' + (++seq), label: String(label), fn: fn, close: !!(opt && opt.close) };
     if (isMenuBound(label)) {
       item.realId = null;
       if (realReg) {
@@ -355,33 +357,26 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     try { GM_setValue(key, JSON.stringify(val)); } catch (e) {}
   }
 
-  /* 名单读写：GM 存储 + localStorage 双写。双写是为了让电脑版/手机版两个独立脚本
-     （油猴按脚本隔离 GM 存储）在同一域名下读到同一份名单。 */
+  /* 名单读写：localStorage 与 GM 存储双写。读取以 localStorage 为准（两份脚本都写它，
+     电脑版 / 手机版才能读到同一份名单），GM 只作兜底（站点禁用 localStorage 时）。
+     删除会同时写两侧，所以不会出现「一边删了另一边又读回来」。 */
   function readList(key) {
-    let raw = null;
-    try { raw = GM_getValue(key, ''); } catch (e) {}
-    if (!raw) { try { raw = localStorage.getItem(key); } catch (e) {} }
-    let arr = [];
-    if (Array.isArray(raw)) arr = raw;
-    else if (typeof raw === 'string' && raw.trim()) {
-      try {
-        const j = JSON.parse(raw);
-        arr = Array.isArray(j) ? j : [];
-      } catch (e) { arr = raw.split(/[\r\n,;\s]+/); }
-    }
+    const parse = function (raw) {
+      if (Array.isArray(raw)) return raw;
+      if (typeof raw === 'string' && raw.trim()) {
+        try {
+          const j = JSON.parse(raw);
+          if (Array.isArray(j)) return j;
+        } catch (e) { return raw.split(/[\r\n,;\s]+/); }
+      }
+      return [];
+    };
+    let ls = null, gm = null;
+    try { ls = localStorage.getItem(key); } catch (e) {}
+    try { gm = GM_getValue(key, ''); } catch (e) {}
+    const arr = parse(ls).length ? parse(ls) : parse(gm);
     return arr.map(normHost).filter(Boolean)
       .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
-  }
-
-  function writeList(key, arr) {
-    const list = (arr || []).map(normHost).filter(Boolean)
-      .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
-    const data = JSON.stringify(list);
-    try { GM_setValue(key, data); } catch (e) {}
-    const prev = bypass;
-    bypass = true;
-    try { localStorage.setItem(key, data); } catch (e) {} finally { bypass = prev; }
-    return list;
   }
 
   function listHas(list, host) {
@@ -751,12 +746,12 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     state.rec = {
       startedAt: Date.now(),
       deadline: Date.now() + WIN_MS,
+      warned: false,
       baseline: { storage: snapshotStorage(), cookie: snapshotCookie() },
       counts: {}
     };
     state.cands = [];
     renderPanel();
-    stopRecordTimer();
     if (state.ui) {
       state.ui.recTimer = setInterval(function () { paintRecTime(); }, 500);
     }
@@ -952,6 +947,9 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 .kv{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:6px 0;
   border-bottom:1px dashed rgba(120,180,255,.12)}
 .kv b{font-weight:600;color:#c3cfe8}
+.edit{margin-top:6px}
+.edit .inp{margin-bottom:6px}
+.edit .bar{margin-top:6px}
 .warn{background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.25);border-radius:9px;
   padding:9px 10px;font-size:11px;color:#fde68a;line-height:1.6;margin-top:8px}
 `;
@@ -992,7 +990,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     fab.title = '站点设置守护';
     wrap.appendChild(fab);
     // 悬浮按钮显隐（真隐藏 display:none，不是贴边缩起）
-    try { if (jget('sg.fabHidden', false)) fab.style.display = 'none'; } catch (e) {}
+    try { if (jget('sg.fabHidden', false) || !enabled()) fab.style.display = 'none'; } catch (e) {}
 
     const toastEl = el('div', 'toast');
     wrap.appendChild(toastEl);
@@ -1051,8 +1049,16 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     fab.addEventListener('pointercancel', function () { dragging = false; });
 
     window.addEventListener('resize', function () {
-      if (!state.ui || !state.ui.panel) return;
-      renderPanel();
+      if (!state.ui || !state.ui.fab) return;
+      // 视口变化（手机弹键盘也算）只把悬浮按钮拉回可视区，不重建面板，免得清空正在输入的文本
+      try {
+        const r = state.ui.fab.getBoundingClientRect();
+        const maxX = Math.max(0, window.innerWidth - state.ui.fab.offsetWidth);
+        const maxY = Math.max(0, window.innerHeight - state.ui.fab.offsetHeight);
+        if (r.left > maxX || r.top > maxY || r.left < 0 || r.top < 0) {
+          place(Math.min(maxX, Math.max(0, r.left)), Math.min(maxY, Math.max(0, r.top)));
+        }
+      } catch (e) {}
     });
 
     renderFab();
@@ -1119,6 +1125,10 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     panel.appendChild(tabs);
 
     const bd = el('div', 'bd');
+    if (!enabled()) {
+      bd.appendChild(el('div', 'warn',
+        '本站未启用（' + stateInfo().t + '）：没装任何拦截，规则改了也不生效；去「名单」页加入白名单，刷新后生效。'));
+    }
     if (state.tab === 'rules') buildRules(bd);
     else if (state.tab === 'record') buildRecord(bd);
     else if (state.tab === 'list') buildList(bd);
@@ -1133,6 +1143,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     wrap.appendChild(panel);
     state.ui.panel = panel;
 
+    // 工具区挂进滚动区（.bd）而不是面板根：否则切换标签重建面板后就没了，还会被 overflow 裁掉
+    try { MP.mount(bd); } catch (e) {}
     if (state.tab === 'record' && state.rec) paintRecTime();
 
     renderFab();
@@ -1149,10 +1161,72 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const cur = order.indexOf(rule.mode || 'hold');
       rule.mode = order[(cur + 1) % order.length];
       saveCfg();
-      renderPanel();
-      toast('模式：' + label[rule.mode]);
+      b.textContent = label[rule.mode];
+      toast('模式：' + label[rule.mode] + (isCookie ? '（cookie）' : ''));
     });
     return b;
+  }
+
+  /* 行内改值：点「改」把值就地换成输入框，回车 / 保存写回，Esc / 取消复原 */
+  function editValue(rule, field, done) {
+    const box = el('div', 'edit');
+    const inp = el('input', 'inp');
+    inp.value = rule[field] == null ? '' : String(rule[field]);
+    inp.spellcheck = false;
+    const finish = function (ok) {
+      if (ok) {
+        rule[field] = inp.value;
+        saveCfg();
+        toast('已改值，刷新后完整生效');
+      }
+      done(ok);
+    };
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    });
+    const bar = el('div', 'bar');
+    const save = el('button', 'btn sm pri', '保存');
+    save.addEventListener('click', function () { finish(true); });
+    const cancel = el('button', 'btn sm gho', '取消');
+    cancel.addEventListener('click', function () { finish(false); });
+    bar.appendChild(save);
+    bar.appendChild(cancel);
+    box.appendChild(inp);
+    box.appendChild(bar);
+    return box;
+  }
+
+  /* 一条 storage / cookie 规则：键、值、模式、改值、删除 */
+  function ruleRow(rule, opts) {
+    const row = el('div', 'row');
+    const col = el('div', 'col');
+    col.appendChild(el('div', 'k', opts.prefix + rule[opts.keyField]));
+    const v = el('div', 'v', '= ' + String(rule.value == null ? '' : rule.value).slice(0, 120));
+    col.appendChild(v);
+    if (opts.meta) col.appendChild(el('div', 'meta', opts.meta(rule)));
+    row.appendChild(col);
+
+    row.appendChild(modeBtn(rule, opts.isCookie));
+    let editing = false;
+    const ed = el('button', 'btn sm gho', '改');
+    ed.title = '改这一项的值';
+    ed.addEventListener('click', function () {
+      if (editing) return;
+      editing = true;
+      ed.disabled = true;
+      col.replaceChild(editValue(rule, 'value', function () { renderPanel(); }), v);
+    });
+    row.appendChild(ed);
+    const del = el('button', 'btn sm dan', '删');
+    del.addEventListener('click', function () {
+      opts.remove();
+      saveCfg();
+      renderPanel();
+      toast('已删除');
+    });
+    row.appendChild(del);
+    return row;
   }
 
   function buildRules(bd) {
@@ -1165,54 +1239,46 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       bd.appendChild(el('div', 'empty', '还没有 storage 规则。\n切到「记录」页，改一次设置让脚本自己找。'));
     }
     st.forEach(function (rule, idx) {
-      const row = el('div', 'row');
-      const col = el('div', 'col');
-      col.appendChild(el('div', 'k', (rule.scope === 'session' ? '[session] ' : '[local] ') + rule.key));
-      col.appendChild(el('div', 'v', '= ' + String(rule.value).slice(0, 120)));
-      row.appendChild(col);
-
-      row.appendChild(modeBtn(rule));
-      const del = el('button', 'btn sm dan', '删');
-      del.addEventListener('click', function () {
-        state.cfg.storage.splice(idx, 1);
-        saveCfg();
-        renderPanel();
-        toast('已删除');
-      });
-      row.appendChild(del);
-      bd.appendChild(row);
+      bd.appendChild(ruleRow(rule, {
+        prefix: rule.scope === 'session' ? '[session] ' : '[local] ',
+        keyField: 'key',
+        remove: function () { state.cfg.storage.splice(idx, 1); }
+      }));
     });
 
     bd.appendChild(el('div', 'sec', 'cookie 规则 · ' + ck.length));
-    if (!ck.length) bd.appendChild(el('div', 'empty', '还没有 cookie 规则。'));
+    if (!ck.length) {
+      bd.appendChild(el('div', 'empty', '还没有 cookie 规则。\n站点把设置写进 cookie 时才用得上，也可以在下面手动加。'));
+    }
     ck.forEach(function (rule, idx) {
-      const row = el('div', 'row');
-      const col = el('div', 'col');
-      col.appendChild(el('div', 'k', '[cookie] ' + rule.name));
-      col.appendChild(el('div', 'v', '= ' + String(rule.value).slice(0, 120)));
-      row.appendChild(col);
-
-      row.appendChild(modeBtn(rule, true));
-      const del = el('button', 'btn sm dan', '删');
-      del.addEventListener('click', function () {
-        state.cfg.cookie.splice(idx, 1);
-        saveCfg();
-        renderPanel();
-        toast('已删除');
-      });
-      row.appendChild(del);
-      bd.appendChild(row);
+      bd.appendChild(ruleRow(rule, {
+        prefix: '[cookie] ',
+        keyField: 'name',
+        isCookie: true,
+        meta: function (r) {
+          const bits = ['path ' + (r.path || '/')];
+          if (r.domain) bits.push('domain ' + r.domain);
+          if (r.days) bits.push(r.days + ' 天');
+          return bits.join(' ｜ ');
+        },
+        remove: function () { state.cfg.cookie.splice(idx, 1); }
+      }));
     });
 
     bd.appendChild(el('div', 'sec', 'ui 回纠正 · ' + ui.length));
     if (!ui.length) {
-      bd.appendChild(el('div', 'empty', '还没有 ui 规则。\n这项要手填选择器，给「接口下发、存储里看不到」的设置用。'));
+      bd.appendChild(el('div', 'empty', '还没有 ui 规则。\n给「接口下发、存储里看不到」的设置用：检测到选项不对就替它点一下。'));
     }
     ui.forEach(function (rule, idx) {
       const row = el('div', 'row');
       const col = el('div', 'col');
       col.appendChild(el('div', 'k', rule.check));
-      col.appendChild(el('div', 'v', '点 ' + rule.click + (rule.expect ? ' ｜应为 ' + rule.expect : '')));
+      const d = rule.expect ? ' ｜应为 ' + rule.expect : (rule.expectNot ? ' ｜不应含 ' + rule.expectNot : '');
+      col.appendChild(el('div', 'v', '点 ' + rule.click + d));
+      const meta = [];
+      if (rule.url) meta.push('限 ' + rule.url);
+      if (rule.attr) meta.push('读属性 ' + rule.attr);
+      if (meta.length) col.appendChild(el('div', 'meta', meta.join(' ｜ ')));
       row.appendChild(col);
       const del = el('button', 'btn sm dan', '删');
       del.addEventListener('click', function () {
@@ -1225,7 +1291,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       bd.appendChild(row);
     });
 
-    /* 手动添加 */
+    /* 手动添加 storage */
     bd.appendChild(el('div', 'sec', '手动添加 storage 规则'));
     const fType = el('select', 'inp');
     [['local', 'localStorage'], ['session', 'sessionStorage']].forEach(function (o) {
@@ -1239,17 +1305,22 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const fVal = el('input', 'inp');
     fVal.placeholder = 'value，例如 1080';
 
-    const f1 = el('div', 'field'); f1.appendChild(fType);
-    const f2 = el('div', 'field'); f2.appendChild(fKey);
-    const f3 = el('div', 'field'); f3.appendChild(fVal);
-    bd.appendChild(f1); bd.appendChild(f2); bd.appendChild(f3);
+    [fType, fKey, fVal].forEach(function (f) {
+      const w = el('div', 'field');
+      w.appendChild(f);
+      bd.appendChild(w);
+    });
 
     const bar = el('div', 'bar');
     const add = el('button', 'btn pri', '添加');
     add.addEventListener('click', function () {
       const k = fKey.value.trim();
       if (!k) { toast('key 不能为空'); return; }
-      state.cfg.storage.push({ scope: fType.value, key: k, value: fVal.value, mode: 'hold' });
+      const idx = state.cfg.storage.findIndex(function (x) {
+        return x.key === k && (x.scope === 'session' ? 'session' : 'local') === fType.value;
+      });
+      const item = { scope: fType.value, key: k, value: fVal.value, mode: 'hold' };
+      if (idx === -1) state.cfg.storage.push(item); else state.cfg.storage[idx] = item;
       saveCfg();
       renderPanel();
       toast('已添加');
@@ -1259,6 +1330,114 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     bar.appendChild(add);
     bar.appendChild(reload);
     bd.appendChild(bar);
+
+    /* 手动添加 cookie */
+    bd.appendChild(el('div', 'sec', '手动添加 cookie 规则'));
+    const cName = el('input', 'inp');
+    cName.placeholder = 'cookie 名，例如 quality';
+    const cVal = el('input', 'inp');
+    cVal.placeholder = '值，例如 1080p';
+    const cPath = el('input', 'inp');
+    cPath.placeholder = 'path，默认 /';
+    const cDays = el('input', 'inp');
+    cDays.placeholder = '有效天数，默认 365';
+
+    [cName, cVal, cPath, cDays].forEach(function (f) {
+      const w = el('div', 'field');
+      w.appendChild(f);
+      bd.appendChild(w);
+    });
+
+    const cBar = el('div', 'bar');
+    const cAdd = el('button', 'btn pri', '添加 cookie 规则');
+    cAdd.addEventListener('click', function () {
+      const n = cName.value.trim();
+      if (!n) { toast('cookie 名不能为空'); return; }
+      const idx = state.cfg.cookie.findIndex(function (x) { return x.name === n; });
+      const days = Number(cDays.value);
+      const item = {
+        name: n,
+        value: cVal.value,
+        mode: 'hold',
+        path: cPath.value.trim() || '/',
+        days: days > 0 ? Math.round(days) : 365
+      };
+      if (idx === -1) state.cfg.cookie.push(item); else state.cfg.cookie[idx] = item;
+      saveCfg();
+      renderPanel();
+      toast('已添加 cookie 规则，刷新后生效');
+    });
+    cBar.appendChild(cAdd);
+    bd.appendChild(cBar);
+
+    /* 手动添加 ui 回纠正 */
+    bd.appendChild(el('div', 'sec', '手动添加 ui 回纠正'));
+    const uCheck = el('input', 'inp');
+    uCheck.placeholder = '检测选择器，例如 .quality-btn';
+    const uClick = el('input', 'inp');
+    uClick.placeholder = '要点的选择器，例如 .quality-list li[data-q="1080"]';
+    const uExpect = el('input', 'inp');
+    uExpect.placeholder = '期望文本（检测元素里应含），可留空';
+    const uNot = el('input', 'inp');
+    uNot.placeholder = '不应含的文本，可留空（填了优先按它判断）';
+    const uUrl = el('input', 'inp');
+    uUrl.placeholder = '限定页面正则，可留空';
+
+    [uCheck, uClick, uExpect, uNot, uUrl].forEach(function (f) {
+      const w = el('div', 'field');
+      w.appendChild(f);
+      bd.appendChild(w);
+    });
+
+    const uBar = el('div', 'bar');
+    const uAdd = el('button', 'btn pri', '添加 ui 规则');
+    uAdd.addEventListener('click', function () {
+      const q1 = uCheck.value.trim();
+      const q2 = uClick.value.trim();
+      if (!q1 || !q2) { toast('检测选择器和点击选择器都要填'); return; }
+      try { document.querySelector(q1); } catch (e) { toast('检测选择器写法不合法'); return; }
+      try { document.querySelector(q2); } catch (e) { toast('点击选择器写法不合法'); return; }
+      const re = uUrl.value.trim();
+      if (re) { try { new RegExp(re); } catch (e) { toast('限定页面正则不合法'); return; } }
+      const item = { check: q1, click: q2 };
+      const ex = uExpect.value.trim();
+      const no = uNot.value.trim();
+      if (no) item.expectNot = no; else if (ex) item.expect = ex;
+      if (re) item.url = re;
+      state.cfg.ui.push(item);
+      saveCfg();
+      renderPanel();
+      toast('已添加 ui 规则，刷新后生效');
+    });
+    uBar.appendChild(uAdd);
+    bd.appendChild(uBar);
+
+    /* 清空本站 */
+    bd.appendChild(el('div', 'sec', '清空'));
+    const clearBar = el('div', 'bar');
+    const clear = el('button', 'btn dan', '清空本站全部规则');
+    let armed = false;
+    let armTimer = null;
+    clear.addEventListener('click', function () {
+      if (!armed) {
+        armed = true;
+        clear.textContent = '再点一次确认清空';
+        armTimer = setTimeout(function () {
+          armed = false;
+          clear.textContent = '清空本站全部规则';
+        }, 4000);
+        return;
+      }
+      clearTimeout(armTimer);
+      state.cfg = normalize(null);
+      jset(K_RULES, state.cfg);
+      jset(K_SITES, readSiteIndex().filter(function (x) { return x !== SITE; }));
+      rebuildMaps();
+      renderPanel();
+      toast('已清空本站规则（storage / cookie / ui）');
+    });
+    clearBar.appendChild(clear);
+    bd.appendChild(clearBar);
 
     const tip = el('div', 'hint',
       '规则按主域保存（' + SITE + '），同主域的页面与 iframe 共用一份。' +
@@ -1278,6 +1457,10 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const left = Math.max(0, Math.round((state.rec.deadline - Date.now()) / 1000));
     const used = Math.round((Date.now() - state.rec.startedAt) / 1000);
     node.textContent = '已记录 ' + used + ' 秒' + (left > 0 ? '（窗口还剩 ' + left + ' 秒，到时只是提醒，不会丢数据）' : '（窗口已到，数据保留中）');
+    if (left <= 0 && !state.rec.warned) {
+      state.rec.warned = true;
+      toast('记录窗口已到，数据仍在，点「结束并分析」');
+    }
   }
 
   function buildRecord(bd) {
@@ -1381,12 +1564,12 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     card.appendChild(col);
     bd.appendChild(card);
 
-    /* 操作 */
+    /* 本站操作 */
     const bar = el('div', 'bar');
     const inW = inCustomWl(h);
     const inB = inBl(h);
 
-    const bW = el('button', 'btn' + (inW || inB || !inBuiltinWl(h) ? ' pri' : ' gho'), inW ? '刷新白名单记录' : '加入白名单');
+    const bW = el('button', 'btn' + (inW ? ' gho' : ' pri'), inW ? '已在白名单' : '加入白名单');
     bW.addEventListener('click', function () {
       blDrop(h);
       wlAdd(h);
@@ -1418,6 +1601,40 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     reload.addEventListener('click', function () { location.reload(); });
     bar2.appendChild(reload);
     bd.appendChild(bar2);
+
+    /* 手动添加任意域名 */
+    bd.appendChild(el('div', 'sec', '手动添加域名'));
+    const fHost = el('input', 'inp');
+    fHost.placeholder = '域名，例如 example.com（带子域会自动归一到主域）';
+    const fWrap = el('div', 'field');
+    fWrap.appendChild(fHost);
+    bd.appendChild(fWrap);
+
+    const addBar = el('div', 'bar');
+    const addW = el('button', 'btn pri', '加入白名单');
+    addW.addEventListener('click', function () {
+      const h2 = normHost(fHost.value);
+      if (!h2) { toast('先填域名'); return; }
+      blDrop(h2);
+      wlAdd(h2);
+      fHost.value = '';
+      renderPanel();
+      toast('已加入白名单：' + h2 + '（刷新后生效）');
+    });
+    addBar.appendChild(addW);
+
+    const addB = el('button', 'btn gho', '加入黑名单');
+    addB.addEventListener('click', function () {
+      const h2 = normHost(fHost.value);
+      if (!h2) { toast('先填域名'); return; }
+      wlDrop(h2);
+      blAdd(h2);
+      fHost.value = '';
+      renderPanel();
+      toast('已加入黑名单：' + h2 + '（刷新后生效）');
+    });
+    addBar.appendChild(addB);
+    bd.appendChild(addBar);
 
     /* 自定义白名单 */
     const wl = wlCustom();
@@ -1557,23 +1774,28 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   }
 
   function copyText(text) {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text);
-        return true;
-      }
-    } catch (e) {}
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand('copy');
-      ta.remove();
-      return ok;
-    } catch (e) { return false; }
+    return new Promise(function (resolve) {
+      const fallback = function () {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          (document.body || document.documentElement).appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          resolve(!!ok);
+        } catch (e) { resolve(false); }
+      };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { resolve(true); }, fallback);
+          return;
+        }
+      } catch (e) {}
+      fallback();
+    });
   }
 
   function mergeCfg(cur, inc, res) {
@@ -1669,7 +1891,9 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const cp = el('button', 'btn gho', '复制全部到剪贴板');
     cp.addEventListener('click', function () {
       const text = JSON.stringify(buildBundle(true), null, 2);
-      toast(copyText(text) ? '已复制 ' + text.length + ' 字符' : '复制失败，改用导出');
+      copyText(text).then(function (ok) {
+        toast(ok ? '已复制 ' + text.length + ' 字符' : '复制失败，改用导出');
+      });
     });
     b2.appendChild(cp);
     bd.appendChild(b2);
@@ -1836,7 +2060,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     MP.reg('⏺ 开始记录设置变化', function () {
       startRecord();
       toast('开始记录，改完设置回面板点「结束并分析」');
-    });
+    }, { close: true });
 
     MP.reg('✅ 结束并分析', function () {
       if (!state.rec) { toast('还没有开始记录'); return; }
@@ -1858,19 +2082,21 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     offListMigrate();      // 旧版 sg:off 并入共用黑名单
     registerListMenus();
 
+    // 先载入规则再判断启用：未启用的站点也要能打开面板（名单页加入白名单、备份照常可用），
+    // 否则面板读 state.cfg 会直接报错。
+    state.cfg = loadCfg();
+    rebuildMaps();
+
     if (!enabled()) {
-      // 黑名单命中或未列入白名单：整页不注入，只在控制台留一行说明
+      // 黑名单命中或未列入白名单：不装任何拦截，只在控制台留一行说明
       try {
-        console.info('[SG] 本站未启用：' + normHost(HOST) +
-          (inBl(normHost(HOST)) ? '（在黑名单）' : '（不在白名单，可从油猴菜单一键加入）'));
+        console.info('[SG] 本站未启用（' + stateInfo().t + '）：' + normHost(HOST) +
+          '，未安装拦截；可从面板「名单」页或油猴菜单加入白名单');
       } catch (e) {}
       return;
     }
 
     registerMainMenus();
-
-    state.cfg = loadCfg();
-    rebuildMaps();
 
     try {
       installStorageGuard();
@@ -1889,19 +2115,22 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     else mount();
   }
 
+
   boot();
   /* ===== MP v2 接线：面板开启/关闭直接开关设置守护面板；工具项挂到面板底部 ===== */
   MP.attach({
     open: function () { try { openPanel(); } catch (e) {} },
     close: function () { try { closePanel(); } catch (e) {} },
     isOpen: function () { return !!(state.ui && state.ui.panel); },
-    mount: function () { return (state.ui && state.ui.panel) ? state.ui.panel : null; }
+    mount: function () { return (state.ui && state.ui.panel) ? state.ui.panel.querySelector('.bd') : null; }
   });
   MP.attachFab({
     label: '悬浮按钮',
     isHidden: function () { try { return !!jget('sg.fabHidden', false); } catch (e) { return false; } },
     setHidden: function (h) {
       try { jset('sg.fabHidden', !!h); } catch (e) {}
+      // 菜单切换要立刻生效：直接改 display，别指望 renderFab（它只管文案）
+      try { if (state.ui && state.ui.fab) state.ui.fab.style.display = h ? 'none' : ''; } catch (e) {}
       try { renderFab(); } catch (e) {}
     }
   });
