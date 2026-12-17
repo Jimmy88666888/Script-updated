@@ -2,14 +2,14 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      11.6.0.0.0
+// @version      11.7.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-17 11.7.0.0.0 修剧名自带的四位年份被当噪声尾巴一起删掉：标题夹带「高清/全集/在线观看」等噪声词时，年份（如 苗寨秘事—1935）不再随纯噪声段整段丢弃，先剥离噪声词、残留年份回填保留；集数（EP/第N集/补零数字）归一化逻辑不变
 // @changelog   2026-12-17 11.6.0.0.0 修「按网站独立配置」失效 / 串站：开关值改为只认全局键 ets.global，站点键里旧版写死的 perSite:false 不再参与合并（否则该站会静默改用统一键，改一个网站另一个跟着变）；切换开关即时落盘并提示后再刷新；面板去重：删掉「保存设置」（改动本就即时保存）与面板内重复的「备份 / 恢复（含所有站点）」，跨站备份统一走面板底部工具条
 // @changelog   2026-12-16 11.5.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+I 直接开 / 关剧集设置面板；面板底部的工具区只留备份 / 导入设置；插件菜单新增「悬浮设置按钮」开关（showFloatingSettings，真移除按钮）
 // @changelog   2026-12-16 11.4.0.0.0 菜单项并入悬浮面板，只留面板开 / 关；「🙈 隐藏悬浮设置按钮」改为落盘 + display:none 真隐藏；Ctrl+Alt+I 开关面板
 // @changelog   2026-12-16 11.3.0.0.0 首页 / 介绍页不再显示齿轮和剧名层：启动闸门从「页面上有 video 标签或播放器容器」改判「真播放器」——video 必须可见且有尺寸、已装载媒体（currentSrc / src / duration / readyState），播放器容器必须可见且不小于 240×120，藏在 display:none 或 0×0 壳子里的不再算命中；新增在场守卫，每 1.5 秒复核、连续两拍确认没有播放器才收起齿轮、剧名层与已打开的面板，从播放页跳走（SPA 回首页）也会自动收起，回到播放页自动恢复；全屏期间不触发；没有播放器时用菜单手动打开的面板不抢着关
-// @changelog   2026-12-16 11.2.0.0.0 新增「备份 / 导入设置」菜单（电脑版专属）：把本脚本全部设置项（含白/黑名单）导出成 JSON 或复制到剪贴板，导入按同名键以文件为准合并并统计新增/覆盖/相同；支持另存到 OneDrive 同步文件夹由网盘客户端上传；为此补 GM_listValues 授权用于枚举键名，取不到时退回扫 localStorage 镜像
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 
