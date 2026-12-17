@@ -3395,13 +3395,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return NOISE_SEG_EXACT.test(s) || NOISE_SEG_SUB.test(s);
     }
 
-    // 取标题元素文本时剔除按钮/简介/详情等噪声子节点，避免 textContent 把「更多信息」按钮拼进剧名
+    // 取标题元素文本时剔除按钮/简介/详情/时长/VIP 推广等噪声子节点，避免 textContent 把
+    // 「83分钟」「免费畅看VIP片」拼进剧名（年份与时长紧贴时还会被时长正则卷走）。
     function titleTextWithoutNoise(el) {
         if (!el) return '';
         try {
             const clone = el.cloneNode(true);
             clone.querySelectorAll(
-                'button, a, [class*="info" i], [class*="more" i], [class*="detail" i], [class*="synopsis" i]'
+                'button, a, [class*="info" i], [class*="more" i], [class*="detail" i], [class*="synopsis" i],' +
+                ' [class*="time" i], [class*="duration" i], [class*="runtime" i],' +
+                ' [class*="reward" i], [class*="vip" i], [class*="anchor" i]'
             ).forEach((n) => n.remove());
             return String(clone.textContent || '').replace(/\s+/g, ' ').trim();
         } catch (e) {
