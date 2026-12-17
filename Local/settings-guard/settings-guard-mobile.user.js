@@ -111,12 +111,15 @@ function __mkMPanel(key, titleText) {
   /* 面板开关只挂顶层帧：每个 iframe 各挂一套会让插件菜单翻倍 */
   var IS_TOP_FRAME = (function () { try { return window.top === window.self; } catch (e) { return false; } })();
 
+  // 判断菜单标签是否名单类（名单/白名单/黑名单）：这类走油猴菜单命令，其余进面板工具区
   function isMenuBound(label) { return /名单|白名单|黑名单/.test(String(label)); }
+  // 异步延后执行 fn：微任务队列内跑，异常打到 [MP] 警告
   function later(fn) {
     try { Promise.resolve().then(fn).catch(function (e) { try { console.warn('[MP]', e); } catch (_) {} }); } catch (e) {}
   }
 
   /* ---------- 工具区 ---------- */
+  // 构建面板工具区容器：列出 tools 内各按钮（label 文案、fn 动作，close 项点击后先关面板）
   function buildBox() {
     var box = document.createElement('div');
     box.className = 'mp-tools';
@@ -143,6 +146,7 @@ function __mkMPanel(key, titleText) {
     return box;
   }
 
+  // 把工具区挂到面板容器 el：已挂过则跳过，记录到已挂载列表 surf，便于面板重建后补挂
   function mount(el) {
     if (!el || !tools.length) return;
     if (el.__mpTools && el.__mpTools.parentNode === el) return;
@@ -152,6 +156,7 @@ function __mkMPanel(key, titleText) {
     if (surf.indexOf(el) < 0) surf.push(el);
   }
 
+  // 重新挂载所有存活容器：先拆掉旧工具区再重建（面板内容刷新后调用）
   function remountAll() {
     surf.forEach(function (el) {
       if (!el || !el.isConnected) return;
@@ -163,10 +168,12 @@ function __mkMPanel(key, titleText) {
   }
 
   /* ---------- 面板开关（委派给脚本自己的面板） ---------- */
+  // 面板当前是否已打开（经 adapter.isOpen 判断）
   function isOn() {
     if (!ad) return false;
     try { return !!(ad.isOpen && ad.isOpen()); } catch (e) { return false; }
   }
+  // 打开面板：经 adapter.open，并在多个延时点把工具区补挂到面板容器，最后刷新菜单
   function open() {
     if (!ad) return;
     try { if (ad.open) ad.open(); } catch (e) { try { console.warn('[MP]', e); } catch (_) {} }
@@ -178,14 +185,18 @@ function __mkMPanel(key, titleText) {
     }
     setTimeout(refresh, 300);
   }
+  // 关闭面板：经 adapter.close，随后刷新菜单
   function close() {
     if (!ad) return;
     try { if (ad.close) ad.close(); } catch (e) {}
     setTimeout(refresh, 300);
   }
+  // 切换面板：开着就关，关着就开
   function toggle() { if (isOn()) close(); else open(); }
 
+  // 接入面板适配器 a（含 open/close/isOpen/mount），接入后刷新菜单
   function attach(a) { ad = a || {}; refresh(); }
+  // 接入悬浮按钮适配器 o（含 label/isHidden/setHidden）；异步出现的按钮在多个延时点校正菜单文案
   function attachFab(o) {
     fab = o || null;
     refresh();
@@ -193,10 +204,12 @@ function __mkMPanel(key, titleText) {
     [80, 600, 2000].forEach(function (d) { setTimeout(refresh, d); });
   }
 
+  // 悬浮按钮当前是否隐藏（经 fab.isHidden）
   function fabHidden() {
     if (!fab) return false;
     try { return !!fab.isHidden(); } catch (e) { return false; }
   }
+  // 切换悬浮按钮隐藏状态：取反隐藏态并 setHidden，随后刷新菜单文案
   function toggleFab() {
     if (!fab) return;
     var h = !fabHidden();
@@ -2428,6 +2441,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ===================== 启动 ===================== */
 
+  // 启动入口：迁移旧名单 → 注册菜单 → 载入规则重建查表 → 未启用则只提示不装拦截；启用则安装 storage/cookie/UI 三道守护并初始化面板
   function boot() {
     if (!HOST) return;
     offListMigrate();      // 旧版 sg:off 并入共用黑名单
