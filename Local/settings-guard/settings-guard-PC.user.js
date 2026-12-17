@@ -2,14 +2,14 @@
 // @name         站点设置守护（电脑版）
 // @name:en      Site Settings Guard (Desktop)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      11.7.0.0.0
+// @version      11.7.1.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 11.7.1.0.0 chip 兜底标签不再一律写「其他」：认不出类别时直接显示该 key（截断 16 字，如 qydsk-storage-…），悬停标注「类别：未识别」并给完整 key；规则页与记录页同时生效
 // @changelog   2026-12-16 11.7.0.0.0 记录页的改动项列表整体改成可点 chip：一个 chip 一项（类别 + 人话值），点一下勾选/取消、亮边表示会写成规则，颜色按分数高低分三档，悬停看原始 key、原值、写入次数与打分理由；原来的勾选框行整段去掉，全选 / 全不选 / 应用选中保持不变
 // @changelog   2026-12-16 11.6.0.0.0 新增直白列表：规则页顶部把已保存设置按类别列成 chip（音量 60%、清晰度 1080P、字幕 中文、弹幕 关、倍速 1.5 倍、画面比例 铺满……），悬停看原始 key 与模式；记录页结束分析先列「本次改动」chip，候选行改成「类别 + 人话值 + 原值」，不再只给 key 名
 // @changelog   2026-12-16 11.5.1.0.0 记录页候选加「全选 / 全不选」，并在没勾任何项就点「应用选中」时提示先勾选（以前会静默写入 0 条）；候选下方补一行说明：分数 ≥ 4 默认勾上
 // @changelog   2026-12-16 11.5.0.0.0 未启用站点打开面板不再报错（先载入规则再判断启用，面板顶部提示未启用、可直接加白名单）；面板开关菜单只在顶层帧注册，iframe 不再重复一套；规则页补全手动添加 cookie / ui 回纠正规则、规则值可就地改、一键清空本站规则；名单页可手动添加任意域名；导出复制按真实结果提示；视口变化不再重建面板（手机弹键盘不清空输入）；记录窗口到点弹提醒；名单读取改以 localStorage 为准，电脑版 / 手机版名单不再互相遮蔽
-// @changelog   2026-12-16 11.4.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+G 直接开 / 关设置守护面板；打开面板、开始记录、结束分析、备份导入这些面板标签页里已有的菜单项删除；插件菜单新增「悬浮按钮」开关（sg.fabHidden，真 display:none）
 // @description  让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理，悬浮齿轮 + 面板，不改站点代码。
 // @description:en Keep per-site settings (video quality, danmaku, playback speed, autoplay) alive across reloads: guards storage and cookie writes in three modes, re-applies visible UI choices, auto-detects changed keys by snapshot diff, stores rules per registrable domain and works inside iframes. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @author       Jackson Smith
@@ -1256,6 +1256,13 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return '';
   }
 
+  /* 认不出类别时用 key 本身当标签：别只写「其他」，不然分不清是哪一项 */
+  function shortKey(key) {
+    const s = String(key || '').replace(/^(?:sg[:.])/, '');
+    if (!s) return '其他';
+    return s.length > 16 ? s.slice(0, 15) + '…' : s;
+  }
+
   function modeLabel(m) {
     return m === 'force' ? '强制' : (m === 'passive' ? '仅观察' : '保持');
   }
@@ -1332,9 +1339,10 @@ PCP.bindHotkey('Ctrl+Alt+G');
     const box = el('div', 'chips');
     items.forEach(function (it) {
       const chip = el('span', 'chip' + (it.kind === 'ui' ? ' ui' : ''));
-      chip.appendChild(el('b', '', it.cat || '其他'));
+      chip.appendChild(el('b', '', it.cat || shortKey(it.key)));
       chip.appendChild(el('span', '', prettyValue(it.key, it.value)));
       const bits = [];
+      if (!it.cat) bits.push('类别：未识别');
       if (it.key) bits.push('原始 key：' + it.key);
       if (it.mode) bits.push('模式：' + modeLabel(it.mode));
       if (it.note) bits.push(it.note);
@@ -1739,9 +1747,9 @@ PCP.bindHotkey('Ctrl+Alt+G');
         const lv = levelOf(c.score);
         const cat = friendlyOf(c.key);
         const chip = el('span', 'chip pick ' + lv.c + (c.pick ? ' on' : ''));
-        chip.appendChild(el('b', '', cat || '其他'));
+        chip.appendChild(el('b', '', cat || shortKey(c.key)));
         chip.appendChild(el('span', '', prettyValue(c.key, c.value)));
-        const bits = ['分数 ' + c.score + '（' + lv.t + '）', '原始 key：' + c.key,
+        const bits = ['分数 ' + c.score + '（' + lv.t + '）', cat ? '类别：' + cat : '类别：未识别', '原始 key：' + c.key,
           c.before == null ? '记录前没有这一项' : ('原值：' + prettyValue(c.key, c.before)),
           '写入 ' + c.count + ' 次', '取值 ' + c.distinct + ' 种', c.why.join('；')];
         chip.title = bits.join(' ｜ ');
