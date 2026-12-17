@@ -1244,25 +1244,47 @@ PCP.bindHotkey('Ctrl+Alt+G');
   function friendlyOf(key) {
     const k = String(key || '');
     const rules = [
+      // 类别名 + 英文关键词正则：quality/definition/resolution/clarity 清晰度
       ['清晰度', /quality|definition|resolution|clarity|video_?qn|(^|[^a-z])qn([^a-z]|$)|清晰度/i],
+      // volume/vol/sound_level 音量
       ['音量', /volume|(^|[^a-z])vol([^a-z]|$)|sound_?level|音量/i],
+      // mute/silent 静音
       ['静音', /mute|silent|静音/i],
+      // playback_rate/speed 倍速（播放速度）
       ['倍速', /playback_?rate|(^|[^a-z])speed([^a-z]|$)|倍速|播放速度/i],
+      // danmaku/danmu/barrage 弹幕
       ['弹幕', /danmaku|danmu|barrage|弹幕/i],
-      ['字幕', /subtitle|caption|sub_?lang|字幕/i],
+      // subtitle/caption/cc(closed caption)/sub_lang 字幕
+      ['字幕', /subtitle|caption|sub_?lang|\bcc\b|字幕/i],
+      // aspect/screen_mode/display_mode/fill_mode/player_ratio 画面比例
       ['画面比例', /aspect|screen_?mode|display_?mode|fill_?mode|player_?ratio|画面比例/i],
+      // autoplay/auto_next/next_play 自动连播
       ['自动连播', /autoplay|auto_?next|next_?play|连续播放|连播/i],
+      // resume/remember/progress/watched/last_time 记忆播放（续播位置）
       ['记忆播放', /resume|remember|playback_?progress|watched|last_?time|记忆/i],
+      // loop/repeat 循环
       ['循环', /(^|[^a-z])loop([^a-z]|$)|repeat|循环/i],
+      // pip(picture-in-picture) 画中画
       ['画中画', /(^|[^a-z])pip([^a-z]|$)|picture_?in_?picture|画中画/i],
+      // audio_track/track_id/audio_lang 音轨
       ['音轨', /audio_?track|track_?id|audio_?lang|音轨/i],
+      // brightness 亮度
       ['亮度', /brightness|亮度/i],
+      // hdr/dolby 杜比/HDR
       ['HDR', /hdr|dolby|杜比/i],
+      // skip/intro 跳过片头
       ['跳过片头', /(^|[^a-z])skip([^a-z]|$)|intro|片头/i],
+      // fullscreen 全屏
       ['全屏', /fullscreen|full_?screen|全屏/i],
+      // boost/gain 音量增强
       ['音量增强', /boost|(^|[^a-z])gain([^a-z]|$)|增强/i],
+      // storage-changed 存储变更记录
       ['存储变更记录', /storage[-_]?changed|storage[-_]?event|storage[-_]?notice/i],
-      ['站点配置', /^qp\d{2,}$/i],
+      // logger/phmlog/logkey 日志记录（先于播放器设置，避免日志被当成设置项）
+      ['日志记录', /logger|phmlog|logkey|playerlog/i],
+      // QP/QC 开头编号：站点下发配置参数
+      ['站点配置', /^(qp|qc)\d{2,}$/i],
+      // player/player_config/setting/prefer 播放器设置
       ['播放器设置', /player|player_?config|setting|prefer/i]
     ];
     for (const item of rules) if (item[1].test(k)) return item[0];
@@ -1276,15 +1298,20 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return s.length > 16 ? s.slice(0, 15) + '…' : s;
   }
 
+  // 守护模式枚举：force 强制（替站点改写）/ passive 仅观察（只记录不干预）/ 其余为 hold 保持（站点写不进来）
   function modeLabel(m) {
     return m === 'force' ? '强制' : (m === 'passive' ? '仅观察' : '保持');
   }
 
+  // 真值判断：把 1 / true / on / yes / open 视为「开」，其余视为「关」
   function truthyVal(v) {
     const s = String(v == null ? '' : v).trim().toLowerCase();
     return s === '1' || s === 'true' || s === 'on' || s === 'yes' || s === 'open';
   }
 
+  // 清晰度代号对照表：键为站点下发的清晰度编号/英文缩写，值为展示用分辨率名
+  // 数字编号：16=360P 32=480P 64=720P 74=720P60帧 80=1080P 112=1080P+ 116=1080P60帧 120=4K 125=HDR 126=杜比视界
+  // 英文缩写：uhd/4k/2160=4K  fhd/1080=1080P  hd/720=720P  sd/480=480P  360=360P  auto=自动  highest=最高
   const QUALITY_NAMES = {
     '16': '360P', '32': '480P', '64': '720P', '74': '720P60', '80': '1080P',
     '112': '1080P+', '116': '1080P60', '120': '4K', '125': 'HDR', '126': '杜比视界',
@@ -1322,6 +1349,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
       return (num === 1 ? '1 倍（正常）' : num + ' 倍');
     }
     if (/aspect|screen_?mode|display_?mode|fill_?mode|player_?ratio|画面比例/i.test(k)) {
+      // 画面比例对照：0/auto=自动 1/cover=铺满 2/contain=适应 3/fill=拉伸 4=16:9 5=4:3 default=默认 wide=宽屏 normal=标准 fit=适应
       const ASPECT = {
         '0': '自动', '1': '铺满', '2': '适应', '3': '拉伸', '4': '16:9', '5': '4:3',
         'auto': '自动', 'cover': '铺满', 'contain': '适应', 'fill': '拉伸',
@@ -1330,6 +1358,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
       if (ASPECT[low]) return ASPECT[low];
     }
     if (/subtitle|caption|sub_?lang|字幕/i.test(k)) {
+      // 字幕语言对照：zh=中文 zh-cn/zh-hans=简体中文 zh-tw=繁体中文 en=英文 ja=日文 ko=韩文 off/none/hidden=关闭/隐藏
       const LANG = {
         'zh': '中文', 'zh-cn': '简体中文', 'zh-tw': '繁体中文', 'zh-hans': '简体中文',
         'en': '英文', 'ja': '日文', 'ko': '韩文', 'off': '关闭', 'none': '隐藏', 'hidden': '隐藏',
