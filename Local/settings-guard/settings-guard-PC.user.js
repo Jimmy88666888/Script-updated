@@ -697,6 +697,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
   /* ===================== 守护二：cookie ===================== */
 
+  // 按规则拼 cookie 字符串：name=value; path=；可选 expires(天数)/domain/SameSite
   function buildCookie(rule) {
     let s = rule.name + '=' + rule.value + '; path=' + (rule.path || '/');
     if (rule.days) s += '; expires=' + new Date(Date.now() + rule.days * 864e5).toUTCString();
@@ -705,11 +706,13 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return s;
   }
 
+  // 取 document.cookie 的存取描述符（get/set 访问器），取不到返回 null
   function cookieAccessor() {
     try { return Object.getOwnPropertyDescriptor(W.Document.prototype, 'cookie'); }
     catch (e) { return null; }
   }
 
+  // 把已存 cookie 规则回填到页面（passive 跳过；走描述符 set 或直接赋值）
   function applyCookie() {
     if (!cookieMap.size) return;
     const acc = cookieAccessor();
@@ -725,6 +728,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     } finally { bypass = false; }
   }
 
+  // 安装 cookie 拦截：改写 cookie 存取器 set；受保护规则按强制/保持处理，其余写入记录进候选
   function installCookieGuard() {
     const acc = cookieAccessor();
     if (!acc || !acc.set || acc.set.__sg) return;
@@ -736,8 +740,8 @@ PCP.bindHotkey('Ctrl+Alt+G');
       const name = String(val).split('=')[0].trim();
       const rule = cookieMap.get(name);
       if (rule && rule.mode !== 'passive') {
-        if (rule.mode === 'force') return rawSet.call(this, buildCookie(rule));
-        return undefined;
+        if (rule.mode === 'force') return rawSet.call(this, buildCookie(rule));  // 强制：替站点改写为规则值
+        return undefined;  // 保持：站点写不进来
       }
       noteWrite('cookie', '-', name, String(val).slice(0, 200));
       return rawSet.call(this, val);
@@ -756,6 +760,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
   /* ===================== 守护三：界面回纠正 ===================== */
 
+  // 界面回纠正：定时检查可见选项是否偏离规则；偏离且在冷却期外，点击对应选择器纠正（url 限定页面、expect/expectNot 判文案、cooldown 冷却毫秒）
   function installUIGuard() {
     const list = state.cfg.ui || [];
     if (!list.length) return;
@@ -794,6 +799,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
   /* ===================== 记录与打分 ===================== */
 
+  // 记录一次写入：累加次数、留存取值（最多 12 个、截 200 字）；脚本自身名单键不计入候选
   function noteWrite(type, scope, key, value) {
     if (!state.rec) return;
     if (key === K_WL || key === K_BL || key === K_LEGACY_OFF) return;  // 脚本自己的名单键，不算站点设置
@@ -851,12 +857,14 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return { score: s, why: why };
   }
 
+  // 分数分档：≥7 高(hi) / ≥4 中(mid) / 其余低(low)，返回档位名 t 与样式类 c
   function levelOf(score) {
     if (score >= 7) return { t: '高', c: 'hi' };
     if (score >= 4) return { t: '中', c: 'mid' };
     return { t: '低', c: 'low' };
   }
 
+  // 开始记录：清旧计时，存起始/截止时间与基线快照（storage+cookie），清空候选并启动倒计时刷新
   function startRecord() {
     stopRecordTimer();
     state.rec = {
@@ -873,10 +881,12 @@ PCP.bindHotkey('Ctrl+Alt+G');
     }
   }
 
+  // 停止记录倒计时（清除 interval，释放计时句柄）
   function stopRecordTimer() {
     if (state.ui && state.ui.recTimer) { clearInterval(state.ui.recTimer); state.ui.recTimer = null; }
   }
 
+  // 取消本次记录：停计时、清空记录与候选，回到面板
   function cancelRecord() {
     stopRecordTimer();
     state.rec = null;
@@ -884,6 +894,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     renderPanel();
   }
 
+  // 结束分析：把当前快照与基线 diff，逐项打分生成候选（storage/cookie 两类），按分数降序返回
   function analyzeRecord() {
     if (!state.rec) return [];
     const nowStore = snapshotStorage();
@@ -946,6 +957,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return out;
   }
 
+  // 结束记录：分析出候选、停计时、切到记录页展示
   function finishRecord() {
     const list = analyzeRecord();
     stopRecordTimer();
@@ -955,6 +967,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     renderPanel();
   }
 
+  // 应用勾选候选：把勾上(pick)的项写进规则（storage 按 scope+key、cookie 按 name 去重更新，默认 hold 保持），无勾选项提示，保存后回规则页
   function applyCands() {
     let added = 0;
     state.cands.forEach(function (c) {
