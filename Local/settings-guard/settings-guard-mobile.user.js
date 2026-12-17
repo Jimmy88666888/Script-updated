@@ -552,15 +552,19 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ===================== 存储工具 ===================== */
 
+  // 按名字取页面存储对象（localStorage / sessionStorage），取不到返回 null
   function storeOf(name) { try { return W[name]; } catch (e) { return null; } }
 
+  // 判断存储对象属于 sessionStorage 还是 localStorage
   function scopeOf(store) {
     try { return store === W.sessionStorage ? 'sessionStorage' : 'localStorage'; }
     catch (e) { return 'localStorage'; }
   }
 
+  // 按 scope 取目标存储对象（sessionStorage / localStorage）
   function targetOf(scope) { return storeOf(scope === 'sessionStorage' ? 'sessionStorage' : 'localStorage'); }
 
+  // 抓取当前存储快照：返回 { scope+SEP+key: value }，供记录前后 diff 对比
   function snapshotStorage() {
     const out = {};
     ['localStorage', 'sessionStorage'].forEach(function (name) {
@@ -577,6 +581,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return out;
   }
 
+  // 抓取当前 cookie 快照：返回 { cookie名: 值 }
   function snapshotCookie() {
     const out = {};
     try {
@@ -592,8 +597,9 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ===================== 守护一：storage ===================== */
 
-  let bypass = false;
+  let bypass = false;  // 回环标记：为 true 时写入不经过自身拦截（脚本主动回填规则用）
 
+  // 把已存规则回填到存储：passive 仅观察跳过；only 指定时只写对应存储对象
   function applyStorage(only) {
     bypass = true;
     try {
@@ -610,6 +616,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     } finally { bypass = false; }
   }
 
+  // 安装 storage 拦截：改写 setItem/removeItem/clear；已存规则按模式保持或强制，其余写入记录进候选
   function installStorageGuard() {
     let proto = null;
     try { proto = W.Storage && W.Storage.prototype; } catch (e) { proto = null; }
@@ -625,8 +632,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const scope = scopeOf(this);
       const rule = storageMap.get(scope + SEP + k);
       if (rule && rule.mode !== 'passive') {
-        if (rule.mode === 'force') return rawSet.call(this, k, rule.value);
-        return undefined;
+        if (rule.mode === 'force') return rawSet.call(this, k, rule.value);  // 强制：替站点改写为规则值
+        return undefined;  // 保持：站点写不进来
       }
       noteWrite('storage', scope, k, value);
       return rawSet.call(this, key, value);
@@ -634,14 +641,14 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     setItem.__sg = true;
 
     const removeItem = function (key) {
-      if (!bypass && storageMap.has(scopeOf(this) + SEP + String(key))) return undefined;
+      if (!bypass && storageMap.has(scopeOf(this) + SEP + String(key))) return undefined;  // 受保护键不允许删除
       return rawRemove.call(this, key);
     };
     removeItem.__sg = true;
 
     const clear = function () {
       const r = rawClear.call(this);
-      if (!bypass) applyStorage(this);
+      if (!bypass) applyStorage(this);  // 清空后把规则回填
       return r;
     };
     clear.__sg = true;
