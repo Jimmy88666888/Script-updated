@@ -2,14 +2,15 @@
 // @name         视频字幕外挂调节（手机版）
 // @name:en      Subtitle Adjuster (Mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.5.1.4.0
+// @version      12.5.2.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-17 12.5.2.0.0 修「非全屏字幕以页面为底、跳出窗口外」：站点字幕层若挂在整页级容器里（bottom 按整页高度算），实测已落到画面下方或视口外时按 offsetParent 换算成 px 钉回画面底；YouTube 同口径——全屏才落屏幕底，非全屏勾「字幕放进黑条/屏幕底」也只停在播放器/画面底、不落整窗底；电脑版同步
 // @changelog   2026-12-17 12.5.1.4.0 「进度条下方」改按控制栏下沿定位（iqBarBottom），不再用 outerBlackBand/视口底；手机 YouTube 字幕贴在播放器底部附近，不甩到整页推荐流
 // @changelog   2026-12-17 12.5.1.2.0 移动端镜像层定位排查：控制台新增 __vsaMirrorDebug() 诊断出口，回传镜像/本地层几何、参照系祖先变换、video 与视口尺寸、隐藏层数量与轨迹；定位逻辑不变
 // @changelog   2026-12-17 12.5.1.1.0 「进度条下方」站点字幕覆盖层改贴页面/视口最底：底沿锚定屏幕底（fixed），不再被播放器下方推荐流/简介上沿截断；本地外挂字幕定位口径不变，电脑版同步
 // @changelog   2026-12-17 12.5.1.0.0 修移动端页面悬浮面板「非全屏字号」调不动：该项的标题与滑条被误写进「字号」那一行，两个滑条挤在一行里各被压成极窄；现已拆成独立一行并补上自己的锁定按钮
-// @changelog   2026-12-17 12.5.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 悬浮按钮」显隐 + 名单项，面板开关直接开字幕调节面板；字幕样式开关并入面板底部「🧰 工具」区
+
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
 // @description:en Mobile build: bottom-sheet panel with large touch targets; same subtitle size/color/outline/background/position/opacity controls; ignores danmaku and overlays.
 // @author       Jackson Smith
@@ -2687,6 +2688,90 @@ aa-videoplayer .vjs-text-track-cue > div,
         };
     }
 
+    /**
+     * 非全屏兜底：站点把自己的字幕层挂在「整页级」容器里，我们写的 bottom:12% 是按整页高度算的，
+     * 于是字幕跑到页面最底、视口之外（「字幕以页面为底 跳出窗口外」）。
+     * 实测该层已经远在画面下方或整个出了视口时，钉回视频画面底：
+     * - 绝对定位层：按 offsetParent 换算 px（跟着页面滚动也不会漂）
+     * - fixed 层：按视口换算
+     * 全屏不介入（全屏容器本身就是屏幕，画面底≈屏幕底）。
+     * YouTube 同一口径：非全屏停在播放器/画面底，不落整窗/整页底；全屏才落屏幕底。
+     */
+    function clampPageAnchoredSub(el, video) {
+        try {
+            if (!el || !el.style || !video) return;
+            const fsRoot = document.fullscreenElement || document.webkitFullscreenElement;
+            if (fsRoot) {
+                // 进全屏：撤掉非全屏时的兜底内联值，交回站点/播放器自己定位
+                if (el.getAttribute && el.getAttribute('data-vsa-clamp') === '1') {
+                    let saved = null;
+                    try { saved = JSON.parse(el.getAttribute('data-vsa-clamp-saved') || 'null'); } catch (e) { saved = null; }
+                    try {
+                        if (saved) Object.keys(saved).forEach((k) => {
+                            if (saved[k]) el.style.setProperty(k, saved[k], 'important');
+                            else el.style.removeProperty(k);
+                        });
+                    } catch (e) { /* ignore */ }
+                    if (el.removeAttribute) el.removeAttribute('data-vsa-clamp');
+                    if (el.removeAttribute) el.removeAttribute('data-vsa-clamp-saved');
+                }
+                return;
+            }
+            if (el.id === 'vsa-local-sub' || el.id === 'vsa-iq-mirror') return;
+            if (el.closest && el.closest('#vsa-local-sub, #vsa-iq-mirror, #' + PANEL_ID + ', #' + FAB_ID + ', #vsa-substate')) return;
+            const pic = pictureBox(video);
+            if (!pic || !pic.height) return;
+            const r = el.getBoundingClientRect();
+            if (!r || r.height < 4 || r.width < 60) return;
+            const vpH = window.innerHeight || 0;
+            if (!vpH) return;
+            const hostEl = findPlayerHost(video);
+            const hr = hostEl ? hostEl.getBoundingClientRect() : pic;
+            const baseBottom = Math.min(vpH, Math.max(pic.bottom, hr.bottom));
+            const tol = Math.max(28, Math.round(pic.height * 0.25));
+            const outOfView = r.top > vpH - 2 || r.bottom > vpH + 2;
+            const tooLow = r.top > baseBottom + tol;
+            if (!outOfView && !tooLow) return;
+            if (el.getAttribute && el.getAttribute('data-vsa-clamp') !== '1') {
+                try {
+                    el.setAttribute('data-vsa-clamp-saved', JSON.stringify({
+                        position: el.style.getPropertyValue('position'),
+                        left: el.style.getPropertyValue('left'),
+                        right: el.style.getPropertyValue('right'),
+                        top: el.style.getPropertyValue('top'),
+                        width: el.style.getPropertyValue('width'),
+                        bottom: el.style.getPropertyValue('bottom'),
+                    }));
+                } catch (e) { /* ignore */ }
+            }
+            let cs = null;
+            try { cs = getComputedStyle(el); } catch (e) { cs = null; }
+            const pos = cs ? String(cs.position || '') : '';
+            const gap = Math.max(6, Math.round(pic.height * 0.06));
+            if (pos === 'fixed') {
+                el.style.setProperty('position', 'fixed', 'important');
+                el.style.setProperty('left', Math.round(Math.max(0, pic.left)) + 'px', 'important');
+                el.style.setProperty('width', Math.round(pic.width) + 'px', 'important');
+                el.style.setProperty('right', 'auto', 'important');
+                el.style.setProperty('top', 'auto', 'important');
+                el.style.setProperty('bottom', Math.max(0, Math.round(vpH - pic.bottom + gap)) + 'px', 'important');
+            } else {
+                const cb = el.offsetParent || el.parentElement || document.body;
+                const cbR = cb ? cb.getBoundingClientRect() : null;
+                const cbBottom = cbR ? cbR.bottom : vpH;
+                const cbLeft = cbR ? cbR.left : 0;
+                el.style.setProperty('position', 'absolute', 'important');
+                el.style.setProperty('left', Math.round(pic.left - cbLeft) + 'px', 'important');
+                el.style.setProperty('width', Math.round(pic.width) + 'px', 'important');
+                el.style.setProperty('right', 'auto', 'important');
+                el.style.setProperty('top', 'auto', 'important');
+                el.style.setProperty('bottom', Math.round(cbBottom - (pic.bottom - gap)) + 'px', 'important');
+            }
+            el.style.setProperty('margin-bottom', '0', 'important');
+            el.setAttribute('data-vsa-clamp', '1');
+        } catch (e) { /* ignore */ }
+    }
+
     /** 这块里有没有真正给人看的内容（文字/图/视频），还是只是个背景填充层 */
     function hasVisibleContent(el) {
         if (!el || !el.querySelector) return false;
@@ -3848,6 +3933,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                     el.style.setProperty('bottom', posBottom, 'important');
                     el.style.setProperty('margin-bottom', '0', 'important');
                     el.style.setProperty('visibility', 'visible', 'important');
+                    clampPageAnchoredSub(el, v);
                 } catch (e) { /* ignore */ }
             });
         }, 1200);
