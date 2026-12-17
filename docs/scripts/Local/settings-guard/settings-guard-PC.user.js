@@ -1574,6 +1574,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return row;
   }
 
+  // 规则页：在 bd 主体节点列出本站已保存的 storage/cookie/ui 规则行（类别、人话值、模式、改值、删除）
   function buildRules(bd) {
     const st = state.cfg.storage || [];
     const ck = state.cfg.cookie || [];
@@ -1824,6 +1825,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     }
   }
 
+  // 记录页：在 bd 主体节点渲染记录倒计时、本次改动候选 chip、全选/全不选与「应用选中」按钮
   function buildRecord(bd) {
     bd.appendChild(el('div', 'sec', '第一步 · 抓取'));
 
@@ -1928,6 +1930,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
   /* ---------- 名单页 ---------- */
 
+  // 名单页：在 bd 主体节点管理内置/自定义白名单与共用黑名单，支持加入、移出与本站状态展示
   function buildList(bd) {
     const h = normHost(HOST);
     const info = stateInfo();
@@ -2238,6 +2241,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return res;
   }
 
+  // 备份页：在 bd 主体节点提供导出（本站/全部）、复制、下载与导入合并，展示导入结果统计
   function buildBackup(bd) {
     const tip0 = el('div', 'hint',
       '导出会把「名单（白/黑）+ 规则（storage / cookie / ui）」打包成一个 JSON。' +
@@ -2351,6 +2355,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
   /* ---------- 说明页 ---------- */
 
+  // 说明页：在 bd 主体节点展示脚本用途、三档模式含义、数据存储与名单规则等说明文字
   function buildAbout(bd) {
     const rows = [
       ['当前帧', (HOST || '(空)') + (IS_TOP ? ' · 顶层' : ' · iframe')],
@@ -2444,6 +2449,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
   /* ===================== 启动 ===================== */
 
+  // 启动入口：迁移旧名单 → 注册菜单 → 载入规则重建查表 → 未启用则只提示不装拦截；启用则安装 storage/cookie/UI 三道守护并初始化面板
   function boot() {
     if (!HOST) return;
     offListMigrate();      // 旧版 sg:off 并入共用黑名单
