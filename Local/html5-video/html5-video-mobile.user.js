@@ -480,7 +480,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 xModeFSToggleOn: '全屏沉浸滑动: 已开启', xModeFSToggleOff: '全屏沉浸滑动: 已关闭',
                 menuSettings: '⚙️ 综合控制面板', groupGlobal: '🌍 全局通用设置', groupSite: '🏠 当前网站独立设置',
                 lblResume: '历史位置恢复', lblAdblock: '拦截暂停广告', lblBoost: '音量增强许可', lblBuf: '默认缓冲大小', lblAmbient: '视频沉浸氛围灯', lblXMode: '沉浸滑动 (X兼容)', lblMargin: '侧边图标边距', btnClose: '完成保存',
-                lblPbSettings: '🎨 迷你进度条设置', lblPbWindowed: '半屏显示', lblPbFullscreen: '全屏显示', lblPbColor: '主题颜色', lblPbOpacity: '不透明度', btnBack: '返回', lblPbHistory: '历史记录与预设', lblPbSiteOnly: '仅生效当前网站', lblPbPos: '进度条位置', posTop: '顶部', posBottom: '底部',
+                lblPbSettings: '🎨 迷你进度条设置', lblPbWindowed: '半屏显示', lblPbFullscreen: '全屏显示', lblPbColor: '主题颜色', lblPbGrad: '渐变色', lblPbColor2: '渐变第二色', lblPbHeight: '进度条宽度', lblPbOpacity: '不透明度', btnBack: '返回', lblPbHistory: '历史记录与预设', lblPbSiteOnly: '仅生效当前网站', lblPbPos: '进度条位置', posTop: '顶部', posBottom: '底部',
                 xOpt0: '关闭', xOpt1: '仅半屏', xOpt2: '仅全屏', xOpt3: '双屏均开启',
                 lblGesSettings: '✋ 手势控制设置', lblGesDblSeek: '双击边缘: 快进/快退', lblGesDblFs: '双击中心: 切换全屏', lblGesLong: '长按画面: 变速播放', lblGesSwpSeek: '横向滑动: 调节进度', lblGesSwpVol: '右侧竖滑: 调节音量', lblGesSwpBri: '左侧竖滑: 调节亮度', lblGesPinch: '双指捏合: 缩放/调速',
                 lblColL: '左侧按钮收纳', lblColR: '右侧按钮收纳', colOpt0: '不收缩 (展开)', colOpt1: '经典 (...)', colOpt2: '极简图标', colOpt3: '实时倍速', colOpt4: '剩余时间', colOpt5: '播放进度', colOpt6: '系统时间',
@@ -502,7 +502,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 xModeFSToggleOn: '全屏沉浸滑動: 已開啟', xModeFSToggleOff: '全屏沉浸滑動: 已關閉',
                 menuSettings: '⚙️ 綜合控制面板', groupGlobal: '🌍 全局通用設置', groupSite: '🏠 當前網站獨立設置',
                 lblResume: '歷史位置恢復', lblAdblock: '攔截暫停廣告', lblBoost: '音量增強許可', lblBuf: '默認緩衝大小', lblAmbient: '視頻沉浸氛圍燈', lblXMode: '沉浸滑動 (X兼容)', lblMargin: '側邊圖標邊距', btnClose: '完成保存',
-                lblPbSettings: '🎨 迷你進度條設置', lblPbWindowed: '半屏顯示', lblPbFullscreen: '全屏顯示', lblPbColor: '主題顏色', lblPbOpacity: '不透明度', btnBack: '返回', lblPbHistory: '歷史記錄與預設', lblPbSiteOnly: '僅生效當前網站', lblPbPos: '進度條位置', posTop: '頂部', posBottom: '底部',
+                lblPbSettings: '🎨 迷你進度條設置', lblPbWindowed: '半屏顯示', lblPbFullscreen: '全屏顯示', lblPbColor: '主題顏色', lblPbGrad: '漸變色', lblPbColor2: '漸變第二色', lblPbHeight: '進度條寬度', lblPbOpacity: '不透明度', btnBack: '返回', lblPbHistory: '歷史記錄與預設', lblPbSiteOnly: '僅生效當前網站', lblPbPos: '進度條位置', posTop: '頂部', posBottom: '底部',
                 xOpt0: '關閉', xOpt1: '僅半屏', xOpt2: '僅全屏', xOpt3: '雙屏均開啟',
                 lblGesSettings: '✋ 手勢控制設定', lblGesDblSeek: '雙擊邊緣: 快進/退', lblGesDblFs: '雙擊中心: 全螢幕', lblGesLong: '長按畫面: 變速', lblGesSwpSeek: '橫向滑動: 進度', lblGesSwpVol: '右側豎滑: 音量', lblGesSwpBri: '左側豎滑: 亮度', lblGesPinch: '雙指捏合: 縮放/調速',
                 lblColL: '左側按鈕收納', lblColR: '右側按鈕收納', colOpt0: '不收縮 (展開)', colOpt1: '經典 (...)', colOpt2: '極簡圖標', colOpt3: '實時倍速', colOpt4: '剩餘時間', colOpt5: '播放進度', colOpt6: '系統時間',
@@ -521,7 +521,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 xModeFSToggleOn: '全画面X互換: オン', xModeFSToggleOff: '全画面X互換: オフ',
                 menuSettings: '⚙️ コントロールパネル', groupGlobal: '🌍 グローバル設定', groupSite: '🏠 サイト別設定',
                 lblResume: '前回位置から再開', lblAdblock: '広告ブロック', lblBoost: '音量ブースト', lblBuf: 'バッファサイズ', lblAmbient: 'アンビエントライト', lblXMode: 'X互換モード', lblMargin: 'UIマージン', btnClose: '完了',
-                lblPbSettings: '🎨 プログレスバー設定', lblPbWindowed: '通常表示', lblPbFullscreen: '全画面表示', lblPbColor: 'テーマカラー', lblPbOpacity: '不透明度', btnBack: '戻る', lblPbHistory: '履歴とプリセット', lblPbSiteOnly: '現在のサイトのみ', lblPbPos: 'バー位置', posTop: '上', posBottom: '下',
+                lblPbSettings: '🎨 プログレスバー設定', lblPbWindowed: '通常表示', lblPbFullscreen: '全画面表示', lblPbColor: 'テーマカラー', lblPbGrad: 'グラデーション', lblPbColor2: 'グラデーション色2', lblPbHeight: 'バーの太さ', lblPbOpacity: '不透明度', btnBack: '戻る', lblPbHistory: '履歴とプリセット', lblPbSiteOnly: '現在のサイトのみ', lblPbPos: 'バー位置', posTop: '上', posBottom: '下',
                 xOpt0: 'オフ', xOpt1: '通常表示のみ', xOpt2: '全画面のみ', xOpt3: '常にオン',
                 lblGesSettings: '✋ ジェスチャー設定', lblGesDblSeek: 'ダブルタップ: シーク', lblGesDblFs: 'ダブルタップ: 全画面', lblGesLong: '長押し: 倍速', lblGesSwpSeek: '横スワイプ: シーク', lblGesSwpVol: '右縦スワイプ: 音量', lblGesSwpBri: '左縦スワイプ: 明るさ', lblGesPinch: 'ピンチ: ズーム/倍速',
                 lblColL: '左ボタン収納', lblColR: '右ボタン収納', colOpt0: '収納しない', colOpt1: 'クラシック (...)', colOpt2: 'シンプル', colOpt3: '再生速度', colOpt4: '残り時間', colOpt5: '再生進捗', colOpt6: 'システム時刻',
@@ -540,7 +540,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 xModeFSToggleOn: '전체화면 X모드: 켜짐', xModeFSToggleOff: '전체화면 X모드: 꺼짐',
                 menuSettings: '⚙️ 제어판', groupGlobal: '🌍 전역 설정', groupSite: '🏠 사이트별 설정',
                 lblResume: '이전 위치 복원', lblAdblock: '일시정지 광고 차단', lblBoost: '음량 증폭', lblBuf: '버퍼 크기', lblAmbient: '앰비언트 라이트', lblXMode: 'X 호환 모드', lblMargin: 'UI 여백', btnClose: '완료',
-                lblPbSettings: '🎨 미니 진행률 표시줄', lblPbWindowed: '기본 화면 표시', lblPbFullscreen: '전체 화면 표시', lblPbColor: '테마 색상', lblPbOpacity: '불투명도', btnBack: '뒤로', lblPbHistory: '기록 및 사전 설정', lblPbSiteOnly: '현재 사이트에만 적용', lblPbPos: '바 위치', posTop: '위', posBottom: '아래',
+                lblPbSettings: '🎨 미니 진행률 표시줄', lblPbWindowed: '기본 화면 표시', lblPbFullscreen: '전체 화면 표시', lblPbColor: '테마 색상', lblPbGrad: '그라데이션', lblPbColor2: '그라데이션 두 번째 색', lblPbHeight: '바 두께', lblPbOpacity: '불투명도', btnBack: '뒤로', lblPbHistory: '기록 및 사전 설정', lblPbSiteOnly: '현재 사이트에만 적용', lblPbPos: '바 위치', posTop: '위', posBottom: '아래',
                 xOpt0: '꺼짐', xOpt1: '기본 화면만', xOpt2: '전체 화면만', xOpt3: '항상 켜짐',
                 lblGesSettings: '✋ 제스처 설정', lblGesDblSeek: '더블 탭: 탐색', lblGesDblFs: '더블 탭: 전체화면', lblGesLong: '길게 누르기: 배속', lblGesSwpSeek: '가로 스와이프: 탐색', lblGesSwpVol: '우측 세로 스와이프: 음량', lblGesSwpBri: '좌측 세로 스와이프: 밝기', lblGesPinch: '핀치: 줌/배속',
                 lblColL: '좌측 버튼 숨기기', lblColR: '우측 버튼 숨기기', colOpt0: '숨기지 않음', colOpt1: '클래식 (...)', colOpt2: '미니멀', colOpt3: '현재 배속', colOpt4: '남은 시간', colOpt5: '재생 진행률', colOpt6: '시스템 시간',
@@ -562,7 +562,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 xModeFSToggleOn: 'FS X-Mode: ON', xModeFSToggleOff: 'FS X-Mode: OFF',
                 menuSettings: '⚙️ Control Panel', groupGlobal: '🌍 Global Settings', groupSite: '🏠 Site Settings',
                 lblResume: 'Resume Playback', lblAdblock: 'Block Pause Ads', lblBoost: 'Volume Boost', lblBuf: 'Buffer Size', lblAmbient: 'Ambient Light', lblXMode: 'X-Mode', lblMargin: 'UI Margin', btnClose: 'Done',
-                lblPbSettings: '🎨 Mini Progress Bar Settings', lblPbWindowed: 'Show Windowed', lblPbFullscreen: 'Show Fullscreen', lblPbColor: 'Theme Color', lblPbOpacity: 'Opacity', btnBack: 'Back', lblPbHistory: 'History & Presets', lblPbSiteOnly: 'Apply only to current site', lblPbPos: 'Bar Position', posTop: 'Top', posBottom: 'Bottom',
+                lblPbSettings: '🎨 Mini Progress Bar Settings', lblPbWindowed: 'Show Windowed', lblPbFullscreen: 'Show Fullscreen', lblPbColor: 'Theme Color', lblPbGrad: 'Gradient', lblPbColor2: 'Gradient Color 2', lblPbHeight: 'Bar Thickness', lblPbOpacity: 'Opacity', btnBack: 'Back', lblPbHistory: 'History & Presets', lblPbSiteOnly: 'Apply only to current site', lblPbPos: 'Bar Position', posTop: 'Top', posBottom: 'Bottom',
                 xOpt0: 'OFF', xOpt1: 'Windowed Only', xOpt2: 'Fullscreen Only', xOpt3: 'Always ON',
                 lblGesSettings: '✋ Gesture Settings', lblGesDblSeek: 'Double Tap: Seek', lblGesDblFs: 'Double Tap: Fullscreen', lblGesLong: 'Long Press: Speed', lblGesSwpSeek: 'Swipe X: Seek', lblGesSwpVol: 'Swipe Y (Right): Volume', lblGesSwpBri: 'Swipe Y (Left): Brightness', lblGesPinch: 'Pinch: Zoom/Speed',
                 lblColL: 'Left Buttons Collapse', lblColR: 'Right Buttons Collapse', colOpt0: 'None (Expand)', colOpt1: 'Classic (...)', colOpt2: 'Minimal Icon', colOpt3: 'Real-time Speed', colOpt4: 'Time Remaining', colOpt5: 'Progress', colOpt6: 'System Clock',
@@ -979,12 +979,44 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         document.documentElement.style.setProperty('--gt-touch-action', allow ? 'pan-y' : 'none', 'important');
     };
 
+    // v112.5：进度条自定义（渐变色 / 第二色 / 宽度）。统一走 CSS 变量，跨帧用 postMessage 同步
+    const PB_HEIGHT_MIN = 1, PB_HEIGHT_MAX = 12, PB_HEIGHT_DEF = 3, PB_COLOR2_DEF = '#7C4DFF';
+    const pbCssVars = (root, o) => {
+        if (!root || !root.style || !o) return;
+        const c1 = o.color || CFG.progressBarColor;
+        const c2 = o.color2 || PB_COLOR2_DEF;
+        const grad = o.grad !== false;
+        let h = Number(o.height);
+        if (!isFinite(h) || h <= 0) h = PB_HEIGHT_DEF;
+        h = Math.max(PB_HEIGHT_MIN, Math.min(PB_HEIGHT_MAX, h));
+        const set = (k, v) => root.style.setProperty(k, v, 'important');
+        set('--gt-pb-color', c1);
+        set('--gt-pb-color-2', c2);
+        set('--gt-ab-color', getComplementaryColor(c1));
+        set('--gt-pb-fill', grad ? `linear-gradient(90deg, ${c1} 0%, ${c2} 100%)` : 'none');
+        set('--gt-pb-solid', grad ? 'transparent' : c1);
+        set('--gt-pb-h', h + 'px');
+    };
+    const readPbLook = () => {
+        const host = getTopHost(); const map = GM_getValue('gt_pb_sites', {});
+        const s = map[host] || null;
+        const pick = (k, def) => (s && s[k] !== undefined && s[k] !== '') ? s[k] : GM_getValue(k, def);
+        return {
+            color: pick('gt_pb_color', CFG.progressBarColor),
+            color2: pick('gt_pb_color2', PB_COLOR2_DEF),
+            grad: pick('gt_pb_grad', true) !== false,
+            height: Number(pick('gt_pb_height', PB_HEIGHT_DEF)) || PB_HEIGHT_DEF,
+            opacity: Number(pick('gt_pb_opacity', 0.9)) || 0.9,
+            siteOnly: !!s,
+        };
+    };
+
     if (document.documentElement) {
         document.documentElement.style.setProperty('--gt-margin-x', getSiteMargin() + 'px', 'important'); applyXModeCss();
-        const host = getTopHost(); const pbSites = GM_getValue('gt_pb_sites', {}); const isPbSpec = !!pbSites[host];
-        const initPbColor = isPbSpec ? pbSites[host].color : GM_getValue('gt_pb_color', CFG.progressBarColor);
-        const initPbOpacity = isPbSpec ? pbSites[host].opacity : GM_getValue('gt_pb_opacity', 0.9);
-        document.documentElement.style.setProperty('--gt-pb-color', initPbColor, 'important'); document.documentElement.style.setProperty('--gt-ab-color', getComplementaryColor(initPbColor), 'important'); 
+        const _pbLook = readPbLook();
+        const initPbColor = _pbLook.color;
+        const initPbOpacity = _pbLook.opacity;
+        pbCssVars(document.documentElement, _pbLook);
         document.documentElement.style.setProperty('--gt-pb-opacity', initPbOpacity, 'important'); document.documentElement.style.setProperty('--gt-pb-display-w', GM_getValue('gt_pb_windowed', true) ? 'block' : 'none', 'important'); document.documentElement.style.setProperty('--gt-pb-display-f', GM_getValue('gt_pb_fullscreen', true) ? 'block' : 'none', 'important');
     }
 
@@ -1050,7 +1082,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             document.querySelectorAll('.gt-xmode-btn').forEach(btn => { const isFsXModeOn = (mode === 2 || mode === 3); btn.style.color = isFsXModeOn ? 'var(--gt-pb-color, #FF6699)' : '#ffffff'; });
         } 
         else if (e.data && e.data.type === 'gt_pb_update') {
-            document.documentElement.style.setProperty('--gt-pb-color', e.data.color, 'important'); document.documentElement.style.setProperty('--gt-ab-color', getComplementaryColor(e.data.color), 'important');
+            pbCssVars(document.documentElement, { color: e.data.color, color2: e.data.color2, grad: e.data.grad, height: e.data.height });
             document.documentElement.style.setProperty('--gt-pb-opacity', e.data.opacity, 'important'); document.documentElement.style.setProperty('--gt-pb-display-w', e.data.win ? 'block' : 'none', 'important'); document.documentElement.style.setProperty('--gt-pb-display-f', e.data.fs ? 'block' : 'none', 'important');
             document.querySelectorAll('.gt-mini-progress').forEach(b => { b.classList.toggle('gt-pos-top', e.data.pos === 'top'); });
         } 
@@ -1504,6 +1536,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             pbPos: GM_getValue('gt_pb_pos', 'bottom'),
             pbColor: isPbSpec ? pbSites[host].color : GM_getValue('gt_pb_color', CFG.progressBarColor),
             pbOpacity: isPbSpec ? pbSites[host].opacity : GM_getValue('gt_pb_opacity', 0.9),
+            pbGrad: (isPbSpec && pbSites[host].grad !== undefined) ? pbSites[host].grad !== false : GM_getValue('gt_pb_grad', true) !== false,
+            pbColor2: (isPbSpec && pbSites[host].color2) ? pbSites[host].color2 : GM_getValue('gt_pb_color2', PB_COLOR2_DEF),
+            pbHeight: Number((isPbSpec && pbSites[host].height) ? pbSites[host].height : GM_getValue('gt_pb_height', PB_HEIGHT_DEF)) || PB_HEIGHT_DEF,
             pbSiteOnly: isPbSpec,
             gesSiteOnly: isGesSpec,
             ges: { ...activeGes },
@@ -1658,6 +1693,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         <div class="gt-group" style="margin-bottom: 10px;">
                             <div class="gt-row"><span>${i18n.lblPbPos}</span><select class="gt-select" id="ui-pb-pos"><option value="bottom" ${draftState.pbPos === 'top' ? '' : 'selected'}>${i18n.posBottom}</option><option value="top" ${draftState.pbPos === 'top' ? 'selected' : ''}>${i18n.posTop}</option></select></div>
                             <div class="gt-row"><span>${i18n.lblPbColor}</span><input type="color" class="gt-color-picker" id="ui-pb-color" value="${draftState.pbColor}"></div>
+                            <div class="gt-row"><span>${i18n.lblPbGrad}</span><label class="gt-toggle"><input type="checkbox" id="ui-pb-grad" ${draftState.pbGrad !== false ? 'checked' : ''}><span class="gt-slider"></span></label></div>
+                            <div class="gt-row" id="ui-pb-color2-row"><span>${i18n.lblPbColor2}</span><input type="color" class="gt-color-picker" id="ui-pb-color2" value="${draftState.pbColor2}"></div>
+                            <div class="gt-row"><span>${i18n.lblPbHeight} (<span id="ui-pb-h-val">${draftState.pbHeight}</span>px)</span><input type="range" class="gt-range" id="ui-pb-height" min="${PB_HEIGHT_MIN}" max="${PB_HEIGHT_MAX}" step="1" value="${draftState.pbHeight}"></div>
                             <div class="gt-row" style="margin-bottom: 0;"><span>${i18n.lblPbOpacity} (<span id="ui-pb-opa-val">${Math.round(draftState.pbOpacity * 100)}</span>%)</span><input type="range" class="gt-range" id="ui-pb-opacity" min="0.1" max="1.0" step="0.05" value="${draftState.pbOpacity}"></div>
                             <div style="font-size:12px; color:rgba(255,255,255,0.6); margin-top:12px; border-top:1px dashed rgba(255,255,255,0.1); padding-top:10px;">${i18n.lblPbHistory}</div>
                             <div class="gt-swatch-container" id="ui-pb-swatches">${renderSwatches()}</div>
@@ -1850,10 +1888,13 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         dialog.querySelector('#ui-float-site').addEventListener('change', e => { draftState.floatSiteOnly = e.target.checked; });
 
         const pushPbState = () => {
+            pbCssVars(dialog, { color: draftState.pbColor, color2: draftState.pbColor2, grad: draftState.pbGrad, height: draftState.pbHeight });
             dialog.style.setProperty('--gt-pb-color', draftState.pbColor);
+            const c2Row = dialog.querySelector('#ui-pb-color2-row');
+            if (c2Row) c2Row.style.opacity = draftState.pbGrad === false ? '0.4' : '1';
             dialog.querySelector('#ui-pb-swatches').innerHTML = TT(renderSwatches());
             bindSwatchEvents(); 
-            broadcastMsg({ type: 'gt_pb_update', win: draftState.pbWin, fs: draftState.pbFs, color: draftState.pbColor, opacity: draftState.pbOpacity, pos: draftState.pbPos });
+            broadcastMsg({ type: 'gt_pb_update', win: draftState.pbWin, fs: draftState.pbFs, color: draftState.pbColor, color2: draftState.pbColor2, grad: draftState.pbGrad, height: draftState.pbHeight, opacity: draftState.pbOpacity, pos: draftState.pbPos });
         };
 
         dialog.querySelector('#ui-col-l').addEventListener('change', (e) => { draftState.colL = parseInt(e.target.value); updateToggleText(targetV); broadcastMsg({ type: 'gt_col_update' }); });
@@ -1871,6 +1912,26 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         pbOpaInput.addEventListener('input', (e) => {
             draftState.pbOpacity = parseFloat(e.target.value);
             pbOpaVal.innerText = Math.round(draftState.pbOpacity * 100);
+            pushPbState();
+        });
+
+        // v112.5：渐变色开关 / 渐变第二色 / 进度条宽度
+        dialog.querySelector('#ui-pb-grad').addEventListener('change', (e) => {
+            draftState.pbGrad = e.target.checked;
+            pushPbState();
+        });
+        dialog.querySelector('#ui-pb-color2').addEventListener('input', (e) => {
+            draftState.pbColor2 = e.target.value;
+            pushPbState();
+        });
+        const pbHInput = dialog.querySelector('#ui-pb-height');
+        const pbHVal = dialog.querySelector('#ui-pb-h-val');
+        pbHInput.addEventListener('input', (e) => {
+            let v = parseInt(e.target.value, 10);
+            if (!isFinite(v)) v = PB_HEIGHT_DEF;
+            v = Math.max(PB_HEIGHT_MIN, Math.min(PB_HEIGHT_MAX, v));
+            draftState.pbHeight = v;
+            pbHVal.innerText = v;
             pushPbState();
         });
 
@@ -1919,7 +1980,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             broadcastMsg({ type: 'gt_margin_update', val: originalState.margin, save: false });
             broadcastMsg({ type: 'gt_ambient_update', val: originalState.ambient });
             
-            broadcastMsg({ type: 'gt_pb_update', win: originalState.pbWin, fs: originalState.pbFs, color: originalState.pbColor, opacity: originalState.pbOpacity, pos: originalState.pbPos });
+            broadcastMsg({ type: 'gt_pb_update', win: originalState.pbWin, fs: originalState.pbFs, color: originalState.pbColor, color2: originalState.pbColor2, grad: originalState.pbGrad, height: originalState.pbHeight, opacity: originalState.pbOpacity, pos: originalState.pbPos });
             GM_setValue('gt_col_l', originalState.colL);
             GM_setValue('gt_col_r', originalState.colR);
             broadcastMsg({ type: 'gt_col_update' });
@@ -1944,13 +2005,16 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             GM_setValue('gt_col_r', draftState.colR);
 
             if (draftState.pbSiteOnly) {
-                pbSites[host] = { color: draftState.pbColor, opacity: draftState.pbOpacity };
+                pbSites[host] = { color: draftState.pbColor, opacity: draftState.pbOpacity, grad: draftState.pbGrad !== false, color2: draftState.pbColor2, height: draftState.pbHeight };
                 GM_setValue('gt_pb_sites', pbSites);
             } else {
                 delete pbSites[host];
                 GM_setValue('gt_pb_sites', pbSites);
                 GM_setValue('gt_pb_color', draftState.pbColor);
                 GM_setValue('gt_pb_opacity', draftState.pbOpacity);
+                GM_setValue('gt_pb_grad', draftState.pbGrad !== false);
+                GM_setValue('gt_pb_color2', draftState.pbColor2);
+                GM_setValue('gt_pb_height', draftState.pbHeight);
             }
 
             if (draftState.gesSiteOnly) {
@@ -2067,14 +2131,14 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
 
         return `
         #${uid} { position: absolute !important; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none !important; z-index: 2147483647 !important; }
-        #${uid} .gt-mini-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: rgba(255,255,255,0.15); z-index: 2147483640; pointer-events: none; overflow: hidden; transition: height 0.2s, opacity 0.3s; box-shadow: 0 -1px 1px rgba(0,0,0,0.2); ${nativeProgStyle} opacity: var(--gt-pb-opacity, 0.9) !important; display: var(--gt-pb-display-w, block) !important; }
+        #${uid} .gt-mini-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: var(--gt-pb-h, 3px); background: rgba(255,255,255,0.15); z-index: 2147483640; pointer-events: none; overflow: hidden; transition: height 0.2s, opacity 0.3s; box-shadow: 0 -1px 1px rgba(0,0,0,0.2); ${nativeProgStyle} opacity: var(--gt-pb-opacity, 0.9) !important; display: var(--gt-pb-display-w, block) !important; }
         #${uid} .gt-mini-progress .gt-ab-marker-a, #${uid} .gt-mini-progress .gt-ab-marker-b { position: absolute; top: -1px; width: 3px; height: calc(100% + 2px); background: var(--gt-ab-color, #00FFCC) !important; border-radius: 2px; z-index: 30; pointer-events: none; box-shadow: 0 0 6px var(--gt-ab-color, #00FFCC) !important; transition: left 0.1s; }
         
         #${uid} .gt-mini-progress .gt-buffer { position: absolute; height: 100%; left: 0; top: 0; width: 0%; transition: width 0.2s linear; z-index: 15; background: rgba(255,255,255,0.4) !important; border-right: 1px solid rgba(255,255,255,0.9); box-shadow: 1px 0 3px rgba(0,0,0,0.5); pointer-events: none; }
-        #${uid} .gt-mini-progress .gt-fill { position: relative; height: 100%; width: 0%; transition: width 0.1s linear; z-index: 20; background-image: linear-gradient(90deg, var(--gt-pb-color, ${CFG.progressBarColor}) 0%, var(--gt-pb-color-2, #7C4DFF) 100%) !important; background-size: 100vw 100% !important; background-repeat: no-repeat !important; box-shadow: 0 0 4px var(--gt-pb-color, ${CFG.progressBarColor}) !important; }
+        #${uid} .gt-mini-progress .gt-fill { position: relative; height: 100%; width: 0%; transition: width 0.1s linear; z-index: 20; background-image: var(--gt-pb-fill, linear-gradient(90deg, var(--gt-pb-color, ${CFG.progressBarColor}) 0%, var(--gt-pb-color-2, ${PB_COLOR2_DEF}) 100%)) !important; background-color: var(--gt-pb-solid, transparent) !important; background-size: 100vw 100% !important; background-repeat: no-repeat !important; box-shadow: 0 0 4px var(--gt-pb-color, ${CFG.progressBarColor}) !important; }
         #${uid} .gt-mini-progress .gt-seek-marker { position: absolute; top: -1px; width: 2px; height: calc(100% + 2px); background: #fff !important; z-index: 25; pointer-events: none; box-shadow: 0 0 6px #fff !important; transition: left 0.1s, opacity 0.2s; }
 
-        :fullscreen #${uid} .gt-mini-progress, .gt-fullscreen-active #${uid} .gt-mini-progress { height: 4.5px !important; display: var(--gt-pb-display-f, block) !important; }
+        :fullscreen #${uid} .gt-mini-progress, .gt-fullscreen-active #${uid} .gt-mini-progress { height: calc(var(--gt-pb-h, 3px) * 1.5) !important; display: var(--gt-pb-display-f, block) !important; }
         #${uid} .gt-mini-progress.gt-pos-top { top: 0 !important; bottom: auto !important; box-shadow: 0 1px 1px rgba(0,0,0,0.2) !important; }
         
         #${uid} .gt-lock-shield { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2147483645; background: rgba(0,0,0,0); touch-action: none; display: none; pointer-events: auto; }

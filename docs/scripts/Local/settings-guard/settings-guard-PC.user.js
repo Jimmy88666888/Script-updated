@@ -94,8 +94,9 @@
    规则：
    - 标签里带「名单 / 白名单 / 黑名单」的条目仍注册进油猴插件菜单（真正必要项）；
    - 其余条目不再占用插件菜单，改为挂进脚本自身面板底部（PCP.mount(面板根节点)）；
-   - 插件菜单固定两项「⚙️ 工具面板：开启 / 关闭」，直接调用脚本自身面板的开 / 关；
-   - PCP.bindHotkey('Ctrl+Alt+X') 绑的快捷键同样直接开 / 关自身面板。 */
+   - 插件菜单只在顶层帧固定两项「🧰 面板：开启 / 关闭」，直接调用脚本自身面板的开 / 关；
+   - PCP.bindHotkey('Ctrl+Alt+X') 绑的快捷键同样直接开 / 关自身面板；
+   - iframe 内不注册菜单（避免每帧一套），要看该帧面板就点它自己的悬浮按钮。 */
 function __mkPCPanel(key, titleText) {
   var entries = [];
   var seq = 0;
@@ -998,7 +999,10 @@ PCP.bindHotkey('Ctrl+Alt+G');
   }
 
   function toast(msg) {
-    const t = state.ui && state.ui.toast;
+    const ui = state.ui;
+    if (!ui) return;
+    // 面板开着就弹面板里的，面板关着就弹根节点上的：菜单 / 工具区收起面板后的提示也要看得见
+    const t = (ui.panel && ui.toast) ? ui.toast : ui.toastRoot;
     if (!t) return;
     t.textContent = msg;
     t.classList.add('on');
@@ -1033,7 +1037,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
     root.appendChild(host);
 
-    state.ui = { host: host, shadow: shadow, wrap: wrap, fab: fab, panel: null, toast: toastEl, recTimer: null };
+    state.ui = { host: host, shadow: shadow, wrap: wrap, fab: fab, panel: null, toast: toastEl, toastRoot: toastEl, recTimer: null };
 
     /* 齿轮拖动 + 位置记忆 */
     const pos = jget(K_POS, null);
@@ -1140,6 +1144,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
       state.ui.panel.remove();
       state.ui.panel = null;
     }
+    state.ui.toast = state.ui.toastRoot;
   }
 
   function renderPanel(force) {

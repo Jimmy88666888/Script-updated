@@ -6,7 +6,7 @@
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-16 12.5.0.0.0 未启用站点打开面板不再报错（先载入规则再判断启用，顶部提示未启用）；面板开关菜单只在顶层帧注册；工具区改挂到面板滚动区、切换标签不再消失；悬浮按钮显隐菜单点了立刻生效（真 display:none）；工具项不再按标签乱关面板（只有「开始记录」会收起面板）；规则页补全手动添加 cookie / ui 规则、就地改值、一键清空本站；名单页可手动加任意域名；名单读取改以 localStorage 为准
-// @changelog   2026-12-17 12.4.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 悬浮按钮」显隐 + 名单项，面板开关直接开设置守护面板；记录设置变化、结束并分析、备份导入并入面板底部「🧰 工具」区
+// @changelog   2026-12-16 12.4.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 悬浮按钮」显隐 + 名单项，面板开关直接开设置守护面板；记录设置变化、结束并分析、备份导入并入面板底部「🧰 工具」区
 // @changelog   2026-12-16 12.3.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关）；新增「隐藏悬浮按钮 / 显示悬浮按钮」两项（真隐藏 display:none，不是贴边缩起），状态记入存储
 // @changelog   2026-12-16 12.3.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
 // @changelog   2026-12-16 12.2.0.0.0 新增「备份」页：名单（白/黑）+ 规则（storage/cookie/ui）可导出为 JSON（本页 / 全部站点）、可复制到剪贴板、可从文本或文件导入并按站点合并（同项以文件为准）；支持「另存到 OneDrive 文件夹」走网盘客户端同步；新增站点索引，导出全部时按它遍历
@@ -973,7 +973,10 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   }
 
   function toast(msg) {
-    const t = state.ui && state.ui.toast;
+    const ui = state.ui;
+    if (!ui) return;
+    // 面板开着就弹面板里的，面板关着就弹根节点上的：菜单 / 工具区收起面板后的提示也要看得见
+    const t = (ui.panel && ui.toast) ? ui.toast : ui.toastRoot;
     if (!t) return;
     t.textContent = msg;
     t.classList.add('on');
@@ -1008,7 +1011,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
     root.appendChild(host);
 
-    state.ui = { host: host, shadow: shadow, wrap: wrap, fab: fab, panel: null, toast: toastEl, recTimer: null };
+    state.ui = { host: host, shadow: shadow, wrap: wrap, fab: fab, panel: null, toast: toastEl, toastRoot: toastEl, recTimer: null };
 
     /* 齿轮拖动 + 位置记忆 */
     const pos = jget(K_POS, null);
@@ -1101,6 +1104,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       state.ui.panel.remove();
       state.ui.panel = null;
     }
+    state.ui.toast = state.ui.toastRoot;
   }
 
   function renderPanel(force) {
