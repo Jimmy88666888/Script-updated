@@ -1535,6 +1535,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return row;
   }
 
+  // 规则页：在 bd 主体节点列出本站已保存的 storage/cookie/ui 规则行（类别、人话值、模式、改值、删除）
   function buildRules(bd) {
     const st = state.cfg.storage || [];
     const ck = state.cfg.cookie || [];
@@ -1785,6 +1786,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     }
   }
 
+  // 记录页：在 bd 主体节点渲染记录倒计时、本次改动候选 chip、全选/全不选与「应用选中」按钮
   function buildRecord(bd) {
     bd.appendChild(el('div', 'sec', '第一步 · 抓取'));
 
@@ -1889,6 +1891,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ---------- 名单页 ---------- */
 
+  // 名单页：在 bd 主体节点管理内置/自定义白名单与共用黑名单，支持加入、移出与本站状态展示
   function buildList(bd) {
     const h = normHost(HOST);
     const info = stateInfo();
@@ -2141,6 +2144,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     });
   }
 
+  // 合并规则：把增量 inc 并入当前 cur；storage 按 scope+key、cookie 按 name、ui 按 check+click 去重，新增记 added、不同记 replaced，返回合并后规则
   function mergeCfg(cur, inc, res) {
     const out = normalize(JSON.parse(JSON.stringify(cur || {})));
     const sk = function (it) { return (it.scope === 'session' ? 'session' : 'local') + '|' + it.key; };
@@ -2161,6 +2165,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return out;
   }
 
+  // 导入备份：校验对象类型与 app 标识，合并黑白名单与各站规则，返回统计（站点数/新增/替换/名单增减/错误信息）
   function mergeImport(obj) {
     const res = { sites: 0, added: 0, replaced: 0, wl: 0, bl: 0, err: '' };
     if (!obj || typeof obj !== 'object') { res.err = '不是有效的 JSON 对象'; return res; }
@@ -2197,6 +2202,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return res;
   }
 
+  // 备份页：在 bd 主体节点提供导出（本站/全部）、复制、下载与导入合并，展示导入结果统计
   function buildBackup(bd) {
     const tip0 = el('div', 'hint',
       '导出会把「名单（白/黑）+ 规则（storage / cookie / ui）」打包成一个 JSON。' +
@@ -2310,6 +2316,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ---------- 说明页 ---------- */
 
+  // 说明页：在 bd 主体节点展示脚本用途、三档模式含义、数据存储与名单规则等说明文字
   function buildAbout(bd) {
     const rows = [
       ['当前帧', (HOST || '(空)') + (IS_TOP ? ' · 顶层' : ' · iframe')],
@@ -2398,6 +2405,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     });
   }
 
+  // 主菜单：把开始记录、结束分析、备份/导入、悬浮按钮显隐等注册进油猴菜单（移动端主入口）
   function registerMainMenus() {
 
     MP.reg('⏺ 开始记录设置变化', function () {
