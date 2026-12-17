@@ -3474,7 +3474,22 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         base = base.replace(/(电视连续剧|电视剧|网络剧|综艺(节目)?|动漫|动画片?|纪录片|电影|短剧)$/,'').trim() || base;
         // 英文集数标记（S01E02 / EP02 / Episodes 5）也不提前删，统一交给集数标记归一化
         const segs = base.split(/[-—|_]/).map(s => s.trim()).filter(Boolean);
-        while (segs.length > 1 && isNoiseSeg(segs[segs.length - 1])) segs.pop();
+        while (segs.length > 1 && isNoiseSeg(segs[segs.length - 1])) {
+            const last = segs[segs.length - 1];
+            // 噪声段可能夹带片名自带的四位年份（如「苗寨秘事-1935 高清」），整段 pop 会把年份一起削掉；
+            // 先剥噪声词，段内若残留四位年份则回填保留，其余纯噪声段照旧丢弃。
+            const remnant = last
+                .replace(NOISE_SEG_SUB, ' ')
+                .replace(NOISE_WORDS, ' ')
+                .replace(/(全集|完整版|高清版?|超清|蓝光|免费观看|免费在线观看|在线观看|在线播放|手机观看)/g, ' ')
+                .replace(/[\s\-—–_|、,，.·]+/g, ' ')
+                .trim();
+            if (remnant && /(19|20|21)\d{2}/.test(remnant)) {
+                segs[segs.length - 1] = remnant;
+                break;
+            }
+            segs.pop();
+        }
         // B站英文路径「中文名-Anime-Complete series-…」：优先保留中文段
         if (segs.length > 1) {
             const zh = segs.find(s => /[\u4e00-\u9fff]{2,}/.test(s));
