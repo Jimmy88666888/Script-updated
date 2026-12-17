@@ -279,22 +279,21 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ===================== 基础 ===================== */
 
-  const IS_MOBILE = true;   // 是否手机版（手机端恒为 true）
-  const W = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;  // 页面真实窗口对象（油猴沙箱外）
-  const SEP = '\u0001';     // 存储键内部分隔符：scope + SEP + key，避免与站点自身键名冲突
+  const IS_MOBILE = true;
+  const W = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
+  const SEP = '\u0001';
 
-  const IS_TOP = (function () { try { return window.top === window.self; } catch (e) { return false; } })();  // 是否顶层页（非 iframe）
-  const RAW_HOST = (location.hostname || '').toLowerCase();  // 当前完整主机名（小写）
-  const HOST = RAW_HOST.replace(/^www\./, '');  // 去掉 www. 后的主机名
+  const IS_TOP = (function () { try { return window.top === window.self; } catch (e) { return false; } })();
+  const RAW_HOST = (location.hostname || '').toLowerCase();
+  const HOST = RAW_HOST.replace(/^www\./, '');
 
-  // 多级公共后缀：这些后缀需再往上取一级（如 www.xxx.com.cn 归到 xxx.com.cn）
   const MULTI_SUFFIX = [
     'com.cn', 'net.cn', 'org.cn', 'gov.cn', 'edu.cn',
     'com.hk', 'com.tw', 'com.mo', 'co.jp', 'co.uk',
     'com.au', 'com.kr', 'com.sg', 'co.nz', 'com.br'
   ];
 
-  function baseDomain(host) {  // 取可注册主域（IP 与单段名原样返回）
+  function baseDomain(host) {
     if (!host) return '';
     if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return host;
     if (host.indexOf('.') === -1) return host;
@@ -305,10 +304,10 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return last2;
   }
 
-  const SITE = baseDomain(HOST) || HOST || 'unknown';  // 本站主域，规则按它分组存储
-  const K_RULES = 'sg:rules:' + SITE;   // 本站规则存储键（storage / cookie / ui 规则）
-  const K_WIN = 'sg:window';           // 记录窗口时长（毫秒）设置键
-  const K_POS = 'sg:pos:' + SITE;      // 面板悬浮位置键（本站）
+  const SITE = baseDomain(HOST) || HOST || 'unknown';
+  const K_RULES = 'sg:rules:' + SITE;
+  const K_WIN = 'sg:window';
+  const K_POS = 'sg:pos:' + SITE;
   const K_OLD = 'kms:rules:' + SITE;    // 早期原型版本留下的键，读一次做迁移
   const K_WL = 'sg.hosts.wl';           // 本脚本自己的白名单
   const K_BL = 'gt_hosts_bl';           // 与剧集 / 字幕 / 手势三套脚本共用的黑名单
@@ -319,65 +318,23 @@ var MP = __mkMPanel('setguard', '设置守护面板');
      条目写裸域即可，匹配时自动包含子域（m.iyf.tv 命中 iyf.tv）。 */
   const DEFAULT_WL = [
     // —— 国内 ——
-    'bilibili.com',      // 哔哩哔哩
-    'b23.tv',            // 哔哩哔哩短链
-    'acfun.cn',          // A 站（AcFun）
-    'iqiyi.com',         // 爱奇艺
-    'iq.com',            // 爱奇艺（短域）
-    'youku.com',         // 优酷
-    'v.qq.com',          // 腾讯视频
-    'film.qq.com',       // 腾讯视频影视频道
-    'mgtv.com',          // 芒果 TV
-    'sohu.com',          // 搜狐视频
-    'tv.sohu.com',       // 搜狐视频频道
-    'le.com',            // 乐视视频
-    '1905.com',          // 电影网（1905）
-    'pptv.com',          // PP 视频（聚力）
-    'douyin.com',        // 抖音
-    'iesdouyin.com',     // 抖音分享页
-    'ixigua.com',        // 西瓜视频
-    'kuaishou.com',      // 快手
-    'haokan.baidu.com',  // 百度好看视频
-    'miguvideo.com',     // 咪咕视频
-    'wasu.tv',           // 华数 TV
-    'cntv.cn',           // 央视网（CNTV）
-    'cctv.com',          // 央视网
-    'yangshipin.cn',     // 央视频
+    'bilibili.com', 'b23.tv', 'acfun.cn',
+    'iqiyi.com', 'iq.com', 'youku.com', 'v.qq.com', 'film.qq.com',
+    'mgtv.com', 'sohu.com', 'tv.sohu.com', 'le.com', '1905.com', 'pptv.com',
+    'douyin.com', 'iesdouyin.com', 'ixigua.com', 'kuaishou.com', 'haokan.baidu.com',
+    'miguvideo.com', 'wasu.tv', 'cntv.cn', 'cctv.com', 'yangshipin.cn',
     // —— 海外 ——
-    'youtube.com',       // YouTube
-    'youtu.be',          // YouTube 短链
-    'netflix.com',       // 网飞（Netflix）
-    'disneyplus.com',    // 迪士尼+（Disney+）
-    'hulu.com',          // Hulu
-    'primevideo.com',    // 亚马逊 Prime Video
-    'max.com',           // Max（原 HBO Max）
-    'hbomax.com',        // HBO Max
-    'peacocktv.com',     // 孔雀（Peacock）
-    'paramountplus.com', // 派拉蒙+（Paramount+）
-    'twitch.tv',         // Twitch 直播
-    'vimeo.com',         // Vimeo
-    'dailymotion.com',   // Dailymotion
-    'crunchyroll.com',   // Crunchyroll 动漫
-    'niconico.jp',       // Niconico（日站）
-    'nicovideo.jp',      // Niconico 动画
-    'abema.tv',          // Abema（日站）
-    'viki.com',          // Viki 海外剧
-    'wetv.vip',          // 腾讯视频海外版（WeTV）
-    'bilibili.tv',       // 哔哩哔哩海外站
-    'ted.com',           // TED 演讲
-    'weverse.io',        // Weverse 韩团社区
+    'youtube.com', 'youtu.be', 'netflix.com', 'disneyplus.com', 'hulu.com',
+    'primevideo.com', 'max.com', 'hbomax.com', 'peacocktv.com', 'paramountplus.com',
+    'twitch.tv', 'vimeo.com', 'dailymotion.com', 'crunchyroll.com',
+    'niconico.jp', 'nicovideo.jp', 'abema.tv', 'viki.com', 'wetv.vip', 'bilibili.tv',
+    'ted.com', 'weverse.io',
     // —— 小众（按需补充）——
-    'olevod.com',        // 欧乐影视
-    'iyf.tv',            // 我爱影视
-    'huaren.live',       // 华人直播
-    'kubb.tv',           // KUBB 影视
-    'szctv.com',         // 长城影视
-    'ondemandchina.com'  // 华语点播
+    'olevod.com', 'iyf.tv', 'huaren.live', 'kubb.tv', 'szctv.com', 'ondemandchina.com'
   ];
 
-  const WIN_OPTS = [60000, 180000, 300000];  // 记录窗口可选时长（毫秒）：1 分钟 / 3 分钟 / 5 分钟
+  const WIN_OPTS = [60000, 180000, 300000];
 
-  // 归一化域名：去协议、去 www.、去路径查询、去通配 *.、去端口，统一小写
   function normHost(v) {
     return String(v || '').trim().toLowerCase()
       .replace(/^[a-z]+:\/\//, '')
@@ -387,7 +344,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       .replace(/:\d+$/, '');
   }
 
-  // 读取 JSON 配置键（GM 存储），解析失败或缺省返回 dflt
   function jget(key, dflt) {
     try {
       const raw = GM_getValue(key, '');
@@ -397,7 +353,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     } catch (e) { return dflt; }
   }
 
-  // 写入 JSON 配置键（GM 存储），序列化为字符串
   function jset(key, val) {
     try { GM_setValue(key, JSON.stringify(val)); } catch (e) {}
   }
@@ -424,7 +379,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
   }
 
-  // 写名单：归一化、去重、排序后双写 GM 存储与 localStorage（bypass 标记避免被自身拦截回环）
   function writeList(key, arr) {
     const list = (arr || []).map(normHost).filter(Boolean)
       .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
@@ -436,7 +390,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return list;
   }
 
-  // 判断域名是否在名单内：含通配 * 视为全站命中；支持子域匹配（h 以 .e 结尾）
   function listHas(list, host) {
     const h = normHost(host || HOST);
     if (!h) return false;
@@ -444,20 +397,16 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return list.some(function (e) { return h === e || h.slice(-(e.length + 1)) === ('.' + e); });
   }
 
-  // 自定义白名单 / 黑名单读取
   function wlCustom() { return readList(K_WL); }
   function blCustom() { return readList(K_BL); }
-  // 是否在内置默认白名单 / 自定义白名单 / 黑名单
   function inBuiltinWl(h) { return listHas(DEFAULT_WL, h); }
   function inCustomWl(h) { return listHas(wlCustom(), h); }
   function inBl(h) { return listHas(blCustom(), h); }
-  // 把域名加入 / 移出 白名单、黑名单
   function wlAdd(h) { writeList(K_WL, wlCustom().concat([normHost(h)])); }
   function wlDrop(h) { const n = normHost(h); writeList(K_WL, wlCustom().filter(function (x) { return x !== n; })); }
   function blAdd(h) { writeList(K_BL, blCustom().concat([normHost(h)])); }
   function blDrop(h) { const n = normHost(h); writeList(K_BL, blCustom().filter(function (x) { return x !== n; })); }
 
-  // 本站是否启用：黑名单优先，命中即不启用；否则需在自定义或内置白名单内
   function enabled() {
     const h = normHost(HOST);
     if (!h) return false;
@@ -465,7 +414,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return inCustomWl(h) || inBuiltinWl(h);
   }
 
-  // 本站状态说明：返回标签 t、说明 d、配色档 cls（low 灰 / mid 中 / hi 高亮）
   function stateInfo() {
     const h = normHost(HOST);
     if (inBl(h)) return { t: '黑名单', d: '整页不启用，脚本不装任何拦截', cls: 'low' };
@@ -474,7 +422,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return { t: '未列入', d: '不启用，可从下方一键加入白名单', cls: 'mid' };
   }
 
-  // 运行时状态：cfg 本站规则 / rec 本次记录快照 / cands 候选改动 / tab 当前面板页 / ui 面板元素 / toastTimer 提示计时 / recTimer 记录倒计时
   const state = {
     cfg: null,
     rec: null,
@@ -485,10 +432,9 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     recTimer: null
   };
 
-  let WIN_MS = Number(GM_getValue(K_WIN, 60000));  // 记录窗口时长（毫秒），非法值回落 60 秒
+  let WIN_MS = Number(GM_getValue(K_WIN, 60000));
   if (!WIN_MS || WIN_OPTS.indexOf(WIN_MS) === -1) WIN_MS = 60000;
 
-  // 旧版迁移：把「停用本站」旧键并入共用黑名单，随后清空旧键
   function offListMigrate() {
     const old = jget(K_LEGACY_OFF, []);
     if (Array.isArray(old) && old.length) {
@@ -499,7 +445,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ===================== 规则存取 ===================== */
 
-  // 规范化规则：只保留带键名的 storage/cookie 项与带选择器的 ui 项，其余丢弃
   function normalize(cfg) {
     const o = (cfg && typeof cfg === 'object') ? cfg : {};
     o.storage = Array.isArray(o.storage) ? o.storage.filter(function (x) { return x && x.key; }) : [];
@@ -508,7 +453,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return o;
   }
 
-  // 载入本站规则；新键缺失时回退读取早期原型旧键并迁移
   function loadCfg() {
     let cfg = jget(K_RULES, null);
     if (!cfg) {
@@ -518,7 +462,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return normalize(cfg);
   }
 
-  // 保存规则：写回存储、刷新站点索引与映射表，并把已存规则应用到当前页面
   function saveCfg() {
     jset(K_RULES, state.cfg);
     touchSiteIndex();
@@ -527,13 +470,11 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     applyCookie();
   }
 
-  // 读取有规则的站点索引（导出「全部」时遍历用）
   function readSiteIndex() {
     const a = jget(K_SITES, []);
     return Array.isArray(a) ? a.filter(Boolean) : [];
   }
 
-  // 把本站登记进站点索引（本站已有规则时才写入）
   function touchSiteIndex() {
     const list = readSiteIndex();
     const n = (state.cfg.storage || []).length + (state.cfg.cookie || []).length + (state.cfg.ui || []).length;
@@ -544,11 +485,9 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     }
   }
 
-  // 规则快速查表：storageMap 键 = scope+SEP+key；cookieMap 键 = cookie 名
   const storageMap = new Map();
   const cookieMap = new Map();
 
-  // 由当前规则重建两张查表，供拦截写入时 O(1) 命中
   function rebuildMaps() {
     storageMap.clear();
     cookieMap.clear();
@@ -561,19 +500,15 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ===================== 存储工具 ===================== */
 
-  // 按名字取页面存储对象（localStorage / sessionStorage），取不到返回 null
   function storeOf(name) { try { return W[name]; } catch (e) { return null; } }
 
-  // 判断存储对象属于 sessionStorage 还是 localStorage
   function scopeOf(store) {
     try { return store === W.sessionStorage ? 'sessionStorage' : 'localStorage'; }
     catch (e) { return 'localStorage'; }
   }
 
-  // 按 scope 取目标存储对象（sessionStorage / localStorage）
   function targetOf(scope) { return storeOf(scope === 'sessionStorage' ? 'sessionStorage' : 'localStorage'); }
 
-  // 抓取当前存储快照：返回 { scope+SEP+key: value }，供记录前后 diff 对比
   function snapshotStorage() {
     const out = {};
     ['localStorage', 'sessionStorage'].forEach(function (name) {
@@ -590,7 +525,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return out;
   }
 
-  // 抓取当前 cookie 快照：返回 { cookie名: 值 }
   function snapshotCookie() {
     const out = {};
     try {
@@ -606,9 +540,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ===================== 守护一：storage ===================== */
 
-  let bypass = false;  // 回环标记：为 true 时写入不经过自身拦截（脚本主动回填规则用）
+  let bypass = false;
 
-  // 把已存规则回填到存储：passive 仅观察跳过；only 指定时只写对应存储对象
   function applyStorage(only) {
     bypass = true;
     try {
@@ -625,7 +558,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     } finally { bypass = false; }
   }
 
-  // 安装 storage 拦截：改写 setItem/removeItem/clear；已存规则按模式保持或强制，其余写入记录进候选
   function installStorageGuard() {
     let proto = null;
     try { proto = W.Storage && W.Storage.prototype; } catch (e) { proto = null; }
@@ -641,8 +573,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const scope = scopeOf(this);
       const rule = storageMap.get(scope + SEP + k);
       if (rule && rule.mode !== 'passive') {
-        if (rule.mode === 'force') return rawSet.call(this, k, rule.value);  // 强制：替站点改写为规则值
-        return undefined;  // 保持：站点写不进来
+        if (rule.mode === 'force') return rawSet.call(this, k, rule.value);
+        return undefined;
       }
       noteWrite('storage', scope, k, value);
       return rawSet.call(this, key, value);
@@ -650,14 +582,14 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     setItem.__sg = true;
 
     const removeItem = function (key) {
-      if (!bypass && storageMap.has(scopeOf(this) + SEP + String(key))) return undefined;  // 受保护键不允许删除
+      if (!bypass && storageMap.has(scopeOf(this) + SEP + String(key))) return undefined;
       return rawRemove.call(this, key);
     };
     removeItem.__sg = true;
 
     const clear = function () {
       const r = rawClear.call(this);
-      if (!bypass) applyStorage(this);  // 清空后把规则回填
+      if (!bypass) applyStorage(this);
       return r;
     };
     clear.__sg = true;
@@ -778,20 +710,16 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     if (c.vals.indexOf(v) === -1 && c.vals.length < 12) c.vals.push(v);
   }
 
-  // 设置项关键词（英文）：quality 清晰度 / definition 清晰度 / resolution 分辨率 / clarity 清晰度 / volume 音量 / mute 静音 / speed 倍速 / rate 速率 / playback 播放 / danmaku·danmu·barrage 弹幕 / subtitle·caption 字幕 / autoplay 自动播放 / theme 主题 / dark 深色 / lang 语言 / locale 区域 / font 字体 / zoom 缩放 / layout 布局 / filter 筛选 / sort 排序 / order 顺序 / mode 模式 / pref 偏好 / flag 本地开关 / setting 设置 / config 配置 / option 选项
-  const HINT_SETTING = /(quality|definition|resolution|clarity|volume|mute|speed|rate|playback|danmaku|danmu|barrage|subtitle|caption|autoplay|auto_?play|theme|dark|lang|locale|font|zoom|layout|filter|sort|order|mode|pref|flag|setting|config|option)/i;
-  // 运行态/噪声关键词（英文）：timestamp·_ts 时间戳 / nonce 随机数 / rand·random 随机 / cache 缓存 / token 令牌 / sign 签名 / trace 追踪 / uuid·guid 唯一标识 / seq 序号 / progress 进度 / cur·currentTime 当前位置 / lastTime·lastCheckAt·checkAt·lastVisit 上次时间 / view 浏览 / browse 浏览 / history 历史 / ver·version 版本 / build 构建号 / debug 调试 / _t 时间戳 / storage-changed 存储变更 / qp/qc 站点下发配置编号 / logger 日志 / dfp·fingerprint 设备指纹 / device 设备 / abtest 实验分组 / cupid·platform 平台 / probe 探测 / initialdata 初始数据 / component 组件 / dogs·cats_·xplayer·tvg·xfind·liquid 播放器下发配置 / record·nps·duration·visit 统计 / frequence 频次 / played·playbackstate 播放记录 / reward 奖励 / login·auth·account 登录 / mars 心跳 / metric·frame·mse 播放指标 / lowdevice 设备性能 / stream·useragent 网络环境 / agreement 协议 / indexdb·cleanup 本地库清理 / firstUseTime 首次使用时间
-  const HINT_NOISE = /(timestamp|_ts\b|nonce|rand|random|cache|token|sign|trace|uuid|guid|\bseq\b|progress|\bcur\b|currentTime|lastTime|lastcheck|checkat|lastvisit|view|browse|history|\bver\b|version|build|debug|_t\b|storage[-_]?changed|^qp\d{2,}$|^qc\d{3,}$|logger|phmlog|logkey|playerlog|dfp|fingerprint|device|deviceid|abtest|experiment|cupid|platform|probe|substantive|initialdata|component|dogs|cats_|xplayer|tvg|xfind|liquid|record|nps|duration|visit|frequence|freq|played|playbackstate|reward|login|auth|account|mars|metric|frame|mse|lowdevice|stream|useragent|agreement|indexdb|cleanup|firstuse)/i;
+  const HINT_SETTING = /(quality|definition|resolution|clarity|volume|mute|speed|rate|playback|danmaku|danmu|barrage|subtitle|caption|autoplay|auto_?play|theme|dark|lang|locale|font|zoom|layout|filter|sort|order|mode|pref|setting|config|option)/i;
+  const HINT_NOISE = /(timestamp|_ts\b|nonce|rand|random|cache|token|sign|trace|uuid|guid|\bseq\b|progress|\bcur\b|currentTime|lastTime|view|browse|history|\bver\b|version|build|debug|_t\b|storage[-_]?changed|^qp\d{2,}$)/i;
 
   function looksNoisyValue(v) {
     if (typeof v !== 'string') return false;
     if (v.length > 120) return true;
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/i.test(v)) return true;
     if (/^[0-9a-f]{24,}$/i.test(v)) return true;
-    if (/^[0-9a-f]{16,}@\d+$/i.test(v)) return true;   // 设备指纹：hex 串 + @时间戳
     if (/^\d{10,}$/.test(v)) return true;
     if (/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(v)) return true;
-    if (/mozilla\/|applewebkit|win64|win32|x64|useragent/i.test(v)) return true; // UA 环境串
     if (/^[A-Za-z0-9+/=]{80,}$/.test(v)) return true;
     return false;
   }
@@ -799,28 +727,22 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   function scoreCandidate(c) {
     let s = 0;
     const why = [];
-    const isNoise = HINT_NOISE.test(c.key);                 // 是否运行态/噪声键
-    const isProbe = /^(qp|qc)\d{2,}$/i.test(c.key);         // 站点下发配置编号（QP/QC 开头）
 
     if (c.changedFromBaseline) { s += 4; why.push('值相对记录前确实变了'); }
     else { s += 1; why.push('记录期间新出现'); }
 
-    if (HINT_SETTING.test(c.key) && !isNoise) { s += 2; why.push('key 名像设置项'); }
-    if (isProbe) { s -= 3; why.push('站点下发配置参数，不是你的设置'); }
-    else if (isNoise) { s -= 3; why.push('key 名像运行态数据（日志/指纹/统计等）'); }
+    if (HINT_SETTING.test(c.key)) { s += 2; why.push('key 名像设置项'); }
+    if (HINT_NOISE.test(c.key)) { s -= 2; why.push('key 名像运行态数据'); }
+    if (/^qp\d{2,}$/i.test(c.key)) { s -= 3; why.push('站点下发配置参数，不是你的设置'); }
 
-    // 噪声键不按「取值枚举 / 写入次数 / 值长短」加分，避免运行态数据被误判成设置项
-    if (!isNoise) {
-      if (c.distinct >= 2 && c.distinct <= 6) { s += 2; why.push('取值 ' + c.distinct + ' 种，像枚举'); }
-      else if (c.distinct > 6) { s -= 1; why.push('取值 ' + c.distinct + ' 种，过于发散'); }
+    if (c.distinct >= 2 && c.distinct <= 6) { s += 2; why.push('取值 ' + c.distinct + ' 种，像枚举'); }
+    else if (c.distinct > 6) { s -= 1; why.push('取值 ' + c.distinct + ' 种，过于发散'); }
 
-      if (c.count >= 1 && c.count <= 10) s += 1;
-      else if (c.count > 20) { s -= 3; why.push('写入 ' + c.count + ' 次，像进度/心跳'); }
-
-      if (typeof c.value === 'string' && c.value.length > 0 && c.value.length <= 40) s += 1;
-    }
+    if (c.count >= 1 && c.count <= 10) s += 1;
+    else if (c.count > 20) { s -= 3; why.push('写入 ' + c.count + ' 次，像进度/心跳'); }
 
     if (looksNoisyValue(c.value)) { s -= 4; why.push('值像 UUID/时间戳/缓存'); }
+    if (typeof c.value === 'string' && c.value.length > 0 && c.value.length <= 40) s += 1;
 
     return { score: s, why: why };
   }
@@ -1273,51 +1195,25 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   function friendlyOf(key) {
     const k = String(key || '');
     const rules = [
-      // 类别名 + 英文关键词正则：quality/definition/resolution/clarity 清晰度
       ['清晰度', /quality|definition|resolution|clarity|video_?qn|(^|[^a-z])qn([^a-z]|$)|清晰度/i],
-      // volume/vol/sound_level 音量
       ['音量', /volume|(^|[^a-z])vol([^a-z]|$)|sound_?level|音量/i],
-      // mute/silent 静音
       ['静音', /mute|silent|静音/i],
-      // playback_rate/speed 倍速（播放速度）
       ['倍速', /playback_?rate|(^|[^a-z])speed([^a-z]|$)|倍速|播放速度/i],
-      // danmaku/danmu/barrage 弹幕
       ['弹幕', /danmaku|danmu|barrage|弹幕/i],
-      // subtitle/caption/cc(closed caption)/sub_lang 字幕；cc 兼容驼峰后缀（webPlayerCC）
-      ['字幕', /subtitle|caption|sub_?lang|(^|[^a-z])cc([^a-z]|$)|playercc|字幕/i],
-      // aspect/screen_mode/display_mode/fill_mode/player_ratio 画面比例
+      ['字幕', /subtitle|caption|sub_?lang|字幕/i],
       ['画面比例', /aspect|screen_?mode|display_?mode|fill_?mode|player_?ratio|画面比例/i],
-      // autoplay/auto_next/next_play 自动连播
       ['自动连播', /autoplay|auto_?next|next_?play|连续播放|连播/i],
-      // resume/remember/progress/watched/last_time 记忆播放（续播位置）
       ['记忆播放', /resume|remember|playback_?progress|watched|last_?time|记忆/i],
-      // loop/repeat 循环
       ['循环', /(^|[^a-z])loop([^a-z]|$)|repeat|循环/i],
-      // pip(picture-in-picture) 画中画
       ['画中画', /(^|[^a-z])pip([^a-z]|$)|picture_?in_?picture|画中画/i],
-      // audio_track/track_id/audio_lang 音轨
       ['音轨', /audio_?track|track_?id|audio_?lang|音轨/i],
-      // brightness 亮度
       ['亮度', /brightness|亮度/i],
-      // hdr/dolby 杜比/HDR
       ['HDR', /hdr|dolby|杜比/i],
-      // skip/intro 跳过片头
       ['跳过片头', /(^|[^a-z])skip([^a-z]|$)|intro|片头/i],
-      // fullscreen 全屏
       ['全屏', /fullscreen|full_?screen|全屏/i],
-      // boost/gain 音量增强
       ['音量增强', /boost|(^|[^a-z])gain([^a-z]|$)|增强/i],
-      // storage-changed 存储变更记录
       ['存储变更记录', /storage[-_]?changed|storage[-_]?event|storage[-_]?notice/i],
-      // logger/phmlog/logkey 日志记录（先于播放器设置，避免日志被当成设置项）
-      ['日志记录', /logger|phmlog|logkey|playerlog/i],
-      // QP/QC 开头编号：站点下发配置参数
-      ['站点配置', /^(qp|qc)\d{2,}$/i],
-      // xplayer/cats_/tvg/xfind/dogs/liquid：播放器下发配置（非用户设置，置于播放器设置前避免被吞）
-      ['播放器下发配置', /xplayer|cats_|tvg|xfind|dogs|liquid/i],
-      // flag/flags：本地偏好开关集合（兼容驼峰后缀 localFlags）
-      ['偏好开关', /flags?/i],
-      // player/player_config/setting/prefer 播放器设置
+      ['站点配置', /^qp\d{2,}$/i],
       ['播放器设置', /player|player_?config|setting|prefer/i]
     ];
     for (const item of rules) if (item[1].test(k)) return item[0];
@@ -1331,20 +1227,15 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return s.length > 16 ? s.slice(0, 15) + '…' : s;
   }
 
-  // 守护模式枚举：force 强制（替站点改写）/ passive 仅观察（只记录不干预）/ 其余为 hold 保持（站点写不进来）
   function modeLabel(m) {
     return m === 'force' ? '强制' : (m === 'passive' ? '仅观察' : '保持');
   }
 
-  // 真值判断：把 1 / true / on / yes / open 视为「开」，其余视为「关」
   function truthyVal(v) {
     const s = String(v == null ? '' : v).trim().toLowerCase();
     return s === '1' || s === 'true' || s === 'on' || s === 'yes' || s === 'open';
   }
 
-  // 清晰度代号对照表：键为站点下发的清晰度编号/英文缩写，值为展示用分辨率名
-  // 数字编号：16=360P 32=480P 64=720P 74=720P60帧 80=1080P 112=1080P+ 116=1080P60帧 120=4K 125=HDR 126=杜比视界
-  // 英文缩写：uhd/4k/2160=4K  fhd/1080=1080P  hd/720=720P  sd/480=480P  360=360P  auto=自动  highest=最高
   const QUALITY_NAMES = {
     '16': '360P', '32': '480P', '64': '720P', '74': '720P60', '80': '1080P',
     '112': '1080P+', '116': '1080P60', '120': '4K', '125': 'HDR', '126': '杜比视界',
@@ -1382,7 +1273,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       return (num === 1 ? '1 倍（正常）' : num + ' 倍');
     }
     if (/aspect|screen_?mode|display_?mode|fill_?mode|player_?ratio|画面比例/i.test(k)) {
-      // 画面比例对照：0/auto=自动 1/cover=铺满 2/contain=适应 3/fill=拉伸 4=16:9 5=4:3 default=默认 wide=宽屏 normal=标准 fit=适应
       const ASPECT = {
         '0': '自动', '1': '铺满', '2': '适应', '3': '拉伸', '4': '16:9', '5': '4:3',
         'auto': '自动', 'cover': '铺满', 'contain': '适应', 'fill': '拉伸',
@@ -1391,7 +1281,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       if (ASPECT[low]) return ASPECT[low];
     }
     if (/subtitle|caption|sub_?lang|字幕/i.test(k)) {
-      // 字幕语言对照：zh=中文 zh-cn/zh-hans=简体中文 zh-tw=繁体中文 en=英文 ja=日文 ko=韩文 off/none/hidden=关闭/隐藏
       const LANG = {
         'zh': '中文', 'zh-cn': '简体中文', 'zh-tw': '繁体中文', 'zh-hans': '简体中文',
         'en': '英文', 'ja': '日文', 'ko': '韩文', 'off': '关闭', 'none': '隐藏', 'hidden': '隐藏',
