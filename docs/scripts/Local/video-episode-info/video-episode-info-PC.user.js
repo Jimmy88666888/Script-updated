@@ -5999,7 +5999,19 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         let k = 0;
         while (k < a.length && k < b.length && a[k] === b[k]) k++;
         const common = k / Math.max(1, Math.min(a.length, b.length));
-        if (common >= 0.6) return true;            // 同一部剧：换集 / 去掉英文尾巴
+        // v11.7.1：b 是 a 的纯前缀且明显更短时，完整剧名被截掉了尾部（年份/续集编号/副标题）。
+        // 普通换集两边等长、去英文尾巴丢的是字母，不受影响；只有「丢掉数字编号或非英文尾巴」的收缩
+        // 才收紧到两拍一致，避免完整标题被播放器里更短的半截剧名瞬时覆盖。
+        if (k === b.length && b.length > 0 && a.length - b.length >= 2) {
+            const tail = a.slice(b.length);
+            const droppedNumber = /\d/.test(tail);
+            const droppedLetters = /^[A-Za-z\s\-–—_·.]+$/.test(tail);
+            // 丢掉数字编号 / 非英文尾巴 → 可疑收缩，两拍一致再切；纯英文尾巴属于去英文尾巴，放行
+            if (droppedNumber || !droppedLetters) return pendingHits >= 2;
+            return true;
+        } else if (common >= 0.6) {
+            return true;                            // 同一部剧：换集 / 去掉英文尾巴
+        }
         if (b.length > a.length) return true;      // 补全：半截 → 全名
         return pendingHits >= 2;                   // 可疑收缩 / 换站文本：稳定两拍再切
     }
