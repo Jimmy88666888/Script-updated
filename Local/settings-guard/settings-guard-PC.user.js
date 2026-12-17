@@ -1470,6 +1470,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
   }
 
   /* 直白一览：chip 里是类别 + 人话值，悬停（手机长按）看原始 key 与模式 */
+  // items：规则/候选项数组，每项含 cat 类别、key 键、value 值、mode 模式、kind(ui 标记)；返回 chip 容器
   function chipList(items) {
     const box = el('div', 'chips');
     items.forEach(function (it) {
@@ -2107,12 +2108,14 @@ PCP.bindHotkey('Ctrl+Alt+G');
     };
   }
 
+  // 生成时间戳文件名串：YYYYMMDD-HHmm（本地时区，月/日/时/分补零）
   function stamp() {
     const d = new Date();
     const p = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
   }
 
+  // 把文本存成文件下载：优先 showSaveFilePicker 系统选择器，不支持则用 <a download> 兜底；resolve 出结果（已保存/下载/失败/已取消）
   function saveText(name, text) {
     return new Promise(function (resolve) {
       const blob = new Blob([text], { type: 'application/json' });
@@ -2149,6 +2152,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     });
   }
 
+  // 复制文本到剪贴板：优先 navigator.clipboard，不支持则用隐藏 textarea + execCommand 兜底；resolve 是否成功
   function copyText(text) {
     return new Promise(function (resolve) {
       const fallback = function () {
@@ -2174,6 +2178,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     });
   }
 
+  // 合并规则：把增量 inc 并入当前 cur；storage 按 scope+key、cookie 按 name、ui 按 check+click 去重，新增记 added、不同记 replaced，返回合并后规则
   function mergeCfg(cur, inc, res) {
     const out = normalize(JSON.parse(JSON.stringify(cur || {})));
     const sk = function (it) { return (it.scope === 'session' ? 'session' : 'local') + '|' + it.key; };
@@ -2194,6 +2199,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return out;
   }
 
+  // 导入备份：校验对象类型与 app 标识，合并黑白名单与各站规则，返回统计（站点数/新增/替换/名单增减/错误信息）
   function mergeImport(obj) {
     const res = { sites: 0, added: 0, replaced: 0, wl: 0, bl: 0, err: '' };
     if (!obj || typeof obj !== 'object') { res.err = '不是有效的 JSON 对象'; return res; }
