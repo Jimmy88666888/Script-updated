@@ -804,10 +804,10 @@ PCP.bindHotkey('Ctrl+Alt+G');
     if (c.vals.indexOf(v) === -1 && c.vals.length < 12) c.vals.push(v);
   }
 
-  // 设置项关键词（英文）：quality 清晰度 / definition 清晰度 / resolution 分辨率 / clarity 清晰度 / volume 音量 / mute 静音 / speed 倍速 / rate 速率 / playback 播放 / danmaku·danmu·barrage 弹幕 / subtitle·caption 字幕 / autoplay 自动播放 / theme 主题 / dark 深色 / lang 语言 / locale 区域 / font 字体 / zoom 缩放 / layout 布局 / filter 筛选 / sort 排序 / order 顺序 / mode 模式 / pref 偏好 / setting 设置 / config 配置 / option 选项
-  const HINT_SETTING = /(quality|definition|resolution|clarity|volume|mute|speed|rate|playback|danmaku|danmu|barrage|subtitle|caption|autoplay|auto_?play|theme|dark|lang|locale|font|zoom|layout|filter|sort|order|mode|pref|setting|config|option)/i;
-  // 运行态/噪声关键词（英文）：timestamp·_ts 时间戳 / nonce 随机数 / rand·random 随机 / cache 缓存 / token 令牌 / sign 签名 / trace 追踪 / uuid·guid 唯一标识 / seq 序号 / progress 进度 / cur·currentTime 当前位置 / lastTime 上次时间 / view 浏览 / browse 浏览 / history 历史 / ver·version 版本 / build 构建号 / debug 调试 / _t 时间戳 / storage-changed 存储变更 / qp/qc 站点下发配置编号 / logger 日志 / dfp·fingerprint 设备指纹 / device 设备 / abtest 实验分组 / cupid·platform 平台 / probe 探测 / initialdata 初始数据 / component 组件 / dogs·cats_·xplayer·tvg·xfind 播放器下发配置 / record·nps·duration·visit 统计 / frequence 频次 / played·playbackstate 播放记录 / reward 奖励 / login·auth·account 登录 / mars 心跳 / metric·frame·mse 播放指标 / lowdevice 设备性能 / stream·useragent 网络环境 / agreement 协议
-  const HINT_NOISE = /(timestamp|_ts\b|nonce|rand|random|cache|token|sign|trace|uuid|guid|\bseq\b|progress|\bcur\b|currentTime|lastTime|view|browse|history|\bver\b|version|build|debug|_t\b|storage[-_]?changed|^qp\d{2,}$|^qc\d{3,}$|logger|phmlog|logkey|playerlog|dfp|fingerprint|device|deviceid|abtest|experiment|cupid|platform|probe|substantive|initialdata|component|dogs|cats_|xplayer|tvg|xfind|liquid|record|nps|duration|visit|frequence|freq|played|playbackstate|reward|login|auth|account|mars|metric|frame|mse|lowdevice|stream|useragent|agreement)/i;
+  // 设置项关键词（英文）：quality 清晰度 / definition 清晰度 / resolution 分辨率 / clarity 清晰度 / volume 音量 / mute 静音 / speed 倍速 / rate 速率 / playback 播放 / danmaku·danmu·barrage 弹幕 / subtitle·caption 字幕 / autoplay 自动播放 / theme 主题 / dark 深色 / lang 语言 / locale 区域 / font 字体 / zoom 缩放 / layout 布局 / filter 筛选 / sort 排序 / order 顺序 / mode 模式 / pref 偏好 / flag 本地开关 / setting 设置 / config 配置 / option 选项
+  const HINT_SETTING = /(quality|definition|resolution|clarity|volume|mute|speed|rate|playback|danmaku|danmu|barrage|subtitle|caption|autoplay|auto_?play|theme|dark|lang|locale|font|zoom|layout|filter|sort|order|mode|pref|flag|setting|config|option)/i;
+  // 运行态/噪声关键词（英文）：timestamp·_ts 时间戳 / nonce 随机数 / rand·random 随机 / cache 缓存 / token 令牌 / sign 签名 / trace 追踪 / uuid·guid 唯一标识 / seq 序号 / progress 进度 / cur·currentTime 当前位置 / lastTime·lastCheckAt·checkAt·lastVisit 上次时间 / view 浏览 / browse 浏览 / history 历史 / ver·version 版本 / build 构建号 / debug 调试 / _t 时间戳 / storage-changed 存储变更 / qp/qc 站点下发配置编号 / logger 日志 / dfp·fingerprint 设备指纹 / device 设备 / abtest 实验分组 / cupid·platform 平台 / probe 探测 / initialdata 初始数据 / component 组件 / dogs·cats_·xplayer·tvg·xfind·liquid 播放器下发配置 / record·nps·duration·visit 统计 / frequence 频次 / played·playbackstate 播放记录 / reward 奖励 / login·auth·account 登录 / mars 心跳 / metric·frame·mse 播放指标 / lowdevice 设备性能 / stream·useragent 网络环境 / agreement 协议 / indexdb·cleanup 本地库清理 / firstUseTime 首次使用时间
+  const HINT_NOISE = /(timestamp|_ts\b|nonce|rand|random|cache|token|sign|trace|uuid|guid|\bseq\b|progress|\bcur\b|currentTime|lastTime|lastcheck|checkat|lastvisit|view|browse|history|\bver\b|version|build|debug|_t\b|storage[-_]?changed|^qp\d{2,}$|^qc\d{3,}$|logger|phmlog|logkey|playerlog|dfp|fingerprint|device|deviceid|abtest|experiment|cupid|platform|probe|substantive|initialdata|component|dogs|cats_|xplayer|tvg|xfind|liquid|record|nps|duration|visit|frequence|freq|played|playbackstate|reward|login|auth|account|mars|metric|frame|mse|lowdevice|stream|useragent|agreement|indexdb|cleanup|firstuse)/i;
 
   function looksNoisyValue(v) {
     if (typeof v !== 'string') return false;
@@ -1322,8 +1322,8 @@ PCP.bindHotkey('Ctrl+Alt+G');
       ['倍速', /playback_?rate|(^|[^a-z])speed([^a-z]|$)|倍速|播放速度/i],
       // danmaku/danmu/barrage 弹幕
       ['弹幕', /danmaku|danmu|barrage|弹幕/i],
-      // subtitle/caption/cc(closed caption)/sub_lang 字幕
-      ['字幕', /subtitle|caption|sub_?lang|\bcc\b|字幕/i],
+      // subtitle/caption/cc(closed caption)/sub_lang 字幕；cc 兼容驼峰后缀（webPlayerCC）
+      ['字幕', /subtitle|caption|sub_?lang|(^|[^a-z])cc([^a-z]|$)|playercc|字幕/i],
       // aspect/screen_mode/display_mode/fill_mode/player_ratio 画面比例
       ['画面比例', /aspect|screen_?mode|display_?mode|fill_?mode|player_?ratio|画面比例/i],
       // autoplay/auto_next/next_play 自动连播
@@ -1352,6 +1352,8 @@ PCP.bindHotkey('Ctrl+Alt+G');
       ['日志记录', /logger|phmlog|logkey|playerlog/i],
       // QP/QC 开头编号：站点下发配置参数
       ['站点配置', /^(qp|qc)\d{2,}$/i],
+      // xplayer/cats_/tvg/xfind/dogs/liquid：播放器下发配置（非用户设置，置于播放器设置前避免被吞）
+      ['播放器下发配置', /xplayer|cats_|tvg|xfind|dogs|liquid/i],
       // player/player_config/setting/prefer 播放器设置
       ['播放器设置', /player|player_?config|setting|prefer/i]
     ];
