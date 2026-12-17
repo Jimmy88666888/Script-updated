@@ -891,6 +891,10 @@ PCP.bindHotkey('Ctrl+Alt+G');
       }
       added++;
     });
+    if (!added) {
+      toast('还没勾选任何项：勾好再点「应用选中」');
+      return;
+    }
     saveCfg();
     state.cands = [];
     state.tab = 'rules';
@@ -1597,8 +1601,23 @@ PCP.bindHotkey('Ctrl+Alt+G');
       const bar = el('div', 'bar');
       const apply = el('button', 'btn pri', '应用选中');
       apply.addEventListener('click', applyCands);
+      const all = el('button', 'btn gho', '全选');
+      all.addEventListener('click', function () {
+        state.cands.forEach(function (c) { c.pick = true; });
+        renderPanel();
+      });
+      const none = el('button', 'btn gho', '全不选');
+      none.addEventListener('click', function () {
+        state.cands.forEach(function (c) { c.pick = false; });
+        renderPanel();
+      });
       bar.appendChild(apply);
+      bar.appendChild(all);
+      bar.appendChild(none);
       bd.appendChild(bar);
+
+      const pickTip = el('div', 'meta', '分数 ≥ 4 的已默认勾选；拿不准的项自己勾，或先「全选」。勾好后点「应用选中」。');
+      bd.appendChild(pickTip);
     }
 
     const tip = el('div', 'hint',
