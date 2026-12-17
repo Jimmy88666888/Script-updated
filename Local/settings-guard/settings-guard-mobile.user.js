@@ -474,6 +474,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return { t: '未列入', d: '不启用，可从下方一键加入白名单', cls: 'mid' };
   }
 
+  // 运行时状态：cfg 本站规则 / rec 本次记录快照 / cands 候选改动 / tab 当前面板页 / ui 面板元素 / toastTimer 提示计时 / recTimer 记录倒计时
   const state = {
     cfg: null,
     rec: null,
@@ -484,9 +485,10 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     recTimer: null
   };
 
-  let WIN_MS = Number(GM_getValue(K_WIN, 60000));
+  let WIN_MS = Number(GM_getValue(K_WIN, 60000));  // 记录窗口时长（毫秒），非法值回落 60 秒
   if (!WIN_MS || WIN_OPTS.indexOf(WIN_MS) === -1) WIN_MS = 60000;
 
+  // 旧版迁移：把「停用本站」旧键并入共用黑名单，随后清空旧键
   function offListMigrate() {
     const old = jget(K_LEGACY_OFF, []);
     if (Array.isArray(old) && old.length) {
@@ -497,6 +499,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ===================== 规则存取 ===================== */
 
+  // 规范化规则：只保留带键名的 storage/cookie 项与带选择器的 ui 项，其余丢弃
   function normalize(cfg) {
     const o = (cfg && typeof cfg === 'object') ? cfg : {};
     o.storage = Array.isArray(o.storage) ? o.storage.filter(function (x) { return x && x.key; }) : [];
@@ -505,6 +508,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return o;
   }
 
+  // 载入本站规则；新键缺失时回退读取早期原型旧键并迁移
   function loadCfg() {
     let cfg = jget(K_RULES, null);
     if (!cfg) {
@@ -514,6 +518,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return normalize(cfg);
   }
 
+  // 保存规则：写回存储、刷新站点索引与映射表，并把已存规则应用到当前页面
   function saveCfg() {
     jset(K_RULES, state.cfg);
     touchSiteIndex();
@@ -522,11 +527,13 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     applyCookie();
   }
 
+  // 读取有规则的站点索引（导出「全部」时遍历用）
   function readSiteIndex() {
     const a = jget(K_SITES, []);
     return Array.isArray(a) ? a.filter(Boolean) : [];
   }
 
+  // 把本站登记进站点索引（本站已有规则时才写入）
   function touchSiteIndex() {
     const list = readSiteIndex();
     const n = (state.cfg.storage || []).length + (state.cfg.cookie || []).length + (state.cfg.ui || []).length;
@@ -537,9 +544,11 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     }
   }
 
+  // 规则快速查表：storageMap 键 = scope+SEP+key；cookieMap 键 = cookie 名
   const storageMap = new Map();
   const cookieMap = new Map();
 
+  // 由当前规则重建两张查表，供拦截写入时 O(1) 命中
   function rebuildMaps() {
     storageMap.clear();
     cookieMap.clear();
