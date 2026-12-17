@@ -111,15 +111,12 @@ function __mkMPanel(key, titleText) {
   /* 面板开关只挂顶层帧：每个 iframe 各挂一套会让插件菜单翻倍 */
   var IS_TOP_FRAME = (function () { try { return window.top === window.self; } catch (e) { return false; } })();
 
-  // 判断菜单标签是否名单类（名单/白名单/黑名单）：这类走油猴菜单命令，其余进面板工具区
   function isMenuBound(label) { return /名单|白名单|黑名单/.test(String(label)); }
-  // 异步延后执行 fn：微任务队列内跑，异常打到 [MP] 警告
   function later(fn) {
     try { Promise.resolve().then(fn).catch(function (e) { try { console.warn('[MP]', e); } catch (_) {} }); } catch (e) {}
   }
 
   /* ---------- 工具区 ---------- */
-  // 构建面板工具区容器：列出 tools 内各按钮（label 文案、fn 动作，close 项点击后先关面板）
   function buildBox() {
     var box = document.createElement('div');
     box.className = 'mp-tools';
@@ -146,7 +143,6 @@ function __mkMPanel(key, titleText) {
     return box;
   }
 
-  // 把工具区挂到面板容器 el：已挂过则跳过，记录到已挂载列表 surf，便于面板重建后补挂
   function mount(el) {
     if (!el || !tools.length) return;
     if (el.__mpTools && el.__mpTools.parentNode === el) return;
@@ -156,7 +152,6 @@ function __mkMPanel(key, titleText) {
     if (surf.indexOf(el) < 0) surf.push(el);
   }
 
-  // 重新挂载所有存活容器：先拆掉旧工具区再重建（面板内容刷新后调用）
   function remountAll() {
     surf.forEach(function (el) {
       if (!el || !el.isConnected) return;
@@ -168,12 +163,10 @@ function __mkMPanel(key, titleText) {
   }
 
   /* ---------- 面板开关（委派给脚本自己的面板） ---------- */
-  // 面板当前是否已打开（经 adapter.isOpen 判断）
   function isOn() {
     if (!ad) return false;
     try { return !!(ad.isOpen && ad.isOpen()); } catch (e) { return false; }
   }
-  // 打开面板：经 adapter.open，并在多个延时点把工具区补挂到面板容器，最后刷新菜单
   function open() {
     if (!ad) return;
     try { if (ad.open) ad.open(); } catch (e) { try { console.warn('[MP]', e); } catch (_) {} }
@@ -185,18 +178,14 @@ function __mkMPanel(key, titleText) {
     }
     setTimeout(refresh, 300);
   }
-  // 关闭面板：经 adapter.close，随后刷新菜单
   function close() {
     if (!ad) return;
     try { if (ad.close) ad.close(); } catch (e) {}
     setTimeout(refresh, 300);
   }
-  // 切换面板：开着就关，关着就开
   function toggle() { if (isOn()) close(); else open(); }
 
-  // 接入面板适配器 a（含 open/close/isOpen/mount），接入后刷新菜单
   function attach(a) { ad = a || {}; refresh(); }
-  // 接入悬浮按钮适配器 o（含 label/isHidden/setHidden）；异步出现的按钮在多个延时点校正菜单文案
   function attachFab(o) {
     fab = o || null;
     refresh();
@@ -204,12 +193,10 @@ function __mkMPanel(key, titleText) {
     [80, 600, 2000].forEach(function (d) { setTimeout(refresh, d); });
   }
 
-  // 悬浮按钮当前是否隐藏（经 fab.isHidden）
   function fabHidden() {
     if (!fab) return false;
     try { return !!fab.isHidden(); } catch (e) { return false; }
   }
-  // 切换悬浮按钮隐藏状态：取反隐藏态并 setHidden，随后刷新菜单文案
   function toggleFab() {
     if (!fab) return;
     var h = !fabHidden();
@@ -219,7 +206,6 @@ function __mkMPanel(key, titleText) {
   }
 
   /* ---------- 菜单 ---------- */
-  // 注册固定菜单项：name 为名（复用先注销旧项），label 文案、fn 动作；记录返回的命令 id
   function setItem(name, label, fn) {
     if (!realReg || !IS_TOP_FRAME) return;
     if (ids[name] !== undefined && ids[name] !== null && realUnreg) { try { realUnreg(ids[name]); } catch (e) {} }
@@ -229,7 +215,6 @@ function __mkMPanel(key, titleText) {
   }
 
   var panelMenuReady = false;
-  // 刷新菜单：首次建面板开启/关闭项；按悬浮按钮当前隐藏态重建显隐切换项
   function refresh() {
     if (!realReg || !IS_TOP_FRAME) return;
     if (!panelMenuReady) {
@@ -244,7 +229,6 @@ function __mkMPanel(key, titleText) {
   }
 
   /* ---------- 登记 ---------- */
-  // 登记菜单项：label 标签、fn 动作、opt.close 点击后是否关面板；名单类注册进油猴菜单，其余进面板工具区，返回项 id
   function reg(label, fn, opt) {
     var item = { id: 'mp' + (++seq), label: String(label), fn: fn, close: !!(opt && opt.close) };
     if (isMenuBound(label)) {
@@ -261,7 +245,6 @@ function __mkMPanel(key, titleText) {
     return item.id;
   }
 
-  // 注销菜单项：按 id 找到条目，注销油猴命令并从工具区移除
   function unreg(id) {
     for (var i = 0; i < entries.length; i++) {
       if (entries[i].id !== id) continue;
@@ -688,7 +671,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ===================== 守护二：cookie ===================== */
 
-  // 按规则拼 cookie 字符串：name=value; path=；可选 expires(天数)/domain/SameSite
   function buildCookie(rule) {
     let s = rule.name + '=' + rule.value + '; path=' + (rule.path || '/');
     if (rule.days) s += '; expires=' + new Date(Date.now() + rule.days * 864e5).toUTCString();
@@ -697,13 +679,11 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return s;
   }
 
-  // 取 document.cookie 的存取描述符（get/set 访问器），取不到返回 null
   function cookieAccessor() {
     try { return Object.getOwnPropertyDescriptor(W.Document.prototype, 'cookie'); }
     catch (e) { return null; }
   }
 
-  // 把已存 cookie 规则回填到页面（passive 跳过；走描述符 set 或直接赋值）
   function applyCookie() {
     if (!cookieMap.size) return;
     const acc = cookieAccessor();
@@ -719,7 +699,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     } finally { bypass = false; }
   }
 
-  // 安装 cookie 拦截：改写 cookie 存取器 set；受保护规则按强制/保持处理，其余写入记录进候选
   function installCookieGuard() {
     const acc = cookieAccessor();
     if (!acc || !acc.set || acc.set.__sg) return;
@@ -731,8 +710,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const name = String(val).split('=')[0].trim();
       const rule = cookieMap.get(name);
       if (rule && rule.mode !== 'passive') {
-        if (rule.mode === 'force') return rawSet.call(this, buildCookie(rule));  // 强制：替站点改写为规则值
-        return undefined;  // 保持：站点写不进来
+        if (rule.mode === 'force') return rawSet.call(this, buildCookie(rule));
+        return undefined;
       }
       noteWrite('cookie', '-', name, String(val).slice(0, 200));
       return rawSet.call(this, val);
@@ -751,7 +730,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ===================== 守护三：界面回纠正 ===================== */
 
-  // 界面回纠正：定时检查可见选项是否偏离规则；偏离且在冷却期外，点击对应选择器纠正（url 限定页面、expect/expectNot 判文案、cooldown 冷却毫秒）
   function installUIGuard() {
     const list = state.cfg.ui || [];
     if (!list.length) return;
@@ -790,7 +768,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ===================== 记录与打分 ===================== */
 
-  // 记录一次写入：累加次数、留存取值（最多 12 个、截 200 字）；脚本自身名单键不计入候选
   function noteWrite(type, scope, key, value) {
     if (!state.rec) return;
     if (key === K_WL || key === K_BL || key === K_LEGACY_OFF) return;  // 脚本自己的名单键，不算站点设置
@@ -848,23 +825,12 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return { score: s, why: why };
   }
 
-  // 是否直接排除、不进记录：噪声/运行态键、站点下发配置编号（QP/QC）、值像 UUID/时间戳/缓存，或分数未达主要设置阈值（<4）；这些项属无用干扰，不展示也不参与勾选
-  function isExcluded(c, score) {
-    if (HINT_NOISE.test(c.key)) return true;
-    if (/^(qp|qc)\d{2,}$/i.test(c.key)) return true;
-    if (looksNoisyValue(c.value)) return true;
-    if (score < 4) return true;
-    return false;
-  }
-
-  // 分数分档：≥7 高(hi) / ≥4 中(mid) / 其余低(low)，返回档位名 t 与样式类 c
   function levelOf(score) {
     if (score >= 7) return { t: '高', c: 'hi' };
     if (score >= 4) return { t: '中', c: 'mid' };
     return { t: '低', c: 'low' };
   }
 
-  // 开始记录：清旧计时，存起始/截止时间与基线快照（storage+cookie），清空候选并启动倒计时刷新
   function startRecord() {
     stopRecordTimer();
     state.rec = {
@@ -881,12 +847,10 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     }
   }
 
-  // 停止记录倒计时（清除 interval，释放计时句柄）
   function stopRecordTimer() {
     if (state.ui && state.ui.recTimer) { clearInterval(state.ui.recTimer); state.ui.recTimer = null; }
   }
 
-  // 取消本次记录：停计时、清空记录与候选，回到面板
   function cancelRecord() {
     stopRecordTimer();
     state.rec = null;
@@ -894,7 +858,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     renderPanel();
   }
 
-  // 结束分析：把当前快照与基线 diff，逐项打分生成候选（storage/cookie 两类），按分数降序返回
   function analyzeRecord() {
     if (!state.rec) return [];
     const nowStore = snapshotStorage();
@@ -926,7 +889,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const sc = scoreCandidate(c);
       c.score = sc.score;
       c.why = sc.why;
-      if (isExcluded(c, sc.score)) return;   // 噪声/运行态与低置信项直接排除，不进记录
       c.pick = c.score >= 4;
       out.push(c);
     });
@@ -950,7 +912,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const sc = scoreCandidate(c);
       c.score = sc.score;
       c.why = sc.why;
-      if (isExcluded(c, sc.score)) return;   // 噪声/运行态与低置信项直接排除，不进记录
       c.pick = c.score >= 4;
       out.push(c);
     });
@@ -959,7 +920,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return out;
   }
 
-  // 结束记录：分析出候选、停计时、切到记录页展示
   function finishRecord() {
     const list = analyzeRecord();
     stopRecordTimer();
@@ -969,7 +929,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     renderPanel();
   }
 
-  // 应用勾选候选：把勾上(pick)的项写进规则（storage 按 scope+key、cookie 按 name 去重更新，默认 hold 保持），无勾选项提示，保存后回规则页
   function applyCands() {
     let added = 0;
     state.cands.forEach(function (c) {
@@ -1106,7 +1065,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   padding:9px 10px;font-size:11px;color:#fde68a;line-height:1.6;margin-top:8px}
 `;
 
-  // 建 DOM 元素：tag 标签名、cls 类名、text 文本内容，返回节点
   function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -1114,7 +1072,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return n;
   }
 
-  // 弹出浮动提示 msg：面板开着挂面板内，否则挂根节点；2.2 秒后自动消失，重复触发刷新计时
   function toast(msg) {
     const ui = state.ui;
     if (!ui) return;
@@ -1127,7 +1084,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     state.toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2200);
   }
 
-  // 确保面板 DOM 已建：已存在直接返回 state.ui；否则创建根容器/面板/提示节点并缓存
   function ensureUI() {
     if (state.ui) return state.ui;
     const root = document.documentElement || document.body;
@@ -1223,7 +1179,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return state.ui;
   }
 
-  // 渲染悬浮按钮(FAB)：去掉隐藏态、显示「设」字与提示标题
   function renderFab() {
     if (!state.ui) return;
     state.ui.fab.classList.remove('off');
@@ -1231,13 +1186,11 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     state.ui.fab.title = '站点设置守护';
   }
 
-  // 切换面板：开着就关，关着就开
   function togglePanel() {
     if (state.ui && state.ui.panel) { closePanel(); return; }
     openPanel();
   }
 
-  // 打开面板：确保 DOM 就绪，已存在则不重复建，强制按当前页渲染
   function openPanel() {
     ensureUI();
     if (!state.ui || state.ui.panel) return;
@@ -1245,7 +1198,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     renderPanel(true);
   }
 
-  // 关闭面板：移除面板节点，提示位回落到根节点
   function closePanel() {
     if (!state.ui) return;
     if (state.ui.panel) {
@@ -1255,7 +1207,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     state.ui.toast = state.ui.toastRoot;
   }
 
-  // 渲染面板主体：force 仅在主动打开时给；后台刷新（记录/保存）不把已关面板叫回来
   function renderPanel(force) {
     ensureUI();
     if (!state.ui) return;
@@ -1459,7 +1410,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   }
 
   /* 直白一览：chip 里是类别 + 人话值，悬停（手机长按）看原始 key 与模式 */
-  // items：规则/候选项数组，每项含 cat 类别、key 键、value 值、mode 模式、kind(ui 标记)；返回 chip 容器
   function chipList(items) {
     const box = el('div', 'chips');
     items.forEach(function (it) {
@@ -1479,7 +1429,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ---------- 规则页 ---------- */
 
-  // 模式切换按钮：三态循环 hold 保持 / force 强制 / passive 仅观察；点击切换后保存规则并刷新按钮文案
   function modeBtn(rule, isCookie) {
     const order = ['hold', 'force', 'passive'];
     const label = { hold: '保持', force: '强制', passive: '仅观察' };
@@ -1563,7 +1512,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return row;
   }
 
-  // 规则页：在 bd 主体节点列出本站已保存的 storage/cookie/ui 规则行（类别、人话值、模式、改值、删除）
   function buildRules(bd) {
     const st = state.cfg.storage || [];
     const ck = state.cfg.cookie || [];
@@ -1800,7 +1748,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ---------- 记录页 ---------- */
 
-  // 刷新记录倒计时：显示剩余秒数与已用时长；无记录时清空
   function paintRecTime() {
     const node = state.ui && state.ui.panel ? state.ui.panel.querySelector('[data-sg="rectime"]') : null;
     if (!node) return;
@@ -1814,7 +1761,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     }
   }
 
-  // 记录页：在 bd 主体节点渲染记录倒计时、本次改动候选 chip、全选/全不选与「应用选中」按钮
   function buildRecord(bd) {
     bd.appendChild(el('div', 'sec', '第一步 · 抓取'));
 
@@ -1869,7 +1815,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
     if (!state.cands.length) {
       bd.appendChild(el('div', 'empty',
-        '结束记录后，这里只列出识别为主要设置的项；日志、设备指纹、播放统计等运行态数据已自动排除。\n分数 = 变没变 + 写入次数 + 值形态。'));
+        '结束记录后，这里会按可信度列成 chip，分数高的默认勾上。\n分数 = 变没变 + 写入次数 + 值形态。'));
     } else {
       const chips = el('div', 'chips pick');
       state.cands.forEach(function (c) {
@@ -1908,7 +1854,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       bar.appendChild(none);
       bd.appendChild(bar);
 
-      const pickTip = el('div', 'meta', '已自动排除日志、指纹、统计等运行态项；列出的主要设置默认已勾（亮边）。点 chip 勾选 / 取消，或先「全选」，勾好后点「应用选中」；悬停 / 长按 chip 看原始 key。');
+      const pickTip = el('div', 'meta', '分数 ≥ 4 的默认已勾（亮边）；点 chip 勾选 / 取消，或先「全选」。勾好后点「应用选中」；悬停 / 长按 chip 看原始 key。');
       bd.appendChild(pickTip);
     }
 
@@ -1919,7 +1865,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ---------- 名单页 ---------- */
 
-  // 名单页：在 bd 主体节点管理内置/自定义白名单与共用黑名单，支持加入、移出与本站状态展示
   function buildList(bd) {
     const h = normHost(HOST);
     const info = stateInfo();
@@ -2074,10 +2019,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ---------- 备份页：导入 / 导出 ---------- */
 
-  // 备份包标识(app)：导入时据此判断是否为本脚本生成的备份
   const BK_APP = 'settings-guard';
 
-  // 组装导出备份包：all=true 遍历站点索引合并各站规则，否则只收本站；含 app/schema/导出时间/平台/黑白名单/各站规则
   function buildBundle(all) {
     const sites = {};
     const add = function (site) {
@@ -2102,14 +2045,12 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     };
   }
 
-  // 生成时间戳文件名串：YYYYMMDD-HHmm（本地时区，月/日/时/分补零）
   function stamp() {
     const d = new Date();
     const p = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
   }
 
-  // 把文本存成文件下载：优先 showSaveFilePicker 系统选择器，不支持则用 <a download> 兜底；resolve 出结果（已保存/下载/失败/已取消）
   function saveText(name, text) {
     return new Promise(function (resolve) {
       const blob = new Blob([text], { type: 'application/json' });
@@ -2146,7 +2087,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     });
   }
 
-  // 复制文本到剪贴板：优先 navigator.clipboard，不支持则用隐藏 textarea + execCommand 兜底；resolve 是否成功
   function copyText(text) {
     return new Promise(function (resolve) {
       const fallback = function () {
@@ -2172,7 +2112,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     });
   }
 
-  // 合并规则：把增量 inc 并入当前 cur；storage 按 scope+key、cookie 按 name、ui 按 check+click 去重，新增记 added、不同记 replaced，返回合并后规则
   function mergeCfg(cur, inc, res) {
     const out = normalize(JSON.parse(JSON.stringify(cur || {})));
     const sk = function (it) { return (it.scope === 'session' ? 'session' : 'local') + '|' + it.key; };
@@ -2193,7 +2132,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return out;
   }
 
-  // 导入备份：校验对象类型与 app 标识，合并黑白名单与各站规则，返回统计（站点数/新增/替换/名单增减/错误信息）
   function mergeImport(obj) {
     const res = { sites: 0, added: 0, replaced: 0, wl: 0, bl: 0, err: '' };
     if (!obj || typeof obj !== 'object') { res.err = '不是有效的 JSON 对象'; return res; }
@@ -2230,7 +2168,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return res;
   }
 
-  // 备份页：在 bd 主体节点提供导出（本站/全部）、复制、下载与导入合并，展示导入结果统计
   function buildBackup(bd) {
     const tip0 = el('div', 'hint',
       '导出会把「名单（白/黑）+ 规则（storage / cookie / ui）」打包成一个 JSON。' +
@@ -2344,7 +2281,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ---------- 说明页 ---------- */
 
-  // 说明页：在 bd 主体节点展示脚本用途、三档模式含义、数据存储与名单规则等说明文字
   function buildAbout(bd) {
     const rows = [
       ['当前帧', (HOST || '(空)') + (IS_TOP ? ' · 顶层' : ' · iframe')],
@@ -2433,7 +2369,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     });
   }
 
-  // 主菜单：把开始记录、结束分析、备份/导入、悬浮按钮显隐等注册进油猴菜单（移动端主入口）
   function registerMainMenus() {
 
     MP.reg('⏺ 开始记录设置变化', function () {
@@ -2456,7 +2391,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ===================== 启动 ===================== */
 
-  // 启动入口：迁移旧名单 → 注册菜单 → 载入规则重建查表 → 未启用则只提示不装拦截；启用则安装 storage/cookie/UI 三道守护并初始化面板
   function boot() {
     if (!HOST) return;
     offListMigrate();      // 旧版 sg:off 并入共用黑名单
