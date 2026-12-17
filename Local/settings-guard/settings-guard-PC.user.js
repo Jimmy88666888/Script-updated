@@ -450,6 +450,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
       .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
   }
 
+  // 写名单：归一化、去重、排序后双写 GM 存储与 localStorage（bypass 标记避免被自身拦截回环）
   function writeList(key, arr) {
     const list = (arr || []).map(normHost).filter(Boolean)
       .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
@@ -461,6 +462,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return list;
   }
 
+  // 判断域名是否在名单内：含通配 * 视为全站命中；支持子域匹配（h 以 .e 结尾）
   function listHas(list, host) {
     const h = normHost(host || HOST);
     if (!h) return false;
@@ -468,16 +470,20 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return list.some(function (e) { return h === e || h.slice(-(e.length + 1)) === ('.' + e); });
   }
 
+  // 自定义白名单 / 黑名单读取
   function wlCustom() { return readList(K_WL); }
   function blCustom() { return readList(K_BL); }
+  // 是否在内置默认白名单 / 自定义白名单 / 黑名单
   function inBuiltinWl(h) { return listHas(DEFAULT_WL, h); }
   function inCustomWl(h) { return listHas(wlCustom(), h); }
   function inBl(h) { return listHas(blCustom(), h); }
+  // 把域名加入 / 移出 白名单、黑名单
   function wlAdd(h) { writeList(K_WL, wlCustom().concat([normHost(h)])); }
   function wlDrop(h) { const n = normHost(h); writeList(K_WL, wlCustom().filter(function (x) { return x !== n; })); }
   function blAdd(h) { writeList(K_BL, blCustom().concat([normHost(h)])); }
   function blDrop(h) { const n = normHost(h); writeList(K_BL, blCustom().filter(function (x) { return x !== n; })); }
 
+  // 本站是否启用：黑名单优先，命中即不启用；否则需在自定义或内置白名单内
   function enabled() {
     const h = normHost(HOST);
     if (!h) return false;
@@ -485,6 +491,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return inCustomWl(h) || inBuiltinWl(h);
   }
 
+  // 本站状态说明：返回标签 t、说明 d、配色档 cls（low 灰 / mid 中 / hi 高亮）
   function stateInfo() {
     const h = normHost(HOST);
     if (inBl(h)) return { t: '黑名单', d: '整页不启用，脚本不装任何拦截', cls: 'low' };
@@ -493,6 +500,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return { t: '未列入', d: '不启用，可从下方一键加入白名单', cls: 'mid' };
   }
 
+  // 运行时状态：cfg 本站规则 / rec 本次记录快照 / cands 候选改动 / tab 当前面板页 / ui 面板元素 / toastTimer 提示计时 / recTimer 记录倒计时
   const state = {
     cfg: null,
     rec: null,
@@ -503,9 +511,10 @@ PCP.bindHotkey('Ctrl+Alt+G');
     recTimer: null
   };
 
-  let WIN_MS = Number(GM_getValue(K_WIN, 60000));
+  let WIN_MS = Number(GM_getValue(K_WIN, 60000));  // 记录窗口时长（毫秒），非法值回落 60 秒
   if (!WIN_MS || WIN_OPTS.indexOf(WIN_MS) === -1) WIN_MS = 60000;
 
+  // 旧版迁移：把「停用本站」旧键并入共用黑名单，随后清空旧键
   function offListMigrate() {
     const old = jget(K_LEGACY_OFF, []);
     if (Array.isArray(old) && old.length) {
@@ -516,6 +525,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
   /* ===================== 规则存取 ===================== */
 
+  // 规范化规则：只保留带键名的 storage/cookie 项与带选择器的 ui 项，其余丢弃
   function normalize(cfg) {
     const o = (cfg && typeof cfg === 'object') ? cfg : {};
     o.storage = Array.isArray(o.storage) ? o.storage.filter(function (x) { return x && x.key; }) : [];
@@ -524,6 +534,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return o;
   }
 
+  // 载入本站规则；新键缺失时回退读取早期原型旧键并迁移
   function loadCfg() {
     let cfg = jget(K_RULES, null);
     if (!cfg) {
@@ -533,6 +544,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return normalize(cfg);
   }
 
+  // 保存规则：写回存储、刷新站点索引与映射表，并把已存规则应用到当前页面
   function saveCfg() {
     jset(K_RULES, state.cfg);
     touchSiteIndex();
@@ -541,11 +553,13 @@ PCP.bindHotkey('Ctrl+Alt+G');
     applyCookie();
   }
 
+  // 读取有规则的站点索引（导出「全部」时遍历用）
   function readSiteIndex() {
     const a = jget(K_SITES, []);
     return Array.isArray(a) ? a.filter(Boolean) : [];
   }
 
+  // 把本站登记进站点索引（本站已有规则时才写入）
   function touchSiteIndex() {
     const list = readSiteIndex();
     const n = (state.cfg.storage || []).length + (state.cfg.cookie || []).length + (state.cfg.ui || []).length;
@@ -556,9 +570,11 @@ PCP.bindHotkey('Ctrl+Alt+G');
     }
   }
 
+  // 规则快速查表：storageMap 键 = scope+SEP+key；cookieMap 键 = cookie 名
   const storageMap = new Map();
   const cookieMap = new Map();
 
+  // 由当前规则重建两张查表，供拦截写入时 O(1) 命中
   function rebuildMaps() {
     storageMap.clear();
     cookieMap.clear();
@@ -571,15 +587,19 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
   /* ===================== 存储工具 ===================== */
 
+  // 按名字取页面存储对象（localStorage / sessionStorage），取不到返回 null
   function storeOf(name) { try { return W[name]; } catch (e) { return null; } }
 
+  // 判断存储对象属于 sessionStorage 还是 localStorage
   function scopeOf(store) {
     try { return store === W.sessionStorage ? 'sessionStorage' : 'localStorage'; }
     catch (e) { return 'localStorage'; }
   }
 
+  // 按 scope 取目标存储对象（sessionStorage / localStorage）
   function targetOf(scope) { return storeOf(scope === 'sessionStorage' ? 'sessionStorage' : 'localStorage'); }
 
+  // 抓取当前存储快照：返回 { scope+SEP+key: value }，供记录前后 diff 对比
   function snapshotStorage() {
     const out = {};
     ['localStorage', 'sessionStorage'].forEach(function (name) {
@@ -596,6 +616,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return out;
   }
 
+  // 抓取当前 cookie 快照：返回 { cookie名: 值 }
   function snapshotCookie() {
     const out = {};
     try {
@@ -611,8 +632,9 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
   /* ===================== 守护一：storage ===================== */
 
-  let bypass = false;
+  let bypass = false;  // 回环标记：为 true 时写入不经过自身拦截（脚本主动回填规则用）
 
+  // 把已存规则回填到存储：passive 仅观察跳过；only 指定时只写对应存储对象
   function applyStorage(only) {
     bypass = true;
     try {
@@ -629,6 +651,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     } finally { bypass = false; }
   }
 
+  // 安装 storage 拦截：改写 setItem/removeItem/clear；已存规则按模式保持或强制，其余写入记录进候选
   function installStorageGuard() {
     let proto = null;
     try { proto = W.Storage && W.Storage.prototype; } catch (e) { proto = null; }
@@ -644,8 +667,8 @@ PCP.bindHotkey('Ctrl+Alt+G');
       const scope = scopeOf(this);
       const rule = storageMap.get(scope + SEP + k);
       if (rule && rule.mode !== 'passive') {
-        if (rule.mode === 'force') return rawSet.call(this, k, rule.value);
-        return undefined;
+        if (rule.mode === 'force') return rawSet.call(this, k, rule.value);  // 强制：替站点改写为规则值
+        return undefined;  // 保持：站点写不进来
       }
       noteWrite('storage', scope, k, value);
       return rawSet.call(this, key, value);
@@ -653,14 +676,14 @@ PCP.bindHotkey('Ctrl+Alt+G');
     setItem.__sg = true;
 
     const removeItem = function (key) {
-      if (!bypass && storageMap.has(scopeOf(this) + SEP + String(key))) return undefined;
+      if (!bypass && storageMap.has(scopeOf(this) + SEP + String(key))) return undefined;  // 受保护键不允许删除
       return rawRemove.call(this, key);
     };
     removeItem.__sg = true;
 
     const clear = function () {
       const r = rawClear.call(this);
-      if (!bypass) applyStorage(this);
+      if (!bypass) applyStorage(this);  // 清空后把规则回填
       return r;
     };
     clear.__sg = true;
