@@ -401,8 +401,9 @@ PCP.bindHotkey('Ctrl+Alt+G');
     'ondemandchina.com'  // 华语点播
   ];
 
-  const WIN_OPTS = [60000, 180000, 300000];
+  const WIN_OPTS = [60000, 180000, 300000];  // 记录窗口可选时长（毫秒）：1 分钟 / 3 分钟 / 5 分钟
 
+  // 归一化域名：去协议、去 www.、去路径查询、去通配 *.、去端口，统一小写
   function normHost(v) {
     return String(v || '').trim().toLowerCase()
       .replace(/^[a-z]+:\/\//, '')
@@ -412,6 +413,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
       .replace(/:\d+$/, '');
   }
 
+  // 读取 JSON 配置键（GM 存储），解析失败或缺省返回 dflt
   function jget(key, dflt) {
     try {
       const raw = GM_getValue(key, '');
@@ -421,6 +423,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     } catch (e) { return dflt; }
   }
 
+  // 写入 JSON 配置键（GM 存储），序列化为字符串
   function jset(key, val) {
     try { GM_setValue(key, JSON.stringify(val)); } catch (e) {}
   }
