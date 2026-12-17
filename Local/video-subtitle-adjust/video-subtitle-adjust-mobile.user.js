@@ -4386,6 +4386,29 @@ aa-videoplayer .vjs-text-track-cue > div,
     function placeLocalLine(line, video) {
         // 覆盖层已对齐视频框，这里直接以 video 自身为基准，避免取整误差
         const vr = video.getBoundingClientRect();
+        // YouTube 专用：外挂字幕一律贴底，不走「距底部 %」的通用口径（那里离底一截，看着就是「落不了底」）
+        // 全屏 → 屏幕底；非全屏 → 播放器/画面底（不落到窗口最底，也不压到下方推荐流）
+        try {
+            const ytHostName = (location.hostname || '').toLowerCase();
+            if (/(^|\.)(youtube\.com|youtu\.be)$/.test(ytHostName) && vr.height > 0) {
+                const offYt = bottomOffsetPx();
+                const lhYt = line.getBoundingClientRect().height || 0;
+                const estHYt = lhYt || Math.round(effectiveFontSize() * (Number(config.lineHeight) || 1.35)) + 8;
+                const needYt = estHYt + 4;
+                const vpYt = window.innerHeight || 0;
+                const fsYt = !!(document.fullscreenElement || document.webkitFullscreenElement);
+                const hostYt = findPlayerHost(video);
+                const hrYt = hostYt ? hostYt.getBoundingClientRect() : vr;
+                const picYt = pictureBox(video) || { bottom: vr.bottom };
+                const baseYt = fsYt ? vpYt : Math.min(vpYt, Math.max(hrYt.bottom, picYt.bottom));
+                let topYt = Math.round(baseYt - needYt - 6 + (Number(offYt) || 0));
+                topYt = Math.min(topYt, vpYt - needYt - 2);
+                topYt = Math.max(0, topYt);
+                line.style.removeProperty('bottom');
+                line.style.setProperty('top', (topYt - vr.top) + 'px', 'important');
+                return;
+            }
+        } catch (e) { /* ignore */ }
         // 字幕搬到进度条下方时，外挂字幕同样跟到控制栏下沿（没有空档就压到屏幕最底一行）
         const prof = currentSubProfile();
         if (prof && belowBarOn(prof) && vr.height > 0) {
@@ -4570,6 +4593,54 @@ aa-videoplayer .vjs-text-track-cue > div,
         } catch (e) { /* ignore */ }
     }
 
+    // YouTube（尤其手机站）每句字幕都会新建 caption 节点，周期性扫描会漏一瞬，站点重建后又会盖回来 → 与外挂叠字。
+    // 外挂在用时挂 childList 观察器，新建的 caption 节点立刻藏掉；关掉外挂时撤观察器并交回站点。
+    let ytCapMo = null;
+    let ytCapRaf = 0;
+    const YT_CAP_SEL = '.ytp-caption-window-container, .caption-window, .caption-window-container, ' +
+        '.ytp-caption-window, .ytp-caption-window-bottom, .ytp-caption-window-top, ' +
+        '.ytp-caption-window-rollup, .ytp-caption-window-scroll, .ytp-caption-window-imsc, ' +
+        '.caption-window-imsc, .ytp-caption-segment, .caption-visual-line, .captions-text';
+
+    function hideYtCaptionNodes() {
+        let list = [];
+        try { list = Array.prototype.slice.call(document.querySelectorAll(YT_CAP_SEL)); } catch (e) { return; }
+        list.forEach((n) => {
+            try {
+                if (!n || !n.isConnected) return;
+                if (n.closest && (n.closest('#vsa-local-sub') || n.closest('#vsa-iq-mirror'))) return;
+                n.setAttribute('data-vsa-localhide', '1');
+                n.style.setProperty('display', 'none', 'important');
+                n.style.setProperty('visibility', 'hidden', 'important');
+                n.style.setProperty('opacity', '0', 'important');
+            } catch (e) { /* ignore */ }
+        });
+    }
+
+    function ytCaptionWatch(on) {
+        if (!on) {
+            if (ytCapMo) { try { ytCapMo.disconnect(); } catch (e) { /* ignore */ } ytCapMo = null; }
+            if (ytCapRaf) { try { cancelAnimationFrame(ytCapRaf); } catch (e) { /* ignore */ } ytCapRaf = 0; }
+            return;
+        }
+        let host = null;
+        try {
+            if (/(^|\.)(youtube\.com|youtu\.be)$/i.test(location.hostname || '')) {
+                host = document.getElementById('movie_player') || document.querySelector('.html5-video-player') || document.body;
+            }
+        } catch (e) { host = null; }
+        if (!host) return;
+        hideYtCaptionNodes();
+        if (ytCapMo) return;
+        try {
+            ytCapMo = new MutationObserver(() => {
+                if (ytCapRaf) return;
+                ytCapRaf = requestAnimationFrame(() => { ytCapRaf = 0; hideYtCaptionNodes(); });
+            });
+            ytCapMo.observe(host, { childList: true, subtree: true });
+        } catch (e) { ytCapMo = null; }
+    }
+
     function applyLocalHideSoft(on) {
         on = !!on;
         localHideSoftActive = on;
@@ -4579,6 +4650,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (on) {
             try { ytDisableNativeCaptions(); } catch (e) { /* ignore */ }
         }
+        try { ytCaptionWatch(!!on); } catch (e) { /* ignore */ }
         try {
             document.querySelectorAll(SITE_SOFT_LAYER_SEL).forEach((el) => {
                 if (!el || !el.isConnected) return;

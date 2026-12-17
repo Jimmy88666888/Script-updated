@@ -4666,6 +4666,29 @@ aa-videoplayer .vjs-text-track-cue > div,
     function placeLocalLine(line, video) {
         // 覆盖层已对齐视频框，这里直接以 video 自身为基准，避免取整误差
         const vr = video.getBoundingClientRect();
+        // YouTube 专用：外挂字幕一律贴底，不走「距底部 %」的通用口径（那里离底一截，看着就是「落不了底」）
+        // 全屏 → 屏幕底；非全屏 → 播放器/画面底（不落到窗口最底，也不压到下方推荐流）
+        try {
+            const ytHostName = (location.hostname || '').toLowerCase();
+            if (/(^|\.)(youtube\.com|youtu\.be)$/.test(ytHostName) && vr.height > 0) {
+                const offYt = bottomOffsetPx();
+                const lhYt = line.getBoundingClientRect().height || 0;
+                const estHYt = lhYt || Math.round(effectiveFontSize() * (Number(config.lineHeight) || 1.35)) + 8;
+                const needYt = estHYt + 4;
+                const vpYt = window.innerHeight || 0;
+                const fsYt = !!(document.fullscreenElement || document.webkitFullscreenElement);
+                const hostYt = findPlayerHost(video);
+                const hrYt = hostYt ? hostYt.getBoundingClientRect() : vr;
+                const picYt = pictureBox(video) || { bottom: vr.bottom };
+                const baseYt = fsYt ? vpYt : Math.min(vpYt, Math.max(hrYt.bottom, picYt.bottom));
+                let topYt = Math.round(baseYt - needYt - 6 + (Number(offYt) || 0));
+                topYt = Math.min(topYt, vpYt - needYt - 2);
+                topYt = Math.max(0, topYt);
+                line.style.removeProperty('bottom');
+                line.style.setProperty('top', (topYt - vr.top) + 'px', 'important');
+                return;
+            }
+        } catch (e) { /* ignore */ }
         // 外挂字幕与站点字幕覆盖层同一口径：始终贴视口底部，不跟控制栏下沿（本层以视频框为坐标系，最后减 vr.top）
         const prof = currentSubProfile();
         if (prof && belowBarOn(prof) && vr.height > 0) {
