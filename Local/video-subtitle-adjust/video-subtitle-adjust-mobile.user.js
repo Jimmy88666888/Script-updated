@@ -5343,9 +5343,12 @@ aa-videoplayer .vjs-text-track-cue > div,
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                 <div class="vsa-range-row">
                     <input type="range" id="vsa-fontSize" min="12" max="100" step="1" value="${config.fontSize}">
-                <label>非全屏字号 <span id="vsa-fontSizeWindow-val">${config.fontSizeWindow || 0}</span>px（0 = 跟随上面的字号）</label>
-                <input type="range" id="vsa-fontSizeWindow" min="0" max="100" step="1" value="${config.fontSizeWindow || 0}">
                     <button type="button" class="vsa-lock" data-lock="fontSize" title="锁定滑块防误触" aria-label="锁定字号">🔓</button>
+                </div>
+                <label>非全屏字号 <span id="vsa-fontSizeWindow-val">${config.fontSizeWindow || 0}</span>px（0 = 跟随上面的字号）</label>
+                <div class="vsa-range-row">
+                    <input type="range" id="vsa-fontSizeWindow" min="0" max="100" step="1" value="${config.fontSizeWindow || 0}">
+                    <button type="button" class="vsa-lock" data-lock="fontSizeWindow" title="锁定滑块防误触" aria-label="锁定非全屏字号">🔓</button>
                 </div>
 
                 <label>距底部 <span id="vsa-bottom-val">${config.bottom}</span>%</label>

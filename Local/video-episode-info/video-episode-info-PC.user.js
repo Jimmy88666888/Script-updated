@@ -966,6 +966,19 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
         const merged = Object.assign({}, DEFAULTS, globalStored, stored);
 
+        // v11.6：把「按网站独立配置」恢复成只认全局键（ets.global）。
+        // 旧版本默认 perSite=false，会把 false 一起写进站点键；本版又把「勾选/取消」当成
+        // 单一开关，于是站点键里的历史 false 会在合并时盖掉全局值 —— 表现为勾了也不生效、
+        // 且改一个网站另一个网站跟着变（两边都落到统一键 ets.site.__all__）。
+        // 现在开关值只从全局键取（没有就取默认），站点键里的 perSite 一律忽略。
+        if (globalStored.perSite === true || globalStored.perSite === false) {
+            if (merged.perSite !== globalStored.perSite) merged._needsSave = true;
+            merged.perSite = globalStored.perSite;
+        } else if (merged.perSite !== DEFAULTS.perSite) {
+            merged.perSite = DEFAULTS.perSite;
+            merged._needsSave = true;
+        }
+
         // 一次性迁移：老版本（<=4.0）把 autoHideFullscreen 默认存成了 true，
         // 这些用户的 localStorage 里已经写死了 true，光改 DEFAULTS 是无效的。
         // 只迁移一次，迁移后用户手动勾选的“全屏自动隐藏”仍会被尊重。
@@ -7039,23 +7052,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 <label>沉浸淡出: <span id="ets-immersiveFade-val">${config.immersiveFade}</span>s（0=常显）</label>
                 <input type="range" id="ets-immersiveFade" min="0" max="60" step="5" value="${config.immersiveFade}">
 
-                <label class="ets-divider">保存</label>
-                <button id="ets-save">保存设置</button>
-                <div class="ets-hint">调整后立即生效；点“保存设置”会写入油猴存储（并双写 localStorage 兜底）。</div>
-
                 <label class="ets-divider">导入/导出（当前站点）</label>
                 <div class="ets-row">
                     <button id="ets-export" class="ets-half-btn">导出当前配置</button>
                     <button id="ets-import" class="ets-half-btn">导入配置</button>
                 </div>
                 <input type="file" id="ets-fileInput" accept=".json" style="display:none">
-
-                <label class="ets-divider">备份 / 恢复（含所有站点）</label>
-                <div class="ets-row">
-                    <button id="ets-backup" class="ets-half-btn">备份全部配置</button>
-                    <button id="ets-restore" class="ets-half-btn">恢复备份</button>
-                </div>
-                <input type="file" id="ets-backupInput" accept=".json" style="display:none">
+                <div class="ets-hint">改动即时保存；跨站点备份 / 恢复见面板底部工具里的「备份 / 导入设置」。</div>
 
                 <button id="ets-reset">重置默认</button>
                 <div id="ets-detectState" class="ets-site-info">识别结果 → 剧名：—　集数：—</div>
@@ -7095,8 +7098,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         perSiteEl.checked = config.perSite;
         perSiteEl.onchange = () => {
             config.perSite = perSiteEl.checked;
-            saveConfig();
-            location.reload();
+            // v11.6：开关值只写全局键（saveConfig 里已同步），切到新键后立即把当前配置落一份，
+            // 保证切换瞬间画面不变；随后刷新让 loadConfig 按新区间重读。
+            try { saveConfig(); } catch (e) {}
+            showToast(perSiteEl.checked ? '已开启：各网站分别保存配置' : '已关闭：所有网站共用一份配置');
+            setTimeout(() => location.reload(), 400);
         };
 
         // 视频站白名单：可手动加/粘贴多行，可导入导出（txt/json，每行一个域名），改完刷新页面完全生效
@@ -7413,14 +7419,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             applyTitleStyle();
         };
 
-        // v6.0 保存选项：显式落盘 + 立即重绘 + 轻提示，避免用户不确定有没有存上
-        panelEl.querySelector('#ets-save').onclick = () => {
+        // v11.6：「保存设置」按钮已移除（改动即时落盘），保留原逻辑给可能的外部调用
+        function saveNow(showTip) {
             const ok = saveConfig();
             applyTitleStyle();
             applyAvatarStyle();
             updateTitle();
-            showToast(ok ? '设置已保存（重启浏览器后依然生效）' : '保存失败：浏览器或扩展拒绝写入存储');
-        };
+            if (showTip !== false) showToast(ok ? '设置已保存（重启浏览器后依然生效）' : '保存失败：浏览器或扩展拒绝写入存储');
+            return ok;
+        }
 
         // v6.0 设置头像
         const avUrlEl = panelEl.querySelector('#ets-avatarUrl');
@@ -7570,35 +7577,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             fileInput.value = '';
         };
 
-        // 备份 / 恢复：跨站点全量（换设备、重装、换浏览器时用）
-        const backupInput = panelEl.querySelector('#ets-backupInput');
-        panelEl.querySelector('#ets-backup').onclick = () => {
-            const data = storedSnapshot();
-            const n = Object.keys(data).length;
-            if (!n) { alert('没有读到任何已保存配置'); return; }
-            downloadJsonFile(backupEnvelope('full', data), `episode-title-backup-${Date.now()}.json`);
-            alert(`已导出 ${n} 项配置（含所有站点），重装后可点「恢复备份」导入`);
-        };
-        panelEl.querySelector('#ets-restore').onclick = () => backupInput.click();
-        backupInput.onchange = (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                try {
-                    const box = readBackupBox(JSON.parse(ev.target.result));
-                    if (box.script && box.script !== BACKUP_SCRIPT && !confirm(`这份备份来自 ${box.script}，仍要导入吗？`)) return;
-                    const n = applyStoredSnapshot(box.data);
-                    if (!n) throw new Error('empty');
-                    alert(`已恢复 ${n} 项配置，页面将刷新生效`);
-                    location.reload();
-                } catch (err) {
-                    alert('备份文件无效！');
-                }
-            };
-            reader.readAsText(file);
-            backupInput.value = '';
-        };
+        // v11.6：跨站点「备份 / 恢复」按面板去重，统一走面板底部工具条里的「备份 / 导入设置」
+
 
         panelEl.querySelector('#ets-reset').onclick = () => {
             if (confirm('确认重置为默认配置？')) {
