@@ -931,6 +931,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return out;
   }
 
+  // 结束记录：分析出候选、停计时、切到记录页展示
   function finishRecord() {
     const list = analyzeRecord();
     stopRecordTimer();
@@ -940,6 +941,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     renderPanel();
   }
 
+  // 应用勾选候选：把勾上(pick)的项写进规则（storage 按 scope+key、cookie 按 name 去重更新，默认 hold 保持），无勾选项提示，保存后回规则页
   function applyCands() {
     let added = 0;
     state.cands.forEach(function (c) {
@@ -1076,6 +1078,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   padding:9px 10px;font-size:11px;color:#fde68a;line-height:1.6;margin-top:8px}
 `;
 
+  // 建 DOM 元素：tag 标签名、cls 类名、text 文本内容，返回节点
   function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -1083,6 +1086,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return n;
   }
 
+  // 弹出浮动提示 msg：面板开着挂面板内，否则挂根节点；2.2 秒后自动消失，重复触发刷新计时
   function toast(msg) {
     const ui = state.ui;
     if (!ui) return;
@@ -1095,6 +1099,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     state.toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2200);
   }
 
+  // 确保面板 DOM 已建：已存在直接返回 state.ui；否则创建根容器/面板/提示节点并缓存
   function ensureUI() {
     if (state.ui) return state.ui;
     const root = document.documentElement || document.body;
