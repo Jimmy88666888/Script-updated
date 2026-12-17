@@ -1869,7 +1869,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
     if (!state.cands.length) {
       bd.appendChild(el('div', 'empty',
-        '结束记录后，这里会按可信度列成 chip，分数高的默认勾上。\n分数 = 变没变 + 写入次数 + 值形态。'));
+        '结束记录后，这里只列出识别为主要设置的项；日志、设备指纹、播放统计等运行态数据已自动排除。\n分数 = 变没变 + 写入次数 + 值形态。'));
     } else {
       const chips = el('div', 'chips pick');
       state.cands.forEach(function (c) {
@@ -1908,7 +1908,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       bar.appendChild(none);
       bd.appendChild(bar);
 
-      const pickTip = el('div', 'meta', '分数 ≥ 4 的默认已勾（亮边）；点 chip 勾选 / 取消，或先「全选」。勾好后点「应用选中」；悬停 / 长按 chip 看原始 key。');
+      const pickTip = el('div', 'meta', '已自动排除日志、指纹、统计等运行态项；列出的主要设置默认已勾（亮边）。点 chip 勾选 / 取消，或先「全选」，勾好后点「应用选中」；悬停 / 长按 chip 看原始 key。');
       bd.appendChild(pickTip);
     }
 
