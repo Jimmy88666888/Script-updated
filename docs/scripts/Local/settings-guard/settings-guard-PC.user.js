@@ -305,21 +305,22 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
   /* ===================== 基础 ===================== */
 
-  const IS_MOBILE = false;
-  const W = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
-  const SEP = '\u0001';
+  const IS_MOBILE = false;  // 是否手机版（电脑端恒为 false）
+  const W = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;  // 页面真实窗口对象（油猴沙箱外）
+  const SEP = '\u0001';     // 存储键内部分隔符：scope + SEP + key，避免与站点自身键名冲突
 
-  const IS_TOP = (function () { try { return window.top === window.self; } catch (e) { return false; } })();
-  const RAW_HOST = (location.hostname || '').toLowerCase();
-  const HOST = RAW_HOST.replace(/^www\./, '');
+  const IS_TOP = (function () { try { return window.top === window.self; } catch (e) { return false; } })();  // 是否顶层页（非 iframe）
+  const RAW_HOST = (location.hostname || '').toLowerCase();  // 当前完整主机名（小写）
+  const HOST = RAW_HOST.replace(/^www\./, '');  // 去掉 www. 后的主机名
 
+  // 多级公共后缀：这些后缀需再往上取一级（如 www.xxx.com.cn 归到 xxx.com.cn）
   const MULTI_SUFFIX = [
     'com.cn', 'net.cn', 'org.cn', 'gov.cn', 'edu.cn',
     'com.hk', 'com.tw', 'com.mo', 'co.jp', 'co.uk',
     'com.au', 'com.kr', 'com.sg', 'co.nz', 'com.br'
   ];
 
-  function baseDomain(host) {
+  function baseDomain(host) {  // 取可注册主域（IP 与单段名原样返回）
     if (!host) return '';
     if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return host;
     if (host.indexOf('.') === -1) return host;
@@ -330,10 +331,10 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return last2;
   }
 
-  const SITE = baseDomain(HOST) || HOST || 'unknown';
-  const K_RULES = 'sg:rules:' + SITE;
-  const K_WIN = 'sg:window';
-  const K_POS = 'sg:pos:' + SITE;
+  const SITE = baseDomain(HOST) || HOST || 'unknown';  // 本站主域，规则按它分组存储
+  const K_RULES = 'sg:rules:' + SITE;   // 本站规则存储键（storage / cookie / ui 规则）
+  const K_WIN = 'sg:window';           // 记录窗口时长（毫秒）设置键
+  const K_POS = 'sg:pos:' + SITE;      // 面板悬浮位置键（本站）
   const K_OLD = 'kms:rules:' + SITE;    // 早期原型版本留下的键，读一次做迁移
   const K_WL = 'sg.hosts.wl';           // 本脚本自己的白名单
   const K_BL = 'gt_hosts_bl';           // 与剧集 / 字幕 / 手势三套脚本共用的黑名单
@@ -344,19 +345,60 @@ PCP.bindHotkey('Ctrl+Alt+G');
      条目写裸域即可，匹配时自动包含子域（m.iyf.tv 命中 iyf.tv）。 */
   const DEFAULT_WL = [
     // —— 国内 ——
-    'bilibili.com', 'b23.tv', 'acfun.cn',
-    'iqiyi.com', 'iq.com', 'youku.com', 'v.qq.com', 'film.qq.com',
-    'mgtv.com', 'sohu.com', 'tv.sohu.com', 'le.com', '1905.com', 'pptv.com',
-    'douyin.com', 'iesdouyin.com', 'ixigua.com', 'kuaishou.com', 'haokan.baidu.com',
-    'miguvideo.com', 'wasu.tv', 'cntv.cn', 'cctv.com', 'yangshipin.cn',
+    'bilibili.com',      // 哔哩哔哩
+    'b23.tv',            // 哔哩哔哩短链
+    'acfun.cn',          // A 站（AcFun）
+    'iqiyi.com',         // 爱奇艺
+    'iq.com',            // 爱奇艺（短域）
+    'youku.com',         // 优酷
+    'v.qq.com',          // 腾讯视频
+    'film.qq.com',       // 腾讯视频影视频道
+    'mgtv.com',          // 芒果 TV
+    'sohu.com',          // 搜狐视频
+    'tv.sohu.com',       // 搜狐视频频道
+    'le.com',            // 乐视视频
+    '1905.com',          // 电影网（1905）
+    'pptv.com',          // PP 视频（聚力）
+    'douyin.com',        // 抖音
+    'iesdouyin.com',     // 抖音分享页
+    'ixigua.com',        // 西瓜视频
+    'kuaishou.com',      // 快手
+    'haokan.baidu.com',  // 百度好看视频
+    'miguvideo.com',     // 咪咕视频
+    'wasu.tv',           // 华数 TV
+    'cntv.cn',           // 央视网（CNTV）
+    'cctv.com',          // 央视网
+    'yangshipin.cn',     // 央视频
     // —— 海外 ——
-    'youtube.com', 'youtu.be', 'netflix.com', 'disneyplus.com', 'hulu.com',
-    'primevideo.com', 'max.com', 'hbomax.com', 'peacocktv.com', 'paramountplus.com',
-    'twitch.tv', 'vimeo.com', 'dailymotion.com', 'crunchyroll.com',
-    'niconico.jp', 'nicovideo.jp', 'abema.tv', 'viki.com', 'wetv.vip', 'bilibili.tv',
-    'ted.com', 'weverse.io',
+    'youtube.com',       // YouTube
+    'youtu.be',          // YouTube 短链
+    'netflix.com',       // 网飞（Netflix）
+    'disneyplus.com',    // 迪士尼+（Disney+）
+    'hulu.com',          // Hulu
+    'primevideo.com',    // 亚马逊 Prime Video
+    'max.com',           // Max（原 HBO Max）
+    'hbomax.com',        // HBO Max
+    'peacocktv.com',     // 孔雀（Peacock）
+    'paramountplus.com', // 派拉蒙+（Paramount+）
+    'twitch.tv',         // Twitch 直播
+    'vimeo.com',         // Vimeo
+    'dailymotion.com',   // Dailymotion
+    'crunchyroll.com',   // Crunchyroll 动漫
+    'niconico.jp',       // Niconico（日站）
+    'nicovideo.jp',      // Niconico 动画
+    'abema.tv',          // Abema（日站）
+    'viki.com',          // Viki 海外剧
+    'wetv.vip',          // 腾讯视频海外版（WeTV）
+    'bilibili.tv',       // 哔哩哔哩海外站
+    'ted.com',           // TED 演讲
+    'weverse.io',        // Weverse 韩团社区
     // —— 小众（按需补充）——
-    'olevod.com', 'iyf.tv', 'huaren.live', 'kubb.tv', 'szctv.com', 'ondemandchina.com'
+    'olevod.com',        // 欧乐影视
+    'iyf.tv',            // 我爱影视
+    'huaren.live',       // 华人直播
+    'kubb.tv',           // KUBB 影视
+    'szctv.com',         // 长城影视
+    'ondemandchina.com'  // 华语点播
   ];
 
   const WIN_OPTS = [60000, 180000, 300000];
