@@ -2,14 +2,14 @@
 // @name         视频全屏显示时间（电脑版）
 // @name:en      Fullscreen Clock (Desktop)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.1.0.0.0
+// @version      11.1.1.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-17 11.1.1.0.0 各分类（名称 / 日期 / 阴历 / 周几 / 时间 / 天气）之间改用「·」分格符代替空格；农历十一月→冬月、十二月→腊月、一月→正月
 // @changelog   2026-12-16 11.1.0.0.0 新增 Ctrl+Alt+T 打开时钟设置面板；菜单仍保留「设置」；避开 Alt+Shift 组合，防止和截录屏脚本抢键
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.1.1.0.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 0.1.1.0 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
-// @changelog   2026-12-14 1.1.0 页面/播放窗口分工（默认开）：底部多时区条只在页面显示、全屏隐藏，顶部时间条只在全屏/播放窗口显示、页面不挂；设置里可关掉恢复旧行为
 
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整。
 // @description:en Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
@@ -2124,6 +2124,9 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     const LUNAR_DAY = ["", "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
         "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
         "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"];
+    // 农历月份别称兜底：不同 ICU 版本可能返回「十一月 / 十二月 / 一月」，统一改成传统别称
+    // （精确匹配，闰月如「闰十一月」不会命中，保持原样）
+    const LUNAR_MONTH_ALIAS = { "十一月": "冬月", "十二月": "腊月", "一月": "正月" };
     let lunarFmt = null;
     try {
         // 用浏览器内置的中国历法（ICU），不引外部库
@@ -2150,7 +2153,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             const parts = lunarFmt.formatToParts(date);
             let month = "", day = "", hasYearName = false;
             for (let i = 0; i < parts.length; i++) {
-                if (parts[i].type === "month") month = parts[i].value;
+                if (parts[i].type === "month") month = LUNAR_MONTH_ALIAS[parts[i].value] || parts[i].value;
                 else if (parts[i].type === "day") day = parts[i].value;
                 else if (parts[i].type === "yearName") hasYearName = true;
             }
@@ -2779,7 +2782,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         if (showWeekday) parts.push(o.weekday);
         parts.push(clock);
         if (w) parts.push(w);
-        return parts.join(" ").replace(/\s+/g, " ").trim();
+        return parts.filter(Boolean).join(" · ").trim();
     }
 
     function paintBottomBar(bar, date, fontHookTarget) {
