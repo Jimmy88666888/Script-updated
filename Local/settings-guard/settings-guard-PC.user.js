@@ -1490,6 +1490,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
   /* ---------- 规则页 ---------- */
 
+  // 模式切换按钮：三态循环 hold 保持 / force 强制 / passive 仅观察；点击切换后保存规则并刷新按钮文案
   function modeBtn(rule, isCookie) {
     const order = ['hold', 'force', 'passive'];
     const label = { hold: '保持', force: '强制', passive: '仅观察' };
@@ -1809,6 +1810,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
   /* ---------- 记录页 ---------- */
 
+  // 刷新记录倒计时：显示剩余秒数与已用时长；无记录时清空
   function paintRecTime() {
     const node = state.ui && state.ui.panel ? state.ui.panel.querySelector('[data-sg="rectime"]') : null;
     if (!node) return;
