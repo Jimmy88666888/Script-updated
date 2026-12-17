@@ -2,14 +2,15 @@
 // @name         视频字幕外挂调节（手机版）
 // @name:en      Subtitle Adjuster (Mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.5.2.0.0
+// @version      12.5.3.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-17 12.5.3.0.0 YouTube 外挂字幕落不了底 + 手机站与外挂叠字：外挂字幕在 YouTube 上直接按底定位（全屏贴屏幕底、非全屏停播放器/画面底）；外挂启用时对 YouTube caption 树挂 childList 观察器，站点每句新造的 caption 节点立刻隐藏，不再和外挂同时显示
 // @changelog   2026-12-17 12.5.2.0.0 修「非全屏字幕以页面为底、跳出窗口外」：站点字幕层若挂在整页级容器里（bottom 按整页高度算），实测已落到画面下方或视口外时按 offsetParent 换算成 px 钉回画面底；YouTube 同口径——全屏才落屏幕底，非全屏勾「字幕放进黑条/屏幕底」也只停在播放器/画面底、不落整窗底；电脑版同步
 // @changelog   2026-12-17 12.5.1.4.0 「进度条下方」改按控制栏下沿定位（iqBarBottom），不再用 outerBlackBand/视口底；手机 YouTube 字幕贴在播放器底部附近，不甩到整页推荐流
 // @changelog   2026-12-17 12.5.1.2.0 移动端镜像层定位排查：控制台新增 __vsaMirrorDebug() 诊断出口，回传镜像/本地层几何、参照系祖先变换、video 与视口尺寸、隐藏层数量与轨迹；定位逻辑不变
 // @changelog   2026-12-17 12.5.1.1.0 「进度条下方」站点字幕覆盖层改贴页面/视口最底：底沿锚定屏幕底（fixed），不再被播放器下方推荐流/简介上沿截断；本地外挂字幕定位口径不变，电脑版同步
-// @changelog   2026-12-17 12.5.1.0.0 修移动端页面悬浮面板「非全屏字号」调不动：该项的标题与滑条被误写进「字号」那一行，两个滑条挤在一行里各被压成极窄；现已拆成独立一行并补上自己的锁定按钮
+
 
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
 // @description:en Mobile build: bottom-sheet panel with large touch targets; same subtitle size/color/outline/background/position/opacity controls; ignores danmaku and overlays.
