@@ -105,9 +105,11 @@ function __mkPCPanel(key, titleText) {
   var realReg = (typeof GM_registerMenuCommand === 'function') ? GM_registerMenuCommand : null;
   var realUnreg = (typeof GM_unregisterMenuCommand === 'function') ? GM_unregisterMenuCommand : null;
 
+  // 判断菜单标签是否名单类（名单/白名单/黑名单）：这类走油猴菜单命令注册
   function isMenuBound(label) {
     return /名单|白名单|黑名单/.test(String(label));
   }
+  // 判断菜单标签是否设置类（设置/面板/配置/选项）：归入面板工具区的「设置」分组
   function isSettingRow(label) {
     return /设置|面板|配置|选项/.test(String(label));
   }
@@ -212,21 +214,25 @@ function __mkPCPanel(key, titleText) {
     adapter = a || null;
     return true;
   }
+  // 面板当前是否已打开（经 adapter.isOpen 判断）
   function isOn() {
     try { return !!(adapter && adapter.isOpen && adapter.isOpen()); } catch (e) { return false; }
   }
+  // 打开面板（经 adapter.open），成功返回 true
   function open() {
     try {
       if (adapter && adapter.open) { adapter.open(); return true; }
     } catch (e) { try { console.warn('[PCP] open', e); } catch (_) {} }
     return false;
   }
+  // 关闭面板（经 adapter.close），成功返回 true
   function close() {
     try {
       if (adapter && adapter.close) { adapter.close(); return true; }
     } catch (e) { try { console.warn('[PCP] close', e); } catch (_) {} }
     return false;
   }
+  // 切换面板：开着就关，关着就开
   function toggle() {
     if (isOn()) close(); else open();
   }
@@ -241,6 +247,7 @@ function __mkPCPanel(key, titleText) {
   }
 
   /* 快捷键：'Ctrl+Alt+H' 这类写法，同样是开 / 关自身面板 */
+  // 注册快捷键：combo 如 'Ctrl+Alt+G'，解析修饰键(ctrl/alt/shift/meta)与主键，命中且不在输入框内时切换面板
   function bindHotkey(combo) {
     if (!combo) return;
     var parts = String(combo).split('+').map(function (s) { return s.trim().toLowerCase(); });
@@ -266,9 +273,11 @@ function __mkPCPanel(key, titleText) {
   var fabAdapter = null;
   var fabMenuId = null;
 
+  // 悬浮按钮当前是否隐藏（经 adapter.isHidden）
   function fabHidden() {
     try { return !!(fabAdapter && fabAdapter.isHidden && fabAdapter.isHidden()); } catch (e) { return false; }
   }
+  // 刷新悬浮按钮显隐菜单项：注销旧项、按当前隐藏态重建文案（已隐藏/显示中），点击切换隐藏状态
   function refreshFabMenu() {
     if (!realReg || !fabAdapter || !IS_TOP_FRAME) return;
     if (fabMenuId && realUnreg) { try { realUnreg(fabMenuId); } catch (e) {} }
@@ -283,6 +292,7 @@ function __mkPCPanel(key, titleText) {
       });
     } catch (e) {}
   }
+  // 接入悬浮按钮适配器 a（含 label/isHidden/setHidden），接入后刷新显隐菜单项
   function attachFab(a) {
     fabAdapter = a || null;
     if (fabAdapter) refreshFabMenu();
