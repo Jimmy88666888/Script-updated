@@ -2144,7 +2144,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         #${uid} .gt-lock-shield { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2147483645; background: rgba(0,0,0,0); touch-action: none; display: none; pointer-events: auto; }
         :fullscreen #${uid} .gt-lock-shield, .gt-fullscreen-active #${uid} .gt-lock-shield { position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; }
         
-        #${uid} .gt-btn-base { position: absolute; width: ${26 * S}px; height: ${26 * S}px; display: flex; align-items: center; justify-content: center; z-index: 2147483647; opacity: 0; pointer-events: none; transition: opacity 0.3s ease, transform 0.15s ease; border: none; background: transparent; color: rgba(255, 255, 255, 0.95); filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.8)); }
+        #${uid} .gt-btn-base { position: absolute; width: ${26 * S}px; height: ${26 * S}px; display: flex; align-items: center; justify-content: center; z-index: 2147483647; opacity: 0; pointer-events: none; transition: opacity 0.3s ease, transform 0.15s ease; border: none; border-radius: 50%; background: rgba(0,0,0,0.45); color: #fff; filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.8)); }
         #${uid} .gt-btn-base * { pointer-events: none !important; }
         #${uid} .gt-btn-base svg { width: ${15 * S}px; height: ${15 * S}px; transition: all 0.2s ease; transform-origin: center center; fill: none !important; stroke: currentColor !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
         #${uid} .gt-btn-base svg * { fill: none !important; stroke: currentColor !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
@@ -2171,17 +2171,19 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         #${uid} .gt-seek-val-btn { top: ${(10 + 28) * S}px; left: ${offX}; }
         #${uid} .gt-jump-btn { top: ${(10 + 56) * S}px; left: ${offX}; }
         #${uid} .gt-fit-btn { top: ${(10 + 84) * S}px; left: ${offX}; }
-        #${uid} .gt-shot-btn { top: ${(10 + 112) * S}px; left: ${offX}; }
+        #${uid} .gt-intro-btn { top: ${(10 + 112) * S}px; left: ${offX}; }
         
         #${uid} .gt-reset-speed-btn { top: ${(10 + 140) * S}px; left: ${offX}; width: auto !important; padding: 0 ${4 * S}px; }
         #${uid} .gt-ab-btn { top: ${10 * S}px; left: calc(${offX} + ${36 * S}px); width: ${36 * S}px !important; padding: 0 !important; }
         #${uid} .gt-abc-btn { top: ${10 * S}px; left: calc(${offX} + ${(36 + 40) * S}px); width: ${28 * S}px !important; padding: 0 !important; }
 
         #${uid} .gt-xmode-btn { display: none; }
-        #${uid} .gt-pip-btn { top: ${10 * S}px; right: ${offX}; }
+        #${uid} .gt-shot-btn { top: ${10 * S}px; right: ${offX}; }
+        #${uid} .gt-pip-btn { top: ${(10 + 28) * S}px; right: ${offX}; }
         #${uid} .gt-lock-btn { top: calc(50% - ${32 * S}px); right: ${offX}; transform: translateY(-50%); }
         #${uid} .gt-mode-btn { top: calc(50% + ${32 * S}px); right: ${offX}; transform: translateY(-50%); }
         #${uid} .gt-reset-zoom-btn { top: calc(50% + ${62 * S}px); right: ${offX}; transform: translateY(-50%); }
+        #${uid} .gt-outro-btn { top: calc(50% + ${92 * S}px); right: ${offX}; transform: translateY(-50%); }
         
         :fullscreen #${uid} .gt-btn-base, .gt-fullscreen-active #${uid} .gt-btn-base { width: ${38 * FS}px !important; height: ${38 * FS}px !important; }
         :fullscreen #${uid}.gt-ui-visible .gt-btn-base, .gt-fullscreen-active #${uid}.gt-ui-visible .gt-btn-base { opacity: 0.5 !important; }
@@ -2195,18 +2197,20 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         :fullscreen #${uid} .gt-seek-val-btn, .gt-fullscreen-active #${uid} .gt-seek-val-btn { top: calc(20px + ${96 * FS}px) !important; left: ${fsOffX} !important; }
         :fullscreen #${uid} .gt-jump-btn, .gt-fullscreen-active #${uid} .gt-jump-btn { top: calc(20px + ${144 * FS}px) !important; left: ${fsOffX} !important; }
         :fullscreen #${uid} .gt-fit-btn, .gt-fullscreen-active #${uid} .gt-fit-btn { top: calc(20px + ${192 * FS}px) !important; left: ${fsOffX} !important; }
-        :fullscreen #${uid} .gt-shot-btn, .gt-fullscreen-active #${uid} .gt-shot-btn { top: calc(20px + ${240 * FS}px) !important; left: ${fsOffX} !important; }
+        :fullscreen #${uid} .gt-intro-btn, .gt-fullscreen-active #${uid} .gt-intro-btn { top: calc(20px + ${240 * FS}px) !important; left: ${fsOffX} !important; }
         :fullscreen #${uid} .gt-copy-btn, .gt-fullscreen-active #${uid} .gt-copy-btn { top: calc(20px + ${288 * FS}px) !important; left: ${fsOffX} !important; }
         
         :fullscreen #${uid} .gt-reset-speed-btn, .gt-fullscreen-active #${uid} .gt-reset-speed-btn { top: calc(20px + ${336 * FS}px) !important; left: ${fsOffX} !important; padding: 0 8px !important; }
         :fullscreen #${uid} .gt-ab-btn, .gt-fullscreen-active #${uid} .gt-ab-btn { top: 20px !important; left: calc(${fsOffX} + ${48 * FS}px) !important; width: ${48 * FS}px !important; padding: 0 !important; }
         :fullscreen #${uid} .gt-abc-btn, .gt-fullscreen-active #${uid} .gt-abc-btn { top: 20px !important; left: calc(${fsOffX} + ${(48 + 54) * FS}px) !important; width: ${36 * FS}px !important; padding: 0 !important; }
 
-        :fullscreen #${uid} .gt-xmode-btn, .gt-fullscreen-active #${uid} .gt-xmode-btn { display: flex !important; top: calc(20px + ${48 * FS}px) !important; right: ${fsOffX} !important; }
-        :fullscreen #${uid} .gt-pip-btn, .gt-fullscreen-active #${uid} .gt-pip-btn { top: 20px !important; right: ${fsOffX} !important; }
+        :fullscreen #${uid} .gt-shot-btn, .gt-fullscreen-active #${uid} .gt-shot-btn { top: 20px !important; right: ${fsOffX} !important; }
+        :fullscreen #${uid} .gt-pip-btn, .gt-fullscreen-active #${uid} .gt-pip-btn { top: calc(20px + ${48 * FS}px) !important; right: ${fsOffX} !important; }
+        :fullscreen #${uid} .gt-xmode-btn, .gt-fullscreen-active #${uid} .gt-xmode-btn { display: flex !important; top: calc(20px + ${96 * FS}px) !important; right: ${fsOffX} !important; }
         :fullscreen #${uid} .gt-lock-btn, .gt-fullscreen-active #${uid} .gt-lock-btn { top: calc(50% - ${35 * FS}px) !important; right: ${fsOffX} !important; transform: translateY(-50%) !important; }
         :fullscreen #${uid} .gt-mode-btn, .gt-fullscreen-active #${uid} .gt-mode-btn { top: calc(50% + ${35 * FS}px) !important; right: ${fsOffX} !important; transform: translateY(-50%) !important; }
         :fullscreen #${uid} .gt-reset-zoom-btn, .gt-fullscreen-active #${uid} .gt-reset-zoom-btn { top: calc(50% + ${75 * FS}px) !important; right: ${fsOffX} !important; transform: translateY(-50%) !important; }
+        :fullscreen #${uid} .gt-outro-btn, .gt-fullscreen-active #${uid} .gt-outro-btn { top: calc(50% + ${105 * FS}px) !important; right: ${fsOffX} !important; transform: translateY(-50%) !important; }
         
         #${uid} .gt-seek-msg { 
             position: absolute !important; top: 45% !important; 
@@ -2676,8 +2680,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
 
         if (tglL && tglR) {
             if (!vState.isScreenLocked) {
-                applyColLayout('l', tglL, colL, vState.expL, ['gt-rotate-btn', 'gt-seek-mode-btn', 'gt-seek-val-btn', 'gt-jump-btn', 'gt-fit-btn', 'gt-shot-btn', 'gt-reset-speed-btn', 'gt-intro-btn']);
-                applyColLayout('r', tglR, colR, vState.expR, ['gt-pip-btn', 'gt-lock-btn', 'gt-mode-btn', 'gt-reset-zoom-btn', 'gt-xmode-btn', 'gt-outro-btn']);
+                applyColLayout('l', tglL, colL, vState.expL, ['gt-rotate-btn', 'gt-seek-mode-btn', 'gt-seek-val-btn', 'gt-jump-btn', 'gt-fit-btn', 'gt-intro-btn', 'gt-reset-speed-btn']);
+                applyColLayout('r', tglR, colR, vState.expR, ['gt-shot-btn', 'gt-pip-btn', 'gt-lock-btn', 'gt-mode-btn', 'gt-reset-zoom-btn', 'gt-xmode-btn', 'gt-outro-btn']);
             } else {
                 tglL.style.display = 'none'; tglR.style.display = 'none';
             }
