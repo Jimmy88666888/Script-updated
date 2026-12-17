@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（手机版）
 // @name:en      Subtitle Adjuster (Mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.5.1.1.0
+// @version      12.5.1.2.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-17 12.5.1.2.0 移动端镜像层定位排查：控制台新增 __vsaMirrorDebug() 诊断出口，回传镜像/本地层几何、参照系祖先变换、video 与视口尺寸、隐藏层数量与轨迹；定位逻辑不变
 // @changelog   2026-12-17 12.5.1.1.0 「进度条下方」站点字幕覆盖层改贴页面/视口最底：底沿锚定屏幕底（fixed），不再被播放器下方推荐流/简介上沿截断；本地外挂字幕定位口径不变，电脑版同步
 // @changelog   2026-12-17 12.5.1.0.0 修移动端页面悬浮面板「非全屏字号」调不动：该项的标题与滑条被误写进「字号」那一行，两个滑条挤在一行里各被压成极窄；现已拆成独立一行并补上自己的锁定按钮
 // @changelog   2026-12-17 12.5.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 悬浮按钮」显隐 + 名单项，面板开关直接开字幕调节面板；字幕样式开关并入面板底部「🧰 工具」区
 // @changelog   2026-12-16 12.4.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关）；新增「隐藏悬浮按钮」，与原有「显示悬浮按钮」成对，隐藏即移除悬浮钮（不是贴边缩起）
-// @changelog   2026-12-16 12.4.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
 // @description:en Mobile build: bottom-sheet panel with large touch targets; same subtitle size/color/outline/background/position/opacity controls; ignores danmaku and overlays.
 // @author       Jackson Smith
@@ -4563,6 +4563,53 @@ aa-videoplayer .vjs-text-track-cue > div,
             let disp = null;
             try { disp = localEl ? getComputedStyle(localEl).display : null; } catch (e) { /* ignore */ }
             return { 字幕条数: localCues.length, 文件名: localName, 元素在页面上: !!(localEl && localEl.isConnected), 元素display: disp, 定时器: !!localTimer, 已隐藏站点字幕: localHideSoftActive, 播放器: v, 开关: config.enabled };
+        };
+    } catch (e) { /* ignore */ }
+
+    // 排查用：控制台执行 __vsaMirrorDebug() 打印站点字幕镜像覆盖层当前几何与 fixed 参照系
+    try {
+        window.__vsaMirrorDebug = () => {
+            const geo = (el) => {
+                if (!el) return null;
+                const r = el.getBoundingClientRect();
+                const cs = getComputedStyle(el);
+                return {
+                    connected: el.isConnected,
+                    id: el.id, tag: el.tagName, cls: String(el.className).slice(0, 80),
+                    display: cs.display, position: cs.position,
+                    top: cs.top, bottom: cs.bottom, left: cs.left,
+                    rect: { t: +r.top.toFixed(1), b: +r.bottom.toFixed(1), l: +r.left.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) },
+                    offsetParent: el.offsetParent ? (el.offsetParent.id || el.offsetParent.tagName) : null,
+                    parent: el.parentElement ? (el.parentElement.id || el.parentElement.tagName) : null
+                };
+            };
+            const v = pickVideo();
+            const vr = v ? v.getBoundingClientRect() : null;
+            const broken = [];
+            let n = iqMirrorEl;
+            while (n && n !== document.documentElement) {
+                const cs = getComputedStyle(n);
+                const bad = ['transform', 'filter', 'perspective', 'contain', 'will-change', 'backdrop-filter']
+                    .filter((k) => cs[k] && cs[k] !== 'none');
+                if (bad.length) broken.push({ tag: n.tagName, id: n.id, props: bad });
+                n = n.parentElement;
+            }
+            const out = {
+                innerW: window.innerWidth, innerH: window.innerHeight, dpr: window.devicePixelRatio,
+                url: location.href,
+                config: { enabled: config.enabled, iqBelowBar: config.iqBelowBar, cnOnly: config.cnOnly },
+                mirrorWorks: !!iqMirrorWorks,
+                mirrorLiveLayer: iqMirrorLiveLayer ? (iqMirrorLiveLayer.id || iqMirrorLiveLayer.className || iqMirrorLiveLayer.tagName) : null,
+                mirrorHideCount: iqHideEls ? iqHideEls.length : 0,
+                mirror: geo(iqMirrorEl),
+                local: geo(localEl),
+                video: vr ? { t: +vr.top.toFixed(1), b: +vr.bottom.toFixed(1), w: +vr.width.toFixed(1), h: +vr.height.toFixed(1), vw: v.videoWidth, vh: v.videoHeight } : null,
+                brokenAncestors: broken,
+                trace: vsaTraceBuf.slice(-12)
+            };
+            window.__vsaMirrorLast = out;
+            console.log('[vsa镜像诊断] ' + JSON.stringify(out, null, 2));
+            return out;
         };
     } catch (e) { /* ignore */ }
 
