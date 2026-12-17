@@ -404,6 +404,17 @@ PCP.bindHotkey('Ctrl+Alt+G');
       .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
   }
 
+  function writeList(key, arr) {
+    const list = (arr || []).map(normHost).filter(Boolean)
+      .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
+    const data = JSON.stringify(list);
+    try { GM_setValue(key, data); } catch (e) {}
+    const prev = bypass;
+    bypass = true;
+    try { localStorage.setItem(key, data); } catch (e) {} finally { bypass = prev; }
+    return list;
+  }
+
   function listHas(list, host) {
     const h = normHost(host || HOST);
     if (!h) return false;
@@ -1338,6 +1349,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
       op.textContent = o[1];
       fType.appendChild(op);
     });
+    fType.value = 'local';   // 显式选中第一项，别指望浏览器默认值
     const fKey = el('input', 'inp');
     fKey.placeholder = 'key，例如 player_quality';
     const fVal = el('input', 'inp');
