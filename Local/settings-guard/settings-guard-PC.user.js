@@ -2,14 +2,14 @@
 // @name         站点设置守护（电脑版）
 // @name:en      Site Settings Guard (Desktop)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      11.5.1.0.0
+// @version      11.6.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-16 11.6.0.0.0 新增直白列表：规则页顶部把已保存设置按类别列成 chip（音量 60%、清晰度 1080P、字幕 中文、弹幕 关、倍速 1.5 倍、画面比例 铺满……），悬停看原始 key 与模式；记录页结束分析先列「本次改动」chip，候选行改成「类别 + 人话值 + 原值」，不再只给 key 名
 // @changelog   2026-12-16 11.5.1.0.0 记录页候选加「全选 / 全不选」，并在没勾任何项就点「应用选中」时提示先勾选（以前会静默写入 0 条）；候选下方补一行说明：分数 ≥ 4 默认勾上
 // @changelog   2026-12-16 11.5.0.0.0 未启用站点打开面板不再报错（先载入规则再判断启用，面板顶部提示未启用、可直接加白名单）；面板开关菜单只在顶层帧注册，iframe 不再重复一套；规则页补全手动添加 cookie / ui 回纠正规则、规则值可就地改、一键清空本站规则；名单页可手动添加任意域名；导出复制按真实结果提示；视口变化不再重建面板（手机弹键盘不清空输入）；记录窗口到点弹提醒；名单读取改以 localStorage 为准，电脑版 / 手机版名单不再互相遮蔽
 // @changelog   2026-12-16 11.4.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+G 直接开 / 关设置守护面板；打开面板、开始记录、结束分析、备份导入这些面板标签页里已有的菜单项删除；插件菜单新增「悬浮按钮」开关（sg.fabHidden，真 display:none）
 // @changelog   2026-12-16 11.3.0.0.0 菜单只留名单项与面板开关，其余并入悬浮面板；新增「隐藏 / 显示悬浮按钮」（sg.fabHidden + display:none 真隐藏）；Ctrl+Alt+G 开关面板
-// @changelog   2026-12-16 11.2.0.0.0 新增「备份」页：名单（白/黑）+ 规则（storage/cookie/ui）可导出为 JSON（本页 / 全部站点）、可复制到剪贴板、可从文本或文件导入并按站点合并（同项以文件为准）；支持「另存到 OneDrive 文件夹」走网盘客户端同步；新增站点索引，导出全部时按它遍历
 // @description  让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理，悬浮齿轮 + 面板，不改站点代码。
 // @description:en Keep per-site settings (video quality, danmaku, playback speed, autoplay) alive across reloads: guards storage and cookie writes in three modes, re-applies visible UI choices, auto-detects changed keys by snapshot diff, stores rules per registrable domain and works inside iframes. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @author       Jackson Smith
@@ -828,6 +828,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
         scope: scope === 'sessionStorage' ? 'session' : 'local',
         key: key,
         value: value,
+        before: before === undefined ? null : String(before),
         changedFromBaseline: before !== undefined,
         distinct: Math.max(meta.vals.length, 1),
         count: meta.count
@@ -850,6 +851,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
         scope: '-',
         key: name,
         value: value,
+        before: before === undefined ? null : String(before),
         changedFromBaseline: before !== undefined,
         distinct: Math.max(meta.vals.length, 1),
         count: meta.count
@@ -988,6 +990,13 @@ PCP.bindHotkey('Ctrl+Alt+G');
 .kv{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:6px 0;
   border-bottom:1px dashed rgba(120,180,255,.12)}
 .kv b{font-weight:600;color:#c3cfe8}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;max-width:100%;
+  background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.28);font-size:12px;color:#dff4ff}
+.chip b{font-weight:700;color:#9fe8ff;white-space:nowrap}
+.chip span{color:#e6ecff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:168px}
+.chip.ui{background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.3)}
+.cat{font-size:12px;font-weight:600;color:#cfe6ff;margin-bottom:2px}
 .edit{margin-top:6px}
 .edit .inp{margin-bottom:6px}
 .edit .bar{margin-top:6px}
@@ -1210,6 +1219,123 @@ PCP.bindHotkey('Ctrl+Alt+G');
     renderFab();
   }
 
+  /* ===================== 直白名称与值 ===================== */
+
+  /* key -> 设置类别（音量、清晰度、画面比例、字幕……）；认不出就返回空 */
+  function friendlyOf(key) {
+    const k = String(key || '');
+    const rules = [
+      ['清晰度', /quality|definition|resolution|clarity|video_?qn|(^|[^a-z])qn([^a-z]|$)|清晰度/i],
+      ['音量', /volume|(^|[^a-z])vol([^a-z]|$)|sound_?level|音量/i],
+      ['静音', /mute|silent|静音/i],
+      ['倍速', /playback_?rate|(^|[^a-z])speed([^a-z]|$)|倍速|播放速度/i],
+      ['弹幕', /danmaku|danmu|barrage|弹幕/i],
+      ['字幕', /subtitle|caption|sub_?lang|字幕/i],
+      ['画面比例', /aspect|screen_?mode|display_?mode|fill_?mode|player_?ratio|画面比例/i],
+      ['自动连播', /autoplay|auto_?next|next_?play|连续播放|连播/i],
+      ['记忆播放', /resume|remember|playback_?progress|watched|last_?time|记忆/i],
+      ['循环', /(^|[^a-z])loop([^a-z]|$)|repeat|循环/i],
+      ['画中画', /(^|[^a-z])pip([^a-z]|$)|picture_?in_?picture|画中画/i],
+      ['音轨', /audio_?track|track_?id|audio_?lang|音轨/i],
+      ['亮度', /brightness|亮度/i],
+      ['HDR', /hdr|dolby|杜比/i],
+      ['跳过片头', /(^|[^a-z])skip([^a-z]|$)|intro|片头/i],
+      ['全屏', /fullscreen|full_?screen|全屏/i],
+      ['音量增强', /boost|(^|[^a-z])gain([^a-z]|$)|增强/i],
+      ['播放器设置', /player|player_?config|setting|prefer/i]
+    ];
+    for (const item of rules) if (item[1].test(k)) return item[0];
+    return '';
+  }
+
+  function modeLabel(m) {
+    return m === 'force' ? '强制' : (m === 'passive' ? '仅观察' : '保持');
+  }
+
+  function truthyVal(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    return s === '1' || s === 'true' || s === 'on' || s === 'yes' || s === 'open';
+  }
+
+  const QUALITY_NAMES = {
+    '16': '360P', '32': '480P', '64': '720P', '74': '720P60', '80': '1080P',
+    '112': '1080P+', '116': '1080P60', '120': '4K', '125': 'HDR', '126': '杜比视界',
+    'uhd': '4K', '4k': '4K', '2160': '4K', '2160p': '4K',
+    'fhd': '1080P', '1080': '1080P', '1080p': '1080P',
+    'hd': '720P', '720': '720P', '720p': '720P',
+    'sd': '480P', '480': '480P', '480p': '480P',
+    '360': '360P', '360p': '360P', 'auto': '自动', 'highest': '最高'
+  };
+
+  /* 值 -> 人话：清晰度映射到 P 数、音量/倍速转百分比、开关转开/关、JSON 只报项数 */
+  function prettyValue(key, value) {
+    const k = String(key || '');
+    const v = value == null ? '' : String(value);
+    const low = v.trim().toLowerCase();
+    const num = Number(v);
+    const numeric = v.trim() !== '' && isFinite(num);
+
+    if (!v) return '（空）';
+    if (/^\s*[\[{]/.test(v)) {
+      try {
+        const j = JSON.parse(v);
+        const n = Array.isArray(j) ? j.length : Object.keys(j).length;
+        return (Array.isArray(j) ? 'JSON 数组 · ' : 'JSON 对象 · ') + n + ' 项';
+      } catch (e) { return v.slice(0, 40) + '…'; }
+    }
+    if (/volume|(^|[^a-z])vol([^a-z]|$)|sound_?level|音量/i.test(k) && numeric) {
+      return (num <= 1 ? Math.round(num * 100) : Math.round(num)) + '%';
+    }
+    if (/mute|silent|静音/i.test(k) && /^(0|1|true|false|on|off)$/i.test(low)) return truthyVal(v) ? '静音' : '有声';
+    if (/quality|definition|resolution|clarity|video_?qn|(^|[^a-z])qn([^a-z]|$)|清晰度/i.test(k) && QUALITY_NAMES[low]) {
+      return QUALITY_NAMES[low];
+    }
+    if (/playback_?rate|(^|[^a-z])speed([^a-z]|$)|倍速|播放速度/i.test(k) && numeric && num > 0) {
+      return (num === 1 ? '1 倍（正常）' : num + ' 倍');
+    }
+    if (/aspect|screen_?mode|display_?mode|fill_?mode|player_?ratio|画面比例/i.test(k)) {
+      const ASPECT = {
+        '0': '自动', '1': '铺满', '2': '适应', '3': '拉伸', '4': '16:9', '5': '4:3',
+        'auto': '自动', 'cover': '铺满', 'contain': '适应', 'fill': '拉伸',
+        'default': '默认', 'wide': '宽屏', 'normal': '标准', 'fit': '适应'
+      };
+      if (ASPECT[low]) return ASPECT[low];
+    }
+    if (/subtitle|caption|sub_?lang|字幕/i.test(k)) {
+      const LANG = {
+        'zh': '中文', 'zh-cn': '简体中文', 'zh-tw': '繁体中文', 'zh-hans': '简体中文',
+        'en': '英文', 'ja': '日文', 'ko': '韩文', 'off': '关闭', 'none': '隐藏', 'hidden': '隐藏',
+        '0': '关闭', '1': '中文'
+      };
+      if (LANG[low]) return LANG[low];
+    }
+    if (/danmaku|danmu|barrage|弹幕|autoplay|auto_?next|next_?play|连播|loop|repeat|循环|pip|画中画|fullscreen|全屏|mute|静音/i.test(k)
+      && /^(0|1|true|false|on|off)$/i.test(low)) {
+      return truthyVal(v) ? '开' : '关';
+    }
+    if (/resume|remember|playback_?progress|watched|last_?time|记忆/i.test(k) && numeric) {
+      return Math.round(num) + '（秒）';
+    }
+    return v.length > 40 ? v.slice(0, 40) + '…' : v;
+  }
+
+  /* 直白一览：chip 里是类别 + 人话值，悬停（手机长按）看原始 key 与模式 */
+  function chipList(items) {
+    const box = el('div', 'chips');
+    items.forEach(function (it) {
+      const chip = el('span', 'chip' + (it.kind === 'ui' ? ' ui' : ''));
+      chip.appendChild(el('b', '', it.cat || '其他'));
+      chip.appendChild(el('span', '', prettyValue(it.key, it.value)));
+      const bits = [];
+      if (it.key) bits.push('原始 key：' + it.key);
+      if (it.mode) bits.push('模式：' + modeLabel(it.mode));
+      if (it.note) bits.push(it.note);
+      chip.title = bits.join(' ｜ ');
+      box.appendChild(chip);
+    });
+    return box;
+  }
+
   /* ---------- 规则页 ---------- */
 
   function modeBtn(rule, isCookie) {
@@ -1261,10 +1387,16 @@ PCP.bindHotkey('Ctrl+Alt+G');
   function ruleRow(rule, opts) {
     const row = el('div', 'row');
     const col = el('div', 'col');
+    const cat = friendlyOf(rule[opts.keyField]);
+    if (cat) col.appendChild(el('div', 'cat', cat));
     col.appendChild(el('div', 'k', opts.prefix + rule[opts.keyField]));
-    const v = el('div', 'v', '= ' + String(rule.value == null ? '' : rule.value).slice(0, 120));
+    const shown = prettyValue(rule[opts.keyField], rule.value);
+    const v = el('div', 'v', shown);
     col.appendChild(v);
     if (opts.meta) col.appendChild(el('div', 'meta', opts.meta(rule)));
+    if (shown !== String(rule.value == null ? '' : rule.value)) {
+      col.appendChild(el('div', 'meta', '原始值：' + String(rule.value == null ? '' : rule.value).slice(0, 80)));
+    }
     row.appendChild(col);
 
     row.appendChild(modeBtn(rule, opts.isCookie));
@@ -1293,6 +1425,18 @@ PCP.bindHotkey('Ctrl+Alt+G');
     const st = state.cfg.storage || [];
     const ck = state.cfg.cookie || [];
     const ui = state.cfg.ui || [];
+
+    /* 直白一览：先看类别与人话值，下面才是原始规则 */
+    bd.appendChild(el('div', 'sec', '已保存的设置 · ' + (st.length + ck.length + ui.length)));
+    if (!st.length && !ck.length && !ui.length) {
+      bd.appendChild(el('div', 'empty', '还没有保存任何设置。\n在「记录」页改一次设置，或在下面手动添加。'));
+    } else {
+      const chips = [];
+      st.forEach(function (r) { chips.push({ cat: friendlyOf(r.key), key: r.key, value: r.value, mode: r.mode }); });
+      ck.forEach(function (r) { chips.push({ cat: friendlyOf(r.name), key: r.name, value: r.value, mode: r.mode }); });
+      ui.forEach(function (r) { chips.push({ cat: friendlyOf(r.check + ' ' + r.click), key: r.check, value: '页面回纠正', kind: 'ui' }); });
+      bd.appendChild(chipList(chips));
+    }
 
     bd.appendChild(el('div', 'sec', 'storage 规则 · ' + st.length));
     if (!st.length) {
@@ -1332,6 +1476,8 @@ PCP.bindHotkey('Ctrl+Alt+G');
     ui.forEach(function (rule, idx) {
       const row = el('div', 'row');
       const col = el('div', 'col');
+      const ucat = friendlyOf(rule.check + ' ' + rule.click);
+      if (ucat) col.appendChild(el('div', 'cat', ucat + '（页面回纠正）'));
       col.appendChild(el('div', 'k', rule.check));
       const d = rule.expect ? ' ｜应为 ' + rule.expect : (rule.expectNot ? ' ｜不应含 ' + rule.expectNot : '');
       col.appendChild(el('div', 'v', '点 ' + rule.click + d));
@@ -1571,6 +1717,15 @@ PCP.bindHotkey('Ctrl+Alt+G');
     bd.appendChild(wrow);
 
     /* 候选 */
+    if (state.cands.length) {
+      bd.appendChild(el('div', 'sec', '本次改动 · ' + state.cands.length + ' 项'));
+      bd.appendChild(chipList(state.cands.map(function (c) {
+        return {
+          cat: friendlyOf(c.key), key: c.key, value: c.value, kind: c.type,
+          note: c.before == null ? '记录前没有这一项' : ('原值：' + prettyValue(c.key, c.before))
+        };
+      })));
+    }
     const sec = el('div', 'sec', '候选（' + state.cands.length + '）');
     bd.appendChild(sec);
 
@@ -1591,9 +1746,12 @@ PCP.bindHotkey('Ctrl+Alt+G');
         const lv = levelOf(c.score);
         const badge = el('span', 'badge ' + lv.c, lv.t + ' ' + c.score);
         col.appendChild(badge);
+        const cat = friendlyOf(c.key);
+        if (cat) col.appendChild(el('div', 'cat', cat));
         col.appendChild(el('div', 'k', (c.type === 'cookie' ? '[cookie] ' : '[' + c.scope + '] ') + c.key));
-        col.appendChild(el('div', 'v', '= ' + String(c.value).slice(0, 90)));
-        col.appendChild(el('div', 'meta', '写入 ' + c.count + ' 次 ｜ 取值 ' + c.distinct + ' 种 ｜ ' + c.why.join('；')));
+        col.appendChild(el('div', 'v', prettyValue(c.key, c.value)));
+        const beforeTxt = c.before == null ? '记录前没有这一项' : ('原值 ' + prettyValue(c.key, c.before));
+        col.appendChild(el('div', 'meta', beforeTxt + ' ｜ 写入 ' + c.count + ' 次 ｜ 取值 ' + c.distinct + ' 种 ｜ ' + c.why.join('；')));
         row.appendChild(col);
         bd.appendChild(row);
       });
