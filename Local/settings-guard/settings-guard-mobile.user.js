@@ -848,6 +848,15 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return { score: s, why: why };
   }
 
+  // 是否直接排除、不进记录：噪声/运行态键、站点下发配置编号（QP/QC）、值像 UUID/时间戳/缓存，或分数未达主要设置阈值（<4）；这些项属无用干扰，不展示也不参与勾选
+  function isExcluded(c, score) {
+    if (HINT_NOISE.test(c.key)) return true;
+    if (/^(qp|qc)\d{2,}$/i.test(c.key)) return true;
+    if (looksNoisyValue(c.value)) return true;
+    if (score < 4) return true;
+    return false;
+  }
+
   // 分数分档：≥7 高(hi) / ≥4 中(mid) / 其余低(low)，返回档位名 t 与样式类 c
   function levelOf(score) {
     if (score >= 7) return { t: '高', c: 'hi' };
@@ -917,6 +926,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const sc = scoreCandidate(c);
       c.score = sc.score;
       c.why = sc.why;
+      if (isExcluded(c, sc.score)) return;   // 噪声/运行态与低置信项直接排除，不进记录
       c.pick = c.score >= 4;
       out.push(c);
     });
@@ -940,6 +950,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const sc = scoreCandidate(c);
       c.score = sc.score;
       c.why = sc.why;
+      if (isExcluded(c, sc.score)) return;   // 噪声/运行态与低置信项直接排除，不进记录
       c.pick = c.score >= 4;
       out.push(c);
     });
