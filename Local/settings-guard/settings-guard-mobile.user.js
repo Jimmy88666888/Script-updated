@@ -219,6 +219,7 @@ function __mkMPanel(key, titleText) {
   }
 
   /* ---------- 菜单 ---------- */
+  // 注册固定菜单项：name 为名（复用先注销旧项），label 文案、fn 动作；记录返回的命令 id
   function setItem(name, label, fn) {
     if (!realReg || !IS_TOP_FRAME) return;
     if (ids[name] !== undefined && ids[name] !== null && realUnreg) { try { realUnreg(ids[name]); } catch (e) {} }
@@ -228,6 +229,7 @@ function __mkMPanel(key, titleText) {
   }
 
   var panelMenuReady = false;
+  // 刷新菜单：首次建面板开启/关闭项；按悬浮按钮当前隐藏态重建显隐切换项
   function refresh() {
     if (!realReg || !IS_TOP_FRAME) return;
     if (!panelMenuReady) {
@@ -242,6 +244,7 @@ function __mkMPanel(key, titleText) {
   }
 
   /* ---------- 登记 ---------- */
+  // 登记菜单项：label 标签、fn 动作、opt.close 点击后是否关面板；名单类注册进油猴菜单，其余进面板工具区，返回项 id
   function reg(label, fn, opt) {
     var item = { id: 'mp' + (++seq), label: String(label), fn: fn, close: !!(opt && opt.close) };
     if (isMenuBound(label)) {
@@ -258,6 +261,7 @@ function __mkMPanel(key, titleText) {
     return item.id;
   }
 
+  // 注销菜单项：按 id 找到条目，注销油猴命令并从工具区移除
   function unreg(id) {
     for (var i = 0; i < entries.length; i++) {
       if (entries[i].id !== id) continue;
