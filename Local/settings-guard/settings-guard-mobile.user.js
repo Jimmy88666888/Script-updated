@@ -375,8 +375,9 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     'ondemandchina.com'  // 华语点播
   ];
 
-  const WIN_OPTS = [60000, 180000, 300000];
+  const WIN_OPTS = [60000, 180000, 300000];  // 记录窗口可选时长（毫秒）：1 分钟 / 3 分钟 / 5 分钟
 
+  // 归一化域名：去协议、去 www.、去路径查询、去通配 *.、去端口，统一小写
   function normHost(v) {
     return String(v || '').trim().toLowerCase()
       .replace(/^[a-z]+:\/\//, '')
@@ -386,6 +387,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       .replace(/:\d+$/, '');
   }
 
+  // 读取 JSON 配置键（GM 存储），解析失败或缺省返回 dflt
   function jget(key, dflt) {
     try {
       const raw = GM_getValue(key, '');
@@ -395,6 +397,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     } catch (e) { return dflt; }
   }
 
+  // 写入 JSON 配置键（GM 存储），序列化为字符串
   function jset(key, val) {
     try { GM_setValue(key, JSON.stringify(val)); } catch (e) {}
   }
@@ -421,6 +424,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
   }
 
+  // 写名单：归一化、去重、排序后双写 GM 存储与 localStorage（bypass 标记避免被自身拦截回环）
   function writeList(key, arr) {
     const list = (arr || []).map(normHost).filter(Boolean)
       .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
@@ -432,6 +436,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return list;
   }
 
+  // 判断域名是否在名单内：含通配 * 视为全站命中；支持子域匹配（h 以 .e 结尾）
   function listHas(list, host) {
     const h = normHost(host || HOST);
     if (!h) return false;
@@ -439,16 +444,20 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return list.some(function (e) { return h === e || h.slice(-(e.length + 1)) === ('.' + e); });
   }
 
+  // 自定义白名单 / 黑名单读取
   function wlCustom() { return readList(K_WL); }
   function blCustom() { return readList(K_BL); }
+  // 是否在内置默认白名单 / 自定义白名单 / 黑名单
   function inBuiltinWl(h) { return listHas(DEFAULT_WL, h); }
   function inCustomWl(h) { return listHas(wlCustom(), h); }
   function inBl(h) { return listHas(blCustom(), h); }
+  // 把域名加入 / 移出 白名单、黑名单
   function wlAdd(h) { writeList(K_WL, wlCustom().concat([normHost(h)])); }
   function wlDrop(h) { const n = normHost(h); writeList(K_WL, wlCustom().filter(function (x) { return x !== n; })); }
   function blAdd(h) { writeList(K_BL, blCustom().concat([normHost(h)])); }
   function blDrop(h) { const n = normHost(h); writeList(K_BL, blCustom().filter(function (x) { return x !== n; })); }
 
+  // 本站是否启用：黑名单优先，命中即不启用；否则需在自定义或内置白名单内
   function enabled() {
     const h = normHost(HOST);
     if (!h) return false;
@@ -456,6 +465,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return inCustomWl(h) || inBuiltinWl(h);
   }
 
+  // 本站状态说明：返回标签 t、说明 d、配色档 cls（low 灰 / mid 中 / hi 高亮）
   function stateInfo() {
     const h = normHost(HOST);
     if (inBl(h)) return { t: '黑名单', d: '整页不启用，脚本不装任何拦截', cls: 'low' };
