@@ -2373,6 +2373,10 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
     const SVG_XMODE = `<svg viewBox="0 0 24 24" width="100%" height="100%"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
     const SVG_COPY = `<svg viewBox="0 0 24 24" width="100%" height="100%"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
     const SVG_JUMP = `<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline><path d="M16 2l4 4-4 4"></path></svg>`;
+    // 片头结束点（起点标记）：左竖线 + 右向三角
+    const SVG_INTRO = `<svg viewBox="0 0 24 24" width="100%" height="100%"><line x1="5" y1="19" x2="5" y2="5"></line><polygon points="19 20 9 12 19 4"></polygon></svg>`;
+    // 片尾开始点（终点标记）：右竖线 + 左向三角
+    const SVG_OUTRO = `<svg viewBox="0 0 24 24" width="100%" height="100%"><line x1="19" y1="19" x2="19" y2="5"></line><polygon points="5 20 15 12 5 4"></polygon></svg>`;
 
     const getFS = () => document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
 
@@ -2672,8 +2676,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
 
         if (tglL && tglR) {
             if (!vState.isScreenLocked) {
-                applyColLayout('l', tglL, colL, vState.expL, ['gt-rotate-btn', 'gt-seek-mode-btn', 'gt-seek-val-btn', 'gt-jump-btn', 'gt-fit-btn', 'gt-shot-btn', 'gt-reset-speed-btn']);
-                applyColLayout('r', tglR, colR, vState.expR, ['gt-pip-btn', 'gt-lock-btn', 'gt-mode-btn', 'gt-reset-zoom-btn', 'gt-xmode-btn']);
+                applyColLayout('l', tglL, colL, vState.expL, ['gt-rotate-btn', 'gt-seek-mode-btn', 'gt-seek-val-btn', 'gt-jump-btn', 'gt-fit-btn', 'gt-shot-btn', 'gt-reset-speed-btn', 'gt-intro-btn']);
+                applyColLayout('r', tglR, colR, vState.expR, ['gt-pip-btn', 'gt-lock-btn', 'gt-mode-btn', 'gt-reset-zoom-btn', 'gt-xmode-btn', 'gt-outro-btn']);
             } else {
                 tglL.style.display = 'none'; tglR.style.display = 'none';
             }
@@ -3002,6 +3006,24 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             wakeUpUI(root, video);
         });
         uiLayer.appendChild(copyBtn);
+
+        // 记录片头结束点按钮（左列）：把当前时间记为本剧片头结束位置
+        const introBtn = document.createElement('div'); introBtn.className = 'gt-btn-base gt-intro-btn'; introBtn.innerHTML = TT(SVG_INTRO); introBtn.title = i18n.menuSetIntro || '📌 记录片头结束点';
+        bindTap(introBtn, () => {
+            if (!getSeriesKey()) { showMsg(i18n.noSeries || '无法识别剧名', video); return; }
+            if (setSeriesSkip('intro', video.currentTime)) showMsg((i18n.setIntroOk || '已记录片头结束: ') + formatTime(video.currentTime), video);
+            wakeUpUI(root, video);
+        });
+        uiLayer.appendChild(introBtn);
+
+        // 记录片尾开始点按钮（右列）：把当前时间记为本剧片尾开始位置
+        const outroBtn = document.createElement('div'); outroBtn.className = 'gt-btn-base gt-outro-btn'; outroBtn.innerHTML = TT(SVG_OUTRO); outroBtn.title = i18n.menuSetOutro || '📌 记录片尾开始点';
+        bindTap(outroBtn, () => {
+            if (!getSeriesKey()) { showMsg(i18n.noSeries || '无法识别剧名', video); return; }
+            if (setSeriesSkip('outro', video.currentTime)) showMsg((i18n.setOutroOk || '已记录片尾开始: ') + formatTime(video.currentTime), video);
+            wakeUpUI(root, video);
+        });
+        uiLayer.appendChild(outroBtn);
 
         const abBtn = document.createElement('div'); abBtn.className = 'gt-btn-base gt-ab-btn';
         bindTap(abBtn, () => {
