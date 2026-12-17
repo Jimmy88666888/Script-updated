@@ -1195,6 +1195,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     return state.ui;
   }
 
+  // 渲染悬浮按钮(FAB)：去掉隐藏态、显示「设」字与提示标题
   function renderFab() {
     if (!state.ui) return;
     state.ui.fab.classList.remove('off');
@@ -1202,11 +1203,13 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     state.ui.fab.title = '站点设置守护';
   }
 
+  // 切换面板：开着就关，关着就开
   function togglePanel() {
     if (state.ui && state.ui.panel) { closePanel(); return; }
     openPanel();
   }
 
+  // 打开面板：确保 DOM 就绪，已存在则不重复建，强制按当前页渲染
   function openPanel() {
     ensureUI();
     if (!state.ui || state.ui.panel) return;
@@ -1214,6 +1217,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     renderPanel(true);
   }
 
+  // 关闭面板：移除面板节点，提示位回落到根节点
   function closePanel() {
     if (!state.ui) return;
     if (state.ui.panel) {
@@ -1223,6 +1227,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     state.ui.toast = state.ui.toastRoot;
   }
 
+  // 渲染面板主体：force 仅在主动打开时给；后台刷新（记录/保存）不把已关面板叫回来
   function renderPanel(force) {
     ensureUI();
     if (!state.ui) return;
@@ -1426,6 +1431,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   }
 
   /* 直白一览：chip 里是类别 + 人话值，悬停（手机长按）看原始 key 与模式 */
+  // items：规则/候选项数组，每项含 cat 类别、key 键、value 值、mode 模式、kind(ui 标记)；返回 chip 容器
   function chipList(items) {
     const box = el('div', 'chips');
     items.forEach(function (it) {
@@ -1445,6 +1451,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ---------- 规则页 ---------- */
 
+  // 模式切换按钮：三态循环 hold 保持 / force 强制 / passive 仅观察；点击切换后保存规则并刷新按钮文案
   function modeBtn(rule, isCookie) {
     const order = ['hold', 'force', 'passive'];
     const label = { hold: '保持', force: '强制', passive: '仅观察' };
@@ -1764,6 +1771,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ---------- 记录页 ---------- */
 
+  // 刷新记录倒计时：显示剩余秒数与已用时长；无记录时清空
   function paintRecTime() {
     const node = state.ui && state.ui.panel ? state.ui.panel.querySelector('[data-sg="rectime"]') : null;
     if (!node) return;
@@ -2035,8 +2043,10 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   /* ---------- 备份页：导入 / 导出 ---------- */
 
+  // 备份包标识(app)：导入时据此判断是否为本脚本生成的备份
   const BK_APP = 'settings-guard';
 
+  // 组装导出备份包：all=true 遍历站点索引合并各站规则，否则只收本站；含 app/schema/导出时间/平台/黑白名单/各站规则
   function buildBundle(all) {
     const sites = {};
     const add = function (site) {
@@ -2061,12 +2071,14 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     };
   }
 
+  // 生成时间戳文件名串：YYYYMMDD-HHmm（本地时区，月/日/时/分补零）
   function stamp() {
     const d = new Date();
     const p = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
   }
 
+  // 把文本存成文件下载：优先 showSaveFilePicker 系统选择器，不支持则用 <a download> 兜底；resolve 出结果（已保存/下载/失败/已取消）
   function saveText(name, text) {
     return new Promise(function (resolve) {
       const blob = new Blob([text], { type: 'application/json' });
@@ -2103,6 +2115,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     });
   }
 
+  // 复制文本到剪贴板：优先 navigator.clipboard，不支持则用隐藏 textarea + execCommand 兜底；resolve 是否成功
   function copyText(text) {
     return new Promise(function (resolve) {
       const fallback = function () {
