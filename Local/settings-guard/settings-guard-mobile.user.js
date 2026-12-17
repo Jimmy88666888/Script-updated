@@ -2,9 +2,10 @@
 // @name         站点设置守护（手机版）
 // @name:en      Site Settings Guard (Mobile)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      12.7.4.0.0
+// @version      12.7.4.1.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-17 12.7.4.1.0 规则页手动添加区（storage / cookie / 页面回纠正三类表单）各加类别下拉：可选清晰度/音量/弹幕/字幕/倍速等全部设置类别，首项「自动识别」留空即按 key 自动归类；所选类别存入规则并优先展示，旧规则无类别仍自动识别；值输入框允许留空
 // @changelog   2026-12-17 12.7.4.0.0 记录页只保留识别为主要设置的项：日志、设备指纹、播放统计、心跳、登录账号等运行态/噪声键，QP/QC 站点下发配置编号，以及 UUID/时间戳/缓存类噪声值，连同分数未达阈值的低置信项直接排除，不再列进记录清单；记录页文案同步说明已自动排除运行态数据
 // @changelog   2026-12-17 12.7.3.0.0 以爱奇艺实测加固识别：噪声关键词扩充到日志/设备指纹/AB 实验/平台探测/播放器下发配置/登录账号/播放统计/心跳指标/本地库清理/首次使用时间等，噪声键不再按取值枚举、写入次数、值长短凑分，指纹 hex@时间戳与 UA 串也判为噪声；字幕补 CC 驼峰后缀识别，新增「日志记录 / 站点配置 / 播放器下发配置 / 偏好开关」归类，QC 编号并入站点配置；同时为脚本内英文名称（关键词、枚举、标识符、界面值）补中文注释
 // @changelog   2026-12-16 12.7.2.0.0 识别爱奇艺这类键：QP 数字键标成「站点配置」、qydsk-storage-changed 标成「存储变更记录」，两类都计入噪声、QP 再扣 3 分，记录时默认不勾
@@ -2532,12 +2533,4 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   });
   MP.attachFab({
     label: '悬浮按钮',
-    isHidden: function () { try { return !!jget('sg.fabHidden', false); } catch (e) { return false; } },
-    setHidden: function (h) {
-      try { jset('sg.fabHidden', !!h); } catch (e) {}
-      // 菜单切换要立刻生效：直接改 display，别指望 renderFab（它只管文案）
-      try { if (state.ui && state.ui.fab) state.ui.fab.style.display = h ? 'none' : ''; } catch (e) {}
-      try { renderFab(); } catch (e) {}
-    }
-  });
-})();
+    isHidden: function () { try { return !!jget('sg.fabHidden', false); } catch (e) { ret
