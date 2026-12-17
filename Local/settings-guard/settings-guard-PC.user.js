@@ -996,6 +996,14 @@ PCP.bindHotkey('Ctrl+Alt+G');
 .chip b{font-weight:700;color:#9fe8ff;white-space:nowrap}
 .chip span{color:#e6ecff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:168px}
 .chip.ui{background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.3)}
+.chip.pick{cursor:pointer;user-select:none}
+.chip.pick.on{background:rgba(34,211,238,.3);border-color:rgba(34,211,238,.7);box-shadow:0 0 0 1px rgba(34,211,238,.35) inset}
+.chip.pick.hi{border-color:rgba(52,211,153,.55)}
+.chip.pick.mid{border-color:rgba(250,204,21,.5)}
+.chip.pick.low{border-color:rgba(148,163,184,.45)}
+.chip.pick.on.hi{border-color:rgba(52,211,153,.9)}
+.chip.pick.on.mid{border-color:rgba(250,204,21,.9)}
+.chip.pick.on.low{border-color:rgba(203,213,225,.85)}
 .cat{font-size:12px;font-weight:600;color:#cfe6ff;margin-bottom:2px}
 .edit{margin-top:6px}
 .edit .inp{margin-bottom:6px}
@@ -1717,44 +1725,34 @@ PCP.bindHotkey('Ctrl+Alt+G');
     bd.appendChild(wrow);
 
     /* 候选 */
-    if (state.cands.length) {
-      bd.appendChild(el('div', 'sec', '本次改动 · ' + state.cands.length + ' 项'));
-      bd.appendChild(chipList(state.cands.map(function (c) {
-        return {
-          cat: friendlyOf(c.key), key: c.key, value: c.value, kind: c.type,
-          note: c.before == null ? '记录前没有这一项' : ('原值：' + prettyValue(c.key, c.before))
-        };
-      })));
-    }
-    const sec = el('div', 'sec', '候选（' + state.cands.length + '）');
+    const sec = el('div', 'sec', state.cands.length
+      ? ('本次改动 · ' + state.cands.length + ' 项（点 chip 勾选 / 取消）')
+      : '本次改动 · 0');
     bd.appendChild(sec);
 
     if (!state.cands.length) {
       bd.appendChild(el('div', 'empty',
-        '结束记录后，这里会列出所有发生变化的存储项，并按可信度打分。\n分数 = 变没变 + 写入次数 + 值形态。'));
+        '结束记录后，这里会按可信度列成 chip，分数高的默认勾上。\n分数 = 变没变 + 写入次数 + 值形态。'));
     } else {
+      const chips = el('div', 'chips pick');
       state.cands.forEach(function (c) {
-        const row = el('div', 'row' + (c.pick ? ' sel' : ''));
-        const chk = document.createElement('input');
-        chk.type = 'checkbox';
-        chk.className = 'chk';
-        chk.checked = c.pick;
-        chk.addEventListener('change', function () { c.pick = chk.checked; });
-        row.appendChild(chk);
-
-        const col = el('div', 'col');
         const lv = levelOf(c.score);
-        const badge = el('span', 'badge ' + lv.c, lv.t + ' ' + c.score);
-        col.appendChild(badge);
         const cat = friendlyOf(c.key);
-        if (cat) col.appendChild(el('div', 'cat', cat));
-        col.appendChild(el('div', 'k', (c.type === 'cookie' ? '[cookie] ' : '[' + c.scope + '] ') + c.key));
-        col.appendChild(el('div', 'v', prettyValue(c.key, c.value)));
-        const beforeTxt = c.before == null ? '记录前没有这一项' : ('原值 ' + prettyValue(c.key, c.before));
-        col.appendChild(el('div', 'meta', beforeTxt + ' ｜ 写入 ' + c.count + ' 次 ｜ 取值 ' + c.distinct + ' 种 ｜ ' + c.why.join('；')));
-        row.appendChild(col);
-        bd.appendChild(row);
+        const chip = el('span', 'chip pick ' + lv.c + (c.pick ? ' on' : ''));
+        chip.appendChild(el('b', '', cat || '其他'));
+        chip.appendChild(el('span', '', prettyValue(c.key, c.value)));
+        const bits = ['分数 ' + c.score + '（' + lv.t + '）', '原始 key：' + c.key,
+          c.before == null ? '记录前没有这一项' : ('原值：' + prettyValue(c.key, c.before)),
+          '写入 ' + c.count + ' 次', '取值 ' + c.distinct + ' 种', c.why.join('；')];
+        chip.title = bits.join(' ｜ ');
+        chip.addEventListener('click', function () {
+          c.pick = !c.pick;
+          if (c.pick) chip.classList.add('on'); else chip.classList.remove('on');
+        });
+        chips.appendChild(chip);
       });
+      bd.appendChild(chips);
+      bd.appendChild(el('div', 'meta', '勾上的会写成规则；悬停 / 长按 chip 可看原始 key、原值和写入次数。'));
 
       const bar = el('div', 'bar');
       const apply = el('button', 'btn pri', '应用选中');
@@ -1774,7 +1772,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
       bar.appendChild(none);
       bd.appendChild(bar);
 
-      const pickTip = el('div', 'meta', '分数 ≥ 4 的已默认勾选；拿不准的项自己勾，或先「全选」。勾好后点「应用选中」。');
+      const pickTip = el('div', 'meta', '分数 ≥ 4 的默认已勾（亮边）；点 chip 可改，或先「全选」。勾好后点「应用选中」。');
       bd.appendChild(pickTip);
     }
 
