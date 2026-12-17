@@ -1104,6 +1104,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
   padding:9px 10px;font-size:11px;color:#fde68a;line-height:1.6;margin-top:8px}
 `;
 
+  // 建 DOM 元素：tag 标签名、cls 类名、text 文本内容，返回节点
   function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -1111,6 +1112,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return n;
   }
 
+  // 弹出浮动提示 msg：面板开着挂面板内，否则挂根节点；2.2 秒后自动消失，重复触发刷新计时
   function toast(msg) {
     const ui = state.ui;
     if (!ui) return;
@@ -1123,6 +1125,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     state.toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2200);
   }
 
+  // 确保面板 DOM 已建：已存在直接返回 state.ui；否则创建根容器/面板/提示节点并缓存
   function ensureUI() {
     if (state.ui) return state.ui;
     const root = document.documentElement || document.body;
@@ -1218,6 +1221,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return state.ui;
   }
 
+  // 渲染悬浮按钮(FAB)：去掉隐藏态、显示「设」字与提示标题
   function renderFab() {
     if (!state.ui) return;
     state.ui.fab.classList.remove('off');
@@ -1239,11 +1243,13 @@ PCP.bindHotkey('Ctrl+Alt+G');
     }
   });
 
+  // 切换面板：开着就关，关着就开
   function togglePanel() {
     if (state.ui && state.ui.panel) { closePanel(); return; }
     openPanel();
   }
 
+  // 打开面板：确保 DOM 就绪，已存在则不重复建，强制按当前页渲染
   function openPanel() {
     ensureUI();
     if (!state.ui || state.ui.panel) return;
@@ -1251,6 +1257,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     renderPanel(true);
   }
 
+  // 关闭面板：移除面板节点，提示位回落到根节点
   function closePanel() {
     if (!state.ui) return;
     if (state.ui.panel) {
@@ -1260,6 +1267,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     state.ui.toast = state.ui.toastRoot;
   }
 
+  // 渲染面板主体：force 仅在主动打开时给；后台刷新（记录/保存）不把已关面板叫回来
   function renderPanel(force) {
     ensureUI();
     if (!state.ui) return;
@@ -2071,8 +2079,10 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
   /* ---------- 备份页：导入 / 导出 ---------- */
 
+  // 备份包标识(app)：导入时据此判断是否为本脚本生成的备份
   const BK_APP = 'settings-guard';
 
+  // 组装导出备份包：all=true 遍历站点索引合并各站规则，否则只收本站；含 app/schema/导出时间/平台/黑白名单/各站规则
   function buildBundle(all) {
     const sites = {};
     const add = function (site) {
