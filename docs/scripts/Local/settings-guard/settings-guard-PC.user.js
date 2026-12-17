@@ -1405,6 +1405,26 @@ PCP.bindHotkey('Ctrl+Alt+G');
     return '';
   }
 
+  // 手动可选类别（面向用户的设置类；不含日志记录/站点配置/播放器下发配置等噪声类别）
+  const CUSTOM_CATS = ['清晰度', '音量', '静音', '倍速', '弹幕', '字幕', '画面比例', '自动连播', '记忆播放', '循环', '画中画', '音轨', '亮度', 'HDR', '跳过片头', '全屏', '音量增强', '偏好开关', '播放器设置'];
+
+  // 生成类别下拉：首项空值「自动识别」（留空则按 key 自动归类），返回 select 元素
+  function catSelect() {
+    const sel = el('select', 'inp');
+    const auto = document.createElement('option');
+    auto.value = '';
+    auto.textContent = '自动识别';
+    sel.appendChild(auto);
+    CUSTOM_CATS.forEach(function (cat) {
+      const op = document.createElement('option');
+      op.value = cat;
+      op.textContent = cat;
+      sel.appendChild(op);
+    });
+    sel.value = '';   // 显式选中首项，别指望浏览器默认值
+    return sel;
+  }
+
   /* 认不出类别时用 key 本身当标签：别只写「其他」，不然分不清是哪一项 */
   function shortKey(key) {
     const s = String(key || '').replace(/^(?:sg[:.])/, '');
@@ -1561,7 +1581,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
   function ruleRow(rule, opts) {
     const row = el('div', 'row');
     const col = el('div', 'col');
-    const cat = friendlyOf(rule[opts.keyField]);
+    const cat = rule.cat || friendlyOf(rule[opts.keyField]);
     if (cat) col.appendChild(el('div', 'cat', cat));
     col.appendChild(el('div', 'k', opts.prefix + rule[opts.keyField]));
     const shown = prettyValue(rule[opts.keyField], rule.value);
@@ -1607,9 +1627,9 @@ PCP.bindHotkey('Ctrl+Alt+G');
       bd.appendChild(el('div', 'empty', '还没有保存任何设置。\n在「记录」页改一次设置，或在下面手动添加。'));
     } else {
       const chips = [];
-      st.forEach(function (r) { chips.push({ cat: friendlyOf(r.key), key: r.key, value: r.value, mode: r.mode }); });
-      ck.forEach(function (r) { chips.push({ cat: friendlyOf(r.name), key: r.name, value: r.value, mode: r.mode }); });
-      ui.forEach(function (r) { chips.push({ cat: friendlyOf(r.check + ' ' + r.click), key: r.check, value: '页面回纠正', kind: 'ui' }); });
+      st.forEach(function (r) { chips.push({ cat: r.cat || friendlyOf(r.key), key: r.key, value: r.value, mode: r.mode }); });
+      ck.forEach(function (r) { chips.push({ cat: r.cat || friendlyOf(r.name), key: r.name, value: r.value, mode: r.mode }); });
+      ui.forEach(function (r) { chips.push({ cat: r.cat || friendlyOf(r.check + ' ' + r.click), key: r.check, value: '页面回纠正', kind: 'ui' }); });
       bd.appendChild(chipList(chips));
     }
 
@@ -1651,7 +1671,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     ui.forEach(function (rule, idx) {
       const row = el('div', 'row');
       const col = el('div', 'col');
-      const ucat = friendlyOf(rule.check + ' ' + rule.click);
+      const ucat = rule.cat || friendlyOf(rule.check + ' ' + rule.click);
       if (ucat) col.appendChild(el('div', 'cat', ucat + '（页面回纠正）'));
       col.appendChild(el('div', 'k', rule.check));
       const d = rule.expect ? ' ｜应为 ' + rule.expect : (rule.expectNot ? ' ｜不应含 ' + rule.expectNot : '');
@@ -1682,12 +1702,13 @@ PCP.bindHotkey('Ctrl+Alt+G');
       fType.appendChild(op);
     });
     fType.value = 'local';   // 显式选中第一项，别指望浏览器默认值
+    const fCat = catSelect();
     const fKey = el('input', 'inp');
     fKey.placeholder = 'key，例如 player_quality';
     const fVal = el('input', 'inp');
-    fVal.placeholder = 'value，例如 1080';
+    fVal.placeholder = 'value（可留空），例如 1080';
 
-    [fType, fKey, fVal].forEach(function (f) {
+    [fType, fCat, fKey, fVal].forEach(function (f) {
       const w = el('div', 'field');
       w.appendChild(f);
       bd.appendChild(w);
@@ -1702,6 +1723,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
         return x.key === k && (x.scope === 'session' ? 'session' : 'local') === fType.value;
       });
       const item = { scope: fType.value, key: k, value: fVal.value, mode: 'hold' };
+      if (fCat.value) item.cat = fCat.value;
       if (idx === -1) state.cfg.storage.push(item); else state.cfg.storage[idx] = item;
       saveCfg();
       renderPanel();
@@ -1717,14 +1739,15 @@ PCP.bindHotkey('Ctrl+Alt+G');
     bd.appendChild(el('div', 'sec', '手动添加 cookie 规则'));
     const cName = el('input', 'inp');
     cName.placeholder = 'cookie 名，例如 quality';
+    const cCat = catSelect();
     const cVal = el('input', 'inp');
-    cVal.placeholder = '值，例如 1080p';
+    cVal.placeholder = '值（可留空），例如 1080p';
     const cPath = el('input', 'inp');
     cPath.placeholder = 'path，默认 /';
     const cDays = el('input', 'inp');
     cDays.placeholder = '有效天数，默认 365';
 
-    [cName, cVal, cPath, cDays].forEach(function (f) {
+    [cName, cCat, cVal, cPath, cDays].forEach(function (f) {
       const w = el('div', 'field');
       w.appendChild(f);
       bd.appendChild(w);
@@ -1744,6 +1767,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
         path: cPath.value.trim() || '/',
         days: days > 0 ? Math.round(days) : 365
       };
+      if (cCat.value) item.cat = cCat.value;
       if (idx === -1) state.cfg.cookie.push(item); else state.cfg.cookie[idx] = item;
       saveCfg();
       renderPanel();
@@ -1756,6 +1780,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     bd.appendChild(el('div', 'sec', '手动添加 ui 回纠正'));
     const uCheck = el('input', 'inp');
     uCheck.placeholder = '检测选择器，例如 .quality-btn';
+    const uCat = catSelect();
     const uClick = el('input', 'inp');
     uClick.placeholder = '要点的选择器，例如 .quality-list li[data-q="1080"]';
     const uExpect = el('input', 'inp');
@@ -1765,7 +1790,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     const uUrl = el('input', 'inp');
     uUrl.placeholder = '限定页面正则，可留空';
 
-    [uCheck, uClick, uExpect, uNot, uUrl].forEach(function (f) {
+    [uCheck, uCat, uClick, uExpect, uNot, uUrl].forEach(function (f) {
       const w = el('div', 'field');
       w.appendChild(f);
       bd.appendChild(w);
@@ -1782,6 +1807,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
       const re = uUrl.value.trim();
       if (re) { try { new RegExp(re); } catch (e) { toast('限定页面正则不合法'); return; } }
       const item = { check: q1, click: q2 };
+      if (uCat.value) item.cat = uCat.value;
       const ex = uExpect.value.trim();
       const no = uNot.value.trim();
       if (no) item.expectNot = no; else if (ex) item.expect = ex;
