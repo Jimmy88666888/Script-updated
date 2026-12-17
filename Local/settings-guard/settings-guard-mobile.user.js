@@ -1091,8 +1091,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   function openPanel() {
     ensureUI();
     if (!state.ui || state.ui.panel) return;
-    state.tab = 'rules';
-    renderPanel();
+    // 不再强制回到「规则」页：上次看的是哪页就开哪页；面板已关时只有这里能把它叫回来
+    renderPanel(true);
   }
 
   function closePanel() {
@@ -1103,9 +1103,11 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     }
   }
 
-  function renderPanel() {
+  function renderPanel(force) {
     ensureUI();
     if (!state.ui) return;
+    // force 只在真正要打开面板时给；面板已关时别让后台刷新（开始记录、应用规则等）把它叫回来
+    if (!force && !state.ui.panel) return;
     const { wrap } = state.ui;
 
     if (state.ui.panel) { state.ui.panel.remove(); state.ui.panel = null; }
@@ -1623,7 +1625,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     bd.appendChild(fWrap);
 
     const addBar = el('div', 'bar');
-    const addW = el('button', 'btn pri', '加入白名单');
+    const addW = el('button', 'btn pri', '把该域名加入白名单');
     addW.addEventListener('click', function () {
       const h2 = normHost(fHost.value);
       if (!h2) { toast('先填域名'); return; }
@@ -1635,7 +1637,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     });
     addBar.appendChild(addW);
 
-    const addB = el('button', 'btn gho', '加入黑名单');
+    const addB = el('button', 'btn gho', '把该域名加入黑名单');
     addB.addEventListener('click', function () {
       const h2 = normHost(fHost.value);
       if (!h2) { toast('先填域名'); return; }
