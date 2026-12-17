@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（手机版）
 // @name:en      Subtitle Adjuster (Mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.5.1.2.0
+// @version      12.5.1.4.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-17 12.5.1.4.0 「进度条下方」改按控制栏下沿定位（iqBarBottom），不再用 outerBlackBand/视口底；手机 YouTube 字幕贴在播放器底部附近，不甩到整页推荐流
 // @changelog   2026-12-17 12.5.1.2.0 移动端镜像层定位排查：控制台新增 __vsaMirrorDebug() 诊断出口，回传镜像/本地层几何、参照系祖先变换、video 与视口尺寸、隐藏层数量与轨迹；定位逻辑不变
 // @changelog   2026-12-17 12.5.1.1.0 「进度条下方」站点字幕覆盖层改贴页面/视口最底：底沿锚定屏幕底（fixed），不再被播放器下方推荐流/简介上沿截断；本地外挂字幕定位口径不变，电脑版同步
 // @changelog   2026-12-17 12.5.1.0.0 修移动端页面悬浮面板「非全屏字号」调不动：该项的标题与滑条被误写进「字号」那一行，两个滑条挤在一行里各被压成极窄；现已拆成独立一行并补上自己的锁定按钮
 // @changelog   2026-12-17 12.5.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 悬浮按钮」显隐 + 名单项，面板开关直接开字幕调节面板；字幕样式开关并入面板底部「🧰 工具」区
-// @changelog   2026-12-16 12.4.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关）；新增「隐藏悬浮按钮」，与原有「显示悬浮按钮」成对，隐藏即移除悬浮钮（不是贴边缩起）
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
 // @description:en Mobile build: bottom-sheet panel with large touch targets; same subtitle size/color/outline/background/position/opacity controls; ignores danmaku and overlays.
 // @author       Jackson Smith
@@ -2604,21 +2604,37 @@ aa-videoplayer .vjs-text-track-cue > div,
         const maxNeed = Math.round(fs0 * lh0 * 2.35 + 12);
         const estH = lineH || Math.round(fs0 * lh0) + 8;
         const need = Math.min(maxNeed, estH + 4);
-        // 站点字幕镜像覆盖层：底沿锚定页面/视口最底（fixed 屏幕底），不被播放器下方
-        // 的推荐流/简介上沿截断；竖屏片源被塞进横向播放器时宽度仍按播放器排，免得一个字一行。
-        let band = outerBlackBand(video);
-        const pic = band ? band.pic : { left: rect.left, width: rect.width };
-        const box = (band && band.box) ? band.box : { left: pic.left, width: pic.width };
+        // 「进度条下方」：按控制栏/进度条下沿定位（功能名本意），挂 body fixed 层避免被播放器裁切。
+        // 不贴整页/视口底——手机 YouTube 播放器只占上半，贴视口底会压在推荐流上。
+        // 控制栏隐藏时回退到播放器底边；用户 bottomOffset 仍可微调。
         const vp = window.innerHeight || 0;
-        if (band && vp > 0) band.bottom = vp;   // 覆盖层贴视口最底，不再收在播放器/正文上沿
-        let top;
-        if (band) top = bandTop(band, need, off);
-        else {
-            top = vp - need - 6 + off;
-            top = Math.min(top, vp - need - 2);
-            top = Math.max(0, Math.round(top));
+        const barSel = (profile && profile.bar) ? profile.bar : null;
+        const barBot = iqBarBottom(rect, barSel);
+        const hostEl = video ? findPlayerHost(video) : null;
+        const hr = hostEl ? hostEl.getBoundingClientRect() : rect;
+        const pic = pictureBox(video) || { left: rect.left, width: rect.width, bottom: rect.bottom, top: rect.top, height: rect.height };
+        // 宽度：优先播放器宿主（竖屏片源塞进横屏框时不挤成一列）
+        let boxLeft = Math.round(pic.left);
+        let boxWidth = Math.round(pic.width);
+        if (pic.height > pic.width * 1.1 && hr.width > pic.width * 1.2 && hr.width > 160) {
+            boxLeft = Math.max(0, Math.round(Math.max(hr.left, 0)));
+            boxWidth = Math.min(Math.round(hr.width), Math.max(0, (window.innerWidth || 0) - boxLeft));
         }
-        placeIqMirror(el, box.left, box.width, top);
+        // 顶边 = 控制栏下沿 + 小间隙 + 用户偏移；限制在「画面底 ~ 播放器底+字幕高」区间，绝不落到页面推荐区
+        const gap = 4;
+        let top = Math.round(barBot + gap + (Number(off) || 0));
+        const minTop = Math.round(pic.bottom - need);           // 允许略压进画面底部
+        const maxTop = Math.round(Math.min(
+            Math.max(hr.bottom, pic.bottom) + 8,                // 最多略超出播放器底
+            vp - need - 2
+        ));
+        top = Math.max(minTop, Math.min(maxTop, top));
+        // 若控制栏下沿算出来反而跑到播放器很下方（异常），压回播放器底
+        if (top > hr.bottom + need + 20) {
+            top = Math.round(Math.max(pic.bottom, hr.bottom) - need - 6 + (Number(off) || 0));
+            top = Math.max(0, Math.min(vp - need - 2, top));
+        }
+        placeIqMirror(el, boxLeft, boxWidth, top);
     }
 
     /**
@@ -2735,7 +2751,10 @@ aa-videoplayer .vjs-text-track-cue > div,
         let bottom = Math.min(vp, Math.max(hr.bottom, pic.bottom));
         const cut = pageContentTop(pic, host);
         if (cut !== null && cut > pic.bottom) bottom = Math.min(bottom, cut);
-        else bottom = vp;   // 下方没有正文：字幕一路贴到屏幕底
+        // 找不到正文时也停在播放器底，不要默认甩到视口底（手机站播放器只占上半）
+        // 仅当播放器几乎铺满视口（全屏/沉浸）时，才允许贴到屏幕底
+        else if (hr.bottom >= vp - 24 || pic.bottom >= vp - 24) bottom = vp;
+        else bottom = Math.min(vp, Math.max(hr.bottom, pic.bottom));
         if (bottom < pic.bottom) bottom = Math.min(vp, Math.max(pic.bottom, hr.bottom));
         // 竖屏片源被塞进横向播放器时，画面两侧全是黑条；字幕按播放器宽度排，别被画面宽度挤成一列
         let box = null;
@@ -4288,17 +4307,22 @@ aa-videoplayer .vjs-text-track-cue > div,
             const lh = line.getBoundingClientRect().height || 0;
             const estH = lh || Math.round(effectiveFontSize() * (Number(config.lineHeight) || 1.35)) + 8;
             const need = estH + 4;
-            // 与站点字幕覆盖层同一口径：放进画面外黑区（黑区通到屏幕底就贴底）
-            const band = outerBlackBand(video);
-            let top;
-            if (band) top = bandTop(band, need, off);
-            else {
-                top = window.innerHeight - need - 6 + off;
-                top = Math.min(top, window.innerHeight - need - 2);
-                top = Math.max(0, Math.round(top));
+            // 与站点字幕覆盖层同一口径：贴控制栏下沿，不甩到整页底
+            const barSel = prof.bar || null;
+            const barBot = iqBarBottom(vr, barSel);
+            const hostEl = findPlayerHost(video);
+            const hr = hostEl ? hostEl.getBoundingClientRect() : vr;
+            const pic = pictureBox(video) || { bottom: vr.bottom };
+            const vp = window.innerHeight || 0;
+            let top = Math.round(barBot + 4 + (Number(off) || 0));
+            const minTop = Math.round(pic.bottom - need);
+            const maxTop = Math.round(Math.min(Math.max(hr.bottom, pic.bottom) + 8, vp - need - 2));
+            top = Math.max(minTop, Math.min(maxTop, top));
+            if (top > hr.bottom + need + 20) {
+                top = Math.round(Math.max(pic.bottom, hr.bottom) - need - 6 + (Number(off) || 0));
+                top = Math.max(0, Math.min(vp - need - 2, top));
             }
-            // 兜底：算出来的位置必须落在视口里，避免「有字但被顶到画面外」看起来像字幕消失
-            top = Math.min(Math.max(0, Math.round(top)), Math.max(0, window.innerHeight - need));
+            top = Math.min(Math.max(0, Math.round(top)), Math.max(0, vp - need));
             line.style.removeProperty('bottom');
             line.style.setProperty('top', (top - vr.top) + 'px', 'important');
             return;

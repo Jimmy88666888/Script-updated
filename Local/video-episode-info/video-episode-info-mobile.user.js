@@ -2,9 +2,12 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      12.6.2.0.0
+// @version      12.6.5.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-17 12.6.5.0.0 修一次进全屏但无字：移动版仍不改挂父页 iframe（保一点横屏），仅把 video 全屏改挂到播放器容器；帧内标题挂进 fullscreenElement 子树，避免挂在 body 上进不了全屏层
+// @changelog   2026-12-17 12.6.4.0.0 修手机端全屏要点两次才横屏：移动版不再把帧内全屏请求改挂到父页 iframe（forwardFrameFullscreen/bridge 放行原生全屏与转屏）；帧内 document 自身全屏时也走 paintFrameLocalTitle 叠字，避免只藏父页标题却不画镜像
+// @changelog   2026-12-17 12.6.3.0.0 修 huaren.live 全屏无字：补回缺失的 looksLikePlayerFrame（v10.2.16 通用识别时调用未定义函数，播放器 iframe 内脚本直接抛错退出，帧内全屏桥接与镜像绘制均未启动；父页在 iframe 原生全屏时又把顶层标题藏掉，两边都不画）
 // @changelog   2026-12-17 12.6.2.0.0 修标题容器把时长/VIP 推广文案拼进剧名：取标题区文本前先剥离时长、VIP/奖励推广、按钮等噪声子节点，避免剧名年份与时长紧贴（如 1935 与 83分钟连成 193583）被时长正则卷走、年份只剩首字 1；纯标题叶子节点不受影响
 // @changelog   2026-12-17 12.6.1.0.0 修完整标题被更短的半截剧名瞬时覆盖：稳定度门控里，当新标题是已显示标题的纯前缀且明显更短（丢掉剧名尾部的年份/续集编号/副标题），不再按「同一部剧」立刻放行，改为连续两拍一致才切换；换集等长、去英文尾巴等原有放行情形不变
 // @changelog   2026-12-17 12.6.0.0.0 修剧名自带的四位年份被当噪声尾巴一起删掉：标题夹带「高清/全集/在线观看」等噪声词时，年份（如 苗寨秘事—1935）不再随纯噪声段整段丢弃，先剥离噪声词、残留年份回填保留；集数（EP/第N集/补零数字）归一化逻辑不变
@@ -1299,17 +1302,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 全屏落在帧内 <video> 上时浏览器会弹系统播放器独占屏幕，脚本没有地方画剧名；
     // 全屏 iframe 则画面一样铺满，父页还能在帧内镜像出剧名。
     let __etsFrameFsForwarding = 0;
+    // 移动版约定：不拦截大全屏（见 demoteIframeNativeFullscreen 注释）。
+    // 把帧内 requestFullscreen 改挂到父页 <iframe> 后，很多站会先进入竖全屏，
+    // 站点自己的横屏/二次全屏被打断，表现为「要点两次才横全屏」。
     function forwardFrameFullscreen() {
-        if (!canFrameMirrorTitle()) return false;
-        if (parentShowsFrameFullscreen()) return false;
-        const fe = window.frameElement;
-        const api = fe.requestFullscreen || fe.webkitRequestFullscreen || fe.webkitRequestFullScreen ||
-            fe.mozRequestFullScreen || fe.msRequestFullscreen;
-        if (typeof api !== 'function') return false;
-        if (__etsFrameFsForwarding > 0) return true;
-        __etsFrameFsForwarding += 1;
-        setTimeout(function () { __etsFrameFsForwarding = Math.max(0, __etsFrameFsForwarding - 1); }, 1200);
-        try { api.call(fe); return true; } catch (e) { return false; }
+        return false;
     }
 
     function recoverVideoFullscreenHost() {
@@ -1335,10 +1332,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             function wrapped() {
                 // v10.2.6：b 站国际版（bilibili.tv）自己处理全屏与转屏，转成容器全屏会卡在竖屏
                 try { if (/(^|\.)bilibili\.tv$/i.test(location.hostname || '')) return orig.apply(this, arguments); } catch (e) {}
-                // v10.2.1：播放器在 iframe 里请求全屏（DPlayer/ArtPlayer 的 video 或容器）时，
-                // 直接全屏 iframe 本身。否则全屏的是帧内的 video，浏览器弹系统播放器独占屏幕，
-                // 剧名无处可画（父页看不见、帧内也没有 top layer 之外的空间）。
+                // v12.6.4/5 移动版：绝不 forward 到父页 iframe（会先竖全屏再要点一次横屏）
                 try { if (forwardFrameFullscreen()) return; } catch (e) {}
+                // 仅把 VIDEO 全屏改挂到播放器容器：容器可挂标题子节点，且一般仍一次进横屏
                 try {
                     let target = this;
                     if (target && target.tagName === 'VIDEO') {
@@ -1363,8 +1359,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     if (typeof orig !== 'function' || orig.__etsFsBridged) return;
                     function wrappedWebkit() {
                         try { if (/(^|\.)bilibili\.tv$/i.test(location.hostname || '')) return orig.apply(this, arguments); } catch (e) {}
-                        // v10.2.1：iOS 帧内的系统播放器同样无法叠字 —— 先试着全屏父页 iframe
-                        try { if (forwardFrameFullscreen()) return; } catch (e) {}
+                        // iOS 系统播放器无法叠字；移动版也不 forward 父页 iframe（避免破坏转屏）
+                        // 若容器支持标准 Fullscreen API，优先容器全屏以便挂标题
                         try {
                             const host = fsHostFor(this);
                             if (host && host !== this) {
@@ -1755,6 +1751,44 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         try { return window.top !== window.self; } catch (e) { return true; }
     }
 
+    // v10.2.16 / v12.6.3：通用识别「本帧是不是播放器帧」。
+    // watchForVideo 在 iframe 里会先问这一句；函数缺失时整段启动逻辑抛 ReferenceError，
+    // 帧内 bridge / paintFrameLocalTitle 都不会挂上，huaren 全屏就只剩父页被藏掉的那份字。
+    function looksLikePlayerFrame() {
+        try {
+            if (window.top === window.self) return false;
+        } catch (e) {
+            // 跨域访问 top 失败时仍按「可能在帧内」继续往下判断
+        }
+        try {
+            const path = String(location.pathname || '');
+            // huaren / 多数苹果 CMS：播放器路径带 /Player/
+            if (/\/Player\//i.test(path)) return true;
+            // 帧内已有真实播放器表面
+            if (document.querySelector('video, .dplayer, .artplayer, .art-video-player, .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap')) {
+                return true;
+            }
+        } catch (e) {}
+        // 尺寸兜底：本 iframe 在父页里已经铺得够大，按播放器帧对待
+        try {
+            const fe = window.frameElement;
+            if (fe && fe.getBoundingClientRect) {
+                const r = fe.getBoundingClientRect();
+                let vw = 0, vh = 0;
+                try {
+                    vw = (window.parent && window.parent.innerWidth) || 0;
+                    vh = (window.parent && window.parent.innerHeight) || 0;
+                } catch (e2) {}
+                if (!vw || !vh) {
+                    vw = window.innerWidth || 0;
+                    vh = window.innerHeight || 0;
+                }
+                if (vw && vh && r.width >= vw * 0.5 && r.height >= vh * 0.35) return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
     // v10.2.2：父页发现 iframe 被原生全屏后，主动敲一下帧内，让它立刻重画镜像。
     // 帧自己的文档没有 fullscreenchange（全屏元素在父页），否则要等 2 秒轮询、先空一拍。
     function nudgeFrameMirror() {
@@ -1805,18 +1839,51 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         } catch (e) { return false; }
     }
 
+    function frameLocalMountHost() {
+        // 全屏层只渲染 fullscreenElement 子树；标题必须挂进该子树才看得见
+        try {
+            const fs = document.fullscreenElement || document.webkitFullscreenElement ||
+                document.mozFullScreenElement || document.msFullscreenElement || null;
+            if (fs && fs.nodeType === 1) {
+                const tag = String(fs.tagName || '').toUpperCase();
+                if (tag && !NO_CHILD_RENDER_TAGS.has(tag) && tag !== 'IFRAME') return fs;
+                if (tag === 'VIDEO') {
+                    try {
+                        const host = fsHostFor(fs);
+                        if (host && host !== fs && host.nodeType === 1) return host;
+                    } catch (e) {}
+                }
+            }
+        } catch (e) {}
+        try {
+            const dp = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled, .dplayer');
+            if (dp) return dp;
+        } catch (e) {}
+        return document.body || document.documentElement;
+    }
+
     function ensureFrameLocalTitle() {
         if (!isInPlayerFrame()) return null;
         // v10.2.1：复用帧内已有的标题节点。旧版另建一个同 id 的节点，
         // 于是 iframe 里同时存在「自己识别的标题（视频播放器）」和「父页镜像」两份，错位叠加就是来回横跳。
-        if (titleEl && titleEl.isConnected) { __etsFrameTitleEl = titleEl; return titleEl; }
-        if (__etsFrameTitleEl && document.contains(__etsFrameTitleEl)) return __etsFrameTitleEl;
-        const el = document.createElement('div');
-        el.id = 'episode-vertical-title';
-        el.setAttribute('data-ets-frame-local', '1');
-        (document.body || document.documentElement).appendChild(el);
-        __etsFrameTitleEl = el;
-        return el;
+        if (titleEl && titleEl.isConnected) { __etsFrameTitleEl = titleEl; }
+        else if (__etsFrameTitleEl && document.contains(__etsFrameTitleEl)) { /* keep */ }
+        else {
+            const el = document.createElement('div');
+            el.id = 'episode-vertical-title';
+            el.setAttribute('data-ets-frame-local', '1');
+            __etsFrameTitleEl = el;
+        }
+        const node = (titleEl && titleEl.isConnected) ? titleEl : __etsFrameTitleEl;
+        if (!node) return null;
+        const host = frameLocalMountHost();
+        try {
+            if (host && node.parentElement !== host) host.appendChild(node);
+        } catch (e) {
+            try { (document.body || document.documentElement).appendChild(node); } catch (e2) {}
+        }
+        __etsFrameTitleEl = node;
+        return node;
     }
 
     /** 从父页剧名节点抄内容+样式，使全屏与页面一致（非独立简化条） */
@@ -1848,9 +1915,22 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (!el) return;
         sweepFrameTitleNodes(el);
 
-        // v10.2.1：只有「父页看不见本帧」（iframe 被原生全屏）时才在帧内画。
-        // 否则父页自己那份才是唯一可见的一份，帧内再画一份就是错位重影 —— 也就是来回横跳。
-        if (!parentShowsFrameFullscreen()) {
+        // v10.2.1：只有「父页看不见本帧」时才在帧内画。
+        // v12.6.4：移动版放行原生全屏后，全屏元素常在帧内 document（video/dplayer），
+        // 不单是父页 fullscreenElement === iframe；帧内自身全屏时父页同样看不见，也必须画。
+        var localFs = false;
+        try {
+            localFs = !!(document.fullscreenElement || document.webkitFullscreenElement ||
+                document.mozFullScreenElement || document.msFullscreenElement ||
+                document.webkitDisplayingFullscreen);
+            if (!localFs) {
+                var vids = document.getElementsByTagName('video');
+                for (var vi = 0; vi < vids.length; vi++) {
+                    if (vids[vi].webkitDisplayingFullscreen) { localFs = true; break; }
+                }
+            }
+        } catch (e) {}
+        if (!parentShowsFrameFullscreen() && !localFs) {
             if (__etsFrameMirrorOn || el.style.display !== 'none') {
                 __etsFrameMirrorOn = false;
                 el.style.setProperty('display', 'none', 'important');
@@ -1859,6 +1939,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             return;
         }
         __etsFrameMirrorOn = true;
+        // 每次绘制都确认挂在全屏元素子树内（站点可能重挂 video/容器）
+        try {
+            const host = frameLocalMountHost();
+            if (host && el.parentElement !== host) host.appendChild(el);
+        } catch (e) {}
 
         let parentEl = null;
         try {
