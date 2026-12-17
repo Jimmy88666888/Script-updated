@@ -736,16 +736,20 @@ PCP.bindHotkey('Ctrl+Alt+G');
     if (c.vals.indexOf(v) === -1 && c.vals.length < 12) c.vals.push(v);
   }
 
+  // 设置项关键词（英文）：quality 清晰度 / definition 清晰度 / resolution 分辨率 / clarity 清晰度 / volume 音量 / mute 静音 / speed 倍速 / rate 速率 / playback 播放 / danmaku·danmu·barrage 弹幕 / subtitle·caption 字幕 / autoplay 自动播放 / theme 主题 / dark 深色 / lang 语言 / locale 区域 / font 字体 / zoom 缩放 / layout 布局 / filter 筛选 / sort 排序 / order 顺序 / mode 模式 / pref 偏好 / setting 设置 / config 配置 / option 选项
   const HINT_SETTING = /(quality|definition|resolution|clarity|volume|mute|speed|rate|playback|danmaku|danmu|barrage|subtitle|caption|autoplay|auto_?play|theme|dark|lang|locale|font|zoom|layout|filter|sort|order|mode|pref|setting|config|option)/i;
-  const HINT_NOISE = /(timestamp|_ts\b|nonce|rand|random|cache|token|sign|trace|uuid|guid|\bseq\b|progress|\bcur\b|currentTime|lastTime|view|browse|history|\bver\b|version|build|debug|_t\b|storage[-_]?changed|^qp\d{2,}$)/i;
+  // 运行态/噪声关键词（英文）：timestamp·_ts 时间戳 / nonce 随机数 / rand·random 随机 / cache 缓存 / token 令牌 / sign 签名 / trace 追踪 / uuid·guid 唯一标识 / seq 序号 / progress 进度 / cur·currentTime 当前位置 / lastTime 上次时间 / view 浏览 / browse 浏览 / history 历史 / ver·version 版本 / build 构建号 / debug 调试 / _t 时间戳 / storage-changed 存储变更 / qp/qc 站点下发配置编号 / logger 日志 / dfp·fingerprint 设备指纹 / device 设备 / abtest 实验分组 / cupid·platform 平台 / probe 探测 / initialdata 初始数据 / component 组件 / dogs·cats_·xplayer·tvg·xfind 播放器下发配置 / record·nps·duration·visit 统计 / frequence 频次 / played·playbackstate 播放记录 / reward 奖励 / login·auth·account 登录 / mars 心跳 / metric·frame·mse 播放指标 / lowdevice 设备性能 / stream·useragent 网络环境 / agreement 协议
+  const HINT_NOISE = /(timestamp|_ts\b|nonce|rand|random|cache|token|sign|trace|uuid|guid|\bseq\b|progress|\bcur\b|currentTime|lastTime|view|browse|history|\bver\b|version|build|debug|_t\b|storage[-_]?changed|^qp\d{2,}$|^qc\d{3,}$|logger|phmlog|logkey|playerlog|dfp|fingerprint|device|deviceid|abtest|experiment|cupid|platform|probe|substantive|initialdata|component|dogs|cats_|xplayer|tvg|xfind|liquid|record|nps|duration|visit|frequence|freq|played|playbackstate|reward|login|auth|account|mars|metric|frame|mse|lowdevice|stream|useragent|agreement)/i;
 
   function looksNoisyValue(v) {
     if (typeof v !== 'string') return false;
     if (v.length > 120) return true;
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/i.test(v)) return true;
     if (/^[0-9a-f]{24,}$/i.test(v)) return true;
+    if (/^[0-9a-f]{16,}@\d+$/i.test(v)) return true;   // 设备指纹：hex 串 + @时间戳
     if (/^\d{10,}$/.test(v)) return true;
     if (/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(v)) return true;
+    if (/mozilla\/|applewebkit|win64|win32|x64|useragent/i.test(v)) return true; // UA 环境串
     if (/^[A-Za-z0-9+/=]{80,}$/.test(v)) return true;
     return false;
   }
@@ -753,22 +757,28 @@ PCP.bindHotkey('Ctrl+Alt+G');
   function scoreCandidate(c) {
     let s = 0;
     const why = [];
+    const isNoise = HINT_NOISE.test(c.key);                 // 是否运行态/噪声键
+    const isProbe = /^(qp|qc)\d{2,}$/i.test(c.key);         // 站点下发配置编号（QP/QC 开头）
 
     if (c.changedFromBaseline) { s += 4; why.push('值相对记录前确实变了'); }
     else { s += 1; why.push('记录期间新出现'); }
 
-    if (HINT_SETTING.test(c.key)) { s += 2; why.push('key 名像设置项'); }
-    if (HINT_NOISE.test(c.key)) { s -= 2; why.push('key 名像运行态数据'); }
-    if (/^qp\d{2,}$/i.test(c.key)) { s -= 3; why.push('站点下发配置参数，不是你的设置'); }
+    if (HINT_SETTING.test(c.key) && !isNoise) { s += 2; why.push('key 名像设置项'); }
+    if (isProbe) { s -= 3; why.push('站点下发配置参数，不是你的设置'); }
+    else if (isNoise) { s -= 3; why.push('key 名像运行态数据（日志/指纹/统计等）'); }
 
-    if (c.distinct >= 2 && c.distinct <= 6) { s += 2; why.push('取值 ' + c.distinct + ' 种，像枚举'); }
-    else if (c.distinct > 6) { s -= 1; why.push('取值 ' + c.distinct + ' 种，过于发散'); }
+    // 噪声键不按「取值枚举 / 写入次数 / 值长短」加分，避免运行态数据被误判成设置项
+    if (!isNoise) {
+      if (c.distinct >= 2 && c.distinct <= 6) { s += 2; why.push('取值 ' + c.distinct + ' 种，像枚举'); }
+      else if (c.distinct > 6) { s -= 1; why.push('取值 ' + c.distinct + ' 种，过于发散'); }
 
-    if (c.count >= 1 && c.count <= 10) s += 1;
-    else if (c.count > 20) { s -= 3; why.push('写入 ' + c.count + ' 次，像进度/心跳'); }
+      if (c.count >= 1 && c.count <= 10) s += 1;
+      else if (c.count > 20) { s -= 3; why.push('写入 ' + c.count + ' 次，像进度/心跳'); }
+
+      if (typeof c.value === 'string' && c.value.length > 0 && c.value.length <= 40) s += 1;
+    }
 
     if (looksNoisyValue(c.value)) { s -= 4; why.push('值像 UUID/时间戳/缓存'); }
-    if (typeof c.value === 'string' && c.value.length > 0 && c.value.length <= 40) s += 1;
 
     return { score: s, why: why };
   }
