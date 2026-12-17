@@ -1707,14 +1707,15 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     bd.appendChild(el('div', 'sec', '手动添加 cookie 规则'));
     const cName = el('input', 'inp');
     cName.placeholder = 'cookie 名，例如 quality';
+    const cCat = catSelect();
     const cVal = el('input', 'inp');
-    cVal.placeholder = '值，例如 1080p';
+    cVal.placeholder = '值（可留空），例如 1080p';
     const cPath = el('input', 'inp');
     cPath.placeholder = 'path，默认 /';
     const cDays = el('input', 'inp');
     cDays.placeholder = '有效天数，默认 365';
 
-    [cName, cVal, cPath, cDays].forEach(function (f) {
+    [cName, cCat, cVal, cPath, cDays].forEach(function (f) {
       const w = el('div', 'field');
       w.appendChild(f);
       bd.appendChild(w);
@@ -1734,6 +1735,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
         path: cPath.value.trim() || '/',
         days: days > 0 ? Math.round(days) : 365
       };
+      if (cCat.value) item.cat = cCat.value;
       if (idx === -1) state.cfg.cookie.push(item); else state.cfg.cookie[idx] = item;
       saveCfg();
       renderPanel();
@@ -1746,6 +1748,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     bd.appendChild(el('div', 'sec', '手动添加 ui 回纠正'));
     const uCheck = el('input', 'inp');
     uCheck.placeholder = '检测选择器，例如 .quality-btn';
+    const uCat = catSelect();
     const uClick = el('input', 'inp');
     uClick.placeholder = '要点的选择器，例如 .quality-list li[data-q="1080"]';
     const uExpect = el('input', 'inp');
@@ -1755,7 +1758,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const uUrl = el('input', 'inp');
     uUrl.placeholder = '限定页面正则，可留空';
 
-    [uCheck, uClick, uExpect, uNot, uUrl].forEach(function (f) {
+    [uCheck, uCat, uClick, uExpect, uNot, uUrl].forEach(function (f) {
       const w = el('div', 'field');
       w.appendChild(f);
       bd.appendChild(w);
@@ -1772,6 +1775,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const re = uUrl.value.trim();
       if (re) { try { new RegExp(re); } catch (e) { toast('限定页面正则不合法'); return; } }
       const item = { check: q1, click: q2 };
+      if (uCat.value) item.cat = uCat.value;
       const ex = uExpect.value.trim();
       const no = uNot.value.trim();
       if (no) item.expectNot = no; else if (ex) item.expect = ex;
