@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.5.3.3.0
+// @version      11.5.3.4.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.5.3.4.0 新增「字号随播放窗口比例自动调整」：小窗按基准 1200×720 等比缩小字幕字号（面板可开关，按站记忆）；适配画中画（PiP），进入/退出小窗重算字幕定位与字号（PiP 小窗为浏览器独立悬浮窗，页面字幕浮层无法进入小窗内显示）
 // @changelog   2026-12-17 11.5.3.3.0 新增「镜像字幕 → 本地字幕」：面板勾选后边播边记录当前这句镜像字幕，按播放时间轴整理成标准 SRT，可一键导出 .srt 或清空记录；同一句连续显示只算一条、闪断 1.6 秒内续接、换句/换视频收束分段；手机版同步
 // @changelog   2026-12-17 11.5.3.2.0 YouTube 外挂贴底再下压：非全屏额外下移 70px、全屏额外下移 110px（用户实测正值下移量），与 bottomOffset 叠加
 // @changelog   2026-12-17 11.5.3.1.0 YouTube 外挂字幕仍贴不了播放窗口底：覆盖层改为对齐播放器宿主（html5-video-player 并集），相对坐标改用 localEl 实际 top；贴底基准取宿主/画面/覆盖层最大 bottom，全屏再贴屏幕底；强制 reflow 再量行高，避免刚显示时高度为 0 导致算高偏上
 // @changelog   2026-12-17 11.5.3.0.0 修 YouTube 外挂字幕仍然落不了底：样式表里的「距底部 %」没被清掉，绝对定位层被 top/bottom 上下同时夹住、文字被顶到盒子顶部，实际位置比算出来的高一行；现在写 top 时一并写 bottom:auto（YouTube 贴底分支与「放进黑条/屏幕底」分支都改）——非全屏停在播放器底，全屏贴屏幕底
-// @changelog   2026-12-17 11.5.2.0.0 YouTube 外挂字幕落不了底：外挂字幕在 YouTube 上改按底定位——全屏贴屏幕底、非全屏停播放器/画面底，不再走「距底部 %」让字幕悬在半空；手机版同步
 
 
 
@@ -888,7 +888,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     };
 
     const SITE_STORAGE_KEY = 'video_subtitle_adjust_site_v1';
-    const SITE_KEYS = ['fontSize', 'fontSizeWindow', 'fontWeight', 'color', 'strokeColor', 'strokeWidth', 'bgColor', 'bgOpacity', 'bottom', 'bottomOffset', 'iqBelowBar', 'letterbox', 'cropBars', 'opacity', 'letterSpacing', 'lineHeight', 'maxWidth', 'fullscreenOnly'];
+    const SITE_KEYS = ['fontSize', 'fontSizeWindow', 'adaptiveFontSize', 'fontWeight', 'color', 'strokeColor', 'strokeWidth', 'bgColor', 'bgOpacity', 'bottom', 'bottomOffset', 'iqBelowBar', 'letterbox', 'cropBars', 'opacity', 'letterSpacing', 'lineHeight', 'maxWidth', 'fullscreenOnly'];
     let siteOverrides = {};
     let globalConfig = null;
 
@@ -1443,11 +1443,35 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return Math.max(-30, Math.min(150, Math.round(Number(config.bottomOffset) || 0)));
     }
     /** 当前生效字号：非全屏且单独设了「非全屏字号」时用它，否则用主字号 */
+    // ============ 画中画（PiP）参照系 ============
+    function isPip() {
+        try { return !!(document.pictureInPictureElement || document.webkitPictureInPictureElement); }
+        catch (e) { return false; }
+    }
+    // 当前播放窗口的参照矩形：优先活动 video，其次播放器容器，兜底视口
+    function subtitleBox() {
+        const v = pickVideo();
+        let r = v && v.getBoundingClientRect();
+        if (r && r.width >= 160 && r.height >= 90) return { width: r.width, height: r.height };
+        try {
+            const box = document.querySelector('.artplayer, .art-video-player, .dplayer, .jwplayer, .plyr, .video-js, .vjs-tech, .xgplayer, #movie_player, .html5-video-player, .MacPlayer, #player-con, #playleft, .hl-player-wrap, #m-player, .player-box');
+            if (box) { const br = box.getBoundingClientRect(); if (br.width >= 160 && br.height >= 90) return { width: br.width, height: br.height }; }
+        } catch (e) {}
+        return { width: window.innerWidth || 1200, height: window.innerHeight || 720 };
+    }
+    // 自适应字号缩放因子：按播放窗口相对基准 1200×720 等比缩小；PiP 小窗为独立悬浮窗，不参与页面字号压缩
+    function adaptiveFontScale() {
+        if (!config.adaptiveFontSize || isPip()) return 1;
+        const b = subtitleBox();
+        return Math.min(1, b.width / 1200, b.height / 720);
+    }
+
     function effectiveFontSize() {
         const main = Math.max(10, Math.min(100, Number(config.fontSize) || 22));
         const win = Number(config.fontSizeWindow) || 0;
-        if (win > 0 && !isFullscreen()) return Math.max(10, Math.min(100, win));
-        return main;
+        let fs = (win > 0 && !isFullscreen()) ? Math.max(10, Math.min(100, win)) : main;
+        fs = Math.max(10, Math.round(fs * adaptiveFontScale()));
+        return Math.min(100, fs);
     }
 
     /** 把面板配置折算成一组样式值：站点字幕与本地外挂字幕共用同一套口径 */
@@ -4277,6 +4301,16 @@ aa-videoplayer .vjs-text-track-cue > div,
             try { refreshSubStateBadge(); } catch (e) {}
             setTimeout(applyStyle, 80);
         });
+        // 画中画（PiP）进入/退出：重算字幕定位与字号（含 Safari webkit 模式切换）
+        ['enterpictureinpicture', 'leavepictureinpicture', 'webkitpresentationmodechanged'].forEach((ev) => {
+            document.addEventListener(ev, () => {
+                try { recoverVideoFullscreenHost(); } catch (e) {}
+                try { mountUiChrome(); } catch (e) {}
+                try { refreshSubStateBadge(); } catch (e) {}
+                try { repositionLocal(); } catch (e) {}
+                setTimeout(applyStyle, 80);
+            });
+        });
         window.addEventListener('resize', () => {
             try { if (!useIframeSafeMode()) applyCrop(); } catch (e) { /* ignore */ }
             try { if (!useIframeSafeMode()) tuneSubLayer(); } catch (e) { /* ignore */ }
@@ -6084,6 +6118,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 <input type="range" id="vsa-fontSize" min="12" max="100" step="1" value="${config.fontSize}">
                 <label>非全屏字号 <span id="vsa-fontSizeWindow-val">${config.fontSizeWindow || 0}</span>px（0 = 跟随上面的字号）</label>
                 <input type="range" id="vsa-fontSizeWindow" min="0" max="100" step="1" value="${config.fontSizeWindow || 0}">
+                <label><input type="checkbox" id="vsa-adaptive"> 字号随播放窗口比例自动调整</label>
 
                 <label>距底部 <span id="vsa-bottom-val">${config.bottom}</span>%</label>
                 <input type="range" id="vsa-bottom" min="0" max="35" step="1" value="${config.bottom}">
@@ -6492,6 +6527,16 @@ aa-videoplayer .vjs-text-track-cue > div,
                 config.letterbox = e.target.checked;
                 applyStyle();
                 toast(config.letterbox ? '字幕将压进底部黑条（无黑边时仍按距底部 %）' : '已恢复按距底部 % 定位');
+            };
+        }
+        const adBox = panelEl.querySelector('#vsa-adaptive');
+        if (adBox) {
+            adBox.checked = !!config.adaptiveFontSize;
+            adBox.onchange = (e) => {
+                config.adaptiveFontSize = e.target.checked;
+                saveConfig();
+                applyStyle();
+                try { repositionLocal(); } catch (err) { /* ignore */ }
             };
         }
         const cnBox = panelEl.querySelector('#vsa-cnonly');
