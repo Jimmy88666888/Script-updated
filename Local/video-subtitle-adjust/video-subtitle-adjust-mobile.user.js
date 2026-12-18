@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（手机版）
 // @name:en      Subtitle Adjuster (Mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.5.3.1.0
+// @version      12.6.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-17 12.5.3.1.0 新增「镜像字幕 → 本地字幕」：面板勾选后边播边记录当前这句镜像字幕，按播放时间轴整理成标准 SRT，可一键导出 .srt 或清空记录；同一句连续显示只算一条、闪断 1.6 秒内续接、换句/换视频收束分段；电脑版同步
+// @changelog   2026-12-18 12.6.0.0.0 手机版面板改为剧集移动端同款：顶栏分区标签（基础/白名单/在线字幕/OpenSubtitles/镜像导出/本地外挂）横滑切换、一列一分区；标题栏可拖动移动面板、可收起只剩标题栏；电脑版不变
 // @changelog   2026-12-17 12.5.3.0.0 YouTube 外挂字幕落不了底 + 手机站与外挂叠字：外挂字幕在 YouTube 上直接按底定位（全屏贴屏幕底、非全屏停播放器/画面底）；外挂启用时对 YouTube caption 树挂 childList 观察器，站点每句新造的 caption 节点立刻隐藏，不再和外挂同时显示
 // @changelog   2026-12-17 12.5.2.0.0 修「非全屏字幕以页面为底、跳出窗口外」：站点字幕层若挂在整页级容器里（bottom 按整页高度算），实测已落到画面下方或视口外时按 offsetParent 换算成 px 钉回画面底；YouTube 同口径——全屏才落屏幕底，非全屏勾「字幕放进黑条/屏幕底」也只停在播放器/画面底、不落整窗底；电脑版同步
 // @changelog   2026-12-17 12.5.1.4.0 「进度条下方」改按控制栏下沿定位（iqBarBottom），不再用 outerBlackBand/视口底；手机 YouTube 字幕贴在播放器底部附近，不甩到整页推荐流
-// @changelog   2026-12-17 12.5.1.2.0 移动端镜像层定位排查：控制台新增 __vsaMirrorDebug() 诊断出口，回传镜像/本地层几何、参照系祖先变换、video 与视口尺寸、隐藏层数量与轨迹；定位逻辑不变
 
 
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
@@ -5629,9 +5629,131 @@ aa-videoplayer .vjs-text-track-cue > div,
 #vsa-settings-panel .vsa-subtype { gap: 8px; row-gap: 8px; }
 #vsa-settings-panel .vsa-mini { min-height: 40px; padding: 8px 16px; font-size: 14px; border-radius: 10px; }
 #vsa-settings-panel #vsa-subtypedetail { order: 3; flex: 1 1 100%; font-size: 12px; }
+/* 顶栏分区标签：一个标签一列分区内容，横滑切换（参照剧集移动端） */
+#vsa-settings-panel .vsa-hd { cursor: move; touch-action: none; padding-right: 6px; }
+#vsa-settings-panel .vsa-hd-btns { display: flex; align-items: center; gap: 4px; }
+#vsa-settings-panel .vsa-hd-btns .vsa-close { margin: 0 -4px 0 0; }
+#vsa-settings-panel .vsa-fold {
+    width: 40px; height: 40px; padding: 0; margin: 0;
+    border: 1px solid rgba(255,255,255,.16); border-radius: 10px;
+    background: rgba(255,255,255,.05); color: #cbd5e1; font-size: 20px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none;
+}
+#vsa-settings-panel .vsa-tabs {
+    display: flex; gap: 6px; padding: 2px 10px 8px;
+    overflow-x: auto; overflow-y: hidden; white-space: nowrap;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+#vsa-settings-panel .vsa-tabs::-webkit-scrollbar { display: none; }
+#vsa-settings-panel .vsa-tab {
+    flex: none; padding: 8px 13px; font-size: 14px; font-weight: 600;
+    border-radius: 10px; border: 1px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.05); color: #cbd5e1; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+#vsa-settings-panel .vsa-tab.is-active {
+    background: rgba(59,130,246,.22); border-color: rgba(59,130,246,.6); color: #93c5fd;
+}
+#vsa-settings-panel .vsa-pane { display: flex; flex-direction: column; gap: 10px; }
+#vsa-settings-panel .vsa-pane[hidden] { display: none; }
+#vsa-settings-panel.is-collapsed .vsa-bd,
+#vsa-settings-panel.is-collapsed .vsa-tabs { display: none; }
 `;
         document.head.appendChild(st);
     }
+    /** 手机版面板分区：顶栏标签 + 一列一分区；头部可拖动移动面板，可收起只剩标题栏 */
+    function buildPaneTabs(panelEl) {
+        if (!IS_MOBILE || !panelEl || panelEl.dataset.panes === '1') return;
+        const bd = panelEl.querySelector('.vsa-bd');
+        const hd = panelEl.querySelector('.vsa-hd');
+        if (!bd || !hd) return;
+        panelEl.dataset.panes = '1';
+        // 按 .vsa-sep 切分区：第一个 sep 之前是「基础」
+        const groups = [[]];
+        const titles = ['基础'];
+        const shortNames = ['基础'];
+        Array.from(bd.childNodes).forEach((node) => {
+            if (node.nodeType === 1 && node.classList.contains('vsa-sep')) {
+                const t = (node.textContent || '').trim();
+                titles.push(t);
+                shortNames.push(t.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim() || t);
+                groups.push([]);
+                try { bd.removeChild(node); } catch (e) { /* ignore */ }
+                return;
+            }
+            groups[groups.length - 1].push(node);
+        });
+        // 每个分区包成一列 pane（隐藏的仍留在 DOM 里，控件 id 与事件不变）
+        const panes = groups.map((nodes, i) => {
+            const pane = document.createElement('div');
+            pane.className = 'vsa-pane';
+            pane.dataset.pane = String(i);
+            if (i !== 0) pane.hidden = true;
+            nodes.forEach((n) => { try { pane.appendChild(n); } catch (e) { /* ignore */ } });
+            bd.appendChild(pane);
+            return pane;
+        });
+        // 顶栏标签（横滑）
+        const tabs = document.createElement('div');
+        tabs.className = 'vsa-tabs';
+        const tabEls = shortNames.map((name, i) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'vsa-tab' + (i === 0 ? ' is-active' : '');
+            b.dataset.tab = String(i);
+            b.textContent = name;
+            b.title = titles[i] || name;
+            b.addEventListener('click', (e) => {
+                try { e.preventDefault(); e.stopPropagation(); } catch (err) { /* ignore */ }
+                panes.forEach((p, k) => { p.hidden = k !== i; });
+                tabEls.forEach((t, k) => { t.classList.toggle('is-active', k === i); });
+                try { panelEl.scrollTop = 0; } catch (err) { /* ignore */ }
+            });
+            tabs.appendChild(b);
+            return b;
+        });
+        hd.insertAdjacentElement('afterend', tabs);
+        // 收起/展开（只留标题栏）
+        const fold = panelEl.querySelector('.vsa-fold');
+        if (fold) {
+            fold.addEventListener('click', (e) => {
+                try { e.preventDefault(); e.stopPropagation(); } catch (err) { /* ignore */ }
+                const collapsed = panelEl.classList.toggle('is-collapsed');
+                fold.textContent = collapsed ? '⌃' : '⌄';
+                fold.title = collapsed ? '展开' : '收起';
+                try { panelEl.scrollTop = 0; } catch (err) { /* ignore */ }
+            });
+        }
+        // 头部拖动移动面板（拖的是 translate 偏移，不动抽屉原位）
+        let drag = null;
+        const onDown = (e) => {
+            if (e.target && e.target.closest && e.target.closest('button')) return;
+            const pt = e.touches ? e.touches[0] : e;
+            if (!pt) return;
+            drag = { x: pt.clientX, y: pt.clientY, bx: panelEl.__vsaDragX || 0, by: panelEl.__vsaDragY || 0, moved: false };
+        };
+        const onMove = (e) => {
+            if (!drag) return;
+            const pt = e.touches ? e.touches[0] : e;
+            if (!pt) return;
+            const dx = drag.bx + (pt.clientX - drag.x);
+            const dy = drag.by + (pt.clientY - drag.y);
+            if (!drag.moved && Math.abs(dx - drag.bx) + Math.abs(dy - drag.by) < 4) return;
+            drag.moved = true;
+            panelEl.__vsaDragX = dx;
+            panelEl.__vsaDragY = dy;
+            panelEl.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+            if (e.cancelable) { try { e.preventDefault(); } catch (err) { /* ignore */ } }
+        };
+        const onUp = () => { drag = null; };
+        hd.addEventListener('pointerdown', onDown, { passive: true });
+        hd.addEventListener('pointermove', onMove, { passive: false });
+        hd.addEventListener('pointerup', onUp, true);
+        hd.addEventListener('pointercancel', onUp, true);
+    }
+
     /** 面板贴在悬浮按钮下方展开（按钮被拖走后面板也跟着走）；下方放不下时自动翻到按钮上方 */
     function positionPanelToFab() {
         if (IS_MOBILE) return; // 手机版固定在底部抽屉，不跟随悬浮按钮
@@ -5756,8 +5878,11 @@ aa-videoplayer .vjs-text-track-cue > div,
         try {
         const panelHTML = `
             <div class="vsa-hd">
-                <span>字幕调节</span>
-                <button type="button" class="vsa-close" title="关闭">×</button>
+                <span class="vsa-hd-title">字幕调节</span>
+                <div class="vsa-hd-btns">
+                    <button type="button" class="vsa-fold" title="收起/展开" aria-label="收起或展开">⌄</button>
+                    <button type="button" class="vsa-close" title="关闭">×</button>
+                </div>
             </div>
             <div class="vsa-bd">
                 <label class="vsa-row${config.enabled ? '' : ' is-off'}" id="vsa-status"><input type="checkbox" id="vsa-enabled"> 启用样式覆盖<span id="vsa-onoff" class="vsa-onoff">${config.enabled ? '（开）' : '（关）'}</span><span class="vsa-pill vsa-status-text">${statusText()}</span></label>
@@ -5920,6 +6045,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         }
         document.documentElement.appendChild(panelEl);
         try { mountUiChrome(); } catch (e) {}
+        try { buildPaneTabs(panelEl); } catch (e) { try { console.warn('[vsa] 分区标签', e); } catch (e2) {} }
 
         // 面板样式只建一次：原来每次「恢复默认」都重新 append，重复点几次会堆出一串 <style>
         let st = (panelStyleEl && panelStyleEl.isConnected) ? panelStyleEl : document.getElementById('vsa-panel-style');

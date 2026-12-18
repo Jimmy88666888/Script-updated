@@ -2,14 +2,15 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      12.6.8.0.0
+// @version      12.6.9.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-18 12.6.9.0.0 新增 YouTube 简介式标题识别：「好看的抗日剧 【#五虎冲锋队】 22 | 铁血虎将临危受命…（#王挺）」这类标题先取【#剧名】后紧跟的集数，竖线之后整段剧情简介不再被当剧名竖排；只认「# + 剧名 + 数字」，「【2026最新电视剧】」这类类型词与演员标签不受影响；电脑版同步
 // @changelog   2026-12-18 12.6.8.0.0 修非全屏垂直位置只有 0–20% 能动、0% 到不了顶：窗口档纵向改按整屏（容器高度放开到整屏、0–100% 线性映射、0% 贴屏幕顶 / 100% 贴底、85% 起不再提前钉底）；字号与列数仍按播放器高度，不受影响
 // @changelog   2026-12-18 12.6.7.0.0 非全屏（页面模式）设置面板竖向占屏减半：内容区 70vh→35vh、窄屏 78vh→39vh，面板整体上限压到 50vh（宽度与左右贴边不变）；进出全屏、打开面板、重建面板都会同步一次，全屏仍用原高度
 // @changelog   2026-12-18 12.6.6.0.0 新增「非全屏位置」：面板加「非全屏单独设置位置」开关 + 非全屏垂直位置 / 垂直偏移 / 水平偏移三条调节条（页面模式生效，不勾选跟随原三项；全屏不受影响）；定位取值统一走 posParams，样式指纹带上生效值，进出全屏与拖动调节条都即时重排；电脑版同步
 // @changelog   2026-12-17 12.6.5.0.0 修一次进全屏但无字：移动版仍不改挂父页 iframe（保一点横屏），仅把 video 全屏改挂到播放器容器；帧内标题挂进 fullscreenElement 子树，避免挂在 body 上进不了全屏层
-// @changelog   2026-12-17 12.6.4.0.0 修手机端全屏要点两次才横屏：移动版不再把帧内全屏请求改挂到父页 iframe（forwardFrameFullscreen/bridge 放行原生全屏与转屏）；帧内 document 自身全屏时也走 paintFrameLocalTitle 叠字，避免只藏父页标题却不画镜像
+
 
 
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
@@ -3599,9 +3600,28 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return t;
     }
 
+    /**
+     * v12.6.9.0.0：YouTube 简介式标题
+     * 「好看的抗日剧 【#五虎冲锋队】 22 | 铁血虎将临危受命，集结泼辣寡妇…（#王挺 #许瑶璇）」
+     * 剧名写在【#…】里、集数紧跟其后，竖线之后整段是剧情简介 —— 旧逻辑会把简介当剧名竖排成一整列。
+     * 只认「# + 剧名 + 数字」，不碰【最新电视剧】这类类型词。
+     */
+    function parseBracketHashTitle(raw) {
+        const t = String(raw || '').replace(/\s+/g, ' ').trim();
+        if (!t) return null;
+        let m = t.match(/[【\[]\s*#\s*([^】\]]{2,60}?)\s*[】\]]\s*[|｜·\-—–:：]?\s*(\d{1,4})(?!\d)/);
+        if (m) return { name: m[1].trim(), ep: m[2] };
+        m = t.match(/(?:^|[\s|｜])#([\u4e00-\u9fff0-9A-Za-z][^#|｜\n】\]]{1,40}?)\s*(\d{1,4})(?!\d)\s*[|｜]/);
+        if (m) return { name: m[1].trim(), ep: m[2] };
+        return null;
+    }
+
     function cleanTitle(raw) {
         const original = String(raw || '').replace(/\s+/g, ' ').trim();
         if (!original) return '';
+        // v12.6.9.0.0：先认「【#剧名】 集数 + 简介」结构，别把整段简介当剧名
+        const bracket = parseBracketHashTitle(original);
+        if (bracket) return attachEpisodeMarker(bracket.name + ' ' + bracket.ep);
         const flat = original.replace(/[《》]/g, '');
         // 集数可能在中段（夏日的星星 第2期 素人夫妻…），也可能在开头（第1集《黑亚当》）。
         // 取「集数两侧更干净的那一段」：优先集数之前，为空则取集数之后。
