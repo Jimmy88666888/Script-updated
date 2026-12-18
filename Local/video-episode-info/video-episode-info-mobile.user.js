@@ -869,6 +869,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         offsetY: 50,
         offsetYPx: 0, // 垂直像素偏移，正数下移、负数上移；与百分比叠加，方便贴顶/贴底微调
         offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；横排相对居中位置，竖排相对贴边位置
+        // v12.6.6.0.0：非全屏（页面模式）单独定位。不勾「非全屏单独设置位置」时这三项不生效、跟随上面三项
+        windowPos: false,
+        offsetYWindow: 50,  // 非全屏垂直位置 %（0–100）
+        offsetYPxWindow: 0, // 非全屏垂直像素偏移，正数下移
+        offsetXPxWindow: 0, // 非全屏水平像素偏移，正数右移
         theme: 'default',
         // v10.0.1：炫彩渐变字。开启后文字用多色流动渐变，忽略「文字颜色」与主题描边
         rainbowText: false,
@@ -1187,6 +1192,38 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function hasFsClass(el) {
         if (!el || !el.getAttribute) return false;
         return FS_CLASS_RE.test(el.getAttribute('class') || '');
+    }
+
+    /**
+     * v12.6.6.0.0：当前生效的定位参数。
+     * 非全屏（页面模式）且勾了「非全屏单独设置位置」时用 offsetYWindow / offsetYPxWindow / offsetXPxWindow，
+     * 其余情况（全屏、或没勾）跟随全局 offsetY / offsetYPx / offsetXPx。
+     * 传 fs 可复用调用方已经算好的全屏判定，避免重复检测。
+     */
+    function posParams(fs) {
+        const inFs = typeof fs === 'boolean' ? fs : isFullscreen();
+        const useWin = !inFs && !!(config && config.windowPos === true);
+        const num = (v, d, lo, hi) => {
+            const n = Number(v);
+            if (!isFinite(n)) return d;
+            if (lo != null && n < lo) return lo;
+            if (hi != null && n > hi) return hi;
+            return n;
+        };
+        if (useWin) {
+            return {
+                oy: num(config.offsetYWindow, 50, 0, 100),
+                oyPx: num(config.offsetYPxWindow, 0),
+                oxPx: num(config.offsetXPxWindow, 0),
+                win: true,
+            };
+        }
+        return {
+            oy: num(config && config.offsetY, 50, 0, 100),
+            oyPx: num(config && config.offsetYPx, 0),
+            oxPx: num(config && config.offsetXPx, 0),
+            win: false,
+        };
     }
 
     function isFullscreen() {
@@ -2942,8 +2979,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const marginTop = VERT_MARGIN_TOP;
         const marginBottom = VERT_MARGIN_BOTTOM;
 
-        const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
-        const oyPx = Number(config.offsetYPx) || 0;
+        const pp = posParams();
+        const oy = pp.oy;
+        const oyPx = pp.oyPx;
         // 贴底档：交给 CSS 的 bottom，由浏览器按真实高度贴住屏幕底；offsetYPx 仍可微调
         if (oy >= 85) {
             stableTitleTop = null;
@@ -3041,12 +3079,14 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
         const textLen = verticalCellCount(textNow);
         const latinMode = isMostlyLatinTitle(textNow);
+        // v12.6.6.0.0：定位参数按「当前是否全屏 + 非全屏单独设置」取；指纹里放生效值，改窗口档也会立刻重绘
+        const pp = posParams(isFS);
         const styleKey = [
             visible ? 1 : 0, paintOpacity, isFS ? 1 : 0, isVertical ? 1 : 0,
             fs, textLen, fixedColsForCss || 0, titleWrapFallback ? 1 : 0, layoutColsMode ? 1 : 0,
             config.position, config.theme, config.color, config.fontWeight,
             config.rainbowText ? 1 : 0, config.rainbowStyle || '',
-            config.offsetY, config.offsetYPx, config.offsetXPx, config.bgOpacity,
+            pp.oy, pp.oyPx, pp.oxPx, pp.win ? 1 : 0, config.bgOpacity,
             latinMode ? 1 : 0, config.orientation || '',
             // v12.1.0.0.0：参照框变了（进/出全屏、播放窗口尺寸变化）必须重排
             refBox().fs ? 1 : 0, refLeft(), refTop(), viewportWidth(), viewportHeight(),
@@ -3101,9 +3141,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // v6.7.7：百分比 0–100 + 像素偏移 offsetYPx（正数下移）。
         // v6.7.8：水平像素偏移 offsetXPx（正数右移）。
         // v6.7.9：横排支持靠边（left/right），不再只能居中。
-        const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
-        const oyPx = Number(config.offsetYPx) || 0;
-        const oxPx = Number(config.offsetXPx) || 0;
+        const oy = pp.oy;
+        const oyPx = pp.oyPx;
+        const oxPx = pp.oxPx;
         const pos = config.position === 'right' ? 'right'
             : config.position === 'center' ? 'center' : 'left';
         let extraCSS = '';
@@ -3308,7 +3348,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (!titleEl) return;
         const vh = viewportHeight();
         if (!vh) return;
-        const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
+        const oy = posParams().oy;
         // v6.8.70：自动转横排是贴屏幕底部放的，文字往上长 —— 溢出方向按「顶部」判断
         const nearBottom = oy >= 78 || config.layout === 'vertical';
         const base = Math.round(fs);
@@ -3340,7 +3380,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const posAnim = config.position === 'right' ? 'right'
             : config.position === 'center' ? 'center' : 'left';
         const slide = posAnim === 'right' ? '20px' : posAnim === 'left' ? '-20px' : '0px';
-        const oyAnim = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
+        const oyAnim = posParams().oy;
         const nearBottomAnim = oyAnim >= 85;
         // 根据最终定位还原动画结束时的 transform，避免把贴边/居中位置拉偏
         let endTransform = 'none';

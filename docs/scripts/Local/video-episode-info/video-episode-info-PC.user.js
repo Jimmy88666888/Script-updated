@@ -2,14 +2,14 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      11.7.2.0.0
+// @version      11.7.3.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-18 11.7.3.0.0 新增「非全屏位置」：面板加「非全屏单独设置位置」开关 + 非全屏垂直位置 / 垂直偏移 / 水平偏移三条调节条（页面模式生效，不勾选跟随原三项；全屏不受影响）；定位取值统一走 posParams，样式指纹带上生效值，进出全屏与拖动调节条都即时重排；手机版同步
 // @changelog   2026-12-17 11.7.2.0.0 修标题容器把时长/VIP 推广文案拼进剧名：取标题区文本前先剥离时长、VIP/奖励推广、按钮等噪声子节点，避免剧名年份与时长紧贴（如 1935 与 83分钟连成 193583）被时长正则卷走、年份只剩首字 1；纯标题叶子节点不受影响
 // @changelog   2026-12-17 11.7.1.0.0 修完整标题被更短的半截剧名瞬时覆盖：稳定度门控里，当新标题是已显示标题的纯前缀且明显更短（丢掉剧名尾部的年份/续集编号/副标题），不再按「同一部剧」立刻放行，改为连续两拍一致才切换；换集等长、去英文尾巴等原有放行情形不变
 // @changelog   2026-12-17 11.7.0.0.0 修剧名自带的四位年份被当噪声尾巴一起删掉：标题夹带「高清/全集/在线观看」等噪声词时，年份（如 苗寨秘事—1935）不再随纯噪声段整段丢弃，先剥离噪声词、残留年份回填保留；集数（EP/第N集/补零数字）归一化逻辑不变
 // @changelog   2026-12-17 11.6.0.0.0 修「按网站独立配置」失效 / 串站：开关值改为只认全局键 ets.global，站点键里旧版写死的 perSite:false 不再参与合并（否则该站会静默改用统一键，改一个网站另一个跟着变）；切换开关即时落盘并提示后再刷新；面板去重：删掉「保存设置」（改动本就即时保存）与面板内重复的「备份 / 恢复（含所有站点）」，跨站备份统一走面板底部工具条
-// @changelog   2026-12-16 11.5.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+I 直接开 / 关剧集设置面板；面板底部的工具区只留备份 / 导入设置；插件菜单新增「悬浮设置按钮」开关（showFloatingSettings，真移除按钮）
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 
@@ -831,6 +831,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         offsetY: 50,
         offsetYPx: 0, // 垂直像素偏移，正数下移、负数上移；与百分比叠加，方便贴顶/贴底微调
         offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；横排相对居中位置，竖排相对贴边位置
+        // v11.7.3.0.0：非全屏（页面模式）单独定位。不勾「非全屏单独设置位置」时这三项不生效、跟随上面三项
+        windowPos: false,
+        offsetYWindow: 50,  // 非全屏垂直位置 %（0–100）
+        offsetYPxWindow: 0, // 非全屏垂直像素偏移，正数下移
+        offsetXPxWindow: 0, // 非全屏水平像素偏移，正数右移
         theme: 'default',
         // v10.0.1：炫彩渐变字。开启后文字用多色流动渐变，忽略「文字颜色」与主题描边
         rainbowText: false,
@@ -1175,6 +1180,38 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function hasFsClass(el) {
         if (!el || !el.getAttribute) return false;
         return FS_CLASS_RE.test(el.getAttribute('class') || '');
+    }
+
+    /**
+     * v11.7.3.0.0：当前生效的定位参数。
+     * 非全屏（页面模式）且勾了「非全屏单独设置位置」时用 offsetYWindow / offsetYPxWindow / offsetXPxWindow，
+     * 其余情况（全屏、或没勾）跟随全局 offsetY / offsetYPx / offsetXPx。
+     * 传 fs 可复用调用方已经算好的全屏判定，避免重复检测。
+     */
+    function posParams(fs) {
+        const inFs = typeof fs === 'boolean' ? fs : isFullscreen();
+        const useWin = !inFs && !!(config && config.windowPos === true);
+        const num = (v, d, lo, hi) => {
+            const n = Number(v);
+            if (!isFinite(n)) return d;
+            if (lo != null && n < lo) return lo;
+            if (hi != null && n > hi) return hi;
+            return n;
+        };
+        if (useWin) {
+            return {
+                oy: num(config.offsetYWindow, 50, 0, 100),
+                oyPx: num(config.offsetYPxWindow, 0),
+                oxPx: num(config.offsetXPxWindow, 0),
+                win: true,
+            };
+        }
+        return {
+            oy: num(config && config.offsetY, 50, 0, 100),
+            oyPx: num(config && config.offsetYPx, 0),
+            oxPx: num(config && config.offsetXPx, 0),
+            win: false,
+        };
     }
 
     function isFullscreen() {
@@ -3112,8 +3149,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const marginTop = VERT_MARGIN_TOP;
         const marginBottom = VERT_MARGIN_BOTTOM;
 
-        const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
-        const oyPx = Number(config.offsetYPx) || 0;
+        const pp = posParams();
+        const oy = pp.oy;
+        const oyPx = pp.oyPx;
         // 贴底档：交给 CSS 的 bottom，由浏览器按真实高度贴住屏幕底；offsetYPx 仍可微调
         if (oy >= 85) {
             stableTitleTop = null;
@@ -3226,12 +3264,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // v6.8.14：样式指纹，无实质变化时不重写 cssText（避免英文竖排闪/抖）
         const textLen = verticalCellCount(textNow);
         const latinMode = isMostlyLatinTitle(textNow);
+        // v11.7.3.0.0：定位参数按「当前是否全屏 + 非全屏单独设置」取；指纹里放生效值，改窗口档也会立刻重绘
+        const pp = posParams(isFS);
         const styleKey = [
             visible ? 1 : 0, paintOpacity, isFS ? 1 : 0, isVertical ? 1 : 0,
             fs, textLen, fixedColsForCss || 0, titleWrapFallback ? 1 : 0, layoutColsMode ? 1 : 0,
             config.position, config.theme, config.color, config.fontWeight,
             config.rainbowText ? 1 : 0, config.rainbowStyle || '',
-            config.offsetY, config.offsetYPx, config.offsetXPx, config.bgOpacity,
+            pp.oy, pp.oyPx, pp.oxPx, pp.win ? 1 : 0, config.bgOpacity,
             latinMode ? 1 : 0, config.orientation || '',
             // v11.1.0.0.0：参照框变了（窗口/全屏切换、播放器尺寸变化）必须重排，否则整块还按旧框算
             refBox().fs ? 1 : 0, refLeft(), refTop(), viewportWidth(), viewportHeight(),
@@ -3292,9 +3332,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // v6.7.7：百分比 0–100 + 像素偏移 offsetYPx（正数下移）。
         // v6.7.8：水平像素偏移 offsetXPx（正数右移）。
         // v6.7.9：横排支持靠边（left/right），不再只能居中。
-        const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
-        const oyPx = Number(config.offsetYPx) || 0;
-        const oxPx = Number(config.offsetXPx) || 0;
+        const oy = pp.oy;
+        const oyPx = pp.oyPx;
+        const oxPx = pp.oxPx;
         const pos = config.position === 'right' ? 'right'
             : config.position === 'center' ? 'center' : 'left';
         let extraCSS = '';
@@ -3504,7 +3544,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (!titleEl) return;
         const vh = viewportHeight();
         if (!vh) return;
-        const oy = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
+        const oy = posParams().oy;
         // v6.8.70：自动转横排是贴屏幕底部放的，文字往上长 —— 溢出方向按「顶部」判断
         const nearBottom = oy >= 78 || config.layout === 'vertical';
         const base = Math.round(fs);
@@ -3536,7 +3576,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const posAnim = config.position === 'right' ? 'right'
             : config.position === 'center' ? 'center' : 'left';
         const slide = posAnim === 'right' ? '20px' : posAnim === 'left' ? '-20px' : '0px';
-        const oyAnim = Math.max(0, Math.min(100, Number(config.offsetY) || 50));
+        const oyAnim = posParams().oy;
         const nearBottomAnim = oyAnim >= 85;
         // 根据最终定位还原动画结束时的 transform，避免把贴边/居中位置拉偏
         let endTransform = 'none';
@@ -7041,6 +7081,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 <label>水平偏移: <span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px（正数右移）</label>
                 <input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}">
 
+                <label class="ets-divider">非全屏位置（页面模式）</label>
+                <label><input type="checkbox" id="ets-windowPos"> 非全屏单独设置位置（不勾选则跟随上面的垂直位置 / 垂直偏移 / 水平偏移）</label>
+                <label>非全屏垂直位置: <span id="ets-offsetYWindow-val">${config.offsetYWindow}</span>%</label>
+                <input type="range" id="ets-offsetYWindow" min="0" max="100" value="${config.offsetYWindow}">
+                <label>非全屏垂直偏移: <span id="ets-offsetYPxWindow-val">${config.offsetYPxWindow || 0}</span>px（正数下移）</label>
+                <input type="range" id="ets-offsetYPxWindow" min="-120" max="120" step="2" value="${config.offsetYPxWindow || 0}">
+                <label>非全屏水平偏移: <span id="ets-offsetXPxWindow-val">${config.offsetXPxWindow || 0}</span>px（正数右移）</label>
+                <input type="range" id="ets-offsetXPxWindow" min="-200" max="200" step="2" value="${config.offsetXPxWindow || 0}">
+
                 <label>自定义文字（留空自动识别）</label>
                 <input type="text" id="ets-customText" placeholder="留空自动识别（旧的覆盖值已清空）" value="${escapeAttr(config.customText)}">
 
@@ -7342,6 +7391,48 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             oxPxEl.oninput = () => {
                 config.offsetXPx = parseInt(oxPxEl.value, 10) || 0;
                 oxPxVal.textContent = config.offsetXPx;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+
+        // v11.7.3.0.0：非全屏（页面模式）单独定位 —— 三条调节条 + 一个开关，逻辑同「非全屏字体大小」
+        const winPosEl = panelEl.querySelector('#ets-windowPos');
+        if (winPosEl) {
+            winPosEl.checked = config.windowPos === true;
+            winPosEl.onchange = () => {
+                config.windowPos = !!winPosEl.checked;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+        const wOyEl = panelEl.querySelector('#ets-offsetYWindow');
+        const wOyVal = panelEl.querySelector('#ets-offsetYWindow-val');
+        if (wOyEl && wOyVal) {
+            wOyEl.oninput = () => {
+                config.offsetYWindow = parseInt(wOyEl.value, 10);
+                if (!isFinite(config.offsetYWindow)) config.offsetYWindow = 50;
+                wOyVal.textContent = config.offsetYWindow;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+        const wOyPxEl = panelEl.querySelector('#ets-offsetYPxWindow');
+        const wOyPxVal = panelEl.querySelector('#ets-offsetYPxWindow-val');
+        if (wOyPxEl && wOyPxVal) {
+            wOyPxEl.oninput = () => {
+                config.offsetYPxWindow = parseInt(wOyPxEl.value, 10) || 0;
+                wOyPxVal.textContent = config.offsetYPxWindow;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+        const wOxPxEl = panelEl.querySelector('#ets-offsetXPxWindow');
+        const wOxPxVal = panelEl.querySelector('#ets-offsetXPxWindow-val');
+        if (wOxPxEl && wOxPxVal) {
+            wOxPxEl.oninput = () => {
+                config.offsetXPxWindow = parseInt(wOxPxEl.value, 10) || 0;
+                wOxPxVal.textContent = config.offsetXPxWindow;
                 saveConfig();
                 applyTitleStyle();
             };
