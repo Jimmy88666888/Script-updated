@@ -3682,21 +3682,41 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // v12.8：YouTube 常见「【2026最新电影】《#剧名 / English》剧情简介！…【频道】」
         let src = String(original);
         let themeName = '';
+        // 书名号（《》/〈〉）里的片名最可靠；带「第N集」时留给后面的集数逻辑
+        const bookM0 = src.match(/[《〈]([^》〉]{2,20})[》〉]/);
+        if (bookM0) {
+            const inner0 = bookM0[1].trim();
+            if (inner0 && !/^\d+$/.test(inner0) && !/第\s*\d{1,4}\s*[集话期章]/.test(src)) themeName = inner0;
+        }
         const tagM = src.match(/^[【\[]\s*([^】\]]{2,40})\s*[】\]]\s*([\s\S]*)$/);
         if (tagM) {
             const tag = tagM[1].trim();
             const rest = (tagM[2] || '').trim();
             const isMeta = /(\d{4}|最新|电影|电视剧|预告|花絮|合集|HD|超清|4K|VIP|ENG\s*SUB|频道|影院|字幕)/i.test(tag);
             if (isMeta) src = rest || tag;
-            else if (rest.length >= 4 && !/第\s*\d/.test(rest) && !/\bEP\s*\d/i.test(rest)) themeName = tag;
+            else if (rest.length >= 4 && !/第\s*\d/.test(rest) && !/\bEP\s*\d/i.test(rest) && !/^[^\s|｜]{2,20}?\s*0*\d{1,3}\s*[|｜／/]/.test(rest)) themeName = tag;
             src = src.replace(/^[【\[]\s*([^】\]]{2,40})\s*[】\]]\s*/, ' $1 ');
         }
+        // v12.8：营销感叹词（太燃了！/必看！）不是片名
+        src = src.replace(/^(?:太燃了|太爽了|太炸了|必看|强烈推荐|強烈推薦|超燃|燃爆|炸裂|震撼)[！!，,、:：\s]*/, ' ').replace(/\s+/g, ' ').trim() || src;
         // 感叹号后基本是剧情简介
         const bang = src.search(/[!！]/);
         if (bang > 1 && src.length - bang > 4) src = src.slice(0, bang).trim();
         // 竖线（|）后多为简介 / 演员表，只取前段
         let head = themeName || src.split(/\s*[|｜]\s*/)[0].trim();
         if (head.length < 2) head = src || original;
+        // v12.8：【主题】+「片名+集数」正文（如【权谋探案】六扇门凶案录01 | …）——正文片名优先
+        if (!themeName) {
+            const rawLead = String(original).replace(/^[【\[][^】\]]{0,40}[】\]]\s*/, '');
+            if (true) {
+                const lm = rawLead.match(/^([一-鿿A-Za-z·•]{2,20}?)\s*0*(\d{1,3})\s*[|｜／/]/);
+                if (lm) {
+                    const lt = lm[1].replace(/[\s\-—_]+$/g, '').trim();
+                    const ln = parseInt(lm[2], 10);
+                    if (lt.length >= 2 && ln >= 1 && ln <= 800) head = lt + ' ' + lm[2];
+                }
+            }
+        }
         head = head
             .replace(/^[【\[]\s*([^】\]]{2,80})\s*[】\]]\s*/, '$1 ')
             .replace(/\s*[【\[]\s*([^】\]]{2,40})\s*[】\]]\s*$/, ' $1')
