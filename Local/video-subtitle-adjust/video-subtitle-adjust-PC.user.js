@@ -2,15 +2,14 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.5.3.2.0
+// @version      11.5.3.3.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-17 11.5.3.3.0 新增「镜像字幕 → 本地字幕」：面板勾选后边播边记录当前这句镜像字幕，按播放时间轴整理成标准 SRT，可一键导出 .srt 或清空记录；同一句连续显示只算一条、闪断 1.6 秒内续接、换句/换视频收束分段；手机版同步
 // @changelog   2026-12-17 11.5.3.2.0 YouTube 外挂贴底再下压：非全屏额外下移 70px、全屏额外下移 110px（用户实测正值下移量），与 bottomOffset 叠加
 // @changelog   2026-12-17 11.5.3.1.0 YouTube 外挂字幕仍贴不了播放窗口底：覆盖层改为对齐播放器宿主（html5-video-player 并集），相对坐标改用 localEl 实际 top；贴底基准取宿主/画面/覆盖层最大 bottom，全屏再贴屏幕底；强制 reflow 再量行高，避免刚显示时高度为 0 导致算高偏上
 // @changelog   2026-12-17 11.5.3.0.0 修 YouTube 外挂字幕仍然落不了底：样式表里的「距底部 %」没被清掉，绝对定位层被 top/bottom 上下同时夹住、文字被顶到盒子顶部，实际位置比算出来的高一行；现在写 top 时一并写 bottom:auto（YouTube 贴底分支与「放进黑条/屏幕底」分支都改）——非全屏停在播放器底，全屏贴屏幕底
 // @changelog   2026-12-17 11.5.2.0.0 YouTube 外挂字幕落不了底：外挂字幕在 YouTube 上改按底定位——全屏贴屏幕底、非全屏停播放器/画面底，不再走「距底部 %」让字幕悬在半空；手机版同步
-// @changelog   2026-12-17 11.5.1.0.0 修「非全屏字幕以页面为底、跳出窗口外」：站点字幕层挂在整页级容器时按 offsetParent 换算 px 钉回画面底；「字幕放进黑条/屏幕底」覆盖层不再无条件贴视口底——全屏才落屏幕底（YouTube 全屏），非全屏停播放器/画面底；手机版同步
-// @changelog   2026-12-17 11.5.0.1.0 「进度条下方」站点字幕覆盖层改贴页面/视口最底：底沿锚定屏幕底（fixed），不再被播放器下方推荐流/简介上沿截断；本地外挂字幕定位口径不变，手机版同步
 
 
 
@@ -870,6 +869,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
         cropBars: false,       // 去四周黑边：letterbox 裁左右、pillarbox 裁上下，外圈空隙一并压掉
         cnOnly: false,           // 只保留中文字幕：多语言同时显示时藏掉非中文行
+        exportMirror: false,     // 镜像字幕 → 本地字幕：勾选后随播放记录当前这句，可导出 .srt
         opacity: 1,
         letterSpacing: 0,
         lineHeight: 1.35,
@@ -3093,6 +3093,238 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (Math.abs(dy) > 3) el.style.top = (top - dy) + 'px';
         const dx = Math.round(r.left - l);
         if (Math.abs(dx) > 3) el.style.left = (l - dx) + 'px';
+    }
+
+    // ---------- 镜像字幕 → 本地字幕（.srt） ----------
+    // 勾选「把镜像字幕整理导出为本地字幕」后，按与镜像层同一口径读当前这句字幕，
+    // 随播放时间轴整理成 [{ s, e, text }]，可导出标准 SRT。
+    // 规则：同一句连续显示只记一条；闪断不超过 1.6 秒视为抖动、续接同一条；
+    // 换句时上一条结束定格在本句开始；拖进度条 / 换视频时收束，避免出现横跨几分钟的长字幕。
+    let mirrorRecTimer = 0;
+    let mirrorRecVideo = null;      // 当前采样的 video：换对象说明切集/换页，时间轴重新开始
+    const mirrorRec = { cues: [], cur: null };
+
+    /** 规范化一句字幕：去 NBSP、压行内空白、去掉首尾空行 */
+    function mirrorNormText(raw) {
+        const lines = String(raw || '')
+            .replace(/\u00a0/g, ' ')
+            .replace(/\r\n?/g, '\n')
+            .split('\n')
+            .map((l) => l.replace(/[ \t]+/g, ' ').replace(/[ \t]+$/, ''));
+        while (lines.length && !lines[0].trim()) lines.shift();
+        while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+        return lines.join('\n').trim();
+    }
+
+    /** 当前这句「镜像字幕」：镜像层在出字就直接抄它，没跑就按同一口径读站点字幕层 */
+    function mirrorSampleText() {
+        if (iqMirrorEl && iqMirrorEl.isConnected && iqMirrorEl.style.display !== 'none') {
+            const line = iqMirrorEl.firstElementChild;
+            let t = '';
+            try { t = line ? String(line.innerText || line.textContent || '') : ''; } catch (e) {
+                t = line ? String(line.textContent || '') : '';
+            }
+            t = mirrorNormText(t);
+            if (t && isRealDialogueText(t)) return t;
+        }
+        let prof = null;
+        try { prof = currentSubProfile(); } catch (e) { prof = null; }
+        let layer = null;
+        try { layer = prof ? findSubLayer(prof) : null; } catch (e) { layer = null; }
+        if (!layer) return '';
+        let layers = [];
+        try { layers = subTextSources(layer, prof) || []; } catch (e) { layers = []; }
+        if (layers.indexOf(layer) < 0) layers.unshift(layer);
+        let text = '';
+        try { text = iqLayersText(layers); } catch (e) { text = ''; }
+        if (!text) {
+            try { text = iqVisibleText(layer) || iqLayerText(layer); } catch (e) { text = ''; }
+        }
+        try { text = cleanSubLines(String(text || '').replace(/\u00a0/g, ' ')); } catch (e) { /* ignore */ }
+        if (config && config.cnOnly) {
+            try {
+                const cn = cnOnlyText(text);
+                if (cn) text = cn;
+            } catch (e) { /* ignore */ }
+        }
+        text = mirrorNormText(text);
+        if (!text || !isRealDialogueText(text)) return '';
+        return text;
+    }
+
+    /** 把一次采样并入时间轴（纯逻辑，便于单测）：空文本 = 这句结束，重复文本 = 延续同一条 */
+    function mirrorRecPush(rec, t, rawText, now) {
+        const text = mirrorNormText(rawText);
+        const at = now || Date.now();
+        const time = Math.max(0, Number(t) || 0);
+        if (!text) {
+            // 字幕闪断（句间淡出、双轨不同步）不算断句：超过 1.6 秒还没回来才收束
+            if (rec.cur && at - rec.cur.hitAt > 1600) {
+                rec.cur.e = Math.max(rec.cur.s + 0.4, rec.cur.lastSeen + 0.6);
+                rec.cues.push(rec.cur);
+                rec.cur = null;
+            }
+            return;
+        }
+        if (rec.cur && text === rec.cur.text) {
+            rec.cur.lastSeen = Math.max(rec.cur.lastSeen, time);
+            rec.cur.e = Math.max(rec.cur.e, rec.cur.lastSeen + 0.8);
+            rec.cur.hitAt = at;
+            return;
+        }
+        if (rec.cur) {
+            // 换句：上一条结束定格在本句开始前；中间隔了很久（拖进度条）就只留 0.8 秒尾巴
+            const end = (time - rec.cur.lastSeen > 4)
+                ? rec.cur.lastSeen + 0.8
+                : Math.max(rec.cur.s + 0.4, time - 0.02);
+            rec.cur.e = Math.max(rec.cur.s + 0.3, end);
+            rec.cues.push(rec.cur);
+            rec.cur = null;
+        }
+        rec.cur = { text: text, s: time, e: time + 0.8, lastSeen: time, hitAt: at };
+    }
+
+    /** 收束当前这一条（关闭记录 / 导出前调用） */
+    function mirrorRecFlush(rec) {
+        if (!rec || !rec.cur) return;
+        rec.cur.e = Math.max(rec.cur.s + 0.4, rec.cur.lastSeen + 0.6);
+        rec.cues.push(rec.cur);
+        rec.cur = null;
+    }
+
+    /** 导出前整理：滤掉轨名/标签行，按时间排序，合并被闪断切开的同句，消除时间重叠 */
+    function mirrorCleanCues(cues) {
+        const list = [];
+        (cues || []).forEach((c) => {
+            const text = mirrorNormText(c.text);
+            if (!text) return;
+            try { if (isTrackLabelLine(text.replace(/\n/g, ' '))) return; } catch (e) { /* ignore */ }
+            list.push({ s: Math.max(0, Number(c.s) || 0), e: Math.max(0, Number(c.e) || 0), text: text });
+        });
+        list.sort((a, b) => (a.s - b.s) || (a.e - b.e));
+        const out = [];
+        list.forEach((c) => {
+            if (c.e <= c.s) c.e = c.s + 0.8;
+            const prev = out[out.length - 1];
+            if (prev && prev.text === c.text && c.s - prev.e <= 1.0) {
+                prev.e = Math.max(prev.e, c.e);            // 同句被闪断切成两条 → 合回去
+                return;
+            }
+            if (prev && c.s < prev.e) c.s = prev.e + 0.01; // 拖回前面重看：让开上一句，保持时间递增
+            if (c.e <= c.s) c.e = c.s + 0.4;
+            out.push(c);
+        });
+        return out;
+    }
+
+    /** 秒 → SRT 时间码 00:00:01,234（先转整毫秒，避免 999.6ms 进位成 1000） */
+    function mirrorSrtTime(sec) {
+        const ms = Math.max(0, Math.round((Number(sec) || 0) * 1000));
+        const pad = (n, w) => String(n).padStart(w || 2, '0');
+        return pad(Math.floor(ms / 3600000)) + ':' + pad(Math.floor((ms % 3600000) / 60000)) + ':' +
+            pad(Math.floor((ms % 60000) / 1000)) + ',' + pad(ms % 1000, 3);
+    }
+
+    function mirrorCuesToSrt(cues) {
+        return (cues || []).map((c, i) => (i + 1) + '\n' + mirrorSrtTime(c.s) + ' --> ' +
+            mirrorSrtTime(c.e) + '\n' + c.text + '\n').join('\n');
+    }
+
+    /** 文件名：页面标题去掉站点后缀与非法字符 + 「-镜像字幕」 */
+    function mirrorSrtName() {
+        let title = '';
+        try { title = String(document.title || '').trim(); } catch (e) { title = ''; }
+        title = title
+            .replace(/\s*[-_|·—]\s*(哔哩哔哩|bilibili|YouTube|爱奇艺|iQIYI|优酷|Youku|腾讯视频|WeTV|芒果TV|西瓜视频|Netflix|Tubi).*$/i, '')
+            .replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 60);
+        return (title || 'subtitle') + '-镜像字幕';
+    }
+
+    function mirrorRecCount() {
+        return mirrorRec.cues.length + (mirrorRec.cur ? 1 : 0);
+    }
+
+    function mirrorRefreshStat() {
+        if (!panelEl || !panelEl.isConnected) return;
+        const stat = panelEl.querySelector('#vsa-mirrorstat');
+        if (stat) stat.textContent = mirrorRecCount() + ' 句';
+        const btn = panelEl.querySelector('#vsa-mirrorsave');
+        if (btn) btn.disabled = !mirrorRecCount();
+    }
+
+    function mirrorRecClear() {
+        mirrorRec.cues = [];
+        mirrorRec.cur = null;
+        mirrorRecVideo = null;
+        mirrorRefreshStat();
+    }
+
+    function mirrorSampleTick() {
+        if (!config || !config.exportMirror) return;
+        let video = null;
+        try { video = pickVideo(); } catch (e) { video = null; }
+        if (!video) return;
+        // 切集/换页换了 video：时间轴从头算，别把两集拼进一个文件
+        if (mirrorRecVideo && mirrorRecVideo !== video) {
+            mirrorRecFlush(mirrorRec);
+            const had = mirrorRec.cues.length;
+            mirrorRecClear();
+            if (had) toast('已换视频，镜像字幕记录重新开始（上一集 ' + had + ' 句已清空，切集前请先导出）');
+        }
+        mirrorRecVideo = video;
+        let text = '';
+        try { text = mirrorSampleText(); } catch (e) { text = ''; }
+        try { mirrorRecPush(mirrorRec, video.currentTime, text, Date.now()); } catch (e) { /* ignore */ }
+        mirrorRefreshStat();
+    }
+
+    function mirrorRecStart() {
+        if (mirrorRecTimer) return;
+        mirrorRecTimer = setInterval(() => { try { mirrorSampleTick(); } catch (e) { /* ignore */ } }, 500);
+    }
+
+    function mirrorRecStop() {
+        if (!mirrorRecTimer) return;
+        try { clearInterval(mirrorRecTimer); } catch (e) { /* ignore */ }
+        mirrorRecTimer = 0;
+    }
+
+    function mirrorExportSrt() {
+        mirrorRecFlush(mirrorRec);
+        const cues = mirrorCleanCues(mirrorRec.cues);
+        if (!cues.length) { toast('还没记录到可用字幕：先勾选并播放一段，再导出'); return; }
+        const name = mirrorSrtName() + '.srt';
+        try {
+            const blob = new Blob(['\ufeff' + mirrorCuesToSrt(cues)], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = name;
+            a.rel = 'noopener';
+            a.style.display = 'none';
+            (document.body || document.documentElement).appendChild(a);
+            a.click();
+            setTimeout(() => {
+                try { a.remove(); } catch (e) { /* ignore */ }
+                try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ }
+            }, 1500);
+        } catch (e) {
+            toast('导出失败：' + (e && e.message ? e.message : e));
+            return;
+        }
+        toast('已导出 ' + cues.length + ' 句字幕：' + name);
+        mirrorRefreshStat();
+    }
+
+    /** 配置变更（恢复默认 / 重新载入）后让记录器跟上勾选状态 */
+    function mirrorSyncOnConfig() {
+        try {
+            if (config && config.exportMirror) mirrorRecStart();
+            else mirrorRecStop();
+        } catch (e) { /* ignore */ }
     }
 
     /** 「字幕放到进度条下方」：隐藏原生层，用 body 级覆盖层贴在控制栏下沿 */
@@ -5921,6 +6153,15 @@ aa-videoplayer .vjs-text-track-cue > div,
                 </div>
                 <div id="vsa-oslist"></div>
 
+                <div class="vsa-sep">镜像字幕 → 本地字幕</div>
+                <label><input type="checkbox" id="vsa-exportmirror"> 把镜像字幕整理导出为本地字幕（.srt）</label>
+                <label class="vsa-hint" style="opacity:.75">勾选后边播边记录当前这句镜像字幕（同一句连续显示只算一条，闪断 1.6 秒内续接）；换视频会重新开始。播完点「导出 .srt」得到标准字幕文件，可再挂回本脚本或播放器。</label>
+                <label>已记录 <span id="vsa-mirrorstat">0 句</span></label>
+                <div class="vsa-actions">
+                    <button type="button" id="vsa-mirrorsave">导出 .srt</button>
+                    <button type="button" id="vsa-mirrorclear">清空记录</button>
+                </div>
+
                 <div class="vsa-sep">本地外挂字幕</div>
                 <label>字幕文件 <span id="vsa-substat">未加载</span></label>
                 <input type="file" id="vsa-subfile" accept=".srt,.vtt,.ass,.ssa,.txt">
@@ -6265,6 +6506,36 @@ aa-videoplayer .vjs-text-track-cue > div,
                 toast(config.cnOnly ? '只保留中文字幕：其它语言的行已隐藏' : '已恢复显示全部语言的字幕');
             };
         }
+        // 镜像字幕 → 本地字幕：勾选即开始记录，可随时导出 SRT / 清空
+        const expMirror = panelEl.querySelector('#vsa-exportmirror');
+        if (expMirror) {
+            expMirror.checked = !!config.exportMirror;
+            expMirror.onchange = (e) => {
+                config.exportMirror = !!e.target.checked;
+                saveConfig();
+                if (config.exportMirror) {
+                    mirrorRecStart();
+                    toast('开始记录镜像字幕，播完点「导出 .srt」');
+                } else {
+                    try { mirrorSampleTick(); } catch (err) { /* ignore */ }
+                    mirrorRecFlush(mirrorRec);
+                    mirrorRecStop();
+                    toast('已停止记录镜像字幕（已有记录仍可导出）');
+                }
+                mirrorRefreshStat();
+            };
+        }
+        const mirrorSaveBtn = panelEl.querySelector('#vsa-mirrorsave');
+        if (mirrorSaveBtn) mirrorSaveBtn.onclick = () => {
+            try { mirrorExportSrt(); } catch (err) { toast('导出失败：' + (err && err.message ? err.message : err)); }
+        };
+        const mirrorClearBtn = panelEl.querySelector('#vsa-mirrorclear');
+        if (mirrorClearBtn) mirrorClearBtn.onclick = () => {
+            if (!mirrorRecCount()) { toast('还没有记录'); return; }
+            mirrorRecClear();
+            toast('已清空镜像字幕记录');
+        };
+        mirrorRefreshStat();
         const iqBelowBar = panelEl.querySelector('#vsa-iqbelowbar');
         const belowBarLabel = panelEl.querySelector('#vsa-belowbar-label');
         const profNow = currentSubProfile();
@@ -6473,6 +6744,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             saveConfig();
             panelEl.remove();
             panelEl = null;
+            try { mirrorSyncOnConfig(); } catch (e2) { /* ignore */ }
             applyStyle();
             openPanel(true);
             toast('已恢复默认');
@@ -6705,6 +6977,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         applyStyle();
         ensureObserver();
         ensureFab();
+        try { mirrorSyncOnConfig(); } catch (e) { /* ignore */ }
         document.addEventListener('keydown', onKey, true);
         document.addEventListener('pointerdown', onDocPointerDown, true);
         if (typeof GM_registerMenuCommand === 'function' && !window.__vsaMenusDone) {
