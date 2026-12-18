@@ -10,7 +10,7 @@
 // @changelog   2026-12-18 12.6.6.0.0 新增「非全屏位置」：面板加「非全屏单独设置位置」开关 + 非全屏垂直位置 / 垂直偏移 / 水平偏移三条调节条（页面模式生效，不勾选跟随原三项；全屏不受影响）；定位取值统一走 posParams，样式指纹带上生效值，进出全屏与拖动调节条都即时重排；电脑版同步
 // @changelog   2026-12-17 12.6.5.0.0 修一次进全屏但无字：移动版仍不改挂父页 iframe（保一点横屏），仅把 video 全屏改挂到播放器容器；帧内标题挂进 fullscreenElement 子树，避免挂在 body 上进不了全屏层
 // @changelog   2026-12-17 12.6.4.0.0 修手机端全屏要点两次才横屏：移动版不再把帧内全屏请求改挂到父页 iframe（forwardFrameFullscreen/bridge 放行原生全屏与转屏）；帧内 document 自身全屏时也走 paintFrameLocalTitle 叠字，避免只藏父页标题却不画镜像
-// @changelog   2026-12-17 12.6.3.0.0 修 huaren.live 全屏无字：补回缺失的 looksLikePlayerFrame（v10.2.16 通用识别时调用未定义函数，播放器 iframe 内脚本直接抛错退出，帧内全屏桥接与镜像绘制均未启动；父页在 iframe 原生全屏时又把顶层标题藏掉，两边都不画）
+
 
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
@@ -2801,20 +2801,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return Math.round(b.height) || rawViewportHeight();
     }
 
-    /**
-     * v12.6.8.0.0：标题容器 / 纵向定位用的高度。
-     * 非全屏且勾了「非全屏单独设置位置」时用整屏高度（0% 才能到屏幕顶、100% 到屏幕底）；
-     * 其余情况仍用参照框（播放器盒子）高度，字号与列数不受影响。
-     */
-    function titleFrameHeight() {
-        try {
-            const b = refBox();
-            if (!b.fs && config && config.windowPos === true) return rawViewportHeight();
-            return Math.round(b.height) || rawViewportHeight();
-        } catch (e) {
-            return rawViewportHeight();
-        }
-    }
+    
 
     function viewportWidth() {
         const b = refBox();
