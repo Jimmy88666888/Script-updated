@@ -1824,7 +1824,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             if (!bar) return;
             bar.addEventListener('pointerdown', (e) => {
                 if (e.target && e.target.closest && e.target.closest('button')) return;
-                drag = { x: e.clientX, y: e.clientY, bx: dialog.__gtDragX || 0, by: dialog.__gtDragY || 0, moved: false };
+                const rect = dialog.getBoundingClientRect();
+                drag = { x: e.clientX, y: e.clientY, bx: dialog.__gtDragX || 0, by: dialog.__gtDragY || 0, moved: false, base: { l: rect.left, t: rect.top, w: rect.width, h: rect.height } };
                 try { if (e.pointerId != null && bar.setPointerCapture) bar.setPointerCapture(e.pointerId); } catch (err) {}
             }, { passive: true });
             bar.addEventListener('pointermove', (e) => {
@@ -1833,11 +1834,12 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 let dy = drag.by + (e.clientY - drag.y);
                 if (!drag.moved && Math.abs(dx - drag.bx) + Math.abs(dy - drag.by) < 4) return;
                 drag.moved = true;
-                const pad = 8;
-                const maxDX = Math.max(0, (window.innerWidth - dialog.offsetWidth) / 2 - pad);
-                const maxDY = Math.max(0, (window.innerHeight - dialog.offsetHeight) / 2 - pad);
-                dx = Math.max(-maxDX, Math.min(maxDX, dx));
-                dy = Math.max(-maxDY, Math.min(maxDY, dy));
+                const minVis = 48;
+                const base = drag.base || { l: 0, t: 0, w: dialog.offsetWidth, h: dialog.offsetHeight };
+                const r0l = base.l - drag.bx;
+                const r0t = base.t - drag.by;
+                dx = Math.max(minVis - (r0l + (base.w || dialog.offsetWidth)), Math.min(window.innerWidth - minVis - r0l, dx));
+                dy = Math.max(minVis - (r0t + (base.h || dialog.offsetHeight)), Math.min(window.innerHeight - minVis - r0t, dy));
                 dialog.__gtDragX = dx; dialog.__gtDragY = dy;
                 dialog.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
                 if (e.cancelable) { try { e.preventDefault(); } catch (err) {} }

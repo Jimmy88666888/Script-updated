@@ -5732,7 +5732,8 @@ aa-videoplayer .vjs-text-track-cue > div,
             if (e.target && e.target.closest && e.target.closest('button')) return;
             const pt = e.touches ? e.touches[0] : e;
             if (!pt) return;
-            drag = { x: pt.clientX, y: pt.clientY, bx: panelEl.__vsaDragX || 0, by: panelEl.__vsaDragY || 0, moved: false };
+            const rect = panelEl.getBoundingClientRect();
+            drag = { x: pt.clientX, y: pt.clientY, bx: panelEl.__vsaDragX || 0, by: panelEl.__vsaDragY || 0, moved: false, base: { l: rect.left, t: rect.top, w: rect.width, h: rect.height } };
             try { if (e.pointerId != null && hd.setPointerCapture) hd.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         };
         const onMove = (e) => {
@@ -5743,12 +5744,17 @@ aa-videoplayer .vjs-text-track-cue > div,
             let dy = drag.by + (pt.clientY - drag.y);
             if (!drag.moved && Math.abs(dx - drag.bx) + Math.abs(dy - drag.by) < 4) return;
             drag.moved = true;
-            // 限制在视口内，避免拖出屏幕找不回来
-            const pad = 8;
-            const maxDX = Math.max(0, (window.innerWidth - panelEl.offsetWidth) / 2 - pad);
-            const maxDY = Math.max(0, (window.innerHeight - panelEl.offsetHeight) / 2 - pad);
-            dx = Math.max(-maxDX, Math.min(maxDX, dx));
-            dy = Math.max(-maxDY, Math.min(maxDY, dy));
+            // 允许拖出屏幕减少遮挡：任何方向至少保留 48px 可见，仍能抓回来
+            const minVis = 48;
+            const base = drag.base || { l: 0, t: 0, w: panelEl.offsetWidth, h: panelEl.offsetHeight };
+            const r0l = base.l - drag.bx;
+            const r0t = base.t - drag.by;
+            const minDX = minVis - (r0l + (base.w || panelEl.offsetWidth));
+            const maxDX = window.innerWidth - minVis - r0l;
+            const minDY = minVis - (r0t + (base.h || panelEl.offsetHeight));
+            const maxDY = window.innerHeight - minVis - r0t;
+            dx = Math.max(minDX, Math.min(maxDX, dx));
+            dy = Math.max(minDY, Math.min(maxDY, dy));
             panelEl.__vsaDragX = dx;
             panelEl.__vsaDragY = dy;
             panelEl.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
