@@ -2,14 +2,14 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      11.8.0.0.0
+// @version      11.8.2.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-18 11.7.4.0.0 新增 YouTube 简介式标题识别：「好看的抗日剧 【#五虎冲锋队】 22 | 铁血虎将临危受命…（#王挺）」这类标题先取【#剧名】后紧跟的集数，竖线之后整段剧情简介不再被当剧名竖排；只认「# + 剧名 + 数字」，「【2026最新电视剧】」这类类型词与演员标签不受影响；手机版同步
+// @changelog   2026-12-18 11.8.2.0.0 修 YouTube 点「更多」进详情后剧名变成演员名（如只剩「沈腾」）：标题优先读播放器数据（videoDetails / ytInitialData / og:title），页面 h1 只做兜底并去掉最宽的裸 h1 选择器
+// @changelog   2026-12-18 11.8.1.0.0 按截图补标题规则：YouTube「【2026最新电影】《#飞驰人生3 / Pegasus 3》剧情简介！…【频道】」只取中文片名「飞驰人生3」；主题式【低音烟嗓：于文文精选歌单】把方括号里的主题当片名并去掉 emoji/「精选歌单」尾；「！/!」后剧情简介、频道【】尾巴一律剥掉
 // @changelog   2026-12-18 11.8.0.0.0 标题识别加强（YouTube/B站为主）：竖线后剧情简介不再当剧名（只取竖线前）；【】[] 外壳、《》书名号剥掉；集数不再切掉丢失——第23集/第二十三集/23话/P23 都识别并保留；S01E23、1080p、ENG SUB 等后缀按标记归位；合集标题保留「全N集」不误判
 // @changelog   2026-12-18 11.7.3.0.0 新增「非全屏位置」：面板加「非全屏单独设置位置」开关 + 非全屏垂直位置 / 垂直偏移 / 水平偏移三条调节条（页面模式生效，不勾选跟随原三项；全屏不受影响）；定位取值统一走 posParams，样式指纹带上生效值，进出全屏与拖动调节条都即时重排；手机版同步
-// @changelog   2026-12-17 11.7.2.0.0 修标题容器把时长/VIP 推广文案拼进剧名：取标题区文本前先剥离时长、VIP/奖励推广、按钮等噪声子节点，避免剧名年份与时长紧贴（如 1935 与 83分钟连成 193583）被时长正则卷走、年份只剩首字 1；纯标题叶子节点不受影响
-// @changelog   2026-12-17 11.7.1.0.0 修完整标题被更短的半截剧名瞬时覆盖：稳定度门控里，当新标题是已显示标题的纯前缀且明显更短（丢掉剧名尾部的年份/续集编号/副标题），不再按「同一部剧」立刻放行，改为连续两拍一致才切换；换集等长、去英文尾巴等原有放行情形不变
 
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
@@ -4980,8 +4980,45 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return { title, episode };
     }
 
+    // v12.7.2：YouTube 的「更多」详情视图会把页面 h1 换成描述/演员名（出现过只剩「沈腾」），
+    // 所以优先读播放器数据里的标题（videoDetails / ytInitialData / og:title），页面选择器只做兜底。
+    function readYtVideoTitle() {
+        try {
+            const r = window.ytInitialPlayerResponse;
+            if (r && r.videoDetails && r.videoDetails.title) return String(r.videoDetails.title);
+        } catch (e) {}
+        try {
+            const p = window.ytplayer && window.ytplayer.config && window.ytplayer.config.args;
+            if (p && p.title) return String(p.title);
+        } catch (e) {}
+        try {
+            const d = window.ytInitialData;
+            const res = d && d.contents && d.contents.twoColumnWatchNextResults && d.contents.twoColumnWatchNextResults.results;
+            const arr = res && res.results && res.results.contents;
+            if (Array.isArray(arr)) {
+                for (const c of arr) {
+                    const v = c && c.videoPrimaryInfoRenderer && c.videoPrimaryInfoRenderer.title;
+                    if (!v) continue;
+                    const str = v.simpleText || (v.runs || []).map((x) => (x && x.text) || '').join('');
+                    if (str) return String(str);
+                }
+            }
+        } catch (e) {}
+        try {
+            const og = document.querySelector('meta[property="og:title"], meta[name="twitter:title"]');
+            const t = og && og.getAttribute('content');
+            if (t) return String(t);
+        } catch (e) {}
+        return '';
+    }
+
     function getYoutubeSpecialInfo() {
         let raw = '';
+        // 播放器数据里的标题在 SPA 内不变，点「更多」也不受影响
+        try {
+            const fixed = String(readYtVideoTitle() || '').replace(/\s+/g, ' ').trim().replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
+            if (fixed.length >= 2 && fixed.length <= 240 && !isJunkSource(fixed)) raw = fixed;
+        } catch (e) {}
         const sels = [
             'h1.ytd-watch-metadata yt-formatted-string',
             'ytd-watch-metadata h1 yt-formatted-string',
@@ -4993,15 +5030,16 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             '.slim-video-information-title',
             '[class*="slim-video-information-title" i]',
             'h1 yt-formatted-string',
-            'h1',
         ];
-        for (const sel of sels) {
-            try {
-                const el = document.querySelector(sel);
-                if (!el) continue;
-                const x = String(el.textContent || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
-                if (x.length >= 2 && x.length <= 240 && !isJunkSource(x)) { raw = x; break; }
-            } catch (e) {}
+        if (!raw) {
+            for (const sel of sels) {
+                try {
+                    const el = document.querySelector(sel);
+                    if (!el) continue;
+                    const x = String(el.textContent || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+                    if (x.length >= 2 && x.length <= 240 && !isJunkSource(x)) { raw = x; break; }
+                } catch (e) {}
+            }
         }
         if (!raw) {
             let page = String(document.title || '').replace(/\s+/g, ' ').trim();
