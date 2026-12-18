@@ -2,9 +2,10 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.5.3.1.0
+// @version      11.5.3.2.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-17 11.5.3.2.0 YouTube 外挂贴底再下压：非全屏额外下移 70px、全屏额外下移 110px（用户实测正值下移量），与 bottomOffset 叠加
 // @changelog   2026-12-17 11.5.3.1.0 YouTube 外挂字幕仍贴不了播放窗口底：覆盖层改为对齐播放器宿主（html5-video-player 并集），相对坐标改用 localEl 实际 top；贴底基准取宿主/画面/覆盖层最大 bottom，全屏再贴屏幕底；强制 reflow 再量行高，避免刚显示时高度为 0 导致算高偏上
 // @changelog   2026-12-17 11.5.3.0.0 修 YouTube 外挂字幕仍然落不了底：样式表里的「距底部 %」没被清掉，绝对定位层被 top/bottom 上下同时夹住、文字被顶到盒子顶部，实际位置比算出来的高一行；现在写 top 时一并写 bottom:auto（YouTube 贴底分支与「放进黑条/屏幕底」分支都改）——非全屏停在播放器底，全屏贴屏幕底
 // @changelog   2026-12-17 11.5.2.0.0 YouTube 外挂字幕落不了底：外挂字幕在 YouTube 上改按底定位——全屏贴屏幕底、非全屏停播放器/画面底，不再走「距底部 %」让字幕悬在半空；手机版同步
@@ -4707,7 +4708,9 @@ aa-videoplayer .vjs-text-track-cue > div,
                 let baseYt = Math.max(hrYt.bottom, picYt.bottom, lr.bottom);
                 if (fsYt) baseYt = Math.max(baseYt, vpYt);
                 baseYt = Math.min(baseYt, vpYt);
-                let topYt = Math.round(baseYt - needYt - 4 + (Number(offYt) || 0));
+                // 用户实测：页面需再下移 70、全屏再下移 110（与 bottomOffset 正值同向叠加）
+                const extraDownYt = fsYt ? 110 : 70;
+                let topYt = Math.round(baseYt - needYt - 4 + (Number(offYt) || 0) + extraDownYt);
                 topYt = Math.min(topYt, vpYt - needYt - 2);
                 topYt = Math.max(0, topYt);
                 // 关键：样式表里还有 `bottom: N%`，只写 top 会让绝对定位层被 top/bottom 上下同时夹住、
