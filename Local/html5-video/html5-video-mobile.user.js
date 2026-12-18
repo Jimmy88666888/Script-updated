@@ -6,14 +6,14 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.5.2.0.0
+// @version      112.6.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-17 112.5.2.0.0 综合控制面板新增剧集片头/片尾记录列表：按剧名（站点）分组展示片头结束/片尾开始时间，每条记录可单独清除；移除「清除本剧跳过设置」整剧清除入口
+// @changelog   2026-12-18 112.6.0.0.0 手机版控制面板改为剧集移动端同款：顶栏分区标签（综合控制/进度条/手势/悬浮）横滑切换、一列一分区，标签与菜单里「›」导航、返回按钮双向同步；顶栏可拖动移动面板、可收起只剩标签栏
 // @changelog   2026-12-17 112.5.1.0.0 两侧按钮重排：截屏移入右列，片头补左列原截屏空位、片尾归右列与截屏/PiP 同列；两侧按钮统一改为圆形半透明黑底、纯白图标
 // @changelog   2026-12-17 112.5.0.1.0 片头/片尾快捷按钮纳入两侧竖排列：左列「记录片头结束点」、右列「记录片尾开始点」，点击把当前播放时间记为本剧片头结束 / 片尾开始位置，跟随列的展开与收纳显隐
 // @changelog   2026-12-17 112.5.0.0.0 迷你进度条外观补齐三项：渐变色开关 / 渐变第二色 / 进度条宽度（1~12px，全屏按 1.5 倍显示）；统一走 --gt-pb-fill / --gt-pb-solid / --gt-pb-h 变量，关渐变即退回纯色，改色改宽即时预览并随「仅生效当前网站」分站保存
-// @changelog   2026-12-17 112.4.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+ 名单项，直接开脚本自带的综合控制面板；复制链接、记录片头/片尾、清除跳过设置并入面板基本页底部「🧰 工具」区（缩放与快捷键说明仍在面板内）
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:zh-CN 手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探）
 // @description:zh-TW 手機瀏覽器觸摸手勢插件（含畫中畫增強）
@@ -1567,6 +1567,14 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             .gt-panel.show-pb .gt-view-container { transform: translateX(-25%); }
             .gt-panel.show-ges .gt-view-container { transform: translateX(-50%); }
             .gt-panel.show-float .gt-view-container { transform: translateX(-75%); }
+            .gt-head-row { display: flex; align-items: center; gap: 6px; padding: 10px 12px 2px; flex-shrink: 0; touch-action: none; }
+            .gt-tabs { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+            .gt-tabs::-webkit-scrollbar { display: none; }
+            .gt-tab { flex: none; padding: 7px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #cbd5e1; font-size: 13px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
+            .gt-tab.is-active { background: rgba(59,130,246,.25); border-color: rgba(59,130,246,.65); color: #93c5fd; }
+            .gt-fold { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #cbd5e1; font-size: 17px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+            .gt-panel.is-collapsed { height: auto; min-height: 0; max-height: none; }
+            .gt-panel.is-collapsed .gt-view-container { display: none; }
 
             .gt-view-header { padding: 20px 20px 10px; flex-shrink: 0; }
             .gt-panel-title { font-size: 18px; font-weight: 700; text-align: center; letter-spacing: 0.5px; margin: 0; }
@@ -1633,7 +1641,17 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const dialog = document.createElement('div');
         dialog.className = 'gt-panel';
         
+        const shortLabel = (s) => String(s || '').replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0E\uFE0F]/gu, '').trim();
         dialog.innerHTML = TT(`
+            <div class="gt-head-row">
+                <div class="gt-tabs">
+                    <button type="button" class="gt-tab is-active" data-view="main">${shortLabel(i18n.menuSettings)}</button>
+                    <button type="button" class="gt-tab" data-view="pb">${shortLabel(i18n.lblPbSettings)}</button>
+                    <button type="button" class="gt-tab" data-view="ges">${shortLabel(i18n.lblGesSettings)}</button>
+                    <button type="button" class="gt-tab" data-view="float">${shortLabel(i18n.lblFloatSettings)}</button>
+                </div>
+                <button type="button" class="gt-fold" title="收起/展开" aria-label="收起或展开">⌄</button>
+            </div>
             <div class="gt-view-container">
                 <div class="gt-view" id="view-main">
                     <div class="gt-view-header"><div class="gt-panel-title">${i18n.menuSettings}</div></div>
@@ -1779,22 +1797,72 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
 
         broadcastMsg({ type: 'gt_force_show_ui', show: true });
 
+        const gtTabs = Array.from(dialog.querySelectorAll('.gt-tab'));
+        const setGtView = (v) => {
+            dialog.classList.toggle('show-pb', v === 'pb');
+            dialog.classList.toggle('show-ges', v === 'ges');
+            dialog.classList.toggle('show-float', v === 'float');
+            gtTabs.forEach((t) => { t.classList.toggle('is-active', t.dataset.view === v); });
+        };
+        gtTabs.forEach((t) => {
+            const go = (e) => { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} setGtView(t.dataset.view || 'main'); };
+            t.addEventListener('click', go);
+        });
+        const gtFold = dialog.querySelector('.gt-fold');
+        if (gtFold) {
+            gtFold.addEventListener('click', (e) => {
+                try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+                const collapsed = dialog.classList.toggle('is-collapsed');
+                gtFold.textContent = collapsed ? '⌃' : '⌄';
+                gtFold.title = collapsed ? '展开' : '收起';
+            });
+        }
+        // 顶栏拖动移动面板（只看 translate 偏移，不动居中位置）
+        (() => {
+            let drag = null;
+            const bar = dialog.querySelector('.gt-head-row');
+            if (!bar) return;
+            bar.addEventListener('pointerdown', (e) => {
+                if (e.target && e.target.closest && e.target.closest('button')) return;
+                drag = { x: e.clientX, y: e.clientY, bx: dialog.__gtDragX || 0, by: dialog.__gtDragY || 0, moved: false };
+                try { if (e.pointerId != null && bar.setPointerCapture) bar.setPointerCapture(e.pointerId); } catch (err) {}
+            }, { passive: true });
+            bar.addEventListener('pointermove', (e) => {
+                if (!drag) return;
+                let dx = drag.bx + (e.clientX - drag.x);
+                let dy = drag.by + (e.clientY - drag.y);
+                if (!drag.moved && Math.abs(dx - drag.bx) + Math.abs(dy - drag.by) < 4) return;
+                drag.moved = true;
+                const pad = 8;
+                const maxDX = Math.max(0, (window.innerWidth - dialog.offsetWidth) / 2 - pad);
+                const maxDY = Math.max(0, (window.innerHeight - dialog.offsetHeight) / 2 - pad);
+                dx = Math.max(-maxDX, Math.min(maxDX, dx));
+                dy = Math.max(-maxDY, Math.min(maxDY, dy));
+                dialog.__gtDragX = dx; dialog.__gtDragY = dy;
+                dialog.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+                if (e.cancelable) { try { e.preventDefault(); } catch (err) {} }
+            }, { passive: false });
+            const up = () => { drag = null; };
+            bar.addEventListener('pointerup', up, true);
+            bar.addEventListener('pointercancel', up, true);
+        })();
+
         const btnPb = dialog.querySelector('#btn-goto-pb');
         const btnGes = dialog.querySelector('#btn-goto-ges');
         const btnFloat = dialog.querySelector('#btn-goto-float');
         
         if (btnPb) {
-            const handler = (e) => { e.preventDefault(); e.stopPropagation(); dialog.classList.add('show-pb'); dialog.classList.remove('show-ges', 'show-float'); };
+            const handler = (e) => { e.preventDefault(); e.stopPropagation(); dialog.classList.add('show-pb'); dialog.classList.remove('show-ges', 'show-float'); setGtView('pb'); };
             btnPb.addEventListener('click', handler);
             btnPb.addEventListener('touchend', handler);
         }
         if (btnGes) {
-            const handler = (e) => { e.preventDefault(); e.stopPropagation(); dialog.classList.add('show-ges'); dialog.classList.remove('show-pb', 'show-float'); };
+            const handler = (e) => { e.preventDefault(); e.stopPropagation(); dialog.classList.add('show-ges'); dialog.classList.remove('show-pb', 'show-float'); setGtView('ges'); };
             btnGes.addEventListener('click', handler);
             btnGes.addEventListener('touchend', handler);
         }
         if (btnFloat) {
-            const handler = (e) => { e.preventDefault(); e.stopPropagation(); dialog.classList.add('show-float'); dialog.classList.remove('show-pb', 'show-ges'); };
+            const handler = (e) => { e.preventDefault(); e.stopPropagation(); dialog.classList.add('show-float'); dialog.classList.remove('show-pb', 'show-ges'); setGtView('float'); };
             btnFloat.addEventListener('click', handler);
             btnFloat.addEventListener('touchend', handler);
         }
@@ -1916,7 +1984,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         })();
 
         dialog.querySelectorAll('.btn-back-main').forEach(btn => {
-            const handler = (e) => { e.preventDefault(); e.stopPropagation(); dialog.classList.remove('show-pb', 'show-ges', 'show-float'); };
+            const handler = (e) => { e.preventDefault(); e.stopPropagation(); dialog.classList.remove('show-pb', 'show-ges', 'show-float'); setGtView('main'); };
             btn.addEventListener('click', handler);
             btn.addEventListener('touchend', handler);
         });

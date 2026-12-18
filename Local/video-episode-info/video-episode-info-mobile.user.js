@@ -2,15 +2,14 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      12.6.9.0.0
+// @version      12.6.20.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-18 12.6.9.0.0 新增 YouTube 简介式标题识别：「好看的抗日剧 【#五虎冲锋队】 22 | 铁血虎将临危受命…（#王挺）」这类标题先取【#剧名】后紧跟的集数，竖线之后整段剧情简介不再被当剧名竖排；只认「# + 剧名 + 数字」，「【2026最新电视剧】」这类类型词与演员标签不受影响；电脑版同步
-// @changelog   2026-12-18 12.6.8.0.0 修非全屏垂直位置只有 0–20% 能动、0% 到不了顶：窗口档纵向改按整屏（容器高度放开到整屏、0–100% 线性映射、0% 贴屏幕顶 / 100% 贴底、85% 起不再提前钉底）；字号与列数仍按播放器高度，不受影响
-// @changelog   2026-12-18 12.6.7.0.0 非全屏（页面模式）设置面板竖向占屏减半：内容区 70vh→35vh、窄屏 78vh→39vh，面板整体上限压到 50vh（宽度与左右贴边不变）；进出全屏、打开面板、重建面板都会同步一次，全屏仍用原高度
-// @changelog   2026-12-18 12.6.6.0.0 新增「非全屏位置」：面板加「非全屏单独设置位置」开关 + 非全屏垂直位置 / 垂直偏移 / 水平偏移三条调节条（页面模式生效，不勾选跟随原三项；全屏不受影响）；定位取值统一走 posParams，样式指纹带上生效值，进出全屏与拖动调节条都即时重排；电脑版同步
-// @changelog   2026-12-17 12.6.5.0.0 修一次进全屏但无字：移动版仍不改挂父页 iframe（保一点横屏），仅把 video 全屏改挂到播放器容器；帧内标题挂进 fullscreenElement 子树，避免挂在 body 上进不了全屏层
-
+// @changelog   2026-12-18 12.6.19.2.0 修分区标签被全局 button{width:100%} 撑满只剩「总开关」：.ets-tab/.ets-half-btn/.ets-mini-btn 强制自适应宽度，标签可横滑切换
+// @changelog   2026-12-18 12.6.20.0.0 合并 12.6.8/12.6.9 的 YouTube 标题识别：「【#剧名】 集数 + 简介」「#剧名 集数 |」这类简介式标题只取剧名与集数，不再把竖线后的剧情简介竖排成整列；【2026最新电视剧】等类型词与演员 #标签 不误伤；基底为 12.6.19.2（一列一分区面板、贴顶→贴底垂直位置）
+// @changelog   2026-12-18 12.6.19.1.0 修复 12.6.19 面板模板结尾缺 if (!etsSetHTML…) 导致语法错误、脚本不启动
+// @changelog   2026-12-18 12.6.19.0.0 设置面板改为「一列一分区」：顶部分区标签横滑切换，每列只显示对应功能区
+// @changelog   2026-12-18 12.6.18.0.0 设置面板整理：去重合并，按「总开关 / 布局 / 外观 / 全屏位置 / 非全屏位置 / 行为 / 快捷键 / 悬浮按钮 / 白名单 / 数据」分区显示
 
 
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
@@ -869,9 +868,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         offsetY: 50,
         offsetYPx: 0, // 垂直像素偏移，正数下移、负数上移；与百分比叠加，方便贴顶/贴底微调
         offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；横排相对居中位置，竖排相对贴边位置
-        // v12.6.6.0.0：非全屏（页面模式）单独定位。不勾「非全屏单独设置位置」时这三项不生效、跟随上面三项
-        windowPos: false,
-        offsetYWindow: 50,  // 非全屏垂直位置 %（0–100）
+        // v12.6.11：页面模式始终用下列三项；全屏用 offsetY / offsetYPx / offsetXPx
+        windowPos: true,
+        offsetYWindow: 50,  // 非全屏垂直位置 %：0%=贴顶，100%=贴底
         offsetYPxWindow: 0, // 非全屏垂直像素偏移，正数下移
         offsetXPxWindow: 0, // 非全屏水平像素偏移，正数右移
         theme: 'default',
@@ -1195,14 +1194,36 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     }
 
     /**
-     * v12.6.6.0.0：当前生效的定位参数。
-     * 非全屏（页面模式）且勾了「非全屏单独设置位置」时用 offsetYWindow / offsetYPxWindow / offsetXPxWindow，
-     * 其余情况（全屏、或没勾）跟随全局 offsetY / offsetYPx / offsetXPx。
+     * v12.6.11：当前生效的定位参数。
+     * 非全屏（页面模式）始终用 offsetYWindow / offsetYPxWindow / offsetXPxWindow；
+     * 全屏用 offsetY / offsetYPx / offsetXPx。两套互不跟随。
      * 传 fs 可复用调用方已经算好的全屏判定，避免重复检测。
      */
+    // 定位专用：只认原生全屏 / 明确 CSS 全屏标记，不用 class 启发式（避免 YouTube 等站误判成全屏而走播放器参照）
+    function isPosFullscreen() {
+        try {
+            if (getNativeFullscreenElement()) return true;
+        } catch (e) {}
+        try {
+            if (document.webkitIsFullScreen === true || document.msFullscreenElement) return true;
+        } catch (e) {}
+        try { if (__etsCssFsActive) return true; } catch (e) {}
+        try {
+            if (document.webkitDisplayingFullscreen) return true;
+            const vids = document.getElementsByTagName('video');
+            for (let i = 0; i < vids.length; i++) {
+                if (vids[i].webkitDisplayingFullscreen) return true;
+            }
+        } catch (e) {}
+        try {
+            if (document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled')) return true;
+        } catch (e) {}
+        return false;
+    }
+
     function posParams(fs) {
-        const inFs = typeof fs === 'boolean' ? fs : isFullscreen();
-        const useWin = !inFs && !!(config && config.windowPos === true);
+        const inFs = typeof fs === 'boolean' ? fs : isPosFullscreen();
+        const useWin = !inFs;
         // gv：null/undefined 走默认值（直接 Number(null) 会变成 0，把「没配过」误当成「贴顶」）
         const gv = (k, d) => (config && config[k] != null ? config[k] : d);
         const num = (v, d, lo, hi) => {
@@ -2746,6 +2767,22 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return Math.round(window.innerWidth || document.documentElement.clientWidth || 0);
     }
 
+    // 可视窗口原点（手机地址栏伸缩 / 页面滚动时 visualViewport.offset* 可能非 0）
+    function rawViewportOffset() {
+        try {
+            const vv = window.visualViewport;
+            if (vv) {
+                return {
+                    left: Math.round(vv.offsetLeft || 0),
+                    top: Math.round(vv.offsetTop || 0),
+                    width: Math.round(vv.width || rawViewportWidth()),
+                    height: Math.round(vv.height || rawViewportHeight()),
+                };
+            }
+        } catch (e) {}
+        return { left: 0, top: 0, width: rawViewportWidth(), height: rawViewportHeight() };
+    }
+
     // ============ 参照系（v12.1.0.0.0） ============
     // 页面模式：尺寸/位置以「播放窗口」为准，整块剧名必须留在窗口内；
     // 全屏模式：以整个屏幕（视口）为准。
@@ -2824,31 +2861,41 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
         const st = boxFrame.style;
         st.setProperty('position', 'fixed', 'important');
-        st.setProperty('left', Math.round(b.left) + 'px', 'important');
-        // v12.6.8.0.0：非全屏窗口档把容器纵向放开到整屏（横向仍贴播放器），
-        // 否则 overflow:hidden 会把「移到画面上方/下方」的标题裁掉，看起来就是「拖不动」。
-        const winFrame = !b.fs && !!(config && config.windowPos === true);
-        st.setProperty('top', (winFrame ? 0 : Math.round(b.top)) + 'px', 'important');
-        st.setProperty('width', Math.round(b.width) + 'px', 'important');
-        st.setProperty('height', (winFrame ? rawViewportHeight() : Math.round(b.height)) + 'px', 'important');
-        st.setProperty('overflow', 'hidden', 'important');
+        // v12.6.14：非全屏以播放窗口为准（playerBox），全屏以整屏为准；标题竖排用 fixed 贴播放器矩形
+        const winFrame = !isPosFullscreen();
+        if (winFrame) {
+            // 播放器矩形作为裁剪/参照；标题本身 fixed，纵向不逃出此框语义
+            st.setProperty('left', Math.round(b.left) + 'px', 'important');
+            st.setProperty('top', Math.round(b.top) + 'px', 'important');
+            st.setProperty('width', Math.round(b.width) + 'px', 'important');
+            st.setProperty('height', Math.round(b.height) + 'px', 'important');
+            st.setProperty('contain', 'none', 'important');
+            st.setProperty('overflow', 'visible', 'important');
+        } else {
+            st.setProperty('left', Math.round(b.left) + 'px', 'important');
+            st.setProperty('top', Math.round(b.top) + 'px', 'important');
+            st.setProperty('width', Math.round(b.width) + 'px', 'important');
+            st.setProperty('height', Math.round(b.height) + 'px', 'important');
+            st.setProperty('contain', 'layout paint', 'important');
+            st.setProperty('overflow', 'hidden', 'important');
+        }
         st.setProperty('pointer-events', 'none', 'important');
         st.setProperty('margin', '0', 'important');
         st.setProperty('padding', '0', 'important');
         st.setProperty('border', '0', 'important');
         st.setProperty('background', 'transparent', 'important');
-        st.setProperty('z-index', b.fs ? '2147483646' : '99999', 'important');
-        st.setProperty('contain', 'layout paint', 'important');
+        st.setProperty('z-index', winFrame ? '99999' : '2147483646', 'important');
         return boxFrame;
     }
 
-    // 单列能排多少个字：屏幕底边即折列线。shrink 是实测溢出后的回退格数
+    // 单列能排多少个字：折列线 = 参照底边。shrink 是实测溢出后的回退格数
+    // v12.6.17：全屏/非全屏满高排字（顶 0 + 底 0），与 0% 贴顶 / 100% 贴底一致
     function verticalColCapacity(fs, text, shrink) {
         const vh = viewportHeight();
         if (!vh) return 1;
         // v10.1.11：back 允许为负 —— 实测首列没排到屏幕底（字格估小了）时可以多塞一格
         const back = shrink == null ? perColShrink : shrink;
-        const content = Math.max(1, vh - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - VERT_PAD_Y);
+        const content = Math.max(1, vh - VERT_MARGIN_BOTTOM);
         const step = verticalStep(fs, text);
         return Math.max(1, Math.floor(content / step) - back);
     }
@@ -2939,14 +2986,15 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     }
 
     // 实测兜底：字格估算与真实字体度量有偏差时，整块仍可能高过可用高度；
-    // 每列少排一格（最多 3 次）重排，保证列底停在屏幕底，绝不溢出。
+    // 每列少排一格（最多 3 次）重排，保证列底停在参照底，绝不溢出。
+    // v12.6.17：可用高 = 满高 vh
     function verifyVerticalFit(fs) {
         if (!titleEl || verifyGuard) return;
         const vh = viewportHeight();
         if (!vh) return;
-        const avail = vh - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM;
+        const avail = Math.max(40, vh);
         const h = titleEl.getBoundingClientRect().height || 0;
-        if (!h || h <= avail + 1) return;
+        if (!h || h <= avail + 2) return;
         if (perColShrink >= 3) return;
         perColShrink += 1;
         verifyGuard = true;
@@ -2981,73 +3029,45 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 折列后第一列从顶部边距开始一路排到屏幕底（而不是停在播放条上方）。
     function clampVerticalTitleTop(fs) {
         if (!titleEl || effectiveLayout() !== 'vertical') return;
-        // v12.6.8.0.0：非全屏窗口档的纵向参照改为整屏（与 ensureBoxFrame 的容器高度一致）
-        const winMode = !isFullscreen() && !!(config && config.windowPos === true);
-        const vh = winMode ? rawViewportHeight() : viewportHeight();
-        if (!vh) return;
-        const marginTop = VERT_MARGIN_TOP;
-        const marginBottom = VERT_MARGIN_BOTTOM;
+        // v12.6.16：全屏/非全屏统一贴顶→贴底线性映射（取消 85% 提前钉底、居中估算）
+        // 非全屏参照播放窗口；全屏参照整屏（boxFrame）
+        const winMode = !isPosFullscreen();
+        const pb = winMode ? playerBox() : null;
+        const boxTop = winMode ? Math.round((pb && pb.top) || 0) : 0;
+        const boxH = winMode
+            ? Math.max(1, Math.round((pb && pb.height) || viewportHeight() || rawViewportHeight()))
+            : Math.max(1, viewportHeight() || rawViewportHeight());
+        if (!boxH) return;
 
         const pp = posParams();
         const oy = pp.oy;
         const oyPx = pp.oyPx;
-        // 贴底档：交给 CSS 的 bottom，由浏览器按真实高度贴住屏幕底；offsetYPx 仍可微调
-        // v12.6.8.0.0：窗口档不提前钉底，85%–100% 也保持线性可调
-        if (oy >= 85 && !winMode) {
-            stableTitleTop = null;
-            titleEl.style.top = 'auto';
-            titleEl.style.bottom = (oyPx === 0 ? '0px' : (-oyPx) + 'px');
-            titleEl.style.transform = 'none';
-            titleEl.dataset.epTopClamped = '1';
-            lastClampHeight = 0;
-            return;
-        }
 
-        // v6.8.72：高度向上取整，避免小数高度四舍五入后整块底边越过屏幕底 1~2px
+        // v6.8.72：高度向上取整，避免小数高度四舍五入后整块底边越过底边 1~2px
         const h = Math.max(1, Math.ceil(titleEl.getBoundingClientRect().height || 0));
-        const avail = Math.max(40, vh - marginTop - marginBottom);
-        // v12.6.8.0.0：窗口档线性映射 0–100% —— 0% 贴屏幕顶、100% 贴屏幕底，全程可调。
-        // 旧逻辑按播放器高度算可用空间，手机上竖排整块常占到可用高 80%，20% 以上全被「钉底」分支吃掉，
-        // 0% 又被 25px 上边距挡住，表现就是「只有 0–20% 能动、0% 也到不了顶」。
-        if (winMode) {
-            const maxTop = Math.round(vh - h);
-            let wTop = Math.round(maxTop * Math.max(0, Math.min(100, oy)) / 100 + oyPx);
-            if (wTop > maxTop) wTop = maxTop;
-            titleEl.style.top = wTop + 'px';
-            titleEl.style.bottom = 'auto';
-            titleEl.style.transform = 'none';
-            titleEl.dataset.epTopClamped = '1';
-            stableTitleTop = null;
-            lastClampHeight = 0;
-            scheduleClampRecheck(fs, h);
-            return;
-        }
-        let top = vh * oy / 100 + oyPx - h / 2;
-        if (h >= avail) {
-            // 整块已经和屏幕（扣掉顶部边距）一样高：第一列直接顶到上边距
-            top = marginTop;
-        } else if ((top < marginTop || h >= avail * 0.8) && oy >= 20 && oy < 85) {
-            // v6.8.70：多列整块比「居中」位置还高时，一律以屏幕底部为准 —— 底边贴住屏幕底，
-            // 上面留多少就多少，保证列底真正排到屏幕最后（不再悬在播放条上方）。
-            top = vh - marginBottom - h;
-            if (top < marginTop) top = marginTop;
-        } else {
-            const maxTop = vh - marginBottom - h;
-            if (top > maxTop) top = maxTop;
-            if (top < marginTop) top = marginTop;
-        }
+        // v12.6.17：0% = 紧贴顶（minTop=boxTop），100% = 紧贴底（top = boxTop + boxH - h）
+        const minTop = boxTop;
+        const maxTop = Math.max(minTop, boxTop + boxH - h);
+        const range = maxTop - minTop;
+        let absTop = Math.round(minTop + range * Math.max(0, Math.min(100, oy)) / 100 + oyPx);
+        if (absTop > maxTop) absTop = maxTop;
+        if (absTop < minTop) absTop = minTop;
 
-        // v6.8.14：位置滞后，像素级抖动不写回（英文竖排测高易晃）
-        top = Math.round(top);
-        if (stableTitleTop != null && Math.abs(top - stableTitleTop) < 3) {
-            top = stableTitleTop;
+        // 非全屏 fixed 用视口坐标；全屏 absolute 相对 boxFrame（top 从 0 起）
+        if (winMode) {
+            titleEl.style.setProperty('position', 'fixed', 'important');
+            titleEl.style.setProperty('top', absTop + 'px', 'important');
         } else {
-            stableTitleTop = top;
+            // 全屏：boxFrame 已铺满全屏，top 用相对框内坐标
+            const localTop = Math.max(0, absTop - boxTop);
+            titleEl.style.setProperty('position', 'absolute', 'important');
+            titleEl.style.setProperty('top', localTop + 'px', 'important');
         }
-        titleEl.style.top = top + 'px';
-        titleEl.style.bottom = 'auto';
-        titleEl.style.transform = 'none';
+        titleEl.style.setProperty('bottom', 'auto', 'important');
+        titleEl.style.setProperty('transform', 'none', 'important');
         titleEl.dataset.epTopClamped = '1';
+        stableTitleTop = absTop;
+        lastClampHeight = 0;
         scheduleClampRecheck(fs, h);
     }
 
@@ -3095,8 +3115,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // 单列（含固定单列）超出后由 max-height 自动折列；多列固定布局仍按字号保证 N 列。
         const fixedColsForCss = columnCountResolved();
         const verticalAutoWrap = !fixedColsForCss || fixedColsForCss === 1 || titleWrapFallback;
+        // v12.6.17：max-height 满高，与 0% 贴顶 / 100% 贴底一致
         const maxHeightCSS = isVertical
-            ? (layoutColsMode ? 'none' : (verticalAutoWrap ? `calc(100% - ${VERT_MARGIN_TOP}px)` : 'none'))
+            ? (layoutColsMode ? 'none' : (verticalAutoWrap
+                ? Math.max(40, viewportHeight()) + 'px'
+                : 'none'))
             : 'none';
 
         const faded = shouldFadeNow();
@@ -3244,11 +3267,18 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
         // 竖排：左/右贴边，居中则水平居中；高位置用 bottom 锚定。
         // v6.7.8：竖排也吃 offsetXPx。
+        // v12.6.13：非全屏竖排只写水平，纵向交给 clampVerticalTitleTop（fixed + 窗口坐标）
         let sidePin;
+        const winPosMode = !isPosFullscreen();
         if (isVertical) {
-            const nearBottom = oy >= 85;
+            // v12.6.16：纵向一律由 clamp 负责（贴顶→贴底），sidePin 只管水平
+            const nearBottom = false;
             if (pos === 'center') {
-                if (nearBottom) {
+                if (winPosMode) {
+                    sidePin = `left: calc(50% + ${oxPx}px) !important;
+            right: auto !important;
+            transform: translateX(-50%) !important;`;
+                } else if (nearBottom) {
                     sidePin = `left: calc(50% + ${oxPx}px) !important;
             right: auto !important;
             top: auto !important;
@@ -3263,7 +3293,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 }
             } else if (pos === 'right') {
                 const sideMargin = `calc(${safeRight} + ${-oxPx}px)`;
-                if (nearBottom) {
+                if (winPosMode) {
+                    sidePin = `right: 0 !important;
+            left: auto !important;
+            margin-right: ${sideMargin};`;
+                } else if (nearBottom) {
                     sidePin = `right: 0 !important;
             left: auto !important;
             top: auto !important;
@@ -3280,7 +3314,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 }
             } else {
                 const sideMargin = `calc(${safeLeft} + ${oxPx}px)`;
-                if (nearBottom) {
+                if (winPosMode) {
+                    sidePin = `left: 0 !important;
+            right: auto !important;
+            margin-left: ${sideMargin};`;
+                } else if (nearBottom) {
                     sidePin = `left: 0 !important;
             right: auto !important;
             top: auto !important;
@@ -3352,9 +3390,12 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             }
         } catch (e) {}
 
-        // v12.1.0.0.0：剧名层统一常驻 #evt-box-frame 并 absolute 定位，坐标/百分比都相对该框，
-        // 不再按宿主有没有 transform 在 fixed / absolute 之间来回切（那正是抖动来源）。
-        titleEl.style.position = 'absolute';
+        // v12.6.13：非全屏竖排由 clamp 写成 fixed 贴窗口；全屏仍 absolute 相对 boxFrame
+        if (!isPosFullscreen() && isVertical) {
+            titleEl.style.setProperty('position', 'fixed', 'important');
+        } else {
+            titleEl.style.setProperty('position', 'absolute', 'important');
+        }
 
         if (isVertical) {
             clampVerticalTitleTop(fs);
@@ -3619,7 +3660,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function cleanTitle(raw) {
         const original = String(raw || '').replace(/\s+/g, ' ').trim();
         if (!original) return '';
-        // v12.6.9.0.0：先认「【#剧名】 集数 + 简介」结构，别把整段简介当剧名
+        // v12.6.20.0.0：先认「【#剧名】 集数 + 简介」结构，别把整段简介当剧名
         const bracket = parseBracketHashTitle(original);
         if (bracket) return attachEpisodeMarker(bracket.name + ' ' + bracket.ep);
         const flat = original.replace(/[《》]/g, '');
@@ -5185,7 +5226,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (isVertical) {
             const raw = String(textOverride != null ? textOverride : ((titleEl && titleEl.textContent) || ''));
             // v6.8.40：字号估算与单列极限对齐（顶 45 + 底 0 + padding 40）
-            const avail = Math.max(80, viewportHeight() - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM - VERT_PAD_Y);
+            const avail = Math.max(80, viewportHeight());
             const fixedCols = columnCountResolved();
             if (fixedCols >= 2) {
                 // v6.8.0：固定列数时按「最高那一列」的字数与总宽反推字号，保证正好 N 列不折行
@@ -6209,6 +6250,69 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 font-weight: bold;
                 color: ${theme.accent};
             }
+            #episode-title-settings-panel .ets-tabs {
+                display: flex !important;
+                flex-wrap: nowrap !important;
+                gap: 6px !important;
+                padding: 8px 12px 6px !important;
+                overflow-x: auto !important;
+                overflow-y: hidden !important;
+                -webkit-overflow-scrolling: touch !important;
+                border-bottom: 1px solid ${theme.panelBorder} !important;
+                scrollbar-width: thin !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            /* 覆盖全局 button{width:100%}，否则每个标签占满一行，只能看到「总开关」 */
+            #episode-title-settings-panel .ets-tab {
+                flex: 0 0 auto !important;
+                width: auto !important;
+                min-width: 0 !important;
+                max-width: none !important;
+                margin: 0 !important;
+                margin-top: 0 !important;
+                padding: 5px 10px !important;
+                border-radius: 999px !important;
+                border: 1px solid ${theme.panelBorder} !important;
+                background: rgba(255,255,255,0.06) !important;
+                color: #ccc !important;
+                font-size: 12px !important;
+                line-height: 1.2 !important;
+                cursor: pointer !important;
+                white-space: nowrap !important;
+                user-select: none !important;
+                -webkit-tap-highlight-color: transparent !important;
+                display: inline-block !important;
+            }
+            #episode-title-settings-panel .ets-tab.ets-tab-on {
+                color: #fff !important;
+                border-color: ${theme.accent} !important;
+                background: rgba(255,255,255,0.16) !important;
+                box-shadow: inset 0 0 0 1px ${theme.accent} !important;
+            }
+            #episode-title-settings-panel .ets-half-btn {
+                width: auto !important;
+                margin-top: 0 !important;
+                flex: 1 1 0 !important;
+            }
+            #episode-title-settings-panel .ets-mini-btn {
+                width: auto !important;
+                margin-top: 0 !important;
+                display: inline-block !important;
+                padding: 2px 8px !important;
+                min-height: 0 !important;
+            }
+            #episode-title-settings-panel .ets-sec {
+                display: none !important;
+            }
+            #episode-title-settings-panel .ets-sec.ets-sec-on {
+                display: block !important;
+            }
+            #episode-title-settings-panel .ets-sec > .ets-divider {
+                border-top: none !important;
+                margin-top: 0 !important;
+                padding-top: 0 !important;
+            }
             #episode-title-settings-panel .ets-row {
                 display: flex;
                 gap: 8px;
@@ -6372,23 +6476,45 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
     }
 
+    // v12.6.10：display 为 block 但实际不可见（屏外 / 0 尺寸 / 被摘除）时视为未打开
+    function isPanelReallyVisible() {
+        if (!panelEl || !panelEl.isConnected) return false;
+        if (!isPanelVisible()) return false;
+        try {
+            const r = panelEl.getBoundingClientRect();
+            const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+            const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+            if (!r || r.width < 40 || r.height < 40) return false;
+            if (r.bottom < 8 || r.top > vh - 8) return false;
+            if (r.right < 8 || r.left > vw - 8) return false;
+            const cs = getComputedStyle(panelEl);
+            if (cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+            return true;
+        } catch (e) {
+            return isPanelVisible();
+        }
+    }
+
     function clampPanelIntoView() {
         if (!panelEl) return;
-        // 先显示再量尺寸；手机上曾保存的桌面坐标常整块飞出屏外，表现为「设置菜单不显示」
+        // v12.6.10：一律 setProperty(..., important)，才能盖住 openSettingsPanel 的 !important 桌面坐标
         const vw = window.innerWidth || document.documentElement.clientWidth || 360;
         const vh = window.innerHeight || document.documentElement.clientHeight || 640;
         const isNarrow = vw <= 480;
+        const set = (k, v) => { try { panelEl.style.setProperty(k, v, 'important'); } catch (e) {} };
         if (isNarrow) {
-            // 小屏强制左右贴边居中，避免 left 记忆值把面板推到屏外
-            panelEl.style.left = '12px';
-            panelEl.style.right = '12px';
-            panelEl.style.width = 'auto';
+            set('left', '12px');
+            set('right', '12px');
+            set('width', 'auto');
+            set('max-width', 'none');
             const rect = panelEl.getBoundingClientRect();
-            const h = rect.height || 360;
+            const h = rect.height || 280;
             let top = parseFloat(panelEl.style.top);
             if (!Number.isFinite(top)) top = 8;
-            top = Math.max(8, Math.min(top, Math.max(8, vh - h - 8)));
-            panelEl.style.top = top + 'px';
+            const safeTop = 8;
+            top = Math.max(safeTop, Math.min(top, Math.max(safeTop, vh - h - 8)));
+            set('top', top + 'px');
+            set('bottom', 'auto');
             return;
         }
         const rect = panelEl.getBoundingClientRect();
@@ -6396,30 +6522,28 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const h = rect.height || 360;
         let left = rect.left;
         let top = rect.top;
-        // 几乎不可见（宽高过小或完全在屏外）时重置到右上默认位
         if (w < 40 || h < 40 || left > vw - 40 || top > vh - 40 || left + w < 40 || top + h < 40) {
             left = Math.max(8, vw - w - 20);
             top = 80;
         }
         left = Math.max(4, Math.min(left, vw - Math.min(w, vw - 8)));
         top = Math.max(4, Math.min(top, vh - Math.min(h, vh - 8)));
-        panelEl.style.left = left + 'px';
-        panelEl.style.top = top + 'px';
-        panelEl.style.right = 'auto';
+        set('left', left + 'px');
+        set('top', top + 'px');
+        set('right', 'auto');
+        set('bottom', 'auto');
     }
 
-    // v6.8.12：统一、抗干扰的打开设置入口（YouTube 会摘 DOM / 盖 z-index）
+    // v6.8.12 / v12.6.10：统一打开设置（YouTube 摘 DOM；手机窄屏一次写对坐标）
     function openSettingsPanel(forceShow) {
         try {
             if (!started) {
                 try { start(); } catch (e) {}
             }
-            // 菜单强制打开时顺带恢复被关掉的悬浮入口
             if (forceShow && config.showFloatingSettings === false) {
                 config.showFloatingSettings = true;
                 try { saveConfig(); } catch (e) {}
             }
-            // 节点被页面摘掉时必须重建
             if (!panelEl || !panelEl.isConnected) {
                 try { createPanel(); } catch (e1) {
                     try { showToast('创建设置面板失败: ' + (e1 && e1.message)); } catch (e2) {}
@@ -6428,13 +6552,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             }
             const show = forceShow !== false;
             if (show) {
-                try { syncPanelWindowClass(); } catch (e) { /* ignore */ } // v12.6.7.0.0：打开前对一次全屏状态
-                // 确保头像入口也在
+                try { syncPanelWindowClass(); } catch (e) { /* ignore */ }
                 try {
                     if (!gearEl || !gearEl.isConnected) createGearButton();
                     else applyAvatarStyle();
                 } catch (e) {}
-                // 尽量挂到 html，规避 player 容器 overflow/transform
                 let host = document.documentElement || document.body;
                 try {
                     const fs = getNativeFullscreenElement && getNativeFullscreenElement();
@@ -6446,6 +6568,23 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 try { host.appendChild(panelEl); } catch (e) {
                     try { document.body.appendChild(panelEl); } catch (e2) {}
                 }
+                const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+                const isNarrow = vw <= 480;
+                const posBits = isNarrow
+                    ? [
+                        'top:max(8px, env(safe-area-inset-top, 0px))',
+                        'left:12px',
+                        'right:12px',
+                        'width:auto',
+                        'max-width:none',
+                    ]
+                    : [
+                        'top:80px',
+                        'right:20px',
+                        'left:auto',
+                        'width:280px',
+                        'max-width:calc(100vw - 24px)',
+                    ];
                 panelEl.style.cssText = [
                     'position:fixed',
                     'display:block',
@@ -6453,11 +6592,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     'opacity:1',
                     'z-index:2147483647',
                     'pointer-events:auto',
-                    'top:80px',
-                    'right:20px',
-                    'left:auto',
-                    'width:280px',
-                    'max-width:calc(100vw - 24px)',
+                ].concat(posBits).concat([
                     'max-height:calc(100vh - 24px)',
                     'background:rgba(20,20,20,0.96)',
                     'color:#eee',
@@ -6469,7 +6604,14 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     'box-sizing:border-box',
                     'overflow:hidden',
                     'transform:translateZ(0)',
-                ].map(s => s + ' !important').join(';');
+                ]).map(function (s) { return s + ' !important'; }).join(';');
+                try {
+                    panelEl.style.setProperty('display', 'block', 'important');
+                    panelEl.style.setProperty('visibility', 'visible', 'important');
+                    panelEl.style.setProperty('opacity', '1', 'important');
+                    panelEl.style.setProperty('pointer-events', 'auto', 'important');
+                    panelEl.style.setProperty('z-index', '2147483647', 'important');
+                } catch (e) {}
                 if (gearEl) {
                     try {
                         (document.documentElement || document.body).appendChild(gearEl);
@@ -6477,13 +6619,17 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     gearEl.style.setProperty('display', 'flex', 'important');
                     gearEl.style.setProperty('z-index', '2147483646', 'important');
                     gearEl.style.setProperty('position', 'fixed', 'important');
-                    gearEl.style.setProperty('top', '12px', 'important');
-                    gearEl.style.setProperty('right', '12px', 'important');
                 }
-                requestAnimationFrame(() => {
+                try { clampPanelIntoView(); } catch (e) {}
+                requestAnimationFrame(function () {
                     try { clampPanelIntoView(); } catch (e) {}
-                    setTimeout(() => { try { clampPanelIntoView(); } catch (e) {} }, 100);
+                    setTimeout(function () { try { clampPanelIntoView(); } catch (e) {} }, 80);
+                    setTimeout(function () { try { clampPanelIntoView(); } catch (e) {} }, 240);
                 });
+                try {
+                    const body = panelEl.querySelector('.ets-body');
+                    if (body) body.scrollTop = 0;
+                } catch (e) {}
             } else {
                 setPanelVisible(false);
             }
@@ -6516,19 +6662,161 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 <span>📺 显示设置</span>
                 <span class="ets-close">✕</span>
             </div>
+            <div class="ets-tabs" role="tablist">
+                <button type="button" class="ets-tab ets-tab-on" data-ets-tab="main">总开关</button>
+                <button type="button" class="ets-tab" data-ets-tab="layout">布局</button>
+                <button type="button" class="ets-tab" data-ets-tab="style">外观</button>
+                <button type="button" class="ets-tab" data-ets-tab="posFs">全屏位置</button>
+                <button type="button" class="ets-tab" data-ets-tab="posWin">非全屏</button>
+                <button type="button" class="ets-tab" data-ets-tab="behavior">行为</button>
+                <button type="button" class="ets-tab" data-ets-tab="hotkey">快捷键</button>
+                <button type="button" class="ets-tab" data-ets-tab="float">悬浮</button>
+                <button type="button" class="ets-tab" data-ets-tab="host">白名单</button>
+                <button type="button" class="ets-tab" data-ets-tab="data">数据</button>
+            </div>
             <div class="ets-body">
-                <div class="ets-divider">一键预设</div>
+
+                <div class="ets-sec ets-sec-on" data-ets-sec="main">
+                <div class="ets-divider">总开关</div>
+                <label><input type="checkbox" id="ets-enabled"> 启用显示</label>
+                <label><input type="checkbox" id="ets-perSite"> 按网站独立配置</label>
                 <div class="ets-row">
                     <button id="ets-preset-pc" class="ets-half-btn">电脑</button>
                     <button id="ets-preset-mobile" class="ets-half-btn">手机</button>
                     <button id="ets-preset-minimal" class="ets-half-btn">极简</button>
                 </div>
-                <label><input type="checkbox" id="ets-enabled"> 启用显示</label>
-                <label><input type="checkbox" id="ets-perSite"> 按网站独立配置</label>
+                </div>
 
-                <div class="ets-divider">视频站白名单（自定义）</div>
-                <div class="ets-hint">门户/社交/电商等站点默认不启动；加到这里的域名会强制启用（子域自动包含）。</div>
-                <input type="text" id="ets-hostInput" data-nonpreset placeholder="example.com（可粘贴多行/逗号分隔）">
+                <div class="ets-sec" data-ets-sec="layout">
+                <div class="ets-divider">布局与内容</div>
+                <label>水平位置</label>
+                <select id="ets-position">
+                    <option value="left">左侧</option>
+                    <option value="center">居中</option>
+                    <option value="right">右侧</option>
+                </select>
+                <label>排列方向</label>
+                <select id="ets-layout">
+                    <option value="vertical">竖排</option>
+                    <option value="horizontal">横排</option>
+                </select>
+                <label>竖排换列方向</label>
+                <select id="ets-verticalDir">
+                    <option value="lr">从左到右</option>
+                    <option value="rl">从右到左</option>
+                </select>
+                <label>显示内容</label>
+                <select id="ets-displayMode">
+                    <option value="both">剧名 + 集数</option>
+                    <option value="title">仅剧名</option>
+                    <option value="episode">仅集数</option>
+                </select>
+                <label><input type="checkbox" id="ets-compactEp"> 剧名+集数合并显示</label>
+                <label>列数</label>
+                <select id="ets-columns">
+                    <option value="auto">自动（放不下再折列）</option>
+                    <option value="1">单列</option>
+                    <option value="2">双列</option>
+                    <option value="3">三列</option>
+                </select>
+                <label>列间距: <span id="ets-colGap-val">${config.columnGap}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-colGap" min="0" max="40" step="2" value="${config.columnGap}"><button type="button" class="ets-lock-btn" data-lock-for="ets-colGap" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <label><input type="checkbox" id="ets-uprightDigits"> 数字/字母竖立</label>
+                <label><input type="checkbox" id="ets-centerRestCols"> 首列居中，其余列靠底</label>
+                <label>自定义文字（留空自动识别）</label>
+                <input type="text" id="ets-customText" placeholder="留空自动识别" value="${escapeAttr(config.customText)}">
+                </div>
+
+                <div class="ets-sec" data-ets-sec="style">
+                <div class="ets-divider">外观样式</div>
+                <label>主题</label>
+                <select id="ets-theme">
+                    ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
+                </select>
+                <label>全屏字号: <span id="ets-fontSize-val">${config.fontSize}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-fontSize" min="16" max="80" value="${config.fontSize}"><button type="button" class="ets-lock-btn" data-lock-for="ets-fontSize" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <label>非全屏字号: <span id="ets-fontSizeWindow-val">${config.fontSizeWindow || 0}</span>px（0=跟随全屏）</label>
+                <div class="ets-range-row"><input type="range" id="ets-fontSizeWindow" min="0" max="80" value="${config.fontSizeWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-fontSizeWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <label>集数字号: <span id="ets-epSize-val">${config.episodeFontSize || '自动'}</span>${config.episodeFontSize ? 'px' : '（0=自动）'}</label>
+                <div class="ets-range-row"><input type="range" id="ets-epSize" min="0" max="60" step="2" value="${config.episodeFontSize}"><button type="button" class="ets-lock-btn" data-lock-for="ets-epSize" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <label>字体粗细</label>
+                <select id="ets-fontWeight">
+                    <option value="400">普通</option>
+                    <option value="700">粗体</option>
+                    <option value="900">特粗</option>
+                </select>
+                <label>文字颜色</label>
+                <input type="color" id="ets-color" value="${config.color}">
+                <label><input type="checkbox" id="ets-rainbow"> 炫彩渐变字</label>
+                <label>渐变配色</label>
+                <select id="ets-rainbowStyle">
+                    ${Object.entries(RAINBOW_PALETTES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
+                </select>
+                <label>背景透明度: <span id="ets-bgOpacity-val">${config.bgOpacity}</span></label>
+                <div class="ets-range-row"><input type="range" id="ets-bgOpacity" min="0" max="1" step="0.05" value="${config.bgOpacity}"><button type="button" class="ets-lock-btn" data-lock-for="ets-bgOpacity" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                </div>
+
+                <div class="ets-sec" data-ets-sec="posFs">
+                <div class="ets-divider">全屏位置</div>
+                <label>垂直位置: <span id="ets-offsetY-val">${config.offsetY}</span>%（0%=贴顶，100%=贴底）</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetY" min="0" max="100" value="${config.offsetY}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetY" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <label>垂直偏移: <span id="ets-offsetYPx-val">${config.offsetYPx || 0}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetYPx" min="-120" max="120" step="2" value="${config.offsetYPx || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYPx" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <label>水平偏移: <span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetXPx" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                </div>
+
+                <div class="ets-sec" data-ets-sec="posWin">
+                <div class="ets-divider">非全屏位置（页面模式）</div>
+                <label>垂直位置: <span id="ets-offsetYWindow-val">${config.offsetYWindow}</span>%（0%=贴顶，100%=贴底）</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetYWindow" min="0" max="100" value="${config.offsetYWindow}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <label>垂直偏移: <span id="ets-offsetYPxWindow-val">${config.offsetYPxWindow || 0}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetYPxWindow" min="-120" max="120" step="2" value="${config.offsetYPxWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYPxWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <label>水平偏移: <span id="ets-offsetXPxWindow-val">${config.offsetXPxWindow || 0}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetXPxWindow" min="-200" max="200" step="2" value="${config.offsetXPxWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetXPxWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                </div>
+
+                <div class="ets-sec" data-ets-sec="behavior">
+                <div class="ets-divider">显示行为</div>
+                <label><input type="checkbox" id="ets-animation"> 启用入场动画</label>
+                <label><input type="checkbox" id="ets-replayAnim"> 切集时重播入场动画</label>
+                <label><input type="checkbox" id="ets-adaptive"> 小屏自动缩小字号</label>
+                <label><input type="checkbox" id="ets-autoHideFullscreen"> 全屏时隐藏标题</label>
+                <label><input type="checkbox" id="ets-fullscreenOnly"> 仅全屏时显示标题</label>
+                <label><input type="checkbox" id="ets-touchMode"> 启用触摸手势</label>
+                <label>沉浸淡出: <span id="ets-immersiveFade-val">${config.immersiveFade}</span>s（0=常显）</label>
+                <div class="ets-range-row"><input type="range" id="ets-immersiveFade" min="0" max="60" step="5" value="${config.immersiveFade}"><button type="button" class="ets-lock-btn" data-lock-for="ets-immersiveFade" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                </div>
+
+                <div class="ets-sec" data-ets-sec="hotkey">
+                <div class="ets-divider">快捷键</div>
+                <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
+                <label>打开设置: <span id="ets-hotkeySettings" class="ets-kbd">${config.hotkeySettings}</span> <button id="ets-setSettingsKey" class="ets-mini-btn">修改</button></label>
+                </div>
+
+                <div class="ets-sec" data-ets-sec="float">
+                <div class="ets-divider">悬浮按钮</div>
+                <label>头像图片地址（留空 = 内置）</label>
+                <img class="ets-avatar-preview" id="ets-avatarPreview" alt="">
+                <input type="text" id="ets-avatarUrl" data-nonpreset placeholder="https://… 图片地址" value="${escapeAttr(config.avatarUrl)}">
+                <div class="ets-row">
+                    <button id="ets-avatarUpload" class="ets-half-btn">上传图片</button>
+                    <button id="ets-avatarClear" class="ets-half-btn">清除头像</button>
+                </div>
+                <input type="file" id="ets-avatarFile" data-nonpreset accept="image/*" style="display:none">
+                <label data-nonpreset><input type="checkbox" id="ets-hideFloatSettings"> 隐藏悬浮按钮</label>
+                <label data-nonpreset><input type="checkbox" id="ets-floatLocked"> 锁定悬浮位置</label>
+                <label data-nonpreset><input type="checkbox" id="ets-avatarFsOnly"> 头像仅全屏显示</label>
+                <div class="ets-row" data-nonpreset style="margin-top:4px">
+                    <button id="ets-floatResetPos" class="ets-half-btn">重置悬浮位置</button>
+                </div>
+                <div class="ets-hint">点悬浮按钮打开本面板；隐藏时可用快捷键 ${config.hotkeySettings}。</div>
+                </div>
+
+                <div class="ets-sec" data-ets-sec="host">
+                <div class="ets-divider">站点白名单</div>
+                <div class="ets-hint">门户/社交等默认不启动；加入后强制启用（含子域）。</div>
+                <input type="text" id="ets-hostInput" data-nonpreset placeholder="example.com（可多行/逗号分隔）">
                 <div class="ets-row" data-nonpreset>
                     <button id="ets-hostAdd" class="ets-half-btn">添加域名</button>
                     <button id="ets-hostAddCur" class="ets-half-btn">加入当前站点</button>
@@ -6539,146 +6827,27 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 </div>
                 <input type="file" id="ets-hostFile" data-nonpreset accept=".txt,.json,text/plain,application/json" style="display:none">
                 <div id="ets-hostList" data-nonpreset></div>
-
-                <label>位置</label>
-                <select id="ets-position">
-                    <option value="left">左侧</option>
-                    <option value="center">居中</option>
-                    <option value="right">右侧</option>
-                </select>
-
-                <label>排列方向</label>
-                <select id="ets-layout">
-                    <option value="vertical">竖排</option>
-                    <option value="horizontal">横排</option>
-                </select>
-
-                <label>显示内容</label>
-                <select id="ets-displayMode">
-                    <option value="both">剧名 + 集数</option>
-                    <option value="title">仅剧名</option>
-                    <option value="episode">仅集数</option>
-                </select>
-                <label><input type="checkbox" id="ets-compactEp"> 剧名+集数合并显示（红日 01；长剧名自动分列）</label>
-
-                <label>主题</label>
-                <select id="ets-theme">
-                    ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
-                </select>
-
-                <label>字体大小: <span id="ets-fontSize-val">${config.fontSize}</span>px（全屏）</label>
-                <label>非全屏字体大小: <span id="ets-fontSizeWindow-val">${config.fontSizeWindow || 0}</span>px（0 = 跟随上面的字号；页面模式参照播放窗口）</label>
-                <div class="ets-range-row"><input type="range" id="ets-fontSize" min="16" max="80" value="${config.fontSize}"><button type="button" class="ets-lock-btn" data-lock-for="ets-fontSize" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <div class="ets-range-row"><input type="range" id="ets-fontSizeWindow" min="0" max="80" value="${config.fontSizeWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-fontSizeWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
-
-                <label>字体粗细</label>
-                <select id="ets-fontWeight">
-                    <option value="400">普通</option>
-                    <option value="700">粗体</option>
-                    <option value="900">特粗</option>
-                </select>
-
-                <label>文字颜色</label>
-                <input type="color" id="ets-color" value="${config.color}">
-                <label><input type="checkbox" id="ets-rainbow"> 炫彩渐变字（多色流动，覆盖文字颜色）</label>
-                <label>渐变配色</label>
-                <select id="ets-rainbowStyle">
-                    ${Object.entries(RAINBOW_PALETTES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
-                </select>
-
-                <label>背景透明度: <span id="ets-bgOpacity-val">${config.bgOpacity}</span></label>
-                <div class="ets-range-row"><input type="range" id="ets-bgOpacity" min="0" max="1" step="0.05" value="${config.bgOpacity}"><button type="button" class="ets-lock-btn" data-lock-for="ets-bgOpacity" title="锁定防误触" aria-label="锁定">🔓</button></div>
-
-                <label>列间距: <span id="ets-colGap-val">${config.columnGap}</span>px</label>
-                <div class="ets-range-row"><input type="range" id="ets-colGap" min="0" max="40" step="2" value="${config.columnGap}"><button type="button" class="ets-lock-btn" data-lock-for="ets-colGap" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label>列数</label>
-                <select id="ets-columns">
-                    <option value="auto">自动（放不下就折行，竖排自动分列）</option>
-                    <option value="1">单列（横排不分列，超长自动折行）</option>
-                    <option value="2">双列（横排折成 2 行）</option>
-                    <option value="3">三列（横排折成 3 行）</option>
-                </select>
-                <label>集数字号: <span id="ets-epSize-val">${config.episodeFontSize || '自动'}</span>${config.episodeFontSize ? 'px' : '（0=自动≈剧名70%）'}</label>
-                <div class="ets-range-row"><input type="range" id="ets-epSize" min="0" max="60" step="2" value="${config.episodeFontSize}"><button type="button" class="ets-lock-btn" data-lock-for="ets-epSize" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label>垂直位置: <span id="ets-offsetY-val">${config.offsetY}</span>%</label>
-                <div class="ets-range-row"><input type="range" id="ets-offsetY" min="0" max="100" value="${config.offsetY}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetY" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label>垂直偏移: <span id="ets-offsetYPx-val">${config.offsetYPx || 0}</span>px（正数下移）</label>
-                <div class="ets-range-row"><input type="range" id="ets-offsetYPx" min="-120" max="120" step="2" value="${config.offsetYPx || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYPx" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label>水平偏移: <span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px（正数右移）</label>
-                <div class="ets-range-row"><input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetXPx" title="锁定防误触" aria-label="锁定">🔓</button></div>
-
-                <label class="ets-divider">非全屏位置（页面模式）</label>
-                <label><input type="checkbox" id="ets-windowPos"> 非全屏单独设置位置（不勾选则跟随上面的垂直位置 / 垂直偏移 / 水平偏移）</label>
-                <label>非全屏垂直位置: <span id="ets-offsetYWindow-val">${config.offsetYWindow}</span>%</label>
-                <div class="ets-range-row"><input type="range" id="ets-offsetYWindow" min="0" max="100" value="${config.offsetYWindow}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label>非全屏垂直偏移: <span id="ets-offsetYPxWindow-val">${config.offsetYPxWindow || 0}</span>px（正数下移）</label>
-                <div class="ets-range-row"><input type="range" id="ets-offsetYPxWindow" min="-120" max="120" step="2" value="${config.offsetYPxWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYPxWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label>非全屏水平偏移: <span id="ets-offsetXPxWindow-val">${config.offsetXPxWindow || 0}</span>px（正数右移）</label>
-                <div class="ets-range-row"><input type="range" id="ets-offsetXPxWindow" min="-200" max="200" step="2" value="${config.offsetXPxWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetXPxWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
-
-                <label>自定义文字（留空自动识别）</label>
-                <input type="text" id="ets-customText" placeholder="留空自动识别（旧的覆盖值已清空）" value="${escapeAttr(config.customText)}">
-
-                <label class="ets-divider">快捷键</label>
-                <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
-                <label>打开设置: <span id="ets-hotkeySettings" class="ets-kbd">${config.hotkeySettings}</span> <button id="ets-setSettingsKey" class="ets-mini-btn">修改</button></label>
-
-                <label class="ets-divider">设置头像</label>
-                <label>头像图片地址（留空 = 内置头像）</label>
-                <img class="ets-avatar-preview" id="ets-avatarPreview" alt="">
-                <input type="text" id="ets-avatarUrl" data-nonpreset placeholder="https://… 图片地址" value="${escapeAttr(config.avatarUrl)}">
-                <div class="ets-row">
-                    <button id="ets-avatarUpload" class="ets-half-btn">上传图片</button>
-                    <button id="ets-avatarClear" class="ets-half-btn">清除头像</button>
                 </div>
-                <input type="file" id="ets-avatarFile" data-nonpreset accept="image/*" style="display:none">
-                <label data-nonpreset><input type="checkbox" id="ets-hideFloatSettings"> 隐藏页面设置悬浮按钮</label>
-                <label data-nonpreset><input type="checkbox" id="ets-floatLocked"> 锁定悬浮设置位置（解锁后可拖动）</label>
-                <div class="ets-row" data-nonpreset style="margin-top:4px">
-                    <button id="ets-floatResetPos" class="ets-half-btn">重置悬浮位置</button>
-                </div>
-                <label data-nonpreset><input type="checkbox" id="ets-avatarFsOnly"> 头像仅在全屏显示</label>
-                <div class="ets-hint">头像按钮即设置入口，点它打开本面板；头像被隐藏时按快捷键 ${config.hotkeySettings} 可打开本面板。</div>
 
-                <label class="ets-divider">其他</label>
-                <label><input type="checkbox" id="ets-animation"> 启用入场动画</label>
-                <label><input type="checkbox" id="ets-autoHideFullscreen"> 全屏时隐藏标题（默认关闭 = 全屏也显示）</label>
-                <label><input type="checkbox" id="ets-fullscreenOnly"> 仅全屏时显示标题（窗口模式隐藏）</label>
-                <label><input type="checkbox" id="ets-touchMode"> 启用触摸手势</label>
-                <label><input type="checkbox" id="ets-uprightDigits"> 数字/字母竖立（关闭时仅符号可横躺，文字数字仍直立）</label>
-                <label><input type="checkbox" id="ets-centerRestCols"> 首列居中，其余列靠列底对齐</label>
-                <label>竖排换列方向</label>
-                <select id="ets-verticalDir">
-                    <option value="lr">从左到右</option>
-                    <option value="rl">从右到左</option>
-                </select>
-                <label><input type="checkbox" id="ets-replayAnim"> 切集时重播入场动画</label>
-                <label><input type="checkbox" id="ets-adaptive"> 小屏自动缩小字号</label>
-                <label>沉浸淡出: <span id="ets-immersiveFade-val">${config.immersiveFade}</span>s（0=常显）</label>
-                <div class="ets-range-row"><input type="range" id="ets-immersiveFade" min="0" max="60" step="5" value="${config.immersiveFade}"><button type="button" class="ets-lock-btn" data-lock-for="ets-immersiveFade" title="锁定防误触" aria-label="锁定">🔓</button></div>
-
-                <label class="ets-divider">保存</label>
+                <div class="ets-sec" data-ets-sec="data">
+                <div class="ets-divider">数据管理</div>
                 <button id="ets-save">保存设置</button>
-                <div class="ets-hint">调整后立即生效；点“保存设置”会写入油猴存储（并双写 localStorage 兜底）。</div>
-
-                <label class="ets-divider">导入/导出（当前站点）</label>
+                <div class="ets-hint">调整后即时生效；保存写入油猴存储（localStorage 兜底）。</div>
                 <div class="ets-row">
-                    <button id="ets-export" class="ets-half-btn">导出当前配置</button>
+                    <button id="ets-export" class="ets-half-btn">导出当前</button>
                     <button id="ets-import" class="ets-half-btn">导入配置</button>
                 </div>
                 <input type="file" id="ets-fileInput" accept=".json" style="display:none">
-
-                <label class="ets-divider">备份 / 恢复（含所有站点）</label>
                 <div class="ets-row">
-                    <button id="ets-backup" class="ets-half-btn">备份全部配置</button>
+                    <button id="ets-backup" class="ets-half-btn">备份全部</button>
                     <button id="ets-restore" class="ets-half-btn">恢复备份</button>
                 </div>
                 <input type="file" id="ets-backupInput" accept=".json" style="display:none">
-
                 <button id="ets-reset">重置默认</button>
                 <div id="ets-detectState" class="ets-site-info">识别结果 → 剧名：—　集数：—</div>
                 <div id="ets-diagBox" class="ets-site-info" style="white-space:pre-line"></div>
                 <div class="ets-site-info">当前站点: ${location.hostname}　存储: ${gmStoreReady() ? '油猴存储' : 'localStorage'}</div>
+                </div>
             </div>
         `;
         if (!etsSetHTML(panelEl, panelHTML)) {
@@ -6705,6 +6874,27 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     function bindPanelEvents() {
         panelEl.querySelector('.ets-close').onclick = () => { setPanelVisible(false); };
+
+        // 一列一分区：顶栏标签切换
+        const switchSec = (key) => {
+            if (!key) return;
+            panelEl.querySelectorAll('.ets-tab').forEach(t => {
+                t.classList.toggle('ets-tab-on', t.getAttribute('data-ets-tab') === key);
+            });
+            panelEl.querySelectorAll('.ets-sec').forEach(s => {
+                s.classList.toggle('ets-sec-on', s.getAttribute('data-ets-sec') === key);
+            });
+            try {
+                const on = panelEl.querySelector('.ets-tab.ets-tab-on');
+                if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+            } catch (e) {}
+        };
+        panelEl.querySelectorAll('.ets-tab').forEach(tab => {
+            tab.onclick = (e) => {
+                try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+                switchSec(tab.getAttribute('data-ets-tab'));
+            };
+        });
 
         const enabledEl = panelEl.querySelector('#ets-enabled');
         enabledEl.checked = config.enabled;
@@ -6929,21 +7119,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 applyTitleStyle();
             };
         }
-
-        // v12.6.6.0.0：非全屏（页面模式）单独定位 —— 三条调节条 + 一个开关，逻辑同「非全屏字体大小」
-        const winPosEl = panelEl.querySelector('#ets-windowPos');
-        if (winPosEl) {
-            winPosEl.checked = config.windowPos === true;
-            winPosEl.onchange = () => {
-                config.windowPos = !!winPosEl.checked;
-                saveConfig();
-                // v12.6.8.0.0：切换后参照高度/容器纵向都变，清掉位置缓存强制整块重排
-                stableTitleTop = null;
-                stableStyleKey = '';
-                refBoxCache = null;
-                applyTitleStyle(true);
-            };
-        }
+        // v12.6.11：页面模式始终用非全屏三项，开关已移除；保留字段兼容旧存档
+        config.windowPos = true;
         const wOyEl = panelEl.querySelector('#ets-offsetYWindow');
         const wOyVal = panelEl.querySelector('#ets-offsetYWindow-val');
         if (wOyEl && wOyVal) {
@@ -7417,7 +7594,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
         if (matchCombo(setParts)) {
             e.preventDefault();
-            if (isPanelVisible()) setPanelVisible(false);
+            if (typeof isPanelReallyVisible === 'function' ? isPanelReallyVisible() : isPanelVisible()) setPanelVisible(false);
             else openSettingsPanel(true);
         }
     });
@@ -7513,7 +7690,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (!dragging) return;
             const dx = clientX - sx;
             const dy = clientY - sy;
-            if (!moved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) moved = true;
+            // v12.6.10：阈值 4→12px，减少手机轻触被当成拖动
+            if (!moved && (Math.abs(dx) > 12 || Math.abs(dy) > 12)) {
+                moved = true;
+                try { if (gearEl) gearEl.dataset.etsTouchMoved = '1'; } catch (e) {}
+            }
             if (!moved) return;
             const vw = window.innerWidth || 360;
             const vh = window.innerHeight || 640;
@@ -7640,16 +7821,30 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         btn.onmouseleave = () => btn.style.transform = 'scale(1)';
         const openPanel = (e) => {
             try { if (e) { e.preventDefault(); e.stopPropagation(); } } catch (err) {}
-            // 刚拖完松手触发的 click 不打开面板
             if (gearEl && gearEl.dataset.etsJustDragged === '1') return;
+            // touchend 与合成 click 间隔常 300~400ms，450ms 内只响应一次
+            const now = Date.now();
+            if (gearEl && gearEl._etsOpenAt && now - gearEl._etsOpenAt < 450) return;
+            if (gearEl) gearEl._etsOpenAt = now;
             try {
-                if (isPanelVisible()) setPanelVisible(false);
-                else openSettingsPanel(true);
+                if (typeof isPanelReallyVisible === 'function' ? isPanelReallyVisible() : isPanelVisible()) {
+                    setPanelVisible(false);
+                } else {
+                    openSettingsPanel(true);
+                }
             } catch (err) {
                 try { showToast('打开设置失败，请用油猴菜单或 Alt+S'); } catch (e2) {}
             }
         };
         btn.addEventListener('click', openPanel, true);
+        btn.addEventListener('touchend', (e) => {
+            if (gearEl && gearEl.dataset.etsJustDragged === '1') return;
+            if (gearEl && gearEl.dataset.etsTouchMoved === '1') return;
+            openPanel(e);
+        }, { capture: true, passive: false });
+        btn.addEventListener('touchstart', () => {
+            if (gearEl) delete gearEl.dataset.etsTouchMoved;
+        }, { capture: true, passive: true });
         btn.addEventListener('mousedown', (e) => { try { e.stopPropagation(); } catch (err) {} }, true);
         // 挂到 html，减少被 YouTube #player 容器裁剪的概率
         try {
@@ -8053,7 +8248,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
   MP.attach({
     open: function () { try { openSettingsPanel(true); } catch (e) {} },
     close: function () { try { setPanelVisible(false); } catch (e) {} },
-    isOpen: function () { try { return isPanelVisible(); } catch (e) { return false; } },
+    isOpen: function () { try { return (typeof isPanelReallyVisible === 'function' ? isPanelReallyVisible() : isPanelVisible()); } catch (e) { return false; } },
     mount: function () { return panelEl || null; }
   });
   MP.attachFab({

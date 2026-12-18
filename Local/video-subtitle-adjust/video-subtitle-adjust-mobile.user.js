@@ -5733,15 +5733,22 @@ aa-videoplayer .vjs-text-track-cue > div,
             const pt = e.touches ? e.touches[0] : e;
             if (!pt) return;
             drag = { x: pt.clientX, y: pt.clientY, bx: panelEl.__vsaDragX || 0, by: panelEl.__vsaDragY || 0, moved: false };
+            try { if (e.pointerId != null && hd.setPointerCapture) hd.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         };
         const onMove = (e) => {
             if (!drag) return;
             const pt = e.touches ? e.touches[0] : e;
             if (!pt) return;
-            const dx = drag.bx + (pt.clientX - drag.x);
-            const dy = drag.by + (pt.clientY - drag.y);
+            let dx = drag.bx + (pt.clientX - drag.x);
+            let dy = drag.by + (pt.clientY - drag.y);
             if (!drag.moved && Math.abs(dx - drag.bx) + Math.abs(dy - drag.by) < 4) return;
             drag.moved = true;
+            // 限制在视口内，避免拖出屏幕找不回来
+            const pad = 8;
+            const maxDX = Math.max(0, (window.innerWidth - panelEl.offsetWidth) / 2 - pad);
+            const maxDY = Math.max(0, (window.innerHeight - panelEl.offsetHeight) / 2 - pad);
+            dx = Math.max(-maxDX, Math.min(maxDX, dx));
+            dy = Math.max(-maxDY, Math.min(maxDY, dy));
             panelEl.__vsaDragX = dx;
             panelEl.__vsaDragY = dy;
             panelEl.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
@@ -5860,6 +5867,9 @@ aa-videoplayer .vjs-text-track-cue > div,
                 positionPanelToFab();
                 if (typeof IS_MOBILE !== 'undefined' && IS_MOBILE) {
                     panelEl.scrollTop = 0;
+                    panelEl.style.transform = '';
+                    panelEl.__vsaDragX = 0;
+                    panelEl.__vsaDragY = 0;
                     if (fabEl) fabEl.style.display = 'none';
                 }
                 maybeAutoSearch();
@@ -6046,6 +6056,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         document.documentElement.appendChild(panelEl);
         try { mountUiChrome(); } catch (e) {}
         try { buildPaneTabs(panelEl); } catch (e) { try { console.warn('[vsa] 分区标签', e); } catch (e2) {} }
+        try { panelEl.style.transform = ''; panelEl.__vsaDragX = 0; panelEl.__vsaDragY = 0; } catch (e) {}
 
         // 面板样式只建一次：原来每次「恢复默认」都重新 append，重复点几次会堆出一串 <style>
         let st = (panelStyleEl && panelStyleEl.isConnected) ? panelStyleEl : document.getElementById('vsa-panel-style');
