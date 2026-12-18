@@ -1191,6 +1191,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function posParams(fs) {
         const inFs = typeof fs === 'boolean' ? fs : isFullscreen();
         const useWin = !inFs && !!(config && config.windowPos === true);
+        // gv：null/undefined 走默认值（直接 Number(null) 会变成 0，把「没配过」误当成「贴顶」）
+        const gv = (k, d) => (config && config[k] != null ? config[k] : d);
         const num = (v, d, lo, hi) => {
             const n = Number(v);
             if (!isFinite(n)) return d;
@@ -1200,16 +1202,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         };
         if (useWin) {
             return {
-                oy: num(config.offsetYWindow, 50, 0, 100),
-                oyPx: num(config.offsetYPxWindow, 0),
-                oxPx: num(config.offsetXPxWindow, 0),
+                oy: num(gv('offsetYWindow', 50), 50, 0, 100),
+                oyPx: num(gv('offsetYPxWindow', 0), 0),
+                oxPx: num(gv('offsetXPxWindow', 0), 0),
                 win: true,
             };
         }
         return {
-            oy: num(config && config.offsetY, 50, 0, 100),
-            oyPx: num(config && config.offsetYPx, 0),
-            oxPx: num(config && config.offsetXPx, 0),
+            oy: num(gv('offsetY', 50), 50, 0, 100),
+            oyPx: num(gv('offsetYPx', 0), 0),
+            oxPx: num(gv('offsetXPx', 0), 0),
             win: false,
         };
     }

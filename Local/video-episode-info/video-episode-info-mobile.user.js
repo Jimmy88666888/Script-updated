@@ -10,7 +10,6 @@
 // @changelog   2026-12-17 12.6.4.0.0 修手机端全屏要点两次才横屏：移动版不再把帧内全屏请求改挂到父页 iframe（forwardFrameFullscreen/bridge 放行原生全屏与转屏）；帧内 document 自身全屏时也走 paintFrameLocalTitle 叠字，避免只藏父页标题却不画镜像
 // @changelog   2026-12-17 12.6.3.0.0 修 huaren.live 全屏无字：补回缺失的 looksLikePlayerFrame（v10.2.16 通用识别时调用未定义函数，播放器 iframe 内脚本直接抛错退出，帧内全屏桥接与镜像绘制均未启动；父页在 iframe 原生全屏时又把顶层标题藏掉，两边都不画）
 // @changelog   2026-12-17 12.6.2.0.0 修标题容器把时长/VIP 推广文案拼进剧名：取标题区文本前先剥离时长、VIP/奖励推广、按钮等噪声子节点，避免剧名年份与时长紧贴（如 1935 与 83分钟连成 193583）被时长正则卷走、年份只剩首字 1；纯标题叶子节点不受影响
-// @changelog   2026-12-17 12.6.1.0.0 修完整标题被更短的半截剧名瞬时覆盖：稳定度门控里，当新标题是已显示标题的纯前缀且明显更短（丢掉剧名尾部的年份/续集编号/副标题），不再按「同一部剧」立刻放行，改为连续两拍一致才切换；换集等长、去英文尾巴等原有放行情形不变
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 
@@ -1201,6 +1200,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function posParams(fs) {
         const inFs = typeof fs === 'boolean' ? fs : isFullscreen();
         const useWin = !inFs && !!(config && config.windowPos === true);
+        // gv：null/undefined 走默认值（直接 Number(null) 会变成 0，把「没配过」误当成「贴顶」）
+        const gv = (k, d) => (config && config[k] != null ? config[k] : d);
         const num = (v, d, lo, hi) => {
             const n = Number(v);
             if (!isFinite(n)) return d;
@@ -1210,16 +1211,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         };
         if (useWin) {
             return {
-                oy: num(config.offsetYWindow, 50, 0, 100),
-                oyPx: num(config.offsetYPxWindow, 0),
-                oxPx: num(config.offsetXPxWindow, 0),
+                oy: num(gv('offsetYWindow', 50), 50, 0, 100),
+                oyPx: num(gv('offsetYPxWindow', 0), 0),
+                oxPx: num(gv('offsetXPxWindow', 0), 0),
                 win: true,
             };
         }
         return {
-            oy: num(config && config.offsetY, 50, 0, 100),
-            oyPx: num(config && config.offsetYPx, 0),
-            oxPx: num(config && config.offsetXPx, 0),
+            oy: num(gv('offsetY', 50), 50, 0, 100),
+            oyPx: num(gv('offsetYPx', 0), 0),
+            oxPx: num(gv('offsetXPx', 0), 0),
             win: false,
         };
     }
