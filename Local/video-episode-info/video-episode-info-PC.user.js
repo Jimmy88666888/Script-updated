@@ -2826,6 +2826,26 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return Math.round(window.innerWidth || document.documentElement.clientWidth || 0);
     }
 
+    // ============ 画中画（PiP）参照系 ============
+    function isPip() {
+        try { return !!(document.pictureInPictureElement || document.webkitPictureInPictureElement); }
+        catch (e) { return false; }
+    }
+    // PiP 浮动小窗的参照矩形：优先取 PiP 元素/当前 video 的矩形，取不到用浏览器默认小窗尺寸兜底
+    function pipSizeBox() {
+        let v = null;
+        try {
+            v = document.pictureInPictureElement || document.querySelector('video');
+            if (!v) v = document.querySelectorAll('video')[0] || null;
+        } catch (e) {}
+        let r = null;
+        if (v) { try { r = v.getBoundingClientRect(); } catch (e) {} }
+        if (r && r.width >= 120 && r.height >= 80) {
+            return { left: r.left, top: r.top, width: r.width, height: r.height, fs: false, pip: true };
+        }
+        return { left: 0, top: 0, width: 320, height: 180, fs: false, pip: true };
+    }
+
     // ============ 参照系（v11.1.0.0.0） ============
     // 页面模式：一切尺寸/位置以「播放窗口」为准（video 的矩形），整块剧名必须留在窗口内；
     // 全屏模式：以整个屏幕（视口）为准。
@@ -2836,6 +2856,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         ' .dplayer, .artplayer, .art-video-player, .jwplayer, .video-js, .plyr, .MacPlayer, #player-con, #mplayer';
 
     function playerBox() {
+        if (isPip()) return pipSizeBox();
         let r = null;
         try {
             const vids = document.querySelectorAll('video');
@@ -5687,7 +5708,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             ? Math.max(10, Number(config.fontSizeWindow))
             : Math.max(10, Number(config.fontSize) || 36);
         const viewportScale = config.adaptiveFontSize
-            ? Math.min(1, viewportWidth() / 1200, viewportHeight() / 720)
+            ? (isPip() ? 1 : Math.min(1, viewportWidth() / 1200, viewportHeight() / 720))
             : 1;
         let fs = Math.max(14, Math.round(baseFs * viewportScale));
         if (isVertical) {
@@ -6437,6 +6458,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
 
     ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange']
+        .forEach(evt => document.addEventListener(evt, checkFullscreen));
+    // 画中画（PiP）进入/退出：按小窗参照系重排剧名与字号（含 Safari webkit 模式切换）
+    ['enterpictureinpicture', 'leavepictureinpicture', 'webkitpresentationmodechanged']
         .forEach(evt => document.addEventListener(evt, checkFullscreen));
     // 部分站点进入/退出伪全屏只触发 fullscreenerror 或不触发事件，靠下面的轮询兜底
     window.addEventListener('resize', () => syncOverlay(true));
@@ -7305,7 +7329,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     <option value="rl">从右到左</option>
                 </select>
                 <label><input type="checkbox" id="ets-replayAnim"> 切集时重播入场动画</label>
-                <label><input type="checkbox" id="ets-adaptive"> 小屏自动缩小字号</label>
+                <label><input type="checkbox" id="ets-adaptive"> 字号随播放窗口比例自动调整</label>
                 <label>沉浸淡出: <span id="ets-immersiveFade-val">${config.immersiveFade}</span>s（0=常显）</label>
                 <input type="range" id="ets-immersiveFade" min="0" max="60" step="5" value="${config.immersiveFade}">
 

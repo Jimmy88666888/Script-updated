@@ -855,6 +855,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         enabled: true,
         fontSize: 22,          // px
         fontSizeWindow: 0,     // px：非全屏（页面模式）专用字号；0 = 跟随上面的 fontSize
+        adaptiveFontSize: true, // 字号随播放窗口比例自动调整（小窗按基准等比缩小）
         fontWeight: 600,
         color: '#ffffff',
         strokeColor: '#000000',
