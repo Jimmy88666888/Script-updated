@@ -6,14 +6,14 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.7.0.0.0
+// @version      112.7.1.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-17 112.5.2.0.0 综合控制面板新增剧集片头/片尾记录列表：按剧名（站点）分组展示片头结束/片尾开始时间，每条记录可单独清除；移除「清除本剧跳过设置」整剧清除入口
+// @changelog   2026-12-18 112.7.1.0.0 修横排按钮不显示 + 面板拖不动：横排里「列数=0」不再当作隐藏（改为始终显示该侧按钮）；面板拖动 move/up 改挂 document，手指滑出顶栏也不中断
 // @changelog   2026-12-18 112.7.0.0.0 两侧按钮改横排：左右两列竖排合并为播放条上方一排，列数随播放窗口宽度自动换行；两个展开开关并进同一排（触摸即开合，不再单独拖动）；面板可拖出屏幕只留 48px（重开回原位）
 // @changelog   2026-12-18 112.6.0.0.0 手机版控制面板改为剧集移动端同款：顶栏分区标签（综合控制/进度条/手势/悬浮）横滑切换、一列一分区，标签与菜单里「›」导航、返回按钮双向同步；顶栏可拖动移动面板、可收起只剩标签栏
 // @changelog   2026-12-17 112.5.1.0.0 两侧按钮重排：截屏移入右列，片头补左列原截屏空位、片尾归右列与截屏/PiP 同列；两侧按钮统一改为圆形半透明黑底、纯白图标
-// @changelog   2026-12-17 112.5.0.1.0 片头/片尾快捷按钮纳入两侧竖排列：左列「记录片头结束点」、右列「记录片尾开始点」，点击把当前播放时间记为本剧片头结束 / 片尾开始位置，跟随列的展开与收纳显隐
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:zh-CN 手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探）
 // @description:zh-TW 手機瀏覽器觸摸手勢插件（含畫中畫增強）
@@ -1840,11 +1840,11 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             if (!bar) return;
             bar.addEventListener('pointerdown', (e) => {
                 if (e.target && e.target.closest && e.target.closest('button')) return;
+                if (e.cancelable) { try { e.preventDefault(); } catch (err) {} }
                 const rect = dialog.getBoundingClientRect();
                 drag = { x: e.clientX, y: e.clientY, bx: dialog.__gtDragX || 0, by: dialog.__gtDragY || 0, moved: false, base: { l: rect.left, t: rect.top, w: rect.width, h: rect.height } };
-                try { if (e.pointerId != null && bar.setPointerCapture) bar.setPointerCapture(e.pointerId); } catch (err) {}
-            }, { passive: true });
-            bar.addEventListener('pointermove', (e) => {
+            }, { passive: false });
+            document.addEventListener('pointermove', (e) => {
                 if (!drag) return;
                 let dx = drag.bx + (e.clientX - drag.x);
                 let dy = drag.by + (e.clientY - drag.y);
@@ -1861,8 +1861,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 if (e.cancelable) { try { e.preventDefault(); } catch (err) {} }
             }, { passive: false });
             const up = () => { drag = null; };
-            bar.addEventListener('pointerup', up, true);
-            bar.addEventListener('pointercancel', up, true);
+            // v112.7.1：move/up 挂 document —— 手指滑出顶栏也不会中断
+            document.addEventListener('pointerup', up, true);
+            document.addEventListener('pointercancel', up, true);
         })();
 
         const btnPb = dialog.querySelector('#btn-goto-pb');
@@ -2696,9 +2697,10 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 if (b) b.classList.add('gt-col-hidden');
             };
             if (colType === 0) {
+                // v112.7.1：0 不再表示「不显示」——横排里始终显示该侧按钮（开关自己隐藏）
                 tgl.style.display = 'none';
-                btnList.forEach(hide);
-                if (side === 'l') ['gt-ab-btn', 'gt-abc-btn'].forEach(hide);
+                btnList.forEach((cls) => { const b = uiLayer.querySelector('.' + cls); if (b && !isFloated(cls)) pin(b); });
+                if (side === 'l') ['gt-ab-btn', 'gt-abc-btn'].forEach((cls) => { const b = uiLayer.querySelector('.' + cls); if (b) pin(b); });
                 return;
             }
             pin(tgl);
