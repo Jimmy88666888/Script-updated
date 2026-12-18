@@ -2,9 +2,10 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      12.6.7.0.0
+// @version      12.6.8.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-18 12.6.8.0.0 修非全屏垂直位置只有 0–20% 能动、0% 到不了顶：窗口档纵向改按整屏（容器高度放开到整屏、0–100% 线性映射、0% 贴屏幕顶 / 100% 贴底、85% 起不再提前钉底）；字号与列数仍按播放器高度，不受影响
 // @changelog   2026-12-18 12.6.7.0.0 非全屏（页面模式）设置面板竖向占屏减半：内容区 70vh→35vh、窄屏 78vh→39vh，面板整体上限压到 50vh（宽度与左右贴边不变）；进出全屏、打开面板、重建面板都会同步一次，全屏仍用原高度
 // @changelog   2026-12-18 12.6.6.0.0 新增「非全屏位置」：面板加「非全屏单独设置位置」开关 + 非全屏垂直位置 / 垂直偏移 / 水平偏移三条调节条（页面模式生效，不勾选跟随原三项；全屏不受影响）；定位取值统一走 posParams，样式指纹带上生效值，进出全屏与拖动调节条都即时重排；电脑版同步
 // @changelog   2026-12-17 12.6.5.0.0 修一次进全屏但无字：移动版仍不改挂父页 iframe（保一点横屏），仅把 video 全屏改挂到播放器容器；帧内标题挂进 fullscreenElement 子树，避免挂在 body 上进不了全屏层
@@ -2800,6 +2801,21 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return Math.round(b.height) || rawViewportHeight();
     }
 
+    /**
+     * v12.6.8.0.0：标题容器 / 纵向定位用的高度。
+     * 非全屏且勾了「非全屏单独设置位置」时用整屏高度（0% 才能到屏幕顶、100% 到屏幕底）；
+     * 其余情况仍用参照框（播放器盒子）高度，字号与列数不受影响。
+     */
+    function titleFrameHeight() {
+        try {
+            const b = refBox();
+            if (!b.fs && config && config.windowPos === true) return rawViewportHeight();
+            return Math.round(b.height) || rawViewportHeight();
+        } catch (e) {
+            return rawViewportHeight();
+        }
+    }
+
     function viewportWidth() {
         const b = refBox();
         return Math.round(b.width) || rawViewportWidth();
@@ -2821,9 +2837,12 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const st = boxFrame.style;
         st.setProperty('position', 'fixed', 'important');
         st.setProperty('left', Math.round(b.left) + 'px', 'important');
-        st.setProperty('top', Math.round(b.top) + 'px', 'important');
+        // v12.6.8.0.0：非全屏窗口档把容器纵向放开到整屏（横向仍贴播放器），
+        // 否则 overflow:hidden 会把「移到画面上方/下方」的标题裁掉，看起来就是「拖不动」。
+        const winFrame = !b.fs && !!(config && config.windowPos === true);
+        st.setProperty('top', (winFrame ? 0 : Math.round(b.top)) + 'px', 'important');
         st.setProperty('width', Math.round(b.width) + 'px', 'important');
-        st.setProperty('height', Math.round(b.height) + 'px', 'important');
+        st.setProperty('height', (winFrame ? rawViewportHeight() : Math.round(b.height)) + 'px', 'important');
         st.setProperty('overflow', 'hidden', 'important');
         st.setProperty('pointer-events', 'none', 'important');
         st.setProperty('margin', '0', 'important');
@@ -2974,7 +2993,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 折列后第一列从顶部边距开始一路排到屏幕底（而不是停在播放条上方）。
     function clampVerticalTitleTop(fs) {
         if (!titleEl || effectiveLayout() !== 'vertical') return;
-        const vh = viewportHeight();
+        // v12.6.8.0.0：非全屏窗口档的纵向参照改为整屏（与 ensureBoxFrame 的容器高度一致）
+        const winMode = !isFullscreen() && !!(config && config.windowPos === true);
+        const vh = winMode ? rawViewportHeight() : viewportHeight();
         if (!vh) return;
         const marginTop = VERT_MARGIN_TOP;
         const marginBottom = VERT_MARGIN_BOTTOM;
@@ -2983,7 +3004,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const oy = pp.oy;
         const oyPx = pp.oyPx;
         // 贴底档：交给 CSS 的 bottom，由浏览器按真实高度贴住屏幕底；offsetYPx 仍可微调
-        if (oy >= 85) {
+        // v12.6.8.0.0：窗口档不提前钉底，85%–100% 也保持线性可调
+        if (oy >= 85 && !winMode) {
             stableTitleTop = null;
             titleEl.style.top = 'auto';
             titleEl.style.bottom = (oyPx === 0 ? '0px' : (-oyPx) + 'px');
@@ -2996,6 +3018,22 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // v6.8.72：高度向上取整，避免小数高度四舍五入后整块底边越过屏幕底 1~2px
         const h = Math.max(1, Math.ceil(titleEl.getBoundingClientRect().height || 0));
         const avail = Math.max(40, vh - marginTop - marginBottom);
+        // v12.6.8.0.0：窗口档线性映射 0–100% —— 0% 贴屏幕顶、100% 贴屏幕底，全程可调。
+        // 旧逻辑按播放器高度算可用空间，手机上竖排整块常占到可用高 80%，20% 以上全被「钉底」分支吃掉，
+        // 0% 又被 25px 上边距挡住，表现就是「只有 0–20% 能动、0% 也到不了顶」。
+        if (winMode) {
+            const maxTop = Math.round(vh - h);
+            let wTop = Math.round(maxTop * Math.max(0, Math.min(100, oy)) / 100 + oyPx);
+            if (wTop > maxTop) wTop = maxTop;
+            titleEl.style.top = wTop + 'px';
+            titleEl.style.bottom = 'auto';
+            titleEl.style.transform = 'none';
+            titleEl.dataset.epTopClamped = '1';
+            stableTitleTop = null;
+            lastClampHeight = 0;
+            scheduleClampRecheck(fs, h);
+            return;
+        }
         let top = vh * oy / 100 + oyPx - h / 2;
         if (h >= avail) {
             // 整块已经和屏幕（扣掉顶部边距）一样高：第一列直接顶到上边距
@@ -6892,7 +6930,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             winPosEl.onchange = () => {
                 config.windowPos = !!winPosEl.checked;
                 saveConfig();
-                applyTitleStyle();
+                // v12.6.8.0.0：切换后参照高度/容器纵向都变，清掉位置缓存强制整块重排
+                stableTitleTop = null;
+                stableStyleKey = '';
+                refBoxCache = null;
+                applyTitleStyle(true);
             };
         }
         const wOyEl = panelEl.querySelector('#ets-offsetYWindow');
