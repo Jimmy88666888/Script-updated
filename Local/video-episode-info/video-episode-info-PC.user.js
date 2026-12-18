@@ -3811,13 +3811,30 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // v11.7.4.0.0：先认「【#剧名】 集数 + 简介」结构，别把整段简介当剧名
         const bracket = parseBracketHashTitle(original);
         if (bracket) return attachEpisodeMarker(bracket.name + ' ' + bracket.ep);
-        // v12.7/image：竖线后多为剧情简介（YouTube / B站），只取竖线前；【】[] 外壳与「合集」前缀剥掉
-        let head = original.split(/\s*[|｜]\s*/)[0].trim();
-        if (head.length < 2) head = original;
+        // v12.8：YouTube 常见「【2026最新电影】《#剧名 / English》剧情简介！…【频道】」
+        let src = String(original);
+        let themeName = '';
+        const tagM = src.match(/^[【\[]\s*([^】\]]{2,40})\s*[】\]]\s*([\s\S]*)$/);
+        if (tagM) {
+            const tag = tagM[1].trim();
+            const rest = (tagM[2] || '').trim();
+            const isMeta = /(\d{4}|最新|电影|电视剧|预告|花絮|合集|HD|超清|4K|VIP|ENG\s*SUB|频道|影院|字幕)/i.test(tag);
+            if (isMeta) src = rest || tag;
+            else if (rest.length >= 4 && !/第\s*\d/.test(rest) && !/\bEP\s*\d/i.test(rest)) themeName = tag;
+            src = src.replace(/^[【\[]\s*([^】\]]{2,40})\s*[】\]]\s*/, ' $1 ');
+        }
+        // 感叹号后基本是剧情简介
+        const bang = src.search(/[!！]/);
+        if (bang > 1 && src.length - bang > 4) src = src.slice(0, bang).trim();
+        // 竖线（|）后多为简介 / 演员表，只取前段
+        let head = themeName || src.split(/\s*[|｜]\s*/)[0].trim();
+        if (head.length < 2) head = src || original;
         head = head
             .replace(/^[【\[]\s*([^】\]]{2,80})\s*[】\]]\s*/, '$1 ')
             .replace(/\s*[【\[]\s*([^】\]]{2,40})\s*[】\]]\s*$/, ' $1')
             .replace(/^合集\s*/, '')
+            .replace(/#/g, ' ')
+            .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0E\uFE0F]/gu, ' ')
             .replace(/\s+/g, ' ').trim() || original;
         const flat = head.replace(/[《》]/g, '');
         // 集数可能在中段（夏日的星星 第2期 素人夫妻…），也可能在开头（第1集《黑亚当》）。
@@ -3854,6 +3871,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 清晰度 / 语言标记（1080p、ENG SUB）不属于剧名
         base = base.replace(/\b(?:480p|720p|1080p|1440p|2160p|4k|8k|hdr10?|60fps)\b/gi, ' ')
             .replace(/\bENG\s*SUB\b/gi, ' ')
+            .replace(/^(.{2,40}?)\s*[\/／]\s*[A-Za-z][A-Za-z0-9 '!?.\-–—]*.*$/, '$1')
+            .replace(/(精选)?歌单$/, '')
             .replace(/\s+/g, ' ').trim() || base;
         // 站点品牌尾巴（YouTube / 爱壹帆 / 酷播 / OnDemandChina / 唐人街…）
         base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|酷播|唐人街影院|iyf\.tv|kubb\.tv|iQIYI|iQ\.com|iq\.com)\s*$/i, '').trim();

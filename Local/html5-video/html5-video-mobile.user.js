@@ -1583,8 +1583,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             .gt-panel.show-pb .gt-view-container { transform: translateX(-25%); }
             .gt-panel.show-ges .gt-view-container { transform: translateX(-50%); }
             .gt-panel.show-float .gt-view-container { transform: translateX(-75%); }
-            .gt-head-row { display: flex; align-items: center; gap: 6px; padding: 10px 12px 2px; flex-shrink: 0; touch-action: none; }
-            .gt-tabs { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+            .gt-head-row { display: flex; align-items: center; gap: 6px; padding: 10px 12px 2px; flex-shrink: 0; touch-action: pan-x; }
+            .gt-tabs { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x; }
             .gt-tabs::-webkit-scrollbar { display: none; }
             .gt-tab { flex: none; padding: 7px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #cbd5e1; font-size: 13px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
             .gt-tab.is-active { background: rgba(59,130,246,.25); border-color: rgba(59,130,246,.65); color: #93c5fd; }
@@ -1821,49 +1821,70 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             gtTabs.forEach((t) => { t.classList.toggle('is-active', t.dataset.view === v); });
         };
         gtTabs.forEach((t) => {
-            const go = (e) => { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} setGtView(t.dataset.view || 'main'); };
+            const go = (e) => { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} if (Date.now() - (dialog.__gtJustDragged || 0) < 320) return; setGtView(t.dataset.view || 'main'); };
             t.addEventListener('click', go);
         });
         const gtFold = dialog.querySelector('.gt-fold');
         if (gtFold) {
             gtFold.addEventListener('click', (e) => {
                 try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+                if (Date.now() - (dialog.__gtJustDragged || 0) < 320) return;
                 const collapsed = dialog.classList.toggle('is-collapsed');
                 gtFold.textContent = collapsed ? '⌃' : '⌄';
                 gtFold.title = collapsed ? '展开' : '收起';
             });
         }
-        // 顶栏拖动移动面板（只看 translate 偏移，不动居中位置）
+        // 顶栏拖动移动面板（触摸主通道；纵向手势拖面板，横向留给标签横滑）
         (() => {
             let drag = null;
             const bar = dialog.querySelector('.gt-head-row');
             if (!bar) return;
-            bar.addEventListener('pointerdown', (e) => {
-                if (e.target && e.target.closest && e.target.closest('button')) return;
-                if (e.cancelable) { try { e.preventDefault(); } catch (err) {} }
+            const startAt = (x, y) => {
                 const rect = dialog.getBoundingClientRect();
-                drag = { x: e.clientX, y: e.clientY, bx: dialog.__gtDragX || 0, by: dialog.__gtDragY || 0, moved: false, base: { l: rect.left, t: rect.top, w: rect.width, h: rect.height } };
-            }, { passive: false });
-            document.addEventListener('pointermove', (e) => {
+                drag = { x: x, y: y, bx: dialog.__gtDragX || 0, by: dialog.__gtDragY || 0, decided: false, base: { l: rect.left, t: rect.top, w: rect.width, h: rect.height } };
+            };
+            const moveTo = (x, y, ev) => {
                 if (!drag) return;
-                let dx = drag.bx + (e.clientX - drag.x);
-                let dy = drag.by + (e.clientY - drag.y);
-                if (!drag.moved && Math.abs(dx - drag.bx) + Math.abs(dy - drag.by) < 4) return;
-                drag.moved = true;
+                const mvx = x - drag.x, mvy = y - drag.y;
+                if (!drag.decided) {
+                    if (Math.abs(mvx) + Math.abs(mvy) < 8) return;
+                    drag.decided = true;
+                    if (Math.abs(mvx) > Math.abs(mvy) * 1.15) { drag = null; return; }
+                }
+                const b = drag.base;
                 const minVis = 48;
-                const base = drag.base || { l: 0, t: 0, w: dialog.offsetWidth, h: dialog.offsetHeight };
-                const r0l = base.l - drag.bx;
-                const r0t = base.t - drag.by;
-                dx = Math.max(minVis - (r0l + (base.w || dialog.offsetWidth)), Math.min(window.innerWidth - minVis - r0l, dx));
-                dy = Math.max(minVis - (r0t + (base.h || dialog.offsetHeight)), Math.min(window.innerHeight - minVis - r0t, dy));
+                const r0l = b.l - drag.bx, r0t = b.t - drag.by;
+                let dx = drag.bx + mvx, dy = drag.by + mvy;
+                dx = Math.max(minVis - (r0l + b.w), Math.min(window.innerWidth - minVis - r0l, dx));
+                dy = Math.max(minVis - (r0t + b.h), Math.min(window.innerHeight - minVis - r0t, dy));
                 dialog.__gtDragX = dx; dialog.__gtDragY = dy;
                 dialog.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-                if (e.cancelable) { try { e.preventDefault(); } catch (err) {} }
+                dialog.__gtJustDragged = Date.now();
+                if (ev && ev.cancelable) { try { ev.preventDefault(); } catch (err) {} }
+            };
+            const endDrag = () => {
+                if (drag && drag.decided) dialog.__gtJustDragged = Date.now();
+                drag = null;
+            };
+            bar.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 1) return;
+                startAt(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            document.addEventListener('touchmove', (e) => {
+                if (!drag || e.touches.length > 1) return;
+                moveTo(e.touches[0].clientX, e.touches[0].clientY, e);
             }, { passive: false });
-            const up = () => { drag = null; };
-            // v112.7.1：move/up 挂 document —— 手指滑出顶栏也不会中断
-            document.addEventListener('pointerup', up, true);
-            document.addEventListener('pointercancel', up, true);
+            document.addEventListener('touchend', endDrag, true);
+            document.addEventListener('touchcancel', endDrag, true);
+            bar.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch') return;
+                startAt(e.clientX, e.clientY);
+            });
+            document.addEventListener('pointermove', (e) => {
+                if (!drag || e.pointerType === 'touch') return;
+                moveTo(e.clientX, e.clientY, e);
+            }, { passive: false });
+            document.addEventListener('pointerup', () => { if (drag && drag.decided) dialog.__gtJustDragged = Date.now(); drag = null; }, true);
         })();
 
         const btnPb = dialog.querySelector('#btn-goto-pb');
