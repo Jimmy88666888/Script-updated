@@ -2,14 +2,14 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      12.7.2.0.0
+// @version      12.7.3.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-18 12.6.19.2.0 修分区标签被全局 button{width:100%} 撑满只剩「总开关」：.ets-tab/.ets-half-btn/.ets-mini-btn 强制自适应宽度，标签可横滑切换
+// @changelog   2026-12-18 12.7.3.0.0 按新截图补：书名号《》/〈〉里的片名优先于营销长标题（西境無赦/惡淵·暗摹）；【权谋探案】六扇门凶案录01 取正文片名+集数；【2026最新電影】【2026最新戰爭電影】这类年份+类型标签与「太燃了！」营销感叹一律剥掉，没有片名时显示清洗后的正文
 // @changelog   2026-12-18 12.7.2.0.0 修 YouTube 点「更多」进详情后剧名变成演员名（如只剩「沈腾」）：标题优先读播放器数据（videoDetails / ytInitialData / og:title），页面 h1 只做兜底并去掉最宽的裸 h1 选择器
 // @changelog   2026-12-18 12.7.1.0.0 按截图补标题规则：YouTube「【2026最新电影】《#飞驰人生3 / Pegasus 3》剧情简介！…【频道】」只取中文片名「飞驰人生3」；主题式【低音烟嗓：于文文精选歌单】把方括号里的主题当片名并去掉 emoji/「精选歌单」尾；「！/!」后剧情简介、频道【】尾巴一律剥掉
 // @changelog   2026-12-18 12.7.0.0.0 标题识别加强（YouTube/B站为主）：竖线后剧情简介不再当剧名（只取竖线前）；【】[] 外壳、《》书名号剥掉；集数不再切掉丢失——第23集/第二十三集/23话/P23 都识别并保留；S01E23、1080p、ENG SUB 等后缀按标记归位；合集标题保留「全N集」不误判
-// @changelog   2026-12-18 12.6.20.0.0 合并 12.6.8/12.6.9 的 YouTube 标题识别：「【#剧名】 集数 + 简介」「#剧名 集数 |」这类简介式标题只取剧名与集数，不再把竖线后的剧情简介竖排成整列；【2026最新电视剧】等类型词与演员 #标签 不误伤；基底为 12.6.19.2（一列一分区面板、贴顶→贴底垂直位置）
 
 
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
@@ -3704,7 +3704,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             .replace(/#/g, ' ')
             .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0E\uFE0F]/gu, ' ')
             .replace(/\s+/g, ' ').trim() || original;
-        const flat = head.replace(/[《》]/g, '');
+        const flat = head.replace(/[《》〈〉]/g, '');
         // 集数可能在中段（夏日的星星 第2期 素人夫妻…），也可能在开头（第1集《黑亚当》）。
         // 取「集数两侧更干净的那一段」：优先集数之前，为空则取集数之后。
         // 旧写法是 split 之后无脑取第一段，遇到「第1集《黑亚当》」会得到空串，
@@ -4073,6 +4073,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function isGenreOrMarketing(s) {
         const t = String(s || '').trim();
         if (!t) return true;
+        // v12.8：年份+最新/类型 的标签（2026最新電影 / 2026最新戰爭電影）、「最新战争电影」
+        const flatT = t.replace(/\s+/g, '');
+        if (/^\d{4}(?:最新|熱門|热门)?(?:战争|戰爭|动作|動作|犯罪|悬疑|喜剧|愛情|爱情|剧情|紀錄|纪录|动画|動畫|恐怖|科幻)?(?:电影|電影|大片|电视剧|電視劇|网剧|網劇|综艺|綜藝|动漫|動漫)?$/.test(flatT)) return true;
+        if (/^(?:最新|爆款|热播|熱播)?(?:战争|戰爭|动作|動作|犯罪|悬疑|喜剧|愛情|爱情|剧情|紀錄|纪录)?(?:电影|電影|大片|电视剧|電視劇)$/.test(flatT)) return true;
         if (GENRE_OR_MARKETING.test(t)) return true;
         if (/^(最新|爆款|热播)?(犯罪|动作|動作|爱情|悬疑|喜剧|战争|科幻|枪战|槍戰)*(电影|電影|大片|电视剧|网剧)?$/i.test(t) && t.length <= 12) return true;
         if (/(电影|電影|大片|电视剧|动作|動作|犯罪)/.test(t) && !/\d/.test(t) && t.length <= 10 && !/[的之与和]/.test(t)) {
@@ -4444,16 +4448,36 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (keep.length >= 6 && keep.length <= 80) return { title: keep, episode: '' };
         }
 
-        // YouTube/解说频道营销长标题：先走专用规则
-        try {
-            const yt = extractYtMarketTitle(t);
-            if (yt && yt.title && yt.title.length >= 2) return yt;
-        } catch (e) {}
+        // v12.8：先剥「【2026最新電影】」这类年份+类型标签（营销规则别把它当片名），营销感叹词也别当片名
+        t = t
+            .replace(/[【\[][^】\]]{0,30}(?:\d{4}|最新|高清|超清|藍光|蓝光|4K|HD|中字|字幕|完整版|全集|合集|预告|花絮|解說|解说|推薦|推荐)[^】\]]{0,30}[】\]]/g, ' ')
+            .replace(/^(?:太燃了|太爽了|太炸了|必看|强烈推荐|強烈推薦|超燃|燃爆|炸裂|震撼)[！!，,、:：\s]*/, ' ')
+            .replace(/\s+/g, ' ').trim() || t;
+        // 正文开头就是「片名+集数」（如 六扇门凶案录01 | …）时优先正文，别让【主题】抢走片名
+        if (!/[《〈]/.test(t)) {
+            const lead = t.replace(/^[【\[][^】\]]{0,40}[】\]]\s*/, '');
+            const leadM = lead.match(/^([\u4e00-\u9fffA-Za-z·•]{2,20}?)\s*0*(\d{1,3})\s*[|｜／/]/);
+            if (leadM) {
+                const lt = leadM[1].replace(/[\s\-—_]+$/g, '').trim();
+                const ln = parseInt(leadM[2], 10);
+                if (lt.length >= 2 && ln >= 1 && ln <= 800 && !isGenreOrMarketing(lt)) {
+                    return { title: lt, episode: '第' + ln + '集' };
+                }
+            }
+        }
+        // 书名号（《》/〈〉）里的片名最可靠，优先于营销长标题规则
         let bookTitle = '';
-        const book = t.match(/《([^》]{2,20})》/);
+        const book = t.match(/[《〈]([^》〉]{2,20})[》〉]/);
         if (book) {
             const inner = book[1].trim();
             if (inner && !isGenreOrMarketing(inner) && !/最新|爆款|热播|全集/.test(inner)) bookTitle = inner;
+        }
+        if (!bookTitle) {
+            // YouTube/解说频道营销长标题：先走专用规则
+            try {
+                const yt = extractYtMarketTitle(t);
+                if (yt && yt.title && yt.title.length >= 2) return yt;
+            } catch (e) {}
         }
 
         let bracketTitle = '';
