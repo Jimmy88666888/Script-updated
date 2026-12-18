@@ -2,17 +2,15 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      12.6.5.0.0
+// @version      12.6.6.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-18 12.6.6.0.0 新增「非全屏位置」：面板加「非全屏单独设置位置」开关 + 非全屏垂直位置 / 垂直偏移 / 水平偏移三条调节条（页面模式生效，不勾选跟随原三项；全屏不受影响）；定位取值统一走 posParams，样式指纹带上生效值，进出全屏与拖动调节条都即时重排；电脑版同步
 // @changelog   2026-12-17 12.6.5.0.0 修一次进全屏但无字：移动版仍不改挂父页 iframe（保一点横屏），仅把 video 全屏改挂到播放器容器；帧内标题挂进 fullscreenElement 子树，避免挂在 body 上进不了全屏层
 // @changelog   2026-12-17 12.6.4.0.0 修手机端全屏要点两次才横屏：移动版不再把帧内全屏请求改挂到父页 iframe（forwardFrameFullscreen/bridge 放行原生全屏与转屏）；帧内 document 自身全屏时也走 paintFrameLocalTitle 叠字，避免只藏父页标题却不画镜像
 // @changelog   2026-12-17 12.6.3.0.0 修 huaren.live 全屏无字：补回缺失的 looksLikePlayerFrame（v10.2.16 通用识别时调用未定义函数，播放器 iframe 内脚本直接抛错退出，帧内全屏桥接与镜像绘制均未启动；父页在 iframe 原生全屏时又把顶层标题藏掉，两边都不画）
 // @changelog   2026-12-17 12.6.2.0.0 修标题容器把时长/VIP 推广文案拼进剧名：取标题区文本前先剥离时长、VIP/奖励推广、按钮等噪声子节点，避免剧名年份与时长紧贴（如 1935 与 83分钟连成 193583）被时长正则卷走、年份只剩首字 1；纯标题叶子节点不受影响
 // @changelog   2026-12-17 12.6.1.0.0 修完整标题被更短的半截剧名瞬时覆盖：稳定度门控里，当新标题是已显示标题的纯前缀且明显更短（丢掉剧名尾部的年份/续集编号/副标题），不再按「同一部剧」立刻放行，改为连续两拍一致才切换；换集等长、去英文尾巴等原有放行情形不变
-// @changelog   2026-12-17 12.6.0.0.0 修剧名自带的四位年份被当噪声尾巴一起删掉：标题夹带「高清/全集/在线观看」等噪声词时，年份（如 苗寨秘事—1935）不再随纯噪声段整段丢弃，先剥离噪声词、残留年份回填保留；集数（EP/第N集/补零数字）归一化逻辑不变
-// @changelog   2026-12-17 12.5.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 悬浮设置按钮」显隐 + 名单项，面板开关直接开剧集设置面板；剧集显示开关、手机预设等并入面板底部「🧰 工具」区
-// @changelog   2026-12-16 12.4.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关）；新增「🙈 隐藏悬浮设置按钮」，与原有「👁 显示悬浮设置按钮」成对，隐藏即移除齿轮（不是贴边缩起）
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 
@@ -6536,6 +6534,15 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 <label>水平偏移: <span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px（正数右移）</label>
                 <div class="ets-range-row"><input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetXPx" title="锁定防误触" aria-label="锁定">🔓</button></div>
 
+                <label class="ets-divider">非全屏位置（页面模式）</label>
+                <label><input type="checkbox" id="ets-windowPos"> 非全屏单独设置位置（不勾选则跟随上面的垂直位置 / 垂直偏移 / 水平偏移）</label>
+                <label>非全屏垂直位置: <span id="ets-offsetYWindow-val">${config.offsetYWindow}</span>%</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetYWindow" min="0" max="100" value="${config.offsetYWindow}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <label>非全屏垂直偏移: <span id="ets-offsetYPxWindow-val">${config.offsetYPxWindow || 0}</span>px（正数下移）</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetYPxWindow" min="-120" max="120" step="2" value="${config.offsetYPxWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYPxWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <label>非全屏水平偏移: <span id="ets-offsetXPxWindow-val">${config.offsetXPxWindow || 0}</span>px（正数右移）</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetXPxWindow" min="-200" max="200" step="2" value="${config.offsetXPxWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetXPxWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
+
                 <label>自定义文字（留空自动识别）</label>
                 <input type="text" id="ets-customText" placeholder="留空自动识别（旧的覆盖值已清空）" value="${escapeAttr(config.customText)}">
 
@@ -6844,6 +6851,48 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             oxPxEl.oninput = () => {
                 config.offsetXPx = parseInt(oxPxEl.value, 10) || 0;
                 oxPxVal.textContent = config.offsetXPx;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+
+        // v12.6.6.0.0：非全屏（页面模式）单独定位 —— 三条调节条 + 一个开关，逻辑同「非全屏字体大小」
+        const winPosEl = panelEl.querySelector('#ets-windowPos');
+        if (winPosEl) {
+            winPosEl.checked = config.windowPos === true;
+            winPosEl.onchange = () => {
+                config.windowPos = !!winPosEl.checked;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+        const wOyEl = panelEl.querySelector('#ets-offsetYWindow');
+        const wOyVal = panelEl.querySelector('#ets-offsetYWindow-val');
+        if (wOyEl && wOyVal) {
+            wOyEl.oninput = () => {
+                config.offsetYWindow = parseInt(wOyEl.value, 10);
+                if (!isFinite(config.offsetYWindow)) config.offsetYWindow = 50;
+                wOyVal.textContent = config.offsetYWindow;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+        const wOyPxEl = panelEl.querySelector('#ets-offsetYPxWindow');
+        const wOyPxVal = panelEl.querySelector('#ets-offsetYPxWindow-val');
+        if (wOyPxEl && wOyPxVal) {
+            wOyPxEl.oninput = () => {
+                config.offsetYPxWindow = parseInt(wOyPxEl.value, 10) || 0;
+                wOyPxVal.textContent = config.offsetYPxWindow;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+        const wOxPxEl = panelEl.querySelector('#ets-offsetXPxWindow');
+        const wOxPxVal = panelEl.querySelector('#ets-offsetXPxWindow-val');
+        if (wOxPxEl && wOxPxVal) {
+            wOxPxEl.oninput = () => {
+                config.offsetXPxWindow = parseInt(wOxPxEl.value, 10) || 0;
+                wOxPxVal.textContent = config.offsetXPxWindow;
                 saveConfig();
                 applyTitleStyle();
             };
