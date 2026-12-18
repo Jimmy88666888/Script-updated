@@ -3657,27 +3657,69 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return null;
     }
 
+    // 中文数字集数（第二十三集 / 十二话）转数字；只处理常见 1–199 写法
+    function cnNumToInt(s) {
+        const t = String(s || '').trim();
+        if (!t) return NaN;
+        if (/^\d+$/.test(t)) return parseInt(t, 10);
+        const d = { 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+        if (/^[零一二两三四五六七八九]$/.test(t)) return d[t];
+        if (/^十$/.test(t)) return 10;
+        if (/^十[一二三四五六七八九]$/.test(t)) return 10 + d[t[1]];
+        if (/^[一二两三四五六七八九]十$/.test(t)) return d[t[0]] * 10;
+        if (/^[一二两三四五六七八九]十[一二三四五六七八九]$/.test(t)) return d[t[0]] * 10 + d[t[2]];
+        if (/^一百$/.test(t)) return 100;
+        if (/^一百[零一二三四五六七八九]$/.test(t)) return 100 + d[t[2]];
+        return NaN;
+    }
+
     function cleanTitle(raw) {
         const original = String(raw || '').replace(/\s+/g, ' ').trim();
         if (!original) return '';
         // v12.6.20.0.0：先认「【#剧名】 集数 + 简介」结构，别把整段简介当剧名
         const bracket = parseBracketHashTitle(original);
         if (bracket) return attachEpisodeMarker(bracket.name + ' ' + bracket.ep);
-        const flat = original.replace(/[《》]/g, '');
+        // v12.7/image：竖线后多为剧情简介（YouTube / B站），只取竖线前；【】[] 外壳与「合集」前缀剥掉
+        let head = original.split(/\s*[|｜]\s*/)[0].trim();
+        if (head.length < 2) head = original;
+        head = head
+            .replace(/^[【\[]\s*([^】\]]{2,80})\s*[】\]]\s*/, '$1 ')
+            .replace(/\s*[【\[]\s*([^】\]]{2,40})\s*[】\]]\s*$/, ' $1')
+            .replace(/^合集\s*/, '')
+            .replace(/\s+/g, ' ').trim() || original;
+        const flat = head.replace(/[《》]/g, '');
         // 集数可能在中段（夏日的星星 第2期 素人夫妻…），也可能在开头（第1集《黑亚当》）。
         // 取「集数两侧更干净的那一段」：优先集数之前，为空则取集数之后。
         // 旧写法是 split 之后无脑取第一段，遇到「第1集《黑亚当》」会得到空串，
         // 再回退整段，结果把「第1集」又当成剧名显示出来。
         // 先剥尾部时长，避免「第01集15:18」干扰集数切分
         const noRuntime = flat.replace(RUNTIME_TAIL_RE, '').trim() || flat;
-        const parts = noRuntime.split(/第\s*\d{1,8}\s*[集话期章]/);
-        let base = parts.length > 1
-            ? (parts[0].trim() || parts.slice(1).join('').trim() || noRuntime)
-            : noRuntime;
+        // v12.7：集数保留成标记（第23集 / 第二十三话 / 23话 / P23），不再切掉丢集数
+        let epMarker = '';
+        let base = noRuntime;
+        const em = noRuntime.match(/第\s*([0-9零一二两三四五六七八九十百]{1,7})\s*([集话期章])/);
+        if (em) {
+            const num = cnNumToInt(em[1]);
+            const before = noRuntime.slice(0, em.index).replace(/[\s\-—–_|、,，.·[\]【】()（）]+/g, ' ').trim();
+            const after = noRuntime.slice(em.index + em[0].length).replace(/^[\s\-—–_|、,，.·]+/, '').trim();
+            base = before || after || noRuntime;
+            if (Number.isFinite(num)) epMarker = '第' + String(num).padStart(2, '0') + em[2];
+        } else {
+            let mb = noRuntime.match(/^(.*?)[\s\-—–_|]+P\s*0*(\d{1,4})$/i);
+            if (mb && mb[1].trim()) { base = mb[1].trim(); epMarker = 'P' + String(parseInt(mb[2], 10)); }
+            else if ((mb = noRuntime.match(/^(.*?)[\s\-—–_|]+0*(\d{1,4})\s*([话集期])$/))) {
+                base = mb[1].trim();
+                epMarker = '第' + String(parseInt(mb[2], 10)).padStart(2, '0') + mb[3];
+            }
+        }
         // 集数不在这里剥：「重生密码_01_电视剧」只去掉类型词，01 交给末尾的 attachEpisodeMarker 归一化
         base = base.replace(SITE_TAIL_RE, '');
         // 详情按钮类噪声（更多信息 / 查看详情）可能留在中段或尾巴，兜底路径也统一剥一次
         base = base.replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim() || base;
+        // 清晰度 / 语言标记（1080p、ENG SUB）不属于剧名
+        base = base.replace(/\b(?:480p|720p|1080p|1440p|2160p|4k|8k|hdr10?|60fps)\b/gi, ' ')
+            .replace(/\bENG\s*SUB\b/gi, ' ')
+            .replace(/\s+/g, ' ').trim() || base;
         // 站点品牌尾巴（YouTube / 爱壹帆 / 酷播 / OnDemandChina / 唐人街…）
         base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|酷播|唐人街影院|iyf\.tv|kubb\.tv|iQIYI|iQ\.com|iq\.com)\s*$/i, '').trim();
         base = base.replace(/\s*[-–—|]\s*iQIYI\s*[|｜]?\s*iQ\.com\s*$/i, '').trim();
@@ -3718,7 +3760,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             original,
         ];
         for (const c of candidates) {
-            const t = attachEpisodeMarker(c.trim());
+            const t0 = c.trim();
+            if (t0.length < 2) continue;
+            const withEp = (epMarker && t0.indexOf(epMarker) < 0) ? (t0 + ' ' + epMarker) : t0;
+            const t = attachEpisodeMarker(withEp);
             if (t.length >= 2) return t;
         }
         return '';

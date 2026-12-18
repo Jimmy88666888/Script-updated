@@ -6,14 +6,14 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.6.0.0.0
+// @version      112.7.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-17 112.5.2.0.0 综合控制面板新增剧集片头/片尾记录列表：按剧名（站点）分组展示片头结束/片尾开始时间，每条记录可单独清除；移除「清除本剧跳过设置」整剧清除入口
+// @changelog   2026-12-18 112.7.0.0.0 两侧按钮改横排：左右两列竖排合并为播放条上方一排，列数随播放窗口宽度自动换行；两个展开开关并进同一排（触摸即开合，不再单独拖动）；面板可拖出屏幕只留 48px（重开回原位）
 // @changelog   2026-12-18 112.6.0.0.0 手机版控制面板改为剧集移动端同款：顶栏分区标签（综合控制/进度条/手势/悬浮）横滑切换、一列一分区，标签与菜单里「›」导航、返回按钮双向同步；顶栏可拖动移动面板、可收起只剩标签栏
 // @changelog   2026-12-17 112.5.1.0.0 两侧按钮重排：截屏移入右列，片头补左列原截屏空位、片尾归右列与截屏/PiP 同列；两侧按钮统一改为圆形半透明黑底、纯白图标
 // @changelog   2026-12-17 112.5.0.1.0 片头/片尾快捷按钮纳入两侧竖排列：左列「记录片头结束点」、右列「记录片尾开始点」，点击把当前播放时间记为本剧片头结束 / 片尾开始位置，跟随列的展开与收纳显隐
-// @changelog   2026-12-17 112.5.0.0.0 迷你进度条外观补齐三项：渐变色开关 / 渐变第二色 / 进度条宽度（1~12px，全屏按 1.5 倍显示）；统一走 --gt-pb-fill / --gt-pb-solid / --gt-pb-h 变量，关渐变即退回纯色，改色改宽即时预览并随「仅生效当前网站」分站保存
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:zh-CN 手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探）
 // @description:zh-TW 手機瀏覽器觸摸手勢插件（含畫中畫增強）
@@ -1376,13 +1376,28 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
 
     const makeToggleDraggable = (btn, side) => {
         let isDragging = false, dragHasMoved = false, startX, startY, initLeft, initTop;
+        const inRow = () => !!(btn.parentNode && btn.parentNode.classList && btn.parentNode.classList.contains('gt-action-row'));
         btn.addEventListener('touchstart', e => {
+            if (inRow()) {
+                e.stopPropagation(); e.stopImmediatePropagation();
+                isDragging = false; dragHasMoved = false;
+                btn.__gtSkipTap = true;
+                const v0 = targetV || findDeepVid(document);
+                if (v0 && v0.gtState) {
+                    v0.gtState['exp' + side.toUpperCase()] = !v0.gtState['exp' + side.toUpperCase()];
+                    const icon0 = btn.querySelector('svg') || btn.querySelector('span');
+                    if (icon0) { icon0.classList.remove('gt-pop-anim'); void icon0.offsetWidth; icon0.classList.add('gt-pop-anim'); }
+                    updateUIState(v0.gtRoot, v0); wakeUpUI(v0.gtRoot, v0);
+                }
+                return;
+            }
             e.stopPropagation(); e.stopImmediatePropagation();
             isDragging = false; dragHasMoved = false; startX = e.touches[0].clientX; startY = e.touches[0].clientY;
             initLeft = btn.offsetLeft; initTop = btn.offsetTop;
         }, {passive: false, capture: true});
         btn.addEventListener('touchmove', e => {
             e.stopPropagation(); e.stopImmediatePropagation();
+            if (inRow()) return;
             if (e.touches.length > 1) return;
             const dx = e.touches[0].clientX - startX, dy = e.touches[0].clientY - startY;
             if (Math.abs(dx) > 5 || Math.abs(dy) > 5) { isDragging = true; dragHasMoved = true; }
@@ -1390,6 +1405,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         }, {passive: false, capture: true});
         btn.addEventListener('touchend', e => {
             e.stopPropagation(); e.stopImmediatePropagation();
+            if (btn.__gtSkipTap) { btn.__gtSkipTap = false; try { e.preventDefault(); } catch (err) {} return; }
             if (isDragging && dragHasMoved) {
                 e.preventDefault(); 
                 const dx = e.changedTouches[0].clientX - startX, dy = e.changedTouches[0].clientY - startY;
@@ -2266,6 +2282,13 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         
         #${uid} .gt-toggle-btn { position: absolute; width: auto !important; height: ${26 * S}px; min-width: ${26 * S}px; padding: 0 ${8 * S}px; border-radius: 99px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; z-index: 2147483648; touch-action: none; color: #fff; pointer-events: auto !important; box-sizing: border-box; transition: opacity 0.3s; }
         #${uid} .gt-toggle-btn svg { width: ${15 * S}px; height: ${15 * S}px; }
+        #${uid} .gt-action-row { position: absolute; left: 4px; right: 4px; bottom: calc(6px + var(--gt-ctrl-h, 46px)); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; z-index: 2147483647; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+        #${uid}.gt-ui-visible .gt-action-row { opacity: 1; }
+        #${uid}.gt-force-show .gt-action-row { opacity: 1; }
+        #${uid} .gt-action-row .gt-btn-base { position: static !important; flex: 0 0 auto; margin: 0 !important; opacity: 0.85 !important; pointer-events: auto !important; }
+        #${uid} .gt-action-row .gt-toggle-btn { position: static !important; }
+        #${uid} .gt-action-row .gt-btn-base.gt-col-hidden,
+        #${uid} .gt-action-row .gt-btn-base.hidden-by-state { display: none !important; }
         #${uid} .gt-toggle-btn span { font-size: ${11 * S}px; font-weight: 800; font-family: system-ui; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap !important; padding: 0 !important; }
         #${uid} .gt-info-mode { background: transparent !important; color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.8); border: none !important; }
         #${uid} .gt-classic-mode { background: transparent !important; color: #fff !important; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8)); border: none !important; }
@@ -2653,136 +2676,52 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
 
         const applyColLayout = (side, tgl, colType, expState, btnList) => {
             if (!tgl) return;
+            const row = video.gtActionRow || uiLayer.querySelector('.gt-action-row');
+            if (!row) return;
             const isFloated = (clsName) => (!isFS && activeFloats.some(key => floatMap[key] === clsName));
-
+            const pin = (el) => {
+                if (!el) return null;
+                if (el.parentNode !== row) row.appendChild(el);
+                el.classList.remove('gt-col-hidden');
+                el.style.removeProperty('top');
+                el.style.removeProperty('left');
+                el.style.removeProperty('right');
+                el.style.removeProperty('bottom');
+                el.style.removeProperty('margin');
+                el.style.removeProperty('transform');
+                return el;
+            };
+            const hide = (cls) => {
+                const b = uiLayer.querySelector('.' + cls);
+                if (b) b.classList.add('gt-col-hidden');
+            };
             if (colType === 0) {
                 tgl.style.display = 'none';
-                btnList.forEach(cls => { 
-                    if (isFloated(cls)) return;
-                    const b = uiLayer.querySelector('.'+cls); 
-                    if (b) { b.classList.remove('gt-col-hidden'); b.style.removeProperty('top'); b.style.removeProperty('left'); b.style.removeProperty('right'); b.style.removeProperty('margin'); b.style.removeProperty('transform'); } 
-                });
-                if (side === 'l') { ['gt-ab-btn', 'gt-abc-btn'].forEach(cls => { const b = uiLayer.querySelector('.'+cls); if (b) { b.classList.remove('gt-col-hidden'); b.style.removeProperty('top'); b.style.removeProperty('left'); b.style.removeProperty('right'); b.style.removeProperty('margin'); } }); }
+                btnList.forEach(hide);
+                if (side === 'l') ['gt-ab-btn', 'gt-abc-btn'].forEach(hide);
                 return;
             }
-            
+            pin(tgl);
             tgl.style.display = 'flex';
-            updateToggleText(video); 
-
-            const uiRect = uiLayer.getBoundingClientRect(); 
-            const cw = uiRect.width || window.innerWidth;
-            const ch = uiRect.height || window.innerHeight;
-            
-            const host = getTopHost(); 
-            const posMap = GM_getValue('gt_btn_pos_sites', {}); 
-            const sPos = posMap[host] && posMap[host][side];
-            
-            let pXorR = side === 'l' ? 0.01 : 0.01; 
-            let py = 0.2;
-            if (sPos) { 
-                pXorR = sPos[0]; 
-                if (side === 'r' && pXorR > 0.5) pXorR = 1.0 - pXorR; 
-                py = sPos[1]; 
-            }
-            
-            const S = getDeviceScale(ch, video.dataset.gtIsPreview === 'true', nativeVideoEl === video);
-            const FS = S > 1.0 ? S * 0.5 : 1.0;
-            const bHeight = isFS ? 38 * FS : 26 * S; 
-            const tglWidth = Math.max(bHeight, tgl.getBoundingClientRect().width); 
-            
-            const edgeGapX = isFS ? 35 : 4;
-            const edgeGapY = isFS ? 5 : 4;
-            
-            pXorR = Math.max(0, Math.min(pXorR, (cw - tglWidth - edgeGapX) / cw));
-            py = Math.max(0, Math.min(py, (ch - bHeight - edgeGapY) / ch));
-            
-            let currentY = py * ch;
-            const minY = edgeGapY;
-            const maxY = ch - bHeight - edgeGapY;
-            currentY = Math.max(minY, Math.min(maxY, currentY));
-
-            let currentX = 0;
-            let currentRight = 0;
-            
-            if (side === 'l') {
-                currentX = pXorR * cw;
-                const minX = edgeGapX;
-                const maxX = cw / 2 - tglWidth;
-                currentX = Math.max(minX, Math.min(maxX, currentX));
-                tgl.style.setProperty('left', `${currentX}px`, 'important');
-                tgl.style.setProperty('right', 'auto', 'important');
-            } else {
-                currentRight = pXorR * cw;
-                const minR = edgeGapX;
-                const maxR = cw / 2 - tglWidth;
-                currentRight = Math.max(minR, Math.min(maxR, currentRight));
-                tgl.style.setProperty('right', `${currentRight}px`, 'important');
-                tgl.style.setProperty('left', 'auto', 'important');
-            }
-            
-            tgl.style.setProperty('top', `${currentY}px`, 'important');
-
+            updateToggleText(video);
             if (expState) {
-                const margin = 10;
-                let top = currentY + bHeight + margin;
-                
-                let visCount = 0;
-                btnList.forEach(cls => { 
-                    if (isFloated(cls)) return;
-                    const b = uiLayer.querySelector('.'+cls); 
-                    if(b && !b.classList.contains('hidden-by-state')) visCount++; 
-                });
-                const listH = visCount * (bHeight + 5);
-                
-                if (top + listH > ch - margin) {
-                    top = currentY - margin - listH;
-                }
-                top = Math.max(margin, top); 
-                
-                let renderIndex = 0;
-                let firstVisibleTop = null; 
-                btnList.forEach((cls) => {
-                    const b = uiLayer.querySelector('.'+cls); 
-                    if (!b) return; 
-                    if (isFloated(cls)) return; 
-                    
-                    b.classList.remove('gt-col-hidden');
-                    
-                    if (!b.classList.contains('hidden-by-state')) {
-                        const currentTop = top + renderIndex * (bHeight + 5);
-                        if (firstVisibleTop === null) firstVisibleTop = currentTop;
-
-                        b.style.setProperty('top', `${currentTop}px`, 'important'); 
-                        if (side === 'l') {
-                            b.style.setProperty('left', `${currentX}px`, 'important'); 
-                            b.style.setProperty('right', `auto`, 'important');
-                        } else {
-                            b.style.setProperty('right', `${currentRight}px`, 'important'); 
-                            b.style.setProperty('left', `auto`, 'important');
-                        }
-                        
-                        b.style.setProperty('transform', 'none', 'important');
-                        renderIndex++;
-                    }
-                });
-
-                if (side === 'l' && firstVisibleTop !== null) {
-                    const abBtn = uiLayer.querySelector('.gt-ab-btn'), abcBtn = uiLayer.querySelector('.gt-abc-btn');
-                    const offset1 = isFS ? 48*FS : 36*S;
-                    const offset2 = isFS ? 102*FS : 76*S;
-                    if (abBtn) { abBtn.classList.remove('gt-col-hidden'); abBtn.style.setProperty('top', `${firstVisibleTop}px`, 'important'); abBtn.style.setProperty('left', `${currentX + offset1}px`, 'important'); abBtn.style.setProperty('right', `auto`, 'important'); abBtn.style.setProperty('transform', 'none', 'important'); }
-                    if (abcBtn) { abcBtn.classList.remove('gt-col-hidden'); abcBtn.style.setProperty('top', `${firstVisibleTop}px`, 'important'); abcBtn.style.setProperty('left', `${currentX + offset2}px`, 'important'); abcBtn.style.setProperty('right', `auto`, 'important'); abcBtn.style.setProperty('transform', 'none', 'important'); }
-                }
-
+                // 展开：按钮按原顺序横排，列数由播放窗口宽度和按钮尺寸自动决定（flex 换行）
+                btnList.forEach((cls) => { const b = uiLayer.querySelector('.' + cls); if (b && !isFloated(cls)) pin(b); });
+                if (side === 'l') ['gt-ab-btn', 'gt-abc-btn'].forEach((cls) => { const b = uiLayer.querySelector('.' + cls); if (b) pin(b); });
             } else {
-                btnList.forEach(cls => { 
-                    if (isFloated(cls)) return;
-                    const b = uiLayer.querySelector('.'+cls); 
-                    if (b) { b.classList.add('gt-col-hidden'); b.style.removeProperty('transform'); } 
-                });
-                if (side === 'l') { ['gt-ab-btn', 'gt-abc-btn'].forEach(cls => { const b = uiLayer.querySelector('.'+cls); if (b) b.classList.add('gt-col-hidden'); }); }
+                btnList.forEach(hide);
+                if (side === 'l') ['gt-ab-btn', 'gt-abc-btn'].forEach(hide);
             }
         };
+
+        try {
+            const ctrlSel = '.ytp-chrome-bottom, .dplayer-controller, .vjs-control-bar, .bpx-player-control-wrap, .xgplayer-controls, .art-bottom, .plyr__controls, .prism-controlbar, .mui-player-controls, .tcplayer-controls, .controls_layer_1, .layout_bottom, .mgp_controls, .wrapper-bottom';
+            let ctrl = null;
+            if (video.parentElement && video.parentElement.querySelector) ctrl = video.parentElement.querySelector(ctrlSel);
+            if (!ctrl) ctrl = document.querySelector(ctrlSel);
+            const ctrlH = ctrl ? Math.round(ctrl.getBoundingClientRect().height) : 0;
+            uiLayer.style.setProperty('--gt-ctrl-h', (ctrlH > 0 ? Math.min(ctrlH, 120) : 46) + 'px');
+        } catch (e) {}
 
         if (tglL && tglR) {
             if (!vState.isScreenLocked) {
@@ -3225,8 +3164,10 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const zoomRstBtn = document.createElement('div'); zoomRstBtn.className = 'gt-btn-base gt-reset-zoom-btn'; zoomRstBtn.innerHTML = TT(SVG_RESET_ZOOM);
         bindTap(zoomRstBtn, () => { if(!video.gtState)return; video.gtState.scale = 1.0; video.gtState.panX = 0; video.gtState.panY = 0; if (video.parentNode && video.parentNode.dataset.gtOverflow) { video.parentNode.style.overflow = video.parentNode.dataset.gtOverflow; } if (video) video.style.transform = `translate(0px, 0px) scale(1)`; showMsg(i18n.resetZoom, video); wakeUpUI(root, video); }); uiLayer.appendChild(zoomRstBtn);
         
-        const tglL = document.createElement('div'); tglL.className = 'gt-btn-base gt-toggle-btn gt-toggle-l hidden-by-state'; makeToggleDraggable(tglL, 'l'); uiLayer.appendChild(tglL);
-        const tglR = document.createElement('div'); tglR.className = 'gt-btn-base gt-toggle-btn gt-toggle-r hidden-by-state'; makeToggleDraggable(tglR, 'r'); uiLayer.appendChild(tglR);
+        const actionRow = document.createElement('div'); actionRow.className = 'gt-action-row'; uiLayer.appendChild(actionRow);
+        video.gtActionRow = actionRow;
+        const tglL = document.createElement('div'); tglL.className = 'gt-btn-base gt-toggle-btn gt-toggle-l hidden-by-state'; makeToggleDraggable(tglL, 'l'); actionRow.appendChild(tglL);
+        const tglR = document.createElement('div'); tglR.className = 'gt-btn-base gt-toggle-btn gt-toggle-r hidden-by-state'; makeToggleDraggable(tglR, 'r'); actionRow.appendChild(tglR);
 
         if (root.shadowRoot) {
             root.shadowRoot.appendChild(uiLayer);
