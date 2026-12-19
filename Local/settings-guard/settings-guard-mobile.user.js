@@ -326,6 +326,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   const K_RULES = 'sg:rules:' + SITE;   // 本站规则存储键（storage / cookie / ui 规则）
   const K_WIN = 'sg:window';           // 记录窗口时长（毫秒）设置键
   const K_POS = 'sg:pos:' + SITE;      // 面板悬浮位置键（本站）
+  const K_PANEL_HALF = 'sg:panelHalf'; // 面板半高/全高偏好（全局，跨站一致）
   const K_OLD = 'kms:rules:' + SITE;    // 早期原型版本留下的键，读一次做迁移
   const K_WL = 'sg.hosts.wl';           // 本脚本自己的白名单
   const K_BL = 'gt_hosts_bl';           // 与剧集 / 字幕 / 手势三套脚本共用的黑名单
@@ -1021,8 +1022,11 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   background:linear-gradient(180deg,#0c1222 0%,#141c2f 100%);
   color:#e6ecff;border:1px solid rgba(120,180,255,.2);
   box-shadow:0 20px 64px rgba(0,0,0,.6);overflow:hidden}
-.hd{display:flex;align-items:center;gap:8px;padding:${IS_MOBILE ? '12px 14px 10px' : '11px 12px 9px'};
-  background:linear-gradient(180deg,rgba(34,211,238,.1),transparent);border-bottom:1px solid rgba(120,180,255,.14)}
+.panel.half{max-height:45vh}
+.x{width:${IS_MOBILE ? '32px' : '26px'};height:${IS_MOBILE ? '32px' : '26px'};border:0;border-radius:8px;
+  background:rgba(255,255,255,.07);color:#c8d4ee;font-size:15px;cursor:pointer;line-height:1}
+.hs{width:${IS_MOBILE ? '32px' : '26px'};height:${IS_MOBILE ? '32px' : '26px'};border:0;border-radius:8px;
+  background:rgba(255,255,255,.07);color:#c8d4ee;font-size:14px;cursor:pointer;line-height:1;flex:0 0 auto}
 .title{flex:1;font-size:${IS_MOBILE ? '15px' : '13px'};font-weight:700;color:#eaf3ff;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{font-size:11px;color:#7f90b0;font-weight:400;margin-left:6px}
