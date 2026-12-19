@@ -3466,9 +3466,13 @@ PCP.bindHotkey('Ctrl+Alt+S');
   function clampPanelPos(x, y) {
     var w = ui && ui.panel ? ui.panel.offsetWidth || 380 : 380;
     var h = ui && ui.panel ? ui.panel.offsetHeight || 460 : 460;
-    var maxX = Math.max(8, (window.innerWidth || 1024) - Math.min(w, window.innerWidth - 16) - 8);
-    var maxY = Math.max(8, (window.innerHeight || 768) - Math.min(h, window.innerHeight - 16) - 8);
-    return { x: Math.min(Math.max(8, Math.round(x)), maxX), y: Math.min(Math.max(8, Math.round(y)), maxY) };
+    var vw = window.innerWidth || 1024, vh = window.innerHeight || 768;
+    var EDGE = 24;
+    var minX = Math.min(EDGE, vw - EDGE) - w;
+    var maxX = Math.max(EDGE, vw - EDGE);
+    var minY = Math.min(EDGE, vh - EDGE) - h;
+    var maxY = Math.max(EDGE, vh - EDGE);
+    return { x: Math.min(Math.max(Math.round(x), minX), maxX), y: Math.min(Math.max(Math.round(y), minY), maxY) };
   }
 
   function applyPanelPos() {
@@ -3506,38 +3510,43 @@ PCP.bindHotkey('Ctrl+Alt+S');
     }
   }
 
-  // 拖拽面板：按住标题栏空白处移动，松开后记住位置
+  // 拖拽面板：按住标题栏空白处移动，松开后记住位置（鼠标 / 触摸通用）
   function installPanelDrag(panel, head, gear, close) {
     var drag = null;
     head.classList.add('mes-drag');
-    head.addEventListener('mousedown', function (ev) {
+    head.style.touchAction = 'none';
+    head.addEventListener('pointerdown', function (ev) {
       if (cfg.panelLock || IS_MOBILE) return;
-      if (ev.button !== 0) return;
+      if (ev.button !== undefined && ev.button !== 0) return;
       var t = ev.target;
       while (t && t !== head) {
         if (t === gear || t === close || (t.tagName && /^(BUTTON|INPUT|SELECT|A|KBD)$/.test(t.tagName))) return;
         t = t.parentNode;
       }
       var r = panel.getBoundingClientRect();
-      drag = { dx: ev.clientX - r.left, dy: ev.clientY - r.top };
+      drag = { dx: ev.clientX - r.left, dy: ev.clientY - r.top, id: ev.pointerId };
+      try { if (head.setPointerCapture) head.setPointerCapture(ev.pointerId); } catch (e) {}
       panel.classList.add('mes-moved');
       panel.style.left = r.left + 'px';
       panel.style.top = r.top + 'px';
       ev.preventDefault();
     });
-    window.addEventListener('mousemove', function (ev) {
-      if (!drag) return;
+    head.addEventListener('pointermove', function (ev) {
+      if (!drag || (ev.pointerId !== undefined && ev.pointerId !== drag.id)) return;
       var p = clampPanelPos(ev.clientX - drag.dx, ev.clientY - drag.dy);
       panel.style.left = p.x + 'px';
       panel.style.top = p.y + 'px';
     });
-    window.addEventListener('mouseup', function () {
+    var endDrag = function (ev) {
       if (!drag) return;
+      if (ev.pointerId !== undefined && ev.pointerId !== drag.id) return;
       drag = null;
       var r = panel.getBoundingClientRect();
       cfg.panelPos = clampPanelPos(r.left, r.top);
       saveCfg();
-    });
+    };
+    head.addEventListener('pointerup', endDrag);
+    head.addEventListener('pointercancel', endDrag);
   }
 
 
