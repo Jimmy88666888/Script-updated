@@ -2093,7 +2093,7 @@
     "file": "Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js",
     "platform": "pc",
     "name": "视频字幕外挂调节（电脑版）",
-    "version": "11.5.3.7.0",
+    "version": "11.5.3.8.0",
     "author": "Jackson Smith",
     "license": "",
     "namespace": "local.edge-userscripts/video-subtitle-adjust",
@@ -2265,6 +2265,27 @@
     "universal": false,
     "update_url": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/settings-guard/settings-guard-PC.user.js",
     "raw": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/settings-guard/settings-guard-PC.user.js",
+    "group": "Local"
+  },
+  {
+    "file": "Local/video-episode-info/video-episode-info-mobile.user.js",
+    "platform": "mobile",
+    "name": "视频剧集信息显示（手机版）",
+    "version": "12.7.5.2.0",
+    "author": "Jackson Smith",
+    "license": "",
+    "namespace": "local.edge-userscripts/video-episode-info",
+    "description": "视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog",
+    "upstream": "",
+    "upstream_install": "",
+    "match": [
+      "*://*/*"
+    ],
+    "update_channel": "repo-raw",
+    "mirror": "raw",
+    "universal": false,
+    "update_url": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js",
+    "raw": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js",
     "group": "Local"
   }
 ]
