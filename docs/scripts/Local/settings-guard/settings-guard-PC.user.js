@@ -344,7 +344,8 @@ PCP.bindHotkey('Ctrl+Alt+G');
   const SITE = baseDomain(HOST) || HOST || 'unknown';  // 本站主域，规则按它分组存储
   const K_RULES = 'sg:rules:' + SITE;   // 本站规则存储键（storage / cookie / ui 规则）
   const K_WIN = 'sg:window';           // 记录窗口时长（毫秒）设置键
-  const K_POS = 'sg:pos:' + SITE;      // 面板悬浮位置键（本站）
+  const K_POS = 'sg:pos:' + SITE;      // 悬浮按钮位置键（本站）
+  const K_PANEL_POS = 'sg:panelPos:' + SITE; // 面板悬浮位置键（本站）
   const K_OLD = 'kms:rules:' + SITE;    // 早期原型版本留下的键，读一次做迁移
   const K_WL = 'sg.hosts.wl';           // 本脚本自己的白名单
   const K_BL = 'gt_hosts_bl';           // 与剧集 / 字幕 / 手势三套脚本共用的黑名单
@@ -1146,6 +1147,17 @@ PCP.bindHotkey('Ctrl+Alt+G');
     state.toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2200);
   }
 
+  // 面板位置边界：允许部分移出屏幕，四周留 24px 一条方便拖回
+  function clampPanelPos(panel, x, y) {
+    const w = (panel && panel.offsetWidth) || 404;
+    const h = (panel && panel.offsetHeight) || 300;
+    const vw = window.innerWidth || 1024, vh = window.innerHeight || 768;
+    const EDGE = 24;
+    const minX = Math.min(EDGE, vw - EDGE) - w, maxX = Math.max(EDGE, vw - EDGE);
+    const minY = Math.min(EDGE, vh - EDGE) - h, maxY = Math.max(EDGE, vh - EDGE);
+    return { x: Math.min(Math.max(Math.round(x), minX), maxX), y: Math.min(Math.max(Math.round(y), minY), maxY) };
+  }
+
   // 确保面板 DOM 已建：已存在直接返回 state.ui；否则创建根容器/面板/提示节点并缓存
   function ensureUI() {
     if (state.ui) return state.ui;
@@ -1341,6 +1353,52 @@ PCP.bindHotkey('Ctrl+Alt+G');
 
     wrap.appendChild(panel);
     state.ui.panel = panel;
+
+    /* 面板拖拽：按住标题栏移动，位置记忆（鼠标 / 触摸通用） */
+    (function () {
+      let saved = null;
+      try { saved = jget(K_PANEL_POS, null); } catch (e) {}
+      if (saved && isFinite(saved.x) && isFinite(saved.y)) {
+        const sp = clampPanelPos(panel, saved.x, saved.y);
+        panel.style.left = sp.x + 'px';
+        panel.style.top = sp.y + 'px';
+        panel.style.right = 'auto';
+        panel.style.bottom = 'auto';
+      }
+      let drag = null;
+      hd.style.touchAction = 'none';
+      hd.addEventListener('pointerdown', function (ev) {
+        if (ev.button !== undefined && ev.button !== 0) return;
+        let t = ev.target;
+        while (t && t !== hd) {
+          if (t === btnX || (t.tagName && /^(BUTTON|INPUT|SELECT|A|KBD)$/.test(t.tagName))) return;
+          t = t.parentNode;
+        }
+        const r = panel.getBoundingClientRect();
+        drag = { dx: ev.clientX - r.left, dy: ev.clientY - r.top, id: ev.pointerId };
+        try { if (hd.setPointerCapture) hd.setPointerCapture(ev.pointerId); } catch (e) {}
+        panel.style.left = r.left + 'px';
+        panel.style.top = r.top + 'px';
+        panel.style.right = 'auto';
+        panel.style.bottom = 'auto';
+        ev.preventDefault();
+      });
+      hd.addEventListener('pointermove', function (ev) {
+        if (!drag || (ev.pointerId !== undefined && ev.pointerId !== drag.id)) return;
+        const p = clampPanelPos(panel, ev.clientX - drag.dx, ev.clientY - drag.dy);
+        panel.style.left = p.x + 'px';
+        panel.style.top = p.y + 'px';
+      });
+      const endDrag = function (ev) {
+        if (!drag) return;
+        if (ev.pointerId !== undefined && ev.pointerId !== drag.id) return;
+        drag = null;
+        const r = panel.getBoundingClientRect();
+        try { jset(K_PANEL_POS, { x: Math.round(r.left), y: Math.round(r.top) }); } catch (e) {}
+      };
+      hd.addEventListener('pointerup', endDrag);
+      hd.addEventListener('pointercancel', endDrag);
+    })();
 
     try { PCP.mount(bd); } catch (e) {}
     if (state.tab === 'record' && state.rec) paintRecTime();
