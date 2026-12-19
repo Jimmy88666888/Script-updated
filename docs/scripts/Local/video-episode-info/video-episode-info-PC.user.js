@@ -3845,7 +3845,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (tagM) {
             const tag = tagM[1].trim();
             const rest = (tagM[2] || '').trim();
-            const isMeta = /(\d{4}|最新|电影|电视剧|预告|花絮|合集|HD|超清|4K|VIP|ENG\s*SUB|频道|影院|字幕)/i.test(tag);
+            const isMeta = /(\d{4}|最新|电影|电视剧|预告|花絮|合集|HD|超清|4K|VIP|ENG\s*SUB|频道|影院|字幕)/i.test(tag) || isEnMarketingTag(tag);
             if (isMeta) src = rest || tag;
             else if (rest.length >= 4 && !/第\s*\d/.test(rest) && !/\bEP\s*\d/i.test(rest) && !/^[^\s|｜]{2,20}?\s*0*\d{1,3}\s*[|｜／/]/.test(rest)) themeName = tag;
             src = src.replace(/^[【\[]\s*([^】\]]{2,40})\s*[】\]]\s*/, ' $1 ');
@@ -4254,10 +4254,26 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
 
     const GENRE_OR_MARKETING = /^(最新|爆款|热播|必看|推荐|高清|超清|蓝光|免费|在线|独家|独播|正片|完整版|全集|合集|预告|花絮|片花|剧情|战争|动作|動作|爱情|悬疑|喜剧|恐怖|科幻|纪录片|电影|電影|大片|电视剧|网剧|综艺|动漫|短剧|案|犯罪|枪战|槍戰|犯罪动作|犯罪動作|犯罪动作电影|犯罪動作電影|动作电影|動作電影|动作大片|動作大片|最新动作大片|最新動作大片|华语电影|華語電影|抗战经典剧|抗戰經典劇|经典剧|經典劇|军旅剧|軍旅劇|谍战剧|諜戰劇|年代剧|年代劇|都市剧|都市劇|古装剧|古裝劇|历史剧|歷史劇|必看推荐|必看推薦)$/i;
+    // 英文营销/类型标签词：【】内整段由这些词组成时判为营销前缀（剥除标签、保留正文片名）。
+    // 仅用于判断「括号内单独一段」，英文实义片名里若含这些词不影响正文提取。
+    const EN_MARKETING_WORDS = new Set([
+        'full', 'movie', 'moive', 'film', 'episode', 'episodes', 'ep', 'drama', 'series', 'serial',
+        'complete', 'hd', '4k', '1080p', '720p', '480p', 'official', 'trailer', 'teaser', 'clip',
+        'subtitled', 'eng', 'sub', 'subs', 'dubbed', 'anime', 'cartoon', 'documentary',
+        'short', 'online', 'watch', 'free', 'vlog'
+    ]);
+    const EN_MARKETING_STRICT = /movie|moive|film|episode|drama|series|complete|trailer|teaser|full|hd|4k|sub|dubbed|anime|documentary|short|official|clip|cartoon/i;
+    // 整段拆词后每个词都在营销词表内，且至少命中一个体裁/营销词，才判为英文营销标签
+    function isEnMarketingTag(seg) {
+        const parts = String(seg || '').toLowerCase().split(/[\s\-–—_/.,()（）]+/).filter(Boolean);
+        if (!parts.length) return false;
+        return parts.every(p => EN_MARKETING_WORDS.has(p)) && parts.some(p => EN_MARKETING_STRICT.test(p));
+    }
 
     function isGenreOrMarketing(s) {
         const t = String(s || '').trim();
         if (!t) return true;
+        if (isEnMarketingTag(t)) return true;
         // v12.8：年份+最新/类型 的标签（2026最新電影 / 2026最新戰爭電影）、「最新战争电影」
         const flatT = t.replace(/\s+/g, '');
         if (/^\d{4}(?:最新|熱門|热门)?(?:战争|戰爭|动作|動作|犯罪|悬疑|喜剧|愛情|爱情|剧情|紀錄|纪录|动画|動畫|恐怖|科幻)?(?:电影|電影|大片|电视剧|電視劇|网剧|網劇|综艺|綜藝|动漫|動漫)?$/.test(flatT)) return true;
@@ -4654,6 +4670,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // v12.8：先剥「【2026最新電影】」这类年份+类型标签（营销规则别把它当片名），营销感叹词也别当片名
         t = t
             .replace(/[【\[][^】\]]{0,30}(?:\d{4}|最新|高清|超清|藍光|蓝光|4K|HD|中字|字幕|完整版|全集|合集|预告|花絮|解說|解说|推薦|推荐)[^】\]]{0,30}[】\]]/g, ' ')
+            .replace(/[【\[]\s*(?:full|movie|moive|film|episode|episodes|drama|series|complete|hd|4k|1080p|720p|480p|official|trailer|teaser|clip|subtitled|eng\s*sub|dubbed|anime|cartoon|documentary|short|online|watch|free)(?:\s+(?:full|movie|moive|film|episode|hd|4k|1080p|720p|complete|series|official|trailer|sub|subtitled|dubbed|anime|short|clip|online|watch|free))*\s*[】\]]/gi, ' ')
             .replace(/^(?:太燃了|太爽了|太炸了|必看|强烈推荐|強烈推薦|超燃|燃爆|炸裂|震撼)[！!，,、:：\s]*/, ' ')
             .replace(/\s+/g, ' ').trim() || t;
         // 正文开头就是「片名+集数」（如 六扇门凶案录01 | …）时优先正文，别让【主题】抢走片名
@@ -4802,6 +4819,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             if (descriptive) {
                 const sent = firstSentenceTitle(base) || firstSentenceTitle(t) || firstSentenceTitle(raw);
                 if (sent && sent.length >= 4) return { title: sent, episode };
+            }
+            // 全英文长标题（无中文叙述词）通常是完整片名，保留整段，不按首词截断
+            if (!/[\u4e00-\u9fff]/.test(base)) {
+                return { title: base, episode };
             }
             const personRe = /古天乐|古天樂|张柏芝|張柏芝|刘德华|劉德華|刘亦菲|劉亦菲|杨洋|楊洋|吴彦祖|吳彥祖|吴京|吳京|甄子丹|安志杰|安志傑|谢霆锋|謝霆鋒|梁朝伟|梁朝偉|周润发|周潤發|周星驰|周星馳|成龙|成龍|李连杰|李連杰|黄晓明|黃曉明|赵薇|趙薇|范冰冰|章子怡|巩俐|鞏俐|周迅|汤唯|湯唯|彭于晏|胡歌|霍建华|霍建華|林心如|林志玲|王力宏|周杰伦|周杰倫|邓超|鄧超|孙俪|孫儷|赵丽颖|趙麗穎|杨幂|楊冪|迪丽热巴|迪麗熱巴|杨紫|楊紫|肖战|肖戰|王一博|易烊千玺|易烊千璽|约翰拉达尔斯基|約翰拉達爾斯基|拉达尔斯基|拉達爾斯基/;
             const head = base.match(/^[\u4e00-\u9fffA-Za-z0-9·•]{2,12}/);
