@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.5.3.5.6
+// @version      11.5.3.5.7
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.5.3.5.7 插件译文层穿透 Shadow DOM 内联套用面板外观：外部 CSS 进不去 shadow 边界，改由深遍历取 shadow 内译文节点写字号/字重/颜色/描边/行高/字距/透明度/背景，不接管定位
 // @changelog   2026-12-19 11.5.3.5.6 自检插件层补元素/Shadow 宿主矩形与层级（宽高/位置/z-index/宿主可见性），排查 DOM 可见但视觉不可见（0 尺寸/屏外/被压）
 // @changelog   2026-12-19 11.5.3.5.5 自检出口改挂 unsafeWindow（隔离世界脚本主世界控制台原本访问不到 __vsaLocalDebug，报 not defined）
 // @changelog   2026-12-19 11.5.3.5.4 自检出口插件层遍历递归穿透 open Shadow DOM（标注是否位于 shadow 内），避免沉浸式字幕藏在 shadow 根下时诊断为空
 // @changelog   2026-12-19 11.5.3.5.3 插件译文层纯外观再收敛：不再接管插件层定位（位置交还给插件自身），只套字号/颜色/描边/背景；只留中文过滤排除插件层；自检出口新增插件层可见性/标记/父链遍历；手机版暂未同步
-// @changelog   2026-12-19 11.5.3.5.2 翻译/双语插件译文层改为只调外观：不再纳入镜像覆盖与源层隐藏链路（不抄字、不盖层、不挂覆盖层监听），字号/颜色/描边/背景/位置仍由面板纯外观 CSS 调节；外挂字幕启用时仍走样式隐藏译文层；手机版暂未同步
 
 
 
@@ -2146,6 +2146,81 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
     const IQ_POP_RE = /iqp-pop|pop-subtitle|subtitle-lang|subtitle-setting|subtitle-format|subtitle-font|danmaku|danmu|barrage|bpx-player-row-dm|bilibili-player-video-danmaku/i;
     // 翻译/双语插件（沉浸式翻译等）自注入的译文层：只走纯外观 CSS，不纳入镜像盖住 / 源层隐藏列表
     const PLUGIN_SUB_RE = /imt-caption|imt-captions-text|imt-cue|source-cue|target-cue|immersive-translate-scrimba|bilingual-subtitle|dual-subtitle|vsf-subtitle|subtitle-plugin/i;
+
+    /** 递归收集 open shadowRoot 下匹配选择器的节点（沉浸式字幕常挂在 Shadow DOM 内） */
+    function queryDeepAll(selector, root) {
+        const out = [];
+        const visit = (node) => {
+            if (!node) return;
+            try { if (node.querySelectorAll) node.querySelectorAll(selector).forEach((el) => out.push(el)); } catch (e) {}
+            let children = [];
+            try {
+                if (node.children) children = Array.prototype.slice.call(node.children);
+                else if (node.childNodes) children = Array.prototype.slice.call(node.childNodes).filter((n) => n.nodeType === 1);
+            } catch (e) { children = []; }
+            for (let i = 0; i < children.length; i++) {
+                const ch = children[i];
+                try { if (ch.shadowRoot) visit(ch.shadowRoot); } catch (e) {}
+                visit(ch);
+            }
+        };
+        visit(root || document);
+        return out;
+    }
+
+    /** 深遍历（含 shadow）对每个元素回调 */
+    function forEachDeep(fn) {
+        const walk = (node) => {
+            if (!node) return;
+            try { fn(node); } catch (e) {}
+            let children = [];
+            try { if (node.children) children = Array.prototype.slice.call(node.children); } catch (e) { children = []; }
+            for (let i = 0; i < children.length; i++) {
+                const ch = children[i];
+                try { if (ch.shadowRoot) walk(ch.shadowRoot); } catch (e) {}
+                walk(ch);
+            }
+        };
+        try { walk(document.documentElement); } catch (e) {}
+    }
+
+    /** 穿透 Shadow DOM 给插件译文层套面板文本外观（不接管定位）；外部 CSS 进不去 shadow 边界，需内联写样式 */
+    function stylePluginCaptions() {
+        if (!config || !config.enabled) return;
+        if (config.fullscreenOnly && typeof isFullscreen === 'function' && !isFullscreen()) return;
+        if (typeof localCues !== 'undefined' && localCues && localCues.length) return;
+        const v = styleVars();
+        const fs = v.fs + 'px', fw = String(v.fw), color = v.color, ts = v.textShadow, bg = v.bg, lh = String(v.lh), ls = (v.ls || 0) + 'px', op = String(v.op);
+        const applyText = (el) => {
+            if (!el || el.nodeType !== 1) return;
+            try {
+                if (typeof isSubUiChrome === 'function' && isSubUiChrome(el)) return;
+                el.style.setProperty('font-size', fs, 'important');
+                el.style.setProperty('font-weight', fw, 'important');
+                el.style.setProperty('color', color, 'important');
+                el.style.setProperty('fill', color, 'important');
+                el.style.setProperty('text-shadow', ts, 'important');
+                el.style.setProperty('line-height', lh, 'important');
+                el.style.setProperty('letter-spacing', ls, 'important');
+                el.style.setProperty('opacity', op, 'important');
+                if (bg && bg !== 'transparent') {
+                    el.style.setProperty('background-color', bg, 'important');
+                    el.style.setProperty('background', bg, 'important');
+                }
+            } catch (e) {}
+        };
+        ['.target-cue', '.source-cue', '.imt-cue', '.imt-captions-text', '.imt-captions-text span', '[class*="imt-cue"]'].forEach((sel) => {
+            try { queryDeepAll(sel).forEach(applyText); } catch (e) {}
+        });
+        try {
+            forEachDeep((el) => {
+                if (!el || el.nodeType !== 1) return;
+                let cls = '';
+                try { cls = String(el.className || ''); } catch (e) { return; }
+                if (/target-cue|source-cue|imt-cue|imt-captions-text/i.test(cls)) applyText(el);
+            });
+        } catch (e) {}
+    }
 
     /** 当前 video 的播放器宿主（找不到返回 null）；合格字幕层必须落在它内部 */
     function currentPlayerHost() {
@@ -4467,7 +4542,6 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
                 '[class*="odc"][class*="subtitle"] span'
             ).forEach(forceStyle);
             // Tubi + 通用 caption 文本（非主流站常写行内样式）
-            // 翻译/双语插件译文层不进内联强制轮询，只由 buildCSS 的纯外观 CSS 调节
             document.querySelectorAll(
                 '#captionsComponent span, .captions-component span, ' +
                 '.caption span, [class*="subtitle-text"], [class*="subtitle-text"] span'
@@ -4510,6 +4584,8 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
                     clampPageAnchoredSub(el, v);
                 } catch (e) { /* ignore */ }
             });
+            // 插件译文层在 Shadow DOM 内，外部 CSS 进不去：穿透 shadow 内联套面板外观（不接管定位）
+            try { stylePluginCaptions(); } catch (e) { /* ignore */ }
         }, 1200);
     }
 
