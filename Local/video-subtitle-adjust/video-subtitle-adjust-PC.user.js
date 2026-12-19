@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.5.3.5.4
+// @version      11.5.3.5.5
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.5.3.5.5 自检出口改挂 unsafeWindow（隔离世界脚本主世界控制台原本访问不到 __vsaLocalDebug，报 not defined）
 // @changelog   2026-12-19 11.5.3.5.4 自检出口插件层遍历递归穿透 open Shadow DOM（标注是否位于 shadow 内），避免沉浸式字幕藏在 shadow 根下时诊断为空
 // @changelog   2026-12-19 11.5.3.5.3 插件译文层纯外观再收敛：不再接管插件层定位（位置交还给插件自身），只套字号/颜色/描边/背景；只留中文过滤排除插件层；自检出口新增插件层可见性/标记/父链遍历；手机版暂未同步
 // @changelog   2026-12-19 11.5.3.5.2 翻译/双语插件译文层改为只调外观：不再纳入镜像覆盖与源层隐藏链路（不抄字、不盖层、不挂覆盖层监听），字号/颜色/描边/背景/位置仍由面板纯外观 CSS 调节；外挂字幕启用时仍走样式隐藏译文层；手机版暂未同步
 // @changelog   2026-12-19 11.5.3.5.1 收敛翻译插件字幕适配选择器：按沉浸式翻译真实注入层（.imt-caption-* / .imt-captions-text / .imt-cue）命中译文层，剔除未命中的臆造类名与误伤正文译文段落的宽前缀；手机版同步
-// @changelog   2026-12-19 11.5.3.5.0 适配翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：译文跟随面板字号/颜色/描边/背景并按播放器贴底，纳入字幕源收集与镜像记录；外挂字幕启用时一并隐藏译文层，避免两层叠加；手机版同步
 
 
 
@@ -25,6 +25,7 @@
 // @grant        GM_unregisterMenuCommand
 // @grant        GM_xmlhttpRequest
 // @grant        GM_openInTab
+// @grant        unsafeWindow
 // @connect      *
 // @run-at       document-body
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js
@@ -5290,8 +5291,10 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
     }
 
     // 排查用：控制台执行 __vsaLocalDebug() 会直接打一行 JSON 文本（导出日志里能看到值，不再是空回显）
+    // 隔离世界脚本需挂到 unsafeWindow，主世界控制台才能直接调到
     try {
-        window.__vsaLocalDebug = () => {
+        const RW = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
+        RW.__vsaLocalDebug = () => {
             let v = null;
             try {
                 const vv = pickVideo();
@@ -5364,6 +5367,7 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
             try { console.log('[vsa] 自检 ' + JSON.stringify(out)); } catch (e) { /* ignore */ }
             return out;
         };
+        window.__vsaLocalDebug = RW.__vsaLocalDebug;
     } catch (e) { /* ignore */ }
 
     function refreshPanelSubstatus() {
