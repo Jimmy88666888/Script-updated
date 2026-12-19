@@ -2374,7 +2374,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         
         #${uid} .gt-toggle-btn { position: absolute; width: auto !important; height: ${26 * S}px; min-width: ${26 * S}px; padding: 0 ${8 * S}px; border-radius: 99px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; z-index: 2147483648; touch-action: none; color: #fff; pointer-events: auto !important; box-sizing: border-box; transition: opacity 0.3s; }
         #${uid} .gt-toggle-btn svg { width: ${15 * S}px; height: ${15 * S}px; }
-        #${uid} .gt-action-row { position: absolute; left: var(--gt-btn-ml, 4px); right: var(--gt-btn-mr, 4px); bottom: calc(var(--gt-pb-h, 3px) + 5px); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; z-index: 2147483647; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+        #${uid} .gt-action-row { position: absolute; left: var(--gt-btn-ml, 4px); right: var(--gt-btn-mr, 4px); top: 50%; transform: translateY(-50%); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; z-index: 2147483647; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
         #${uid} .gt-action-row.gt-btn-single { flex-wrap: nowrap; overflow: hidden; justify-content: flex-start; }
         #${uid}.gt-ui-visible .gt-action-row { opacity: 1; }
         #${uid}.gt-force-show .gt-action-row { opacity: 1; }
