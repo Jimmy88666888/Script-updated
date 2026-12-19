@@ -486,7 +486,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 lblColL: '左侧按钮收纳', lblColR: '右侧按钮收纳', colOpt0: '不收缩 (展开)', colOpt1: '经典 (...)', colOpt2: '极简图标', colOpt3: '实时倍速', colOpt4: '剩余时间', colOpt5: '播放进度', colOpt6: '系统时间',
                 lblFloatSettings: '🪟 半屏外置悬浮窗', lblFloatSiteOnly: '仅生效当前网站', lblFloatItems: '悬浮功能 (最多4项)',
                 fOpt_shot: '截图', fOpt_fit: '比例', fOpt_pip: '画中画', fOpt_lock: '锁定', fOpt_mode: '手势', fOpt_copy: '复制链接',
-                grpBtn: '🎯 底部按钮收纳', grpInfo: '📟 右侧竖列信息', btnLayout: '排列方式', layWrap: '多列换行', laySingle: '单行镶嵌', mLeft: '距左边距', mRight: '距右边距', mInfoR: '距右边距',
+                grpBtn: '🎯 底部按钮收纳', grpInfo: '📟 右侧竖列信息', btnLayout: '排列方式', layWrap: '多列换行', laySingle: '单行镶嵌', mLeft: '距左边距', mRight: '距右边距', mTop: '距顶边距', mInfoR: '距右边距',
                 bOpt_rotate: '旋转', bOpt_seekMode: '步进模式', bOpt_seekVal: '步进值', bOpt_jump: '跳转', bOpt_fit: '比例', bOpt_intro: '片头', bOpt_resetSpeed: '重置倍速', bOpt_ab: 'A-B循环', bOpt_abc: '取消循环', bOpt_shot: '截图', bOpt_pip: '画中画', bOpt_lock: '锁定', bOpt_mode: '手势', bOpt_resetZoom: '重定位', bOpt_xmode: '沉浸', bOpt_outro: '片尾', bOpt_copy: '复制链接',
                 iOpt_minimal: '极简图标', iOpt_speed: '实时倍速', iOpt_remain: '剩余时间', iOpt_progress: '播放进度', iOpt_clock: '系统时间'
             },
@@ -511,7 +511,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 lblColL: '左側按鈕收納', lblColR: '右側按鈕收納', colOpt0: '不收縮 (展開)', colOpt1: '經典 (...)', colOpt2: '極簡圖標', colOpt3: '實時倍速', colOpt4: '剩餘時間', colOpt5: '播放進度', colOpt6: '系統時間',
                 lblFloatSettings: '🪟 半屏外置懸浮窗', lblFloatSiteOnly: '僅生效當前網站', lblFloatItems: '懸浮功能 (最多4項)',
                 fOpt_shot: '截圖', fOpt_fit: '比例', fOpt_pip: '畫中畫', fOpt_lock: '鎖定', fOpt_mode: '手勢', fOpt_copy: '複製鏈接',
-                grpBtn: '🎯 底部按鈕收納', grpInfo: '📟 右側豎列信息', btnLayout: '排列方式', layWrap: '多列換行', laySingle: '單行鑲嵌', mLeft: '距左邊距', mRight: '距右邊距', mInfoR: '距右邊距',
+                grpBtn: '🎯 底部按鈕收納', grpInfo: '📟 右側豎列信息', btnLayout: '排列方式', layWrap: '多列換行', laySingle: '單行鑲嵌', mLeft: '距左邊距', mRight: '距右邊距', mTop: '距頂邊距', mInfoR: '距右邊距',
                 bOpt_rotate: '旋轉', bOpt_seekMode: '步進模式', bOpt_seekVal: '步進值', bOpt_jump: '跳轉', bOpt_fit: '比例', bOpt_intro: '片頭', bOpt_resetSpeed: '重置倍速', bOpt_ab: 'A-B循環', bOpt_abc: '取消循環', bOpt_shot: '截圖', bOpt_pip: '畫中畫', bOpt_lock: '鎖定', bOpt_mode: '手勢', bOpt_resetZoom: '重定位', bOpt_xmode: '沉浸', bOpt_outro: '片尾', bOpt_copy: '複製鏈接',
                 iOpt_minimal: '極簡圖標', iOpt_speed: '實時倍速', iOpt_remain: '剩餘時間', iOpt_progress: '播放進度', iOpt_clock: '系統時間'
             },
@@ -533,7 +533,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 lblColL: '左ボタン収納', lblColR: '右ボタン収納', colOpt0: '収納しない', colOpt1: 'クラシック (...)', colOpt2: 'シンプル', colOpt3: '再生速度', colOpt4: '残り時間', colOpt5: '再生進捗', colOpt6: 'システム時刻',
                 lblFloatSettings: '🪟 フローティングパネル', lblFloatSiteOnly: '現在のサイトのみ', lblFloatItems: '機能 (最大4つ)',
                 fOpt_shot: 'スクショ', fOpt_fit: '比率', fOpt_pip: 'PIP', fOpt_lock: 'ロック', fOpt_mode: 'ジェスチャー', fOpt_copy: 'URLコピー',
-                grpBtn: '🎯 下部ボタン収納', grpInfo: '📟 右サイド縦列', btnLayout: 'レイアウト', layWrap: '複数列折り返し', laySingle: '1列固定', mLeft: '左余白', mRight: '右余白', mInfoR: '右余白',
+                grpBtn: '🎯 下部ボタン収納', grpInfo: '📟 右サイド縦列', btnLayout: 'レイアウト', layWrap: '複数列折り返し', laySingle: '1列固定', mLeft: '左余白', mRight: '右余白', mTop: '上余白', mInfoR: '右余白',
                 bOpt_rotate: '回転', bOpt_seekMode: 'ステップ切替', bOpt_seekVal: 'ステップ値', bOpt_jump: 'ジャンプ', bOpt_fit: '比率', bOpt_intro: 'オープニング', bOpt_resetSpeed: '速度リセット', bOpt_ab: 'A-Bループ', bOpt_abc: 'ループ解除', bOpt_shot: 'スクショ', bOpt_pip: 'PIP', bOpt_lock: 'ロック', bOpt_mode: 'ジェスチャー', bOpt_resetZoom: '拡大リセット', bOpt_xmode: '没入', bOpt_outro: 'エンディング', bOpt_copy: 'URLコピー',
                 iOpt_minimal: 'シンプル', iOpt_speed: '再生速度', iOpt_remain: '残り時間', iOpt_progress: '再生進捗', iOpt_clock: 'システム時刻'
             },
@@ -555,7 +555,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 lblColL: '좌측 버튼 숨기기', lblColR: '우측 버튼 숨기기', colOpt0: '숨기지 않음', colOpt1: '클래식 (...)', colOpt2: '미니멀', colOpt3: '현재 배속', colOpt4: '남은 시간', colOpt5: '재생 진행률', colOpt6: '시스템 시간',
                 lblFloatSettings: '🪟 플로팅 패널', lblFloatSiteOnly: '현재 사이트에만 적용', lblFloatItems: '기능 (최대 4개)',
                 fOpt_shot: '스크린샷', fOpt_fit: '비율', fOpt_pip: 'PIP', fOpt_lock: '잠금', fOpt_mode: '제스처', fOpt_copy: '링크 복사',
-                grpBtn: '🎯 하단 버튼 숨김', grpInfo: '📟 우측 세로 항목', btnLayout: '배열 방식', layWrap: '여러 줄 줄바꿈', laySingle: '한 줄 고정', mLeft: '왼쪽 여백', mRight: '오른쪽 여백', mInfoR: '오른쪽 여백',
+                grpBtn: '🎯 하단 버튼 숨김', grpInfo: '📟 우측 세로 항목', btnLayout: '배열 방식', layWrap: '여러 줄 줄바꿈', laySingle: '한 줄 고정', mLeft: '왼쪽 여백', mRight: '오른쪽 여백', mTop: '상단 여백', mInfoR: '오른쪽 여백',
                 bOpt_rotate: '회전', bOpt_seekMode: '이동 모드', bOpt_seekVal: '이동 값', bOpt_jump: '이동', bOpt_fit: '비율', bOpt_intro: '오프닝', bOpt_resetSpeed: '속도 재설정', bOpt_ab: 'A-B 반복', bOpt_abc: '반복 해제', bOpt_shot: '스크린샷', bOpt_pip: 'PIP', bOpt_lock: '잠금', bOpt_mode: '제스처', bOpt_resetZoom: '확대 재설정', bOpt_xmode: '몰입', bOpt_outro: '클로징', bOpt_copy: '링크 복사',
                 iOpt_minimal: '미니멀', iOpt_speed: '현재 배속', iOpt_remain: '남은 시간', iOpt_progress: '재생 진행률', iOpt_clock: '시스템 시간'
             },
@@ -580,7 +580,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 lblColL: 'Left Buttons Collapse', lblColR: 'Right Buttons Collapse', colOpt0: 'None (Expand)', colOpt1: 'Classic (...)', colOpt2: 'Minimal Icon', colOpt3: 'Real-time Speed', colOpt4: 'Time Remaining', colOpt5: 'Progress', colOpt6: 'System Clock',
                 lblFloatSettings: '🪟 Floating Panel', lblFloatSiteOnly: 'Current site only', lblFloatItems: 'Functions (Max 4)',
                 fOpt_shot: 'Screenshot', fOpt_fit: 'Fit', fOpt_pip: 'PiP', fOpt_lock: 'Lock', fOpt_mode: 'Gesture', fOpt_copy: 'Copy URL',
-                grpBtn: '🎯 Bottom Buttons', grpInfo: '📟 Right Side Column', btnLayout: 'Layout', layWrap: 'Multi-row Wrap', laySingle: 'Single Row', mLeft: 'Left Margin', mRight: 'Right Margin', mInfoR: 'Right Margin',
+                grpBtn: '🎯 Bottom Buttons', grpInfo: '📟 Right Side Column', btnLayout: 'Layout', layWrap: 'Multi-row Wrap', laySingle: 'Single Row', mLeft: 'Left Margin', mRight: 'Right Margin', mTop: 'Top Margin', mInfoR: 'Right Margin',
                 bOpt_rotate: 'Rotate', bOpt_seekMode: 'Seek Mode', bOpt_seekVal: 'Seek Value', bOpt_jump: 'Jump', bOpt_fit: 'Fit', bOpt_intro: 'Intro', bOpt_resetSpeed: 'Reset Speed', bOpt_ab: 'A-B Loop', bOpt_abc: 'Clear Loop', bOpt_shot: 'Screenshot', bOpt_pip: 'PiP', bOpt_lock: 'Lock', bOpt_mode: 'Gesture', bOpt_resetZoom: 'Reset Zoom', bOpt_xmode: 'Immersive', bOpt_outro: 'Outro', bOpt_copy: 'Copy URL',
                 iOpt_minimal: 'Minimal Icon', iOpt_speed: 'Speed', iOpt_remain: 'Time Remaining', iOpt_progress: 'Progress', iOpt_clock: 'Clock'
             }
@@ -2384,7 +2384,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         
         #${uid} .gt-toggle-btn { position: absolute; width: auto !important; height: ${26 * S}px; min-width: ${26 * S}px; padding: 0 ${8 * S}px; border-radius: 99px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; z-index: 2147483648; touch-action: none; color: #fff; pointer-events: auto !important; box-sizing: border-box; transition: opacity 0.3s; }
         #${uid} .gt-toggle-btn svg { width: ${15 * S}px; height: ${15 * S}px; }
-        #${uid} .gt-action-row { position: absolute; left: var(--gt-btn-ml, 4px); right: var(--gt-btn-mr, 4px); top: 9%; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; z-index: 2147483647; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+        #${uid} .gt-action-row { position: absolute; left: var(--gt-btn-ml, 4px); right: var(--gt-btn-mr, 4px); top: var(--gt-btn-mt, 40px); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; z-index: 2147483647; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
         #${uid} .gt-action-row.gt-btn-single { flex-wrap: nowrap; overflow: hidden; justify-content: flex-start; }
         #${uid}.gt-ui-visible .gt-action-row { opacity: 1; }
         #${uid}.gt-force-show .gt-action-row { opacity: 1; }
@@ -2422,7 +2422,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         #${uid} .gt-action-row.gt-btn-single .gt-btn-base:not(.gt-toggle-btn) { transform: none !important; }
 
         /* 右侧信息竖列 */
-        #${uid} .gt-info-col { position: absolute; top: 10px; right: var(--gt-info-mr, 10px); display: flex; flex-direction: column; gap: 6px; align-items: flex-end; z-index: 2147483647; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+        #${uid} .gt-info-col { position: absolute; top: var(--gt-info-mt, 10px); right: var(--gt-info-mr, 10px); display: flex; flex-direction: column; gap: 6px; align-items: flex-end; z-index: 2147483647; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
         #${uid}.gt-ui-visible .gt-info-col { opacity: 1; }
         #${uid}.gt-force-show .gt-info-col { opacity: 1; }
         #${uid} .gt-info-chip { display: flex; align-items: center; justify-content: center; max-width: 46vw; padding: 3px 8px; border-radius: 99px; background: rgba(0,0,0,.45); color: #fff; font-size: 11px; font-weight: 700; font-family: system-ui; font-variant-numeric: tabular-nums; white-space: nowrap; filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
@@ -2823,6 +2823,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         if (row) {
             row.style.setProperty('--gt-btn-ml', btnML + 'px');
             row.style.setProperty('--gt-btn-mr', btnMR + 'px');
+            row.style.setProperty('--gt-btn-mt', btnMT + 'px');
             row.classList.toggle('gt-btn-single', btnLayout === 1);
             const locked = !!vState.isScreenLocked;
             BTN_LIST.forEach(b => {
@@ -2846,6 +2847,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             uiLayer.appendChild(infoCol);
         }
         infoCol.style.setProperty('--gt-info-mr', infoMR + 'px');
+        infoCol.style.setProperty('--gt-info-mt', infoMT + 'px');
         INFO_LIST.forEach(k => {
             let chip = infoCol.querySelector('[data-info="' + k + '"]');
             if (!chip) { chip = document.createElement('div'); chip.className = 'gt-info-chip'; chip.dataset.info = k; infoCol.appendChild(chip); }
