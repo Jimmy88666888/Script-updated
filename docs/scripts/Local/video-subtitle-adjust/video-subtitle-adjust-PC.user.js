@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.5.3.5.1
+// @version      11.5.3.5.2
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.5.3.5.2 翻译/双语插件译文层改为只调外观：不再纳入镜像覆盖与源层隐藏链路（不抄字、不盖层、不挂覆盖层监听），字号/颜色/描边/背景/位置仍由面板纯外观 CSS 调节；外挂字幕启用时仍走样式隐藏译文层；手机版暂未同步
 // @changelog   2026-12-19 11.5.3.5.1 收敛翻译插件字幕适配选择器：按沉浸式翻译真实注入层（.imt-caption-* / .imt-captions-text / .imt-cue）命中译文层，剔除未命中的臆造类名与误伤正文译文段落的宽前缀；手机版同步
 // @changelog   2026-12-19 11.5.3.5.0 适配翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：译文跟随面板字号/颜色/描边/背景并按播放器贴底，纳入字幕源收集与镜像记录；外挂字幕启用时一并隐藏译文层，避免两层叠加；手机版同步
 // @changelog   2026-12-19 11.5.3.4.0 新增「字号随播放窗口比例自动调整」：小窗按基准 1200×720 等比缩小字幕字号（面板可开关，按站记忆）；适配画中画（PiP），进入/退出小窗重算字幕定位与字号（PiP 小窗为浏览器独立悬浮窗，页面字幕浮层无法进入小窗内显示）
 // @changelog   2026-12-17 11.5.3.3.0 新增「镜像字幕 → 本地字幕」：面板勾选后边播边记录当前这句镜像字幕，按播放时间轴整理成标准 SRT，可一键导出 .srt 或清空记录；同一句连续显示只算一条、闪断 1.6 秒内续接、换句/换视频收束分段；手机版同步
-// @changelog   2026-12-17 11.5.3.2.0 YouTube 外挂贴底再下压：非全屏额外下移 70px、全屏额外下移 110px（用户实测正值下移量），与 bottomOffset 叠加
 
 
 
@@ -2113,7 +2113,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             '.immersive-translate-scrimba-caption, ' +
             '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
         const transBoxSel =
-            '.imt-captions-text, .imt-cue, .source-cue, .immersive-translate-scrimba-caption, ' +
+            '.imt-captions-text, .imt-cue, .source-cue, .target-cue, .immersive-translate-scrimba-caption, ' +
             '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
         const transGuard = ':not(button):not([class*="btn"]):not([class*="menu"]):not([class*="panel"]):not([class*="setting"]):not([class*="control"])';
         const translation = `
@@ -2155,6 +2155,8 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
     const NON_SUB_RE = /(feed|ellipsis|recommend|related|rank|hot-list|comment|danmu|danmaku|barrage|bullet|dm-|dmitem|video-title|play-title|drama-name|episode-title|desc|description|intro|summary|author|nickname|nick|avatar|share|toast|notice|alert|tip-layer|floating|mask|overlay-tip|screen-tip)/i;
     // 爱奇艺「字幕设置」弹层：没台词时/点控制栏「字幕」会弹出，整页语言列表带 subtitle 类名，必须整枝排除
     const IQ_POP_RE = /iqp-pop|pop-subtitle|subtitle-lang|subtitle-setting|subtitle-format|subtitle-font|danmaku|danmu|barrage|bpx-player-row-dm|bilibili-player-video-danmaku/i;
+    // 翻译/双语插件（沉浸式翻译等）自注入的译文层：只走纯外观 CSS，不纳入镜像盖住 / 源层隐藏列表
+    const PLUGIN_SUB_RE = /imt-caption|imt-captions-text|imt-cue|source-cue|target-cue|immersive-translate-scrimba|bilingual-subtitle|dual-subtitle|vsf-subtitle|subtitle-plugin/i;
 
     /** 当前 video 的播放器宿主（找不到返回 null）；合格字幕层必须落在它内部 */
     function currentPlayerHost() {
@@ -2313,11 +2315,10 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
             '[class*="youku-"]', '[class*="yk-"]', '[class*="wetv"]', '[class*="vg-player"]',
             'video'
         ].join(', ');
-        const transSel = '.imt-caption-container, .imt-caption-window, .imt-captions-text, .imt-cue, .source-cue, ' +
-            '.immersive-translate-scrimba-caption, ' +
-            '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
-        const list = iqiyiCandidates((profile ? profile.layer : '') + ', [class*="subtitle"], [class*="caption"], [class*="text-track"], [class*="cue"], ' + transSel)
+        const list = iqiyiCandidates((profile ? profile.layer : '') + ', [class*="subtitle"], [class*="caption"], [class*="text-track"], [class*="cue"]')
             .filter((el) => {
+                // 翻译/双语插件译文层：不进镜像盖住列表，只由纯外观 CSS 调节
+                if (PLUGIN_SUB_RE.test(String(el.className || '') + ' ' + String(el.id || ''))) return false;
                 try {
                     if (el.closest(hostSel)) return true;
                     // 兜底：与当前 video 重叠的层也算播放器内
@@ -3462,6 +3463,8 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
             const forced = (config.iqBelowBar === true);
             if (!hasLocal && !forced && (nativeCcOn(layer) || externalSubActive(layer))) { clearIqMirror(); return; }
         } catch (e) { /* ignore */ }
+        // 翻译/双语插件译文层：不镜像、不盖源层、不挂覆盖层监听，只由 buildCSS 纯外观 CSS 调节
+        if (layer && PLUGIN_SUB_RE.test(String(layer.className || '') + ' ' + String(layer.id || ''))) { clearIqMirror(); return; }
         const video = pickVideo();
         const vr = video ? video.getBoundingClientRect() : null;
         const at = (layer.offsetParent && layer.offsetParent !== document.body)
@@ -4473,13 +4476,10 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
                 '[class*="odc"][class*="subtitle"] span'
             ).forEach(forceStyle);
             // Tubi + 通用 caption 文本（非主流站常写行内样式）
+            // 翻译/双语插件译文层不进内联强制轮询，只由 buildCSS 的纯外观 CSS 调节
             document.querySelectorAll(
                 '#captionsComponent span, .captions-component span, ' +
-                '.caption span, [class*="subtitle-text"], [class*="subtitle-text"] span, ' +
-                // 翻译/双语插件译文字幕层
-                '.imt-captions-text span, .imt-cue, .source-cue, .immersive-translate-scrimba-caption, ' +
-                '[class*="bilingual-subtitle"] span, [class*="dual-subtitle"] span, [class*="vsf-subtitle"] span, ' +
-                '[class*="subtitle-plugin"] span'
+                '.caption span, [class*="subtitle-text"], [class*="subtitle-text"] span'
             ).forEach(forceStyle);
             // 定位层：防止站点用 inline bottom 把字幕顶回去（与 buildCSS 的 subBottom 保持一致）
             // B站 panel-position + YouTube caption-window（控制栏显隐会改 bottom）
@@ -4508,10 +4508,7 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
                 /* 爱奇艺 */
                 '.iqp-subtitle, #subtitleContainer, [data-player-hook="subtitles"], ' +
                 /* iyf / video.js */
-                'vg-player .vjs-text-track-display, aa-videoplayer .vjs-text-track-display, .vjs-text-track-display, ' +
-                /* 翻译/双语插件译文字幕层 */
-                '.imt-caption-window, #immersive-translate-caption-window, .immersive-translate-scrimba-caption, ' +
-                '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]'
+                'vg-player .vjs-text-track-display, aa-videoplayer .vjs-text-track-display, .vjs-text-track-display'
             ).forEach((el) => {
                 try {
                     if (el.getAttribute && el.getAttribute('data-vsa-localhide') === '1') return;
