@@ -1558,7 +1558,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             pbSiteOnly: isPbSpec,
             gesSiteOnly: isGesSpec,
             ges: { ...activeGes },
-            colL: GM_getValue('gt_col_l', 0),
+            colL: Math.min(GM_getValue('gt_col_l', 0), 1),
             colR: GM_getValue('gt_col_r', 0)
         };
         
@@ -1583,7 +1583,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             .gt-panel.show-pb .gt-view-container { transform: translateX(-25%); }
             .gt-panel.show-ges .gt-view-container { transform: translateX(-50%); }
             .gt-panel.show-float .gt-view-container { transform: translateX(-75%); }
-            .gt-head-row { display: flex; align-items: center; gap: 6px; padding: 10px 12px 2px; flex-shrink: 0; touch-action: pan-x; }
+            .gt-head-row { display: flex; align-items: center; gap: 6px; padding: 10px 12px 2px; flex-shrink: 0; touch-action: none; }
             .gt-tabs { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x; }
             .gt-tabs::-webkit-scrollbar { display: none; }
             .gt-tab { flex: none; padding: 7px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #cbd5e1; font-size: 13px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
@@ -1641,8 +1641,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const xModeOptions = [0, 1, 2, 3];
         const xModeSelectHTML = xModeOptions.map(v => `<option value="${v}" ${v === draftState.xmode ? 'selected' : ''}>${i18n['xOpt' + v]}</option>`).join('');
 
-        const colOptions = [0, 1, 2, 3, 4, 5, 6];
-        const getColHTML = (val) => colOptions.map(v => `<option value="${v}" ${v === val ? 'selected' : ''}>${i18n['colOpt'+v]}</option>`).join('');
+        const colOptionsAll = [0, 1, 2, 3, 4, 5, 6];
+        const colOptionsL = [0, 1];
+        const getColHTML = (val, side) => (side === 'l' ? colOptionsL : colOptionsAll).map(v => `<option value="${v}" ${v === val ? 'selected' : ''}>${i18n['colOpt'+v]}</option>`).join('');
 
         const renderSwatches = () => {
             const defaultPreset = { c: CFG.progressBarColor.toUpperCase(), o: 0.9 };
@@ -1683,8 +1684,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         </div>
                         <div class="gt-group" style="margin-bottom: 10px;">
                             <div class="gt-group-lbl">${i18n.groupGlobal}</div>
-                            <div class="gt-row"><span>${i18n.lblColL}</span><select class="gt-select" id="ui-col-l">${getColHTML(draftState.colL)}</select></div>
-                            <div class="gt-row"><span>${i18n.lblColR}</span><select class="gt-select" id="ui-col-r">${getColHTML(draftState.colR)}</select></div>
+                            <div class="gt-row"><span>${i18n.lblColL}</span><select class="gt-select" id="ui-col-l">${getColHTML(draftState.colL, 'l')}</select></div>
+                            <div class="gt-row"><span>${i18n.lblColR}</span><select class="gt-select" id="ui-col-r">${getColHTML(draftState.colR, 'r')}</select></div>
                             <div class="gt-row"><span>${i18n.lblResume}</span><label class="gt-toggle"><input type="checkbox" id="ui-resume" ${draftState.resume ? 'checked' : ''}><span class="gt-slider"></span></label></div>
                             <div class="gt-row"><span>${i18n.lblAdblock}</span><label class="gt-toggle"><input type="checkbox" id="ui-adblock" ${draftState.adblock ? 'checked' : ''}><span class="gt-slider"></span></label></div>
                             <div class="gt-row"><span>${i18n.lblBoost}</span><label class="gt-toggle"><input type="checkbox" id="ui-boost" ${draftState.boost ? 'checked' : ''}><span class="gt-slider"></span></label></div>
@@ -1869,11 +1870,11 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             bar.addEventListener('touchstart', (e) => {
                 if (e.touches.length > 1) return;
                 startAt(e.touches[0].clientX, e.touches[0].clientY);
-            }, { passive: true });
+            }, { passive: false });
             document.addEventListener('touchmove', (e) => {
                 if (!drag || e.touches.length > 1) return;
                 moveTo(e.touches[0].clientX, e.touches[0].clientY, e);
-            }, { passive: false });
+            }, { passive: false, capture: true });
             document.addEventListener('touchend', endDrag, true);
             document.addEventListener('touchcancel', endDrag, true);
             bar.addEventListener('pointerdown', (e) => {
@@ -4216,5 +4217,3 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
       var o = document.getElementById('gt-settings-overlay');
       return o ? o.querySelector('.gt-scroll-area') : null;
     }
-  });
-})();
