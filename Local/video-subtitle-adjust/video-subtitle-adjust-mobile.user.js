@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（手机版）
 // @name:en      Subtitle Adjuster (Mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.6.0.3.1
+// @version      12.6.0.5.9
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-19 12.6.0.3.1 收敛翻译插件字幕适配选择器：按沉浸式翻译真实注入层（.imt-caption-* / .imt-captions-text / .imt-cue）命中译文层，剔除未命中的臆造类名与误伤正文译文段落的宽前缀；电脑版同步
-// @changelog   2026-12-19 12.6.0.3.0 适配翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：译文跟随面板字号/颜色/描边/背景并按播放器贴底，纳入字幕源收集与镜像记录；外挂字幕启用时一并隐藏译文层避免两层叠加；电脑版同步
-// @changelog   2026-12-17 12.5.3.1.0 新增「镜像字幕 → 本地字幕」：面板勾选后边播边记录当前这句镜像字幕，按播放时间轴整理成标准 SRT，可一键导出 .srt 或清空记录；同一句连续显示只算一条、闪断 1.6 秒内续接、换句/换视频收束分段；电脑版同步
-// @changelog   2026-12-18 12.6.0.2.0 修面板拖不动/只能挪一点：拖动 event 改挂 document（原来挂在标题栏上，手指一滑出标题栏就中断），并在按下时阻止页面滚动
-// @changelog   2026-12-18 12.6.0.1.0 面板可拖出屏幕：任意方向都能拖到只剩 48px 可见（看视频时少挡画面），重新打开面板自动回原位
+// @changelog   2026-12-19 12.6.0.5.9 插件译文层按电脑版纯外观口径收敛：不进镜像盖住列表、不接管定位、只留中文过滤排除插件层；自检出口新增插件层可见性/标记/父链遍历；外挂启用时仍按样式隐藏译文层
+// @changelog   2026-12-19 12.6.0.5.8 沉浸式字幕样式更跟手：MutationObserver 一出字就套样式，轮询 100ms，减少差一句的延迟
+// @changelog   2026-12-19 12.6.0.5.7 沉浸式改为「直接改外观」：穿透 Shadow DOM 给插件字幕写入字号/颜色/描边/背景，不镜像抄字
+// @changelog   2026-12-19 12.6.0.5.6 沉浸式 1.36 双语字幕：深层穿透 open Shadow DOM 采集/隐藏 .imt-captions-text/.target-cue（#immersive-translate-caption-window）
+// @changelog   2026-12-19 12.6.0.5.5 专修沉浸式翻译：全树扫描 imt-/target-cue、含 shadowRoot；有插件层时优先译文并强制藏插件容器
 
 
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
@@ -839,6 +839,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
         cropBars: false,       // 去四周黑边：letterbox 裁左右、pillarbox 裁上下，外圈空隙一并压掉
         cnOnly: false,           // 只保留中文字幕：多语言同时显示时藏掉非中文行
+        liveExtMirror: false,    // 插件/站点字幕实时外挂：边播边抄到覆盖层（像 CC），隐藏原层
         exportMirror: false,     // 镜像字幕 → 本地字幕：勾选后随播放记录当前这句，可导出 .srt
         opacity: 1,
         letterSpacing: 0,
@@ -1859,28 +1860,23 @@ aa-videoplayer .vjs-text-track-cue > div,
 
         // 翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：跟随面板字号/颜色/描边/背景，并按播放器贴底
         // 仅命中真实字幕层（沉浸式 .imt-* 注入层）；不使用 [class*="immersive-translate"] 宽前缀，避免误伤正文译文段落
-        const transPosSel =
-            '.imt-caption-window, #immersive-translate-caption-window, .imt-caption-window-top, ' +
-            '.immersive-translate-scrimba-caption, ' +
-            '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
+        // 插件层只套文本外观（字号/颜色/描边/背景），定位交还给插件自身，避免脚本把层顶出视口
         const transBoxSel =
-            '.imt-captions-text, .imt-cue, .source-cue, .immersive-translate-scrimba-caption, ' +
+            '.imt-captions-text, .imt-cue, .source-cue, .target-cue, .immersive-translate-scrimba-caption, ' +
+            '[class*="imt-cue"], [class*="imt-captions"], ' +
             '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
         const transGuard = ':not(button):not([class*="btn"]):not([class*="menu"]):not([class*="panel"]):not([class*="setting"]):not([class*="control"])';
         const translation = `
-${transPosSel}${transGuard} {
-    bottom: ${subBottom} !important;
-    margin-bottom: 0 !important;
-    max-width: ${maxW}% !important;
-    left: 50% !important;
-    right: auto !important;
-    transform: translateX(-50%) !important;
-    text-align: center !important;
-}
-${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p, ${transBoxSel}${transGuard} strong, ${transBoxSel}${transGuard} em {
+${transBoxSel}${transGuard},
+${transBoxSel}${transGuard} span,
+${transBoxSel}${transGuard} p,
+${transBoxSel}${transGuard} strong,
+${transBoxSel}${transGuard} em {
     ${textTypo}
 }
-${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
+${transBoxSel}${transGuard},
+${transBoxSel}${transGuard} span,
+${transBoxSel}${transGuard} p {
     ${boxBg}
 }
 `.trim();
@@ -1906,6 +1902,8 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
     const NON_SUB_RE = /(feed|ellipsis|recommend|related|rank|hot-list|comment|danmu|danmaku|barrage|bullet|dm-|dmitem|video-title|play-title|drama-name|episode-title|desc|description|intro|summary|author|nickname|nick|avatar|share|toast|notice|alert|tip-layer|floating|mask|overlay-tip|screen-tip)/i;
     // 爱奇艺「字幕设置」弹层：没台词时/点控制栏「字幕」会弹出，整页语言列表带 subtitle 类名，必须整枝排除
     const IQ_POP_RE = /iqp-pop|pop-subtitle|subtitle-lang|subtitle-setting|subtitle-format|subtitle-font|danmaku|danmu|barrage|bpx-player-row-dm|bilibili-player-video-danmaku/i;
+    // 翻译/双语插件译文层：纯外观调节，不进镜像盖住列表、不接管定位
+    const PLUGIN_SUB_RE = /imt-caption|imt-captions-text|imt-cue|source-cue|target-cue|immersive-translate-scrimba|bilingual-subtitle|dual-subtitle|vsf-subtitle|subtitle-plugin/i;
 
     /** 当前 video 的播放器宿主（找不到返回 null）；合格字幕层必须落在它内部 */
     function currentPlayerHost() {
@@ -2075,6 +2073,8 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
             '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
         const list = iqiyiCandidates((profile ? profile.layer : '') + ', [class*="subtitle"], [class*="caption"], [class*="text-track"], [class*="cue"], ' + transSel)
             .filter((el) => {
+                // 翻译/双语插件译文层：不进镜像盖住列表，只由纯外观 CSS 调节
+                if (PLUGIN_SUB_RE.test(String(el.className || '') + ' ' + String(el.id || ''))) return false;
                 try {
                     if (el.closest(hostSel)) return true;
                     // 兜底：与当前 video 重叠的层也算播放器内
@@ -2507,8 +2507,282 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
     }
 
     /** 当前这句「镜像字幕」：镜像层在出字就直接抄它，没跑就按同一口径读站点字幕层 */
+    /** 递归收集 open shadowRoot 下的节点（沉浸式字幕常挂在 Shadow DOM 内） */
+    function queryDeepAll(selector, root) {
+        const out = [];
+        const visit = (node) => {
+            if (!node) return;
+            try {
+                if (node.querySelectorAll) {
+                    node.querySelectorAll(selector).forEach((el) => out.push(el));
+                }
+            } catch (e) { /* ignore */ }
+            let children = [];
+            try {
+                if (node.children) children = Array.prototype.slice.call(node.children);
+                else if (node.childNodes) children = Array.prototype.slice.call(node.childNodes).filter((n) => n.nodeType === 1);
+            } catch (e) { children = []; }
+            for (let i = 0; i < children.length; i++) {
+                const ch = children[i];
+                try {
+                    if (ch.shadowRoot) visit(ch.shadowRoot);
+                } catch (e) { /* ignore */ }
+                visit(ch);
+            }
+        };
+        visit(root || document);
+        return out;
+    }
+
+    function forEachDeep(fn) {
+        const walk = (node) => {
+            if (!node) return;
+            try { fn(node); } catch (e) {}
+            let children = [];
+            try {
+                if (node.children) children = Array.prototype.slice.call(node.children);
+            } catch (e) { children = []; }
+            for (let i = 0; i < children.length; i++) {
+                const ch = children[i];
+                try { if (ch.shadowRoot) walk(ch.shadowRoot); } catch (e) {}
+                walk(ch);
+            }
+        };
+        try { walk(document.documentElement); } catch (e) {}
+    }
+
+    /** 从沉浸式翻译等插件 DOM 抄当前句（含 Shadow DOM；优先译文 .target-cue） */
+    function samplePluginCaptionText() {
+        const skipRoot = (el) => {
+            try {
+                if (!el) return true;
+                if (el.id === 'vsa-iq-mirror' || el.id === 'vsa-local-sub' || el.id === PANEL_ID) return true;
+                if (el.closest && (el.closest('#vsa-iq-mirror') || el.closest('#vsa-local-sub') || el.closest('#' + PANEL_ID))) return true;
+            } catch (e) {}
+            return false;
+        };
+        const norm = (raw) => {
+            let t = mirrorNormText(cleanSubLines(String(raw || '').replace(/\u00a0/g, ' ')));
+            if (!t) return '';
+            t = t.split('\n').filter((line) => {
+                const s = line.trim();
+                if (!s) return false;
+                if (/双语字幕由沉浸式|Immersive Translate|由沉浸式翻译支持|\[.*沉浸式.*\]/i.test(s)) return false;
+                return true;
+            }).join('\n');
+            t = mirrorNormText(t);
+            if (!t || !isRealDialogueText(t)) return '';
+            if (t.length > 220) return '';
+            return t;
+        };
+        const targets = [];
+        const sources = [];
+        const others = [];
+        const push = (arr, t) => { if (t && arr.indexOf(t) < 0) arr.push(t); };
+
+        const consider = (el) => {
+            if (!el || skipRoot(el)) return;
+            let cls = '';
+            try { cls = String(el.className || ''); } catch (e) { cls = ''; }
+            const id = (() => { try { return String(el.id || ''); } catch (e) { return ''; } })();
+            const isImt = /imt-|immersive-translate|target-cue|source-cue/i.test(cls)
+                || /immersive-translate/i.test(id);
+            if (!isImt) return;
+            if (/loading-text|loading/i.test(cls)) return;
+            // 容器：下钻子节点
+            if (/imt-caption-container|imt-caption-window|imt-captions-text|captions-text/i.test(cls) && el.querySelector) {
+                try {
+                    el.querySelectorAll('.target-cue, .source-cue, .imt-cue, span, div').forEach((ch) => {
+                        if (ch !== el) consider(ch);
+                    });
+                } catch (e) {}
+                return;
+            }
+            if (el.children && el.children.length > 0 && /imt-caption|captions-text/i.test(cls)) return;
+            let raw = '';
+            try { raw = el.textContent || ''; } catch (e) { raw = ''; }
+            const t = norm(raw);
+            if (!t) return;
+            if (/target-cue/i.test(cls)) push(targets, t);
+            else if (/source-cue/i.test(cls)) push(sources, t);
+            else push(others, t);
+        };
+
+        // 深层选择器（含 Shadow DOM）——1.36 常用节点
+        const sels = [
+            '.target-cue', '.source-cue', '.imt-cue',
+            '.imt-captions-text', '.imt-caption-container', '.imt-caption-window',
+            '#immersive-translate-caption-window',
+            '.imt-caption-window-top', '.immersive-translate-scrimba-caption',
+            '[class*="imt-caption"]', '[class*="imt-cue"]', '[class*="imt-captions"]',
+        ];
+        sels.forEach((sel) => {
+            try { queryDeepAll(sel).forEach(consider); } catch (e) {}
+        });
+
+        // 再扫一遍 class 名（穿透 shadow）
+        try {
+            forEachDeep((el) => {
+                if (!el || el.nodeType !== 1) return;
+                let cls = '';
+                try { cls = String(el.className || ''); } catch (e) { return; }
+                if (!/imt-|immersive-translate|target-cue|source-cue/i.test(cls)) return;
+                consider(el);
+            });
+        } catch (e) {}
+
+        let bits = targets.length ? targets : (others.length ? others : sources);
+        if (!bits.length) return '';
+        let text = bits.join('\n');
+        if (config && config.cnOnly) {
+            try { const cn = cnOnlyText(text); if (cn) text = cn; } catch (e) {}
+        }
+        return mirrorNormText(text);
+    }
+
+    function hasPluginCaptionLayer() {
+        try {
+            const sels = [
+                '.imt-caption-container', '.imt-caption-window', '.imt-captions-text',
+                '#immersive-translate-caption-window', '.target-cue', '.source-cue',
+                '[class*="imt-caption"]', '[class*="imt-cue"]',
+            ];
+            for (let i = 0; i < sels.length; i++) {
+                if (typeof queryDeepAll === 'function' && queryDeepAll(sels[i]).length) return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    /**
+     * 直接改沉浸式等插件字幕外观（字号/颜色/描边/背景），不镜像文本。
+     * Shadow DOM 内只能靠 inline !important。
+     */
+    function stylePluginCaptions() {
+        if (!config || !config.enabled) return;
+        if (config.fullscreenOnly && typeof isFullscreen === 'function' && !isFullscreen()) return;
+        if (typeof localCues !== 'undefined' && localCues && localCues.length) return;
+        if (typeof queryDeepAll !== 'function') return;
+        const v = styleVars();
+        const fs = v.fs + 'px';
+        const fw = String(v.fw);
+        const color = v.color;
+        const ts = v.textShadow;
+        const bg = v.bg;
+        const lh = String(v.lh);
+        const ls = (v.ls || 0) + 'px';
+        const op = String(v.op);
+        const bottom = v.bottom + '%';
+        const maxW = v.maxW + '%';
+
+        const applyText = (el) => {
+            if (!el) return;
+            try {
+                el.style.setProperty('font-size', fs, 'important');
+                el.style.setProperty('font-weight', fw, 'important');
+                el.style.setProperty('color', color, 'important');
+                el.style.setProperty('fill', color, 'important');
+                el.style.setProperty('text-shadow', ts, 'important');
+                el.style.setProperty('-webkit-text-stroke', '0', 'important');
+                el.style.setProperty('line-height', lh, 'important');
+                el.style.setProperty('letter-spacing', ls, 'important');
+                el.style.setProperty('opacity', op, 'important');
+                if (bg && bg !== 'transparent') {
+                    el.style.setProperty('background-color', bg, 'important');
+                    el.style.setProperty('background', bg, 'important');
+                }
+            } catch (e) {}
+        };
+        const applyBox = (el) => {
+            if (!el) return;
+            try {
+                el.style.setProperty('bottom', bottom, 'important');
+                el.style.setProperty('top', 'auto', 'important');
+                el.style.setProperty('margin-bottom', '0', 'important');
+                el.style.setProperty('max-width', maxW, 'important');
+                el.style.setProperty('left', '50%', 'important');
+                el.style.setProperty('right', 'auto', 'important');
+                el.style.setProperty('transform', 'translateX(-50%)', 'important');
+                el.style.setProperty('text-align', 'center', 'important');
+            } catch (e) {}
+        };
+
+        [
+            '.target-cue', '.source-cue', '.imt-cue',
+            '.imt-captions-text', '.imt-captions-text span',
+            '[class*="imt-cue"]',
+        ].forEach((sel) => {
+            try { queryDeepAll(sel).forEach(applyText); } catch (e) {}
+        });
+        [
+            '.imt-caption-window', '#immersive-translate-caption-window',
+            '.imt-caption-window-top', '.imt-caption-container',
+        ].forEach((sel) => {
+            try { queryDeepAll(sel).forEach(applyBox); } catch (e) {}
+        });
+        try {
+            forEachDeep((el) => {
+                if (!el || el.nodeType !== 1) return;
+                let cls = '';
+                try { cls = String(el.className || ''); } catch (e) { return; }
+                if (/loading-text/i.test(cls)) return;
+                if (/target-cue|source-cue|imt-cue|imt-captions-text/i.test(cls)) applyText(el);
+                if (/imt-caption-window|imt-caption-container|immersive-translate-caption/i.test(cls)
+                    || (el.id && /immersive-translate-caption/i.test(String(el.id)))) {
+                    applyBox(el);
+                }
+            });
+        } catch (e) {}
+    }
+
+    let pluginStyleTimer = 0;
+    let pluginStyleObs = null;
+    let pluginStyleRaf = 0;
+    function schedulePluginStyle() {
+        if (pluginStyleRaf) return;
+        pluginStyleRaf = requestAnimationFrame(() => {
+            pluginStyleRaf = 0;
+            try { stylePluginCaptions(); } catch (e) {}
+        });
+    }
+    function startPluginStyleLoop() {
+        if (!pluginStyleTimer) {
+            // 100ms 兜底；主要靠 MutationObserver 即时套样式
+            pluginStyleTimer = setInterval(() => { try { stylePluginCaptions(); } catch (e) {} }, 100);
+        }
+        if (!pluginStyleObs) {
+            try {
+                pluginStyleObs = new MutationObserver(() => { schedulePluginStyle(); });
+                pluginStyleObs.observe(document.documentElement, {
+                    childList: true,
+                    subtree: true,
+                    characterData: true,
+                    attributes: true,
+                    attributeFilter: ['style', 'class'],
+                });
+            } catch (e) { pluginStyleObs = null; }
+        }
+        try { stylePluginCaptions(); } catch (e) {}
+    }
+    function stopPluginStyleLoop() {
+        if (pluginStyleTimer) {
+            try { clearInterval(pluginStyleTimer); } catch (e) {}
+            pluginStyleTimer = 0;
+        }
+        if (pluginStyleObs) {
+            try { pluginStyleObs.disconnect(); } catch (e) {}
+            pluginStyleObs = null;
+        }
+        if (pluginStyleRaf) {
+            try { cancelAnimationFrame(pluginStyleRaf); } catch (e) {}
+            pluginStyleRaf = 0;
+        }
+    }
+
+
     function mirrorSampleText() {
-        if (iqMirrorEl && iqMirrorEl.isConnected && iqMirrorEl.style.display !== 'none') {
+        // 实时外挂时不要自抄镜像层，否则挡住插件更新
+        if (!(config && config.liveExtMirror) && iqMirrorEl && iqMirrorEl.isConnected && iqMirrorEl.style.display !== 'none') {
             const line = iqMirrorEl.firstElementChild;
             let t = '';
             try { t = line ? String(line.innerText || line.textContent || '') : ''; } catch (e) {
@@ -2517,6 +2791,10 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
             t = mirrorNormText(t);
             if (t && isRealDialogueText(t)) return t;
         }
+        try {
+            const pt = samplePluginCaptionText();
+            if (pt) return pt;
+        } catch (e) { /* ignore */ }
         let prof = null;
         try { prof = currentSubProfile(); } catch (e) { prof = null; }
         let layer = null;
@@ -2641,8 +2919,27 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
         if (!panelEl || !panelEl.isConnected) return;
         const stat = panelEl.querySelector('#vsa-mirrorstat');
         if (stat) stat.textContent = mirrorRecCount() + ' 句';
+        const has = !!mirrorRecCount();
         const btn = panelEl.querySelector('#vsa-mirrorsave');
-        if (btn) btn.disabled = !mirrorRecCount();
+        if (btn) btn.disabled = !has;
+        const applyBtn = panelEl.querySelector('#vsa-mirrorapply');
+        if (applyBtn) applyBtn.disabled = !has;
+    }
+
+    /** 把已记录的镜像字幕直接挂成脚本文件外挂层（手机无需先导出再选文件） */
+    function mirrorApplyAsLocal() {
+        try { mirrorSampleTick(); } catch (e) { /* ignore */ }
+        mirrorRecFlush(mirrorRec);
+        const cues = mirrorCleanCues(mirrorRec.cues.slice());
+        if (!cues.length) { toast('还没记录到可用字幕：先勾选并播放一段，再转外挂'); return; }
+        const name = mirrorSrtName() + '（镜像）';
+        try {
+            setLocalCues(cues, name);
+            toast('已转为外挂显示：' + cues.length + ' 句（可随时清除本地字幕）');
+        } catch (e) {
+            toast('转为外挂失败：' + (e && e.message ? e.message : e));
+        }
+        mirrorRefreshStat();
     }
 
     function mirrorRecClear() {
@@ -2715,6 +3012,454 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
             if (config && config.exportMirror) mirrorRecStart();
             else mirrorRecStop();
         } catch (e) { /* ignore */ }
+        try { liveExtSyncOnConfig(); } catch (e2) { /* ignore */ }
+    }
+
+    // ---------- 插件/站点字幕「实时外挂」（像 CC 跟播） ----------
+    let liveExtTimer = 0;
+    let liveExtHideEls = [];
+    let liveExtLastText = '';
+    let liveExtLastKey = '';
+    let liveExtLastHitAt = 0;
+
+    function liveExtPluginSel() {
+        return '.imt-caption-container, .imt-caption-window, #immersive-translate-caption-window, ' +
+            '.imt-caption-window-top, .immersive-translate-scrimba-caption, ' +
+            '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
+    }
+
+    function liveExtCcSel() {
+        // 站点软 CC / 字幕 DOM（不含本脚本层）；含 m.youtube.com 的 .captions-text
+        return [
+            '.ytp-caption-window-container', '.ytp-caption-window', '.caption-window',
+            '.ytp-caption-window-bottom', '.ytp-caption-window-top', '.ytp-caption-window-rollup',
+            '.ytp-caption-window-scroll', '.ytp-caption-window-imsc', '.caption-window-imsc',
+            '.caption-window-container', '.ytp-caption-segment', '.caption-visual-line',
+            '.captions-text', '.captions-text span',
+            '.bpx-player-subtitle-panel', '.bpx-player-subtitle-panel-position',
+            '.bpx-player-subtitle-wrap', '.bpx-player-subtitle-area',
+            '.bilibili-player-video-subtitle', '.bili-subtitle-x-subtitle-panel',
+            '.iqp-subtitle', '#subtitleContainer', '[data-player-hook="subtitles"]',
+            '.intl-subtitle',
+            '.txp-subtitles', '.txp-subtitles-container', '.txp_subtitles', '.txp_subtitles_container',
+            '.txp-subtitle-wrap', '.txp_subtitle_wrap',
+            '.subtitle-container', '.youku-subtitle', '.yk-subtitle', '.h5-subtitle',
+            '.vjs-text-track-display', '.jw-text-track-container', '.jw-text-track-display',
+            '.dplayer-subtitle', '.xgplayer-subtitle', '.art-subtitle',
+            '#captionsComponent', '.captions-component',
+            '.plyr__captions', '.mejs__captions-layer', '.mejs-captions-layer',
+            '.fp-captions', '.shaka-text-container',
+        ].join(',');
+    }
+
+    function liveExtTransSel() {
+        return liveExtPluginSel() + ', ' + liveExtCcSel();
+    }
+
+    function ensureLiveExtHideCss(on) {
+        const id = 'vsa-liveext-hide-css';
+        let st = document.getElementById(id);
+        if (!on) {
+            if (st) try { st.remove(); } catch (e) {}
+            return;
+        }
+        if (!st) {
+            st = document.createElement('style');
+            st.id = id;
+            try { (document.head || document.documentElement).appendChild(st); } catch (e) {}
+        }
+        st.textContent = [
+            /* 插件层 */
+            '.imt-caption-container, .imt-caption-window, #immersive-translate-caption-window,',
+            '.imt-caption-window-top, .immersive-translate-scrimba-caption,',
+            '[class*="imt-caption"], [class*="imt-cue"], [class*="imt-caption-window"], [class*="imt-captions"],',
+            '.imt-captions-text, .target-cue, .source-cue, .imt-cue,',
+            '#immersive-translate-caption-window,',
+            '[class*="bilingual-subtitle"], [class*="dual-subtitle"],',
+            '[class*="vsf-subtitle"], [class*="subtitle-plugin"],',
+            /* 站点 CC */
+            '.ytp-caption-window-container, .ytp-caption-window, .caption-window,',
+            '.ytp-caption-window-bottom, .ytp-caption-window-top, .ytp-caption-window-rollup,',
+            '.ytp-caption-window-scroll, .ytp-caption-window-imsc, .caption-window-imsc,',
+            '.caption-window-container, .ytp-caption-segment,',
+            '.html5-video-player .captions-text, .html5-video-player .ytp-caption-segment,',
+            '.captions-text, .captions-text span, .caption-visual-line,',
+            '.bpx-player-subtitle-panel, .bpx-player-subtitle-panel-position,',
+            '.bpx-player-subtitle-wrap, .bpx-player-subtitle-area,',
+            '.bilibili-player-video-subtitle, .bili-subtitle-x-subtitle-panel,',
+            '.iqp-subtitle, #subtitleContainer, [data-player-hook="subtitles"], .intl-subtitle,',
+            '.txp-subtitles, .txp-subtitles-container, .txp_subtitles, .txp_subtitles_container,',
+            '.txp-subtitle-wrap, .txp_subtitle_wrap,',
+            '.subtitle-container, .youku-subtitle, .yk-subtitle, .h5-subtitle,',
+            '.vjs-text-track-display, .jw-text-track-container, .jw-text-track-display,',
+            '.dplayer-subtitle, .xgplayer-subtitle, .art-subtitle,',
+            '#captionsComponent, .captions-component,',
+            '.plyr__captions, .mejs__captions-layer, .mejs-captions-layer,',
+            '.fp-captions, .shaka-text-container',
+            '{display:none!important;visibility:hidden!important;opacity:0!important;',
+            'pointer-events:none!important;}',
+            /* 原生 WebVTT cue */
+            'html.vsa-liveext-on video::cue{opacity:0!important;color:transparent!important;}',
+            'html.vsa-liveext-on video::-webkit-media-text-track-display,',
+            'html.vsa-liveext-on video::-webkit-media-text-track-container',
+            '{display:none!important;visibility:hidden!important;opacity:0!important;}',
+        ].join('');
+        try { document.documentElement.classList.add('vsa-liveext-on'); } catch (e) {}
+    }
+
+    function liveExtCollectHideTargets() {
+        const out = [];
+        const push = (el) => {
+            if (!el || out.indexOf(el) >= 0) return;
+            try {
+                if (el.id === 'vsa-iq-mirror' || el.id === 'vsa-local-sub') return;
+                if (el.closest && (el.closest('#vsa-iq-mirror') || el.closest('#vsa-local-sub') || el.closest('#' + PANEL_ID))) return;
+            } catch (e) { return; }
+            out.push(el);
+        };
+        try { document.querySelectorAll(liveExtPluginSel()).forEach(push); } catch (e) {}
+        try { document.querySelectorAll(liveExtCcSel()).forEach(push); } catch (e) {}
+        return out;
+    }
+
+    function liveExtHideSources(on) {
+        try { ensureLiveExtHideCss(!!on); } catch (e) { /* ignore */ }
+        if (!on) {
+            try { document.documentElement.classList.remove('vsa-liveext-on'); } catch (e) {}
+            liveExtHideEls.forEach((el) => {
+                if (!el || !el.isConnected) return;
+                try {
+                    el.removeAttribute('data-vsa-iqhide');
+                    ['visibility', 'opacity', 'display', 'pointer-events'].forEach((p) => {
+                        try { el.style.removeProperty(p); } catch (e) {}
+                    });
+                } catch (e) { /* ignore */ }
+            });
+            liveExtHideEls = [];
+            // 还原 textTrack mode
+            try {
+                document.querySelectorAll('video').forEach((v) => {
+                    try {
+                        const tracks = v.textTracks;
+                        if (!tracks) return;
+                        for (let i = 0; i < tracks.length; i++) {
+                            const t = tracks[i];
+                            if (!t) continue;
+                            if (t.__vsaLivePrevMode) {
+                                try { t.mode = t.__vsaLivePrevMode; } catch (e) {}
+                                try { delete t.__vsaLivePrevMode; } catch (e) {}
+                            }
+                        }
+                    } catch (e) {}
+                });
+            } catch (e) {}
+            return;
+        }
+        try { document.documentElement.classList.add('vsa-liveext-on'); } catch (e) {}
+        // 关掉原生 textTrack 显示
+        try {
+            document.querySelectorAll('video').forEach((v) => {
+                try {
+                    const tracks = v.textTracks;
+                    if (!tracks) return;
+                    for (let i = 0; i < tracks.length; i++) {
+                        const t = tracks[i];
+                        if (!t || (t.kind !== 'subtitles' && t.kind !== 'captions')) continue;
+                        if (t.mode === 'showing') {
+                            if (!t.__vsaLivePrevMode) t.__vsaLivePrevMode = t.mode;
+                            try { t.mode = 'hidden'; } catch (e) {
+                                try { t.mode = 'disabled'; } catch (e2) {}
+                            }
+                        }
+                    }
+                } catch (e) {}
+            });
+        } catch (e) {}
+        const next = liveExtCollectHideTargets();
+        liveExtHideEls.forEach((el) => {
+            if (!el || !el.isConnected) return;
+            if (next.indexOf(el) >= 0) return;
+            try {
+                el.removeAttribute('data-vsa-iqhide');
+                ['visibility', 'opacity', 'display', 'pointer-events'].forEach((p) => {
+                    try { el.style.removeProperty(p); } catch (e) {}
+                });
+            } catch (e) { /* ignore */ }
+        });
+        liveExtHideEls = next;
+        liveExtHideEls.forEach((el) => {
+            if (!el || !el.isConnected) return;
+            try {
+                el.setAttribute('data-vsa-iqhide', '1');
+                el.style.setProperty('visibility', 'hidden', 'important');
+                el.style.setProperty('opacity', '0', 'important');
+                el.style.setProperty('display', 'none', 'important');
+                el.style.setProperty('pointer-events', 'none', 'important');
+            } catch (e) { /* ignore */ }
+        });
+        // YouTube 会写回 inline style：再扫一轮 caption 节点强制藏
+        try {
+            const ytHide = document.querySelectorAll(
+                '.ytp-caption-window-container, .ytp-caption-window, .caption-window, ' +
+                '.ytp-caption-window-bottom, .ytp-caption-window-top, .ytp-caption-window-imsc, ' +
+                '.caption-window-imsc, .caption-window-container, .ytp-caption-segment, ' +
+                '.captions-text, .caption-visual-line'
+            );
+            ytHide.forEach((el) => {
+                try {
+                    if (el.closest && (el.closest('#vsa-iq-mirror') || el.closest('#vsa-local-sub'))) return;
+                    el.setAttribute('data-vsa-iqhide', '1');
+                    el.style.setProperty('visibility', 'hidden', 'important');
+                    el.style.setProperty('opacity', '0', 'important');
+                    el.style.setProperty('display', 'none', 'important');
+                    el.style.setProperty('pointer-events', 'none', 'important');
+                    el.style.setProperty('font-size', '0', 'important');
+                } catch (e) {}
+            });
+        } catch (e) {}
+        // 沉浸式：穿透 Shadow DOM 强制藏（1.36 字幕常在 open shadow 内）
+        try {
+            const hideOne = (el) => {
+                try {
+                    if (!el) return;
+                    if (el.closest && (el.closest('#vsa-iq-mirror') || el.closest('#vsa-local-sub'))) return;
+                    el.setAttribute('data-vsa-iqhide', '1');
+                    el.style.setProperty('visibility', 'hidden', 'important');
+                    el.style.setProperty('opacity', '0', 'important');
+                    el.style.setProperty('display', 'none', 'important');
+                    el.style.setProperty('pointer-events', 'none', 'important');
+                } catch (e) {}
+            };
+            [
+                '.imt-caption-container', '.imt-caption-window', '.imt-captions-text',
+                '#immersive-translate-caption-window', '.imt-caption-window-top',
+                '.target-cue', '.source-cue', '.imt-cue',
+                '[class*="imt-caption"]', '[class*="imt-cue"]', '[class*="imt-captions"]',
+            ].forEach((sel) => {
+                try { queryDeepAll(sel).forEach(hideOne); } catch (e) {}
+            });
+            forEachDeep((el) => {
+                if (!el || el.nodeType !== 1) return;
+                let cls = '';
+                try { cls = String(el.className || ''); } catch (e) { return; }
+                if (!/imt-caption|imt-cue|imt-captions|immersive-translate-caption|target-cue|source-cue/i.test(cls)) return;
+                hideOne(el);
+            });
+        } catch (e) {}
+    }
+
+    /** 站点 CC 当前句（隐藏后仍可读 textContent）；强化 YouTube 手机端 */
+    function sampleSiteCcText() {
+        const bits = [];
+        const pushText = (raw) => {
+            let t = mirrorNormText(cleanSubLines(String(raw || '').replace(/\u00a0/g, ' ')));
+            if (!t || !isRealDialogueText(t)) return;
+            // 过滤过长的整页文本误采
+            if (t.length > 180) return;
+            if (bits.indexOf(t) < 0) bits.push(t);
+        };
+        // 原生 textTrack（含 mode 被我们改成 hidden 的）
+        try {
+            document.querySelectorAll('video').forEach((v) => {
+                try {
+                    const tracks = v.textTracks;
+                    if (!tracks) return;
+                    for (let i = 0; i < tracks.length; i++) {
+                        const t = tracks[i];
+                        if (!t || (t.kind !== 'subtitles' && t.kind !== 'captions')) continue;
+                        const cues = t.activeCues;
+                        if (!cues || !cues.length) continue;
+                        for (let j = 0; j < cues.length; j++) {
+                            try { pushText(cues[j].text); } catch (e) {}
+                        }
+                    }
+                } catch (e) {}
+            });
+        } catch (e) {}
+        // YouTube：桌面 ytp-caption-segment；手机 m.youtube 多为 .captions-text > span
+        const ytSegs = [
+            '.ytp-caption-segment',
+            '.caption-visual-line',
+            '.captions-text span',
+            '.captions-text',
+            '.caption-window span',
+            '.ytp-caption-window span',
+            '.ytp-caption-window-imsc span',
+            '.caption-window-imsc span',
+        ];
+        try {
+            ytSegs.forEach((sel) => {
+                document.querySelectorAll(sel).forEach((el) => {
+                    try {
+                        if (el.closest && (el.closest('#vsa-iq-mirror') || el.closest('#vsa-local-sub') || el.closest('#' + PANEL_ID))) return;
+                        // 叶子优先：有子 span 时不要整容器重复采
+                        if (el.children && el.children.length && /captions-text|caption-window/i.test(String(el.className || ''))) {
+                            return;
+                        }
+                        pushText(el.innerText || el.textContent || '');
+                    } catch (e) {}
+                });
+            });
+        } catch (e) {}
+        // 其它站点 DOM
+        try {
+            document.querySelectorAll(liveExtCcSel()).forEach((el) => {
+                try {
+                    if (el.closest && (el.closest('#vsa-iq-mirror') || el.closest('#vsa-local-sub') || el.closest('#' + PANEL_ID))) return;
+                    if (typeof isSubUiChrome === 'function' && isSubUiChrome(el)) return;
+                    const sig = String(el.className || '');
+                    // 已在上面采过的 YT 节点跳过，避免整窗重复
+                    if (/ytp-caption|caption-window|captions-text/i.test(sig)) return;
+                    const kids = el.querySelectorAll('span, p');
+                    let got = false;
+                    for (let i = 0; i < kids.length && i < 8; i++) {
+                        const k = kids[i];
+                        if (k.children && k.children.length > 1) continue;
+                        const t = String(k.innerText || k.textContent || '').trim();
+                        if (t && t.length < 180) { pushText(t); got = true; }
+                    }
+                    if (!got) pushText(el.innerText || el.textContent || '');
+                } catch (e) {}
+            });
+        } catch (e) {}
+        if (!bits.length) return '';
+        let text = bits.join('\n');
+        if (config && config.cnOnly) {
+            try { const cn = cnOnlyText(text); if (cn) text = cn; } catch (e) {}
+        }
+        return mirrorNormText(text);
+    }
+
+    let liveExtLastPos = null;
+
+    function liveExtPlace(el, text) {
+        const video = pickVideo();
+        if (!video) return false;
+        const vr = video.getBoundingClientRect();
+        if (!vr.width || !vr.height) return false;
+        const fs = effectiveFontSize();
+        const lh = Number(config.lineHeight) || 1.35;
+        const bottom = Math.max(0, Math.min(40, Number(config.bottom) || 12));
+        const off = bottomOffsetPx();
+        const need = Math.round(fs * lh * 1.6 + 14);
+        let top = Math.round(vr.bottom - (vr.height * bottom / 100) - need - 4 - off);
+        const vp = window.innerHeight || 900;
+        top = Math.max(0, Math.min(vp - need - 2, top));
+        const left = Math.round(vr.left);
+        const width = Math.max(80, Math.round(vr.width));
+        const prev = liveExtLastPos;
+        if (prev && Math.abs(prev.left - left) < 8 && Math.abs(prev.width - width) < 8 && Math.abs(prev.top - top) < 8) {
+            return true;
+        }
+        liveExtLastPos = { left, width, top };
+        placeIqMirror(el, left, width, top);
+        return true;
+    }
+
+    function liveExtTick() {
+        if (!config || !config.liveExtMirror) return;
+        if (typeof localCues !== 'undefined' && localCues && localCues.length) {
+            liveExtHideSources(false);
+            return;
+        }
+        // 采样：插件优先，否则站点 CC；两者都有时用插件译文
+        let text = '';
+        let fromPlugin = false;
+        try { text = samplePluginCaptionText(); } catch (e) { text = ''; }
+        if (text) fromPlugin = true;
+        if (!text) {
+            try { text = sampleSiteCcText(); } catch (e) { text = ''; }
+        }
+        text = mirrorNormText(text);
+        // 有沉浸式层但暂时采空：短空档续显上一句，并继续藏插件层（避免露原层）
+        const pluginPresent = (() => { try { return hasPluginCaptionLayer(); } catch (e) { return false; } })();
+
+        if (!text || !isRealDialogueText(text)) {
+            const gap = Date.now() - (liveExtLastHitAt || 0);
+            if (liveExtLastText && gap < 1200) {
+                text = liveExtLastText;
+            } else {
+                liveExtLastText = '';
+                liveExtLastKey = '';
+                liveExtLastPos = null;
+                try {
+                    if (iqMirrorEl && !iqMirrorWorks) {
+                        iqMirrorEl.style.display = 'none';
+                        const line = iqMirrorEl.firstElementChild;
+                        if (line) line.textContent = '';
+                    }
+                } catch (e) {}
+                // 仍有沉浸式容器：继续藏插件层，避免原样式露出来；无插件才彻底放回
+                if (pluginPresent) liveExtHideSources(true);
+                else liveExtHideSources(false);
+                return;
+            }
+        } else {
+            liveExtLastHitAt = Date.now();
+        }
+
+        const el = ensureIqMirror();
+        const line = el.firstElementChild || el;
+        if (text !== liveExtLastKey) {
+            liveExtLastKey = text;
+            liveExtLastText = text;
+            try {
+                line.textContent = '';
+                String(text).split('\n').forEach((p, i) => {
+                    if (i) line.appendChild(document.createElement('br'));
+                    line.appendChild(document.createTextNode(p));
+                });
+            } catch (e) {
+                try { line.textContent = text; } catch (e2) {}
+            }
+        }
+        try { liveExtPlace(el, text); } catch (e) {}
+        el.style.display = 'block';
+        el.style.zIndex = '2147483646';
+        try { markSubLive(text); } catch (e) {}
+        // 有字可显示 → 插件与 CC 一并隐藏，只留外挂
+        liveExtHideSources(true);
+        if (config.exportMirror) {
+            try {
+                const video = pickVideo();
+                if (video) mirrorRecPush(mirrorRec, video.currentTime, text, Date.now());
+                mirrorRefreshStat();
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    function liveExtStart() {
+        if (liveExtTimer) return;
+        liveExtTimer = setInterval(() => { try { liveExtTick(); } catch (e) { /* ignore */ } }, 250);
+        try { liveExtTick(); } catch (e) { /* ignore */ }
+    }
+
+    function liveExtStop() {
+        if (liveExtTimer) {
+            try { clearInterval(liveExtTimer); } catch (e) {}
+            liveExtTimer = 0;
+        }
+        liveExtLastText = '';
+        liveExtLastKey = '';
+        liveExtLastHitAt = 0;
+        liveExtLastPos = null;
+        liveExtHideSources(false);
+        try { ensureLiveExtHideCss(false); } catch (e) {}
+        try { document.documentElement.classList.remove('vsa-liveext-on'); } catch (e) {}
+        if (!iqMirrorWorks && iqMirrorEl) {
+            try {
+                iqMirrorEl.style.display = 'none';
+                const line = iqMirrorEl.firstElementChild;
+                if (line) line.textContent = '';
+            } catch (e) {}
+        }
+    }
+
+    function liveExtSyncOnConfig() {
+        try {
+            if (config && config.liveExtMirror) liveExtStart();
+            else liveExtStop();
+        } catch (e) { /* ignore */ }
     }
 
     /** 「字幕放到进度条下方」：隐藏原生层，用 body 级覆盖层贴在控制栏下沿 */
@@ -2757,6 +3502,8 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
      * primary 是被本脚本接管的那个站点字幕层，它本身不算「别人的字幕」。
      */
     function externalSubActive(primary) {
+        // 实时外挂开启时：翻译/双语插件是要抄的源，不再当成「别人的字幕」挡掉镜像
+        const liveOn = !!(config && config.liveExtMirror);
         try {
             const vids = document.querySelectorAll('video');
             for (let i = 0; i < vids.length; i++) {
@@ -2772,9 +3519,11 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
             }
         } catch (e) { /* ignore */ }
         try {
-            const SEL = '.imt-caption-container, .imt-caption-window, .immersive-translate-scrimba-caption, ' +
-                '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"], ' +
-                '.ytp-caption-window-container';
+            const SEL = liveOn
+                ? '.ytp-caption-window-container'
+                : ('.imt-caption-container, .imt-caption-window, .immersive-translate-scrimba-caption, ' +
+                   '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"], ' +
+                   '.ytp-caption-window-container');
             const list = document.querySelectorAll(SEL);
             for (let i = 0; i < list.length; i++) {
                 const el = list[i];
@@ -2802,6 +3551,8 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
             const forced = (config.iqBelowBar === true);
             if (!hasLocal && !forced && (nativeCcOn(layer) || externalSubActive(layer))) { clearIqMirror(); return; }
         } catch (e) { /* ignore */ }
+        // 翻译/双语插件译文层：不镜像、不盖源层、不挂覆盖层监听，只由 buildCSS 纯外观 CSS 调节
+        if (layer && PLUGIN_SUB_RE.test(String(layer.className || '') + ' ' + String(layer.id || ''))) { clearIqMirror(); return; }
         const video = pickVideo();
         const vr = video ? video.getBoundingClientRect() : null;
         const at = (layer.offsetParent && layer.offsetParent !== document.body)
@@ -3821,6 +4572,8 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
     /** 一个字幕层里按行过滤 */
     function cnFilterLayer(layer) {
         if (!layer || !layer.isConnected) return;
+        // 翻译/双语插件译文层：不做只留中文按行过滤，避免把译文/原文行整行藏掉
+        if (PLUGIN_SUB_RE.test(String(layer.className || '') + ' ' + String(layer.id || ''))) return;
         try {
             if (layer.closest && layer.closest(CN_SKIP_SEL)) return;
             // 带控件 / 链接 / 菜单项的块是播放器 UI，不是字幕显示层
@@ -3932,6 +4685,11 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
     }
 
     function applyStyle() {
+        try {
+            if (config && config.enabled) startPluginStyleLoop();
+            else stopPluginStyleLoop();
+        } catch (e) {}
+        try { stylePluginCaptions(); } catch (e) {}
         if (!styleEl) {
             styleEl = document.getElementById(STYLE_ID);
             if (!styleEl) {
@@ -4192,11 +4950,7 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
                 '.txp-subtitle-container, .txp_subtitle_container, .txp-subtitle-wrap, .txp_subtitle_wrap, ' +
                 '.intl-subtitle, ' +
                 '.iqp-subtitle, #subtitleContainer, [data-player-hook="subtitles"], ' +
-                'vg-player .vjs-text-track-display, aa-videoplayer .vjs-text-track-display, .vjs-text-track-display, ' +
-                /* 翻译/双语插件译文字幕层 */
-                /* 翻译/双语插件译文字幕层 */
-                '.imt-caption-window, #immersive-translate-caption-window, .immersive-translate-scrimba-caption, ' +
-                '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]'
+                'vg-player .vjs-text-track-display, aa-videoplayer .vjs-text-track-display, .vjs-text-track-display'
             ).forEach((el) => {
                 try {
                     if (el.getAttribute && el.getAttribute('data-vsa-localhide') === '1') return;
@@ -4815,7 +5569,6 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
         '.plyr__captions', '.mejs__captions-layer', '.mejs-captions-layer',
         '.fp-captions', '.shaka-text-container',
         // 翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：外挂启用时一并隐藏，避免两层叠加
-        // 翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：外挂启用时一并隐藏，避免两层叠加
         '.imt-caption-container, .imt-caption-window, .immersive-translate-scrimba-caption',
         '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"]',
         '[class*="subtitle-plugin"]',
@@ -5020,7 +5773,28 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
             } catch (e) { /* ignore */ }
             let disp = null;
             try { disp = localEl ? getComputedStyle(localEl).display : null; } catch (e) { /* ignore */ }
-            return { 字幕条数: localCues.length, 文件名: localName, 元素在页面上: !!(localEl && localEl.isConnected), 元素display: disp, 定时器: !!localTimer, 已隐藏站点字幕: localHideSoftActive, 播放器: v, 开关: config.enabled };
+            let plugins = [];
+            try {
+                const pSel = '.imt-caption-container, .imt-caption-window, .imt-caption-window-top, .imt-captions-text, .imt-cue, .source-cue, .target-cue, .immersive-translate-scrimba-caption, [class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
+                document.querySelectorAll(pSel).forEach((el) => {
+                    let cs = null;
+                    try { cs = getComputedStyle(el); } catch (e) {}
+                    const chain = [];
+                    try { let n = el.parentElement; while (n && chain.length < 4) { chain.push(String(n.className || n.id || n.tagName).slice(0, 28)); n = n.parentElement; } } catch (e) {}
+                    plugins.push({
+                        cls: String(el.className || '').slice(0, 60),
+                        文字: String(el.textContent || '').trim().slice(0, 24),
+                        disp: cs ? cs.display : '?', vis: cs ? cs.visibility : '?', op: cs ? cs.opacity : '?',
+                        内联disp: el.style.display, 内联vis: el.style.visibility, 内联op: el.style.opacity,
+                        iqhide: el.getAttribute('data-vsa-iqhide'),
+                        localhide: el.getAttribute('data-vsa-localhide'),
+                        iq: el.getAttribute('data-vsa-iq'),
+                        cn: el.getAttribute(CN_ONLY_ATTR),
+                        父链: chain
+                    });
+                });
+            } catch (e) { plugins = [{ err: String(e && e.message || e) }]; }
+            return { 字幕条数: localCues.length, 文件名: localName, 元素在页面上: !!(localEl && localEl.isConnected), 元素display: disp, 定时器: !!localTimer, 已隐藏站点字幕: localHideSoftActive, 插件层: plugins, 只留中文: cnStrictOn(), 播放器: v, 开关: config.enabled };
         };
     } catch (e) { /* ignore */ }
 
@@ -6074,12 +6848,19 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
                 </div>
                 <div id="vsa-oslist"></div>
 
+                <div class="vsa-sep">插件字幕实时外挂</div>
+                <label><input type="checkbox" id="vsa-liveext"> 插件字幕实时外挂显示（像 CC 一样跟播）</label>
+                <label class="vsa-hint" style="opacity:.75">开启后：有插件字幕就藏插件，有 CC 就藏 CC，两者同时有就一起藏，只保留本脚本外挂层显示（插件译文优先）。字号/颜色/描边/位置跟面板。已加载本地字幕文件时仍优先用文件。</label>
+
                 <div class="vsa-sep">镜像字幕 → 本地字幕</div>
-                <label><input type="checkbox" id="vsa-exportmirror"> 把镜像字幕整理导出为本地字幕（.srt）</label>
-                <label class="vsa-hint" style="opacity:.75">勾选后边播边记录当前这句镜像字幕（同一句连续显示只算一条，闪断 1.6 秒内续接）；换视频会重新开始。播完点「导出 .srt」得到标准字幕文件，可再挂回本脚本或播放器。</label>
+                <label><input type="checkbox" id="vsa-exportmirror"> 把镜像/插件字幕整理为本地字幕</label>
+                <label class="vsa-hint" style="opacity:.75">勾选后边播边记录当前这句字幕（同一句连续显示只算一条，闪断 1.6 秒内续接）；换视频会重新开始。可「转为外挂显示」直接挂文件外挂，或「导出 .srt」。</label>
                 <label>已记录 <span id="vsa-mirrorstat">0 句</span></label>
                 <div class="vsa-actions">
+                    <button type="button" id="vsa-mirrorapply">转为外挂显示</button>
                     <button type="button" id="vsa-mirrorsave">导出 .srt</button>
+                </div>
+                <div class="vsa-actions">
                     <button type="button" id="vsa-mirrorclear">清空记录</button>
                 </div>
 
@@ -6464,7 +7245,20 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
                 toast(config.cnOnly ? '只保留中文字幕：其它语言的行已隐藏' : '已恢复显示全部语言的字幕');
             };
         }
-        // 镜像字幕 → 本地字幕：勾选即开始记录，可随时导出 SRT / 清空
+        // 插件字幕实时外挂：像 CC 跟播
+        const liveExtBox = panelEl.querySelector('#vsa-liveext');
+        if (liveExtBox) {
+            liveExtBox.checked = !!config.liveExtMirror;
+            liveExtBox.onchange = (e) => {
+                config.liveExtMirror = !!e.target.checked;
+                saveConfig();
+                liveExtSyncOnConfig();
+                toast(config.liveExtMirror
+                    ? '已开启实时外挂：插件/站点字幕将跟播到覆盖层'
+                    : '已关闭实时外挂，恢复插件/站点原字幕层');
+            };
+        }
+        // 镜像字幕 → 本地字幕：勾选即开始记录，可直接转外挂 / 导出 SRT / 清空
         const expMirror = panelEl.querySelector('#vsa-exportmirror');
         if (expMirror) {
             expMirror.checked = !!config.exportMirror;
@@ -6473,16 +7267,20 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
                 saveConfig();
                 if (config.exportMirror) {
                     mirrorRecStart();
-                    toast('开始记录镜像字幕，播完点「导出 .srt」');
+                    toast('开始记录字幕，播完点「转为外挂显示」或「导出 .srt」');
                 } else {
                     try { mirrorSampleTick(); } catch (err) { /* ignore */ }
                     mirrorRecFlush(mirrorRec);
                     mirrorRecStop();
-                    toast('已停止记录镜像字幕（已有记录仍可导出）');
+                    toast('已停止记录（已有记录仍可转外挂或导出）');
                 }
                 mirrorRefreshStat();
             };
         }
+        const mirrorApplyBtn = panelEl.querySelector('#vsa-mirrorapply');
+        if (mirrorApplyBtn) mirrorApplyBtn.onclick = () => {
+            try { mirrorApplyAsLocal(); } catch (err) { toast('转为外挂失败：' + (err && err.message ? err.message : err)); }
+        };
         const mirrorSaveBtn = panelEl.querySelector('#vsa-mirrorsave');
         if (mirrorSaveBtn) mirrorSaveBtn.onclick = () => {
             try { mirrorExportSrt(); } catch (err) { toast('导出失败：' + (err && err.message ? err.message : err)); }
@@ -6935,6 +7733,7 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
         ensureObserver();
         ensureFab();
         try { mirrorSyncOnConfig(); } catch (e) { /* ignore */ }
+        try { liveExtSyncOnConfig(); } catch (e) { /* ignore */ }
         document.addEventListener('keydown', onKey, true);
         document.addEventListener('pointerdown', onDocPointerDown, true);
         if (typeof GM_registerMenuCommand === 'function' && !IN_FRAME && !window.__vsaMenusDone) {
