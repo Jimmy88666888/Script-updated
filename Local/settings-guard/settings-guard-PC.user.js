@@ -2,7 +2,7 @@
 // @name         站点设置守护（电脑版）
 // @name:en      Site Settings Guard (Desktop)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      11.7.4.1.0
+// @version      11.7.4.2.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-17 11.7.4.1.0 规则页手动添加区（storage / cookie / 页面回纠正三类表单）各加类别下拉：可选清晰度/音量/弹幕/字幕/倍速等全部设置类别，首项「自动识别」留空即按 key 自动归类；所选类别存入规则并优先展示，旧规则无类别仍自动识别；值输入框允许留空
@@ -1042,7 +1042,9 @@ PCP.bindHotkey('Ctrl+Alt+G');
   color:#e6ecff;border:1px solid rgba(120,180,255,.2);
   box-shadow:0 20px 64px rgba(0,0,0,.6);overflow:hidden}
 .hd{display:flex;align-items:center;gap:8px;padding:${IS_MOBILE ? '12px 14px 10px' : '11px 12px 9px'};
-  background:linear-gradient(180deg,rgba(34,211,238,.1),transparent);border-bottom:1px solid rgba(120,180,255,.14)}
+  background:linear-gradient(180deg,rgba(34,211,238,.1),transparent);border-bottom:1px solid rgba(120,180,255,.14);
+  cursor:move;user-select:none;-webkit-user-select:none;touch-action:none}
+.hd .x{cursor:pointer}
 .title{flex:1;font-size:${IS_MOBILE ? '15px' : '13px'};font-weight:700;color:#eaf3ff;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{font-size:11px;color:#7f90b0;font-weight:400;margin-left:6px}
@@ -1238,14 +1240,25 @@ PCP.bindHotkey('Ctrl+Alt+G');
     fab.addEventListener('pointercancel', function () { dragging = false; });
 
     window.addEventListener('resize', function () {
-      if (!state.ui || !state.ui.fab) return;
-      // 视口变化（手机弹键盘也算）只把悬浮按钮拉回可视区，不重建面板，免得清空正在输入的文本
+      if (!state.ui) return;
+      // 视口变化（手机弹键盘也算）只把悬浮按钮/面板拉回可视区，不重建面板，免得清空正在输入的文本
       try {
-        const r = state.ui.fab.getBoundingClientRect();
-        const maxX = Math.max(0, window.innerWidth - state.ui.fab.offsetWidth);
-        const maxY = Math.max(0, window.innerHeight - state.ui.fab.offsetHeight);
-        if (r.left > maxX || r.top > maxY || r.left < 0 || r.top < 0) {
-          place(Math.min(maxX, Math.max(0, r.left)), Math.min(maxY, Math.max(0, r.top)));
+        if (state.ui.fab) {
+          const r = state.ui.fab.getBoundingClientRect();
+          const maxX = Math.max(0, window.innerWidth - state.ui.fab.offsetWidth);
+          const maxY = Math.max(0, window.innerHeight - state.ui.fab.offsetHeight);
+          if (r.left > maxX || r.top > maxY || r.left < 0 || r.top < 0) {
+            place(Math.min(maxX, Math.max(0, r.left)), Math.min(maxY, Math.max(0, r.top)));
+          }
+        }
+        if (state.ui.panel) {
+          const p = state.ui.panel;
+          const r = p.getBoundingClientRect();
+          const q = clampPanelPos(p, r.left, r.top);
+          if (Math.round(q.x) !== Math.round(r.left) || Math.round(q.y) !== Math.round(r.top)) {
+            p.style.left = q.x + 'px';
+            p.style.top = q.y + 'px';
+          }
         }
       } catch (e) {}
     });

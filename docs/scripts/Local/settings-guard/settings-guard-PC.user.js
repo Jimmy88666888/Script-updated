@@ -1042,7 +1042,9 @@ PCP.bindHotkey('Ctrl+Alt+G');
   color:#e6ecff;border:1px solid rgba(120,180,255,.2);
   box-shadow:0 20px 64px rgba(0,0,0,.6);overflow:hidden}
 .hd{display:flex;align-items:center;gap:8px;padding:${IS_MOBILE ? '12px 14px 10px' : '11px 12px 9px'};
-  background:linear-gradient(180deg,rgba(34,211,238,.1),transparent);border-bottom:1px solid rgba(120,180,255,.14)}
+  background:linear-gradient(180deg,rgba(34,211,238,.1),transparent);border-bottom:1px solid rgba(120,180,255,.14);
+  cursor:move;user-select:none;-webkit-user-select:none;touch-action:none}
+.hd .x{cursor:pointer}
 .title{flex:1;font-size:${IS_MOBILE ? '15px' : '13px'};font-weight:700;color:#eaf3ff;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{font-size:11px;color:#7f90b0;font-weight:400;margin-left:6px}
@@ -1238,14 +1240,25 @@ PCP.bindHotkey('Ctrl+Alt+G');
     fab.addEventListener('pointercancel', function () { dragging = false; });
 
     window.addEventListener('resize', function () {
-      if (!state.ui || !state.ui.fab) return;
-      // 视口变化（手机弹键盘也算）只把悬浮按钮拉回可视区，不重建面板，免得清空正在输入的文本
+      if (!state.ui) return;
+      // 视口变化（手机弹键盘也算）只把悬浮按钮/面板拉回可视区，不重建面板，免得清空正在输入的文本
       try {
-        const r = state.ui.fab.getBoundingClientRect();
-        const maxX = Math.max(0, window.innerWidth - state.ui.fab.offsetWidth);
-        const maxY = Math.max(0, window.innerHeight - state.ui.fab.offsetHeight);
-        if (r.left > maxX || r.top > maxY || r.left < 0 || r.top < 0) {
-          place(Math.min(maxX, Math.max(0, r.left)), Math.min(maxY, Math.max(0, r.top)));
+        if (state.ui.fab) {
+          const r = state.ui.fab.getBoundingClientRect();
+          const maxX = Math.max(0, window.innerWidth - state.ui.fab.offsetWidth);
+          const maxY = Math.max(0, window.innerHeight - state.ui.fab.offsetHeight);
+          if (r.left > maxX || r.top > maxY || r.left < 0 || r.top < 0) {
+            place(Math.min(maxX, Math.max(0, r.left)), Math.min(maxY, Math.max(0, r.top)));
+          }
+        }
+        if (state.ui.panel) {
+          const p = state.ui.panel;
+          const r = p.getBoundingClientRect();
+          const q = clampPanelPos(p, r.left, r.top);
+          if (Math.round(q.x) !== Math.round(r.left) || Math.round(q.y) !== Math.round(r.top)) {
+            p.style.left = q.x + 'px';
+            p.style.top = q.y + 'px';
+          }
         }
       } catch (e) {}
     });
