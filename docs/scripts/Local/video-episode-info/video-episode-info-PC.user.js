@@ -2,9 +2,10 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      11.8.5.7.0
+// @version      11.8.5.8.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.8.5.8.0 设置面板归类分区：总开关/布局内容/外观字号/排版列/位置定位/显示行为/快捷键/悬浮入口/站点白名单/备份诊断，分区卡片样式
 // @changelog   2026-12-19 11.8.5.7.0 设置面板滚动条支持数字小键盘快捷键：➕（NumpadAdd）上移、➖（NumpadSubtract）下移，面板打开时滚动 .ets-body
 // @changelog   2026-12-19 11.8.5.6.0 修复非全屏字号/位置调节无效：收紧全屏误判（大播放器 iframe/根节点 class 不再当全屏），字号与定位统一用严格全屏判定；非全屏单独位置默认启用逻辑改为「非全屏时优先用非全屏档」
 // @changelog   2026-12-19 11.8.5.5.0 深度优化营销剧情型标题：「【FULL MOVIE · 谍战】+ 长段剧情简介」剥除中英混合营销/类型标签，纯剧情长句收敛为短标题；非全屏定位改为内嵌播放器窗口（参照框 absolute 铺满播放器根节点）
@@ -6904,6 +6905,33 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
             #episode-title-settings-panel .ets-body::-webkit-scrollbar { width: 6px; }
             #episode-title-settings-panel .ets-body::-webkit-scrollbar-thumb { background: ${theme.accent}; border-radius: 3px; }
+            #episode-title-settings-panel .ets-section {
+                margin: 0 0 12px;
+                padding: 10px 12px 8px;
+                border: 1px solid ${theme.panelBorder};
+                border-radius: 10px;
+                background: rgba(255,255,255,0.03);
+            }
+            #episode-title-settings-panel .ets-section-title {
+                font-size: 12px;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                margin: 0 0 8px;
+                padding-bottom: 6px;
+                border-bottom: 1px dashed ${theme.panelBorder};
+                color: ${theme.accent};
+                opacity: 0.95;
+            }
+            #episode-title-settings-panel .ets-subhead {
+                font-size: 11px;
+                font-weight: 600;
+                margin: 10px 0 4px;
+                opacity: 0.7;
+                letter-spacing: 0.03em;
+            }
+            #episode-title-settings-panel .ets-section label:first-of-type {
+                margin-top: 4px;
+            }
             #episode-title-settings-panel label {
                 display: block;
                 margin: 8px 0 4px;
@@ -7510,160 +7538,177 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 <span class="ets-close">✕</span>
             </div>
             <div class="ets-body">
-                <div class="ets-divider">一键预设</div>
-                <div class="ets-row">
-                    <button id="ets-preset-pc" class="ets-half-btn">电脑</button>
-                    <button id="ets-preset-mobile" class="ets-half-btn">手机</button>
-                    <button id="ets-preset-minimal" class="ets-half-btn">极简</button>
-                </div>
-                <label><input type="checkbox" id="ets-enabled"> 启用显示</label>
-                <label><input type="checkbox" id="ets-perSite"> 按网站独立配置</label>
 
-                <div class="ets-divider">视频站白名单（自定义）</div>
-                <div class="ets-hint">门户/社交/电商等站点默认不启动；加到这里的域名会强制启用（子域自动包含）。</div>
-                <input type="text" id="ets-hostInput" data-nonpreset placeholder="example.com（可粘贴多行/逗号分隔）">
-                <div class="ets-row" data-nonpreset>
-                    <button id="ets-hostAdd" class="ets-half-btn">添加域名</button>
-                    <button id="ets-hostAddCur" class="ets-half-btn">加入当前站点</button>
-                </div>
-                <div class="ets-row" data-nonpreset>
-                    <button id="ets-hostExport" class="ets-half-btn">导出名单</button>
-                    <button id="ets-hostImport" class="ets-half-btn">导入名单</button>
-                </div>
-                <input type="file" id="ets-hostFile" data-nonpreset accept=".txt,.json,text/plain,application/json" style="display:none">
-                <div id="ets-hostList" data-nonpreset></div>
+                <section class="ets-section">
+                    <div class="ets-section-title">① 总开关 · 预设</div>
+                    <div class="ets-row">
+                        <button id="ets-preset-pc" class="ets-half-btn">电脑</button>
+                        <button id="ets-preset-mobile" class="ets-half-btn">手机</button>
+                        <button id="ets-preset-minimal" class="ets-half-btn">极简</button>
+                    </div>
+                    <label><input type="checkbox" id="ets-enabled"> 启用显示</label>
+                    <label><input type="checkbox" id="ets-perSite"> 按网站独立配置</label>
+                </section>
 
-                <label>位置</label>
-                <select id="ets-position">
-                    <option value="left">左侧</option>
-                    <option value="center">居中</option>
-                    <option value="right">右侧</option>
-                </select>
+                <section class="ets-section">
+                    <div class="ets-section-title">② 布局与内容</div>
+                    <label>位置</label>
+                    <select id="ets-position">
+                        <option value="left">左侧</option>
+                        <option value="center">居中</option>
+                        <option value="right">右侧</option>
+                    </select>
+                    <label>排列方向</label>
+                    <select id="ets-layout">
+                        <option value="vertical">竖排</option>
+                        <option value="horizontal">横排</option>
+                    </select>
+                    <label>显示内容</label>
+                    <select id="ets-displayMode">
+                        <option value="both">剧名 + 集数</option>
+                        <option value="title">仅剧名</option>
+                        <option value="episode">仅集数</option>
+                    </select>
+                    <label><input type="checkbox" id="ets-compactEp"> 剧名+集数合并显示（红日 01；长剧名自动分列）</label>
+                    <label>自定义文字（留空自动识别）</label>
+                    <input type="text" id="ets-customText" placeholder="留空自动识别（旧的覆盖值已清空）" value="${escapeAttr(config.customText)}">
+                </section>
 
-                <label>排列方向</label>
-                <select id="ets-layout">
-                    <option value="vertical">竖排</option>
-                    <option value="horizontal">横排</option>
-                </select>
+                <section class="ets-section">
+                    <div class="ets-section-title">③ 外观 · 字号</div>
+                    <label>主题</label>
+                    <select id="ets-theme">
+                        ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
+                    </select>
+                    <label>字体大小: <span id="ets-fontSize-val">${config.fontSize}</span>px（全屏）</label>
+                    <input type="range" id="ets-fontSize" min="16" max="80" value="${config.fontSize}">
+                    <label>非全屏字体大小: <span id="ets-fontSizeWindow-val">${config.fontSizeWindow || 0}</span>px（0 = 跟随上面的字号）</label>
+                    <input type="range" id="ets-fontSizeWindow" min="0" max="80" value="${config.fontSizeWindow || 0}">
+                    <label>字体粗细</label>
+                    <select id="ets-fontWeight">
+                        <option value="400">普通</option>
+                        <option value="700">粗体</option>
+                        <option value="900">特粗</option>
+                    </select>
+                    <label>文字颜色</label>
+                    <input type="color" id="ets-color" value="${config.color}">
+                    <label><input type="checkbox" id="ets-rainbow"> 炫彩渐变字（多色流动，覆盖文字颜色）</label>
+                    <label>渐变配色</label>
+                    <select id="ets-rainbowStyle">
+                        ${Object.entries(RAINBOW_PALETTES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
+                    </select>
+                    <label>背景透明度: <span id="ets-bgOpacity-val">${config.bgOpacity}</span></label>
+                    <input type="range" id="ets-bgOpacity" min="0" max="1" step="0.05" value="${config.bgOpacity}">
+                    <label><input type="checkbox" id="ets-adaptive"> 字号随播放窗口比例自动调整</label>
+                </section>
 
-                <label>显示内容</label>
-                <select id="ets-displayMode">
-                    <option value="both">剧名 + 集数</option>
-                    <option value="title">仅剧名</option>
-                    <option value="episode">仅集数</option>
-                </select>
-                <label><input type="checkbox" id="ets-compactEp"> 剧名+集数合并显示（红日 01；长剧名自动分列）</label>
+                <section class="ets-section">
+                    <div class="ets-section-title">④ 排版 · 列</div>
+                    <label>列间距: <span id="ets-colGap-val">${config.columnGap}</span>px</label>
+                    <input type="range" id="ets-colGap" min="0" max="40" step="2" value="${config.columnGap}">
+                    <label>列数</label>
+                    <select id="ets-columns">
+                        <option value="auto">自动（放不下就折行，竖排自动分列）</option>
+                        <option value="1">单列（横排不分列，超长自动折行）</option>
+                        <option value="2">双列（横排折成 2 行）</option>
+                        <option value="3">三列（横排折成 3 行）</option>
+                    </select>
+                    <label>集数字号: <span id="ets-epSize-val">${config.episodeFontSize || '自动'}</span>${config.episodeFontSize ? 'px' : '（0=自动≈剧名70%）'}</label>
+                    <input type="range" id="ets-epSize" min="0" max="60" step="2" value="${config.episodeFontSize}">
+                    <label>竖排换列方向</label>
+                    <select id="ets-verticalDir">
+                        <option value="lr">从左到右</option>
+                        <option value="rl">从右到左</option>
+                    </select>
+                    <label><input type="checkbox" id="ets-uprightDigits"> 数字/字母竖立（关闭时仅符号可横躺，文字数字仍直立）</label>
+                    <label><input type="checkbox" id="ets-centerRestCols"> 首列居中，其余列靠列底对齐</label>
+                </section>
 
-                <label>主题</label>
-                <select id="ets-theme">
-                    ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
-                </select>
+                <section class="ets-section">
+                    <div class="ets-section-title">⑤ 位置 · 定位</div>
+                    <label>垂直位置: <span id="ets-offsetY-val">${config.offsetY}</span>%</label>
+                    <input type="range" id="ets-offsetY" min="0" max="100" value="${config.offsetY}">
+                    <label>垂直偏移: <span id="ets-offsetYPx-val">${config.offsetYPx || 0}</span>px（正数下移）</label>
+                    <input type="range" id="ets-offsetYPx" min="-120" max="120" step="2" value="${config.offsetYPx || 0}">
+                    <label>水平偏移: <span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px（正数右移）</label>
+                    <input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}">
+                    <div class="ets-subhead">非全屏（页面模式）</div>
+                    <label><input type="checkbox" id="ets-windowPos"> 非全屏单独设置位置（不勾选则跟随上面三项）</label>
+                    <label>非全屏垂直位置: <span id="ets-offsetYWindow-val">${config.offsetYWindow}</span>%</label>
+                    <input type="range" id="ets-offsetYWindow" min="0" max="100" value="${config.offsetYWindow}">
+                    <label>非全屏垂直偏移: <span id="ets-offsetYPxWindow-val">${config.offsetYPxWindow || 0}</span>px（正数下移）</label>
+                    <input type="range" id="ets-offsetYPxWindow" min="-120" max="120" step="2" value="${config.offsetYPxWindow || 0}">
+                    <label>非全屏水平偏移: <span id="ets-offsetXPxWindow-val">${config.offsetXPxWindow || 0}</span>px（正数右移）</label>
+                    <input type="range" id="ets-offsetXPxWindow" min="-200" max="200" step="2" value="${config.offsetXPxWindow || 0}">
+                </section>
 
-                <label>字体大小: <span id="ets-fontSize-val">${config.fontSize}</span>px（全屏）</label>
-                <input type="range" id="ets-fontSize" min="16" max="80" value="${config.fontSize}">
+                <section class="ets-section">
+                    <div class="ets-section-title">⑥ 显示行为</div>
+                    <label><input type="checkbox" id="ets-animation"> 启用入场动画</label>
+                    <label><input type="checkbox" id="ets-replayAnim"> 切集时重播入场动画</label>
+                    <label><input type="checkbox" id="ets-autoHideFullscreen"> 全屏时隐藏标题（默认关闭 = 全屏也显示）</label>
+                    <label><input type="checkbox" id="ets-fullscreenOnly"> 仅全屏时显示标题（窗口模式隐藏）</label>
+                    <label><input type="checkbox" id="ets-touchMode"> 启用触摸手势</label>
+                    <label>沉浸淡出: <span id="ets-immersiveFade-val">${config.immersiveFade}</span>s（0=常显）</label>
+                    <input type="range" id="ets-immersiveFade" min="0" max="60" step="5" value="${config.immersiveFade}">
+                </section>
 
-                <label>非全屏字体大小: <span id="ets-fontSizeWindow-val">${config.fontSizeWindow || 0}</span>px（0 = 跟随上面的字号；页面模式参照播放窗口）</label>
-                <input type="range" id="ets-fontSizeWindow" min="0" max="80" value="${config.fontSizeWindow || 0}">
+                <section class="ets-section">
+                    <div class="ets-section-title">⑦ 快捷键</div>
+                    <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
+                    <label>打开设置: <span id="ets-hotkeySettings" class="ets-kbd">${config.hotkeySettings}</span> <button id="ets-setSettingsKey" class="ets-mini-btn">修改</button></label>
+                    <div class="ets-hint">面板滚动：数字小键盘 <span class="ets-kbd">➕</span> 上移　<span class="ets-kbd">➖</span> 下移</div>
+                </section>
 
-                <label>字体粗细</label>
-                <select id="ets-fontWeight">
-                    <option value="400">普通</option>
-                    <option value="700">粗体</option>
-                    <option value="900">特粗</option>
-                </select>
+                <section class="ets-section">
+                    <div class="ets-section-title">⑧ 悬浮入口 · 头像</div>
+                    <label>头像图片地址（留空 = 内置头像）</label>
+                    <img class="ets-avatar-preview" id="ets-avatarPreview" alt="">
+                    <input type="text" id="ets-avatarUrl" data-nonpreset placeholder="https://… 图片地址" value="${escapeAttr(config.avatarUrl)}">
+                    <div class="ets-row">
+                        <button id="ets-avatarUpload" class="ets-half-btn">上传图片</button>
+                        <button id="ets-avatarClear" class="ets-half-btn">清除头像</button>
+                    </div>
+                    <input type="file" id="ets-avatarFile" data-nonpreset accept="image/*" style="display:none">
+                    <label data-nonpreset><input type="checkbox" id="ets-hideFloatSettings"> 隐藏页面设置悬浮按钮</label>
+                    <label data-nonpreset><input type="checkbox" id="ets-floatLocked"> 锁定悬浮设置位置（解锁后可拖动）</label>
+                    <div class="ets-row" data-nonpreset style="margin-top:4px">
+                        <button id="ets-floatResetPos" class="ets-half-btn">重置悬浮位置</button>
+                    </div>
+                    <label data-nonpreset><input type="checkbox" id="ets-avatarFsOnly"> 头像仅在全屏显示</label>
+                    <div class="ets-hint">头像按钮即设置入口；隐藏时可用快捷键 ${config.hotkeySettings} 打开本面板。</div>
+                </section>
 
-                <label>文字颜色</label>
-                <input type="color" id="ets-color" value="${config.color}">
-                <label><input type="checkbox" id="ets-rainbow"> 炫彩渐变字（多色流动，覆盖文字颜色）</label>
-                <label>渐变配色</label>
-                <select id="ets-rainbowStyle">
-                    ${Object.entries(RAINBOW_PALETTES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
-                </select>
+                <section class="ets-section">
+                    <div class="ets-section-title">⑨ 站点白名单</div>
+                    <div class="ets-hint">门户/社交/电商等默认不启动；加入的域名强制启用（含子域）。</div>
+                    <input type="text" id="ets-hostInput" data-nonpreset placeholder="example.com（可粘贴多行/逗号分隔）">
+                    <div class="ets-row" data-nonpreset>
+                        <button id="ets-hostAdd" class="ets-half-btn">添加域名</button>
+                        <button id="ets-hostAddCur" class="ets-half-btn">加入当前站点</button>
+                    </div>
+                    <div class="ets-row" data-nonpreset>
+                        <button id="ets-hostExport" class="ets-half-btn">导出名单</button>
+                        <button id="ets-hostImport" class="ets-half-btn">导入名单</button>
+                    </div>
+                    <input type="file" id="ets-hostFile" data-nonpreset accept=".txt,.json,text/plain,application/json" style="display:none">
+                    <div id="ets-hostList" data-nonpreset></div>
+                </section>
 
-                <label>背景透明度: <span id="ets-bgOpacity-val">${config.bgOpacity}</span></label>
-                <input type="range" id="ets-bgOpacity" min="0" max="1" step="0.05" value="${config.bgOpacity}">
+                <section class="ets-section">
+                    <div class="ets-section-title">⑩ 备份 · 诊断</div>
+                    <div class="ets-row">
+                        <button id="ets-export" class="ets-half-btn">导出当前配置</button>
+                        <button id="ets-import" class="ets-half-btn">导入配置</button>
+                    </div>
+                    <input type="file" id="ets-fileInput" accept=".json" style="display:none">
+                    <div class="ets-hint">改动即时保存；跨站备份见面板底部「备份 / 导入设置」。</div>
+                    <button id="ets-reset">重置默认</button>
+                    <div id="ets-detectState" class="ets-site-info">识别结果 → 剧名：—　集数：—</div>
+                    <div id="ets-diagBox" class="ets-site-info" style="white-space:pre-line"></div>
+                    <div class="ets-site-info">当前站点: ${location.hostname}　存储: ${gmStoreReady() ? '油猴存储' : 'localStorage'}</div>
+                </section>
 
-                <label>列间距: <span id="ets-colGap-val">${config.columnGap}</span>px</label>
-                <input type="range" id="ets-colGap" min="0" max="40" step="2" value="${config.columnGap}">
-                <label>列数</label>
-                <select id="ets-columns">
-                    <option value="auto">自动（放不下就折行，竖排自动分列）</option>
-                    <option value="1">单列（横排不分列，超长自动折行）</option>
-                    <option value="2">双列（横排折成 2 行）</option>
-                    <option value="3">三列（横排折成 3 行）</option>
-                </select>
-                <label>集数字号: <span id="ets-epSize-val">${config.episodeFontSize || '自动'}</span>${config.episodeFontSize ? 'px' : '（0=自动≈剧名70%）'}</label>
-                <input type="range" id="ets-epSize" min="0" max="60" step="2" value="${config.episodeFontSize}">
-                <label>垂直位置: <span id="ets-offsetY-val">${config.offsetY}</span>%</label>
-                <input type="range" id="ets-offsetY" min="0" max="100" value="${config.offsetY}">
-                <label>垂直偏移: <span id="ets-offsetYPx-val">${config.offsetYPx || 0}</span>px（正数下移）</label>
-                <input type="range" id="ets-offsetYPx" min="-120" max="120" step="2" value="${config.offsetYPx || 0}">
-                <label>水平偏移: <span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px（正数右移）</label>
-                <input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}">
-
-                <label class="ets-divider">非全屏位置（页面模式）</label>
-                <label><input type="checkbox" id="ets-windowPos"> 非全屏单独设置位置（不勾选则跟随上面的垂直位置 / 垂直偏移 / 水平偏移）</label>
-                <label>非全屏垂直位置: <span id="ets-offsetYWindow-val">${config.offsetYWindow}</span>%</label>
-                <input type="range" id="ets-offsetYWindow" min="0" max="100" value="${config.offsetYWindow}">
-                <label>非全屏垂直偏移: <span id="ets-offsetYPxWindow-val">${config.offsetYPxWindow || 0}</span>px（正数下移）</label>
-                <input type="range" id="ets-offsetYPxWindow" min="-120" max="120" step="2" value="${config.offsetYPxWindow || 0}">
-                <label>非全屏水平偏移: <span id="ets-offsetXPxWindow-val">${config.offsetXPxWindow || 0}</span>px（正数右移）</label>
-                <input type="range" id="ets-offsetXPxWindow" min="-200" max="200" step="2" value="${config.offsetXPxWindow || 0}">
-
-                <label>自定义文字（留空自动识别）</label>
-                <input type="text" id="ets-customText" placeholder="留空自动识别（旧的覆盖值已清空）" value="${escapeAttr(config.customText)}">
-
-                <label class="ets-divider">快捷键</label>
-                <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
-                <label>打开设置: <span id="ets-hotkeySettings" class="ets-kbd">${config.hotkeySettings}</span> <button id="ets-setSettingsKey" class="ets-mini-btn">修改</button></label>
-                <div class="ets-hint">面板滚动：数字小键盘 <span class="ets-kbd">➕</span> 上移　<span class="ets-kbd">➖</span> 下移</div>
-
-                <label class="ets-divider">设置头像</label>
-                <label>头像图片地址（留空 = 内置头像）</label>
-                <img class="ets-avatar-preview" id="ets-avatarPreview" alt="">
-                <input type="text" id="ets-avatarUrl" data-nonpreset placeholder="https://… 图片地址" value="${escapeAttr(config.avatarUrl)}">
-                <div class="ets-row">
-                    <button id="ets-avatarUpload" class="ets-half-btn">上传图片</button>
-                    <button id="ets-avatarClear" class="ets-half-btn">清除头像</button>
-                </div>
-                <input type="file" id="ets-avatarFile" data-nonpreset accept="image/*" style="display:none">
-                <label data-nonpreset><input type="checkbox" id="ets-hideFloatSettings"> 隐藏页面设置悬浮按钮</label>
-                <label data-nonpreset><input type="checkbox" id="ets-floatLocked"> 锁定悬浮设置位置（解锁后可拖动）</label>
-                <div class="ets-row" data-nonpreset style="margin-top:4px">
-                    <button id="ets-floatResetPos" class="ets-half-btn">重置悬浮位置</button>
-                </div>
-                <label data-nonpreset><input type="checkbox" id="ets-avatarFsOnly"> 头像仅在全屏显示</label>
-                <div class="ets-hint">头像按钮即设置入口，点它打开本面板；头像被隐藏时按快捷键 ${config.hotkeySettings} 可打开本面板。</div>
-
-                <label class="ets-divider">其他</label>
-                <label><input type="checkbox" id="ets-animation"> 启用入场动画</label>
-                <label><input type="checkbox" id="ets-autoHideFullscreen"> 全屏时隐藏标题（默认关闭 = 全屏也显示）</label>
-                <label><input type="checkbox" id="ets-fullscreenOnly"> 仅全屏时显示标题（窗口模式隐藏）</label>
-                <label><input type="checkbox" id="ets-touchMode"> 启用触摸手势</label>
-                <label><input type="checkbox" id="ets-uprightDigits"> 数字/字母竖立（关闭时仅符号可横躺，文字数字仍直立）</label>
-                <label><input type="checkbox" id="ets-centerRestCols"> 首列居中，其余列靠列底对齐</label>
-                <label>竖排换列方向</label>
-                <select id="ets-verticalDir">
-                    <option value="lr">从左到右</option>
-                    <option value="rl">从右到左</option>
-                </select>
-                <label><input type="checkbox" id="ets-replayAnim"> 切集时重播入场动画</label>
-                <label><input type="checkbox" id="ets-adaptive"> 字号随播放窗口比例自动调整</label>
-                <label>沉浸淡出: <span id="ets-immersiveFade-val">${config.immersiveFade}</span>s（0=常显）</label>
-                <input type="range" id="ets-immersiveFade" min="0" max="60" step="5" value="${config.immersiveFade}">
-
-                <label class="ets-divider">导入/导出（当前站点）</label>
-                <div class="ets-row">
-                    <button id="ets-export" class="ets-half-btn">导出当前配置</button>
-                    <button id="ets-import" class="ets-half-btn">导入配置</button>
-                </div>
-                <input type="file" id="ets-fileInput" accept=".json" style="display:none">
-                <div class="ets-hint">改动即时保存；跨站点备份 / 恢复见面板底部工具里的「备份 / 导入设置」。</div>
-
-                <button id="ets-reset">重置默认</button>
-                <div id="ets-detectState" class="ets-site-info">识别结果 → 剧名：—　集数：—</div>
-                <div id="ets-diagBox" class="ets-site-info" style="white-space:pre-line"></div>
-                <div class="ets-site-info">当前站点: ${location.hostname}　存储: ${gmStoreReady() ? '油猴存储' : 'localStorage'}</div>
             </div>
         `;
         if (!etsSetHTML(panelEl, panelHTML)) {
