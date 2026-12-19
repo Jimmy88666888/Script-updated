@@ -2315,6 +2315,30 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         #${uid} .gt-toggle-btn span { font-size: ${11 * S}px; font-weight: 800; font-family: system-ui; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap !important; padding: 0 !important; }
         #${uid} .gt-info-mode { background: transparent !important; color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.8); border: none !important; }
         #${uid} .gt-classic-mode { background: transparent !important; color: #fff !important; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8)); border: none !important; }
+
+        /* 多彩功能钮：各钮分色背景，图标保持白色 */
+        #${uid} .gt-rotate-btn { background: rgba(74,144,226,.78) !important; }
+        #${uid} .gt-seek-mode-btn { background: rgba(23,184,166,.78) !important; }
+        #${uid} .gt-seek-val-btn { background: rgba(18,165,184,.78) !important; }
+        #${uid} .gt-jump-btn { background: rgba(155,107,211,.78) !important; }
+        #${uid} .gt-fit-btn { background: rgba(232,137,58,.78) !important; }
+        #${uid} .gt-intro-btn { background: rgba(226,106,155,.78) !important; }
+        #${uid} .gt-outro-btn { background: rgba(216,74,122,.78) !important; }
+        #${uid} .gt-reset-speed-btn { background: rgba(76,175,80,.78) !important; }
+        #${uid} .gt-ab-btn { background: rgba(176,122,69,.78) !important; }
+        #${uid} .gt-abc-btn { background: rgba(150,110,55,.78) !important; }
+        #${uid} .gt-shot-btn { background: rgba(63,167,214,.78) !important; }
+        #${uid} .gt-pip-btn { background: rgba(91,124,250,.78) !important; }
+        #${uid} .gt-lock-btn { background: rgba(124,111,176,.78) !important; }
+        #${uid} .gt-mode-btn { background: rgba(201,162,59,.78) !important; }
+        #${uid} .gt-reset-zoom-btn { background: rgba(78,141,156,.78) !important; }
+        #${uid} .gt-xmode-btn { background: rgba(111,177,232,.78) !important; }
+        #${uid} .gt-copy-btn { background: rgba(138,148,166,.78) !important; }
+
+        /* 波浪排列：横排状态下功能钮上下交替错开（开关钮不参与） */
+        #${uid} .gt-action-row .gt-btn-base:not(.gt-toggle-btn) { transform: none; }
+        #${uid} .gt-action-row .gt-btn-base:not(.gt-toggle-btn):nth-child(odd) { transform: translateY(-5px); }
+        #${uid} .gt-action-row .gt-btn-base:not(.gt-toggle-btn):nth-child(even) { transform: translateY(5px); }
         
         #${uid}:not(.gt-ui-visible) .gt-classic-mode { opacity: 0 !important; pointer-events: none !important; }
         
@@ -4217,3 +4241,5 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
       var o = document.getElementById('gt-settings-overlay');
       return o ? o.querySelector('.gt-scroll-area') : null;
     }
+  });
+})();
