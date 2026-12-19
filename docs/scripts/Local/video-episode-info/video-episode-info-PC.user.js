@@ -2,14 +2,14 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      11.8.5.1.0
+// @version      11.8.5.2.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.8.5.2.0 补充英文营销前缀标签识别：【FULL MOIVE】【FULL MOVIE】【Official Trailer】【Complete Series】【HD】【Anime】这类由英文类型/营销词组成的【】标签一律剥除，保留后面的英文片名（如 They Killed His Master—Until the Shaolin Monk）；全英文长片名不再按首词截断；手机版同步
 // @changelog   2026-12-19 11.8.5.1.0 设置项「字号随播放窗口比例自动调整」：小窗按基准 1200×720 等比缩小字号；新增画中画（PiP）适配，进入/退出小窗按参照系重排剧名与字号（PiP 小窗为浏览器独立悬浮窗，页面浮层无法进入小窗内显示）
 // @changelog   2026-12-18 11.7.4.0.0 新增 YouTube 简介式标题识别：「好看的抗日剧 【#五虎冲锋队】 22 | 铁血虎将临危受命…（#王挺）」这类标题先取【#剧名】后紧跟的集数，竖线之后整段剧情简介不再被当剧名竖排；只认「# + 剧名 + 数字」，「【2026最新电视剧】」这类类型词与演员标签不受影响；手机版同步
 // @changelog   2026-12-18 11.8.5.0.0 类型词表补小众题材：僵尸/丧尸/驱魔、盗墓/法医/缉毒/卧底/反恐、黑帮/枪战/江湖/修仙/快穿/无限流、密室/推理、末日/求生/特种兵、宫斗/宅斗/民国/清宫、职场/商战/豪门/虐恋、特摄/机甲/电竞/竞技、美食/旅游/真人秀/选秀、戏曲/相声/小品/竖屏、华语/欧美/印度等，后缀扩到纪录片/综艺/动画
 // @changelog   2026-12-18 11.8.4.0.0 剧名去掉内容修饰：古装剧/悬疑电影/科幻片/动作大片这类「类型词+剧/电影/片」后缀，以及（电视剧）、剧版/电影版、大剧/微短剧等注记一律剥除，只留正片名；书名号与营销清洗逻辑不变
-// @changelog   2026-12-18 11.8.3.0.0 按新截图补：书名号《》/〈〉里的片名优先于营销长标题（西境無赦/惡淵·暗摹）；【权谋探案】六扇门凶案录01 取正文片名+集数；【2026最新電影】【2026最新戰爭電影】这类年份+类型标签与「太燃了！」营销感叹一律剥掉，没有片名时显示清洗后的正文
 
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
@@ -4262,7 +4262,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         'subtitled', 'eng', 'sub', 'subs', 'dubbed', 'anime', 'cartoon', 'documentary',
         'short', 'online', 'watch', 'free', 'vlog'
     ]);
-    const EN_MARKETING_STRICT = /movie|moive|film|episode|drama|series|complete|trailer|teaser|full|hd|4k|sub|dubbed|anime|documentary|short|official|clip|cartoon/i;
+    const EN_MARKETING_STRICT = /movie|moive|film|episode|drama|series|complete|trailer|teaser|full|hd|4k|sub|dubbed|anime|documentary|short|official|clip|cartoon|free|online|watch/i;
     // 整段拆词后每个词都在营销词表内，且至少命中一个体裁/营销词，才判为英文营销标签
     function isEnMarketingTag(seg) {
         const parts = String(seg || '').toLowerCase().split(/[\s\-–—_/.,()（）]+/).filter(Boolean);
