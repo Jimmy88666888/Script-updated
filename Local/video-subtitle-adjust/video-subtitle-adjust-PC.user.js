@@ -2,13 +2,13 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.5.3.5.7
+// @version      11.5.3.5.8
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.5.3.5.8 插件外观套用改独立循环：200ms 兜底轮询 + MutationObserver 经 rAF 即时套样式，修复逐句切换后外观滞后两三句
 // @changelog   2026-12-19 11.5.3.5.7 插件译文层穿透 Shadow DOM 内联套用面板外观：外部 CSS 进不去 shadow 边界，改由深遍历取 shadow 内译文节点写字号/字重/颜色/描边/行高/字距/透明度/背景，不接管定位
 // @changelog   2026-12-19 11.5.3.5.6 自检插件层补元素/Shadow 宿主矩形与层级（宽高/位置/z-index/宿主可见性），排查 DOM 可见但视觉不可见（0 尺寸/屏外/被压）
 // @changelog   2026-12-19 11.5.3.5.5 自检出口改挂 unsafeWindow（隔离世界脚本主世界控制台原本访问不到 __vsaLocalDebug，报 not defined）
-// @changelog   2026-12-19 11.5.3.5.4 自检出口插件层遍历递归穿透 open Shadow DOM（标注是否位于 shadow 内），避免沉浸式字幕藏在 shadow 根下时诊断为空
 // @changelog   2026-12-19 11.5.3.5.3 插件译文层纯外观再收敛：不再接管插件层定位（位置交还给插件自身），只套字号/颜色/描边/背景；只留中文过滤排除插件层；自检出口新增插件层可见性/标记/父链遍历；手机版暂未同步
 
 
@@ -2220,6 +2220,33 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
                 if (/target-cue|source-cue|imt-cue|imt-captions-text/i.test(cls)) applyText(el);
             });
         } catch (e) {}
+    }
+
+    let pluginStyleTimer = 0;
+    let pluginStyleObs = null;
+    let pluginStyleRaf = 0;
+    function schedulePluginStyle() {
+        if (pluginStyleRaf) return;
+        pluginStyleRaf = requestAnimationFrame(() => {
+            pluginStyleRaf = 0;
+            try { stylePluginCaptions(); } catch (e) {}
+        });
+    }
+    function startPluginStyleLoop() {
+        if (!pluginStyleTimer) {
+            // 200ms 兜底：shadow 内节点逐句重建，MO 进不去 shadow 子树，仍需短轮询补
+            pluginStyleTimer = setInterval(() => { try { stylePluginCaptions(); } catch (e) {} }, 200);
+        }
+        if (!pluginStyleObs) {
+            try {
+                pluginStyleObs = new MutationObserver(() => { schedulePluginStyle(); });
+                pluginStyleObs.observe(document.documentElement, {
+                    childList: true, subtree: true, characterData: true,
+                    attributes: true, attributeFilter: ['style', 'class']
+                });
+            } catch (e) { pluginStyleObs = null; }
+        }
+        try { stylePluginCaptions(); } catch (e) {}
     }
 
     /** 当前 video 的播放器宿主（找不到返回 null）；合格字幕层必须落在它内部 */
@@ -4584,8 +4611,6 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
                     clampPageAnchoredSub(el, v);
                 } catch (e) { /* ignore */ }
             });
-            // 插件译文层在 Shadow DOM 内，外部 CSS 进不去：穿透 shadow 内联套面板外观（不接管定位）
-            try { stylePluginCaptions(); } catch (e) { /* ignore */ }
         }, 1200);
     }
 
@@ -7186,6 +7211,7 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
         try { bridgeVideoFullscreen(); } catch (e) {}
         applyStyle();
         ensureObserver();
+        try { startPluginStyleLoop(); } catch (e) { /* ignore */ }
         ensureFab();
         try { mirrorSyncOnConfig(); } catch (e) { /* ignore */ }
         document.addEventListener('keydown', onKey, true);
