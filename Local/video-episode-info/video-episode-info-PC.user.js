@@ -2,9 +2,11 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      11.8.5.5.0
+// @version      11.8.5.7.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.8.5.7.0 设置面板滚动条支持数字小键盘快捷键：➕（NumpadAdd）上移、➖（NumpadSubtract）下移，面板打开时滚动 .ets-body
+// @changelog   2026-12-19 11.8.5.6.0 修复非全屏字号/位置调节无效：收紧全屏误判（大播放器 iframe/根节点 class 不再当全屏），字号与定位统一用严格全屏判定；非全屏单独位置默认启用逻辑改为「非全屏时优先用非全屏档」
 // @changelog   2026-12-19 11.8.5.5.0 深度优化营销剧情型标题：「【FULL MOVIE · 谍战】+ 长段剧情简介」剥除中英混合营销/类型标签，纯剧情长句收敛为短标题；非全屏定位改为内嵌播放器窗口（参照框 absolute 铺满播放器根节点）
 // @changelog   2026-12-19 11.8.5.3.0 修复「隐藏页面悬浮设置按钮」刷新后复现：悬浮按钮显隐/锁定位置按全局键读取并归一布尔，避免站点键历史默认值盖掉全局选择；菜单/快捷键打开面板不再把显式隐藏强制写回显示并落盘；手机版同步
 // @changelog   2026-12-19 11.8.5.2.3 修 YouTube 站内换集/换页标题残留上一部：静态播放器数据按 videoId 过期后，先取实时页面 h1，og:title 静态 meta（SPA 跳转不刷新、滞后于上一部）降到最后兜底；手机版同步
@@ -1204,9 +1206,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
      * 传 fs 可复用调用方已经算好的全屏判定，避免重复检测。
      */
     function posParams(fs) {
-        const inFs = typeof fs === 'boolean' ? fs : isFullscreen();
+        // v11.8.5.6：必须用严格全屏判定，避免页面模式被当成全屏而一直吃全局 offsetY
+        const inFs = typeof fs === 'boolean' ? fs : isStrictFullscreen();
+        // 非全屏：勾了「单独设置」就用窗口档；未勾则仍用全局档（与面板文案一致）
         const useWin = !inFs && !!(config && config.windowPos === true);
-        // gv：null/undefined 走默认值（直接 Number(null) 会变成 0，把「没配过」误当成「贴顶」）
         const gv = (k, d) => (config && config[k] != null ? config[k] : d);
         const num = (v, d, lo, hi) => {
             const n = Number(v);
@@ -1231,13 +1234,21 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         };
     }
 
-    function isFullscreen() {
-        if (getNativeFullscreenElement()) return true;
-        if (document.webkitIsFullScreen === true || document.msFullscreenElement) return true;
-        // 播放器 iframe 大全屏（原生或 CSS 铺满）
-        try { if (getPlayerFullscreenIframe()) return true; } catch (e) {}
+    /**
+     * v11.8.5.6：严格全屏 —— 仅原生 Fullscreen API / 明确的网页全屏标记。
+     * 字号、非全屏位置、参照系（整屏 vs 播放窗口）一律以此为准，
+     * 避免「大尺寸播放器 / 带 fullscreen 字样的按钮 class / 铺满的 iframe」误判成全屏，
+     * 导致非全屏字号与位置档永远不生效。
+     */
+    function isStrictFullscreen() {
+        try {
+            if (getNativeFullscreenElement()) return true;
+        } catch (e) {}
+        try {
+            if (document.webkitIsFullScreen === true) return true;
+            if (document.msFullscreenElement) return true;
+        } catch (e) {}
         try { if (__etsCssFsActive) return true; } catch (e) {}
-        // 与时间脚本一致：iOS / 部分内核的 video 全屏标志
         try {
             if (document.webkitDisplayingFullscreen) return true;
             const vids = document.getElementsByTagName('video');
@@ -1245,37 +1256,34 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 if (vids[i].webkitDisplayingFullscreen) return true;
             }
         } catch (e) {}
-
-        // DPlayer 网页全屏：容器带 dplayer-fulled（huaren.live 等）
+        // 明确的网页全屏 class（容器本身，不是按钮）
         try {
             if (document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled')) return true;
         } catch (e) {}
+        try {
+            const vid = document.querySelector('video');
+            if (vid && vid.closest) {
+                const box = vid.closest('.dplayer, .artplayer, .art-video-player, .jwplayer, .video-js, .plyr, #movie_player, .html5-video-player, .iqp-player, .bpx-player-container');
+                if (box && box !== document.body && box !== document.documentElement) {
+                    const cls = String(box.getAttribute('class') || '');
+                    // 只认明确全屏态，不认笼统含 player 的节点
+                    if (/(^|[\s_-])(isfullscreen|is-fullscreen|fullscreened|dplayer-fulled|fulled|art-fullscreen|artplayer-fullscreen|ytp-fullscreen|web-fullscreen|page-fullscreen)([\s_-]|$)/i.test(cls)) {
+                        return true;
+                    }
+                }
+            }
+        } catch (e) {}
+        // 原生全屏落在 iframe 上
+        try {
+            const fs = getNativeFullscreenElement();
+            if (fs && String(fs.tagName || '').toUpperCase() === 'IFRAME') return true;
+        } catch (e) {}
+        return false;
+    }
 
-        // v6.0 通用站兜底：伪全屏只看 <video> 自己所在的播放器容器，
-        // 依旧不扫全站按钮，不会重现 v4.1 那种“控制条上的全屏按钮把全站判成全屏”的误判。
-        const vid = document.querySelector('video');
-        if (vid && vid.closest) {
-            const box = vid.closest('.dplayer, [class*="player" i],[id*="player" i],[class*="video" i]');
-            if (box && box !== document.body && box !== document.documentElement && hasFsClass(box)) return true;
-        }
-
-        // 伪全屏（CSS 全屏 / 网页全屏）：只看根容器和播放器容器，不看按钮
-        const roots = [
-            document.documentElement,
-            document.body,
-            document.querySelector('.iqp-player'),
-            document.querySelector('.iqp-player-container'),
-            document.querySelector('#flashbox'),
-            document.querySelector('#player'),
-            document.querySelector('.dplayer'),
-            document.querySelector('.player-container'),
-            document.querySelector('.playBox-area'),
-            document.querySelector('.player-wrap'),
-            document.querySelector('#movie_player'),
-            document.querySelector('.html5-video-player'),
-            document.querySelector('ytd-watch-flexy'),
-        ];
-        return roots.some(hasFsClass);
+    // 兼容旧调用：挂载/显隐仍走 isFullscreen，但内部改为严格判定，消除误判
+    function isFullscreen() {
+        return isStrictFullscreen();
     }
 
     // v4.1 关键修复 2：overlay 必须待在全屏元素子树里。
@@ -3004,7 +3012,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const now = Date.now();
         if (refBoxCache && now - refBoxAt < 80) return refBoxCache;
         refBoxAt = now;
-        if (isFullscreen()) {
+        // 严格全屏才用整屏；页面模式一律以播放器窗口为参照
+        if (isStrictFullscreen()) {
             refBoxCache = { left: 0, top: 0, width: rawViewportWidth(), height: rawViewportHeight(), fs: true };
         } else {
             refBoxCache = playerBox();
@@ -3385,7 +3394,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
         if (!titleEl) return;
         const theme = getTheme();
-        const isFS = isFullscreen();
+        const isFS = isStrictFullscreen();
         lastFsState = isFS;
         // 设置变更后刷新镜像（节流，避免与 sync 互相调用卡死）
         try {
@@ -6005,7 +6014,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // titleWrapFallback 仅在字符数明显变短时复位
         const prevWrap = titleWrapFallback;
         // v11.1.0.0.0：字号分两类 —— 全屏用「字号」，页面模式用「非全屏字号」（0 = 跟随）
-        const baseFs = (!isFullscreen() && Number(config.fontSizeWindow) > 0)
+        const baseFs = (!isStrictFullscreen() && Number(config.fontSizeWindow) > 0)
             ? Math.max(10, Number(config.fontSizeWindow))
             : Math.max(10, Number(config.fontSize) || 36);
         const viewportScale = config.adaptiveFontSize
@@ -6117,7 +6126,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const manual = Number(config.episodeFontSize) || 0;
         if (manual > 0) {
             // 手动值同样按当前缩放比例折算，小屏上不会比剧名还大
-            const mainFs = (!isFullscreen() && Number(config.fontSizeWindow) > 0)
+            const mainFs = (!isStrictFullscreen() && Number(config.fontSizeWindow) > 0)
                 ? Math.max(10, Number(config.fontSizeWindow))
                 : Math.max(1, Number(config.fontSize) || 36);
             const ratio = fs / mainFs;
@@ -7607,6 +7616,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 <label class="ets-divider">快捷键</label>
                 <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
                 <label>打开设置: <span id="ets-hotkeySettings" class="ets-kbd">${config.hotkeySettings}</span> <button id="ets-setSettingsKey" class="ets-mini-btn">修改</button></label>
+                <div class="ets-hint">面板滚动：数字小键盘 <span class="ets-kbd">➕</span> 上移　<span class="ets-kbd">➖</span> 下移</div>
 
                 <label class="ets-divider">设置头像</label>
                 <label>头像图片地址（留空 = 内置头像）</label>
@@ -8342,6 +8352,32 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             e.preventDefault();
             if (isPanelVisible()) setPanelVisible(false);
             else openSettingsPanel(true);
+        }
+
+        // v11.8.5.7：设置面板右侧滚动条 —— 数字小键盘 ➕上移 / ➖下移
+        // 仅在面板打开、且焦点不在输入框时生效；兼容 NumpadAdd/Subtract 与部分键盘的 + / -
+        if (isPanelVisible()) {
+            const t = e.target;
+            const typing = t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName || ''));
+            if (!typing) {
+                const code = e.code || '';
+                const key = e.key || '';
+                const isUp = code === 'NumpadAdd' || key === 'Add' || (code === 'NumpadAdd') || (key === '+' && e.location === 3);
+                const isDown = code === 'NumpadSubtract' || key === 'Subtract' || (key === '-' && e.location === 3);
+                // 再兜底：无 location 信息时，单独按下的 Numpad 加减（不带 Ctrl/Alt/Meta）
+                const isUp2 = !isUp && !e.ctrlKey && !e.altKey && !e.metaKey && (key === '+' || code === 'NumpadAdd');
+                const isDown2 = !isDown && !e.ctrlKey && !e.altKey && !e.metaKey && (key === '-' || code === 'NumpadSubtract');
+                if (isUp || isDown || isUp2 || isDown2) {
+                    const body = panelEl && panelEl.querySelector('.ets-body');
+                    if (body) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const step = Math.max(48, Math.round((body.clientHeight || 240) * 0.2));
+                        const dir = (isUp || isUp2) ? -1 : 1;
+                        body.scrollBy({ top: dir * step, left: 0, behavior: 'smooth' });
+                    }
+                }
+            }
         }
     });
 
