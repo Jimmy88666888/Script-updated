@@ -2,14 +2,14 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      11.8.5.3.0
+// @version      11.8.5.5.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.8.5.5.0 深度优化营销剧情型标题：「【FULL MOVIE · 谍战】+ 长段剧情简介」剥除中英混合营销/类型标签，纯剧情长句收敛为短标题；非全屏定位改为内嵌播放器窗口（参照框 absolute 铺满播放器根节点）
 // @changelog   2026-12-19 11.8.5.3.0 修复「隐藏页面悬浮设置按钮」刷新后复现：悬浮按钮显隐/锁定位置按全局键读取并归一布尔，避免站点键历史默认值盖掉全局选择；菜单/快捷键打开面板不再把显式隐藏强制写回显示并落盘；手机版同步
 // @changelog   2026-12-19 11.8.5.2.3 修 YouTube 站内换集/换页标题残留上一部：静态播放器数据按 videoId 过期后，先取实时页面 h1，og:title 静态 meta（SPA 跳转不刷新、滞后于上一部）降到最后兜底；手机版同步
 // @changelog   2026-12-19 11.8.5.2.2 标题简介分隔补充汉字竖线「丨」：「【谍战剧】惊变湘江 02丨剧情简介…」这类标题只取剧名+集数，竖线后的剧情简介不再被带进剧名；手机版同步
 // @changelog   2026-12-19 11.8.5.2.1 修复 SPA 切到新视频后悬浮标题残留上一部：YouTube 静态播放器数据（ytInitialPlayerResponse）站内跳转不刷新，按 videoId 校验过期即回退实时页面标题；切换页面时重置上一部标题的稳定度缓存，避免旧标题停留；手机版同步
-// @changelog   2026-12-19 11.8.5.2.0 补充英文营销前缀标签识别：【FULL MOIVE】【FULL MOVIE】【Official Trailer】【Complete Series】【HD】【Anime】这类由英文类型/营销词组成的【】标签一律剥除，保留后面的英文片名（如 They Killed His Master—Until the Shaolin Monk）；全英文长片名不再按首词截断；手机版同步
 
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
@@ -1602,11 +1602,21 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (!titleEl || !config.enabled) return;
             const text = (titleEl.textContent || '').trim();
             if (!text && !overlayHasText) return;
-            // 确保挂在顶层 body
-            if (titleEl.parentElement !== document.body && document.body) {
-                try { document.body.appendChild(titleEl); } catch (e) {}
+            // 仅 CSS 伪全屏降级时抬到顶层；普通页面必须留在 #evt-box-frame 内嵌播放器
+            let cssFs = false;
+            try { cssFs = !!__etsCssFsActive; } catch (e) { cssFs = false; }
+            if (cssFs) {
+                if (titleEl.parentElement !== document.body && document.body) {
+                    try { document.body.appendChild(titleEl); } catch (e) {}
+                }
+                titleEl.style.setProperty('position', 'fixed', 'important');
+            } else {
+                try {
+                    const frame = (typeof ensureBoxFrame === 'function') ? ensureBoxFrame() : null;
+                    if (frame && titleEl.parentElement !== frame) frame.appendChild(titleEl);
+                    titleEl.style.setProperty('position', 'absolute', 'important');
+                } catch (e) { /* ignore */ }
             }
-            titleEl.style.setProperty('position', 'fixed', 'important');
             titleEl.style.setProperty('z-index', '2147483647', 'important');
             titleEl.style.setProperty('display', 'block', 'important');
             titleEl.style.setProperty('opacity', '1', 'important');
@@ -2382,6 +2392,16 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
                 && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) return fsEl;
         } catch (e) { /* ignore */ }
+        try {
+            const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
+            if (dpFull) return dpFull;
+        } catch (e) { /* ignore */ }
+        try {
+            if (typeof findPlayerRoot === 'function') {
+                const root = findPlayerRoot();
+                if (root) return root;
+            }
+        } catch (e) { /* ignore */ }
         return document.body || document.documentElement;
     }
 
@@ -2860,61 +2880,141 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return { left: 0, top: 0, width: 320, height: 180, fs: false, pip: true };
     }
 
-    // ============ 参照系（v11.1.0.0.0） ============
-    // 页面模式：一切尺寸/位置以「播放窗口」为准（video 的矩形），整块剧名必须留在窗口内；
-    // 全屏模式：以整个屏幕（视口）为准。
-    // 这样窗口播放时不会跑到播放器外面（比如压到网页正文、被顶部导航挡住），
-    // 而全屏时又能用满整屏高度折列。
+    // ============ 参照系（v11.8.5.5.0） ============
+    // 页面模式：剧名内嵌进「播放器窗口」——参照框挂在播放器根节点内 absolute 铺满，
+    // 百分比/折列/贴边一律相对播放窗口，不再按整页视口算。
+    // 全屏模式：挂进 fullscreenElement（或网页全屏容器），以整屏为参照。
     const SITE_BOX_SEL = '.iqp-player, .iqp-player-container, #flashbox, .txp_player, .txp_player_wrap,' +
         ' .bpx-player-container, #bilibili-player, .mgtv-player, #movie_player, .html5-video-player,' +
-        ' .dplayer, .artplayer, .art-video-player, .jwplayer, .video-js, .plyr, .MacPlayer, #player-con, #mplayer';
+        ' .dplayer, .artplayer, .art-video-player, .jwplayer, .video-js, .plyr, .MacPlayer, #player-con, #mplayer,' +
+        ' .player-container, .player-wrap, .playBox-area, #player, .video-player, .player-box, .hl-player-wrap';
 
-    function playerBox() {
-        if (isPip()) return pipSizeBox();
-        let r = null;
+    function findBestVideo() {
+        let best = null;
+        let bestArea = 0;
         try {
             const vids = document.querySelectorAll('video');
             for (let i = 0; i < vids.length; i++) {
                 const v = vids[i];
-                if (v.paused && v.readyState < 2) continue;
-                const b = v.getBoundingClientRect();
-                if (b && b.width > 160 && b.height > 90) { r = b; break; }
+                try {
+                    if (v.muted && v.loop && !v.controls) continue;
+                    const r = v.getBoundingClientRect();
+                    if (!r || r.width < 160 || r.height < 90) continue;
+                    const cs = window.getComputedStyle ? getComputedStyle(v) : null;
+                    if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0)) continue;
+                    const area = r.width * r.height;
+                    if (area > bestArea) { bestArea = area; best = v; }
+                } catch (e) { /* ignore */ }
             }
-            if (!r) {
-                for (let i = 0; i < vids.length; i++) {
-                    const b = vids[i].getBoundingClientRect();
-                    if (b && b.width > 160 && b.height > 90) { r = b; break; }
-                }
+        } catch (e) { /* ignore */ }
+        return best;
+    }
+
+    function findPlayerRoot() {
+        try {
+            const fsEl = getNativeFullscreenElement();
+            if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
+                && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) {
+                return fsEl;
             }
-            if (!r) {
-                const box = document.querySelector(SITE_BOX_SEL);
-                if (box) {
-                    const b = box.getBoundingClientRect();
-                    if (b && b.width > 160 && b.height > 90) r = b;
+        } catch (e) { /* ignore */ }
+        try {
+            const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
+            if (dpFull) return dpFull;
+        } catch (e) { /* ignore */ }
+
+        const vid = findBestVideo();
+        if (vid) {
+            try {
+                const known = vid.closest && vid.closest(SITE_BOX_SEL);
+                if (known && known !== document.body && known !== document.documentElement) return known;
+            } catch (e) { /* ignore */ }
+            let p = vid.parentElement;
+            let candidate = null;
+            let vr = null;
+            try { vr = vid.getBoundingClientRect(); } catch (e) { vr = null; }
+            for (let i = 0; p && i < 10; i++) {
+                if (p === document.body || p === document.documentElement) break;
+                if (NO_CHILD_RENDER_TAGS.has(p.tagName)) { p = p.parentElement; continue; }
+                try {
+                    const pr = p.getBoundingClientRect();
+                    if (vr && pr.width >= vr.width * 0.88 && pr.height >= vr.height * 0.88
+                        && pr.width > 160 && pr.height > 90) {
+                        candidate = p;
+                        const mark = ((p.id || '') + ' ' + (typeof p.className === 'string' ? p.className : '')).toLowerCase();
+                        if (/player|video|dplayer|artplayer|bpx-|iqp-|txp_|movie_player|html5-video/.test(mark)) {
+                            return p;
+                        }
+                    }
+                } catch (e) { /* ignore */ }
+                p = p.parentElement;
+            }
+            if (candidate) return candidate;
+            if (vid.parentElement && vid.parentElement !== document.body
+                && vid.parentElement !== document.documentElement
+                && !NO_CHILD_RENDER_TAGS.has(vid.parentElement.tagName)) {
+                return vid.parentElement;
+            }
+        }
+
+        try {
+            const boxes = document.querySelectorAll(SITE_BOX_SEL);
+            let best = null;
+            let bestArea = 0;
+            for (let i = 0; i < boxes.length; i++) {
+                const el = boxes[i];
+                try {
+                    const r = el.getBoundingClientRect();
+                    if (!r || r.width < 160 || r.height < 90) continue;
+                    const area = r.width * r.height;
+                    if (area > bestArea) { bestArea = area; best = el; }
+                } catch (e) { /* ignore */ }
+            }
+            if (best) return best;
+        } catch (e) { /* ignore */ }
+        return null;
+    }
+
+    function playerBox() {
+        if (isPip()) return pipSizeBox();
+        try {
+            const root = findPlayerRoot();
+            if (root && root !== document.body && root !== document.documentElement) {
+                const r = root.getBoundingClientRect();
+                if (r && r.width > 160 && r.height > 90) {
+                    return { left: r.left, top: r.top, width: r.width, height: r.height, fs: false };
                 }
             }
         } catch (e) { /* ignore */ }
-        if (!r) return { left: 0, top: 0, width: rawViewportWidth(), height: rawViewportHeight(), fs: false };
-        return { left: r.left, top: r.top, width: r.width, height: r.height, fs: false };
+        const vid = findBestVideo();
+        if (vid) {
+            try {
+                const r = vid.getBoundingClientRect();
+                if (r && r.width > 160 && r.height > 90) {
+                    return { left: r.left, top: r.top, width: r.width, height: r.height, fs: false };
+                }
+            } catch (e) { /* ignore */ }
+        }
+        return { left: 0, top: 0, width: rawViewportWidth(), height: rawViewportHeight(), fs: false };
     }
 
     let refBoxCache = null;
     let refBoxAt = 0;
     function refBox() {
         const now = Date.now();
-        if (refBoxCache && now - refBoxAt < 100) return refBoxCache;
+        if (refBoxCache && now - refBoxAt < 80) return refBoxCache;
         refBoxAt = now;
         if (isFullscreen()) {
             refBoxCache = { left: 0, top: 0, width: rawViewportWidth(), height: rawViewportHeight(), fs: true };
         } else {
             refBoxCache = playerBox();
+            refBoxCache.fs = false;
         }
         return refBoxCache;
     }
     function refTop() { return Math.round(refBox().top); }
     function refLeft() { return Math.round(refBox().left); }
 
-    // 折列 / 容量 / 自适应字号都走这两个函数：页面模式自动变成「播放窗口的宽高」
     function viewportHeight() {
         const b = refBox();
         return Math.round(b.height) || rawViewportHeight();
@@ -2925,26 +3025,64 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return Math.round(b.width) || rawViewportWidth();
     }
 
-    // ---------- 标题层容器：尺寸与参照系完全一致，超出即裁掉 ----------
     let boxFrame = null;
     function ensureBoxFrame() {
         const b = refBox();
-        const host = frameHostFor();
+        const playerRoot = findPlayerRoot();
+        let host = null;
+        try {
+            const fsEl = getNativeFullscreenElement();
+            if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
+                && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) {
+                host = fsEl;
+            }
+        } catch (e) { /* ignore */ }
+        if (!host) {
+            try {
+                const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
+                if (dpFull) host = dpFull;
+            } catch (e) { /* ignore */ }
+        }
+        if (!host && playerRoot) host = playerRoot;
+        if (!host) host = frameHostFor();
+
         if (!boxFrame || !boxFrame.isConnected) {
             boxFrame = document.createElement('div');
             boxFrame.id = 'evt-box-frame';
-            host.appendChild(boxFrame);
         }
         if (boxFrame.parentElement !== host) {
-            try { host.appendChild(boxFrame); } catch (e) { /* ignore */ }
+            try { host.appendChild(boxFrame); } catch (e) {
+                try { (document.body || document.documentElement).appendChild(boxFrame); host = boxFrame.parentElement; } catch (e2) { /* ignore */ }
+            }
         }
+
+        const embed = !!(host && host !== document.body && host !== document.documentElement);
+        if (embed) {
+            try {
+                const pos = window.getComputedStyle(host).position;
+                if (!pos || pos === 'static') host.style.setProperty('position', 'relative');
+            } catch (e) { /* ignore */ }
+        }
+
         const st = boxFrame.style;
-        st.setProperty('position', 'fixed', 'important');
-        st.setProperty('left', Math.round(b.left) + 'px', 'important');
-        st.setProperty('top', Math.round(b.top) + 'px', 'important');
-        st.setProperty('width', Math.round(b.width) + 'px', 'important');
-        st.setProperty('height', Math.round(b.height) + 'px', 'important');
-        // 全部镶嵌于窗口内：多出来的部分直接裁掉，不允许跑到播放器外面
+        if (embed) {
+            st.setProperty('position', 'absolute', 'important');
+            st.setProperty('left', '0', 'important');
+            st.setProperty('top', '0', 'important');
+            st.setProperty('right', '0', 'important');
+            st.setProperty('bottom', '0', 'important');
+            st.setProperty('width', '100%', 'important');
+            st.setProperty('height', '100%', 'important');
+            st.removeProperty('inset');
+        } else {
+            st.setProperty('position', 'fixed', 'important');
+            st.setProperty('left', Math.round(b.left) + 'px', 'important');
+            st.setProperty('top', Math.round(b.top) + 'px', 'important');
+            st.setProperty('width', Math.round(b.width) + 'px', 'important');
+            st.setProperty('height', Math.round(b.height) + 'px', 'important');
+            st.removeProperty('right');
+            st.removeProperty('bottom');
+        }
         st.setProperty('overflow', 'hidden', 'important');
         st.setProperty('pointer-events', 'none', 'important');
         st.setProperty('margin', '0', 'important');
@@ -2952,8 +3090,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         st.setProperty('border', '0', 'important');
         st.setProperty('background', 'transparent', 'important');
         st.setProperty('z-index', b.fs ? '2147483646' : '99999', 'important');
-        // 建立包含块：绝对定位的子元素按这个框量 %，不再按视口
         st.setProperty('contain', 'layout paint', 'important');
+        st.setProperty('transform', 'none', 'important');
+        st.setProperty('box-sizing', 'border-box', 'important');
         return boxFrame;
     }
 
@@ -3855,14 +3994,26 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             const inner0 = bookM0[1].trim();
             if (inner0 && !/^\d+$/.test(inner0) && !/第\s*\d{1,4}\s*[集话期章]/.test(src)) themeName = inner0;
         }
-        const tagM = src.match(/^[【\[]\s*([^】\]]{2,40})\s*[】\]]\s*([\s\S]*)$/);
+        const tagM = src.match(/^[【\[]\s*([^】\]]{2,50})\s*[】\]]\s*([\s\S]*)$/);
         if (tagM) {
             const tag = tagM[1].trim();
             const rest = (tagM[2] || '').trim();
-            const isMeta = /(\d{4}|最新|电影|电视剧|预告|花絮|合集|HD|超清|4K|VIP|ENG\s*SUB|频道|影院|字幕)/i.test(tag) || isEnMarketingTag(tag);
-            if (isMeta) src = rest || tag;
-            else if (rest.length >= 4 && !/第\s*\d/.test(rest) && !/\bEP\s*\d/i.test(rest) && !/^[^\s|｜丨]{2,20}?\s*0*\d{1,3}\s*[|｜丨／/]/.test(rest)) themeName = tag;
-            src = src.replace(/^[【\[]\s*([^】\]]{2,40})\s*[】\]]\s*/, ' $1 ');
+            const isMeta = (typeof isMarketingBracketTag === 'function')
+                ? isMarketingBracketTag(tag)
+                : (/(\d{4}|最新|电影|電影|电视剧|预告|花絮|合集|HD|超清|4K|VIP|ENG\s*SUB|频道|影院|字幕|FULL\s*MOV)/i.test(tag) || isEnMarketingTag(tag));
+            if (isMeta) {
+                src = rest || '';
+                if (src && typeof isPlotSynopsis === 'function' && isPlotSynopsis(src)) {
+                    const compact = (typeof compactPlotTitle === 'function') ? compactPlotTitle(src) : '';
+                    if (compact) themeName = compact;
+                }
+            } else if (rest.length >= 4 && !/第\s*\d/.test(rest) && !/\bEP\s*\d/i.test(rest) && !/^[^\s|｜丨]{2,20}?\s*0*\d{1,3}\s*[|｜丨／/]/.test(rest)) {
+                if (!isGenreOrMarketing(tag)) themeName = tag;
+                else src = rest || tag;
+            }
+            if (!isMeta) {
+                src = src.replace(/^[【\[]\s*([^】\]]{2,50})\s*[】\]]\s*/, ' $1 ');
+            }
         }
         // v12.8：营销感叹词（太燃了！/必看！）不是片名
         src = src.replace(/^(?:太燃了|太爽了|太炸了|必看|强烈推荐|強烈推薦|超燃|燃爆|炸裂|震撼)[！!，,、:：\s]*/, ' ').replace(/\s+/g, ' ').trim() || src;
@@ -3872,6 +4023,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 竖线（|）后多为简介 / 演员表，只取前段
         let head = themeName || src.split(/\s*[|｜丨]\s*/)[0].trim();
         if (head.length < 2) head = src || original;
+        if (!themeName && head && typeof isPlotSynopsis === 'function' && isPlotSynopsis(head)) {
+            const compact = (typeof compactPlotTitle === 'function') ? compactPlotTitle(head) : '';
+            if (compact) head = compact;
+        } else if (themeName && typeof isPlotSynopsis === 'function' && isPlotSynopsis(themeName)) {
+            const compact = (typeof compactPlotTitle === 'function') ? compactPlotTitle(themeName) : '';
+            if (compact) head = compact;
+        }
         // v12.8：【主题】+「片名+集数」正文（如【权谋探案】六扇门凶案录01 | …）——正文片名优先
         if (!themeName) {
             const rawLead = String(original).replace(/^[【\[][^】\]]{0,40}[】\]]\s*/, '');
@@ -4274,14 +4432,88 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         'full', 'movie', 'moive', 'film', 'episode', 'episodes', 'ep', 'drama', 'series', 'serial',
         'complete', 'hd', '4k', '1080p', '720p', '480p', 'official', 'trailer', 'teaser', 'clip',
         'subtitled', 'eng', 'sub', 'subs', 'dubbed', 'anime', 'cartoon', 'documentary',
-        'short', 'online', 'watch', 'free', 'vlog'
+        'short', 'online', 'watch', 'free', 'vlog', 'new', 'latest', 'exclusive', 'premiere'
     ]);
-    const EN_MARKETING_STRICT = /movie|moive|film|episode|drama|series|complete|trailer|teaser|full|hd|4k|sub|dubbed|anime|documentary|short|official|clip|cartoon|free|online|watch/i;
-    // 整段拆词后每个词都在营销词表内，且至少命中一个体裁/营销词，才判为英文营销标签
+    const EN_MARKETING_STRICT = /movie|moive|film|episode|drama|series|complete|trailer|teaser|full|hd|4k|sub|dubbed|anime|documentary|short|official|clip|cartoon|free|online|watch|premiere/i;
+    const CN_GENRE_TOKEN = /^(?:谍战|諜戰|抗战|抗戰|军旅|軍旅|年代|都市|古装|古裝|历史|歷史|悬疑|爱情|愛情|喜剧|恐怖|科幻|动作|動作|战争|戰爭|犯罪|枪战|槍戰|奇幻|武侠|武俠|仙侠|仙俠|宫廷|甜宠|霸总|重生|穿越|短剧|网剧|網劇|剧情|大片|电影|電影|电视剧|電視劇|综艺|綜藝|动漫|動漫|纪录片|紀錄片|警匪|商战|商戰|家庭|青春|校园|玄幻|言情)$/;
     function isEnMarketingTag(seg) {
-        const parts = String(seg || '').toLowerCase().split(/[\s\-–—_/.,()（）]+/).filter(Boolean);
+        const parts = String(seg || '').toLowerCase().split(/[\s\-–—_/.,()（）·•・‧]+/).filter(Boolean);
         if (!parts.length) return false;
         return parts.every(p => EN_MARKETING_WORDS.has(p)) && parts.some(p => EN_MARKETING_STRICT.test(p));
+    }
+    function isMixedMarketingTag(seg) {
+        const raw = String(seg || '').trim();
+        if (!raw) return false;
+        if (isEnMarketingTag(raw)) return true;
+        if (/\b(full\s*movies?|full\s*moive|complete\s*series|official\s*trailer|watch\s*online)\b/i.test(raw)) {
+            const rest = raw.replace(/[A-Za-z0-9]+/g, ' ')
+                .replace(/[\s\-–—_/.,()（）·•・‧|｜丨]+/g, ' ')
+                .trim();
+            if (!rest) return true;
+            const toks = rest.split(/\s+/).filter(Boolean);
+            if (toks.length && toks.every(t => CN_GENRE_TOKEN.test(t) || isGenreOrMarketing(t))) return true;
+            if (toks.length <= 2 && toks.every(t => /[\u4e00-\u9fff]{1,4}/.test(t))) return true;
+        }
+        const parts = raw.split(/[\s\-–—_/.,()（）·•・‧|｜丨]+/).filter(Boolean);
+        if (parts.length < 2) return isEnMarketingTag(raw) || CN_GENRE_TOKEN.test(raw);
+        let enOrGenre = 0;
+        for (let i = 0; i < parts.length; i++) {
+            const p = parts[i];
+            const low = p.toLowerCase();
+            if (EN_MARKETING_WORDS.has(low) || EN_MARKETING_STRICT.test(low) || CN_GENRE_TOKEN.test(p) || isGenreOrMarketing(p)) {
+                enOrGenre++;
+            } else if (/^[A-Za-z]{1,3}$/.test(p)) {
+                enOrGenre++;
+            } else {
+                return false;
+            }
+        }
+        return enOrGenre >= 2 && parts.some(p => EN_MARKETING_WORDS.has(p.toLowerCase()) || EN_MARKETING_STRICT.test(p));
+    }
+    function isMarketingBracketTag(tag) {
+        const t = String(tag || '').trim();
+        if (!t) return true;
+        if (isEnMarketingTag(t) || isMixedMarketingTag(t)) return true;
+        if (isGenreOrMarketing(t)) return true;
+        if (/(?:\d{4}|最新|电影|電影|电视剧|電視劇|预告|花絮|合集|全集|完整版|高清|超清|蓝光|藍光|4K|HD|VIP|字幕|中字|频道|影院|ENG\s*SUB|FULL\s*MOV)/i.test(t)) return true;
+        const letters = (t.match(/[A-Za-z]/g) || []).length;
+        if (letters >= 4 && EN_MARKETING_STRICT.test(t)) return true;
+        return false;
+    }
+    function isPlotSynopsis(s) {
+        const t = String(s || '').replace(/\s+/g, ' ').trim();
+        if (!t) return false;
+        const cjk = (t.match(/[\u4e00-\u9fff]/g) || []).length;
+        if (cjk < 16) return false;
+        const commas = (t.match(/[，,、；;]/g) || []).length;
+        if (/(一边.{0,12}一边|步步紧逼|身陷|重重包围|斗智斗勇|生死对决|惊险绝伦|上演|却不料|不料|竟然|为了|不得不|暗中|隐藏真实身份|特务机关|王牌特工)/.test(t)) return true;
+        if (cjk >= 22 && commas >= 2) return true;
+        if (cjk >= 28 && commas >= 1 && /[的了在与和是被把让他她它们]/.test(t)) return true;
+        return false;
+    }
+    function compactPlotTitle(s) {
+        let t = String(s || '').replace(/\s+/g, ' ').trim();
+        if (!t) return '';
+        t = t.replace(/^[【\[][^】\]]{0,50}[】\]]\s*/, '').trim();
+        t = t.replace(/^(?:full\s*movies?|full\s*moive|complete\s*series)(?:\s*[·•・‧]\s*[\u4e00-\u9fff]{1,6})?\s*/i, '').trim();
+        let m = t.match(/^([\u4e00-\u9fffA-Za-z0-9·•]{2,24}?)[，,、。！？!?；;]/);
+        let head = m ? m[1].trim() : '';
+        if (!head) {
+            m = t.match(/^([\u4e00-\u9fff]{4,16})/);
+            head = m ? m[1] : t.slice(0, 12);
+        }
+        head = head
+            .replace(/(?:步步紧逼|身陷重重包围|重重包围|斗智斗勇|生死对决|惊险绝伦|隐藏真实身份|真实身份).*$/, '')
+            .replace(/(?:步步|身陷|紧逼|包围|对决|上演|隐藏|却|竟然)$/, '')
+            .replace(/[的了在与和是被把让]$/, '')
+            .trim();
+        if (head.length > 8) head = head.slice(0, 8);
+        if (head.length < 2) {
+            const fb = t.replace(/[，,、。！？!?；;].*$/, '').trim();
+            head = fb.slice(0, 8);
+        }
+        head = head.replace(/[\s\-—–_|·•]+$/g, '').trim();
+        return head.length >= 2 ? head : '';
     }
 
     function isGenreOrMarketing(s) {
@@ -4631,10 +4863,18 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
 
     // v6.8.26：找不到具体剧名时，取完整第一句（到逗号/句号前），避免「花41元从中国坐火车去蒙」被截断
+    // v11.8.5.5：纯剧情简介走 compactPlotTitle，避免竖排一整篇
     function firstSentenceTitle(raw) {
         let s = String(raw || '').replace(/\s+/g, ' ').trim();
         if (!s) return '';
         s = s.replace(/^[\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}🔥⭐️✨]+/u, '').trim();
+        try {
+            const stripped = s.replace(/^[【\[][^】\]]{0,50}[】\]]\s*/, '').trim();
+            if (typeof isPlotSynopsis === 'function' && isPlotSynopsis(stripped)) {
+                const c = (typeof compactPlotTitle === 'function') ? compactPlotTitle(stripped) : '';
+                if (c) return c;
+            }
+        } catch (e) {}
         // 去掉常见频道尾巴与话题标签
         s = s.replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
         s = s.replace(/[#＃]\s*[\u4e00-\u9fffA-Za-z0-9_·•]{1,24}/g, ' ').replace(/\s+/g, ' ').trim();
@@ -4684,7 +4924,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // v12.8：先剥「【2026最新電影】」这类年份+类型标签（营销规则别把它当片名），营销感叹词也别当片名
         t = t
             .replace(/[【\[][^】\]]{0,30}(?:\d{4}|最新|高清|超清|藍光|蓝光|4K|HD|中字|字幕|完整版|全集|合集|预告|花絮|解說|解说|推薦|推荐)[^】\]]{0,30}[】\]]/g, ' ')
-            .replace(/[【\[]\s*(?:full|movie|moive|film|episode|episodes|drama|series|complete|hd|4k|1080p|720p|480p|official|trailer|teaser|clip|subtitled|eng\s*sub|dubbed|anime|cartoon|documentary|short|online|watch|free)(?:\s+(?:full|movie|moive|film|episode|hd|4k|1080p|720p|complete|series|official|trailer|sub|subtitled|dubbed|anime|short|clip|online|watch|free))*\s*[】\]]/gi, ' ')
+            .replace(/[【\[]\s*(?:full|movie|moive|film|episode|episodes|drama|series|complete|hd|4k|1080p|720p|480p|official|trailer|teaser|clip|subtitled|eng\s*sub|dubbed|anime|cartoon|documentary|short|online|watch|free)(?:\s+(?:full|movie|moive|film|episode|hd|4k|1080p|720p|complete|series|official|trailer|sub|subtitled|dubbed|anime|short|clip|online|watch|free))*(?:\s*[·•・‧/\-]\s*[\u4e00-\u9fff]{1,8})?\s*[】\]]/gi, ' ')
+            .replace(/[【\[]\s*(?:full\s*movies?|full\s*moive|complete\s*series|official\s*trailer)[^】\]]{0,20}[】\]]/gi, ' ')
+            .replace(/[【\[]\s*[^】\]]{0,40}[】\]]/g, function (m) {
+                const inner = m.replace(/^[【\[]\s*|\s*[】\]]$/g, '');
+                try {
+                    if (typeof isMarketingBracketTag === 'function' && isMarketingBracketTag(inner)) return ' ';
+                } catch (e) {}
+                return m;
+            })
             .replace(/^(?:太燃了|太爽了|太炸了|必看|强烈推荐|強烈推薦|超燃|燃爆|炸裂|震撼)[！!，,、:：\s]*/, ' ')
             .replace(/\s+/g, ' ').trim() || t;
         // 正文开头就是「片名+集数」（如 六扇门凶案录01 | …）时优先正文，别让【主题】抢走片名
