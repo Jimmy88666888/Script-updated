@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.5.3.5.3
+// @version      11.5.3.5.4
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.5.3.5.4 自检出口插件层遍历递归穿透 open Shadow DOM（标注是否位于 shadow 内），避免沉浸式字幕藏在 shadow 根下时诊断为空
 // @changelog   2026-12-19 11.5.3.5.3 插件译文层纯外观再收敛：不再接管插件层定位（位置交还给插件自身），只套字号/颜色/描边/背景；只留中文过滤排除插件层；自检出口新增插件层可见性/标记/父链遍历；手机版暂未同步
 // @changelog   2026-12-19 11.5.3.5.2 翻译/双语插件译文层改为只调外观：不再纳入镜像覆盖与源层隐藏链路（不抄字、不盖层、不挂覆盖层监听），字号/颜色/描边/背景/位置仍由面板纯外观 CSS 调节；外挂字幕启用时仍走样式隐藏译文层；手机版暂未同步
 // @changelog   2026-12-19 11.5.3.5.1 收敛翻译插件字幕适配选择器：按沉浸式翻译真实注入层（.imt-caption-* / .imt-captions-text / .imt-cue）命中译文层，剔除未命中的臆造类名与误伤正文译文段落的宽前缀；手机版同步
 // @changelog   2026-12-19 11.5.3.5.0 适配翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：译文跟随面板字号/颜色/描边/背景并按播放器贴底，纳入字幕源收集与镜像记录；外挂字幕启用时一并隐藏译文层，避免两层叠加；手机版同步
-// @changelog   2026-12-19 11.5.3.4.0 新增「字号随播放窗口比例自动调整」：小窗按基准 1200×720 等比缩小字幕字号（面板可开关，按站记忆）；适配画中画（PiP），进入/退出小窗重算字幕定位与字号（PiP 小窗为浏览器独立悬浮窗，页面字幕浮层无法进入小窗内显示）
 
 
 
@@ -5314,13 +5314,18 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
             let plugins = [];
             try {
                 const pSel = '.imt-caption-container, .imt-caption-window, .imt-caption-window-top, .imt-captions-text, .imt-cue, .source-cue, .target-cue, .immersive-translate-scrimba-caption, [class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
-                document.querySelectorAll(pSel).forEach((el) => {
+                const seen = new Set();
+                const pushEl = (el, inShadow) => {
+                    if (seen.has(el)) return;
+                    seen.add(el);
                     let cs = null;
                     try { cs = getComputedStyle(el); } catch (e) {}
                     const chain = [];
-                    try { let n = el.parentElement; while (n && chain.length < 4) { chain.push(String(n.className || n.id || n.tagName).slice(0, 28)); n = n.parentElement; } } catch (e) {}
+                    let n = el.parentElement;
+                    while (n && chain.length < 4) { chain.push(String(n.className || n.id || n.tagName).slice(0, 28)); n = n.parentElement; }
                     plugins.push({
                         cls: String(el.className || '').slice(0, 60),
+                        shadow: !!inShadow,
                         文字: String(el.textContent || '').trim().slice(0, 24),
                         disp: cs ? cs.display : '?', vis: cs ? cs.visibility : '?', op: cs ? cs.opacity : '?',
                         内联disp: el.style.display, 内联vis: el.style.visibility, 内联op: el.style.opacity,
@@ -5330,7 +5335,18 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
                         cn: el.getAttribute(CN_ONLY_ATTR),
                         父链: chain
                     });
-                });
+                };
+                const collect = (root, inShadow) => {
+                    let els = [];
+                    try { els = Array.from(root.querySelectorAll(pSel)); } catch (e) {}
+                    els.forEach((el) => pushEl(el, inShadow));
+                    try {
+                        Array.from(root.querySelectorAll('*')).forEach((el) => {
+                            if (el.shadowRoot) collect(el.shadowRoot, true);
+                        });
+                    } catch (e) {}
+                };
+                collect(document, false);
             } catch (e) { plugins = [{ err: String(e && e.message || e) }]; }
             let cue = null;
             if (localCues.length && v) {
