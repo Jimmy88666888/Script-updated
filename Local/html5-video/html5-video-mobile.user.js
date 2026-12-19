@@ -2374,7 +2374,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         
         #${uid} .gt-toggle-btn { position: absolute; width: auto !important; height: ${26 * S}px; min-width: ${26 * S}px; padding: 0 ${8 * S}px; border-radius: 99px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; z-index: 2147483648; touch-action: none; color: #fff; pointer-events: auto !important; box-sizing: border-box; transition: opacity 0.3s; }
         #${uid} .gt-toggle-btn svg { width: ${15 * S}px; height: ${15 * S}px; }
-        #${uid} .gt-action-row { position: absolute; left: 4px; right: 4px; bottom: calc(var(--gt-pb-h, 3px) + 5px); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; z-index: 2147483647; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+        #${uid} .gt-action-row { position: absolute; left: var(--gt-btn-ml, 4px); right: var(--gt-btn-mr, 4px); bottom: calc(var(--gt-pb-h, 3px) + 5px); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; z-index: 2147483647; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+        #${uid} .gt-action-row.gt-btn-single { flex-wrap: nowrap; overflow: hidden; justify-content: flex-start; }
         #${uid}.gt-ui-visible .gt-action-row { opacity: 1; }
         #${uid}.gt-force-show .gt-action-row { opacity: 1; }
         #${uid} .gt-action-row .gt-btn-base { position: static !important; flex: 0 0 auto; margin: 0 !important; opacity: 0.85 !important; pointer-events: auto !important; }
@@ -2408,6 +2409,15 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         #${uid} .gt-action-row .gt-btn-base:not(.gt-toggle-btn) { transform: none; }
         #${uid} .gt-action-row .gt-btn-base:not(.gt-toggle-btn):nth-child(odd) { transform: translateY(-5px); }
         #${uid} .gt-action-row .gt-btn-base:not(.gt-toggle-btn):nth-child(even) { transform: translateY(5px); }
+        #${uid} .gt-action-row.gt-btn-single .gt-btn-base:not(.gt-toggle-btn) { transform: none !important; }
+
+        /* 右侧信息竖列 */
+        #${uid} .gt-info-col { position: absolute; top: 10px; right: var(--gt-info-mr, 10px); display: flex; flex-direction: column; gap: 6px; align-items: flex-end; z-index: 2147483647; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+        #${uid}.gt-ui-visible .gt-info-col { opacity: 1; }
+        #${uid}.gt-force-show .gt-info-col { opacity: 1; }
+        #${uid} .gt-info-chip { display: flex; align-items: center; justify-content: center; max-width: 46vw; padding: 3px 8px; border-radius: 99px; background: rgba(0,0,0,.45); color: #fff; font-size: 11px; font-weight: 700; font-family: system-ui; font-variant-numeric: tabular-nums; white-space: nowrap; filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
+        #${uid} .gt-info-chip svg { width: 14px; height: 14px; }
+        #${uid} .gt-info-chip.gt-col-hidden { display: none !important; }
         
         #${uid}:not(.gt-ui-visible) .gt-classic-mode { opacity: 0 !important; pointer-events: none !important; }
         
@@ -3650,11 +3660,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
 
             updateBufferVisual();
 
-            const cL = GM_getValue('gt_col_l', 0);
-            const cR = GM_getValue('gt_col_r', 0);
-            if (cL >= 4 || cR >= 4) {
-                updateToggleText(video);
-            }
+            refreshInfoChips(video);
         });
 
         video.addEventListener('pause', () => { if (Date.now() < enforceStateUntil && enforceTarget === 'playing') video.play().catch(()=>{}); });
