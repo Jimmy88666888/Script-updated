@@ -485,7 +485,10 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 lblGesSettings: '✋ 手势控制设置', lblGesDblSeek: '双击边缘: 快进/快退', lblGesDblFs: '双击中心: 切换全屏', lblGesLong: '长按画面: 变速播放', lblGesSwpSeek: '横向滑动: 调节进度', lblGesSwpVol: '右侧竖滑: 调节音量', lblGesSwpBri: '左侧竖滑: 调节亮度', lblGesPinch: '双指捏合: 缩放/调速',
                 lblColL: '左侧按钮收纳', lblColR: '右侧按钮收纳', colOpt0: '不收缩 (展开)', colOpt1: '经典 (...)', colOpt2: '极简图标', colOpt3: '实时倍速', colOpt4: '剩余时间', colOpt5: '播放进度', colOpt6: '系统时间',
                 lblFloatSettings: '🪟 半屏外置悬浮窗', lblFloatSiteOnly: '仅生效当前网站', lblFloatItems: '悬浮功能 (最多4项)',
-                fOpt_shot: '截图', fOpt_fit: '比例', fOpt_pip: '画中画', fOpt_lock: '锁定', fOpt_mode: '手势', fOpt_copy: '复制链接'
+                fOpt_shot: '截图', fOpt_fit: '比例', fOpt_pip: '画中画', fOpt_lock: '锁定', fOpt_mode: '手势', fOpt_copy: '复制链接',
+                grpBtn: '🎯 底部按钮收纳', grpInfo: '📟 右侧竖列信息', btnLayout: '排列方式', layWrap: '多列换行', laySingle: '单行镶嵌', mLeft: '距左边距', mRight: '距右边距', mInfoR: '距右边距',
+                bOpt_rotate: '旋转', bOpt_seekMode: '步进模式', bOpt_seekVal: '步进值', bOpt_jump: '跳转', bOpt_fit: '比例', bOpt_intro: '片头', bOpt_resetSpeed: '重置倍速', bOpt_ab: 'A-B循环', bOpt_abc: '取消循环', bOpt_shot: '截图', bOpt_pip: '画中画', bOpt_lock: '锁定', bOpt_mode: '手势', bOpt_resetZoom: '重定位', bOpt_xmode: '沉浸', bOpt_outro: '片尾', bOpt_copy: '复制链接',
+                iOpt_minimal: '极简图标', iOpt_speed: '实时倍速', iOpt_remain: '剩余时间', iOpt_progress: '播放进度', iOpt_clock: '系统时间'
             },
             'zh-tw': {
                 switchSec: '切換為: 按秒', switchFrame: '切換為: 按幀', step: '步進', fps: '幀率',
@@ -507,7 +510,10 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 lblGesSettings: '✋ 手勢控制設定', lblGesDblSeek: '雙擊邊緣: 快進/退', lblGesDblFs: '雙擊中心: 全螢幕', lblGesLong: '長按畫面: 變速', lblGesSwpSeek: '橫向滑動: 進度', lblGesSwpVol: '右側豎滑: 音量', lblGesSwpBri: '左側豎滑: 亮度', lblGesPinch: '雙指捏合: 縮放/調速',
                 lblColL: '左側按鈕收納', lblColR: '右側按鈕收納', colOpt0: '不收縮 (展開)', colOpt1: '經典 (...)', colOpt2: '極簡圖標', colOpt3: '實時倍速', colOpt4: '剩餘時間', colOpt5: '播放進度', colOpt6: '系統時間',
                 lblFloatSettings: '🪟 半屏外置懸浮窗', lblFloatSiteOnly: '僅生效當前網站', lblFloatItems: '懸浮功能 (最多4項)',
-                fOpt_shot: '截圖', fOpt_fit: '比例', fOpt_pip: '畫中畫', fOpt_lock: '鎖定', fOpt_mode: '手勢', fOpt_copy: '複製鏈接'
+                fOpt_shot: '截圖', fOpt_fit: '比例', fOpt_pip: '畫中畫', fOpt_lock: '鎖定', fOpt_mode: '手勢', fOpt_copy: '複製鏈接',
+                grpBtn: '🎯 底部按鈕收納', grpInfo: '📟 右側豎列信息', btnLayout: '排列方式', layWrap: '多列換行', laySingle: '單行鑲嵌', mLeft: '距左邊距', mRight: '距右邊距', mInfoR: '距右邊距',
+                bOpt_rotate: '旋轉', bOpt_seekMode: '步進模式', bOpt_seekVal: '步進值', bOpt_jump: '跳轉', bOpt_fit: '比例', bOpt_intro: '片頭', bOpt_resetSpeed: '重置倍速', bOpt_ab: 'A-B循環', bOpt_abc: '取消循環', bOpt_shot: '截圖', bOpt_pip: '畫中畫', bOpt_lock: '鎖定', bOpt_mode: '手勢', bOpt_resetZoom: '重定位', bOpt_xmode: '沉浸', bOpt_outro: '片尾', bOpt_copy: '複製鏈接',
+                iOpt_minimal: '極簡圖標', iOpt_speed: '實時倍速', iOpt_remain: '剩餘時間', iOpt_progress: '播放進度', iOpt_clock: '系統時間'
             },
             'ja': {
                 switchSec: '切り替え: 秒単位', switchFrame: '切り替え: フレーム単位', step: 'ステップ', fps: 'フレームレート',
@@ -526,7 +532,10 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 lblGesSettings: '✋ ジェスチャー設定', lblGesDblSeek: 'ダブルタップ: シーク', lblGesDblFs: 'ダブルタップ: 全画面', lblGesLong: '長押し: 倍速', lblGesSwpSeek: '横スワイプ: シーク', lblGesSwpVol: '右縦スワイプ: 音量', lblGesSwpBri: '左縦スワイプ: 明るさ', lblGesPinch: 'ピンチ: ズーム/倍速',
                 lblColL: '左ボタン収納', lblColR: '右ボタン収納', colOpt0: '収納しない', colOpt1: 'クラシック (...)', colOpt2: 'シンプル', colOpt3: '再生速度', colOpt4: '残り時間', colOpt5: '再生進捗', colOpt6: 'システム時刻',
                 lblFloatSettings: '🪟 フローティングパネル', lblFloatSiteOnly: '現在のサイトのみ', lblFloatItems: '機能 (最大4つ)',
-                fOpt_shot: 'スクショ', fOpt_fit: '比率', fOpt_pip: 'PIP', fOpt_lock: 'ロック', fOpt_mode: 'ジェスチャー', fOpt_copy: 'URLコピー'
+                fOpt_shot: 'スクショ', fOpt_fit: '比率', fOpt_pip: 'PIP', fOpt_lock: 'ロック', fOpt_mode: 'ジェスチャー', fOpt_copy: 'URLコピー',
+                grpBtn: '🎯 下部ボタン収納', grpInfo: '📟 右サイド縦列', btnLayout: 'レイアウト', layWrap: '複数列折り返し', laySingle: '1列固定', mLeft: '左余白', mRight: '右余白', mInfoR: '右余白',
+                bOpt_rotate: '回転', bOpt_seekMode: 'ステップ切替', bOpt_seekVal: 'ステップ値', bOpt_jump: 'ジャンプ', bOpt_fit: '比率', bOpt_intro: 'オープニング', bOpt_resetSpeed: '速度リセット', bOpt_ab: 'A-Bループ', bOpt_abc: 'ループ解除', bOpt_shot: 'スクショ', bOpt_pip: 'PIP', bOpt_lock: 'ロック', bOpt_mode: 'ジェスチャー', bOpt_resetZoom: '拡大リセット', bOpt_xmode: '没入', bOpt_outro: 'エンディング', bOpt_copy: 'URLコピー',
+                iOpt_minimal: 'シンプル', iOpt_speed: '再生速度', iOpt_remain: '残り時間', iOpt_progress: '再生進捗', iOpt_clock: 'システム時刻'
             },
             'ko': {
                 switchSec: '전환: 초 단위', switchFrame: '전환: 프레임 단위', step: '이동 간격', fps: '프레임 레이트',
@@ -545,7 +554,10 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 lblGesSettings: '✋ 제스처 설정', lblGesDblSeek: '더블 탭: 탐색', lblGesDblFs: '더블 탭: 전체화면', lblGesLong: '길게 누르기: 배속', lblGesSwpSeek: '가로 스와이프: 탐색', lblGesSwpVol: '우측 세로 스와이프: 음량', lblGesSwpBri: '좌측 세로 스와이프: 밝기', lblGesPinch: '핀치: 줌/배속',
                 lblColL: '좌측 버튼 숨기기', lblColR: '우측 버튼 숨기기', colOpt0: '숨기지 않음', colOpt1: '클래식 (...)', colOpt2: '미니멀', colOpt3: '현재 배속', colOpt4: '남은 시간', colOpt5: '재생 진행률', colOpt6: '시스템 시간',
                 lblFloatSettings: '🪟 플로팅 패널', lblFloatSiteOnly: '현재 사이트에만 적용', lblFloatItems: '기능 (최대 4개)',
-                fOpt_shot: '스크린샷', fOpt_fit: '비율', fOpt_pip: 'PIP', fOpt_lock: '잠금', fOpt_mode: '제스처', fOpt_copy: '링크 복사'
+                fOpt_shot: '스크린샷', fOpt_fit: '비율', fOpt_pip: 'PIP', fOpt_lock: '잠금', fOpt_mode: '제스처', fOpt_copy: '링크 복사',
+                grpBtn: '🎯 하단 버튼 숨김', grpInfo: '📟 우측 세로 항목', btnLayout: '배열 방식', layWrap: '여러 줄 줄바꿈', laySingle: '한 줄 고정', mLeft: '왼쪽 여백', mRight: '오른쪽 여백', mInfoR: '오른쪽 여백',
+                bOpt_rotate: '회전', bOpt_seekMode: '이동 모드', bOpt_seekVal: '이동 값', bOpt_jump: '이동', bOpt_fit: '비율', bOpt_intro: '오프닝', bOpt_resetSpeed: '속도 재설정', bOpt_ab: 'A-B 반복', bOpt_abc: '반복 해제', bOpt_shot: '스크린샷', bOpt_pip: 'PIP', bOpt_lock: '잠금', bOpt_mode: '제스처', bOpt_resetZoom: '확대 재설정', bOpt_xmode: '몰입', bOpt_outro: '클로징', bOpt_copy: '링크 복사',
+                iOpt_minimal: '미니멀', iOpt_speed: '현재 배속', iOpt_remain: '남은 시간', iOpt_progress: '재생 진행률', iOpt_clock: '시스템 시간'
             },
             'en': {
                 switchSec: 'Mode: Sec', switchFrame: 'Mode: Frame', step: 'Step', fps: 'FPS',
@@ -567,7 +579,10 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 lblGesSettings: '✋ Gesture Settings', lblGesDblSeek: 'Double Tap: Seek', lblGesDblFs: 'Double Tap: Fullscreen', lblGesLong: 'Long Press: Speed', lblGesSwpSeek: 'Swipe X: Seek', lblGesSwpVol: 'Swipe Y (Right): Volume', lblGesSwpBri: 'Swipe Y (Left): Brightness', lblGesPinch: 'Pinch: Zoom/Speed',
                 lblColL: 'Left Buttons Collapse', lblColR: 'Right Buttons Collapse', colOpt0: 'None (Expand)', colOpt1: 'Classic (...)', colOpt2: 'Minimal Icon', colOpt3: 'Real-time Speed', colOpt4: 'Time Remaining', colOpt5: 'Progress', colOpt6: 'System Clock',
                 lblFloatSettings: '🪟 Floating Panel', lblFloatSiteOnly: 'Current site only', lblFloatItems: 'Functions (Max 4)',
-                fOpt_shot: 'Screenshot', fOpt_fit: 'Fit', fOpt_pip: 'PiP', fOpt_lock: 'Lock', fOpt_mode: 'Gesture', fOpt_copy: 'Copy URL'
+                fOpt_shot: 'Screenshot', fOpt_fit: 'Fit', fOpt_pip: 'PiP', fOpt_lock: 'Lock', fOpt_mode: 'Gesture', fOpt_copy: 'Copy URL',
+                grpBtn: '🎯 Bottom Buttons', grpInfo: '📟 Right Side Column', btnLayout: 'Layout', layWrap: 'Multi-row Wrap', laySingle: 'Single Row', mLeft: 'Left Margin', mRight: 'Right Margin', mInfoR: 'Right Margin',
+                bOpt_rotate: 'Rotate', bOpt_seekMode: 'Seek Mode', bOpt_seekVal: 'Seek Value', bOpt_jump: 'Jump', bOpt_fit: 'Fit', bOpt_intro: 'Intro', bOpt_resetSpeed: 'Reset Speed', bOpt_ab: 'A-B Loop', bOpt_abc: 'Clear Loop', bOpt_shot: 'Screenshot', bOpt_pip: 'PiP', bOpt_lock: 'Lock', bOpt_mode: 'Gesture', bOpt_resetZoom: 'Reset Zoom', bOpt_xmode: 'Immersive', bOpt_outro: 'Outro', bOpt_copy: 'Copy URL',
+                iOpt_minimal: 'Minimal Icon', iOpt_speed: 'Speed', iOpt_remain: 'Time Remaining', iOpt_progress: 'Progress', iOpt_clock: 'Clock'
             }
         };
         if (lang === 'zh-tw' || lang === 'zh-hk' || lang === 'zh-mo') return dicts['zh-tw'];
@@ -972,6 +987,35 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
     // --- 悬浮窗控制钩子 ---
     const getActiveFloatIcons = () => { const sMap = GM_getValue('gt_float_sites', {}); if (sMap[getTopHost()]) return sMap[getTopHost()]; return GM_getValue('gt_float_global', []); };
     const floatMap = { 'shot': 'gt-shot-btn', 'fit': 'gt-fit-btn', 'pip': 'gt-pip-btn', 'lock': 'gt-lock-btn', 'mode': 'gt-mode-btn', 'copy': 'gt-copy-btn' };
+
+    // v112.7.4：底部功能钮 / 右侧信息项 清单
+    const BTN_LIST = [
+        { key: 'rotate', cls: 'gt-rotate-btn' },
+        { key: 'seekMode', cls: 'gt-seek-mode-btn' },
+        { key: 'seekVal', cls: 'gt-seek-val-btn' },
+        { key: 'jump', cls: 'gt-jump-btn' },
+        { key: 'fit', cls: 'gt-fit-btn' },
+        { key: 'intro', cls: 'gt-intro-btn' },
+        { key: 'resetSpeed', cls: 'gt-reset-speed-btn' },
+        { key: 'ab', cls: 'gt-ab-btn' },
+        { key: 'abc', cls: 'gt-abc-btn' },
+        { key: 'shot', cls: 'gt-shot-btn' },
+        { key: 'pip', cls: 'gt-pip-btn' },
+        { key: 'lock', cls: 'gt-lock-btn' },
+        { key: 'mode', cls: 'gt-mode-btn' },
+        { key: 'resetZoom', cls: 'gt-reset-zoom-btn' },
+        { key: 'xmode', cls: 'gt-xmode-btn' },
+        { key: 'outro', cls: 'gt-outro-btn' },
+        { key: 'copy', cls: 'gt-copy-btn' },
+    ];
+    const INFO_LIST = ['minimal', 'speed', 'remain', 'progress', 'clock'];
+
+    const readObj = (k, def) => { try { const v = GM_getValue(k, def); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : def; } catch(e){ return def; } };
+    const defaultBtnVis = () => { const o = {}; BTN_LIST.forEach(b => o[b.key] = b.key !== 'copy'); return o; };
+    const defaultInfoVis = () => ({ minimal: false, speed: false, remain: false, progress: false, clock: true });
+    const readBtnVis = () => Object.assign({}, defaultBtnVis(), readObj('gt_btn_vis', {}));
+    const readInfoVis = () => Object.assign({}, defaultInfoVis(), readObj('gt_info_vis', {}));
+    const readNum = (k, def) => { const v = Number(GM_getValue(k, def)); return isFinite(v) ? v : def; };
 
     const applyXModeCss = () => {
         const mode = getSiteXMode(); const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement || document.querySelector('.gt-fullscreen-active'));
@@ -1558,10 +1602,14 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             pbSiteOnly: isPbSpec,
             gesSiteOnly: isGesSpec,
             ges: { ...activeGes },
-            colL: Math.min(GM_getValue('gt_col_l', 0), 1),
-            colR: GM_getValue('gt_col_r', 0)
+            btnVis: readBtnVis(),
+            infoVis: readInfoVis(),
+            btnLayout: readNum('gt_btn_layout', 0),
+            btnML: readNum('gt_btn_ml', 4),
+            btnMR: readNum('gt_btn_mr', 4),
+            infoMR: readNum('gt_info_mr', 10)
         };
-        
+
         const sFloatMap = GM_getValue('gt_float_sites', {});
         const isFloatSpec = !!sFloatMap[host];
         originalState.floatSiteOnly = isFloatSpec;
@@ -1569,6 +1617,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
 
         let draftState = { ...originalState };
         draftState.ges = { ...originalState.ges };
+        draftState.btnVis = { ...originalState.btnVis };
+        draftState.infoVis = { ...originalState.infoVis };
         draftState.floatIcons = [...originalState.floatIcons];
 
         const overlay = document.createElement('div');
