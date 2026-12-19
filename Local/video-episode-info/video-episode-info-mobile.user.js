@@ -2,14 +2,14 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      12.7.5.1.0
+// @version      12.7.5.1.2
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 12.7.5.1.2 标题简介分隔补充汉字竖线「丨」：「【谍战剧】惊变湘江 02丨剧情简介…」这类标题只取剧名+集数，竖线后的剧情简介不再被带进剧名；电脑版同步
+// @changelog   2026-12-19 12.7.5.1.1 修复 SPA 切到新视频后悬浮标题残留上一部：YouTube 静态播放器数据（ytInitialPlayerResponse）站内跳转不刷新，按 videoId 校验过期即回退实时页面标题；切换页面时重置上一部标题的稳定度缓存，避免旧标题停留；电脑版同步
 // @changelog   2026-12-19 12.7.5.1.0 补充英文营销前缀标签识别：【FULL MOIVE】【FULL MOVIE】【Official Trailer】【Complete Series】【HD】【Anime】这类由英文类型/营销词组成的【】标签一律剥除，保留后面的英文片名（如 They Killed His Master—Until the Shaolin Monk）；全英文长片名不再按首词截断；电脑版同步
 // @changelog   2026-12-18 12.6.19.2.0 修分区标签被全局 button{width:100%} 撑满只剩「总开关」：.ets-tab/.ets-half-btn/.ets-mini-btn 强制自适应宽度，标签可横滑切换
 // @changelog   2026-12-18 12.7.5.0.0 类型词表补小众题材：僵尸/丧尸/驱魔、盗墓/法医/缉毒/卧底/反恐、黑帮/枪战/江湖/修仙/快穿/无限流、密室/推理、末日/求生/特种兵、宫斗/宅斗/民国/清宫、职场/商战/豪门/虐恋、特摄/机甲/电竞/竞技、美食/旅游/真人秀/选秀、戏曲/相声/小品/竖屏、华语/欧美/印度等，后缀扩到纪录片/综艺/动画
-// @changelog   2026-12-18 12.7.4.0.0 剧名去掉内容修饰：古装剧/悬疑电影/科幻片/动作大片这类「类型词+剧/电影/片」后缀，以及（电视剧）、剧版/电影版、大剧/微短剧等注记一律剥除，只留正片名；书名号与营销清洗逻辑不变
-// @changelog   2026-12-18 12.7.3.0.0 按新截图补：书名号《》/〈〉里的片名优先于营销长标题（西境無赦/惡淵·暗摹）；【权谋探案】六扇门凶案录01 取正文片名+集数；【2026最新電影】【2026最新戰爭電影】这类年份+类型标签与「太燃了！」营销感叹一律剥掉，没有片名时显示清洗后的正文
 
 
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
@@ -3650,9 +3650,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function parseBracketHashTitle(raw) {
         const t = String(raw || '').replace(/\s+/g, ' ').trim();
         if (!t) return null;
-        let m = t.match(/[【\[]\s*#\s*([^】\]]{2,60}?)\s*[】\]]\s*[|｜·\-—–:：]?\s*(\d{1,4})(?!\d)/);
+        let m = t.match(/[【\[]\s*#\s*([^】\]]{2,60}?)\s*[】\]]\s*[|｜丨·\-—–:：]?\s*(\d{1,4})(?!\d)/);
         if (m) return { name: m[1].trim(), ep: m[2] };
-        m = t.match(/(?:^|[\s|｜])#([\u4e00-\u9fff0-9A-Za-z][^#|｜\n】\]]{1,40}?)\s*(\d{1,4})(?!\d)\s*[|｜]/);
+        m = t.match(/(?:^|[\s|｜丨])#([\u4e00-\u9fff0-9A-Za-z][^#|｜丨\n】\]]{1,40}?)\s*(\d{1,4})(?!\d)\s*[|｜丨]/);
         if (m) return { name: m[1].trim(), ep: m[2] };
         return null;
     }
@@ -3694,7 +3694,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             const rest = (tagM[2] || '').trim();
             const isMeta = /(\d{4}|最新|电影|电视剧|预告|花絮|合集|HD|超清|4K|VIP|ENG\s*SUB|频道|影院|字幕)/i.test(tag) || isEnMarketingTag(tag);
             if (isMeta) src = rest || tag;
-            else if (rest.length >= 4 && !/第\s*\d/.test(rest) && !/\bEP\s*\d/i.test(rest) && !/^[^\s|｜]{2,20}?\s*0*\d{1,3}\s*[|｜／/]/.test(rest)) themeName = tag;
+            else if (rest.length >= 4 && !/第\s*\d/.test(rest) && !/\bEP\s*\d/i.test(rest) && !/^[^\s|｜丨]{2,20}?\s*0*\d{1,3}\s*[|｜丨／/]/.test(rest)) themeName = tag;
             src = src.replace(/^[【\[]\s*([^】\]]{2,40})\s*[】\]]\s*/, ' $1 ');
         }
         // v12.8：营销感叹词（太燃了！/必看！）不是片名
@@ -3703,13 +3703,13 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const bang = src.search(/[!！]/);
         if (bang > 1 && src.length - bang > 4) src = src.slice(0, bang).trim();
         // 竖线（|）后多为简介 / 演员表，只取前段
-        let head = themeName || src.split(/\s*[|｜]\s*/)[0].trim();
+        let head = themeName || src.split(/\s*[|｜丨]\s*/)[0].trim();
         if (head.length < 2) head = src || original;
         // v12.8：【主题】+「片名+集数」正文（如【权谋探案】六扇门凶案录01 | …）——正文片名优先
         if (!themeName) {
             const rawLead = String(original).replace(/^[【\[][^】\]]{0,40}[】\]]\s*/, '');
             if (true) {
-                const lm = rawLead.match(/^([一-鿿A-Za-z·•]{2,20}?)\s*0*(\d{1,3})\s*[|｜／/]/);
+                const lm = rawLead.match(/^([一-鿿A-Za-z·•]{2,20}?)\s*0*(\d{1,3})\s*[|｜丨／/]/);
                 if (lm) {
                     const lt = lm[1].replace(/[\s\-—_]+$/g, '').trim();
                     const ln = parseInt(lm[2], 10);
@@ -4128,7 +4128,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function titleFromBrackets(seg) {
         const s = String(seg || '').trim();
         if (!s) return '';
-        const parts = s.split(/[|｜／/、,，]|\s+/).map(x => x.trim()).filter(Boolean);
+        const parts = s.split(/[|｜丨／/、,，]|\s+/).map(x => x.trim()).filter(Boolean);
         let best = '';
         for (const p of parts) {
             if (isGenreOrMarketing(p)) continue;
@@ -4214,13 +4214,13 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
         // 01/20 先于「| 前裸数字」
         if (!episode) {
-            epM = t.match(/(?:^|[|\s｜#＃])0*(\d{1,3})\s*[\/／]\s*\d{1,3}\b/);
+            epM = t.match(/(?:^|[|\s｜丨#＃])0*(\d{1,3})\s*[\/／]\s*\d{1,3}\b/);
             if (epM) setEp(epM[1]);
         }
         if (!episode) {
-            epM = t.match(/(?:^|[\s\/|｜])(?:ep|e)\s*0*(\d{1,3})(?=\s*[▶|]|\s|$)/i)
+            epM = t.match(/(?:^|[\s\/|｜丨])(?:ep|e)\s*0*(\d{1,3})(?=\s*[▶|]|\s|$)/i)
                 || t.match(/[A-Za-z]\s*ep\s*0*(\d{1,3})\b/i)
-                || t.match(/(?<![\/／\d])\b0*(\d{1,3})\s*(?=[▶✨⭐️]|[|｜])/);
+                || t.match(/(?<![\/／\d])\b0*(\d{1,3})\s*(?=[▶✨⭐️]|[|｜丨])/);
             if (epM) setEp(epM[1]);
         }
         if (!episode) {
@@ -4319,7 +4319,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 return { title, episode: episode || ('第' + n + '集') };
             }
         }
-        m = t.match(/】\s*([\u4e00-\u9fff]{2,16})(?:\s*[\/／]\s*[A-Za-z][A-Za-z0-9\s:\-]{0,28})?(?:\s+(?:The\s+)?[A-Za-z][A-Za-z0-9:\s]{0,36})?(?=\s*[|｜／/\s0-9]|$)/);
+        m = t.match(/】\s*([\u4e00-\u9fff]{2,16})(?:\s*[\/／]\s*[A-Za-z][A-Za-z0-9\s:\-]{0,28})?(?:\s+(?:The\s+)?[A-Za-z][A-Za-z0-9:\s]{0,36})?(?=\s*[|｜丨／/\s0-9]|$)/);
         if (m) {
             const title = m[1].trim();
             if (title.length >= 2 && !isJunkName(title)) return { title, episode };
@@ -4336,7 +4336,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
 
         // 5) 竖线分段：优先首段「鴻門宴（下）」，跳过描述句
-        const pipeParts = t.split(/[|｜]/).map(s => s.trim()).filter(Boolean);
+        const pipeParts = t.split(/[|｜丨]/).map(s => s.trim()).filter(Boolean);
         if (pipeParts.length >= 1) {
             const trySeg = (seg) => {
                 let s = seg.replace(/#[\u4e00-\u9fffA-Za-z0-9·•]{1,16}/g, ' ').replace(/\s+/g, ' ').trim();
@@ -4358,7 +4358,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     if (sent && sent.length >= 4) return sent.trim();
                 }
                 // 短剧名：仅当整段较短，或后面明确跟着英文/集数
-                sm = s.match(/^([\u4e00-\u9fff]{2,16})(?:\s*[\/／]\s*[A-Za-z][A-Za-z0-9\s:\-]{0,20})?(?:\s+0*\d{1,3}(?:\s*[\/／]\s*\d{1,3})?)?(?=\s*$|[|｜])/);
+                sm = s.match(/^([\u4e00-\u9fff]{2,16})(?:\s*[\/／]\s*[A-Za-z][A-Za-z0-9\s:\-]{0,20})?(?:\s+0*\d{1,3}(?:\s*[\/／]\s*\d{1,3})?)?(?=\s*$|[|｜丨])/);
                 if (sm && sm[1].length <= 16 && s.length <= sm[1].length + 24 && !isJunkName(sm[1]) && !likelyPerson(sm[1])) {
                     return sm[1].trim();
                 }
@@ -4415,7 +4415,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
 
         // 7) 行末 | 好六26
-        m = t.match(/[|｜]\s*([\u4e00-\u9fff]{2,16})0*(\d{1,3})\s*$/);
+        m = t.match(/[|｜丨]\s*([\u4e00-\u9fff]{2,16})0*(\d{1,3})\s*$/);
         if (m) {
             const title = m[1].trim();
             const n = parseInt(m[2], 10);
@@ -4446,8 +4446,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         s = s.replace(/[#＃]\s*[\u4e00-\u9fffA-Za-z0-9_·•]{1,24}/g, ' ').replace(/\s+/g, ' ').trim();
         // v6.8.46：竖排约 3 列，上限约 72 字；竖线前若已是长叙述则继续拼后段
         const MAX_SENT = 72;
-        if (s.includes('|') || s.includes('｜')) {
-            const parts = s.split(/[|｜]/).map(x => x.trim()).filter(Boolean);
+        if (s.includes('|') || s.includes('｜') || s.includes('丨')) {
+            const parts = s.split(/[|｜丨]/).map(x => x.trim()).filter(Boolean);
             const pre = parts[0] || '';
             const preCjk = (pre.match(/[\u4e00-\u9fff]/g) || []).length;
             // 前段很短且像剧名 → 只取前段
@@ -4496,7 +4496,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // 正文开头就是「片名+集数」（如 六扇门凶案录01 | …）时优先正文，别让【主题】抢走片名
         if (!/[《〈]/.test(t)) {
             const lead = t.replace(/^[【\[][^】\]]{0,40}[】\]]\s*/, '');
-            const leadM = lead.match(/^([\u4e00-\u9fffA-Za-z·•]{2,20}?)\s*0*(\d{1,3})\s*[|｜／/]/);
+            const leadM = lead.match(/^([\u4e00-\u9fffA-Za-z·•]{2,20}?)\s*0*(\d{1,3})\s*[|｜丨／/]/);
             if (leadM) {
                 const lt = leadM[1].replace(/[\s\-—_]+$/g, '').trim();
                 const ln = parseInt(leadM[2], 10);
@@ -4551,10 +4551,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 body = body.replace(soloS[0], ' ').replace(/\s+/g, ' ').trim();
             }
         }
-        let epM = body.match(/(?:^|[\s|｜])第\s*0*(\d{1,4})\s*([集话期章])/);
+        let epM = body.match(/(?:^|[\s|｜丨])第\s*0*(\d{1,4})\s*([集话期章])/);
         if (!episode && epM) episode = '第' + parseInt(epM[1], 10) + epM[2];
         if (!episode) {
-            epM = body.match(/(?:^|[\s|｜\-—_])(?:EP|Ep)\.?\s*0*(\d{1,3})\b/i);
+            epM = body.match(/(?:^|[\s|｜丨\-—_])(?:EP|Ep)\.?\s*0*(\d{1,3})\b/i);
             if (epM) episode = 'EP ' + pad2(epM[1]);
         }
         if (!episode) {
@@ -4566,7 +4566,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (bracketTitle) return { title: bracketTitle, episode };
 
         // 正文优先：资本女王42 | 描述  /  资本女王 42 | 描述（紧贴数字，无空格）
-        let m = body.match(/^([\u4e00-\u9fffA-Za-z·•]{2,20}?)\s*0*(\d{1,3})\s*[|｜／/]/);
+        let m = body.match(/^([\u4e00-\u9fffA-Za-z·•]{2,20}?)\s*0*(\d{1,3})\s*[|｜丨／/]/);
         if (m) {
             const title = m[1].replace(/[\s\-—_]+$/g, '').trim();
             const n = parseInt(m[2], 10);
@@ -4574,7 +4574,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 return { title, episode: episode || ('第' + n + '集') };
             }
         }
-        m = body.match(/^(.{2,24}?)\s*[\-—_]?\s*0*(\d{1,3})\s*[|｜／/]\s*/);
+        m = body.match(/^(.{2,24}?)\s*[\-—_]?\s*0*(\d{1,3})\s*[|｜丨／/]\s*/);
         if (m) {
             const title = m[1].replace(/[\s\-—_]+$/g, '').trim();
             const n = parseInt(m[2], 10);
@@ -4605,7 +4605,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             const n = parseInt(m[2], 10);
             if (title.length >= 2 && n >= 1 && n <= 800) return { title, episode: episode || ('第' + n + '集') };
         }
-        m = body.match(/^([\u4e00-\u9fffA-Za-z0-9·•]{2,16})\s+0*(\d{1,3})(?=\s|[|｜，,。！!：:？?]|$)/);
+        m = body.match(/^([\u4e00-\u9fffA-Za-z0-9·•]{2,16})\s+0*(\d{1,3})(?=\s|[|｜丨，,。！!：:？?]|$)/);
         if (m) {
             const title = m[1].trim();
             const n = parseInt(m[2], 10);
@@ -4614,7 +4614,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             }
         }
 
-        let base = body.split(/[|｜]/)[0].trim();
+        let base = body.split(/[|｜丨]/)[0].trim();
         base = base.split(/[？?！!]/)[0].trim();
         base = base.replace(/\s*(剧情|战争|动作|動作|爱情|悬疑|喜剧|恐怖|科幻|纪录片|电影|電影|大片)(\s+|$)/g, ' ').replace(/\s+/g, ' ').trim();
         // v12.8：去掉「古装剧 / 悬疑电影 / 科幻片」这类内容修饰（含括号注记与「剧版/电影版」）
@@ -4896,27 +4896,37 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // v12.7.2：YouTube 的「更多」详情视图会把页面 h1 换成描述/演员名（出现过只剩「沈腾」），
     // 所以优先读播放器数据里的标题（videoDetails / ytInitialData / og:title），页面选择器只做兜底。
     function readYtVideoTitle() {
+        // SPA 切视频后，首屏注入的 ytInitialPlayerResponse / ytplayer.config 不会刷新，
+        // 仍指向上一部视频；校验静态数据 videoId 与当前 URL 的 v= 一致才采用，过期则回退实时 DOM/og。
+        let curVid = '';
+        try {
+            const m = String(location.href || '').match(/[?&]v=([\w-]{6,})/);
+            if (m) curVid = m[1];
+        } catch (e) {}
+        const sameVid = (pid) => !curVid || !pid || pid === curVid;
         try {
             const r = window.ytInitialPlayerResponse;
-            if (r && r.videoDetails && r.videoDetails.title) return String(r.videoDetails.title);
+            if (r && r.videoDetails && r.videoDetails.title && sameVid(r.videoDetails.videoId)) return String(r.videoDetails.title);
         } catch (e) {}
         try {
             const p = window.ytplayer && window.ytplayer.config && window.ytplayer.config.args;
-            if (p && p.title) return String(p.title);
+            if (p && p.title && sameVid(p.videoId)) return String(p.title);
         } catch (e) {}
-        try {
-            const d = window.ytInitialData;
-            const res = d && d.contents && d.contents.twoColumnWatchNextResults && d.contents.twoColumnWatchNextResults.results;
-            const arr = res && res.results && res.results.contents;
-            if (Array.isArray(arr)) {
-                for (const c of arr) {
-                    const v = c && c.videoPrimaryInfoRenderer && c.videoPrimaryInfoRenderer.title;
-                    if (!v) continue;
-                    const str = v.simpleText || (v.runs || []).map((x) => (x && x.text) || '').join('');
-                    if (str) return String(str);
+        if (!curVid) {
+            try {
+                const d = window.ytInitialData;
+                const res = d && d.contents && d.contents.twoColumnWatchNextResults && d.contents.twoColumnWatchNextResults.results;
+                const arr = res && res.results && res.results.contents;
+                if (Array.isArray(arr)) {
+                    for (const c of arr) {
+                        const v = c && c.videoPrimaryInfoRenderer && c.videoPrimaryInfoRenderer.title;
+                        if (!v) continue;
+                        const str = v.simpleText || (v.runs || []).map((x) => (x && x.text) || '').join('');
+                        if (str) return String(str);
+                    }
                 }
-            }
-        } catch (e) {}
+            } catch (e) {}
+        }
         try {
             const og = document.querySelector('meta[property="og:title"], meta[name="twitter:title"]');
             const t = og && og.getAttribute('content');
@@ -4927,7 +4937,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     function getYoutubeSpecialInfo() {
         let raw = '';
-        // 播放器数据里的标题在 SPA 内不变，点「更多」也不受影响
+        // 优先播放器数据（点「更多」展开描述时 h1 会被换成描述名，播放器数据更稳）；
+        // readYtVideoTitle 已按 videoId 校验静态数据是否仍属当前视频，过期则回退实时页面标题
         try {
             const fixed = String(readYtVideoTitle() || '').replace(/\s+/g, ' ').trim().replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
             if (fixed.length >= 2 && fixed.length <= 240 && !isJunkSource(fixed)) raw = fixed;
@@ -5174,6 +5185,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     let lastRenderedText = null;
     let lastRenderedDomText = null; // v6.8.69：列盒渲染后的 DOM 文本快照，用于判断“文本未变”，避免每 2 秒重排列盒
+    let lastSeenUrl = ''; // v12.7.3：记录上次识别时的 URL，SPA 切视频/切页面时重置稳定度缓存，避免旧标题残留
     // v6.8.73：初值改 false —— 挂载时还没有文本，按「有内容」渲染会在画面中间闪一个空框
     let overlayHasText = false;
     let lastHasTextAt = Date.now(); // v6.8.60：最近一次识别到文本的时间，空结果宽限内不隐藏，防整条闪没
@@ -5920,6 +5932,17 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     let purgeLogged = false;
     function updateTitle() {
         if (!titleEl) return;
+        // SPA 切视频 / 切页面：清掉上一部的稳定度门控缓存，避免旧标题停在画面上不更新
+        const curUrl = String(location.href || '');
+        if (curUrl !== lastSeenUrl) {
+            lastSeenUrl = curUrl;
+            lastRenderedText = null;
+            lastRenderedDomText = null;
+            pendingText = '';
+            pendingHits = 0;
+            overlayHasText = false;
+            lastHasTextAt = Date.now();
+        }
         if (!purgeLogged) {
             purgeLogged = true;
             try {
