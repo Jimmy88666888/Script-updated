@@ -1008,6 +1008,20 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
         const merged = Object.assign({}, DEFAULTS, globalStored, stored);
 
+        // v12.7.5.2：悬浮按钮显隐 / 锁定位置属于全局外观项，与 perSite 一样只认全局键（ets.global），
+        // 避免站点键里的历史默认值在合并时盖掉全局选择；同时归一为布尔，避免旧存档里字符串/缺值导致
+        // `=== false` 失配而被当成「显示」。全局键没存过该项时，仍尊重站点键/默认值。
+        if (globalStored.showFloatingSettings === true || globalStored.showFloatingSettings === false) {
+            merged.showFloatingSettings = !!globalStored.showFloatingSettings;
+        } else {
+            merged.showFloatingSettings = merged.showFloatingSettings !== false;
+        }
+        if (globalStored.floatingSettingsLocked === true || globalStored.floatingSettingsLocked === false) {
+            merged.floatingSettingsLocked = !!globalStored.floatingSettingsLocked;
+        } else {
+            merged.floatingSettingsLocked = merged.floatingSettingsLocked !== false;
+        }
+
         // 一次性迁移：老版本（<=4.0）把 autoHideFullscreen 默认存成了 true，
         // 这些用户的 localStorage 里已经写死了 true，光改 DEFAULTS 是无效的。
         // 只迁移一次，迁移后用户手动勾选的“全屏自动隐藏”仍会被尊重。
@@ -6744,10 +6758,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (!started) {
                 try { start(); } catch (e) {}
             }
-            if (forceShow && config.showFloatingSettings === false) {
-                config.showFloatingSettings = true;
-                try { saveConfig(); } catch (e) {}
-            }
+            // v12.7.5.2：用户显式隐藏悬浮入口是持久选择，菜单 / 快捷键打开面板时不再把它改回显示并落盘
+            // （否则「隐藏悬浮按钮」只能当前页生效，一开菜单或刷新就失效）。
             if (!panelEl || !panelEl.isConnected) {
                 try { createPanel(); } catch (e1) {
                     try { showToast('创建设置面板失败: ' + (e1 && e1.message)); } catch (e2) {}
@@ -8166,6 +8178,28 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     }
 
     // ============ 初始化 ============
+    // v12.7.5.2：只读诊断出口，控制台调用 __etsDebug() 回传配置与悬浮钮状态，便于定位「隐藏后刷新复现」
+    try {
+        window.__etsDebug = function () {
+            try {
+                return {
+                    version: (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '',
+                    config: {
+                        perSite: config.perSite,
+                        showFloatingSettings: config.showFloatingSettings,
+                        floatingSettingsLocked: config.floatingSettingsLocked
+                    },
+                    globalRaw: rawGet(KV_GLOBAL),
+                    siteRaw: rawGet(siteStoreKey(config.perSite)),
+                    gear: {
+                        connected: !!(gearEl && gearEl.isConnected),
+                        display: gearEl ? gearEl.style.display : null
+                    }
+                };
+            } catch (e) { return { error: String(e) }; }
+        };
+    } catch (e) {}
+
     function init() {
         if (config._needsSave) saveConfig(); // 写入一次性迁移结果
 

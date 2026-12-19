@@ -2,7 +2,7 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      11.8.5.2.3
+// @version      11.8.5.3.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-19 11.8.5.2.3 修 YouTube 站内换集/换页标题残留上一部：静态播放器数据按 videoId 过期后，先取实时页面 h1，og:title 静态 meta（SPA 跳转不刷新、滞后于上一部）降到最后兜底；手机版同步
@@ -983,6 +983,20 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         } else if (merged.perSite !== DEFAULTS.perSite) {
             merged.perSite = DEFAULTS.perSite;
             merged._needsSave = true;
+        }
+
+        // v11.8.5.3：悬浮按钮显隐 / 锁定位置属于全局外观项，与 perSite 一样只认全局键（ets.global），
+        // 避免站点键里的历史默认值在合并时盖掉全局选择；同时归一为布尔，避免旧存档里字符串/缺值导致
+        // `=== false` 失配而被当成「显示」。全局键没存过该项时，仍尊重站点键/默认值。
+        if (globalStored.showFloatingSettings === true || globalStored.showFloatingSettings === false) {
+            merged.showFloatingSettings = !!globalStored.showFloatingSettings;
+        } else {
+            merged.showFloatingSettings = merged.showFloatingSettings !== false;
+        }
+        if (globalStored.floatingSettingsLocked === true || globalStored.floatingSettingsLocked === false) {
+            merged.floatingSettingsLocked = !!globalStored.floatingSettingsLocked;
+        } else {
+            merged.floatingSettingsLocked = merged.floatingSettingsLocked !== false;
         }
 
         // 一次性迁移：老版本（<=4.0）把 autoHideFullscreen 默认存成了 true，
@@ -7047,11 +7061,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             if (!started) {
                 try { start(); } catch (e) {}
             }
-            // 菜单强制打开时顺带恢复被关掉的悬浮入口
-            if (forceShow && config.showFloatingSettings === false) {
-                config.showFloatingSettings = true;
-                try { saveConfig(); } catch (e) {}
-            }
+            // v11.8.5.3：用户显式隐藏悬浮入口是持久选择，菜单 / 快捷键打开面板时不再把它改回显示并落盘
+            // （否则「隐藏悬浮按钮」只能当前页生效，一开菜单或刷新就失效）。
             // 节点被页面摘掉，或内容被 Trusted Types 清空时必须重建
             if (!panelEl || !panelEl.isConnected || panelEl.childElementCount === 0) {
                 try { createPanel(); } catch (e1) {
@@ -8458,6 +8469,28 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
 
     // ============ 初始化 ============
+    // v11.8.5.3：只读诊断出口，控制台调用 __etsDebug() 回传配置与悬浮钮状态，便于定位「隐藏后刷新复现」
+    try {
+        window.__etsDebug = function () {
+            try {
+                return {
+                    version: (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '',
+                    config: {
+                        perSite: config.perSite,
+                        showFloatingSettings: config.showFloatingSettings,
+                        floatingSettingsLocked: config.floatingSettingsLocked
+                    },
+                    globalRaw: rawGet(KV_GLOBAL),
+                    siteRaw: rawGet(siteStoreKey(config.perSite)),
+                    gear: {
+                        connected: !!(gearEl && gearEl.isConnected),
+                        display: gearEl ? gearEl.style.display : null
+                    }
+                };
+            } catch (e) { return { error: String(e) }; }
+        };
+    } catch (e) {}
+
     function init() {
         if (config._needsSave) saveConfig(); // 写入一次性迁移结果
 
