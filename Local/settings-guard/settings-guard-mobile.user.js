@@ -1023,6 +1023,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   color:#e6ecff;border:1px solid rgba(120,180,255,.2);
   box-shadow:0 20px 64px rgba(0,0,0,.6);overflow:hidden}
 .panel.half{max-height:45vh}
+.hd{display:flex;align-items:center;gap:8px;padding:${IS_MOBILE ? '12px 14px 10px' : '11px 12px 9px'};
+  background:linear-gradient(180deg,rgba(34,211,238,.1),transparent);border-bottom:1px solid rgba(120,180,255,.14)}
 .x{width:${IS_MOBILE ? '32px' : '26px'};height:${IS_MOBILE ? '32px' : '26px'};border:0;border-radius:8px;
   background:rgba(255,255,255,.07);color:#c8d4ee;font-size:15px;cursor:pointer;line-height:1}
 .hs{width:${IS_MOBILE ? '32px' : '26px'};height:${IS_MOBILE ? '32px' : '26px'};border:0;border-radius:8px;
@@ -1030,8 +1032,6 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 .title{flex:1;font-size:${IS_MOBILE ? '15px' : '13px'};font-weight:700;color:#eaf3ff;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{font-size:11px;color:#7f90b0;font-weight:400;margin-left:6px}
-.x{width:${IS_MOBILE ? '32px' : '26px'};height:${IS_MOBILE ? '32px' : '26px'};border:0;border-radius:8px;
-  background:rgba(255,255,255,.07);color:#c8d4ee;font-size:15px;cursor:pointer;line-height:1}
 .tabs{display:flex;gap:5px;padding:10px 12px 8px}
 .tab{flex:1;text-align:center;padding:${IS_MOBILE ? '10px 2px' : '7px 2px'};border-radius:9px;cursor:pointer;
   background:rgba(255,255,255,.05);color:#93a3c2;font-size:${IS_MOBILE ? '12px' : '11.5px'};font-weight:600;
@@ -1256,7 +1256,20 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       state.ui.panel.remove();
       state.ui.panel = null;
     }
+    state.ui.halfBtn = null;
     state.ui.toast = state.ui.toastRoot;
+  }
+
+  // 面板半高 / 全高切换：半高约 45vh 减少遮挡，偏好跨站记忆
+  function applyPanelHalf() {
+    const ui = state.ui;
+    if (!ui || !ui.panel) return;
+    const half = !!jget(K_PANEL_HALF, false);
+    ui.panel.classList.toggle('half', half);
+    if (ui.halfBtn) {
+      ui.halfBtn.textContent = half ? '⛶' : '▤';
+      ui.halfBtn.title = half ? '切换为全高' : '切换为半高';
+    }
   }
 
   // 渲染面板主体：force 仅在主动打开时给；后台刷新（记录/保存）不把已关面板叫回来
@@ -1277,6 +1290,15 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const sub = el('span', 'sub', HOST || '未知站点');
     title.appendChild(sub);
     hd.appendChild(title);
+    let btnH = null;
+    if (IS_MOBILE) {
+      btnH = el('button', 'hs', '▤');
+      btnH.addEventListener('click', function () {
+        jset(K_PANEL_HALF, !jget(K_PANEL_HALF, false));
+        applyPanelHalf();
+      });
+      hd.appendChild(btnH);
+    }
     const btnX = el('button', 'x', '×');
     btnX.addEventListener('click', closePanel);
     hd.appendChild(btnX);
@@ -1312,6 +1334,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
     wrap.appendChild(panel);
     state.ui.panel = panel;
+    state.ui.halfBtn = btnH;
+    applyPanelHalf();
 
     // 工具区挂进滚动区（.bd）而不是面板根：否则切换标签重建面板后就没了，还会被 overflow 裁掉
     try { MP.mount(bd); } catch (e) {}
