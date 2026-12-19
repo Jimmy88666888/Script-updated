@@ -2,9 +2,10 @@
 // @name         视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      11.8.5.8.0
+// @version      11.8.5.9.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.8.5.9.0 面板滚动快捷键改用数字小键盘 *（上移）/（下移），修复原加减键无反应
 // @changelog   2026-12-19 11.8.5.8.0 设置面板归类分区：总开关/布局内容/外观字号/排版列/位置定位/显示行为/快捷键/悬浮入口/站点白名单/备份诊断，分区卡片样式
 // @changelog   2026-12-19 11.8.5.7.0 设置面板滚动条支持数字小键盘快捷键：➕（NumpadAdd）上移、➖（NumpadSubtract）下移，面板打开时滚动 .ets-body
 // @changelog   2026-12-19 11.8.5.6.0 修复非全屏字号/位置调节无效：收紧全屏误判（大播放器 iframe/根节点 class 不再当全屏），字号与定位统一用严格全屏判定；非全屏单独位置默认启用逻辑改为「非全屏时优先用非全屏档」
@@ -7657,7 +7658,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     <div class="ets-section-title">⑦ 快捷键</div>
                     <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
                     <label>打开设置: <span id="ets-hotkeySettings" class="ets-kbd">${config.hotkeySettings}</span> <button id="ets-setSettingsKey" class="ets-mini-btn">修改</button></label>
-                    <div class="ets-hint">面板滚动：数字小键盘 <span class="ets-kbd">➕</span> 上移　<span class="ets-kbd">➖</span> 下移</div>
+                    <div class="ets-hint">面板滚动：数字小键盘 <span class="ets-kbd">*</span> 上移　<span class="ets-kbd">/</span> 下移</div>
                 </section>
 
                 <section class="ets-section">
@@ -8399,27 +8400,23 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             else openSettingsPanel(true);
         }
 
-        // v11.8.5.7：设置面板右侧滚动条 —— 数字小键盘 ➕上移 / ➖下移
-        // 仅在面板打开、且焦点不在输入框时生效；兼容 NumpadAdd/Subtract 与部分键盘的 + / -
-        if (isPanelVisible()) {
+        // v11.8.5.9：设置面板滚动 —— 数字小键盘 * 上移 / 下移（避免 +/− 被站点或浏览器占用）
+        if (typeof isPanelVisible === 'function' && isPanelVisible()) {
             const t = e.target;
             const typing = t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName || ''));
-            if (!typing) {
+            if (!typing && !e.ctrlKey && !e.altKey && !e.metaKey) {
                 const code = e.code || '';
                 const key = e.key || '';
-                const isUp = code === 'NumpadAdd' || key === 'Add' || (code === 'NumpadAdd') || (key === '+' && e.location === 3);
-                const isDown = code === 'NumpadSubtract' || key === 'Subtract' || (key === '-' && e.location === 3);
-                // 再兜底：无 location 信息时，单独按下的 Numpad 加减（不带 Ctrl/Alt/Meta）
-                const isUp2 = !isUp && !e.ctrlKey && !e.altKey && !e.metaKey && (key === '+' || code === 'NumpadAdd');
-                const isDown2 = !isDown && !e.ctrlKey && !e.altKey && !e.metaKey && (key === '-' || code === 'NumpadSubtract');
-                if (isUp || isDown || isUp2 || isDown2) {
+                // * = NumpadMultiply；/ = NumpadDivide；也认主键盘 * /（不带修饰键）
+                const isUp = code === 'NumpadMultiply' || key === '*' || key === 'Multiply';
+                const isDown = code === 'NumpadDivide' || key === '/' || key === 'Divide';
+                if (isUp || isDown) {
                     const body = panelEl && panelEl.querySelector('.ets-body');
                     if (body) {
                         e.preventDefault();
                         e.stopPropagation();
                         const step = Math.max(48, Math.round((body.clientHeight || 240) * 0.2));
-                        const dir = (isUp || isUp2) ? -1 : 1;
-                        body.scrollBy({ top: dir * step, left: 0, behavior: 'smooth' });
+                        body.scrollBy({ top: (isUp ? -1 : 1) * step, left: 0, behavior: 'smooth' });
                     }
                 }
             }
