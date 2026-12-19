@@ -25,7 +25,7 @@ Local/                     # 自建与本地改写（8 组，电脑版加 -PC、
   edge-dl/edge-dl-PC.user.js + edge-dl-mobile.user.js
   html5-video/html5-video-PC.user.js + html5-video-mobile.user.js
   universal-post-to-markdown/universal-post-to-markdown-PC.user.js + universal-post-to-markdown-mobile.user.js
-  video-episode-info/video-episode-info-PC.user.js + video-episode-info-mobile.user.js
+  video-episode-info/video-episode-info-PC.user.js
   video-fullscreen-clock/video-fullscreen-clock-PC.user.js + video-fullscreen-clock-mobile.user.js
   video-subtitle-adjust/video-subtitle-adjust-PC.user.js + video-subtitle-adjust-mobile.user.js
   <脚本目录>/archive/       # 历史版本（版本号命名，如 6.8.35.user.js、1.3.31-mobile.user.js）
@@ -65,7 +65,7 @@ LICENSE
 | [Universal Web Recorder - PC](Local/universal-web-recorder/universal-web-recorder-PC.user.js) | 11.2.0.0.0 | 12.2.0.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-mobile.user.js ) | `Local/universal-web-recorder/` |
 | [视频剧集信息显示（电脑版）](Local/video-episode-info/video-episode-info-PC.user.js) | 11.8.5.3.0 | — | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-PC.user.js ) | `Local/video-episode-info/` |
 | [视频全屏显示时间（电脑版）](Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js) | 11.1.1.0.0 | 12.1.1.0.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js ) | `Local/video-fullscreen-clock/` |
-| [视频字幕外挂调节（电脑版）](Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js) | 11.5.3.6.0 | 12.6.0.6.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-mobile.user.js ) | `Local/video-subtitle-adjust/` |
+| [视频字幕外挂调节（电脑版）](Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js) | 11.5.3.7.0 | 12.6.0.6.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-mobile.user.js ) | `Local/video-subtitle-adjust/` |
 
 ### Author（24 个，第三方收录）
 
