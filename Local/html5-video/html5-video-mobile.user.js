@@ -1388,33 +1388,24 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         btn.style.setProperty('margin', '0', 'important');
     };
 
-    const updateToggleText = (v) => {
+    const refreshInfoChips = (v) => {
         if (!v || !v.gtUI) return;
-        const colL = GM_getValue('gt_col_l', 0);
-        const colR = GM_getValue('gt_col_r', 0);
-        
-        const setHtml = (btn, style, side) => {
-            if (!btn) return;
-            btn.className = `gt-btn-base gt-toggle-btn gt-toggle-${side}`; 
-            if (style >= 3) btn.classList.add('gt-info-mode'); else btn.classList.add('gt-classic-mode');
-            
-            if (style === 1) btn.innerHTML = TT(`<span>...</span>`);
-            else if (style === 2) btn.innerHTML = TT(side === 'l' ? `<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke-width="2" stroke="currentColor"></path></svg>` : `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg>`);
-            else if (style === 3) btn.innerHTML = TT(`<span>${v.playbackRate.toFixed(1)}x</span>`);
-            else if (style === 4) btn.innerHTML = TT(`<span>-${formatTime(Math.max(0, v.duration - v.currentTime))}</span>`);
-            else if (style === 5) btn.innerHTML = TT(`<span>${formatTime(v.currentTime)} / ${formatTime(v.duration)}</span>`);
-            else if (style === 6) { const d = new Date(); btn.innerHTML = TT(`<span>${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}</span>`); }
+        const infoCol = v.gtUI.querySelector('.gt-info-col');
+        if (!infoCol) return;
+        const fmt = (k) => {
+            if (k === 'minimal') return TT('<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke-width="2" stroke="currentColor"></path></svg>');
+            if (k === 'speed') return TT(`<span>${v.playbackRate.toFixed(1)}x</span>`);
+            if (k === 'remain') return TT(`<span>-${formatTime(Math.max(0, v.duration - v.currentTime))}</span>`);
+            if (k === 'progress') return TT(`<span>${formatTime(v.currentTime)} / ${formatTime(v.duration)}</span>`);
+            if (k === 'clock') { const d = new Date(); return TT(`<span>${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}</span>`); }
+            return '';
         };
-        if (colL > 0) setHtml(v.gtUI.querySelector('.gt-toggle-l'), colL, 'l');
-        if (colR > 0) setHtml(v.gtUI.querySelector('.gt-toggle-r'), colR, 'r');
+        INFO_LIST.forEach(k => { const chip = infoCol.querySelector('[data-info="' + k + '"]'); if (chip) chip.innerHTML = fmt(k); });
     };
 
     setInterval(() => {
         document.querySelectorAll('video').forEach(v => {
-            if (v.gtUI && v.gtRoot) {
-                const l = GM_getValue('gt_col_l', 0), r = GM_getValue('gt_col_r', 0);
-                if (l >= 4 || r >= 4) updateToggleText(v);
-            }
+            if (v.gtUI && v.gtRoot) refreshInfoChips(v);
         });
     }, 1000);
 
