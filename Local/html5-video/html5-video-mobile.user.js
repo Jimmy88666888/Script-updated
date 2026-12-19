@@ -1598,7 +1598,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             btnLayout: readNum('gt_btn_layout', 0),
             btnML: readNum('gt_btn_ml', 4),
             btnMR: readNum('gt_btn_mr', 4),
-            infoMR: readNum('gt_info_mr', 10)
+            infoMR: readNum('gt_info_mr', 10),
+            infoMT: readNum('gt_info_mt', 10)
         };
 
         const sFloatMap = GM_getValue('gt_float_sites', {});
@@ -1744,6 +1745,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         <div class="gt-group" style="margin-bottom: 10px;">
                             <div class="gt-group-lbl">${i18n.grpInfo}</div>
                             <div class="gt-row" style="margin-bottom:0;"><span>${i18n.mInfoR} (<span id="ui-info-mr-val">${draftState.infoMR}</span>px)</span><input type="range" class="gt-range" id="ui-info-mr" min="0" max="40" value="${draftState.infoMR}"></div>
+                            <div class="gt-row" style="margin-bottom:0;"><span>${i18n.mInfoT} (<span id="ui-info-mt-val">${draftState.infoMT}</span>px)</span><input type="range" class="gt-range" id="ui-info-mt" min="0" max="80" value="${draftState.infoMT}"></div>
                             ${infoVisHTML}
                         </div>
                         <div class="gt-group" style="margin-bottom: 20px;">
