@@ -1448,16 +1448,33 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         try { return !!(document.pictureInPictureElement || document.webkitPictureInPictureElement); }
         catch (e) { return false; }
     }
+    // ============ 参照系（参照剧集移动快照） ============
+    // 页面模式：一切定位/容量以「播放窗口」为准（活动 video 矩形，播放器容器兜底）；
+    // 全屏 / PiP：以整个屏幕（视口）为准。页面模式不再按整屏算边界。
+    const SUB_SITE_BOX_SEL = '.artplayer, .art-video-player, .dplayer, .jwplayer, .plyr, .video-js, .vjs-tech, .xgplayer, #movie_player, .html5-video-player, .MacPlayer, #player-con, #playleft, .hl-player-wrap, #m-player, .player-box';
+    function refBox() {
+        if (isFullscreen() || isPip()) {
+            return { left: 0, top: 0, width: window.innerWidth || 1200, height: window.innerHeight || 720, right: window.innerWidth || 1200, bottom: window.innerHeight || 720, fs: true };
+        }
+        let r = null;
+        const v = pickVideo();
+        if (v) {
+            const b = v.getBoundingClientRect();
+            if (b && b.width > 120 && b.height > 80) r = b;
+        }
+        if (!r) {
+            try {
+                const box = document.querySelector(SUB_SITE_BOX_SEL);
+                if (box) { const br = box.getBoundingClientRect(); if (br && br.width > 120 && br.height > 80) r = br; }
+            } catch (e) {}
+        }
+        if (!r) return { left: 0, top: 0, width: window.innerWidth || 1200, height: window.innerHeight || 720, right: window.innerWidth || 1200, bottom: window.innerHeight || 720, fs: false };
+        return { left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom, fs: false };
+    }
     // 当前播放窗口的参照矩形：优先活动 video，其次播放器容器，兜底视口
     function subtitleBox() {
-        const v = pickVideo();
-        let r = v && v.getBoundingClientRect();
-        if (r && r.width >= 160 && r.height >= 90) return { width: r.width, height: r.height };
-        try {
-            const box = document.querySelector('.artplayer, .art-video-player, .dplayer, .jwplayer, .plyr, .video-js, .vjs-tech, .xgplayer, #movie_player, .html5-video-player, .MacPlayer, #player-con, #playleft, .hl-player-wrap, #m-player, .player-box');
-            if (box) { const br = box.getBoundingClientRect(); if (br.width >= 160 && br.height >= 90) return { width: br.width, height: br.height }; }
-        } catch (e) {}
-        return { width: window.innerWidth || 1200, height: window.innerHeight || 720 };
+        const b = refBox();
+        return { width: b.width, height: b.height };
     }
     // 自适应字号缩放因子：按播放窗口相对基准 1200×720 等比缩小；PiP 小窗为独立悬浮窗，不参与页面字号压缩
     function adaptiveFontScale() {
@@ -2455,7 +2472,8 @@ aa-videoplayer .vjs-text-track-cue > div,
             if (!pic || !pic.height) return;
             const r = el.getBoundingClientRect();
             if (!r || r.height < 4 || r.width < 60) return;
-            const vpH = window.innerHeight || 0;
+            const winBox = refBox();
+            const vpH = winBox.bottom || winBox.height || 0;
             if (!vpH) return;
             const hostEl = findPlayerHost(video);
             const hr = hostEl ? hostEl.getBoundingClientRect() : pic;
@@ -2535,9 +2553,10 @@ aa-videoplayer .vjs-text-track-cue > div,
 
     /** 画面下方真正挡路的页面内容上沿（推荐流、剧集列表、简介）；找不到返回 null */
     function pageContentTop(pic, host) {
-        const vp = window.innerHeight || 0;
+        const winBox = refBox();
+        const vp = winBox.bottom || winBox.height || 0;
         if (!pic || pic.bottom >= vp - 1) return null;
-        const x = Math.round(Math.min(Math.max(pic.left + pic.width / 2, 1), Math.max(1, (window.innerWidth || 1) - 1)));
+        const x = Math.round(Math.min(Math.max(pic.left + pic.width / 2, 1), Math.max(1, (winBox.right || winBox.width || 1) - 1)));
         const step = Math.max(10, Math.round(pic.height * 0.12));
         let top = null;
         for (let y = Math.round(pic.bottom) + 3; y < vp; y += step) {
