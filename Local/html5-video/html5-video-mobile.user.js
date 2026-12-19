@@ -2783,53 +2783,51 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             updateFloatBarPos(video);
         }
 
-        const colL = GM_getValue('gt_col_l', 0);
-        const colR = GM_getValue('gt_col_r', 0);
+        const row = video.gtActionRow || uiLayer.querySelector('.gt-action-row');
+        const isFloated = (clsName) => (!isFS && activeFloats.some(key => floatMap[key] === clsName));
+
+        const btnVis = readBtnVis();
+        const infoVis = readInfoVis();
+        const btnLayout = readNum('gt_btn_layout', 0);
+        const btnML = readNum('gt_btn_ml', 4);
+        const btnMR = readNum('gt_btn_mr', 4);
+        const infoMR = readNum('gt_info_mr', 10);
+
         const tglL = uiLayer.querySelector('.gt-toggle-l');
         const tglR = uiLayer.querySelector('.gt-toggle-r');
-        if (vState.expL === undefined) vState.expL = false;
-        if (vState.expR === undefined) vState.expR = false;
+        if (tglL) tglL.style.display = 'none';
+        if (tglR) tglR.style.display = 'none';
 
-        const applyColLayout = (side, tgl, colType, expState, btnList) => {
-            if (!tgl) return;
-            const row = video.gtActionRow || uiLayer.querySelector('.gt-action-row');
-            if (!row) return;
-            const isFloated = (clsName) => (!isFS && activeFloats.some(key => floatMap[key] === clsName));
-            const pin = (el) => {
-                if (!el) return null;
+        if (row) {
+            row.style.setProperty('--gt-btn-ml', btnML + 'px');
+            row.style.setProperty('--gt-btn-mr', btnMR + 'px');
+            row.classList.toggle('gt-btn-single', btnLayout === 1);
+            const locked = !!vState.isScreenLocked;
+            BTN_LIST.forEach(b => {
+                const el = uiLayer.querySelector('.' + b.cls);
+                if (!el) return;
+                if (isFloated(b.cls)) return;
                 if (el.parentNode !== row) row.appendChild(el);
-                el.classList.remove('gt-col-hidden');
-                el.style.removeProperty('top');
-                el.style.removeProperty('left');
-                el.style.removeProperty('right');
-                el.style.removeProperty('bottom');
-                el.style.removeProperty('margin');
-                el.style.removeProperty('transform');
-                return el;
-            };
-            const hide = (cls) => {
-                const b = uiLayer.querySelector('.' + cls);
-                if (b) b.classList.add('gt-col-hidden');
-            };
-            if (colType === 0) {
-                // v112.7.1：0 不再表示「不显示」——横排里始终显示该侧按钮（开关自己隐藏）
-                tgl.style.display = 'none';
-                btnList.forEach((cls) => { const b = uiLayer.querySelector('.' + cls); if (b && !isFloated(cls)) pin(b); });
-                if (side === 'l') ['gt-ab-btn', 'gt-abc-btn'].forEach((cls) => { const b = uiLayer.querySelector('.' + cls); if (b) pin(b); });
-                return;
-            }
-            pin(tgl);
-            tgl.style.display = 'flex';
-            updateToggleText(video);
-            if (expState) {
-                // 展开：按钮按原顺序横排，列数由播放窗口宽度和按钮尺寸自动决定（flex 换行）
-                btnList.forEach((cls) => { const b = uiLayer.querySelector('.' + cls); if (b && !isFloated(cls)) pin(b); });
-                if (side === 'l') ['gt-ab-btn', 'gt-abc-btn'].forEach((cls) => { const b = uiLayer.querySelector('.' + cls); if (b) pin(b); });
-            } else {
-                btnList.forEach(hide);
-                if (side === 'l') ['gt-ab-btn', 'gt-abc-btn'].forEach(hide);
-            }
-        };
+                el.style.removeProperty('top'); el.style.removeProperty('left'); el.style.removeProperty('right');
+                el.style.removeProperty('bottom'); el.style.removeProperty('margin'); el.style.removeProperty('transform');
+                el.classList.toggle('gt-col-hidden', locked || !btnVis[b.key]);
+            });
+        }
+
+        // 右侧信息竖列
+        let infoCol = uiLayer.querySelector('.gt-info-col');
+        if (!infoCol) {
+            infoCol = document.createElement('div');
+            infoCol.className = 'gt-info-col';
+            uiLayer.appendChild(infoCol);
+        }
+        infoCol.style.setProperty('--gt-info-mr', infoMR + 'px');
+        INFO_LIST.forEach(k => {
+            let chip = infoCol.querySelector('[data-info="' + k + '"]');
+            if (!chip) { chip = document.createElement('div'); chip.className = 'gt-info-chip'; chip.dataset.info = k; infoCol.appendChild(chip); }
+            chip.classList.toggle('gt-col-hidden', !infoVis[k]);
+        });
+        refreshInfoChips(video);
 
         try {
             const ctrlSel = '.ytp-chrome-bottom, .dplayer-controller, .vjs-control-bar, .bpx-player-control-wrap, .xgplayer-controls, .art-bottom, .plyr__controls, .prism-controlbar, .mui-player-controls, .tcplayer-controls, .controls_layer_1, .layout_bottom, .mgp_controls, .wrapper-bottom';
@@ -2839,15 +2837,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             const ctrlH = ctrl ? Math.round(ctrl.getBoundingClientRect().height) : 0;
             uiLayer.style.setProperty('--gt-ctrl-h', (ctrlH > 0 ? Math.min(ctrlH, 120) : 46) + 'px');
         } catch (e) {}
-
-        if (tglL && tglR) {
-            if (!vState.isScreenLocked) {
-                applyColLayout('l', tglL, colL, vState.expL, ['gt-rotate-btn', 'gt-seek-mode-btn', 'gt-seek-val-btn', 'gt-jump-btn', 'gt-fit-btn', 'gt-intro-btn', 'gt-reset-speed-btn']);
-                applyColLayout('r', tglR, colR, vState.expR, ['gt-shot-btn', 'gt-pip-btn', 'gt-lock-btn', 'gt-mode-btn', 'gt-reset-zoom-btn', 'gt-xmode-btn', 'gt-outro-btn']);
-            } else {
-                tglL.style.display = 'none'; tglR.style.display = 'none';
-            }
-        }
     };
 
     const wakeUpUI = (root, video) => {
