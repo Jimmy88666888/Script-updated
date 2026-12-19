@@ -6,9 +6,10 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.7.4.0.1
+// @version      112.7.4.0.2
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 112.7.4.0.2 功能钮行移到画面上半部，避开原生中央播放/暂停钮，不再遮挡原生按钮点击；单列镶嵌优先、溢出多列换行
 // @changelog   2026-12-19 112.7.4.0.1 底部功能钮行脱离底部进度条，改为画面垂直居中、围绕原生中央播放钮排列；单列镶嵌优先，放不下自动多列换行
 // @changelog   2026-12-19 112.7.4.0.0 收纳重构：原左右两套下拉收纳改为底部功能钮组 + 右侧信息竖列；底部全部功能钮逐条显隐、可调距左/距右边距，排列支持多列换行/单行镶嵌切换；右侧极简/倍速/剩余/进度/时间五项逐条显隐、可调距右边距；取消旧展开开关钮
 // @changelog   2026-12-19 112.7.3.1.0 修面板拖不动：顶栏 touch-action 放开、拖拽 move/end 改捕获阶段规避面板事件截断；信息类收纳（极简/倍速/剩余/进度/时间）只归右侧，左侧仅不收缩/经典；底部功能钮改波浪上下交替排列、各钮分多彩背景；按钮行以播放条为基准上移、留 5px 间隙不压进度条
@@ -2374,7 +2375,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         
         #${uid} .gt-toggle-btn { position: absolute; width: auto !important; height: ${26 * S}px; min-width: ${26 * S}px; padding: 0 ${8 * S}px; border-radius: 99px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; z-index: 2147483648; touch-action: none; color: #fff; pointer-events: auto !important; box-sizing: border-box; transition: opacity 0.3s; }
         #${uid} .gt-toggle-btn svg { width: ${15 * S}px; height: ${15 * S}px; }
-        #${uid} .gt-action-row { position: absolute; left: var(--gt-btn-ml, 4px); right: var(--gt-btn-mr, 4px); top: 50%; transform: translateY(-50%); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; z-index: 2147483647; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+        #${uid} .gt-action-row { position: absolute; left: var(--gt-btn-ml, 4px); right: var(--gt-btn-mr, 4px); top: 9%; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; z-index: 2147483647; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
         #${uid} .gt-action-row.gt-btn-single { flex-wrap: nowrap; overflow: hidden; justify-content: flex-start; }
         #${uid}.gt-ui-visible .gt-action-row { opacity: 1; }
         #${uid}.gt-force-show .gt-action-row { opacity: 1; }
