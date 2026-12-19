@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.5.3.5.0
+// @version      11.5.3.5.1
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.5.3.5.1 收敛翻译插件字幕适配选择器：按沉浸式翻译真实注入层（.imt-caption-* / .imt-captions-text / .imt-cue）命中译文层，剔除未命中的臆造类名与误伤正文译文段落的宽前缀；手机版同步
 // @changelog   2026-12-19 11.5.3.5.0 适配翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：译文跟随面板字号/颜色/描边/背景并按播放器贴底，纳入字幕源收集与镜像记录；外挂字幕启用时一并隐藏译文层，避免两层叠加；手机版同步
 // @changelog   2026-12-19 11.5.3.4.0 新增「字号随播放窗口比例自动调整」：小窗按基准 1200×720 等比缩小字幕字号（面板可开关，按站记忆）；适配画中画（PiP），进入/退出小窗重算字幕定位与字号（PiP 小窗为浏览器独立悬浮窗，页面字幕浮层无法进入小窗内显示）
 // @changelog   2026-12-17 11.5.3.3.0 新增「镜像字幕 → 本地字幕」：面板勾选后边播边记录当前这句镜像字幕，按播放时间轴整理成标准 SRT，可一键导出 .srt 或清空记录；同一句连续显示只算一条、闪断 1.6 秒内续接、换句/换视频收束分段；手机版同步
 // @changelog   2026-12-17 11.5.3.2.0 YouTube 外挂贴底再下压：非全屏额外下移 70px、全屏额外下移 110px（用户实测正值下移量），与 bottomOffset 叠加
-// @changelog   2026-12-17 11.5.3.1.0 YouTube 外挂字幕仍贴不了播放窗口底：覆盖层改为对齐播放器宿主（html5-video-player 并集），相对坐标改用 localEl 实际 top；贴底基准取宿主/画面/覆盖层最大 bottom，全屏再贴屏幕底；强制 reflow 再量行高，避免刚显示时高度为 0 导致算高偏上
 
 
 
@@ -2107,13 +2107,17 @@ aa-videoplayer .vjs-text-track-cue > div,
 `.trim();
 
         // 翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：跟随面板字号/颜色/描边/背景，并按播放器贴底
-        // 仅明确的字幕层类名进 CSS 排版；immersive-translate 宽前缀只用于 JS 识别，避免误伤正文译文段落
-        const transLayerSel =
-            '[class*="translate-subtitle"], [class*="subtitle-translate"], ' +
+        // 仅命中真实字幕层（沉浸式 .imt-* 注入层）；不使用 [class*="immersive-translate"] 宽前缀，避免误伤正文译文段落
+        const transPosSel =
+            '.imt-caption-window, #immersive-translate-caption-window, .imt-caption-window-top, ' +
+            '.immersive-translate-scrimba-caption, ' +
+            '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
+        const transBoxSel =
+            '.imt-captions-text, .imt-cue, .source-cue, .immersive-translate-scrimba-caption, ' +
             '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
         const transGuard = ':not(button):not([class*="btn"]):not([class*="menu"]):not([class*="panel"]):not([class*="setting"]):not([class*="control"])';
         const translation = `
-${transLayerSel}${transGuard} {
+${transPosSel}${transGuard} {
     bottom: ${subBottom} !important;
     margin-bottom: 0 !important;
     max-width: ${maxW}% !important;
@@ -2122,10 +2126,10 @@ ${transLayerSel}${transGuard} {
     transform: translateX(-50%) !important;
     text-align: center !important;
 }
-${transLayerSel}${transGuard} span, ${transLayerSel}${transGuard} p, ${transLayerSel}${transGuard} strong, ${transLayerSel}${transGuard} em {
+${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p, ${transBoxSel}${transGuard} strong, ${transBoxSel}${transGuard} em {
     ${textTypo}
 }
-${transLayerSel}${transGuard} span, ${transLayerSel}${transGuard} p {
+${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
     ${boxBg}
 }
 `.trim();
@@ -2309,8 +2313,8 @@ ${transLayerSel}${transGuard} span, ${transLayerSel}${transGuard} p {
             '[class*="youku-"]', '[class*="yk-"]', '[class*="wetv"]', '[class*="vg-player"]',
             'video'
         ].join(', ');
-        const transSel = '[class*="immersive-translate"], [id*="immersive-translate"], ' +
-            '[class*="translate-subtitle"], [class*="subtitle-translate"], ' +
+        const transSel = '.imt-caption-container, .imt-caption-window, .imt-captions-text, .imt-cue, .source-cue, ' +
+            '.immersive-translate-scrimba-caption, ' +
             '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
         const list = iqiyiCandidates((profile ? profile.layer : '') + ', [class*="subtitle"], [class*="caption"], [class*="text-track"], [class*="cue"], ' + transSel)
             .filter((el) => {
@@ -3428,10 +3432,8 @@ ${transLayerSel}${transGuard} span, ${transLayerSel}${transGuard} p {
             }
         } catch (e) { /* ignore */ }
         try {
-            const SEL = '[class*="immersive-translate"], [id*="immersive-translate"], ' +
-                '[class*="translate-subtitle"], [class*="subtitle-translate"], ' +
-                '[class*="bilingual-subtitle"], [class*="dual-subtitle"], ' +
-                '[class*="vsf-subtitle"], [class*="subtitle-plugin"], ' +
+            const SEL = '.imt-caption-container, .imt-caption-window, .immersive-translate-scrimba-caption, ' +
+                '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"], ' +
                 '.ytp-caption-window-container';
             const list = document.querySelectorAll(SEL);
             for (let i = 0; i < list.length; i++) {
@@ -4475,9 +4477,9 @@ ${transLayerSel}${transGuard} span, ${transLayerSel}${transGuard} p {
                 '#captionsComponent span, .captions-component span, ' +
                 '.caption span, [class*="subtitle-text"], [class*="subtitle-text"] span, ' +
                 // 翻译/双语插件译文字幕层
-                '[class*="translate-subtitle"] span, [class*="subtitle-translate"] span, ' +
+                '.imt-captions-text span, .imt-cue, .source-cue, .immersive-translate-scrimba-caption, ' +
                 '[class*="bilingual-subtitle"] span, [class*="dual-subtitle"] span, [class*="vsf-subtitle"] span, ' +
-                '[class*="subtitle-plugin"] span, [class*="translate-subtitle"] p, [class*="bilingual-subtitle"] p'
+                '[class*="subtitle-plugin"] span'
             ).forEach(forceStyle);
             // 定位层：防止站点用 inline bottom 把字幕顶回去（与 buildCSS 的 subBottom 保持一致）
             // B站 panel-position + YouTube caption-window（控制栏显隐会改 bottom）
@@ -4508,8 +4510,8 @@ ${transLayerSel}${transGuard} span, ${transLayerSel}${transGuard} p {
                 /* iyf / video.js */
                 'vg-player .vjs-text-track-display, aa-videoplayer .vjs-text-track-display, .vjs-text-track-display, ' +
                 /* 翻译/双语插件译文字幕层 */
-                '[class*="translate-subtitle"], [class*="subtitle-translate"], [class*="bilingual-subtitle"], ' +
-                '[class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]'
+                '.imt-caption-window, #immersive-translate-caption-window, .immersive-translate-scrimba-caption, ' +
+                '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]'
             ).forEach((el) => {
                 try {
                     if (el.getAttribute && el.getAttribute('data-vsa-localhide') === '1') return;
@@ -5153,7 +5155,7 @@ ${transLayerSel}${transGuard} span, ${transLayerSel}${transGuard} p {
         '.plyr__captions', '.mejs__captions-layer', '.mejs-captions-layer',
         '.fp-captions', '.shaka-text-container',
         // 翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：外挂启用时一并隐藏，避免两层叠加
-        '[class*="translate-subtitle"], [class*="subtitle-translate"]',
+        '.imt-caption-container, .imt-caption-window, .immersive-translate-scrimba-caption',
         '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"]',
         '[class*="subtitle-plugin"]',
     ].join(',');
@@ -5383,8 +5385,7 @@ ${transLayerSel}${transGuard} span, ${transLayerSel}${transGuard} p {
         '.fp-captions', '.plyr__caption', '.mejs-captions-text', '.shaka-text-container span',
         '#captionsComponent span', '[class*="subtitle-text"] span',
         // 翻译/双语插件（沉浸式翻译等）自注入的译文字幕层
-        '[class*="immersive-translate"], [id*="immersive-translate"]',
-        '[class*="translate-subtitle"], [class*="subtitle-translate"]',
+        '.imt-captions-text, .imt-cue, .source-cue, .immersive-translate-scrimba-caption',
         '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"]',
         '[class*="subtitle-plugin"]'
     ];
