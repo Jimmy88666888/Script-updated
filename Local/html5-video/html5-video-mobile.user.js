@@ -1691,9 +1691,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const xModeOptions = [0, 1, 2, 3];
         const xModeSelectHTML = xModeOptions.map(v => `<option value="${v}" ${v === draftState.xmode ? 'selected' : ''}>${i18n['xOpt' + v]}</option>`).join('');
 
-        const colOptionsAll = [0, 1, 2, 3, 4, 5, 6];
-        const colOptionsL = [0, 1];
-        const getColHTML = (val, side) => (side === 'l' ? colOptionsL : colOptionsAll).map(v => `<option value="${v}" ${v === val ? 'selected' : ''}>${i18n['colOpt'+v]}</option>`).join('');
+        const btnVisHTML = BTN_LIST.map(b => `<div class="gt-row"><span>${i18n['bOpt_'+b.key]}</span><label class="gt-toggle"><input type="checkbox" class="gt-btn-vis-cb" value="${b.key}" ${draftState.btnVis[b.key] ? 'checked' : ''}><span class="gt-slider"></span></label></div>`).join('');
+        const infoVisHTML = INFO_LIST.map(k => `<div class="gt-row"><span>${i18n['iOpt_'+k]}</span><label class="gt-toggle"><input type="checkbox" class="gt-info-vis-cb" value="${k}" ${draftState.infoVis[k] ? 'checked' : ''}><span class="gt-slider"></span></label></div>`).join('');
 
         const renderSwatches = () => {
             const defaultPreset = { c: CFG.progressBarColor.toUpperCase(), o: 0.9 };
@@ -1734,12 +1733,27 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         </div>
                         <div class="gt-group" style="margin-bottom: 10px;">
                             <div class="gt-group-lbl">${i18n.groupGlobal}</div>
-                            <div class="gt-row"><span>${i18n.lblColL}</span><select class="gt-select" id="ui-col-l">${getColHTML(draftState.colL, 'l')}</select></div>
-                            <div class="gt-row"><span>${i18n.lblColR}</span><select class="gt-select" id="ui-col-r">${getColHTML(draftState.colR, 'r')}</select></div>
                             <div class="gt-row"><span>${i18n.lblResume}</span><label class="gt-toggle"><input type="checkbox" id="ui-resume" ${draftState.resume ? 'checked' : ''}><span class="gt-slider"></span></label></div>
                             <div class="gt-row"><span>${i18n.lblAdblock}</span><label class="gt-toggle"><input type="checkbox" id="ui-adblock" ${draftState.adblock ? 'checked' : ''}><span class="gt-slider"></span></label></div>
                             <div class="gt-row"><span>${i18n.lblBoost}</span><label class="gt-toggle"><input type="checkbox" id="ui-boost" ${draftState.boost ? 'checked' : ''}><span class="gt-slider"></span></label></div>
                             <div class="gt-row" style="margin-bottom: 0;"><span>${i18n.lblBuf}</span><select class="gt-select" id="ui-buf">${bufSelectHTML}</select></div>
+                        </div>
+                        <div class="gt-group" style="margin-bottom: 10px;">
+                            <div class="gt-group-lbl">${i18n.grpBtn}</div>
+                            <div class="gt-row"><span>${i18n.btnLayout}</span>
+                                <select class="gt-select" id="ui-btn-layout">
+                                    <option value="0" ${draftState.btnLayout === 0 ? 'selected' : ''}>${i18n.layWrap}</option>
+                                    <option value="1" ${draftState.btnLayout === 1 ? 'selected' : ''}>${i18n.laySingle}</option>
+                                </select>
+                            </div>
+                            <div class="gt-row" style="margin-bottom:0;"><span>${i18n.mLeft} (<span id="ui-btn-ml-val">${draftState.btnML}</span>px)</span><input type="range" class="gt-range" id="ui-btn-ml" min="0" max="40" value="${draftState.btnML}"></div>
+                            <div class="gt-row" style="margin-bottom:0;"><span>${i18n.mRight} (<span id="ui-btn-mr-val">${draftState.btnMR}</span>px)</span><input type="range" class="gt-range" id="ui-btn-mr" min="0" max="40" value="${draftState.btnMR}"></div>
+                            ${btnVisHTML}
+                        </div>
+                        <div class="gt-group" style="margin-bottom: 10px;">
+                            <div class="gt-group-lbl">${i18n.grpInfo}</div>
+                            <div class="gt-row" style="margin-bottom:0;"><span>${i18n.mInfoR} (<span id="ui-info-mr-val">${draftState.infoMR}</span>px)</span><input type="range" class="gt-range" id="ui-info-mr" min="0" max="40" value="${draftState.infoMR}"></div>
+                            ${infoVisHTML}
                         </div>
                         <div class="gt-group" style="margin-bottom: 20px;">
                             <div class="gt-group-lbl">${i18n.groupSite}</div>
@@ -2100,8 +2114,14 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             broadcastMsg({ type: 'gt_pb_update', win: draftState.pbWin, fs: draftState.pbFs, color: draftState.pbColor, color2: draftState.pbColor2, grad: draftState.pbGrad, height: draftState.pbHeight, opacity: draftState.pbOpacity, pos: draftState.pbPos });
         };
 
-        dialog.querySelector('#ui-col-l').addEventListener('change', (e) => { draftState.colL = parseInt(e.target.value); updateToggleText(targetV); broadcastMsg({ type: 'gt_col_update' }); });
-        dialog.querySelector('#ui-col-r').addEventListener('change', (e) => { draftState.colR = parseInt(e.target.value); updateToggleText(targetV); broadcastMsg({ type: 'gt_col_update' }); });
+        const applyArr = () => { broadcastMsg({ type: 'gt_col_update' }); };
+        dialog.querySelector('#ui-btn-layout').addEventListener('change', e => { draftState.btnLayout = parseInt(e.target.value, 10) || 0; applyArr(); });
+        const bindMargin = (id, valId, key) => { const el = dialog.querySelector('#' + id); const val = dialog.querySelector('#' + valId); if (!el) return; el.addEventListener('input', e => { draftState[key] = parseInt(e.target.value, 10) || 0; if (val) val.innerText = draftState[key]; applyArr(); }); };
+        bindMargin('ui-btn-ml', 'ui-btn-ml-val', 'btnML');
+        bindMargin('ui-btn-mr', 'ui-btn-mr-val', 'btnMR');
+        bindMargin('ui-info-mr', 'ui-info-mr-val', 'infoMR');
+        dialog.querySelectorAll('.gt-btn-vis-cb').forEach(cb => cb.addEventListener('change', e => { draftState.btnVis[e.target.value] = e.target.checked; applyArr(); }));
+        dialog.querySelectorAll('.gt-info-vis-cb').forEach(cb => cb.addEventListener('change', e => { draftState.infoVis[e.target.value] = e.target.checked; applyArr(); }));
         dialog.querySelector('#ui-pb-win').addEventListener('change', (e) => { draftState.pbWin = e.target.checked; pushPbState(); });
         dialog.querySelector('#ui-pb-fs').addEventListener('change', (e) => { draftState.pbFs = e.target.checked; pushPbState(); });
         dialog.querySelector('#ui-pb-pos').addEventListener('change', (e) => { draftState.pbPos = e.target.value === 'top' ? 'top' : 'bottom'; pushPbState(); });
@@ -2184,8 +2204,12 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             broadcastMsg({ type: 'gt_ambient_update', val: originalState.ambient });
             
             broadcastMsg({ type: 'gt_pb_update', win: originalState.pbWin, fs: originalState.pbFs, color: originalState.pbColor, color2: originalState.pbColor2, grad: originalState.pbGrad, height: originalState.pbHeight, opacity: originalState.pbOpacity, pos: originalState.pbPos });
-            GM_setValue('gt_col_l', originalState.colL);
-            GM_setValue('gt_col_r', originalState.colR);
+            GM_setValue('gt_btn_vis', originalState.btnVis);
+            GM_setValue('gt_info_vis', originalState.infoVis);
+            GM_setValue('gt_btn_layout', originalState.btnLayout);
+            GM_setValue('gt_btn_ml', originalState.btnML);
+            GM_setValue('gt_btn_mr', originalState.btnMR);
+            GM_setValue('gt_info_mr', originalState.infoMR);
             broadcastMsg({ type: 'gt_col_update' });
             
             broadcastMsg({ type: 'gt_force_show_ui', show: false });
@@ -2204,8 +2228,12 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             GM_setValue('gt_pb_windowed', draftState.pbWin);
             GM_setValue('gt_pb_fullscreen', draftState.pbFs);
             GM_setValue('gt_pb_pos', draftState.pbPos);
-            GM_setValue('gt_col_l', draftState.colL);
-            GM_setValue('gt_col_r', draftState.colR);
+            GM_setValue('gt_btn_vis', draftState.btnVis);
+            GM_setValue('gt_info_vis', draftState.infoVis);
+            GM_setValue('gt_btn_layout', draftState.btnLayout);
+            GM_setValue('gt_btn_ml', draftState.btnML);
+            GM_setValue('gt_btn_mr', draftState.btnMR);
+            GM_setValue('gt_info_mr', draftState.infoMR);
 
             if (draftState.pbSiteOnly) {
                 pbSites[host] = { color: draftState.pbColor, opacity: draftState.pbOpacity, grad: draftState.pbGrad !== false, color2: draftState.pbColor2, height: draftState.pbHeight };
