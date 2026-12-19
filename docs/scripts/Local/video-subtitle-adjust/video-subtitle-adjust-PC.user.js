@@ -2581,19 +2581,20 @@ aa-videoplayer .vjs-text-track-cue > div,
     function outerBlackBand(video) {
         const pic = pictureBox(video);
         if (!pic) return null;
-        const vp = window.innerHeight || 0;
+        const winBox = refBox();
+        const vp = winBox.bottom || winBox.height || 0;
         const host = findPlayerHost(video);
         const hr = host ? host.getBoundingClientRect() : pic;
         let bottom = Math.min(vp, Math.max(hr.bottom, pic.bottom));
         const cut = pageContentTop(pic, host);
         if (cut !== null && cut > pic.bottom) bottom = Math.min(bottom, cut);
-        else bottom = vp;   // 下方没有正文：字幕一路贴到屏幕底
+        else bottom = vp;   // 下方没有正文：字幕一路贴到窗口底
         if (bottom < pic.bottom) bottom = Math.min(vp, Math.max(pic.bottom, hr.bottom));
         // 竖屏片源被塞进横向播放器时，画面两侧全是黑条；字幕按播放器宽度排，别被画面宽度挤成一列
         let box = null;
         if (pic.height > pic.width * 1.1 && hr.width > pic.width * 1.2 && hr.width > 160) {
             const left = Math.max(0, Math.round(Math.max(hr.left, 0)));
-            const width = Math.min(Math.round(hr.width), Math.max(0, (window.innerWidth || 0) - left));
+            const width = Math.min(Math.round(hr.width), Math.max(0, (winBox.right || winBox.width || 0) - left));
             if (width > pic.width + 60) box = { left, width };
         }
         return { top: Math.max(0, pic.bottom), bottom: Math.min(vp, Math.max(bottom, pic.bottom)), pic, box };
@@ -2605,7 +2606,8 @@ aa-videoplayer .vjs-text-track-cue > div,
      */
     function bandTop(band, need, off) {
         if (!band) return null;
-        const vp = window.innerHeight || 0;
+        const winBox = refBox();
+        const vp = winBox.bottom || winBox.height || 0;
         let top = band.bottom - need - 6 + (Number(off) || 0);
         top = Math.min(top, band.bottom - need - 2);
         top = Math.min(top, vp - need - 2);
@@ -3528,7 +3530,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         let band = outerBlackBand(video);
         const pic = band ? band.pic : { left: rect.left, right: rect.left + rect.width, width: rect.width };
         const box = (band && band.box) ? band.box : { left: pic.left, width: pic.width };
-        const vp = window.innerHeight || 0;
+        const winBox = refBox();
+        const vp = winBox.bottom || winBox.height || 0;
         // 全屏：底沿贴屏幕底；非全屏：停在播放器/画面底，不落整窗/整页底（YouTube 非全屏尤其别甩到窗口最底）
         const fsNow = !!(document.fullscreenElement || document.webkitFullscreenElement);
         if (band && vp > 0) {
@@ -5017,15 +5020,17 @@ aa-videoplayer .vjs-text-track-cue > div,
             const need = estH + 4;
             // 与站点字幕覆盖层同一口径：放进画面外黑区（黑区通到屏幕底就贴底）
             const band = outerBlackBand(video);
+            const winBox = refBox();
+            const vpB = winBox.bottom || winBox.height || 0;
             let top;
             if (band) top = bandTop(band, need, off);
             else {
-                top = window.innerHeight - need - 6 + off;
-                top = Math.min(top, window.innerHeight - need - 2);
+                top = vpB - need - 6 + off;
+                top = Math.min(top, vpB - need - 2);
                 top = Math.max(0, Math.round(top));
             }
-            // 兜底：算出来的位置必须落在视口里，避免「有字但被顶到画面外」看起来像字幕消失
-            top = Math.min(Math.max(0, Math.round(top)), Math.max(0, window.innerHeight - need));
+            // 兜底：算出来的位置必须落在窗口里，避免「有字但被顶到画面外」看起来像字幕消失
+            top = Math.min(Math.max(0, Math.round(top)), Math.max(0, vpB - need));
             line.style.setProperty('bottom', 'auto', 'important');
             line.style.setProperty('top', (top - lr.top) + 'px', 'important');
             return;
