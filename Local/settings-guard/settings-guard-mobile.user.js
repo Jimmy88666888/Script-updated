@@ -2,9 +2,10 @@
 // @name         站点设置守护（手机版）
 // @name:en      Site Settings Guard (Mobile)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      12.7.4.2.0
+// @version      12.7.4.3.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 12.7.4.3.0 应用选中后立即强制写回并分时重放（解决保存后仍需手动再调）；播放器设置类别更细、记录按类别分组；scope 归一修复 session 规则错绑 local
 // @changelog   2026-12-19 12.7.4.2.0 面板加半高/全高切换：标题栏按钮在两档间切换，半高约 45vh 减少对页面遮挡，内容区随高度滚动；偏好跨站记忆，重建面板后保持所选档位
 // @changelog   2026-12-17 12.7.4.1.0 规则页手动添加区（storage / cookie / 页面回纠正三类表单）各加类别下拉：可选清晰度/音量/弹幕/字幕/倍速等全部设置类别，首项「自动识别」留空即按 key 自动归类；所选类别存入规则并优先展示，旧规则无类别仍自动识别；值输入框允许留空
 // @changelog   2026-12-17 12.7.4.0.0 记录页只保留识别为主要设置的项：日志、设备指纹、播放统计、心跳、登录账号等运行态/噪声键，QP/QC 站点下发配置编号，以及 UUID/时间戳/缓存类噪声值，连同分数未达阈值的低置信项直接排除，不再列进记录清单；记录页文案同步说明已自动排除运行态数据
@@ -543,6 +544,25 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     rebuildMaps();
     applyStorage();
     applyCookie();
+    scheduleReapply();  // 站点常在播放器初始化后延迟写默认值，分时再刷一次
+  }
+
+  // 分时回写：应用/刷新后多次把规则写回存储，避免「保存了但播放器稍后又盖回默认」
+  let __sgReapplyTimer = null;
+  function scheduleReapply() {
+    try { if (__sgReapplyTimer) clearTimeout(__sgReapplyTimer); } catch (e) {}
+    const delays = [0, 300, 900, 2000, 4500];
+    let i = 0;
+    const tick = function () {
+      try { applyStorage(); applyCookie(); } catch (e) {}
+      i++;
+      if (i < delays.length) {
+        __sgReapplyTimer = setTimeout(tick, delays[i] - delays[i - 1]);
+      } else {
+        __sgReapplyTimer = null;
+      }
+    };
+    __sgReapplyTimer = setTimeout(tick, delays[0]);
   }
 
   // 读取有规则的站点索引（导出「全部」时遍历用）
@@ -566,12 +586,22 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   const storageMap = new Map();
   const cookieMap = new Map();
 
+  // scope 归一：规则里存 local/session，拦截/回写用 localStorage/sessionStorage
+  function normScope(s) {
+    const x = String(s || '');
+    if (x === 'session' || x === 'sessionStorage') return 'session';
+    return 'local';
+  }
+  function scopeStoreName(s) {
+    return normScope(s) === 'session' ? 'sessionStorage' : 'localStorage';
+  }
+
   // 由当前规则重建两张查表，供拦截写入时 O(1) 命中
   function rebuildMaps() {
     storageMap.clear();
     cookieMap.clear();
     (state.cfg.storage || []).forEach(function (it) {
-      const scope = it.scope === 'session' ? 'sessionStorage' : 'localStorage';
+      const scope = scopeStoreName(it.scope);
       storageMap.set(scope + SEP + it.key, it);
     });
     (state.cfg.cookie || []).forEach(function (it) { cookieMap.set(it.name, it); });
@@ -588,8 +618,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     catch (e) { return 'localStorage'; }
   }
 
-  // 按 scope 取目标存储对象（sessionStorage / localStorage）
-  function targetOf(scope) { return storeOf(scope === 'sessionStorage' ? 'sessionStorage' : 'localStorage'); }
+  // 按 scope 取目标存储对象（兼容 local/session/localStorage/sessionStorage）
+  function targetOf(scope) { return storeOf(scopeStoreName(scope)); }
 
   // 抓取当前存储快照：返回 { scope+SEP+key: value }，供记录前后 diff 对比
   function snapshotStorage() {
@@ -803,7 +833,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   }
 
   // 设置项关键词（英文）：quality 清晰度 / definition 清晰度 / resolution 分辨率 / clarity 清晰度 / volume 音量 / mute 静音 / speed 倍速 / rate 速率 / playback 播放 / danmaku·danmu·barrage 弹幕 / subtitle·caption 字幕 / autoplay 自动播放 / theme 主题 / dark 深色 / lang 语言 / locale 区域 / font 字体 / zoom 缩放 / layout 布局 / filter 筛选 / sort 排序 / order 顺序 / mode 模式 / pref 偏好 / flag 本地开关 / setting 设置 / config 配置 / option 选项
-  const HINT_SETTING = /(quality|definition|resolution|clarity|volume|mute|speed|rate|playback|danmaku|danmu|barrage|subtitle|caption|autoplay|auto_?play|theme|dark|lang|locale|font|zoom|layout|filter|sort|order|mode|pref|flag|setting|config|option)/i;
+  const HINT_SETTING = /(quality|definition|resolution|clarity|\bqn\b|bitrate|codec|volume|mute|silent|speed|rate|playback|danmaku|danmu|barrage|dm_?|subtitle|caption|\bcc\b|autoplay|auto_?play|auto_?next|next_?play|aspect|ratio|fill_?mode|screen_?mode|theme|dark|lang|locale|font|zoom|layout|filter|sort|order|mode|pref|flag|setting|config|option|mirror|flip|skip|intro|outro|pip|loop|repeat|abr|hdr|dolby|brightness|contrast|audio_?track)/i;
   // 运行态/噪声关键词（英文）：timestamp·_ts 时间戳 / nonce 随机数 / rand·random 随机 / cache 缓存 / token 令牌 / sign 签名 / trace 追踪 / uuid·guid 唯一标识 / seq 序号 / progress 进度 / cur·currentTime 当前位置 / lastTime·lastCheckAt·checkAt·lastVisit 上次时间 / view 浏览 / browse 浏览 / history 历史 / ver·version 版本 / build 构建号 / debug 调试 / _t 时间戳 / storage-changed 存储变更 / qp/qc 站点下发配置编号 / logger 日志 / dfp·fingerprint 设备指纹 / device 设备 / abtest 实验分组 / cupid·platform 平台 / probe 探测 / initialdata 初始数据 / component 组件 / dogs·cats_·xplayer·tvg·xfind·liquid 播放器下发配置 / record·nps·duration·visit 统计 / frequence 频次 / played·playbackstate 播放记录 / reward 奖励 / login·auth·account 登录 / mars 心跳 / metric·frame·mse 播放指标 / lowdevice 设备性能 / stream·useragent 网络环境 / agreement 协议 / indexdb·cleanup 本地库清理 / firstUseTime 首次使用时间
   const HINT_NOISE = /(timestamp|_ts\b|nonce|rand|random|cache|token|sign|trace|uuid|guid|\bseq\b|progress|\bcur\b|currentTime|lastTime|lastcheck|checkat|lastvisit|view|browse|history|\bver\b|version|build|debug|_t\b|storage[-_]?changed|^qp\d{2,}$|^qc\d{3,}$|logger|phmlog|logkey|playerlog|dfp|fingerprint|device|deviceid|abtest|experiment|cupid|platform|probe|substantive|initialdata|component|dogs|cats_|xplayer|tvg|xfind|liquid|record|nps|duration|visit|frequence|freq|played|playbackstate|reward|login|auth|account|mars|metric|frame|mse|lowdevice|stream|useragent|agreement|indexdb|cleanup|firstuse)/i;
 
@@ -970,20 +1000,33 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     renderPanel();
   }
 
-  // 应用勾选候选：把勾上(pick)的项写进规则（storage 按 scope+key、cookie 按 name 去重更新，默认 hold 保持），无勾选项提示，保存后回规则页
+  // 应用勾选候选：默认「强制」模式立即写回存储，站点后续改写会被改回你的值；可在规则页改回「保持/仅观察」
   function applyCands() {
     let added = 0;
     state.cands.forEach(function (c) {
       if (!c.pick) return;
       if (c.type === 'storage') {
+        const sc = normScope(c.scope);
         const idx = state.cfg.storage.findIndex(function (x) {
-          return x.key === c.key && (x.scope === 'session' ? 'session' : 'local') === c.scope;
+          return x.key === c.key && normScope(x.scope) === sc;
         });
-        const item = { scope: c.scope, key: c.key, value: c.value, mode: 'hold' };
+        const item = {
+          scope: sc,
+          key: c.key,
+          value: c.value == null ? '' : String(c.value),
+          mode: 'force',
+          cat: c.cat || friendlyOf(c.key) || ''
+        };
         if (idx === -1) state.cfg.storage.push(item); else state.cfg.storage[idx] = item;
       } else {
         const idx = state.cfg.cookie.findIndex(function (x) { return x.name === c.key; });
-        const item = { name: c.key, value: c.value, days: 365, mode: 'hold' };
+        const item = {
+          name: c.key,
+          value: c.value == null ? '' : String(c.value),
+          days: 365,
+          mode: 'force',
+          cat: c.cat || friendlyOf(c.key) || ''
+        };
         if (idx === -1) state.cfg.cookie.push(item); else state.cfg.cookie[idx] = item;
       }
       added++;
@@ -993,10 +1036,11 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       return;
     }
     saveCfg();
+    try { applyStorage(); applyCookie(); } catch (e) {}
     state.cands = [];
     state.tab = 'rules';
     renderPanel();
-    toast('已写入 ' + added + ' 条规则，刷新页面后完整生效');
+    toast('已启用 ' + added + ' 条规则（强制写回，稍后还会自动再刷几次）');
   }
 
   /* ===================== 面板 ===================== */
@@ -1350,37 +1394,31 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   function friendlyOf(key) {
     const k = String(key || '');
     const rules = [
-      // 类别名 + 英文关键词正则：quality/definition/resolution/clarity 清晰度
-      ['清晰度', /quality|definition|resolution|clarity|video_?qn|(^|[^a-z])qn([^a-z]|$)|清晰度/i],
-      // volume/vol/sound_level 音量
-      ['音量', /volume|(^|[^a-z])vol([^a-z]|$)|sound_?level|音量/i],
-      // mute/silent 静音
+      // —— 播放器核心（尽量细）——
+      ['清晰度', /quality|definition|resolution|clarity|video_?qn|(^|[^a-z])qn([^a-z]|$)|bitrate|码率|清晰度/i],
+      ['音量', /volume|(^|[^a-z])vol([^a-z]|$)|sound_?level|音量(?!增强)/i],
       ['静音', /mute|silent|静音/i],
-      // playback_rate/speed 倍速（播放速度）
-      ['倍速', /playback_?rate|(^|[^a-z])speed([^a-z]|$)|倍速|播放速度/i],
-      // danmaku/danmu/barrage 弹幕
+      ['倍速', /playback_?rate|play_?rate|(^|[^a-z])speed([^a-z]|$)|倍速|播放速度/i],
+      ['弹幕开关', /danmaku_?(?:switch|enable|show|visible|open|on)|danmu_?(?:switch|enable|show)|barrage_?(?:switch|enable)|弹幕开关|弹幕显示/i],
+      ['弹幕透明度', /danmaku_?opacit|danmu_?opacit|barrage_?opacit|弹幕透明|弹幕浓度/i],
+      ['弹幕速度', /danmaku_?speed|danmu_?speed|barrage_?speed|弹幕速度|弹幕滚速/i],
+      ['弹幕字号', /danmaku_?(?:font|size|fs)|danmu_?(?:font|size)|barrage_?(?:font|size)|弹幕字号|弹幕大小/i],
+      ['弹幕区域', /danmaku_?(?:area|region|percent|limit)|danmu_?(?:area|region)|弹幕区域|弹幕范围/i],
+      ['弹幕屏蔽', /danmaku_?(?:block|filter|shield)|danmu_?(?:block|filter)|block_?danmu|弹幕屏蔽|屏蔽弹幕/i],
       ['弹幕', /danmaku|danmu|barrage|弹幕/i],
-      // subtitle/caption/cc(closed caption)/sub_lang 字幕；cc 兼容驼峰后缀（webPlayerCC）
+      ['字幕开关', /subtitle_?(?:switch|enable|show|visible)|caption_?(?:switch|enable)|字幕开关|显示字幕/i],
       ['字幕', /subtitle|caption|sub_?lang|(^|[^a-z])cc([^a-z]|$)|playercc|字幕/i],
-      // aspect/screen_mode/display_mode/fill_mode/player_ratio 画面比例
-      ['画面比例', /aspect|screen_?mode|display_?mode|fill_?mode|player_?ratio|画面比例/i],
-      // autoplay/auto_next/next_play 自动连播
-      ['自动连播', /autoplay|auto_?next|next_?play|连续播放|连播/i],
-      // resume/remember/progress/watched/last_time 记忆播放（续播位置）
-      ['记忆播放', /resume|remember|playback_?progress|watched|last_?time|记忆/i],
-      // loop/repeat 循环
+      ['画面比例', /aspect|screen_?mode|display_?mode|fill_?mode|player_?ratio|画面比例|自适应|拉伸|裁剪/i],
+      ['镜像翻转', /mirror|flip|horizontal_?flip|镜像|翻转/i],
+      ['自动连播', /autoplay|auto_?next|next_?play|连续播放|连播|播完/i],
+      ['记忆播放', /resume|remember|playback_?progress|watched|last_?time|续播|记忆/i],
       ['循环', /(^|[^a-z])loop([^a-z]|$)|repeat|循环/i],
-      // pip(picture-in-picture) 画中画
       ['画中画', /(^|[^a-z])pip([^a-z]|$)|picture_?in_?picture|画中画/i],
-      // audio_track/track_id/audio_lang 音轨
       ['音轨', /audio_?track|track_?id|audio_?lang|音轨/i],
-      // brightness 亮度
       ['亮度', /brightness|亮度/i],
-      // hdr/dolby 杜比/HDR
+      ['对比度', /contrast|对比度/i],
       ['HDR', /hdr|dolby|杜比/i],
-      // skip/intro 跳过片头
-      ['跳过片头', /(^|[^a-z])skip([^a-z]|$)|intro|片头/i],
-      // fullscreen 全屏
+      ['跳过片头', /(^|[^a-z])skip([^a-z]|$)|intro|outro|片头|片尾/i],
       ['全屏', /fullscreen|full_?screen|全屏/i],
       // boost/gain 音量增强
       ['音量增强', /boost|(^|[^a-z])gain([^a-z]|$)|增强/i],
@@ -1925,24 +1963,46 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       bd.appendChild(el('div', 'empty',
         '结束记录后，这里只列出识别为主要设置的项；日志、设备指纹、播放统计等运行态数据已自动排除。\n分数 = 变没变 + 写入次数 + 值形态。'));
     } else {
-      const chips = el('div', 'chips pick');
+      // 按类别分组展示，播放器相关更直白
+      const groups = {};
+      const order = [];
       state.cands.forEach(function (c) {
-        const lv = levelOf(c.score);
-        const cat = friendlyOf(c.key);
-        const chip = el('span', 'chip pick ' + lv.c + (c.pick ? ' on' : ''));
-        chip.appendChild(el('b', '', cat || shortKey(c.key)));
-        chip.appendChild(el('span', '', prettyValue(c.key, c.value)));
-        const bits = ['分数 ' + c.score + '（' + lv.t + '）', cat ? '类别：' + cat : '类别：未识别', '原始 key：' + c.key,
-          c.before == null ? '记录前没有这一项' : ('原值：' + prettyValue(c.key, c.before)),
-          '写入 ' + c.count + ' 次', '取值 ' + c.distinct + ' 种', c.why.join('；')];
-        chip.title = bits.join(' ｜ ');
-        chip.addEventListener('click', function () {
-          c.pick = !c.pick;
-          if (c.pick) chip.classList.add('on'); else chip.classList.remove('on');
-        });
-        chips.appendChild(chip);
+        const cat = c.cat || friendlyOf(c.key) || '其他设置';
+        c.cat = cat;
+        if (!groups[cat]) { groups[cat] = []; order.push(cat); }
+        groups[cat].push(c);
       });
-      bd.appendChild(chips);
+      // 播放器常用类别置顶
+      const prefer = ['清晰度','倍速','音量','静音','弹幕开关','弹幕','弹幕透明度','弹幕速度','弹幕字号','弹幕区域','弹幕屏蔽','字幕开关','字幕','画面比例','镜像翻转','自动连播','记忆播放','循环','画中画','音轨','亮度','对比度','HDR','跳过片头','全屏'];
+      order.sort(function (a, b) {
+        const ia = prefer.indexOf(a); const ib = prefer.indexOf(b);
+        if (ia === -1 && ib === -1) return a.localeCompare(b, 'zh');
+        if (ia === -1) return 1;
+        if (ib === -1) return -1;
+        return ia - ib;
+      });
+      order.forEach(function (cat) {
+        const list = groups[cat] || [];
+        if (!list.length) return;
+        bd.appendChild(el('div', 'meta', cat + ' · ' + list.length + ' 项'));
+        const chips = el('div', 'chips pick');
+        list.forEach(function (c) {
+          const lv = levelOf(c.score);
+          const chip = el('span', 'chip pick ' + lv.c + (c.pick ? ' on' : ''));
+          chip.appendChild(el('b', '', cat));
+          chip.appendChild(el('span', '', prettyValue(c.key, c.value)));
+          const bits = ['分数 ' + c.score + '（' + lv.t + '）', '类别：' + cat, '原始 key：' + c.key,
+            c.before == null ? '记录前没有这一项' : ('原值：' + prettyValue(c.key, c.before)),
+            '写入 ' + c.count + ' 次', '取值 ' + c.distinct + ' 种', (c.why || []).join('；')];
+          chip.title = bits.join(' ｜ ');
+          chip.addEventListener('click', function () {
+            c.pick = !c.pick;
+            if (c.pick) chip.classList.add('on'); else chip.classList.remove('on');
+          });
+          chips.appendChild(chip);
+        });
+        bd.appendChild(chips);
+      });
 
       const bar = el('div', 'bar');
       const apply = el('button', 'btn pri', '应用选中');
@@ -2538,6 +2598,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       installCookieGuard();
       applyCookie();
       installUIGuard();
+      scheduleReapply();
     } catch (e) {
       console.warn('[SG] 初始化异常：', e);
     }

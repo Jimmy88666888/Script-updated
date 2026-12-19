@@ -2,9 +2,10 @@
 // @name         视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
 // @namespace    local.edge-userscripts/video-episode-info
-// @version      12.7.5.2.0
+// @version      12.7.5.3.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 12.7.5.3.0 营销剧情型标题：剥除【FULL MOVIE · 谍战】等标签后整句保留剧情介绍，不再按逗号断成半截题
 // @changelog   2026-12-19 12.7.5.1.3 修 YouTube 站内换集/换页标题残留上一部：静态播放器数据按 videoId 过期后，先取实时页面 h1，og:title 静态 meta（SPA 跳转不刷新、滞后于上一部）降到最后兜底；电脑版同步
 // @changelog   2026-12-19 12.7.5.1.2 标题简介分隔补充汉字竖线「丨」：「【谍战剧】惊变湘江 02丨剧情简介…」这类标题只取剧名+集数，竖线后的剧情简介不再被带进剧名；电脑版同步
 // @changelog   2026-12-19 12.7.5.1.1 修复 SPA 切到新视频后悬浮标题残留上一部：YouTube 静态播放器数据（ytInitialPlayerResponse）站内跳转不刷新，按 videoId 校验过期即回退实时页面标题；切换页面时重置上一部标题的稳定度缓存，避免旧标题停留；电脑版同步
@@ -3698,9 +3699,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 : (/(\d{4}|最新|电影|電影|电视剧|预告|花絮|合集|HD|超清|4K|VIP|ENG\s*SUB|频道|影院|字幕|FULL\s*MOV)/i.test(tag) || isEnMarketingTag(tag));
             if (isMeta) {
                 src = rest || '';
-                if (src && typeof isPlotSynopsis === 'function' && isPlotSynopsis(src)) {
-                    const compact = (typeof compactPlotTitle === 'function') ? compactPlotTitle(src) : '';
-                    if (compact) themeName = compact;
+                // 标签后整段当标题：剧情长句整句保留（compactPlotTitle 不再断句）
+                if (src) {
+                    const compact = (typeof compactPlotTitle === 'function') ? compactPlotTitle(src) : src;
+                    if (compact && compact.length >= 2) themeName = compact;
                 }
             } else if (rest.length >= 4 && !/第\s*\d/.test(rest) && !/\bEP\s*\d/i.test(rest) && !/^[^\s|｜丨]{2,20}?\s*0*\d{1,3}\s*[|｜丨／/]/.test(rest)) {
                 if (!isGenreOrMarketing(tag)) themeName = tag;
@@ -4172,29 +4174,36 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (cjk >= 28 && commas >= 1 && /[的了在与和是被把让他她它们]/.test(t)) return true;
         return false;
     }
+    // 营销标签剥除后：剧情简介整句保留，不在逗号处断句（避免「日军特务机关」半截题）
     function compactPlotTitle(s) {
         let t = String(s || '').replace(/\s+/g, ' ').trim();
         if (!t) return '';
-        t = t.replace(/^[【\[][^】\]]{0,50}[】\]]\s*/, '').trim();
-        t = t.replace(/^(?:full\s*movies?|full\s*moive|complete\s*series)(?:\s*[·•・‧]\s*[\u4e00-\u9fff]{1,6})?\s*/i, '').trim();
-        let m = t.match(/^([\u4e00-\u9fffA-Za-z0-9·•]{2,24}?)[，,、。！？!?；;]/);
-        let head = m ? m[1].trim() : '';
-        if (!head) {
-            m = t.match(/^([\u4e00-\u9fff]{4,16})/);
-            head = m ? m[1] : t.slice(0, 12);
+        // 连续剥除前导营销/类型【】标签
+        for (let i = 0; i < 4; i++) {
+            const mm = t.match(/^[【\[]\s*([^】\]]{1,50})\s*[】\]]\s*/);
+            if (!mm) break;
+            const inner = (mm[1] || '').trim();
+            let strip = false;
+            try {
+                if (typeof isMarketingBracketTag === 'function') strip = isMarketingBracketTag(inner);
+                else if (typeof isEnMarketingTag === 'function') strip = isEnMarketingTag(inner);
+            } catch (e) { strip = false; }
+            if (!strip) {
+                strip = /(?:\d{4}|最新|电影|電影|电视剧|FULL\s*MOV|HD|4K|预告|合集|全集|频道|影院)/i.test(inner);
+            }
+            if (!strip) break;
+            t = t.slice(mm[0].length).trim();
         }
-        head = head
-            .replace(/(?:步步紧逼|身陷重重包围|重重包围|斗智斗勇|生死对决|惊险绝伦|隐藏真实身份|真实身份).*$/, '')
-            .replace(/(?:步步|身陷|紧逼|包围|对决|上演|隐藏|却|竟然)$/, '')
-            .replace(/[的了在与和是被把让]$/, '')
-            .trim();
-        if (head.length > 8) head = head.slice(0, 8);
-        if (head.length < 2) {
-            const fb = t.replace(/[，,、。！？!?；;].*$/, '').trim();
-            head = fb.slice(0, 8);
-        }
-        head = head.replace(/[\s\-—–_|·•]+$/g, '').trim();
-        return head.length >= 2 ? head : '';
+        t = t.replace(/^(?:full\s*movies?|full\s*moive|complete\s*series)(?:\s*[·•・‧]\s*[\u4e00-\u9fff]{1,8})?\s*/i, '').trim();
+        // 尾部频道/合集标签、话题标签去掉，正文整句不动
+        t = t.replace(/(?:\s*[【\[][^】\]]{0,40}[】\]])+\s*$/g, '').trim();
+        t = t.replace(/(?:\s*#[\w\u4e00-\u9fff]+)+\s*$/g, '').trim();
+        t = t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]+/gu, ' ').replace(/\s+/g, ' ').trim();
+        // 不按逗号/顿号截断；仅当存在明确第二句（句号后仍是营销尾）时去掉尾句
+        // 例：……生死对决。关注频道领会员 → 保留到句号
+        const cut = t.search(/[。！？](?=[^。！？]{0,8}(?:关注|订阅|点赞|转发|合集|全集|高清|频道|公众号))/);
+        if (cut > 8) t = t.slice(0, cut + 1).trim();
+        return t.length >= 2 ? t : '';
     }
 
     function isGenreOrMarketing(s) {
