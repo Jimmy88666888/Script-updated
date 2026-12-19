@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.5.3.4.0
+// @version      11.5.3.5.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.5.3.5.0 适配翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：译文跟随面板字号/颜色/描边/背景并按播放器贴底，纳入字幕源收集与镜像记录；外挂字幕启用时一并隐藏译文层，避免两层叠加；手机版同步
 // @changelog   2026-12-19 11.5.3.4.0 新增「字号随播放窗口比例自动调整」：小窗按基准 1200×720 等比缩小字幕字号（面板可开关，按站记忆）；适配画中画（PiP），进入/退出小窗重算字幕定位与字号（PiP 小窗为浏览器独立悬浮窗，页面字幕浮层无法进入小窗内显示）
 // @changelog   2026-12-17 11.5.3.3.0 新增「镜像字幕 → 本地字幕」：面板勾选后边播边记录当前这句镜像字幕，按播放时间轴整理成标准 SRT，可一键导出 .srt 或清空记录；同一句连续显示只算一条、闪断 1.6 秒内续接、换句/换视频收束分段；手机版同步
 // @changelog   2026-12-17 11.5.3.2.0 YouTube 外挂贴底再下压：非全屏额外下移 70px、全屏额外下移 110px（用户实测正值下移量），与 bottomOffset 叠加
 // @changelog   2026-12-17 11.5.3.1.0 YouTube 外挂字幕仍贴不了播放窗口底：覆盖层改为对齐播放器宿主（html5-video-player 并集），相对坐标改用 localEl 实际 top；贴底基准取宿主/画面/覆盖层最大 bottom，全屏再贴屏幕底；强制 reflow 再量行高，避免刚显示时高度为 0 导致算高偏上
-// @changelog   2026-12-17 11.5.3.0.0 修 YouTube 外挂字幕仍然落不了底：样式表里的「距底部 %」没被清掉，绝对定位层被 top/bottom 上下同时夹住、文字被顶到盒子顶部，实际位置比算出来的高一行；现在写 top 时一并写 bottom:auto（YouTube 贴底分支与「放进黑条/屏幕底」分支都改）——非全屏停在播放器底，全屏贴屏幕底
 
 
 
@@ -2106,8 +2106,31 @@ aa-videoplayer .vjs-text-track-cue > div,
 }
 `.trim();
 
+        // 翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：跟随面板字号/颜色/描边/背景，并按播放器贴底
+        // 仅明确的字幕层类名进 CSS 排版；immersive-translate 宽前缀只用于 JS 识别，避免误伤正文译文段落
+        const transLayerSel =
+            '[class*="translate-subtitle"], [class*="subtitle-translate"], ' +
+            '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
+        const transGuard = ':not(button):not([class*="btn"]):not([class*="menu"]):not([class*="panel"]):not([class*="setting"]):not([class*="control"])';
+        const translation = `
+${transLayerSel}${transGuard} {
+    bottom: ${subBottom} !important;
+    margin-bottom: 0 !important;
+    max-width: ${maxW}% !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    text-align: center !important;
+}
+${transLayerSel}${transGuard} span, ${transLayerSel}${transGuard} p, ${transLayerSel}${transGuard} strong, ${transLayerSel}${transGuard} em {
+    ${textTypo}
+}
+${transLayerSel}${transGuard} span, ${transLayerSel}${transGuard} p {
+    ${boxBg}
+}
+`.trim();
 
-        return [localSub, iqMirrorCss, nativeCue, bilibili, youtube, iqiyi, cnVideo, players, asiaStream].join('\n\n');
+        return [localSub, iqMirrorCss, nativeCue, bilibili, youtube, iqiyi, cnVideo, players, asiaStream, translation].join('\n\n');
     }
 
     function hexToRgba(hex, a) {
@@ -2286,7 +2309,10 @@ aa-videoplayer .vjs-text-track-cue > div,
             '[class*="youku-"]', '[class*="yk-"]', '[class*="wetv"]', '[class*="vg-player"]',
             'video'
         ].join(', ');
-        const list = iqiyiCandidates((profile ? profile.layer : '') + ', [class*="subtitle"], [class*="caption"], [class*="text-track"], [class*="cue"]')
+        const transSel = '[class*="immersive-translate"], [id*="immersive-translate"], ' +
+            '[class*="translate-subtitle"], [class*="subtitle-translate"], ' +
+            '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
+        const list = iqiyiCandidates((profile ? profile.layer : '') + ', [class*="subtitle"], [class*="caption"], [class*="text-track"], [class*="cue"], ' + transSel)
             .filter((el) => {
                 try {
                     if (el.closest(hostSel)) return true;
@@ -3156,10 +3182,10 @@ aa-videoplayer .vjs-text-track-cue > div,
         try { prof = currentSubProfile(); } catch (e) { prof = null; }
         let layer = null;
         try { layer = prof ? findSubLayer(prof) : null; } catch (e) { layer = null; }
-        if (!layer) return '';
+        // 站点层未命中时不直接放弃：仍从通用候选（含翻译/双语插件译文层）收集，避免译文漏记
         let layers = [];
         try { layers = subTextSources(layer, prof) || []; } catch (e) { layers = []; }
-        if (layers.indexOf(layer) < 0) layers.unshift(layer);
+        if (layer && layers.indexOf(layer) < 0) layers.unshift(layer);
         let text = '';
         try { text = iqLayersText(layers); } catch (e) { text = ''; }
         if (!text) {
@@ -4447,7 +4473,11 @@ aa-videoplayer .vjs-text-track-cue > div,
             // Tubi + 通用 caption 文本（非主流站常写行内样式）
             document.querySelectorAll(
                 '#captionsComponent span, .captions-component span, ' +
-                '.caption span, [class*="subtitle-text"], [class*="subtitle-text"] span'
+                '.caption span, [class*="subtitle-text"], [class*="subtitle-text"] span, ' +
+                // 翻译/双语插件译文字幕层
+                '[class*="translate-subtitle"] span, [class*="subtitle-translate"] span, ' +
+                '[class*="bilingual-subtitle"] span, [class*="dual-subtitle"] span, [class*="vsf-subtitle"] span, ' +
+                '[class*="subtitle-plugin"] span, [class*="translate-subtitle"] p, [class*="bilingual-subtitle"] p'
             ).forEach(forceStyle);
             // 定位层：防止站点用 inline bottom 把字幕顶回去（与 buildCSS 的 subBottom 保持一致）
             // B站 panel-position + YouTube caption-window（控制栏显隐会改 bottom）
@@ -4476,7 +4506,10 @@ aa-videoplayer .vjs-text-track-cue > div,
                 /* 爱奇艺 */
                 '.iqp-subtitle, #subtitleContainer, [data-player-hook="subtitles"], ' +
                 /* iyf / video.js */
-                'vg-player .vjs-text-track-display, aa-videoplayer .vjs-text-track-display, .vjs-text-track-display'
+                'vg-player .vjs-text-track-display, aa-videoplayer .vjs-text-track-display, .vjs-text-track-display, ' +
+                /* 翻译/双语插件译文字幕层 */
+                '[class*="translate-subtitle"], [class*="subtitle-translate"], [class*="bilingual-subtitle"], ' +
+                '[class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]'
             ).forEach((el) => {
                 try {
                     if (el.getAttribute && el.getAttribute('data-vsa-localhide') === '1') return;
@@ -5119,6 +5152,10 @@ aa-videoplayer .vjs-text-track-cue > div,
         '#captionsComponent', '.captions-component',
         '.plyr__captions', '.mejs__captions-layer', '.mejs-captions-layer',
         '.fp-captions', '.shaka-text-container',
+        // 翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：外挂启用时一并隐藏，避免两层叠加
+        '[class*="translate-subtitle"], [class*="subtitle-translate"]',
+        '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"]',
+        '[class*="subtitle-plugin"]',
     ].join(',');
 
     let localHideSoftActive = false;
@@ -5345,6 +5382,11 @@ aa-videoplayer .vjs-text-track-cue > div,
         '.iqp-subtitle-text', '.txp-subtitles', '.youku-subtitle', '.art-subtitle',
         '.fp-captions', '.plyr__caption', '.mejs-captions-text', '.shaka-text-container span',
         '#captionsComponent span', '[class*="subtitle-text"] span',
+        // 翻译/双语插件（沉浸式翻译等）自注入的译文字幕层
+        '[class*="immersive-translate"], [id*="immersive-translate"]',
+        '[class*="translate-subtitle"], [class*="subtitle-translate"]',
+        '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"]',
+        '[class*="subtitle-plugin"]'
     ];
 
     const SUB_KIND_META = {
