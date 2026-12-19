@@ -6,7 +6,7 @@
 // @name:ja      HTML5ビデオジェスチャー
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.7.3.1.0
+// @version      112.7.4.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-19 112.7.3.1.0 修面板拖不动：顶栏 touch-action 放开、拖拽 move/end 改捕获阶段规避面板事件截断；信息类收纳（极简/倍速/剩余/进度/时间）只归右侧，左侧仅不收缩/经典；底部功能钮改波浪上下交替排列、各钮分多彩背景；按钮行以播放条为基准上移、留 5px 间隙不压进度条
@@ -2821,6 +2821,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 el.style.removeProperty('top'); el.style.removeProperty('left'); el.style.removeProperty('right');
                 el.style.removeProperty('bottom'); el.style.removeProperty('margin'); el.style.removeProperty('transform');
                 el.classList.toggle('gt-col-hidden', locked || !btnVis[b.key]);
+                if (locked || !btnVis[b.key]) el.style.display = 'none';
+                else el.style.removeProperty('display');
             });
         }
 
