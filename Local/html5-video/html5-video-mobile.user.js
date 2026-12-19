@@ -1598,6 +1598,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             btnLayout: readNum('gt_btn_layout', 0),
             btnML: readNum('gt_btn_ml', 4),
             btnMR: readNum('gt_btn_mr', 4),
+            btnMT: readNum('gt_btn_mt', 40),
             infoMR: readNum('gt_info_mr', 10),
             infoMT: readNum('gt_info_mt', 10)
         };
@@ -1740,12 +1741,13 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                             </div>
                             <div class="gt-row" style="margin-bottom:0;"><span>${i18n.mLeft} (<span id="ui-btn-ml-val">${draftState.btnML}</span>px)</span><input type="range" class="gt-range" id="ui-btn-ml" min="0" max="40" value="${draftState.btnML}"></div>
                             <div class="gt-row" style="margin-bottom:0;"><span>${i18n.mRight} (<span id="ui-btn-mr-val">${draftState.btnMR}</span>px)</span><input type="range" class="gt-range" id="ui-btn-mr" min="0" max="40" value="${draftState.btnMR}"></div>
+                            <div class="gt-row" style="margin-bottom:0;"><span>${i18n.mTop} (<span id="ui-btn-mt-val">${draftState.btnMT}</span>px)</span><input type="range" class="gt-range" id="ui-btn-mt" min="0" max="120" value="${draftState.btnMT}"></div>
                             ${btnVisHTML}
                         </div>
                         <div class="gt-group" style="margin-bottom: 10px;">
                             <div class="gt-group-lbl">${i18n.grpInfo}</div>
                             <div class="gt-row" style="margin-bottom:0;"><span>${i18n.mInfoR} (<span id="ui-info-mr-val">${draftState.infoMR}</span>px)</span><input type="range" class="gt-range" id="ui-info-mr" min="0" max="40" value="${draftState.infoMR}"></div>
-                            <div class="gt-row" style="margin-bottom:0;"><span>${i18n.mInfoT} (<span id="ui-info-mt-val">${draftState.infoMT}</span>px)</span><input type="range" class="gt-range" id="ui-info-mt" min="0" max="80" value="${draftState.infoMT}"></div>
+                            <div class="gt-row" style="margin-bottom:0;"><span>${i18n.mTop} (<span id="ui-info-mt-val">${draftState.infoMT}</span>px)</span><input type="range" class="gt-range" id="ui-info-mt" min="0" max="80" value="${draftState.infoMT}"></div>
                             ${infoVisHTML}
                         </div>
                         <div class="gt-group" style="margin-bottom: 20px;">
@@ -2112,7 +2114,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const bindMargin = (id, valId, key) => { const el = dialog.querySelector('#' + id); const val = dialog.querySelector('#' + valId); if (!el) return; el.addEventListener('input', e => { draftState[key] = parseInt(e.target.value, 10) || 0; if (val) val.innerText = draftState[key]; applyArr(); }); };
         bindMargin('ui-btn-ml', 'ui-btn-ml-val', 'btnML');
         bindMargin('ui-btn-mr', 'ui-btn-mr-val', 'btnMR');
+        bindMargin('ui-btn-mt', 'ui-btn-mt-val', 'btnMT');
         bindMargin('ui-info-mr', 'ui-info-mr-val', 'infoMR');
+        bindMargin('ui-info-mt', 'ui-info-mt-val', 'infoMT');
         dialog.querySelectorAll('.gt-btn-vis-cb').forEach(cb => cb.addEventListener('change', e => { draftState.btnVis[e.target.value] = e.target.checked; applyArr(); }));
         dialog.querySelectorAll('.gt-info-vis-cb').forEach(cb => cb.addEventListener('change', e => { draftState.infoVis[e.target.value] = e.target.checked; applyArr(); }));
         dialog.querySelector('#ui-pb-win').addEventListener('change', (e) => { draftState.pbWin = e.target.checked; pushPbState(); });
@@ -2202,7 +2206,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             GM_setValue('gt_btn_layout', originalState.btnLayout);
             GM_setValue('gt_btn_ml', originalState.btnML);
             GM_setValue('gt_btn_mr', originalState.btnMR);
+            GM_setValue('gt_btn_mt', originalState.btnMT);
             GM_setValue('gt_info_mr', originalState.infoMR);
+            GM_setValue('gt_info_mt', originalState.infoMT);
             broadcastMsg({ type: 'gt_col_update' });
             
             broadcastMsg({ type: 'gt_force_show_ui', show: false });
@@ -2226,7 +2232,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             GM_setValue('gt_btn_layout', draftState.btnLayout);
             GM_setValue('gt_btn_ml', draftState.btnML);
             GM_setValue('gt_btn_mr', draftState.btnMR);
+            GM_setValue('gt_btn_mt', draftState.btnMT);
             GM_setValue('gt_info_mr', draftState.infoMR);
+            GM_setValue('gt_info_mt', draftState.infoMT);
 
             if (draftState.pbSiteOnly) {
                 pbSites[host] = { color: draftState.pbColor, opacity: draftState.pbOpacity, grad: draftState.pbGrad !== false, color2: draftState.pbColor2, height: draftState.pbHeight };
@@ -2803,7 +2811,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const btnLayout = readNum('gt_btn_layout', 0);
         const btnML = readNum('gt_btn_ml', 4);
         const btnMR = readNum('gt_btn_mr', 4);
+        const btnMT = readNum('gt_btn_mt', 40);
         const infoMR = readNum('gt_info_mr', 10);
+        const infoMT = readNum('gt_info_mt', 10);
 
         const tglL = uiLayer.querySelector('.gt-toggle-l');
         const tglR = uiLayer.querySelector('.gt-toggle-r');
