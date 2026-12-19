@@ -5,11 +5,11 @@
 // @version      11.7.4.2.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.7.4.2.0 面板支持自由拖动：按住标题栏即可移动面板（鼠标/触摸通用，Pointer 捕获），位置按站点记忆；边界放宽允许部分移出屏幕、四周留 24px 可拖回，窗口缩放自动拉回可视区；标题栏显示移动光标、禁止选中
 // @changelog   2026-12-17 11.7.4.1.0 规则页手动添加区（storage / cookie / 页面回纠正三类表单）各加类别下拉：可选清晰度/音量/弹幕/字幕/倍速等全部设置类别，首项「自动识别」留空即按 key 自动归类；所选类别存入规则并优先展示，旧规则无类别仍自动识别；值输入框允许留空
 // @changelog   2026-12-17 11.7.4.0.0 记录页只保留识别为主要设置的项：日志、设备指纹、播放统计、心跳、登录账号等运行态/噪声键，QP/QC 站点下发配置编号，以及 UUID/时间戳/缓存类噪声值，连同分数未达阈值的低置信项直接排除，不再列进记录清单；记录页文案同步说明已自动排除运行态数据
 // @changelog   2026-12-17 11.7.3.0.0 以爱奇艺实测加固识别：噪声关键词扩充到日志/设备指纹/AB 实验/平台探测/播放器下发配置/登录账号/播放统计/心跳指标/本地库清理/首次使用时间等，噪声键不再按取值枚举、写入次数、值长短凑分，指纹 hex@时间戳与 UA 串也判为噪声；字幕补 CC 驼峰后缀识别，新增「日志记录 / 站点配置 / 播放器下发配置 / 偏好开关」归类，QC 编号并入站点配置；同时为脚本内英文名称（关键词、枚举、标识符、界面值）补中文注释
 // @changelog   2026-12-16 11.7.2.0.0 识别爱奇艺这类键：QP 开头的数字键标成「站点配置」（播放器下发的配置参数），qydsk-storage-changed 标成「存储变更记录」；这两类同时计入噪声、QP 再扣 3 分，记录时默认不勾，避免把站点内部记账当成设置
-// @changelog   2026-12-16 11.7.1.0.0 chip 兜底标签不再一律写「其他」：认不出类别时直接显示该 key（截断 16 字，如 qydsk-storage-…），悬停标注「类别：未识别」并给完整 key；规则页与记录页同时生效
 // @description  让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理，悬浮齿轮 + 面板，不改站点代码。
 // @description:en Keep per-site settings (video quality, danmaku, playback speed, autoplay) alive across reloads: guards storage and cookie writes in three modes, re-applies visible UI choices, auto-detects changed keys by snapshot diff, stores rules per registrable domain and works inside iframes. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @author       Jackson Smith

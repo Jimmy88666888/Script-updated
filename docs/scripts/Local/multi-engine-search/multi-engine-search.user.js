@@ -2,14 +2,14 @@
 // @name         多引擎搜索（电脑版）
 // @name:en      Multi-Engine Search (PC)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      11.2.0.0.0
+// @version      11.2.0.1.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.2.0.1.0 面板拖拽改 Pointer Events（鼠标/触摸通用、指针捕获与指针校验）；边界放宽允许部分移出屏幕、四周留 24px 一条方便拖回，位置记忆不变；锁定位置时不可拖动
 // @changelog   2026-12-16 11.2.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+S 直接开 / 关脚本自己的面板；那些命令本来就在面板「⋯」菜单里，不再重复挂一项；插件菜单新增「悬浮按钮」开关（对应 showFab，点了即切）
 // @changelog   2026-12-16 11.1.0.0.0 菜单项全部并入悬浮面板，插件菜单只留「⚙️ 工具面板：开启 / 关闭」；新增 Ctrl+Alt+S 开关面板
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.10.9.2.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
-// @changelog   2026-12-16 0.10.9.2 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
 // @description  多引擎搜索（电脑版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
