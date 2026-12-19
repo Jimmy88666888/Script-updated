@@ -2,14 +2,14 @@
 // @name         视频字幕外挂调节（电脑版）
 // @name:en      Subtitle Adjuster (Desktop)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.5.3.5.8
+// @version      11.5.3.6.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-19 11.5.3.5.8 插件外观套用改独立循环：200ms 兜底轮询 + MutationObserver 经 rAF 即时套样式，修复逐句切换后外观滞后两三句
-// @changelog   2026-12-19 11.5.3.5.7 插件译文层穿透 Shadow DOM 内联套用面板外观：外部 CSS 进不去 shadow 边界，改由深遍历取 shadow 内译文节点写字号/字重/颜色/描边/行高/字距/透明度/背景，不接管定位
-// @changelog   2026-12-19 11.5.3.5.6 自检插件层补元素/Shadow 宿主矩形与层级（宽高/位置/z-index/宿主可见性），排查 DOM 可见但视觉不可见（0 尺寸/屏外/被压）
-// @changelog   2026-12-19 11.5.3.5.5 自检出口改挂 unsafeWindow（隔离世界脚本主世界控制台原本访问不到 __vsaLocalDebug，报 not defined）
-// @changelog   2026-12-19 11.5.3.5.3 插件译文层纯外观再收敛：不再接管插件层定位（位置交还给插件自身），只套字号/颜色/描边/背景；只留中文过滤排除插件层；自检出口新增插件层可见性/标记/父链遍历；手机版暂未同步
+// @changelog   2026-12-19 11.5.3.6.0 撤销翻译/双语插件（沉浸式翻译等）字幕接管：不再套用面板外观、不纳入字幕源收集、不镜像抄录、外挂启用时不再隐藏插件译文层；插件字幕保持插件自身样式，脚本完全不干预插件
+// @changelog   2026-12-19 11.5.3.4.0 新增「字号随播放窗口比例自动调整」：小窗按基准 1200×720 等比缩小字幕字号（面板可开关，按站记忆）；适配画中画（PiP），进入/退出小窗重算字幕定位与字号（PiP 小窗为浏览器独立悬浮窗，页面字幕浮层无法进入小窗内显示）
+// @changelog   2026-12-17 11.5.3.3.0 新增「镜像字幕 → 本地字幕」：面板勾选后边播边记录当前这句镜像字幕，按播放时间轴整理成标准 SRT，可一键导出 .srt 或清空记录；同一句连续显示只算一条、闪断 1.6 秒内续接、换句/换视频收束分段；手机版同步
+// @changelog   2026-12-17 11.5.3.2.0 YouTube 外挂贴底再下压：非全屏额外下移 70px、全屏额外下移 110px（用户实测正值下移量），与 bottomOffset 叠加
+// @changelog   2026-12-17 11.5.3.1.0 YouTube 外挂字幕仍贴不了播放窗口底：覆盖层改为对齐播放器宿主（html5-video-player 并集），相对坐标改用 localEl 实际 top；贴底基准取宿主/画面/覆盖层最大 bottom，全屏再贴屏幕底；强制 reflow 再量行高，避免刚显示时高度为 0 导致算高偏上
 
 
 
@@ -25,7 +25,6 @@
 // @grant        GM_unregisterMenuCommand
 // @grant        GM_xmlhttpRequest
 // @grant        GM_openInTab
-// @grant        unsafeWindow
 // @connect      *
 // @run-at       document-body
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js
@@ -2107,23 +2106,8 @@ aa-videoplayer .vjs-text-track-cue > div,
 }
 `.trim();
 
-        // 翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：跟随面板字号/颜色/描边/背景，并按播放器贴底
-        // 仅命中真实字幕层（沉浸式 .imt-* 注入层）；不使用 [class*="immersive-translate"] 宽前缀，避免误伤正文译文段落
-        // 插件层只套文本外观（字号/颜色/描边/背景），定位交还给插件自身，避免脚本把层顶出视口
-        const transBoxSel =
-            '.imt-captions-text, .imt-cue, .source-cue, .target-cue, .immersive-translate-scrimba-caption, ' +
-            '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
-        const transGuard = ':not(button):not([class*="btn"]):not([class*="menu"]):not([class*="panel"]):not([class*="setting"]):not([class*="control"])';
-        const translation = `
-${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p, ${transBoxSel}${transGuard} strong, ${transBoxSel}${transGuard} em {
-    ${textTypo}
-}
-${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
-    ${boxBg}
-}
-`.trim();
 
-        return [localSub, iqMirrorCss, nativeCue, bilibili, youtube, iqiyi, cnVideo, players, asiaStream, translation].join('\n\n');
+        return [localSub, iqMirrorCss, nativeCue, bilibili, youtube, iqiyi, cnVideo, players, asiaStream].join('\n\n');
     }
 
     function hexToRgba(hex, a) {
@@ -2144,110 +2128,6 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
     const NON_SUB_RE = /(feed|ellipsis|recommend|related|rank|hot-list|comment|danmu|danmaku|barrage|bullet|dm-|dmitem|video-title|play-title|drama-name|episode-title|desc|description|intro|summary|author|nickname|nick|avatar|share|toast|notice|alert|tip-layer|floating|mask|overlay-tip|screen-tip)/i;
     // 爱奇艺「字幕设置」弹层：没台词时/点控制栏「字幕」会弹出，整页语言列表带 subtitle 类名，必须整枝排除
     const IQ_POP_RE = /iqp-pop|pop-subtitle|subtitle-lang|subtitle-setting|subtitle-format|subtitle-font|danmaku|danmu|barrage|bpx-player-row-dm|bilibili-player-video-danmaku/i;
-    // 翻译/双语插件（沉浸式翻译等）自注入的译文层：只走纯外观 CSS，不纳入镜像盖住 / 源层隐藏列表
-    const PLUGIN_SUB_RE = /imt-caption|imt-captions-text|imt-cue|source-cue|target-cue|immersive-translate-scrimba|bilingual-subtitle|dual-subtitle|vsf-subtitle|subtitle-plugin/i;
-
-    /** 递归收集 open shadowRoot 下匹配选择器的节点（沉浸式字幕常挂在 Shadow DOM 内） */
-    function queryDeepAll(selector, root) {
-        const out = [];
-        const visit = (node) => {
-            if (!node) return;
-            try { if (node.querySelectorAll) node.querySelectorAll(selector).forEach((el) => out.push(el)); } catch (e) {}
-            let children = [];
-            try {
-                if (node.children) children = Array.prototype.slice.call(node.children);
-                else if (node.childNodes) children = Array.prototype.slice.call(node.childNodes).filter((n) => n.nodeType === 1);
-            } catch (e) { children = []; }
-            for (let i = 0; i < children.length; i++) {
-                const ch = children[i];
-                try { if (ch.shadowRoot) visit(ch.shadowRoot); } catch (e) {}
-                visit(ch);
-            }
-        };
-        visit(root || document);
-        return out;
-    }
-
-    /** 深遍历（含 shadow）对每个元素回调 */
-    function forEachDeep(fn) {
-        const walk = (node) => {
-            if (!node) return;
-            try { fn(node); } catch (e) {}
-            let children = [];
-            try { if (node.children) children = Array.prototype.slice.call(node.children); } catch (e) { children = []; }
-            for (let i = 0; i < children.length; i++) {
-                const ch = children[i];
-                try { if (ch.shadowRoot) walk(ch.shadowRoot); } catch (e) {}
-                walk(ch);
-            }
-        };
-        try { walk(document.documentElement); } catch (e) {}
-    }
-
-    /** 穿透 Shadow DOM 给插件译文层套面板文本外观（不接管定位）；外部 CSS 进不去 shadow 边界，需内联写样式 */
-    function stylePluginCaptions() {
-        if (!config || !config.enabled) return;
-        if (config.fullscreenOnly && typeof isFullscreen === 'function' && !isFullscreen()) return;
-        if (typeof localCues !== 'undefined' && localCues && localCues.length) return;
-        const v = styleVars();
-        const fs = v.fs + 'px', fw = String(v.fw), color = v.color, ts = v.textShadow, bg = v.bg, lh = String(v.lh), ls = (v.ls || 0) + 'px', op = String(v.op);
-        const applyText = (el) => {
-            if (!el || el.nodeType !== 1) return;
-            try {
-                if (typeof isSubUiChrome === 'function' && isSubUiChrome(el)) return;
-                el.style.setProperty('font-size', fs, 'important');
-                el.style.setProperty('font-weight', fw, 'important');
-                el.style.setProperty('color', color, 'important');
-                el.style.setProperty('fill', color, 'important');
-                el.style.setProperty('text-shadow', ts, 'important');
-                el.style.setProperty('line-height', lh, 'important');
-                el.style.setProperty('letter-spacing', ls, 'important');
-                el.style.setProperty('opacity', op, 'important');
-                if (bg && bg !== 'transparent') {
-                    el.style.setProperty('background-color', bg, 'important');
-                    el.style.setProperty('background', bg, 'important');
-                }
-            } catch (e) {}
-        };
-        ['.target-cue', '.source-cue', '.imt-cue', '.imt-captions-text', '.imt-captions-text span', '[class*="imt-cue"]'].forEach((sel) => {
-            try { queryDeepAll(sel).forEach(applyText); } catch (e) {}
-        });
-        try {
-            forEachDeep((el) => {
-                if (!el || el.nodeType !== 1) return;
-                let cls = '';
-                try { cls = String(el.className || ''); } catch (e) { return; }
-                if (/target-cue|source-cue|imt-cue|imt-captions-text/i.test(cls)) applyText(el);
-            });
-        } catch (e) {}
-    }
-
-    let pluginStyleTimer = 0;
-    let pluginStyleObs = null;
-    let pluginStyleRaf = 0;
-    function schedulePluginStyle() {
-        if (pluginStyleRaf) return;
-        pluginStyleRaf = requestAnimationFrame(() => {
-            pluginStyleRaf = 0;
-            try { stylePluginCaptions(); } catch (e) {}
-        });
-    }
-    function startPluginStyleLoop() {
-        if (!pluginStyleTimer) {
-            // 200ms 兜底：shadow 内节点逐句重建，MO 进不去 shadow 子树，仍需短轮询补
-            pluginStyleTimer = setInterval(() => { try { stylePluginCaptions(); } catch (e) {} }, 200);
-        }
-        if (!pluginStyleObs) {
-            try {
-                pluginStyleObs = new MutationObserver(() => { schedulePluginStyle(); });
-                pluginStyleObs.observe(document.documentElement, {
-                    childList: true, subtree: true, characterData: true,
-                    attributes: true, attributeFilter: ['style', 'class']
-                });
-            } catch (e) { pluginStyleObs = null; }
-        }
-        try { stylePluginCaptions(); } catch (e) {}
-    }
 
     /** 当前 video 的播放器宿主（找不到返回 null）；合格字幕层必须落在它内部 */
     function currentPlayerHost() {
@@ -2408,8 +2288,6 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
         ].join(', ');
         const list = iqiyiCandidates((profile ? profile.layer : '') + ', [class*="subtitle"], [class*="caption"], [class*="text-track"], [class*="cue"]')
             .filter((el) => {
-                // 翻译/双语插件译文层：不进镜像盖住列表，只由纯外观 CSS 调节
-                if (PLUGIN_SUB_RE.test(String(el.className || '') + ' ' + String(el.id || ''))) return false;
                 try {
                     if (el.closest(hostSel)) return true;
                     // 兜底：与当前 video 重叠的层也算播放器内
@@ -3278,10 +3156,10 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
         try { prof = currentSubProfile(); } catch (e) { prof = null; }
         let layer = null;
         try { layer = prof ? findSubLayer(prof) : null; } catch (e) { layer = null; }
-        // 站点层未命中时不直接放弃：仍从通用候选（含翻译/双语插件译文层）收集，避免译文漏记
+        if (!layer) return '';
         let layers = [];
         try { layers = subTextSources(layer, prof) || []; } catch (e) { layers = []; }
-        if (layer && layers.indexOf(layer) < 0) layers.unshift(layer);
+        if (layers.indexOf(layer) < 0) layers.unshift(layer);
         let text = '';
         try { text = iqLayersText(layers); } catch (e) { text = ''; }
         if (!text) {
@@ -3524,8 +3402,10 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
             }
         } catch (e) { /* ignore */ }
         try {
-            const SEL = '.imt-caption-container, .imt-caption-window, .immersive-translate-scrimba-caption, ' +
-                '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"], ' +
+            const SEL = '[class*="immersive-translate"], [id*="immersive-translate"], ' +
+                '[class*="translate-subtitle"], [class*="subtitle-translate"], ' +
+                '[class*="bilingual-subtitle"], [class*="dual-subtitle"], ' +
+                '[class*="vsf-subtitle"], [class*="subtitle-plugin"], ' +
                 '.ytp-caption-window-container';
             const list = document.querySelectorAll(SEL);
             for (let i = 0; i < list.length; i++) {
@@ -3554,8 +3434,6 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
             const forced = (config.iqBelowBar === true);
             if (!hasLocal && !forced && (nativeCcOn(layer) || externalSubActive(layer))) { clearIqMirror(); return; }
         } catch (e) { /* ignore */ }
-        // 翻译/双语插件译文层：不镜像、不盖源层、不挂覆盖层监听，只由 buildCSS 纯外观 CSS 调节
-        if (layer && PLUGIN_SUB_RE.test(String(layer.className || '') + ' ' + String(layer.id || ''))) { clearIqMirror(); return; }
         const video = pickVideo();
         const vr = video ? video.getBoundingClientRect() : null;
         const at = (layer.offsetParent && layer.offsetParent !== document.body)
@@ -4186,8 +4064,6 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
     /** 一个字幕层里按行过滤 */
     function cnFilterLayer(layer) {
         if (!layer || !layer.isConnected) return;
-        // 翻译/双语插件译文层：不做只留中文按行过滤，避免把译文/原文行整行藏掉
-        if (PLUGIN_SUB_RE.test(String(layer.className || '') + ' ' + String(layer.id || ''))) return;
         try {
             if (layer.closest && layer.closest(CN_SKIP_SEL)) return;
             // 带控件 / 链接 / 菜单项的块是播放器 UI，不是字幕显示层
@@ -5243,10 +5119,6 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
         '#captionsComponent', '.captions-component',
         '.plyr__captions', '.mejs__captions-layer', '.mejs-captions-layer',
         '.fp-captions', '.shaka-text-container',
-        // 翻译/双语插件（沉浸式翻译等）自注入的译文字幕层：外挂启用时一并隐藏，避免两层叠加
-        '.imt-caption-container, .imt-caption-window, .immersive-translate-scrimba-caption',
-        '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"]',
-        '[class*="subtitle-plugin"]',
     ].join(',');
 
     let localHideSoftActive = false;
@@ -5392,10 +5264,8 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
     }
 
     // 排查用：控制台执行 __vsaLocalDebug() 会直接打一行 JSON 文本（导出日志里能看到值，不再是空回显）
-    // 隔离世界脚本需挂到 unsafeWindow，主世界控制台才能直接调到
     try {
-        const RW = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
-        RW.__vsaLocalDebug = () => {
+        window.__vsaLocalDebug = () => {
             let v = null;
             try {
                 const vv = pickVideo();
@@ -5415,59 +5285,6 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
                     主层在页面上: !!(iqMirrorLiveLayer && iqMirrorLiveLayer.isConnected)
                 };
             } catch (e) { /* ignore */ }
-            let plugins = [];
-            try {
-                const pSel = '.imt-caption-container, .imt-caption-window, .imt-caption-window-top, .imt-captions-text, .imt-cue, .source-cue, .target-cue, .immersive-translate-scrimba-caption, [class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"], [class*="subtitle-plugin"]';
-                const seen = new Set();
-                const pushEl = (el, inShadow) => {
-                    if (seen.has(el)) return;
-                    seen.add(el);
-                    let cs = null;
-                    try { cs = getComputedStyle(el); } catch (e) {}
-                    const chain = [];
-                    let n = el.parentElement;
-                    while (n && chain.length < 4) { chain.push(String(n.className || n.id || n.tagName).slice(0, 28)); n = n.parentElement; }
-                    let rect = null;
-                    try { const r = el.getBoundingClientRect(); rect = { t: +r.top.toFixed(1), b: +r.bottom.toFixed(1), l: +r.left.toFixed(1), w: Math.round(r.width), h: Math.round(r.height) }; } catch (e) {}
-                    let host = null, hostGeo = null;
-                    try {
-                        const rn = el.getRootNode();
-                        if (rn && rn.host) {
-                            const h = rn.host;
-                            host = { cls: String(h.className || '').slice(0, 40), id: h.id, tag: h.tagName };
-                            const hr = h.getBoundingClientRect();
-                            const hcs = getComputedStyle(h);
-                            hostGeo = { t: +hr.top.toFixed(1), b: +hr.bottom.toFixed(1), l: +hr.left.toFixed(1), w: Math.round(hr.width), h: Math.round(hr.height), disp: hcs.display, vis: hcs.visibility, op: hcs.opacity, z: hcs.zIndex };
-                        }
-                    } catch (e) {}
-                    plugins.push({
-                        cls: String(el.className || '').slice(0, 60),
-                        shadow: !!inShadow,
-                        文字: String(el.textContent || '').trim().slice(0, 24),
-                        矩形: rect,
-                        disp: cs ? cs.display : '?', vis: cs ? cs.visibility : '?', op: cs ? cs.opacity : '?',
-                        z: cs ? cs.zIndex : '?',
-                        内联disp: el.style.display, 内联vis: el.style.visibility, 内联op: el.style.opacity,
-                        iqhide: el.getAttribute('data-vsa-iqhide'),
-                        localhide: el.getAttribute('data-vsa-localhide'),
-                        iq: el.getAttribute('data-vsa-iq'),
-                        cn: el.getAttribute(CN_ONLY_ATTR),
-                        宿主: host, 宿主几何: hostGeo,
-                        父链: chain
-                    });
-                };
-                const collect = (root, inShadow) => {
-                    let els = [];
-                    try { els = Array.from(root.querySelectorAll(pSel)); } catch (e) {}
-                    els.forEach((el) => pushEl(el, inShadow));
-                    try {
-                        Array.from(root.querySelectorAll('*')).forEach((el) => {
-                            if (el.shadowRoot) collect(el.shadowRoot, true);
-                        });
-                    } catch (e) {}
-                };
-                collect(document, false);
-            } catch (e) { plugins = [{ err: String(e && e.message || e) }]; }
             let cue = null;
             if (localCues.length && v) {
                 for (let i = 0; i < localCues.length; i++) {
@@ -5478,13 +5295,11 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
                 字幕条数: localCues.length, 文件名: localName, 元素在页面上: !!(localEl && localEl.isConnected),
                 元素display: disp, 定时器: !!localTimer, 已隐藏站点字幕: localHideSoftActive,
                 播放器: v, 首句: localCues[0] ? localCues[0].s : null, 定位: cue, 镜像: mir,
-                插件层: plugins, 只留中文: cnStrictOn(),
                 开关: config.enabled, 轨迹: vsaTraceBuf.slice(-12)
             };
             try { console.log('[vsa] 自检 ' + JSON.stringify(out)); } catch (e) { /* ignore */ }
             return out;
         };
-        window.__vsaLocalDebug = RW.__vsaLocalDebug;
     } catch (e) { /* ignore */ }
 
     function refreshPanelSubstatus() {
@@ -5530,10 +5345,6 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
         '.iqp-subtitle-text', '.txp-subtitles', '.youku-subtitle', '.art-subtitle',
         '.fp-captions', '.plyr__caption', '.mejs-captions-text', '.shaka-text-container span',
         '#captionsComponent span', '[class*="subtitle-text"] span',
-        // 翻译/双语插件（沉浸式翻译等）自注入的译文字幕层
-        '.imt-captions-text, .imt-cue, .source-cue, .immersive-translate-scrimba-caption',
-        '[class*="bilingual-subtitle"], [class*="dual-subtitle"], [class*="vsf-subtitle"]',
-        '[class*="subtitle-plugin"]'
     ];
 
     const SUB_KIND_META = {
@@ -7211,7 +7022,6 @@ ${transBoxSel}${transGuard} span, ${transBoxSel}${transGuard} p {
         try { bridgeVideoFullscreen(); } catch (e) {}
         applyStyle();
         ensureObserver();
-        try { startPluginStyleLoop(); } catch (e) { /* ignore */ }
         ensureFab();
         try { mirrorSyncOnConfig(); } catch (e) { /* ignore */ }
         document.addEventListener('keydown', onKey, true);
