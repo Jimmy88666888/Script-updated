@@ -5,11 +5,11 @@
 // @version      11.8.5.3.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-19 11.8.5.3.0 修复「隐藏页面悬浮设置按钮」刷新后复现：悬浮按钮显隐/锁定位置按全局键读取并归一布尔，避免站点键历史默认值盖掉全局选择；菜单/快捷键打开面板不再把显式隐藏强制写回显示并落盘；手机版同步
 // @changelog   2026-12-19 11.8.5.2.3 修 YouTube 站内换集/换页标题残留上一部：静态播放器数据按 videoId 过期后，先取实时页面 h1，og:title 静态 meta（SPA 跳转不刷新、滞后于上一部）降到最后兜底；手机版同步
 // @changelog   2026-12-19 11.8.5.2.2 标题简介分隔补充汉字竖线「丨」：「【谍战剧】惊变湘江 02丨剧情简介…」这类标题只取剧名+集数，竖线后的剧情简介不再被带进剧名；手机版同步
 // @changelog   2026-12-19 11.8.5.2.1 修复 SPA 切到新视频后悬浮标题残留上一部：YouTube 静态播放器数据（ytInitialPlayerResponse）站内跳转不刷新，按 videoId 校验过期即回退实时页面标题；切换页面时重置上一部标题的稳定度缓存，避免旧标题停留；手机版同步
 // @changelog   2026-12-19 11.8.5.2.0 补充英文营销前缀标签识别：【FULL MOIVE】【FULL MOVIE】【Official Trailer】【Complete Series】【HD】【Anime】这类由英文类型/营销词组成的【】标签一律剥除，保留后面的英文片名（如 They Killed His Master—Until the Shaolin Monk）；全英文长片名不再按首词截断；手机版同步
-// @changelog   2026-12-19 11.8.5.1.0 设置项「字号随播放窗口比例自动调整」：小窗按基准 1200×720 等比缩小字号；新增画中画（PiP）适配，进入/退出小窗按参照系重排剧名与字号（PiP 小窗为浏览器独立悬浮窗，页面浮层无法进入小窗内显示）
 
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
