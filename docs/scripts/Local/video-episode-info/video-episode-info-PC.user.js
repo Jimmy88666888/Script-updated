@@ -3,7 +3,7 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.7
+// @version      11.9.0.4.2.8
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-21 11.9.0.4.2.7 竖排右列对齐跟随首列：右列（含集数列）垂直居中/顶对齐与左列一致，不再单独靠列底；面板对应文案改为「右列对齐跟随首列」
@@ -3626,7 +3626,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 竖排：左/右贴边，居中则水平居中；高位置用 bottom 锚定。
         // v6.7.8：竖排也吃 offsetXPx。
         let sidePin;
-        if (isVertical) {
+        if (isVertical && layoutColsMode) {
+            // 左右两端分列：容器撑满播放器宽度，剧名列贴左、集数/小标题列贴右，不再钉单侧
+            sidePin = `left: 0 !important; right: 0 !important; width: auto !important; margin: 0 !important; transform: none !important;`;
+        } else if (isVertical) {
             const nearBottom = oy >= 85;
             if (pos === 'center') {
                 if (nearBottom) {
@@ -3684,9 +3687,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         titleEl.style.cssText = `
             position: absolute !important;
             ${sidePin}
-            width: ${isVertical ? 'fit-content' : 'auto'};
+            width: ${(isVertical && layoutColsMode) ? 'auto' : (isVertical ? 'fit-content' : 'auto')};
             box-sizing: border-box !important;
-            max-width: ${isVertical ? '78%' : ((pos === 'left' || pos === 'right') ? 'min(36%, 340px)' : 'min(72%, 560px)')};
+            max-width: ${(isVertical && layoutColsMode) ? '100%' : (isVertical ? '78%' : ((pos === 'left' || pos === 'right') ? 'min(36%, 340px)' : 'min(72%, 560px)'))};
             writing-mode: ${isVertical ? (config.verticalDir === 'rl' ? 'vertical-rl' : 'vertical-lr') : 'horizontal-tb'} !important;
             text-orientation: upright !important; /* 文字数字默认直立；仅 .evt-sym 在关闭竖立时用 mixed */
             font-size: ${fs}px !important;
@@ -6470,8 +6473,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 // align-items/align-self 全部失效，第二列就永远顶在最上面。
                 const colWrap = document.createElement('span');
                 colWrap.className = 'evt-cols';
-                colWrap.style.cssText = 'display:flex !important;flex-direction:column !important;align-items:flex-end !important;gap:' +
-                    Math.max(0, Number(config.columnGap) || 0) + 'px !important;width:fit-content;';
+                // 竖排左右两端分列：剧名列贴左、集数/小标题列贴右，容器撑满播放器宽度；右列对齐规则跟随首列
+                colWrap.style.cssText = 'display:flex !important;flex-direction:column !important;justify-content:space-between !important;align-items:center !important;gap:' +
+                    Math.max(0, Number(config.columnGap) || 0) + 'px !important;width:100%;';
                 colTexts.forEach((ct) => {
                     const col = document.createElement('span');
                     col.className = 'evt-col evt-col-first';
