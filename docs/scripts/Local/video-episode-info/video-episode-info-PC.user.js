@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.16
+// @version      11.9.0.4.2.17
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.17 诊断枚举优化：剔除快捷/创作/应用类弹窗噪声并按短标题优先排序、上限放宽到 30；新增「可见文本」行直接读页面已渲染 innerText，兜底暴露 class 探测不到的腾讯简介标题
 // @changelog   2026-12-21 11.9.0.4.2.16 诊断全元素枚举：详情扫描改为遍历所有元素（跳过 svg/script 等），文本去重截断，补过滤搜索/快捷/创作类噪声，确认作品名是否已挂载到 DOM
 // @changelog   2026-12-21 11.9.0.4.2.15 诊断标注帧来源：环境区列出各 iframe 地址与同域/跨域，详情扫描每条前缀标注 页/帧N/影，定位作品名所在文档
 // @changelog   2026-12-21 11.9.0.4.2.14 诊断与读取穿透 open shadowRoot；详情扫描按导航/菜单/页眉 class 过滤并补频道/综艺等噪声词，上限放宽到 18；新增「环境」行（iframe 同域/跨域数、阴影节点数）定位简介 DOM 落点
 // @changelog   2026-12-21 11.9.0.4.2.13 标题读取与诊断穿透同域 iframe：部分站点右侧信息侧栏放在 iframe 内；__etsDebug 暴露 iframes 列表（src/是否同域可访问），定位简介标题是否落在跨域帧
-// @changelog   2026-12-21 11.9.0.4.2.12 诊断增强：详情扫描纯文本叶子节点枚举（不依赖 class 关键词），记录标签/class/href，结果挂到 __etsDebug().detailScan，用于定位未被任何选择器命中的腾讯简介标题元素
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
 // @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.9.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
@@ -5851,51 +5851,67 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 for (const n of el.childNodes) { if (n.nodeType === 3) s += n.textContent; }
                 return s.replace(/\s+/g, ' ').trim();
             };
-            const cand = [];
             const docs = [{ doc: document, tag: '页' }];
             try {
                 document.querySelectorAll('iframe').forEach((ifr, i) => {
                     const idoc = getSameOriginIframeDoc(ifr);
                     if (idoc) docs.push({ doc: idoc, tag: '帧' + i });
                 });
-                const walkShDocs = (root, acc) => {
-                    Array.from(root.children || []).forEach((el) => {
+                const walkShDocs = (r, acc) => {
+                    Array.from(r.children || []).forEach((el) => {
                         if (el.shadowRoot) { acc.push({ doc: el.shadowRoot, tag: '影' }); walkShDocs(el.shadowRoot, acc); }
                         else walkShDocs(el, acc);
                     });
                 };
                 walkShDocs(document, docs);
             } catch (e) {}
+            const NAV_CLS = /nav|channel|menu|header|breadcrumb|sidebar|sub-nav|all-text|logo|quick_pop|quick_item|quick_app|app_item|create_pop|mod_quick|quick_link|quick_text|create_pop_mid|mod_search|search-wrap|rank-icon/i;
+            const NOISE = /登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|综艺|短剧|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|首页|会员|频道|宠物|20\d{2}|人已评|已评|SVIP|VIP|开通|抢先看|选集|播放列表|相关推荐|关注|加追|收藏|下载|客户端|中视频|播客|全网搜|热搜|快捷|创作|桌面|添加|特惠|助力|变现|收益|激励|浏览器|搜狗|应用|扶持|作者|简介|详情|全\d+期|更新至/;
             const seenTxt = new Set();
+            const collected = [];
             for (const entry of docs) {
                 const doc = entry.doc;
                 let nodes;
                 try { nodes = doc.querySelectorAll('*'); } catch (e) { continue; }
                 for (const el of nodes) {
-                    if (cand.length >= 18) break;
                     const tag = el.tagName.toLowerCase();
                     if (/svg|script|style|noscript|iframe|path|g|img|br|meta|link/.test(tag)) continue;
                     if (entry.doc === document && root && root.contains(el)) continue;
                     const cls0 = String(el.className || '');
-                    // 导航/频道/菜单/页眉类元素直接跳过，避免挤占候选位置
-                    if (/nav|channel|menu|header|breadcrumb|sidebar|sub-nav|all-text|logo/i.test(cls0)) continue;
+                    if (NAV_CLS.test(cls0)) continue;
                     const dt = directText(el);
                     let txt = (dt || String(el.textContent || '')).replace(/\s+/g, ' ').trim();
                     if (txt.length > 16) txt = txt.slice(0, 16);
                     if (txt.length < 2) continue;
                     if (!/[一-鿿]/.test(txt)) continue;
                     if (/^\d{1,2}:\d{2}/.test(txt)) continue;
+                    if (NOISE.test(txt)) continue;
                     if (seenTxt.has(txt)) continue;
-                    if (/登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|综艺|短剧|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|首页|会员|频道|宠物|20\d{2}|人已评|已评|SVIP|VIP|开通|抢先看|选集|播放列表|相关推荐|关注|加追|收藏|下载|客户端|中视频|播客|全网搜|热搜|快捷|创作|桌面|添加|特惠/.test(txt)) continue;
                     seenTxt.add(txt);
                     const cls = cls0.slice(0, 26);
                     const href = tag === 'A' ? String(el.getAttribute('href') || '').slice(0, 24) : '';
-                    cand.push('[' + entry.tag + ']' + tag + '.' + cls + (href ? '@' + href : '') + '=' + clip(txt, 12));
+                    const score = (txt.length <= 12) ? 0 : 1;
+                    collected.push({ score, line: '[' + entry.tag + ']' + tag + '.' + cls + (href ? '@' + href : '') + '=' + clip(txt, 12) });
                 }
-                if (cand.length >= 18) break;
             }
-            lastDetailScan = cand.slice(0, 18);
+            collected.sort((a, b) => a.score - b.score);
+            const cand = collected.slice(0, 30).map((x) => x.line);
+            lastDetailScan = cand;
             out.push('详情扫描：' + (cand.length ? cand.join(' / ') : '—'));
+            // 可见文本兜底：直接读页面已渲染文本块，暴露 class 探测不到的简介标题
+            try {
+                const lines = String(document.body.innerText || '').split(/\n/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+                const seen2 = new Set(); const vis = [];
+                for (const ln of lines) {
+                    if (ln.length < 2 || ln.length > 16) continue;
+                    if (!/[一-鿿]/.test(ln)) continue;
+                    if (NOISE.test(ln)) continue;
+                    if (seen2.has(ln)) continue;
+                    seen2.add(ln); vis.push(clip(ln, 12));
+                    if (vis.length >= 12) break;
+                }
+                if (vis.length) out.push('可见文本：' + vis.join(' / '));
+            } catch (e) {}
         } catch (e) { out.push('详情扫描：err'); }
         try {
             const ifrs = Array.from(document.querySelectorAll('iframe'));
