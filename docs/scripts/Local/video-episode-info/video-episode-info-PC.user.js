@@ -3,9 +3,10 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.1.6.0
+// @version      11.9.0.2.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.9.0.1.6.0 诊断快照补充祖先链扫描：列出会让 fixed 脱离视口、改相对祖先定位的 transform/filter/perspective/backdrop-filter/contain/will-change 元素，用于核实非全屏 frame 是否被宿主布局劫持定位
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
 // @changelog   2026-12-20 11.9.0.1.4.0 诊断快照补充：frame 几何与定位方式、标题 offsetParent、宿主 position、每个 video 的矩形与静音/循环/控制态，用于定位非全屏标题被裁到播放器外
 // @changelog   2026-12-20 11.9.0.1.3.0 诊断出口 __etsDebug 同时挂到 unsafeWindow 与脚本 window，修复油猴沙盒隔离导致页面控制台报「__etsDebug is not defined」
@@ -2426,6 +2427,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 面板用 position:fixed，一旦被塞进带 transform / overflow:hidden 的播放器容器，
     // 定位基准变成容器、还会被裁掉——这正是「页面状态下面板显示不正常」的根因。
     function frameHostFor() {
+        const b = refBox();
+        if (!b.fs) return document.body || document.documentElement;
         try {
             const fsEl = getNativeFullscreenElement();
             if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
@@ -3068,23 +3071,28 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     let boxFrame = null;
     function ensureBoxFrame() {
         const b = refBox();
-        const playerRoot = findPlayerRoot();
         let host = null;
-        try {
-            const fsEl = getNativeFullscreenElement();
-            if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
-                && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) {
-                host = fsEl;
-            }
-        } catch (e) { /* ignore */ }
-        if (!host) {
+        if (b.fs) {
+            // 全屏：挂进 fullscreenElement（网页全屏容器），进入原生全屏 top layer
             try {
-                const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
-                if (dpFull) host = dpFull;
+                const fsEl = getNativeFullscreenElement();
+                if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
+                    && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) {
+                    host = fsEl;
+                }
             } catch (e) { /* ignore */ }
+            if (!host) {
+                try {
+                    const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
+                    if (dpFull) host = dpFull;
+                } catch (e) { /* ignore */ }
+            }
+            if (!host) host = findPlayerRoot();
         }
-        if (!host && playerRoot) host = playerRoot;
-        if (!host) host = frameHostFor();
+        // 非全屏：直接挂 body。宿主（爱奇艺 outlayer 等）内部 flex/静态布局会把 fixed 子项
+        // 排到静态位置（宿主末尾、播放器框下方），祖先若带 transform/contain 也会劫持 fixed 定位上下文；
+        // 挂 body 后 frame 是相对视口的 fixed 子元素，按播放器矩形写死 left/top/宽高即可。
+        if (!host) host = (document.body || document.documentElement);
 
         if (!boxFrame || !boxFrame.isConnected) {
             boxFrame = document.createElement('div');
