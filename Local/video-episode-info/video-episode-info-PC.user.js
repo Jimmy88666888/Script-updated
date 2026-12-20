@@ -4231,6 +4231,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     if (el.getAttribute('aria-hidden') === 'true') continue;
                 } catch (e) {}
                 const t = (titleTextWithoutNoise(el) || String(el.getAttribute('title') || '')).replace(/\s+/g, ' ').trim();
+                // 跳过纯时长（11:00）与时长节点，避免把播放器计时当成标题候选
+                if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(t)) continue;
+                if (/time\b|__time|duration|clock/i.test(String(el.className || ''))) continue;
                 if (t && t.length <= 160 && !isJunkSource(t) && out.indexOf(t) < 0) {
                     out.push(t);
                     let inPlayer = false;
@@ -5796,6 +5799,23 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             iq = (s && s.title) ? clip(String(s.title) + ' ' + String(s.episode || ''), 22) : '';
         } catch (e) {}
         out.push('JSON-LD：' + (ld || '—') + '　爱奇艺专用：' + (iq || '—'));
+        // 诊断：扫描详情/简介区短中文标题元素，补出未被标题选择器覆盖的候选及其 class
+        try {
+            const root = (typeof findPlayerRoot === 'function') ? findPlayerRoot() : null;
+            const cand = [];
+            const nodes = document.querySelectorAll('h1,h2,h3,[class*="title" i],[class*="intro" i],[class*="detail" i],[class*="info-name" i]');
+            for (const el of nodes) {
+                if (root && root.contains(el)) continue;
+                const txt = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+                if (txt.length < 2 || txt.length > 18) continue;
+                if (!/[一-鿿A-Za-z]/.test(txt)) continue;
+                if (/^\d{1,2}:\d{2}/.test(txt)) continue;
+                const cls = String(el.className || '').slice(0, 30);
+                cand.push(el.tagName.toLowerCase() + '.' + cls + '=' + clip(txt, 12));
+                if (cand.length >= 5) break;
+            }
+            out.push('详情扫描：' + (cand.length ? cand.join(' / ') : '—'));
+        } catch (e) { out.push('详情扫描：err'); }
         out.push('旧覆盖：' + (purgeReport && purgeReport.hit ? ('已清 ' + purgeReport.hit + ' 条') : '无'));
         const d = layoutDbg || {};
         out.push('布局：字号' + (d.fs || '—') + ' 屏高' + (d.vh || '—') + ' 估算步进' + (d.step || '—') +
