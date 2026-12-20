@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.8
+// @version      11.9.0.4.2.9
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.9 诊断增强：详情扫描补 album/head/video-name/info-title 等简介区 class，放宽候选长度与数量，并过滤导航/嘉宾/类型/年份等噪声行，便于定位未被标题选择器覆盖的腾讯简介剧名
 // @changelog   2026-12-21 11.9.0.4.2.8 竖排左右两端分列：双列时容器撑满播放器宽度，剧名列贴左、集数/小标题列贴右，跳过单侧钉位；列盒两端对齐、垂直居中对齐跟随首列
 // @changelog   2026-12-21 11.9.0.4.2.7 竖排右列对齐跟随首列：右列（含集数列）垂直居中/顶对齐与左列一致，不再单独靠列底；面板对应文案改为「右列对齐跟随首列」
 // @changelog   2026-12-21 11.9.0.4.2.6 竖排集数/期数独立成右列：剧名单列时不再把集数追加进剧名列，集数单独占一列排在剧名右侧；剧名多列布局保持原样
 // @changelog   2026-12-21 11.9.0.4.2.5 诊断增强：新增「详情扫描」行枚举播放器区外短中文标题元素的标签/class，用于定位未被标题选择器覆盖的简介剧名；标题候选剔除纯时长(11:00)与时长节点
-// @changelog   2026-12-20 11.9.0.4.2.4 规则全局通用：集数归一化 + 剧名剥尾部集数标记上移到 sanitizeDetect 出口统一执行，覆盖 B 站/YouTube/爱奇艺等专用分支；简介区标题优先、跳过演员表/嘉宾元素原本就在全局标题读取层，所有站点生效
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
 // @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.9.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
@@ -5806,16 +5806,17 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         try {
             const root = (typeof findPlayerRoot === 'function') ? findPlayerRoot() : null;
             const cand = [];
-            const nodes = document.querySelectorAll('h1,h2,h3,[class*="title" i],[class*="intro" i],[class*="detail" i],[class*="info-name" i]');
+            const nodes = document.querySelectorAll('h1,h2,h3,[class*="title" i],[class*="intro" i],[class*="detail" i],[class*="info-name" i],[class*="album" i],[class*="head" i],[class*="video-name" i],[class*="info-title" i]');
             for (const el of nodes) {
                 if (root && root.contains(el)) continue;
                 const txt = String(el.textContent || '').replace(/\s+/g, ' ').trim();
-                if (txt.length < 2 || txt.length > 18) continue;
+                if (txt.length < 2 || txt.length > 24) continue;
                 if (!/[一-鿿A-Za-z]/.test(txt)) continue;
                 if (/^\d{1,2}:\d{2}/.test(txt)) continue;
+                if (/登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|综艺|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|20\d{2}/.test(txt)) continue;
                 const cls = String(el.className || '').slice(0, 30);
                 cand.push(el.tagName.toLowerCase() + '.' + cls + '=' + clip(txt, 12));
-                if (cand.length >= 5) break;
+                if (cand.length >= 8) break;
             }
             out.push('详情扫描：' + (cand.length ? cand.join(' / ') : '—'));
         } catch (e) { out.push('详情扫描：err'); }
