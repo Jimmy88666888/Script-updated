@@ -2030,7 +2030,7 @@
     "file": "Local/video-episode-info/video-episode-info-PC.user.js",
     "platform": "pc",
     "name": "🖥️ 视频剧集信息显示（电脑版）",
-    "version": "11.8.5.9.0",
+    "version": "11.9.0.0.0",
     "author": "Jackson Smith",
     "license": "",
     "namespace": "local.edge-userscripts/video-episode-info",
@@ -2271,7 +2271,7 @@
     "file": "Local/video-episode-info/video-episode-info-mobile.user.js",
     "platform": "mobile",
     "name": "📱 视频剧集信息显示（手机版）",
-    "version": "12.7.5.3.0",
+    "version": "12.8.0.0.0",
     "author": "Jackson Smith",
     "license": "",
     "namespace": "local.edge-userscripts/video-episode-info",
@@ -2286,6 +2286,27 @@
     "universal": false,
     "update_url": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js",
     "raw": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js",
+    "group": "Local"
+  },
+  {
+    "file": "Local/video-episode-info-PC/video-episode-info-PC.user.js",
+    "platform": "pc",
+    "name": "视频剧集信息显示（电脑版）",
+    "version": "11.8.5.9.0",
+    "author": "Jackson Smith",
+    "license": "",
+    "namespace": "local.edge-userscripts/video-episode-info",
+    "description": "视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog",
+    "upstream": "",
+    "upstream_install": "",
+    "match": [
+      "*://*/*"
+    ],
+    "update_channel": "repo-raw",
+    "mirror": "raw",
+    "universal": false,
+    "update_url": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info-PC/video-episode-info-PC.user.js",
+    "raw": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info-PC/video-episode-info-PC.user.js",
     "group": "Local"
   }
 ]

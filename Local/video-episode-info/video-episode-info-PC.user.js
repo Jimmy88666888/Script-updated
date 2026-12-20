@@ -1,22 +1,20 @@
 // ==UserScript==
-// @name         视频剧集信息显示（电脑版）
+// @name         🖥️ 视频剧集信息显示（电脑版）
+// @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      Video Episode Info (Desktop)
-// @namespace    local.edge-userscripts/video-episode-info
-// @version      11.8.5.9.0
+// @name:fr      Infos série et épisode (lecteur vidéo, version PC)
+// @version      11.9.0.0.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.9.0.0.0 面板文案中英法三语 + 面板内语言切换（中/EN/FR）；新增「快捷键 / Shortcuts / Raccourcis」一览；面板 / 上移、* 下移滚动；@name 加平台 Emoji
 // @changelog   2026-12-19 11.8.5.9.0 面板滚动快捷键改用数字小键盘 *（上移）/（下移），修复原加减键无反应
 // @changelog   2026-12-19 11.8.5.8.0 设置面板归类分区：总开关/布局内容/外观字号/排版列/位置定位/显示行为/快捷键/悬浮入口/站点白名单/备份诊断，分区卡片样式
 // @changelog   2026-12-19 11.8.5.7.0 设置面板滚动条支持数字小键盘快捷键：➕（NumpadAdd）上移、➖（NumpadSubtract）下移，面板打开时滚动 .ets-body
 // @changelog   2026-12-19 11.8.5.6.0 修复非全屏字号/位置调节无效：收紧全屏误判（大播放器 iframe/根节点 class 不再当全屏），字号与定位统一用严格全屏判定；非全屏单独位置默认启用逻辑改为「非全屏时优先用非全屏档」
-// @changelog   2026-12-19 11.8.5.5.0 深度优化营销剧情型标题：「【FULL MOVIE · 谍战】+ 长段剧情简介」剥除中英混合营销/类型标签，纯剧情长句收敛为短标题；非全屏定位改为内嵌播放器窗口（参照框 absolute 铺满播放器根节点）
-// @changelog   2026-12-19 11.8.5.3.0 修复「隐藏页面悬浮设置按钮」刷新后复现：悬浮按钮显隐/锁定位置按全局键读取并归一布尔，避免站点键历史默认值盖掉全局选择；菜单/快捷键打开面板不再把显式隐藏强制写回显示并落盘；手机版同步
-// @changelog   2026-12-19 11.8.5.2.3 修 YouTube 站内换集/换页标题残留上一部：静态播放器数据按 videoId 过期后，先取实时页面 h1，og:title 静态 meta（SPA 跳转不刷新、滞后于上一部）降到最后兜底；手机版同步
-// @changelog   2026-12-19 11.8.5.2.2 标题简介分隔补充汉字竖线「丨」：「【谍战剧】惊变湘江 02丨剧情简介…」这类标题只取剧名+集数，竖线后的剧情简介不再被带进剧名；手机版同步
-// @changelog   2026-12-19 11.8.5.2.1 修复 SPA 切到新视频后悬浮标题残留上一部：YouTube 静态播放器数据（ytInitialPlayerResponse）站内跳转不刷新，按 videoId 校验过期即回退实时页面标题；切换页面时重置上一部标题的稳定度缓存，避免旧标题停留；手机版同步
 
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
+// @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
 
 
 
@@ -640,14 +638,14 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (!h) return;
             __gtBlDrop(h);                              // 互斥：先移出黑名单
             try { if (wlAdd) wlAdd(h); } catch (e) {}
-            try { alert('已加入白名单：' + h + '\n（同时移出黑名单）刷新页面后生效'); } catch (e) {}
+            try { alert(xiT('已加入白名单：') + h + '\n' + xiT('（同时移出黑名单）刷新页面后生效')); } catch (e) {}
         });
         PCP.reg('名单：一键加入黑名单（本站）', () => {
             const h = here();
             if (!h) return;
             __gtBlWrite(__gtBlRead().concat([h]));
             try { if (wlDrop) wlDrop(h); } catch (e) {}  // 互斥：移出白名单
-            try { alert('已加入黑名单：' + h + '\n（同时移出白名单）刷新页面后生效'); } catch (e) {}
+            try { alert(xiT('已加入黑名单：') + h + '\n' + xiT('（同时移出白名单）刷新页面后生效')); } catch (e) {}
         });
         PCP.reg('名单：本站移出白名单/黑名单', () => {
             const h = here();
@@ -655,10 +653,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             let inWl = false;
             try { inWl = !!(wlHas && wlHas(h)); } catch (e) {}
             const inBl = __gtHostInBl(h);
-            if (!inWl && !inBl) { try { alert('本站不在任何名单里：' + h); } catch (e) {} return; }
+            if (!inWl && !inBl) { try { alert(xiT('本站不在任何名单里：') + h); } catch (e) {} return; }
             if (inBl) __gtBlDrop(h);
             if (inWl) { try { if (wlDrop) wlDrop(h); } catch (e) {} }
-            try { alert('已移出名单：' + h + '\n刷新页面后生效'); } catch (e) {}
+            try { alert(xiT('已移出名单：') + h + '\n' + xiT('刷新页面后生效')); } catch (e) {}
         });
     } catch (e) {}
 };
@@ -2048,8 +2046,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (!gear) {
                 gear = doc.createElement('div');
                 gear.id = 'ets-fs-settings-gear';
-                gear.textContent = '设置';
-                gear.setAttribute('title', '剧名设置');
+                gear.textContent = xiT('设置');
+                gear.setAttribute('title', xiT('剧名设置'));
                 const gstyle = [
                     'position:fixed', 'right:12px', 'top:12px',
                     'z-index:2147483647', 'pointer-events:auto', 'cursor:pointer',
@@ -5713,10 +5711,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (!panelEl) return;
         const box = panelEl.querySelector('#ets-detectState');
         if (!box) return;
-        const t = detectState.title || '未识别';
-        const e = detectState.episode || '未识别';
-        const src = activeCustomText() ? '自定义文字' : '自动识别';
-        box.textContent = `识别结果 → 剧名：${t}　集数：${e}　来源：${src}`;
+        const t = detectState.title || xiT('未识别');
+        const e = detectState.episode || xiT('未识别');
+        const src = xiT(activeCustomText() ? '自定义文字' : '自动识别');
+        box.textContent = xiTf('识别结果 → 剧名：{0}　集数：{1}　来源：{2}', [t, e, src]);
         box.style.color = (detectState.title && detectState.episode) ? '' : themeWarnColor();
         const dg = panelEl.querySelector('#ets-diagBox');
         if (dg) { try { dg.textContent = buildDiagText(); } catch (e) {} }
@@ -6837,6 +6835,406 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     let panelEl = null;
     let waitingForKey = null;
 
+
+    /* ===== i18n zh/en/fr：面板三语 + 面板内语言切换（中 / EN / FR） =====
+     * 只作用于脚本自己创建的面板/浮层根节点，页面正文、剧名、域名、数值、诊断数据一律不译。
+     * 文案原文仍是中文（模板里照旧写中文），xiApply 按字典就地换成 en/fr；切回中文从 WeakMap 还原。 */
+    var XI_KEY = 'vei-lang';
+    var XI_LANG = 'zh';
+    try {
+        var _xiV = (typeof GM_getValue === 'function') ? GM_getValue(XI_KEY, '') : '';
+        if (_xiV === 'en' || _xiV === 'fr' || _xiV === 'zh') XI_LANG = _xiV;
+    } catch (e) {}
+    if (XI_LANG === 'zh') {
+        try {
+            var _xiL = localStorage.getItem(XI_KEY);
+            if (_xiL === 'en' || _xiL === 'fr' || _xiL === 'zh') XI_LANG = _xiL;
+        } catch (e) {}
+    }
+
+    // 字典：键 = 中文原文（trim 后完全一致），值 = { en, fr }；{0}/{1} 为运行时拼接占位
+    var XI_DICT = {
+        "📺 显示设置": { en: "📺 Display settings", fr: "📺 Réglages d’affichage" },
+        "① 总开关 · 预设": { en: "① Master switch · Presets", fr: "① Interrupteur général · Préréglages" },
+        "电脑": { en: "Desktop", fr: "Ordinateur" },
+        "手机": { en: "Mobile", fr: "Mobile" },
+        "极简": { en: "Minimal", fr: "Minimal" },
+        "启用显示": { en: "Show overlay", fr: "Afficher la superposition" },
+        "按网站独立配置": { en: "Separate settings per site", fr: "Réglages distincts par site" },
+        "② 布局与内容": { en: "② Layout & content", fr: "② Mise en page et contenu" },
+        "位置": { en: "Position", fr: "Position" },
+        "左侧": { en: "Left", fr: "Gauche" },
+        "居中": { en: "Center", fr: "Centré" },
+        "右侧": { en: "Right", fr: "Droite" },
+        "排列方向": { en: "Flow direction", fr: "Sens de la disposition" },
+        "竖排": { en: "Vertical", fr: "Vertical" },
+        "横排": { en: "Horizontal", fr: "Horizontal" },
+        "显示内容": { en: "Content shown", fr: "Contenu affiché" },
+        "剧名 + 集数": { en: "Title + episode", fr: "Titre + épisode" },
+        "仅剧名": { en: "Title only", fr: "Titre seulement" },
+        "仅集数": { en: "Episode only", fr: "Épisode seulement" },
+        "剧名+集数合并显示（红日 01；长剧名自动分列）": { en: "Merge title and episode (Red Sun 01; long titles split into columns)", fr: "Fusionner titre et épisode (Red Sun 01 ; les titres longs passent en colonnes)" },
+        "自定义文字（留空自动识别）": { en: "Custom text (empty = auto-detect)", fr: "Texte personnalisé (vide = détection automatique)" },
+        "留空自动识别（旧的覆盖值已清空）": { en: "Leave empty to auto-detect (old override cleared)", fr: "Laisser vide pour la détection automatique (ancienne valeur effacée)" },
+        "③ 外观 · 字号": { en: "③ Look · Font size", fr: "③ Apparence · Taille" },
+        "主题": { en: "Theme", fr: "Thème" },
+        "默认暗色": { en: "Default dark", fr: "Sombre par défaut" },
+        "赛博朋克": { en: "Cyberpunk", fr: "Cyberpunk" },
+        "极简白": { en: "Minimal white", fr: "Blanc épuré" },
+        "霓虹渐变": { en: "Neon gradient", fr: "Dégradé néon" },
+        "字体大小:": { en: "Font size:", fr: "Taille de police :" },
+        "px（全屏）": { en: "px (fullscreen)", fr: "px (plein écran)" },
+        "非全屏字体大小:": { en: "Windowed font size:", fr: "Taille hors plein écran :" },
+        "px（0 = 跟随上面的字号）": { en: "px (0 = follow the size above)", fr: "px (0 = suivre la taille ci-dessus)" },
+        "字体粗细": { en: "Font weight", fr: "Graisse" },
+        "普通": { en: "Normal", fr: "Normal" },
+        "粗体": { en: "Bold", fr: "Gras" },
+        "特粗": { en: "Extra bold", fr: "Très gras" },
+        "文字颜色": { en: "Text color", fr: "Couleur du texte" },
+        "炫彩渐变字（多色流动，覆盖文字颜色）": { en: "Rainbow gradient text (animated colors, overrides text color)", fr: "Texte en dégradé arc-en-ciel (couleurs animées, remplace la couleur du texte)" },
+        "渐变配色": { en: "Gradient palette", fr: "Palette du dégradé" },
+        "七彩": { en: "Rainbow", fr: "Arc-en-ciel" },
+        "霓虹": { en: "Neon", fr: "Néon" },
+        "极光": { en: "Aurora", fr: "Aurore" },
+        "晚霞": { en: "Sunset", fr: "Coucher de soleil" },
+        "流金": { en: "Molten gold", fr: "Or liquide" },
+        "背景透明度:": { en: "Background opacity:", fr: "Opacité du fond :" },
+        "字号随播放窗口比例自动调整": { en: "Scale font size with the player window", fr: "Adapter la taille de police à la fenêtre" },
+        "④ 排版 · 列": { en: "④ Typography · Columns", fr: "④ Composition · Colonnes" },
+        "列间距:": { en: "Column gap:", fr: "Écart entre colonnes :" },
+        "列数": { en: "Columns", fr: "Colonnes" },
+        "自动（放不下就折行，竖排自动分列）": { en: "Auto (wrap as needed; vertical adds columns)", fr: "Auto (retour à la ligne si besoin ; le vertical ajoute des colonnes)" },
+        "单列（横排不分列，超长自动折行）": { en: "Single column (horizontal keeps one column, wraps when long)", fr: "Une colonne (l’horizontal reste sur une colonne, retour à la ligne si long)" },
+        "双列（横排折成 2 行）": { en: "Two columns (horizontal wraps into 2 lines)", fr: "Deux colonnes (l’horizontal se replie en 2 lignes)" },
+        "三列（横排折成 3 行）": { en: "Three columns (horizontal wraps into 3 lines)", fr: "Trois colonnes (l’horizontal se replie en 3 lignes)" },
+        "集数字号:": { en: "Episode font size:", fr: "Taille de l’épisode :" },
+        "（0=自动≈剧名70%）": { en: " (0 = auto ≈ 70% of the title)", fr: " (0 = auto ≈ 70 % du titre)" },
+        "竖排换列方向": { en: "Vertical column order", fr: "Ordre des colonnes verticales" },
+        "从左到右": { en: "Left to right", fr: "De gauche à droite" },
+        "从右到左": { en: "Right to left", fr: "De droite à gauche" },
+        "数字/字母竖立（关闭时仅符号可横躺，文字数字仍直立）": { en: "Upright digits/letters (off: only symbols lie down)", fr: "Chiffres et lettres debout (désactivé : seuls les symboles se couchent)" },
+        "首列居中，其余列靠列底对齐": { en: "First column centered, others bottom-aligned", fr: "Première colonne centrée, les autres alignées en bas" },
+        "⑤ 位置 · 定位": { en: "⑤ Position · Placement", fr: "⑤ Position · Placement" },
+        "垂直位置:": { en: "Vertical position:", fr: "Position verticale :" },
+        "垂直偏移:": { en: "Vertical offset:", fr: "Décalage vertical :" },
+        "px（正数下移）": { en: "px (positive = down)", fr: "px (positif = vers le bas)" },
+        "水平偏移:": { en: "Horizontal offset:", fr: "Décalage horizontal :" },
+        "px（正数右移）": { en: "px (positive = right)", fr: "px (positif = vers la droite)" },
+        "非全屏（页面模式）": { en: "Windowed (page mode)", fr: "Hors plein écran (mode page)" },
+        "非全屏单独设置位置（不勾选则跟随上面三项）": { en: "Separate windowed position (unchecked = follow the three above)", fr: "Position hors plein écran distincte (décoché = suivre les trois réglages ci-dessus)" },
+        "非全屏垂直位置:": { en: "Windowed vertical position:", fr: "Position verticale hors plein écran :" },
+        "非全屏垂直偏移:": { en: "Windowed vertical offset:", fr: "Décalage vertical hors plein écran :" },
+        "非全屏水平偏移:": { en: "Windowed horizontal offset:", fr: "Décalage horizontal hors plein écran :" },
+        "⑥ 显示行为": { en: "⑥ Behavior", fr: "⑥ Comportement" },
+        "启用入场动画": { en: "Entrance animation", fr: "Animation d’entrée" },
+        "切集时重播入场动画": { en: "Replay animation on episode change", fr: "Rejouer l’animation au changement d’épisode" },
+        "全屏时隐藏标题（默认关闭 = 全屏也显示）": { en: "Hide overlay in fullscreen (off by default = keep showing)", fr: "Masquer la superposition en plein écran (désactivé par défaut = affichage conservé)" },
+        "仅全屏时显示标题（窗口模式隐藏）": { en: "Show only in fullscreen (hidden when windowed)", fr: "Afficher seulement en plein écran (masqué en fenêtre)" },
+        "启用触摸手势": { en: "Touch gestures", fr: "Gestes tactiles" },
+        "沉浸淡出:": { en: "Idle fade-out:", fr: "Effacement après inactivité :" },
+        "s（0=常显）": { en: "s (0 = always visible)", fr: "s (0 = toujours visible)" },
+        "⑦ 快捷键": { en: "⑦ Hotkeys", fr: "⑦ Raccourcis" },
+        "切换显示:": { en: "Toggle overlay:", fr: "Afficher/masquer :" },
+        "修改": { en: "Change", fr: "Modifier" },
+        "打开设置:": { en: "Open settings:", fr: "Ouvrir les réglages :" },
+        "面板滚动：": { en: "Panel scrolling: ", fr: "Défilement du panneau : " },
+        "上移": { en: "scroll up", fr: "vers le haut" },
+        "下移": { en: "scroll down", fr: "vers le bas" },
+        "⑧ 悬浮入口 · 头像": { en: "⑧ Floating entry · Avatar", fr: "⑧ Entrée flottante · Avatar" },
+        "头像图片地址（留空 = 内置头像）": { en: "Avatar image URL (empty = built-in)", fr: "URL de l’avatar (vide = avatar intégré)" },
+        "https://… 图片地址": { en: "https://… image URL", fr: "https://… URL de l’image" },
+        "上传图片": { en: "Upload image", fr: "Téléverser une image" },
+        "清除头像": { en: "Clear avatar", fr: "Effacer l’avatar" },
+        "隐藏页面设置悬浮按钮": { en: "Hide the floating settings button", fr: "Masquer le bouton de réglages flottant" },
+        "锁定悬浮设置位置（解锁后可拖动）": { en: "Lock the floating button position (unlock to drag)", fr: "Verrouiller la position du bouton flottant (déverrouiller pour déplacer)" },
+        "重置悬浮位置": { en: "Reset floating position", fr: "Réinitialiser la position" },
+        "头像仅在全屏显示": { en: "Avatar in fullscreen only", fr: "Avatar en plein écran seulement" },
+        "头像按钮即设置入口；隐藏时可用快捷键 {0} 打开本面板。": { en: "The avatar button opens settings; if it is hidden, press {0} to open this panel.", fr: "Le bouton avatar ouvre les réglages ; s’il est masqué, appuyez sur {0} pour ouvrir ce panneau." },
+        "⑨ 站点白名单": { en: "⑨ Site allowlist", fr: "⑨ Liste blanche de sites" },
+        "门户/社交/电商等默认不启动；加入的域名强制启用（含子域）。": { en: "Portals, social and shopping sites stay off by default; listed domains are always enabled (subdomains included).", fr: "Portails, réseaux sociaux et sites marchands restent désactivés par défaut ; les domaines listés sont toujours activés (sous-domaines compris)." },
+        "example.com（可粘贴多行/逗号分隔）": { en: "example.com (paste several lines or comma-separated)", fr: "example.com (plusieurs lignes ou séparés par des virgules)" },
+        "添加域名": { en: "Add domain", fr: "Ajouter un domaine" },
+        "加入当前站点": { en: "Add current site", fr: "Ajouter le site actuel" },
+        "导出名单": { en: "Export list", fr: "Exporter la liste" },
+        "导入名单": { en: "Import list", fr: "Importer la liste" },
+        "⑩ 备份 · 诊断": { en: "⑩ Backup · Diagnostics", fr: "⑩ Sauvegarde · Diagnostic" },
+        "导出当前配置": { en: "Export config", fr: "Exporter la configuration" },
+        "导入配置": { en: "Import config", fr: "Importer la configuration" },
+        "改动即时保存；跨站备份见面板底部「备份 / 导入设置」。": { en: "Changes save instantly; cross-site backup is in “Backup / Import” at the panel bottom.", fr: "Les modifications sont enregistrées aussitôt ; la sauvegarde multi-sites se trouve dans « Sauvegarde / Import » en bas du panneau." },
+        "重置默认": { en: "Reset defaults", fr: "Réinitialiser" },
+        "识别结果 → 剧名：—　集数：—": { en: "Detected → Title: —　Episode: —", fr: "Détecté → Titre : —　Épisode : —" },
+        "识别结果 → 剧名：{0}　集数：{1}　来源：{2}": { en: "Detected → Title: {0}　Episode: {1}　Source: {2}", fr: "Détecté → Titre : {0}　Épisode : {1}　Source : {2}" },
+        "未识别": { en: "not detected", fr: "non détecté" },
+        "自定义文字": { en: "Custom text", fr: "Texte personnalisé" },
+        "自动识别": { en: "Auto-detect", fr: "Détection auto" },
+        "当前站点: {0}　存储: {1}": { en: "Current site: {0}　Storage: {1}", fr: "Site actuel : {0}　Stockage : {1}" },
+        "油猴存储": { en: "Userscript storage", fr: "Stockage du gestionnaire" },
+        "YouTube Trusted Types 拦截了完整面板写入。这是精简兜底版，基础开关仍可用。": { en: "YouTube Trusted Types blocked the full panel. This is the minimal fallback; the basic switches still work.", fr: "YouTube Trusted Types a bloqué l’écriture du panneau complet. Voici la version minimale ; les interrupteurs de base fonctionnent." },
+        "保存设置": { en: "Save settings", fr: "Enregistrer les réglages" },
+        "完整面板需脚本更新后才能恢复。可先用此兜底版开关显示。": { en: "The full panel returns after the script is updated. You can still toggle the overlay here.", fr: "Le panneau complet reviendra après une mise à jour du script. Vous pouvez déjà activer ou masquer ici." },
+        "显示页面悬浮设置按钮": { en: "Show the floating settings button", fr: "Afficher le bouton de réglages flottant" },
+        "已保存": { en: "Saved", fr: "Enregistré" },
+        "保存失败": { en: "Save failed", fr: "Échec de l’enregistrement" },
+        "创建设置面板失败: {0}": { en: "Failed to create the settings panel: {0}", fr: "Impossible de créer le panneau de réglages : {0}" },
+        "设置面板内容写入失败（Trusted Types）": { en: "Panel content could not be written (Trusted Types)", fr: "Contenu du panneau non écrit (Trusted Types)" },
+        "打开设置失败，请刷新后重试": { en: "Failed to open settings, refresh and retry", fr: "Impossible d’ouvrir les réglages, actualisez la page puis réessayez" },
+        "已开启：各网站分别保存配置": { en: "On: each site keeps its own settings", fr: "Activé : chaque site conserve ses réglages" },
+        "已关闭：所有网站共用一份配置": { en: "Off: all sites share one configuration", fr: "Désactivé : tous les sites partagent une configuration" },
+        "已移出白名单：{0}": { en: "Removed from allowlist: {0}", fr: "Retiré de la liste blanche : {0}" },
+        "没有识别到有效域名": { en: "No valid domain found", fr: "Aucun domaine valide trouvé" },
+        "已加入 {0} 个站点（刷新后生效）": { en: "Added {0} site(s) (effective after refresh)", fr: "{0} site(s) ajouté(s) (effectif après actualisation)" },
+        "这些站点已在名单里": { en: "Those sites are already listed", fr: "Ces sites sont déjà dans la liste" },
+        "白名单为空": { en: "The allowlist is empty", fr: "La liste blanche est vide" },
+        "已导出 {0} 个站点": { en: "Exported {0} site(s)", fr: "{0} site(s) exporté(s)" },
+        "导出失败：{0}": { en: "Export failed: {0}", fr: "Échec de l’export : {0}" },
+        "读取文件失败": { en: "Could not read the file", fr: "Lecture du fichier impossible" },
+        "设置已保存（重启浏览器后依然生效）": { en: "Settings saved (kept after a restart)", fr: "Réglages enregistrés (conservés après redémarrage)" },
+        "保存失败：浏览器或扩展拒绝写入存储": { en: "Save failed: the browser or the extension refused storage access", fr: "Échec : le navigateur ou l’extension a refusé l’écriture" },
+        "头像地址已更新": { en: "Avatar URL updated", fr: "URL de l’avatar mise à jour" },
+        "已恢复内置头像": { en: "Built-in avatar restored", fr: "Avatar intégré restauré" },
+        "已显示页面悬浮设置": { en: "Floating settings button shown", fr: "Bouton de réglages flottant affiché" },
+        "已隐藏页面悬浮设置，可用 Alt+J 或油猴菜单打开设置": { en: "Floating button hidden; use Alt+J or the userscript menu to open settings", fr: "Bouton masqué ; utilisez Alt+J ou le menu du gestionnaire pour ouvrir les réglages" },
+        "悬浮位置已锁定": { en: "Floating position locked", fr: "Position du bouton verrouillée" },
+        "已解锁，可拖动悬浮按钮": { en: "Unlocked, you can drag the floating button", fr: "Déverrouillé, vous pouvez déplacer le bouton" },
+        "已重置到右上角": { en: "Reset to the top-right corner", fr: "Réinitialisé en haut à droite" },
+        "头像已更新": { en: "Avatar updated", fr: "Avatar mis à jour" },
+        "图片读取失败": { en: "Could not load the image", fr: "Chargement de l’image impossible" },
+        "悬浮位置已保存": { en: "Floating position saved", fr: "Position du bouton enregistrée" },
+        "打开设置失败，请用油猴菜单或 Alt+J": { en: "Failed to open settings; use the userscript menu or Alt+J", fr: "Impossible d’ouvrir les réglages ; utilisez le menu du gestionnaire ou Alt+J" },
+        "打开设置失败: {0}": { en: "Failed to open settings: {0}", fr: "Impossible d’ouvrir les réglages : {0}" },
+        "已打开设置": { en: "Settings opened", fr: "Réglages ouverts" },
+        "打开设置失败，请刷新页面重试": { en: "Failed to open settings, refresh the page", fr: "Impossible d’ouvrir les réglages, actualisez la page" },
+        "已隐藏悬浮设置按钮，面板仍可从菜单打开": { en: "Floating button hidden; the panel is still available from the menu", fr: "Bouton masqué ; le panneau reste accessible par le menu" },
+        "已显示悬浮设置按钮": { en: "Floating settings button shown", fr: "Bouton de réglages affiché" },
+        "已开启显示": { en: "Overlay shown", fr: "Superposition affichée" },
+        "已关闭显示": { en: "Overlay hidden", fr: "Superposition masquée" },
+        "已应用手机预设": { en: "Mobile preset applied", fr: "Préréglage mobile appliqué" },
+        "头像常驻显示": { en: "Avatar always visible", fr: "Avatar toujours visible" },
+        "触摸手势已开": { en: "Touch gestures on", fr: "Gestes tactiles activés" },
+        "触摸手势已关": { en: "Touch gestures off", fr: "Gestes tactiles désactivés" },
+        "显示设置（点击打开）": { en: "Display settings (click to open)", fr: "Réglages d’affichage (cliquer pour ouvrir)" },
+        "确认重置为默认配置？": { en: "Reset all settings to defaults?", fr: "Réinitialiser tous les réglages ?" },
+        "配置文件无效！": { en: "Invalid configuration file!", fr: "Fichier de configuration invalide !" },
+        "按下组合键...": { en: "Press a key combo…", fr: "Appuyez sur une combinaison…" },
+        "已加入白名单：": { en: "Added to allowlist: ", fr: "Ajouté à la liste blanche : " },
+        "已加入黑名单：": { en: "Added to blocklist: ", fr: "Ajouté à la liste noire : " },
+        "（同时移出黑名单）刷新页面后生效": { en: "(also removed from the blocklist) effective after refresh", fr: "(également retiré de la liste noire) effectif après actualisation" },
+        "（同时移出白名单）刷新页面后生效": { en: "(also removed from the allowlist) effective after refresh", fr: "(également retiré de la liste blanche) effectif après actualisation" },
+        "本站不在任何名单里：": { en: "This site is in neither list: ", fr: "Ce site n’est dans aucune liste : " },
+        "已移出名单：": { en: "Removed from the list: ", fr: "Retiré de la liste : " },
+        "刷新页面后生效": { en: "effective after refresh", fr: "effectif après actualisation" },
+        "切换标题显示（可在 ⑦ 修改）": { en: "Toggle the overlay (editable in ⑦)", fr: "Afficher/masquer la superposition (modifiable en ⑦)" },
+        "打开 / 关闭设置面板（可在 ⑦ 修改）": { en: "Open / close the settings panel (editable in ⑦)", fr: "Ouvrir / fermer le panneau de réglages (modifiable en ⑦)" },
+        "打开 / 关闭本工具面板": { en: "Open / close this tool panel", fr: "Ouvrir / fermer ce panneau d’outils" },
+        "关闭面板；CSS 全屏时退出全屏": { en: "Close the panel; leaves CSS fullscreen", fr: "Fermer le panneau ; quitte le plein écran CSS" },
+        "面板上移一屏": { en: "Scroll the panel up one screen", fr: "Faire défiler le panneau vers le haut" },
+        "面板下移一屏": { en: "Scroll the panel down one screen", fr: "Faire défiler le panneau vers le bas" },
+        "拖动": { en: "Drag", fr: "Glisser" },
+        "设置": { en: "Settings", fr: "Réglages" },
+        "剧名设置": { en: "Title settings", fr: "Réglages du titre" },
+        "自动": { en: "Auto", fr: "Auto" },
+        "操作": { en: "Actions", fr: "Actions" },
+        "已导入 {0} 项配置，页面将刷新生效": { en: "Imported {0} settings; the page will now refresh", fr: "{0} réglages importés ; la page va s’actualiser" },
+        "拖动标题栏移动面板": { en: "Drag the title bar to move the panel", fr: "Faire glisser la barre de titre pour déplacer le panneau" }
+    };
+
+    var XI_SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1 };
+    var XI_ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
+    var XI_CJK = /[\u3400-\u9fff]/;
+    var xiTextOrig = (typeof WeakMap === 'function') ? new WeakMap() : null;
+    var xiAttrOrig = (typeof WeakMap === 'function') ? new WeakMap() : null;
+
+    // 取词：中文原文 -> 当前语言；未命中原样返回
+    function xiT(s) {
+        if (XI_LANG === 'zh' || s == null) return s;
+        var hit = XI_DICT[String(s).trim()];
+        return (hit && hit[XI_LANG]) ? hit[XI_LANG] : s;
+    }
+    // 带占位符的整句模板（{0}/{1}/{2}），用于「标签 + 动态数据」这种一行
+    function xiTf(s, subs) {
+        if (s == null) return s;
+        var tpl = String(s);
+        if (XI_LANG !== 'zh') {
+            var hit = XI_DICT[tpl.trim()];
+            if (hit && hit[XI_LANG]) tpl = hit[XI_LANG];
+        }
+        if (subs && subs.length) {
+            tpl = tpl.replace(/\{(\d+)\}/g, function (m, i) {
+                var v = subs[Number(i)];
+                return (v === undefined || v === null) ? m : String(v);
+            });
+        }
+        return tpl;
+    }
+
+    // 就地翻译：文本节点按 trim 后整串匹配（保留首尾空白），属性只认 title/placeholder/aria-label/alt
+    function xiApply(root) {
+        if (!root || !root.nodeType) return;
+        try {
+            var doc = root.ownerDocument || document;
+            var walker = doc.createTreeWalker(root, 4, null, false);
+            var nodes = [], n;
+            while ((n = walker.nextNode())) nodes.push(n);
+            for (var i = 0; i < nodes.length; i++) {
+                var t = nodes[i];
+                var par = t.parentNode;
+                if (!par || XI_SKIP[par.nodeName]) continue;
+                var cur = t.nodeValue;
+                if (cur == null) continue;
+                var orig = xiTextOrig ? xiTextOrig.get(t) : undefined;
+                if (orig === undefined) {
+                    if (!XI_CJK.test(cur)) continue;
+                    if (xiTextOrig) xiTextOrig.set(t, cur);
+                    orig = cur;
+                }
+                var trimmed = orig.replace(/^\s+|\s+$/g, '');
+                var next = orig;
+                if (trimmed && XI_CJK.test(trimmed)) {
+                    var hit = XI_DICT[trimmed];
+                    var val = (XI_LANG !== 'zh' && hit) ? hit[XI_LANG] : '';
+                    if (val) next = (orig.match(/^\s*/) || [''])[0] + val + (orig.match(/\s*$/) || [''])[0];
+                }
+                if (t.nodeValue !== next) t.nodeValue = next;
+            }
+            var els = root.querySelectorAll ? root.querySelectorAll('[title],[placeholder],[aria-label],[alt]') : [];
+            for (var j = 0; j < els.length; j++) {
+                var el = els[j];
+                var store = xiAttrOrig ? xiAttrOrig.get(el) : null;
+                if (!store) { store = {}; if (xiAttrOrig) xiAttrOrig.set(el, store); }
+                for (var k = 0; k < XI_ATTRS.length; k++) {
+                    var attr = XI_ATTRS[k];
+                    if (!el.hasAttribute(attr)) continue;
+                    var v = el.getAttribute(attr);
+                    if (!v || !XI_CJK.test(v)) continue;
+                    if (!(attr in store)) store[attr] = v;
+                    var o = store[attr];
+                    var trimmedA = o.replace(/^\s+|\s+$/g, '');
+                    var hitA = XI_DICT[trimmedA];
+                    var valA = (XI_LANG !== 'zh' && hitA) ? hitA[XI_LANG] : '';
+                    var nextA = valA ? ((o.match(/^\s*/) || [''])[0] + valA + (o.match(/\s*$/) || [''])[0]) : o;
+                    if (v !== nextA) el.setAttribute(attr, nextA);
+                }
+            }
+        } catch (e) {
+            try { console.warn('[ets] xiApply', e); } catch (e2) {}
+        }
+    }
+
+    // 语言按钮的 on 态跟随当前语言
+    function xiSyncLangButtons(root) {
+        if (!root || !root.querySelectorAll) return;
+        var btns = root.querySelectorAll('.ets-lang-btn');
+        for (var i = 0; i < btns.length; i++) {
+            var on = btns[i].getAttribute('data-lang') === XI_LANG;
+            if (on) btns[i].classList.add('on'); else btns[i].classList.remove('on');
+        }
+    }
+
+    // 面板标题栏插入 中 / EN / FR（沿用面板药丸风格，不引外部依赖）
+    function xiMountLangButtons(root) {
+        if (!root) return;
+        try {
+            var header = root.querySelector('.ets-header');
+            if (!header) return;
+            var box = header.querySelector('.ets-lang');
+            if (!box) {
+                box = document.createElement('span');
+                box.className = 'ets-lang';
+                box.setAttribute('role', 'group');
+                box.setAttribute('aria-label', 'Language');
+                var items = [['zh', '中', '中文'], ['en', 'EN', 'English'], ['fr', 'FR', 'Français']];
+                for (var i = 0; i < items.length; i++) {
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'ets-lang-btn';
+                    b.setAttribute('data-lang', items[i][0]);
+                    b.title = items[i][2];
+                    b.textContent = items[i][1];
+                    b.onclick = (function (code) {
+                        return function (ev) {
+                            try { if (ev) { ev.preventDefault(); ev.stopPropagation(); } } catch (e) {}
+                            xiSwitchLang(code);
+                        };
+                    })(items[i][0]);
+                    b.addEventListener('mousedown', function (ev) { try { ev.stopPropagation(); } catch (e) {} });
+                    b.addEventListener('touchstart', function (ev) { try { ev.stopPropagation(); } catch (e) {} }, { passive: true });
+                    box.appendChild(b);
+                }
+                var close = header.querySelector('.ets-close');
+                if (close && close.parentNode === header) header.insertBefore(box, close);
+                else header.appendChild(box);
+            }
+            xiSyncLangButtons(root);
+        } catch (e) {}
+    }
+
+    var xiObserver = null;
+    var xiObserverRoot = null;
+    // 动态插入的内容（白名单列表、识别结果、录入提示…）用 MutationObserver 补译，rAF 去抖
+    function xiObserve(root) {
+        try { if (xiObserver) { xiObserver.disconnect(); xiObserver = null; } } catch (e) {}
+        if (!root || typeof MutationObserver !== 'function') return;
+        xiObserverRoot = root;
+        var pend = false;
+        var raf = (typeof window.requestAnimationFrame === 'function')
+            ? function (f) { window.requestAnimationFrame(f); }
+            : function (f) { setTimeout(f, 16); };
+        xiObserver = new MutationObserver(function () {
+            if (pend) return;
+            pend = true;
+            raf(function () {
+                pend = false;
+                if (!xiObserverRoot || !xiObserverRoot.isConnected) return;
+                xiApply(xiObserverRoot);
+            });
+        });
+        try { xiObserver.observe(root, { childList: true, characterData: true, subtree: true }); } catch (e) {}
+    }
+
+    function xiSetLang(l) {
+        var lang = (l === 'en' || l === 'fr') ? l : 'zh';
+        XI_LANG = lang;
+        try { if (typeof GM_setValue === 'function') GM_setValue(XI_KEY, lang); } catch (e) {}
+        try { localStorage.setItem(XI_KEY, lang); } catch (e) {}
+        return lang;
+    }
+
+    function xiApplyAll() {
+        try {
+            if (typeof panelEl !== 'undefined' && panelEl) {
+                xiMountLangButtons(panelEl);
+                xiApply(panelEl);
+                xiSyncLangButtons(panelEl);
+            }
+        } catch (e) {}
+    }
+
+    // 切语言：写偏好 -> 重建面板（模板里 xiTf 拼的整句才能按新语序重排）-> 就地补译
+    function xiSwitchLang(code) {
+        var lang = (code === 'en' || code === 'fr') ? code : 'zh';
+        if (lang === XI_LANG) { xiApplyAll(); return; }
+        var wasVisible = false;
+        try { wasVisible = (typeof isPanelVisible === 'function') ? isPanelVisible() : true; } catch (e) { wasVisible = true; }
+        xiSetLang(lang);
+        try {
+            var rebuilt = false;
+            try { createPanel(); rebuilt = true; } catch (e1) {
+                try { etsBuildEmergencyPanel(); rebuilt = true; } catch (e2) {}
+            }
+            if (rebuilt && panelEl) {
+                if (wasVisible) {
+                    panelEl.style.display = 'block';
+                    try { clampPanelIntoView(); } catch (e) {}
+                } else {
+                    try { setPanelVisible(false); } catch (e) {}
+                }
+            }
+            xiApplyAll();
+        } catch (e) {
+            try { console.warn('[ets] xiSwitchLang', e); } catch (e2) {}
+        }
+    }
+
     function buildPanelCSS() {
         const theme = getTheme();
         return `
@@ -6891,6 +7289,50 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 font-size: 16px;
             }
             #episode-title-settings-panel .ets-close:hover { opacity: 1; }
+            /* 面板内语言切换（中 / EN / FR）：沿用面板药丸风格，盖掉站点全局 button 样式 */
+            #episode-title-settings-panel .ets-lang {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                margin: 0 10px 0 auto;
+                flex: 0 0 auto;
+            }
+            #episode-title-settings-panel .ets-lang-btn {
+                width: auto !important;
+                min-width: 30px !important;
+                margin: 0 !important;
+                padding: 3px 7px !important;
+                min-height: 0 !important;
+                border-radius: 999px !important;
+                font-size: 11px !important;
+                line-height: 1.2 !important;
+                background: rgba(255,255,255,0.06) !important;
+                color: #ccc !important;
+                border: 1px solid ${theme.panelBorder} !important;
+                cursor: pointer !important;
+                white-space: nowrap !important;
+            }
+            #episode-title-settings-panel .ets-lang-btn.on {
+                color: #fff !important;
+                border-color: ${theme.accent} !important;
+                background: rgba(255,255,255,0.16) !important;
+                box-shadow: inset 0 0 0 1px ${theme.accent} !important;
+            }
+            /* 快捷键一览：键位 + 说明两列 */
+            #episode-title-settings-panel .ets-kbd-list {
+                display: grid;
+                grid-template-columns: auto 1fr;
+                gap: 4px 8px;
+                font-size: 11.5px;
+                line-height: 1.45;
+                opacity: 0.92;
+                align-items: baseline;
+            }
+            #episode-title-settings-panel .ets-kbd-list b {
+                font-weight: 700;
+                color: ${theme.accent};
+                white-space: nowrap;
+            }
             #episode-title-settings-panel .ets-body {
                 padding: 12px 16px;
                 max-height: min(70vh, calc(100vh - 120px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
@@ -7352,7 +7794,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             // 节点被页面摘掉，或内容被 Trusted Types 清空时必须重建
             if (!panelEl || !panelEl.isConnected || panelEl.childElementCount === 0) {
                 try { createPanel(); } catch (e1) {
-                    try { showToast('创建设置面板失败: ' + (e1 && e1.message)); } catch (e2) {}
+                    try { showToast(xiTf('创建设置面板失败: {0}', [e1 && e1.message])); } catch (e2) {}
                     // 最后兜底：纯 DOM 最小面板
                     try { etsBuildEmergencyPanel(); } catch (e3) {}
                     if (!panelEl || panelEl.childElementCount === 0) return false;
@@ -7507,7 +7949,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         saveBtn.textContent = '保存设置';
         saveBtn.style.cssText = 'width:100%;margin-top:14px;padding:10px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:8px;color:#eee;cursor:pointer;';
         saveBtn.onclick = function () {
-            try { saveConfig(); showToast('已保存'); } catch (e) { alert('保存失败'); }
+            try { saveConfig(); showToast('已保存'); } catch (e) { alert(xiT('保存失败')); }
         };
         body.appendChild(saveBtn);
 
@@ -7524,6 +7966,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         } catch (e) {
             try { document.body.appendChild(panelEl); } catch (e2) {}
         }
+        try { xiMountLangButtons(panelEl); xiApply(panelEl); xiObserve(panelEl); } catch (e) {}
         return panelEl.childElementCount > 0;
     }
 
@@ -7658,7 +8101,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     <div class="ets-section-title">⑦ 快捷键</div>
                     <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
                     <label>打开设置: <span id="ets-hotkeySettings" class="ets-kbd">${config.hotkeySettings}</span> <button id="ets-setSettingsKey" class="ets-mini-btn">修改</button></label>
-                    <div class="ets-hint">面板滚动：数字小键盘 <span class="ets-kbd">*</span> 上移　<span class="ets-kbd">/</span> 下移</div>
+                    <div class="ets-hint">面板滚动：<span class="ets-kbd">/</span> 上移　<span class="ets-kbd">*</span> 下移</div>
                 </section>
 
                 <section class="ets-section">
@@ -7677,7 +8120,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         <button id="ets-floatResetPos" class="ets-half-btn">重置悬浮位置</button>
                     </div>
                     <label data-nonpreset><input type="checkbox" id="ets-avatarFsOnly"> 头像仅在全屏显示</label>
-                    <div class="ets-hint">头像按钮即设置入口；隐藏时可用快捷键 ${config.hotkeySettings} 打开本面板。</div>
+                    <div class="ets-hint">${xiTf('头像按钮即设置入口；隐藏时可用快捷键 {0} 打开本面板。', [config.hotkeySettings])}</div>
                 </section>
 
                 <section class="ets-section">
@@ -7707,7 +8150,20 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     <button id="ets-reset">重置默认</button>
                     <div id="ets-detectState" class="ets-site-info">识别结果 → 剧名：—　集数：—</div>
                     <div id="ets-diagBox" class="ets-site-info" style="white-space:pre-line"></div>
-                    <div class="ets-site-info">当前站点: ${location.hostname}　存储: ${gmStoreReady() ? '油猴存储' : 'localStorage'}</div>
+                    <div class="ets-site-info">${xiTf('当前站点: {0}　存储: {1}', [location.hostname, gmStoreReady() ? xiT('油猴存储') : 'localStorage'])}</div>
+                </section>
+
+                <section class="ets-section">
+                    <div class="ets-section-title">快捷键 / Shortcuts / Raccourcis</div>
+                    <div class="ets-kbd-list">
+                        <b>${config.hotkeyToggle}</b><span>切换标题显示（可在 ⑦ 修改）</span>
+                        <b>${config.hotkeySettings}</b><span>打开 / 关闭设置面板（可在 ⑦ 修改）</span>
+                        <b>Ctrl+Alt+I</b><span>打开 / 关闭本工具面板</span>
+                        <b>Esc</b><span>关闭面板；CSS 全屏时退出全屏</span>
+                        <b>/</b><span>面板上移一屏</span>
+                        <b>*</b><span>面板下移一屏</span>
+                        <b>拖动</b><span>拖动标题栏移动面板</span>
+                    </div>
                 </section>
 
             </div>
@@ -7731,6 +8187,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         applyPanelPos();      // 恢复上次拖动位置，并夹回当前视口内
         refreshPresetButtons();
         refreshDetectState(); // 面板一打开就是最新识别状态
+        // 三语：标题栏语言按钮 + 就地翻译 + 监听动态插入内容（白名单列表、识别结果、录入提示）
+        try { xiMountLangButtons(panelEl); xiApply(panelEl); xiObserve(panelEl); } catch (e) {}
     }
 
     function bindPanelEvents() {
@@ -7778,7 +8236,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     arr.splice(i, 1);
                     writeCustomHosts(arr);
                     renderWlList();
-                    try { showToast('已移出白名单：' + gone); } catch (e) {}
+                    try { showToast(xiTf('已移出白名单：{0}', [gone])); } catch (e) {}
                 };
             });
         };
@@ -7791,7 +8249,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             writeCustomHosts(arr);
             renderWlList();
             if (wlInputEl) wlInputEl.value = '';
-            if (!quiet) { try { showToast(added ? ('已加入 ' + added + ' 个站点（刷新后生效）') : '这些站点已在名单里'); } catch (e) {} }
+            if (!quiet) { try { showToast(added ? xiTf('已加入 {0} 个站点（刷新后生效）', [added]) : '这些站点已在名单里'); } catch (e) {} }
             return added;
         };
         const wlAddBtn = panelEl.querySelector('#ets-hostAdd');
@@ -7803,8 +8261,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             const list = customHostsList();
             if (!list.length) { try { showToast('白名单为空'); } catch (e) {} return; }
             const text = '# 视频站白名单（每行一个域名，导入时 # 行会忽略）\n' + list.join('\n') + '\n';
-            try { wlDownloadText('video-episode-whitelist.txt', text); showToast('已导出 ' + list.length + ' 个站点'); }
-            catch (e) { try { showToast('导出失败：' + e.message); } catch (e2) {} }
+            try { wlDownloadText('video-episode-whitelist.txt', text); showToast(xiTf('已导出 {0} 个站点', [list.length])); }
+            catch (e) { try { showToast(xiTf('导出失败：{0}', [e.message])); } catch (e2) {} }
         };
         const wlImportBtn = panelEl.querySelector('#ets-hostImport');
         if (wlImportBtn) wlImportBtn.onclick = () => {
@@ -8255,10 +8713,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     const box = readBackupBox(JSON.parse(ev.target.result));
                     const n = applyStoredSnapshot(box.data);
                     if (!n) throw new Error('empty');
-                    alert(`已导入 ${n} 项配置，页面将刷新生效`);
+                    alert(xiTf('已导入 {0} 项配置，页面将刷新生效', [n]));
                     location.reload();
                 } catch (err) {
-                    alert('配置文件无效！');
+                    alert(xiT('配置文件无效！'));
                 }
             };
             reader.readAsText(file);
@@ -8269,7 +8727,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
 
         panelEl.querySelector('#ets-reset').onclick = () => {
-            if (confirm('确认重置为默认配置？')) {
+            if (confirm(xiT('确认重置为默认配置？'))) {
                 config = Object.assign({}, DEFAULTS);
                 saveConfig();
                 location.reload();
@@ -8400,23 +8858,32 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             else openSettingsPanel(true);
         }
 
-        // v11.8.5.9：设置面板滚动 —— 数字小键盘 * 上移 / 下移（避免 +/− 被站点或浏览器占用）
-        if (typeof isPanelVisible === 'function' && isPanelVisible()) {
+        // v11.9.0.0.0：面板滚动 —— / 上移、* 下移（含数字小键盘 * 与 Shift+8 打出的 *），一次约 0.6 屏
+        // 条件：面板打开、焦点不在输入控件、无 Ctrl/Meta/Alt、事件未被别处处理
+        if (typeof isPanelVisible === 'function' && isPanelVisible() && !e.defaultPrevented) {
             const t = e.target;
             const typing = t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName || ''));
             if (!typing && !e.ctrlKey && !e.altKey && !e.metaKey) {
                 const code = e.code || '';
                 const key = e.key || '';
-                // * = NumpadMultiply；/ = NumpadDivide；也认主键盘 * /（不带修饰键）
-                const isUp = code === 'NumpadMultiply' || key === '*' || key === 'Multiply';
-                const isDown = code === 'NumpadDivide' || key === '/' || key === 'Divide';
+                // / = 主键盘 Slash / NumpadDivide；* = 主键盘 Shift+8 / NumpadMultiply
+                const isUp = code === 'NumpadDivide' || code === 'Slash' || key === '/' || key === 'Divide';
+                const isDown = code === 'NumpadMultiply' || key === '*' || key === 'Multiply';
                 if (isUp || isDown) {
                     const body = panelEl && panelEl.querySelector('.ets-body');
                     if (body) {
                         e.preventDefault();
                         e.stopPropagation();
-                        const step = Math.max(48, Math.round((body.clientHeight || 240) * 0.2));
-                        body.scrollBy({ top: (isUp ? -1 : 1) * step, left: 0, behavior: 'smooth' });
+                        const step = Math.max(60, Math.round((body.clientHeight || 240) * 0.6));
+                        try {
+                            if (typeof body.scrollBy === 'function') {
+                                body.scrollBy({ top: (isUp ? -1 : 1) * step, left: 0, behavior: 'smooth' });
+                            } else {
+                                body.scrollTop += (isUp ? -1 : 1) * step;
+                            }
+                        } catch (err) {
+                            body.scrollTop += (isUp ? -1 : 1) * step;
+                        }
                     }
                 }
             }
@@ -8604,7 +9071,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             el.id = 'ets-toast';
         }
         if (el.parentElement !== host) host.appendChild(el);
-        el.textContent = msg;
+        el.textContent = xiT(msg);
         el.classList.add('ets-toast-on');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.remove('ets-toast-on'), 1400);
@@ -8614,7 +9081,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const btn = document.createElement('div');
         gearEl = btn;
         btn.id = 'episode-title-gear';
-        btn.title = '显示设置（点击打开）';
+        btn.title = xiT('显示设置（点击打开）');
         btn.style.cssText = `
             position: fixed;
             top: 12px;
@@ -8729,7 +9196,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         add('📺 打开设置面板', () => {
             let ok = false;
             try { ok = openSettingsPanel(true); } catch (err) {
-                try { showToast('打开设置失败: ' + (err && err.message ? err.message : err)); } catch (e) {}
+                try { showToast(xiTf('打开设置失败: {0}', [err && err.message ? err.message : err])); } catch (e) {}
                 return;
             }
             try { showToast(ok ? '已打开设置' : '打开设置失败，请刷新页面重试'); } catch (e) {}

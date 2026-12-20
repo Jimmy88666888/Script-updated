@@ -1,20 +1,19 @@
 // ==UserScript==
 // @name         📱 视频剧集信息显示（手机版）
+// @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      Video Episode Info (Mobile)
-// @namespace    local.edge-userscripts/video-episode-info
-// @version      12.7.5.3.0
+// @name:fr      Infos série et épisode (version mobile)
+// @version      12.8.0.0.0
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
-// @description:fr  Version mobile : la meme superposition titre/episode adaptee aux ecrans tactiles, avec themes, taille de police, nombre de colonnes, adaptation au plein ecran et memorisation par site.
+// @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 12.8.0.0.0 面板文案中英法三语 + 面板内语言切换（中/EN/FR）；新增「手势 / Gestures / Gestes」一览；@name 补三语名；语言键统一 vei-lang
 // @changelog   2026-12-19 12.7.5.3.0 营销剧情型标题：剥除【FULL MOVIE · 谍战】等标签后整句保留剧情介绍，不再按逗号断成半截题
 // @changelog   2026-12-19 12.7.5.1.3 修 YouTube 站内换集/换页标题残留上一部：静态播放器数据按 videoId 过期后，先取实时页面 h1，og:title 静态 meta（SPA 跳转不刷新、滞后于上一部）降到最后兜底；电脑版同步
 // @changelog   2026-12-19 12.7.5.1.2 标题简介分隔补充汉字竖线「丨」：「【谍战剧】惊变湘江 02丨剧情简介…」这类标题只取剧名+集数，竖线后的剧情简介不再被带进剧名；电脑版同步
 // @changelog   2026-12-19 12.7.5.1.1 修复 SPA 切到新视频后悬浮标题残留上一部：YouTube 静态播放器数据（ytInitialPlayerResponse）站内跳转不刷新，按 videoId 校验过期即回退实时页面标题；切换页面时重置上一部标题的稳定度缓存，避免旧标题停留；电脑版同步
-// @changelog   2026-12-19 12.7.5.2.0 深度优化营销剧情型标题：「【FULL MOVIE · 谍战】+ 长段剧情简介」剥除中英混合营销/类型标签，纯剧情长句收敛为短标题；电脑版同步
-// @changelog   2026-12-19 12.7.5.1.0 补充英文营销前缀标签识别：【FULL MOIVE】【FULL MOVIE】【Official Trailer】【Complete Series】【HD】【Anime】这类由英文类型/营销词组成的【】标签一律剥除，保留后面的英文片名（如 They Killed His Master—Until the Shaolin Monk）；全英文长片名不再按首词截断；电脑版同步
-// @changelog   2026-12-18 12.6.19.2.0 修分区标签被全局 button{width:100%} 撑满只剩「总开关」：.ets-tab/.ets-half-btn/.ets-mini-btn 强制自适应宽度，标签可横滑切换
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
@@ -6280,7 +6279,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // ============ 界面语言：设置面板文案（中 / EN / FR） ============
     // 只翻「设置面板自己的文案」：标题栏、分区标题、选项、按钮、提示、面板内识别状态与诊断行、面板操作提示条。
     // 不翻：剧名浮层内容（标题/集数来自站点）、油猴扩展菜单项（「名单」类菜单的路由判断依赖中文关键词）、白名单导出文件格式。
-    const KV_LANG = 'evi-lang';
+    const KV_LANG = 'vei-lang';
+    const KV_LANG_LEGACY = 'evi-lang'; // 旧键，仅用于读取兜底
     const I18N = {
         zh: {
             colon: "：", space: "　", parenOpen: "（", parenClose: "）",
@@ -6436,6 +6436,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             gearTitle: "显示设置（点击打开）",
             gearTitleLocked: "显示设置（已锁定位置，点击打开）",
             gearTitleFree: "显示设置（可拖动；面板中可锁定位置）"
+            ,gestTap: "点击", gestDrag: "拖动", gestDbl: "双击", gestSwipe: "边缘右滑",
+            gestTapGear: "头像按钮：打开 / 关闭设置面板",
+            gestDragGear: "拖动头像按钮：移动悬浮按钮位置（位置自动记忆）",
+            gestDragHeader: "拖动面板标题栏：移动面板位置",
+            gestDblTitle: "双击标题：隐藏标题（需开启触摸手势）",
+            gestEdgeSwipe: "左侧边缘右滑：切换标题显示（需开启触摸手势）",
+            toastEnabledOn: "已开启显示", toastEnabledOff: "已关闭显示",
+            toastPresetMobileApplied: "已应用手机预设",
+            toastAvatarFsOnly: "头像仅全屏显示", toastAvatarAlways: "头像常驻显示",
+            toastTouchGesturesOn: "触摸手势已开", toastTouchGesturesOff: "触摸手势已关"
         },
         en: {
             colon: ": ", space: " ", parenOpen: "(", parenClose: ")",
@@ -6591,6 +6601,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             gearTitle: "Display settings (tap to open)",
             gearTitleLocked: "Display settings (position locked, tap to open)",
             gearTitleFree: "Display settings (draggable; lock the position in the panel)"
+            ,gestTap: "Tap", gestDrag: "Drag", gestDbl: "Double-tap", gestSwipe: "Edge swipe",
+            gestTapGear: "Avatar button: open / close the settings panel",
+            gestDragGear: "Drag the avatar button: move the floating button (position remembered)",
+            gestDragHeader: "Drag the panel title bar: move the panel",
+            gestDblTitle: "Double-tap the title: hide the overlay (touch gestures on)",
+            gestEdgeSwipe: "Swipe right from the left edge: toggle the overlay (touch gestures on)",
+            toastEnabledOn: "Overlay shown", toastEnabledOff: "Overlay hidden",
+            toastPresetMobileApplied: "Mobile preset applied",
+            toastAvatarFsOnly: "Avatar shown in fullscreen only", toastAvatarAlways: "Avatar always visible",
+            toastTouchGesturesOn: "Touch gestures on", toastTouchGesturesOff: "Touch gestures off"
         },
         fr: {
             colon: " : ", space: " ", parenOpen: " (", parenClose: ")",
@@ -6746,6 +6766,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             gearTitle: "Réglages d'affichage (toucher pour ouvrir)",
             gearTitleLocked: "Réglages d'affichage (position verrouillée, toucher pour ouvrir)",
             gearTitleFree: "Réglages d'affichage (déplaçable ; verrouillage dans le panneau)"
+            ,gestTap: "Toucher", gestDrag: "Glisser", gestDbl: "Double toucher", gestSwipe: "Glissement au bord",
+            gestTapGear: "Bouton avatar : ouvrir / fermer les réglages",
+            gestDragGear: "Faire glisser le bouton avatar : déplacer le bouton flottant (position mémorisée)",
+            gestDragHeader: "Faire glisser la barre de titre : déplacer le panneau",
+            gestDblTitle: "Double toucher le titre : masquer la superposition (gestes tactiles activés)",
+            gestEdgeSwipe: "Glisser vers la droite au bord gauche : afficher ou masquer (gestes tactiles activés)",
+            toastEnabledOn: "Superposition affichée", toastEnabledOff: "Superposition masquée",
+            toastPresetMobileApplied: "Préréglage mobile appliqué",
+            toastAvatarFsOnly: "Avatar affiché en plein écran uniquement", toastAvatarAlways: "Avatar toujours visible",
+            toastTouchGesturesOn: "Gestes tactiles activés", toastTouchGesturesOff: "Gestes tactiles désactivés"
         }
     };
 
@@ -6763,6 +6793,15 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         } catch (e) {}
         if (v === null) {
             try { v = localStorage.getItem(KV_LANG); } catch (e) { v = null; }
+        }
+        if (v === null || v === '') { // 兼容旧版 evi-lang
+            try {
+                if (typeof GM_getValue === 'function') {
+                    const g2 = GM_getValue(KV_LANG_LEGACY, null);
+                    if (g2 !== null && g2 !== undefined && g2 !== '') v = String(g2);
+                }
+            } catch (e) {}
+            if (v === null || v === '') { try { v = localStorage.getItem(KV_LANG_LEGACY); } catch (e) { v = null; } }
         }
         v = String(v || '').trim().toLowerCase().slice(0, 2);
         __eviLangCache = (v === 'en' || v === 'fr') ? v : 'zh';
@@ -6884,11 +6923,25 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 white-space: nowrap !important;
                 -webkit-tap-highlight-color: transparent !important;
             }
-            #episode-title-settings-panel .ets-lang-btn.ets-lang-on {
+            #episode-title-settings-panel .ets-lang-btn.on {
                 color: #fff !important;
                 border-color: ${theme.accent} !important;
                 background: rgba(255,255,255,0.16) !important;
                 box-shadow: inset 0 0 0 1px ${theme.accent} !important;
+            }
+            /* 手势一览：动作 + 说明两列 */
+            #episode-title-settings-panel .ets-kbd-list {
+                display: grid;
+                grid-template-columns: auto 1fr;
+                gap: 4px 8px;
+                font-size: 12px;
+                line-height: 1.5;
+                color: #ddd;
+            }
+            #episode-title-settings-panel .ets-kbd-list b {
+                font-weight: 700;
+                color: ${theme.accent};
+                white-space: nowrap;
             }
             #episode-title-settings-panel .ets-body {
                 padding: 12px 16px;
@@ -7529,9 +7582,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             <div class="ets-header">
                 <span class="ets-header-title">📺 ${tr('panelTitle')}</span>
                 <span class="ets-lang" role="group" aria-label="Language">
-                    <button type="button" class="ets-lang-btn${readLang() === 'zh' ? ' ets-lang-on' : ''}" data-ets-lang="zh" title="中文">中</button>
-                    <button type="button" class="ets-lang-btn${readLang() === 'en' ? ' ets-lang-on' : ''}" data-ets-lang="en" title="English">EN</button>
-                    <button type="button" class="ets-lang-btn${readLang() === 'fr' ? ' ets-lang-on' : ''}" data-ets-lang="fr" title="Français">FR</button>
+                    <button type="button" class="ets-lang-btn${readLang() === 'zh' ? ' on' : ''}" data-lang="zh" title="中文">中</button>
+                    <button type="button" class="ets-lang-btn${readLang() === 'en' ? ' on' : ''}" data-lang="en" title="English">EN</button>
+                    <button type="button" class="ets-lang-btn${readLang() === 'fr' ? ' on' : ''}" data-lang="fr" title="Français">FR</button>
                 </span>
                 <span class="ets-close">✕</span>
             </div>
@@ -7720,6 +7773,14 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 <div id="ets-detectState" class="ets-site-info">${tr('detectPrefix')}—${tr('space')}${tr('detectEpisode')}—</div>
                 <div id="ets-diagBox" class="ets-site-info" style="white-space:pre-line"></div>
                 <div class="ets-site-info">${tr('lblSiteInfo')}${tr('colon')}${location.hostname}${tr('space')}${tr('lblStorage')}${tr('colon')}${gmStoreReady() ? tr('storeGM') : 'localStorage'}</div>
+                <div class="ets-divider">手势 / Gestures / Gestes</div>
+                <div class="ets-kbd-list">
+                    <b>${tr('gestTap')}</b><span>${tr('gestTapGear')}</span>
+                    <b>${tr('gestDrag')}</b><span>${tr('gestDragGear')}</span>
+                    <b>${tr('gestDrag')}</b><span>${tr('gestDragHeader')}</span>
+                    <b>${tr('gestDbl')}</b><span>${tr('gestDblTitle')}</span>
+                    <b>${tr('gestSwipe')}</b><span>${tr('gestEdgeSwipe')}</span>
+                </div>
                 </div>
             </div>
         `;
@@ -7802,8 +7863,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
         // 语言切换（中 / EN / FR）：高亮当前语言，写入 evi-lang 后立刻按新语言重建面板
         panelEl.querySelectorAll('.ets-lang-btn').forEach(btn => {
-            const code = btn.getAttribute('data-ets-lang');
-            btn.classList.toggle('ets-lang-on', code === readLang());
+            const code = btn.getAttribute('data-lang');
+            btn.classList.toggle('on', code === readLang());
             btn.addEventListener('mousedown', (e) => { try { e.stopPropagation(); } catch (err) {} });
             btn.addEventListener('touchstart', (e) => { try { e.stopPropagation(); } catch (err) {} }, { passive: true });
             btn.onclick = (e) => {
@@ -8843,7 +8904,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             config.enabled = !config.enabled;
             saveConfig();
             applyTitleStyle();
-            showToast(config.enabled ? '已开启显示' : '已关闭显示');
+            showToast(config.enabled ? tr('toastEnabledOn') : tr('toastEnabledOff'));
             refreshMenuCommands();
         });
 
@@ -8861,7 +8922,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 applyTitleStyle();
                 if (panelEl) createPanel();
             }
-            showToast('已应用手机预设');
+            showToast(tr('toastPresetMobileApplied'));
             refreshMenuCommands();
         });
 
@@ -8869,14 +8930,14 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             config.avatarFullscreenOnly = !(config.avatarFullscreenOnly !== false);
             saveConfig();
             applyAvatarStyle();
-            showToast(config.avatarFullscreenOnly ? '头像仅全屏显示' : '头像常驻显示');
+            showToast(config.avatarFullscreenOnly ? tr('toastAvatarFsOnly') : tr('toastAvatarAlways'));
             refreshMenuCommands();
         });
 
         add(config.touchMode ? '✋ 关闭触摸手势' : '✋ 开启触摸手势', () => {
             config.touchMode = !config.touchMode;
             saveConfig();
-            showToast(config.touchMode ? '触摸手势已开' : '触摸手势已关');
+            showToast(config.touchMode ? tr('toastTouchGesturesOn') : tr('toastTouchGesturesOff'));
             refreshMenuCommands();
         });
     }
