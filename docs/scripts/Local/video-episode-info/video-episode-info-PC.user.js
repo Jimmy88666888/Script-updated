@@ -5932,12 +5932,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     const gap = Math.max(0, maxH - h);
                     c.style.boxSizing = 'content-box';
                     if (hostIsFlex) {
-                        c.style.alignSelf = i === 0 ? 'center' : 'flex-end';
+                        // 右列对齐方式跟随首列，不单独落底：首列居中则右列居中，首列顶对齐则右列顶对齐
+                        c.style.alignSelf = i === 0 ? 'center' : cols[0].style.alignSelf;
                         c.style.paddingTop = '0';
                     } else if (i === 0) {
                         c.style.paddingTop = Math.floor(gap / 2) + 'px';
                     } else {
-                        c.style.paddingTop = gap + 'px';
+                        // 右列垂直位置跟随首列（同一份 padding-top），左右对齐规则一致
+                        c.style.paddingTop = cols[0].style.paddingTop || Math.floor(gap / 2) + 'px';
                     }
                 });
             } catch (e) { /* ignore */ }
