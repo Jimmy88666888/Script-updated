@@ -3,9 +3,10 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.17
+// @version      11.9.0.4.2.18
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.18 诊断可见文本反查来源元素：每条已渲染文本标注标签/class，定位腾讯右栏作品名挂载的真实 DOM 节点与选择器
 // @changelog   2026-12-21 11.9.0.4.2.17 诊断枚举优化：剔除快捷/创作/应用类弹窗噪声并按短标题优先排序、上限放宽到 30；新增「可见文本」行直接读页面已渲染 innerText，兜底暴露 class 探测不到的腾讯简介标题
 // @changelog   2026-12-21 11.9.0.4.2.16 诊断全元素枚举：详情扫描改为遍历所有元素（跳过 svg/script 等），文本去重截断，补过滤搜索/快捷/创作类噪声，确认作品名是否已挂载到 DOM
 // @changelog   2026-12-21 11.9.0.4.2.15 诊断标注帧来源：环境区列出各 iframe 地址与同域/跨域，详情扫描每条前缀标注 页/帧N/影，定位作品名所在文档
@@ -5900,6 +5901,18 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             out.push('详情扫描：' + (cand.length ? cand.join(' / ') : '—'));
             // 可见文本兜底：直接读页面已渲染文本块，暴露 class 探测不到的简介标题
             try {
+                const findEl = (txt) => {
+                    const core = txt.replace(/第\s*\d+\s*[季期集]|\d+\s*季/g, '').trim();
+                    const needle = core || txt;
+                    let best = null;
+                    document.querySelectorAll('*').forEach((el) => {
+                        if (/svg|script|style|iframe|path|g|img|br|meta|link/.test(el.tagName.toLowerCase())) return;
+                        const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+                        if (!t || t.length > 24 || !t.includes(needle)) return;
+                        if (!best || t.length < (best.textContent || '').replace(/\s+/g, ' ').trim().length) best = el;
+                    });
+                    return best;
+                };
                 const lines = String(document.body.innerText || '').split(/\n/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
                 const seen2 = new Set(); const vis = [];
                 for (const ln of lines) {
@@ -5907,7 +5920,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     if (!/[一-鿿]/.test(ln)) continue;
                     if (NOISE.test(ln)) continue;
                     if (seen2.has(ln)) continue;
-                    seen2.add(ln); vis.push(clip(ln, 12));
+                    seen2.add(ln);
+                    const el = findEl(ln);
+                    const cls = el ? (el.tagName.toLowerCase() + '.' + String(el.className || '').slice(0, 22)) : '—';
+                    vis.push(clip(ln, 12) + '〔' + cls + '〕');
                     if (vis.length >= 12) break;
                 }
                 if (vis.length) out.push('可见文本：' + vis.join(' / '));
