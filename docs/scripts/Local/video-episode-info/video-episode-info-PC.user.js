@@ -3,9 +3,10 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.1.4.0
+// @version      11.9.0.1.6.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
 // @changelog   2026-12-20 11.9.0.1.4.0 诊断快照补充：frame 几何与定位方式、标题 offsetParent、宿主 position、每个 video 的矩形与静音/循环/控制态，用于定位非全屏标题被裁到播放器外
 // @changelog   2026-12-20 11.9.0.1.3.0 诊断出口 __etsDebug 同时挂到 unsafeWindow 与脚本 window，修复油猴沙盒隔离导致页面控制台报「__etsDebug is not defined」
 // @changelog   2026-12-20 11.9.0.1.2.0 诊断出口 __etsDebug() 扩展显示层快照：回传可见性判定、参照框矩形、宿主节点与几何、标题元素几何/计算样式、video 矩形，用于定位「全屏显示、非全屏不显示」
@@ -9298,8 +9299,27 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 try { if (hostEl) hostPos = getComputedStyle(hostEl).position; } catch (e) {}
                 let vCount = 0, vids = [];
                 try { const all = document.querySelectorAll('video'); vCount = all.length; for (const v of all) { const vr = v.getBoundingClientRect(); vids.push({ left: Math.round(vr.left), top: Math.round(vr.top), width: Math.round(vr.width), height: Math.round(vr.height), muted: v.muted, loop: v.loop, controls: v.controls }); } } catch (e) {}
-                let fRect = null, fPos = null;
+                let fRect = null, fPos = null, fBlockers = null;
                 try { if (typeof boxFrame !== 'undefined' && boxFrame) { const fr = boxFrame.getBoundingClientRect(); fRect = { left: Math.round(fr.left), top: Math.round(fr.top), width: Math.round(fr.width), height: Math.round(fr.height) }; fPos = getComputedStyle(boxFrame).position; } } catch (e) {}
+                // 扫描祖先链：transform/filter/perspective/backdrop-filter/contain/will-change 会让 fixed 脱离视口、相对该祖先定位
+                try {
+                    if (typeof boxFrame !== 'undefined' && boxFrame) {
+                        fBlockers = [];
+                        let cur = boxFrame.parentElement;
+                        while (cur && cur !== document.documentElement) {
+                            const cs = getComputedStyle(cur);
+                            const bad = [];
+                            if (cs.transform && cs.transform !== 'none') bad.push('transform=' + cs.transform.slice(0, 30));
+                            if (cs.filter && cs.filter !== 'none') bad.push('filter=' + cs.filter.slice(0, 30));
+                            if (cs.perspective && cs.perspective !== 'none') bad.push('perspective=' + cs.perspective);
+                            if (cs.backdropFilter && cs.backdropFilter !== 'none') bad.push('backdropFilter=' + cs.backdropFilter.slice(0, 30));
+                            if (cs.contain && cs.contain !== 'none') bad.push('contain=' + cs.contain);
+                            if (cs.willChange && cs.willChange !== 'auto') bad.push('willChange=' + cs.willChange);
+                            if (bad.length) fBlockers.push((cur.tagName || '') + '#' + (cur.id || '') + '.' + String(cur.className || '').slice(0, 40) + ' :: ' + bad.join(','));
+                            cur = cur.parentElement;
+                        }
+                    }
+                } catch (e) { fBlockers = ['err:' + String(e)]; }
                 let tOff = null;
                 try { if (titleEl && titleEl.offsetParent) { const o = titleEl.offsetParent; tOff = (o.tagName || '') + '#' + (o.id || '') + '.' + String(o.className || '').slice(0, 60); } } catch (e) {}
                 let box = null;
@@ -9322,7 +9342,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     overlayHasText: overlayHasText,
                     box: box,
                     host: { mark: hostMark, position: hostPos, rect: hostRect },
-                    frame: (typeof boxFrame !== 'undefined' && boxFrame) ? { connected: boxFrame.isConnected, parent: boxFrame.parentElement ? (boxFrame.parentElement.tagName + '#' + boxFrame.parentElement.id) : null, position: fPos, rect: fRect } : null,
+                    frame: (typeof boxFrame !== 'undefined' && boxFrame) ? { connected: boxFrame.isConnected, parent: boxFrame.parentElement ? (boxFrame.parentElement.tagName + '#' + boxFrame.parentElement.id) : null, position: fPos, rect: fRect, blockers: fBlockers } : null,
                     title: titleEl ? { text: (titleEl.textContent || '').trim().slice(0, 60), connected: titleEl.isConnected, parent: titleEl.parentElement ? (titleEl.parentElement.tagName + '#' + titleEl.parentElement.id) : null, offsetParent: tOff, rect: tRect, style: tStyle } : null,
                     video: { count: vCount, items: vids },
                     gear: {
