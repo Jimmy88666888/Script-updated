@@ -1,18 +1,20 @@
 // ==UserScript==
 // @name         🖥️ EdgeDL 下载接管（电脑版）
 // @name:en      EdgeDL Download Handler (Desktop)
+// @name:zh-CN   EdgeDL 下载接管（电脑版）
+// @name:fr      EdgeDL Gestionnaire de téléchargements (ordinateur)
 // @namespace    local.edge-userscripts/edge-dl
-// @version      11.4.0.0.0
+// @version      11.5.0.0.0
 // @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。3.0.0 起更名「EdgeDL 下载接管（电脑版）」，与手机版共用 3.x 版本线。
 // @description:en  Hand downloads in Edge/Chrome over to Mister Download Manager / IDM / aria2 / BitComet, sniff page media, floating image download, resolve page videos via yt-dlp and push to a local player.
 // @description:fr  Confie les telechargements d'Edge/Chrome a Mister Download Manager / IDM / aria2 / BitComet, detecte les medias de la page, telecharge les images en flottant, analyse les videos via yt-dlp et les envoie au lecteur local, avec retour de progression.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.5.0.0.0 面板文案补齐中 / 英 / 法三语，标题栏「中 / EN / FR」切换即时生效并记在 edgedl-lang；面板底部新增快捷键清单；面板打开时按 / 上移、* 下移面板内容（含数字区 ÷ ×，一次约 0.6 屏、平滑滚动）；头部补 @name:zh-CN 与 @name:fr
 // @changelog   2026-12-16 11.4.0.0.0 插件菜单新增「悬浮按钮」开关一项：显示中 / 已隐藏，点一下即切并写回 FLOAT_KEY，文案跟着状态刷新；其余菜单仍是「⚙️ 工具面板：开启 / 关闭」两项
 // @changelog   2026-12-16 11.3.0.0.0 菜单收成「⚙️ 工具面板：开启 / 关闭」，「下载任务面板」「锁定 / 解锁悬浮按钮位置」并入面板「设置」分区；Alt+Shift+D/C/V 与截录屏脚本撞车，整组改 Ctrl+Alt+D/C/V，另加 Ctrl+Alt+E 开关面板
 // @changelog   2026-12-16 11.2.0.0.0 三块独立面板合并成一个总面板「EdgeDL」，用顶部标签栏分区管理「下载 / 助手 / 设置」：标题栏拖动、右上角 × 关闭、位置与开关存 edgedlpc-fpanel-pos-main / edgedlpc-fpanel-on-main、当前分区存 edgedlpc-fpanel-tab-main，下次进站按记忆恢复；扩展菜单里原来的三个「面板开启/关闭」收成「【EdgeDL 面板】开启 / 关闭」两项，下载任务面板与锁定悬浮按钮保留；老版本的分键开关（edgedlpc-fpanel-on-actions 等）会自动迁移成总面板开着
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
-// @changelog   2026-12-16 0.3.1.4.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-PC.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-PC.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/icon.svg
@@ -354,7 +356,7 @@
             '设置已保存': 'Settings saved',
             '下载任务面板（开 / 关）': 'Download tasks panel (on / off)',
             '锁定 / 解锁设置悬浮按钮位置': 'Lock / unlock floating button position',
-            '拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。快捷键 Ctrl+Alt+E 打开本面板（关闭点 ×）。': 'Drag the title bar to move the panel, × closes it; the helper address is under "Helper". Ctrl+Alt+E opens this panel (× closes).',
+            '拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。快捷键 Ctrl+Alt+E 开关本面板（也可点右上角 ×）。': 'Drag the title bar to move the panel, × closes it; the helper address is under "Helper". Ctrl+Alt+E toggles this panel (or click × at the top right).',
             // —— 下载后端（名称 / 简称 / 备注） ——
             'MDM CLI（16 线程直下）': 'MDM CLI (16 threads)',
             'aria2（本机 RPC）': 'aria2 (local RPC)',
@@ -370,14 +372,14 @@
             '不接管，交还浏览器': 'No takeover, return to the browser',
             '写入剪贴板，手动处理': 'Write to clipboard, handle manually',
             // —— 快捷键清单 ——
-            '打开工具面板（关闭请点面板右上角 ×）': 'Open the tool panel (close via × at the top right)',
+            '打开 / 关闭工具面板': 'Open / close the tool panel',
             '嗅探本页媒体并下载': 'Sniff page media and download',
             '复制本页最佳媒体直链': 'Copy the best media direct link',
             '关闭「选择下载方式」弹窗（取消本次下载）': 'Close the "choose download method" dialog (cancel this download)',
-            '数字区 *': 'Numpad *',
-            '数字区 /': 'Numpad /',
-            '面板内容上移': 'Scroll panel content up',
-            '面板内容下移': 'Scroll panel content down',
+            '/ 或 数字区 ÷': '"/" or Numpad ÷',
+            '* 或 数字区 ×': '"*" or Numpad ×',
+            '面板内容上移（约 0.6 屏）': 'Scroll panel content up (~0.6 screen)',
+            '面板内容下移（约 0.6 屏）': 'Scroll panel content down (~0.6 screen)',
             // —— 下载任务面板 ——
             '关闭': 'Close',
             '当前没有进行中的任务': 'No active tasks',
@@ -455,6 +457,11 @@
             '助手拒绝了连接，请用菜单「与本地助手配对 / 重连」': 'The helper refused the connection; use the menu "Pair / reconnect with local helper"',
             '助手返回 {0}': 'Helper returned {0}',
             '配对成功，本站已可接管下载': 'Paired; this site can now hand over downloads',
+            '本地助手不信任当前页面来源，需要输入 6 位配对码（一次性，配对后永久有效）。': 'The local helper does not trust this page origin. Enter the 6-digit pairing code (used once; the pairing then stays valid).',
+            '取得方式：': 'How to get it:',
+            '打开 %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt，抄第一行': 'Open %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt and copy the first line',
+            '或在助手目录运行 python edge-dl-pc-helper.py --show-token': 'Or run python edge-dl-pc-helper.py --show-token in the helper folder',
+            '注：同一台电脑的多个 Edge 配置文件（登录账户）存储互相独立，各自配对一次即可。': 'Note: several Edge profiles (signed-in accounts) on one PC keep separate storage; pair each one once.',
             '配对失败：{0}': 'Pairing failed: {0}',
             '已显示悬浮按钮': 'Floating button shown',
             '已隐藏悬浮按钮': 'Floating button hidden',
@@ -513,7 +520,7 @@
             '设置已保存': 'Réglages enregistrés',
             '下载任务面板（开 / 关）': 'Panneau des téléchargements (ouvrir / fermer)',
             '锁定 / 解锁设置悬浮按钮位置': 'Verrouiller / déverrouiller la position du bouton flottant',
-            '拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。快捷键 Ctrl+Alt+E 打开本面板（关闭点 ×）。': 'Faites glisser la barre de titre pour déplacer le panneau, × pour fermer ; l’adresse de l’assistant est dans « Assistant ». Ctrl+Alt+E ouvre ce panneau (× pour fermer).',
+            '拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。快捷键 Ctrl+Alt+E 开关本面板（也可点右上角 ×）。': 'Faites glisser la barre de titre pour déplacer le panneau, × pour fermer ; l’adresse de l’assistant est dans « Assistant ». Ctrl+Alt+E ouvre / ferme ce panneau (ou cliquez sur × en haut à droite).',
             // —— 下载后端（名称 / 简称 / 备注） ——
             'MDM CLI（16 线程直下）': 'MDM CLI (16 fils)',
             'aria2（本机 RPC）': 'aria2 (RPC local)',
@@ -529,14 +536,14 @@
             '不接管，交还浏览器': 'Pas de prise en charge, rendu au navigateur',
             '写入剪贴板，手动处理': 'Copier dans le presse-papiers, à traiter manuellement',
             // —— 快捷键清单 ——
-            '打开工具面板（关闭请点面板右上角 ×）': 'Ouvrir le panneau d’outils (fermer via × en haut à droite)',
+            '打开 / 关闭工具面板': 'Ouvrir / fermer le panneau d’outils',
             '嗅探本页媒体并下载': 'Détecter les médias de la page et télécharger',
             '复制本页最佳媒体直链': 'Copier le meilleur lien direct média',
             '关闭「选择下载方式」弹窗（取消本次下载）': 'Fermer la fenêtre « Choisir la méthode » (annuler ce téléchargement)',
-            '数字区 *': 'Pavé num. *',
-            '数字区 /': 'Pavé num. /',
-            '面板内容上移': 'Faire défiler le contenu vers le haut',
-            '面板内容下移': 'Faire défiler le contenu vers le bas',
+            '/ 或 数字区 ÷': '« / » ou pavé num. ÷',
+            '* 或 数字区 ×': '« * » ou pavé num. ×',
+            '面板内容上移（约 0.6 屏）': 'Faire défiler le contenu vers le haut (≈ 0,6 écran)',
+            '面板内容下移（约 0.6 屏）': 'Faire défiler le contenu vers le bas (≈ 0,6 écran)',
             // —— 下载任务面板 ——
             '关闭': 'Fermer',
             '当前没有进行中的任务': 'Aucune tâche en cours',
@@ -614,6 +621,11 @@
             '助手拒绝了连接，请用菜单「与本地助手配对 / 重连」': 'L’assistant a refusé la connexion ; utilisez le menu « Appairer / reconnecter l’assistant local »',
             '助手返回 {0}': 'L’assistant a renvoyé {0}',
             '配对成功，本站已可接管下载': 'Appairage réussi : ce site peut maintenant confier les téléchargements',
+            '本地助手不信任当前页面来源，需要输入 6 位配对码（一次性，配对后永久有效）。': 'L’assistant local ne fait pas confiance à l’origine de cette page. Saisissez le code d’appairage à 6 chiffres (usage unique ; l’appairage reste ensuite valable).',
+            '取得方式：': 'Comment l’obtenir :',
+            '打开 %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt，抄第一行': 'Ouvrez %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt et copiez la première ligne',
+            '或在助手目录运行 python edge-dl-pc-helper.py --show-token': 'Ou exécutez python edge-dl-pc-helper.py --show-token dans le dossier de l’assistant',
+            '注：同一台电脑的多个 Edge 配置文件（登录账户）存储互相独立，各自配对一次即可。': 'Remarque : plusieurs profils Edge (comptes connectés) sur un même PC ont des stockages séparés ; appairez chacun une fois.',
             '配对失败：{0}': 'Échec de l’appairage : {0}',
             '已显示悬浮按钮': 'Bouton flottant affiché',
             '已隐藏悬浮按钮': 'Bouton flottant masqué',
@@ -628,7 +640,7 @@
     })();
 
     function saveLang(v) {
-        try { if (typeof GM_setValue === 'function') { GM_setValue(LANG_KEY, v); return; } } catch (_) { }
+        try { if (typeof GM_setValue === 'function') GM_setValue(LANG_KEY, v); } catch (_) { }
         try { localStorage.setItem(LANG_KEY, v); } catch (_) { }
     }
 
@@ -656,7 +668,7 @@
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'edgedlpc-fp-lang-b' + (k === LANG ? ' on' : '');
-            b.dataset.lang = k;
+            b.setAttribute('data-lang', k);
             b.textContent = LANG_LABELS[k];
             b.title = LANG_TITLES[k];
             b.addEventListener('click', (ev) => {
@@ -680,7 +692,7 @@
         const host = fpLive.host;
         if (host) {
             const btns = host.querySelectorAll('.edgedlpc-fp-lang-b');
-            for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].dataset.lang === LANG);
+            for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-lang') === LANG);
             const x = host.querySelector('.edgedlpc-fp-x');
             if (x) x.title = T('关闭面板（扩展菜单里可再打开）');
             if (fpLive.cur) fpanel.show(fpLive.cur);
@@ -808,11 +820,11 @@
     async function pairWithCode(code) {
         try {
             const c = code || prompt(
-                '本地助手不信任当前页面来源，需要输入 6 位配对码（一次性，配对后永久有效）。\n\n' +
-                '取得方式：\n' +
-                '  1. 打开 %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt，抄第一行\n' +
-                '  2. 或在助手目录运行 python edge-dl-pc-helper.py --show-token\n\n' +
-                '注：同一台电脑的多个 Edge 配置文件（登录账户）存储互相独立，各自配对一次即可。',
+                T('本地助手不信任当前页面来源，需要输入 6 位配对码（一次性，配对后永久有效）。') + '\n\n' +
+                T('取得方式：') + '\n' +
+                '  1. ' + T('打开 %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt，抄第一行') + '\n' +
+                '  2. ' + T('或在助手目录运行 python edge-dl-pc-helper.py --show-token') + '\n\n' +
+                T('注：同一台电脑的多个 Edge 配置文件（登录账户）存储互相独立，各自配对一次即可。'),
                 store(PAIR_CODE_KEY, ''));
             if (!c) return false;
             const r = await rawXhr('POST', '/pair', { code: String(c).trim() },
@@ -849,7 +861,7 @@
             }
         }
         if (r.status >= 400 || !r.json) {
-            throw new Error((r.json && r.json.error) || ('助手返回 ' + r.status));
+            throw new Error((r.json && r.json.error) || T('助手返回 {0}', r.status));
         }
         return r.json;
     }
@@ -1654,13 +1666,13 @@
 
     /* 面板底部固定的快捷键清单：与 bindShortcuts / registerMenu / bindPanelScrollKeys 里的实现一一对应 */
     const FP_KEYS = [
-        ['Ctrl + Alt + E', '打开工具面板（关闭请点面板右上角 ×）'],
+        ['Ctrl + Alt + E', '打开 / 关闭工具面板'],
         ['Ctrl + Alt + D', '嗅探本页媒体并下载'],
         ['Ctrl + Alt + C', '复制本页最佳媒体直链'],
         ['Ctrl + Alt + V', '解析本页视频（yt-dlp / MDM）'],
         ['Esc', '关闭「选择下载方式」弹窗（取消本次下载）'],
-        ['数字区 *', '面板内容上移'],
-        ['数字区 /', '面板内容下移'],
+        ['/ 或 数字区 ÷', '面板内容上移（约 0.6 屏）'],
+        ['* 或 数字区 ×', '面板内容下移（约 0.6 屏）'],
     ];
 
     function appendShortcutList(body) {
@@ -1960,7 +1972,7 @@
         body.appendChild(acts);
         body.appendChild(fpBtn(T('下载任务面板（开 / 关）'), () => (panelEl ? closePanel() : openPanel())));
         body.appendChild(fpBtn(T('锁定 / 解锁设置悬浮按钮位置'), () => toggleFabLock()));
-        body.appendChild(fpNote(T('拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。快捷键 Ctrl+Alt+E 打开本面板（关闭点 ×）。')));
+        body.appendChild(fpNote(T('拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。快捷键 Ctrl+Alt+E 开关本面板（也可点右上角 ×）。')));
     }
 
     function registerPanels() {
@@ -2729,31 +2741,42 @@
         }, true);
     }
 
-    /* 面板打开时：数字区 * 上移、/ 下移面板内容区
+    /* 面板打开时：/ 上移一屏、* 下移一屏，滚面板内容区
      * 目标容器：工具面板内容区（.edgedlpc-fp-b，max-height:60vh + overflow-y:auto）；
      * 工具面板没开而下载任务面板（#edgedlpc-panel，max-height:52vh + overflow:auto）在时，滚它。
-     * 键位取 NumpadMultiply / NumpadDivide，兼容主键盘的 '*' 与 '/'。
+     * 键位取主键盘的 '/' 与 '*'（Shift+8），并兼容数字区 NumpadDivide / NumpadMultiply。
+     * 触发条件：面板内容区在且可滚、焦点不在输入类元素、无 Ctrl/Meta/Alt、事件未被 preventDefault。
      */
     function fpScrollBox() {
         if (fpLive.body) return fpLive.body;
         return document.getElementById('edgedlpc-panel');
     }
 
+    function fpScrollTo(box, top) {
+        const max = Math.max(0, box.scrollHeight - box.clientHeight);
+        const to = Math.max(0, Math.min(max, Math.round(top)));
+        if (typeof box.scrollTo === 'function') {
+            try { box.scrollTo({ top: to, behavior: 'smooth' }); return; } catch (_) { /* 旧内核无对象参数 */ }
+        }
+        box.scrollTop = to;
+    }
+
     function bindPanelScrollKeys() {
         document.addEventListener('keydown', (e) => {
+            if (e.defaultPrevented) return;
             if (e.repeat || e.isTrusted === false) return;
             if (e.ctrlKey || e.altKey || e.metaKey) return;
             const t = e.target;
             if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName || ''))) return;
-            const up = e.code === 'NumpadMultiply' || e.key === '*';
-            const down = e.code === 'NumpadDivide' || e.key === '/';
+            const up = e.key === '/' || e.code === 'NumpadDivide';
+            const down = e.key === '*' || e.code === 'NumpadMultiply';
             if (!up && !down) return;
             const box = fpScrollBox();
             if (!box || box.scrollHeight <= box.clientHeight + 1) return;
             e.preventDefault();
             e.stopPropagation();
-            const step = Math.max(60, Math.round(box.clientHeight * 0.8));
-            box.scrollTop += up ? -step : step;
+            const step = Math.max(80, Math.round(box.clientHeight * 0.6));
+            fpScrollTo(box, box.scrollTop + (up ? -step : step));
         }, true);
     }
 

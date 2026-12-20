@@ -1,18 +1,20 @@
 // ==UserScript==
 // @name         📱 多引擎搜索（手机版）
-// @name:en      Multi-Engine Search (Mobile)
+// @name:zh-CN   📱 多引擎搜索（手机版）
+// @name:en      📱 Multi-Engine Search (Mobile)
+// @name:fr      📱 Recherche multi-moteurs (mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      12.2.1.0.0
+// @version      12.3.0.0.0
 // @description  多引擎搜索（手机版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
 // @description:en  Multi-engine search (mobile): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
-// @description:fr  Recherche multi-moteurs (mobile) : envoie un mot-cle a Google / Bing / Baidu / Sogou / 360 / DuckDuckGo, moteurs personnalises, blocage des publicites, surlignage des mots-cles, restauration des liens, blocage de domaines suspects, mode sombre, colonnes multiples et copie debloquee.
+// @description:fr  Recherche multi-moteurs (mobile) : envoie un mot-clé à Google / Bing / Baidu / Sogou / 360 / DuckDuckGo, moteurs personnalisés, blocage des publicités, surlignage des mots-clés, restauration des liens, blocage de domaines suspects, mode sombre, colonnes multiples et copie débloquée.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 12.3.0.0.0 面板文案中英法三语全覆盖：标题栏内置「中 / EN / FR」切换并记忆（mes-lang），面板重建与动态插入内容自动回译；设置页新增「手势」清单（只列真实绑定：拖动标题栏移动面板 + 按钮操作）并修正快捷键清单里重复的 Alt+S；@name 加 📱 前缀并补 zh-CN / fr 名称
 // @changelog   2026-12-19 12.2.1.0.0 移动端面板支持拖拽贴边收纳：标题栏按住即可拖动面板（鼠标/触摸通用），位置记忆；边界放宽允许面板部分移出屏幕四周以减少遮挡，仅留 24px 一条在屏内方便拖回；锁定位置时不可拖动
 // @changelog   2026-12-17 12.2.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 悬浮按钮」显隐，面板开关直接开多引擎搜索面板；引擎菜单项并入面板设置视图底部「🧰 工具」区
 // @changelog   2026-12-16 12.1.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关），触屏取点做兜底
 // @changelog   2026-12-16 12.1.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
-// @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 
@@ -266,7 +268,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
 (function () {
   'use strict';
 
-  var VERSION = '10.9.2';
+  var VERSION = '12.3.0.0.0';
   var FORCE_MOBILE = true;
   var CFG_KEY = 'mes_cfg_v1';
   var MAX_RULES = 20000;   // 单次编译的规则上限，超大订阅只取前 2 万条
@@ -618,6 +620,11 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     ['显示 / 隐藏侧边页码', 'Show / hide side pager', 'Afficher / masquer la pagination latérale'],
     ['恢复多引擎（重新启用）', 'Re-enable multi-engine search', 'Réactiver la recherche multi-moteurs'],
     ['快捷键', 'Shortcuts', 'Raccourcis'],
+    ['手势', 'Gestures', 'Gestes'],
+    ['拖动标题栏移动面板（位置会记住；锁定后不能拖）', 'Drag the title bar to move the panel (position remembered; locked when pinned)', 'Faire glisser la barre de titre pour déplacer le panneau (position mémorisée ; verrouillé si épinglé)'],
+    ['点悬浮按钮或标题栏 ✕ 打开 / 关闭面板', 'Tap the floating button or ✕ to open / close the panel', 'Touchez le bouton flottant ou ✕ pour ouvrir / fermer le panneau'],
+    ['点标题栏 ⋯ / ⚙ / ◐ / 🔒 分别打开快捷开关、设置、深浅主题与位置锁定', 'Tap ⋯ / ⚙ / ◐ / 🔒 for quick toggles, settings, theme and position lock', 'Touchez ⋯ / ⚙ / ◐ / 🔒 pour les réglages rapides, les réglages, le thème et le verrou'],
+    ['没绑定滑动、长按或双指手势：列表与设置页直接在面板里滑动，外接键盘时可用上一节的快捷键。', 'No swipe, long-press or pinch gestures are bound: scroll lists and settings inside the panel, and use the shortcuts above with an external keyboard.', 'Aucun geste de balayage, d’appui long ou à deux doigts n’est associé : faites défiler listes et réglages dans le panneau, et utilisez les raccourcis ci-dessus avec un clavier externe.'],
     ['打开 / 关闭面板（「快捷键开关」关掉后不生效）', 'Open / close panel (needs hotkey switch on)', 'Ouvrir / fermer le panneau (si le raccourci est activé)'],
     ['搜索 / 设置视图互换', 'Toggle search & settings', 'Basculer recherche / réglages'],
     ['暂停或继续自动翻页', 'Pause / resume auto-paging', 'Suspendre / reprendre la pagination auto'],
@@ -758,7 +765,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     return tr(zh, en, fr, null);
   }
 
-  /* 带变量的文案：T('共 {n} 条', { n: 12 }) */
+  /* 带变量的文案：T('{n} 条', { n: 12 }) */
   function T(zh, vars) {
     return tr(zh, I18N_EN[zh], I18N_FR[zh], vars);
   }
@@ -789,6 +796,43 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
         if (out2 && out2 !== v) attrs[i].setAttribute(names[j], out2);
       }
     }
+  }
+
+  /* 面板里动态插入的内容（快捷菜单、工具区、状态行）补译：
+     只处理变更节点，rAF 去抖；回调只改文本/属性，不动结构 */
+  function watchPanelI18n(panel) {
+    if (!panel || typeof MutationObserver !== 'function') return null;
+    var queue = [];
+    var ticking = false;
+    function flush() {
+      ticking = false;
+      var list = queue;
+      queue = [];
+      for (var i = 0; i < list.length; i++) {
+        var n = list[i];
+        if (n && n.nodeType === 1 && n.isConnected) localizeDom(n);
+      }
+    }
+    var mo = new MutationObserver(function (recs) {
+      if (CUR_LANG === 'zh') return;
+      for (var i = 0; i < recs.length; i++) {
+        var r = recs[i];
+        if (r.type === 'characterData') {
+          if (r.target && r.target.parentNode) queue.push(r.target.parentNode);
+        } else if (r.addedNodes) {
+          for (var j = 0; j < r.addedNodes.length; j++) {
+            var add = r.addedNodes[j];
+            if (add && add.nodeType === 1) queue.push(add);
+          }
+        }
+      }
+      if (!queue.length || ticking) return;
+      ticking = true;
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
+      else setTimeout(flush, 32);
+    });
+    mo.observe(panel, { childList: true, characterData: true, subtree: true });
+    return mo;
   }
 
   /* ------------------------------------------------------------------ *
@@ -3932,7 +3976,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     '.mes-ibtn{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:8px;background:transparent;color:#aab2c3;font:13px/1 sans-serif;cursor:pointer}',
     '.mes-ibtn:hover{background:rgba(255,255,255,.08);color:#fff}',
     '.mes-lang{display:flex;align-items:center;gap:2px;flex:0 0 auto;margin-left:2px;padding:2px;border-radius:8px;background:rgba(255,255,255,.07)}',
-    '.mes-lang-b{appearance:none;border:0;border-radius:6px;background:transparent;color:#98a1b2;font:600 10px/1 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.3px;padding:4px 6px;cursor:pointer}',
+    '.mes-lang-b{appearance:none;border:0;border-radius:6px;background:transparent;color:#98a1b2;font:600 11px/1 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.3px;padding:5px 7px;cursor:pointer}',
     '.mes-lang-b:hover{color:#e6e9ef}',
     '.mes-lang-b.on{background:rgba(122,167,255,.34);color:#fff}',
     '.mes-view{display:none;flex-direction:column;min-height:0;flex:1 1 auto}',
@@ -5155,9 +5199,20 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       toggleRow('全站通用翻页', '任意带“下一页”的页面都自动续页，不只搜索页', 'pagerAll'),
       toggleRow('翻页面板', '右侧贴边翻页按钮，可暂停/上下页/回顶回底', 'railOn'),
       toggleRow('聚合结果按引擎分区', '聚合时把各引擎结果分块展示，块头标注引擎与条数', 'aggGroup'),
+      el('div', { class: 'mes-sec', text: '手势' }),
+      el('div', { class: 'mes-keys' }, [
+        keyRow('☰ 按住拖动', L('拖动标题栏移动面板（位置会记住；锁定后不能拖）', 'Drag the title bar to move the panel (position remembered; locked when pinned)')),
+        keyRow('👆 点击', L('点悬浮按钮或标题栏 ✕ 打开 / 关闭面板', 'Tap the floating button or ✕ to open / close the panel')),
+        keyRow('⋯ ⚙ ◐ 🔒', L('点标题栏 ⋯ / ⚙ / ◐ / 🔒 分别打开快捷开关、设置、深浅主题与位置锁定', 'Tap ⋯ / ⚙ / ◐ / 🔒 for quick toggles, settings, theme and position lock'))
+      ]),
+      el('div', {
+        class: 'mes-note',
+        text: L('没绑定滑动、长按或双指手势：列表与设置页直接在面板里滑动，外接键盘时可用上一节的快捷键。',
+          'No swipe, long-press or pinch gestures are bound: scroll lists and settings inside the panel, and use the shortcuts above with an external keyboard.')
+      }),
       el('div', { class: 'mes-sec', text: '快捷键' }),
       el('div', { class: 'mes-keys' }, [
-        keyRow(cfg.hotkey + ' / Alt+S', L('打开或关闭面板', 'Open / close panel')),
+        keyRow(cfg.hotkey, L('打开或关闭面板', 'Open / close panel')),
         keyRow('Esc', L('关闭面板', 'Close panel')),
         keyRow('Alt+Shift+G', L('搜索 / 设置视图互换', 'Toggle search & settings')),
         keyRow('Alt+Shift+P', L('暂停或继续自动翻页', 'Pause / resume auto-paging')),
@@ -5263,6 +5318,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     applyCopyFreedom();
     setStatus(statusLine());
     localizeDom(root);
+    ui.mo = watchPanelI18n(panel);   // 面板内动态内容兜底补译
     return true;
   }
 
@@ -5274,6 +5330,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
   function rebuildUI() {
     var wasOpen = !!(ui && ui.panel && ui.panel.classList.contains('open'));
     var wasSettings = !!(ui && ui.settingsView && ui.settingsView.classList.contains('on'));
+    if (ui && ui.mo) { try { ui.mo.disconnect(); } catch (e) {} }
     if (ui && ui.host && ui.host.parentNode) ui.host.parentNode.removeChild(ui.host);
     ui = null;
     if (!buildUI()) return;

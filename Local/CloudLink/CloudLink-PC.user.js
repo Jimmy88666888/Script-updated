@@ -1,19 +1,20 @@
 // ==UserScript==
 // @name              🖥️ CloudLink PC
 // @name:en      CloudLink PC
+// @name:fr      CloudLink PC - Liens directs (ordinateur)
 // @name:zh-CN     国际网盘直链助手（电脑版）
 // @namespace         local.edge-userscripts/CloudLink
-// @version      11.2.0.0.0
+// @version      11.3.0.0.0
 // @description  国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。
 // @description:en  Direct-link helper for international cloud drives: Google Drive / OneDrive / Dropbox. Copy direct links; export to IDM (.ef2), Mister Download Manager (MDM), Aria2 RPC, curl/aria2c.
 // @description:fr  Assistant de liens directs pour les services cloud internationaux : Google Drive / OneDrive / Dropbox. Copie de liens directs, export IDM (.ef2), Mister Download Manager, Aria2 RPC, curl/aria2c.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.3.0.0.0 面板文案补齐中英法三语（标题、快捷键、说明段、toast 全部走 tr()），标题栏 中 / EN / FR 语言切换；快捷键区改为 / 上滚、* 下滚并与代码一致；@name 补法文名
 // @changelog   2026-12-16 11.2.0.0.0 去掉多出来的第二层面板：插件菜单「⚙️ 工具面板：开启 / 关闭」和 Ctrl+Alt+K 直接开 / 关 CloudLink 自己的总面板；插件菜单新增「悬浮按钮」开关一项（显示中 / 已隐藏，点了即切，真 display:none）；面板里的收集链接、隐藏按钮等重复项清理掉
 // @changelog   2026-12-16 11.1.0.0.0 插件菜单只留「⚙️ 工具面板：开启 / 关闭」，收集本页链接等原菜单项全部并入悬浮面板；新增「隐藏 / 显示悬浮按钮」（display:none 真隐藏）；面板快捷键 Ctrl+Alt+K
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.1.0.7.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
-// @changelog   2026-12-16 0.1.0.7 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 
 // @author       Jackson Smith
 // @license           MIT
@@ -816,8 +817,8 @@ PCP.bindHotkey('Ctrl+Alt+K');
         <div class="keys-hd" data-i18n="keysHd">快捷键</div>
         <div class="keys-row"><b>Ctrl+Alt+K</b><span data-i18n="keyToggleDesc">打开 / 关闭本面板</span></div>
         <div class="keys-row"><b>Esc</b><span data-i18n="keyEscDesc">关闭本面板</span></div>
-        <div class="keys-row"><b data-i18n="keyNumpadMul">NumpadMultiply（兼容 *）</b><span data-i18n="keyUpDesc">文件列表上滚</span></div>
-        <div class="keys-row"><b data-i18n="keyNumpadDiv">NumpadDivide（兼容 /）</b><span data-i18n="keyDownDesc">文件列表下滚</span></div>
+        <div class="keys-row"><b data-i18n="keyNumpadDiv">NumpadDivide（兼容 /）</b><span data-i18n="keyUpDesc">文件列表上滚</span></div>
+        <div class="keys-row"><b data-i18n="keyNumpadMul">NumpadMultiply（兼容 *）</b><span data-i18n="keyDownDesc">文件列表下滚</span></div>
       </div>
     `;
     document.documentElement.appendChild(box);
@@ -851,8 +852,8 @@ PCP.bindHotkey('Ctrl+Alt+K');
         box.remove();
         return;
       }
-      const up = e.code === "NumpadMultiply" || e.key === "*";
-      const down = e.code === "NumpadDivide" || e.key === "/";
+      const up = e.code === "NumpadDivide" || e.key === "/";
+      const down = e.code === "NumpadMultiply" || e.key === "*";
       if (!up && !down) return;
       e.preventDefault();
       if (keyList) keyList.scrollTop += up ? -80 : 80;
@@ -1128,3 +1129,4 @@ PCP.bindHotkey('Ctrl+Alt+K');
     boot();
   }
 })();
+

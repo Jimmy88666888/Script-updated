@@ -1,18 +1,20 @@
 // ==UserScript==
 // @name              📱 云链直链助手 手机版
+// @name:zh-CN        📱 云链直链助手 手机版
 // @name:en           CloudLink Direct Link (Mobile)
+// @name:fr           CloudLink Liens directs (Mobile)
 // @namespace         local.edge-userscripts/LinkSwift-CloudLink
-// @version      12.2.0.0.0
+// @version      12.3.0.0.0
 // @description  [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis 格式｜自用版
 // @description:en  Download the Android version from the cloud storage. Multi-cloud direct link helper: Baidu / Aliyun / 139 / 189 / Xunlei / Quark / UC / 123 + Google Drive / OneDrive / SharePoint / Dropbox.
 // @description:fr  Version mobile fusionnee : liens directs pour huit clouds chinois (Baidu / Aliyun / 139 / 189 / Xunlei / Quark / UC / 123) et trois internationaux (Google Drive / OneDrive / SharePoint / Dropbox), copie au format 1DM+ / ytdlnis.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 12.3.0.0.0 面板文案中英法三语 + 面板内语言切换（中 / EN / FR，选后立即生效并记住）；面板底部新增手势清单；@name 补 zh-CN / fr
 // @changelog   2026-12-17 12.2.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 直链悬浮按钮」显隐 + 名单项，面板开关直接开自带设置对话框；美化、更新、调试、获取直链并入该对话框底部「🧰 工具」区
 // @changelog   2026-12-16 12.1.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关），触屏取点做兜底
 // @changelog   2026-12-16 12.1.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
 // @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
-// @changelog   2026-12-16 1.1.2.2.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @updateURL         https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
 // @downloadURL       https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
 // @author            Jackson Smith
@@ -1034,7 +1036,8 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 	/* ===== 面板三语（中 / EN / FR）=====
 	   - 持久化：GM_getValue / GM_setValue，key = lsc-lang；没有 GM_* 时退回 localStorage；
 	   - 面板（助手设置对话框、直链列表对话框）标题下方挂「中 / EN / FR」小按钮，当前语言高亮；
-	   - 静态文案用 data-lsc-i18n / data-lsc-i18n-title 标记就地刷新，列表这类动态内容按语言重渲染。 */
+	   - 静态文案用 data-lsc-i18n / data-lsc-i18n-title 标记就地刷新，列表这类动态内容按语言重渲染；
+	   - 其余直接写死在模板里的中文（子对话框、工具区、手势清单、toast）走下方 LSC_UI_DICT 原文词典。 */
 	const LSC_LANG_KEY = "lsc-lang";
 	const LSC_LANGS = ["zh", "en", "fr"];
 	const LSC_LANG_LABEL = { zh: "中", en: "EN", fr: "FR" };
@@ -1216,6 +1219,404 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 		return s;
 	}
 
+
+	/* ===== 面板通用词典（中文原文 → en / fr）=====
+	   - 与上面的 lscT 分工：lscT 管「助手设置」面板和直链列表里按键名取的固定文案；
+	     本词典管其余面板、子对话框、工具区、手势清单与 toast 里直接写在模板中的中文，按「原文精确匹配」就地替换；
+	   - 作用域只有脚本自己建的 Swal 弹窗（.swal2-popup）与面板工具区（.mp-tools），不遍历页面正文；
+	   - 切回中文用 WeakMap 里记下的原文还原；输入框 value、文件名、链接、网盘品牌名一律不译。 */
+	var LSC_UI_DICT = {
+		"🧰 工具": { en: "🧰 Tools", fr: "🧰 Outils" },
+		"🍃️ 美化": { en: "🍃️ Theme", fr: "🍃️ Apparence" },
+		"📃 更新": { en: "📃 Changelog", fr: "📃 Journal" },
+		"🛠️ 调试": { en: "🛠️ Debug", fr: "🛠️ Débogage" },
+		"🔗 获取直链": { en: "🔗 Get links", fr: "🔗 Obtenir les liens" },
+		"直链悬浮按钮": { en: "Floating links button", fr: "Bouton flottant des liens" },
+		"调试信息": { en: "Debug info", fr: "Informations de débogage" },
+		"以下内容均为脚本自检信息": { en: "Everything below is this script’s self-check output", fr: "Tout ce qui suit est le résultat de l’auto-vérification du script" },
+		"本页面仅作为调试使用": { en: "This view is for debugging only", fr: "Cette vue sert uniquement au débogage" },
+		"无法获取": { en: "Unavailable", fr: "Indisponible" },
+		"[外] 管理器名称": { en: "[Ext] Manager name", fr: "[Ext] Nom du gestionnaire" },
+		"[外] 管理器版本": { en: "[Ext] Manager version", fr: "[Ext] Version du gestionnaire" },
+		"[内] 脚本挂载点": { en: "[Int] Mount point", fr: "[Int] Point de montage" },
+		"[外] 脚本名称": { en: "[Ext] Script name", fr: "[Ext] Nom du script" },
+		"[外] 脚本作者": { en: "[Ext] Script author", fr: "[Ext] Auteur du script" },
+		"[外/内] 脚本版本": { en: "[Ext/Int] Script version", fr: "[Ext/Int] Version du script" },
+		"[外/内] 脚本图标": { en: "[Ext/Int] Script icon", fr: "[Ext/Int] Icône du script" },
+		"[内] 公众号二维码": { en: "[Int] WeChat QR code", fr: "[Int] QR code WeChat" },
+		"更新日志": { en: "Changelog", fr: "Journal des modifications" },
+		"(✿ᴗ‿ᴗ) 助手美化": { en: "(✿ᴗ‿ᴗ) Assistant themes", fr: "(✿ᴗ‿ᴗ) Apparence de l’assistant" },
+		"带星号的美化项目将在网页刷新后生效": { en: "Themes marked with * take effect after the page is refreshed", fr: "Les thèmes marqués d’un * prennent effet après actualisation de la page" },
+		"替换界面配色为主题颜色*": { en: "Replace the interface colours with the theme colour*", fr: "Remplacer les couleurs de l’interface par la couleur du thème*" },
+		"默认配置": { en: "Default profile", fr: "Profil par défaut" },
+		"+ 创建新项目": { en: "+ Create profile", fr: "+ Créer un profil" },
+		"删除": { en: "Delete", fr: "Supprimer" },
+		"测试": { en: "Test", fr: "Tester" },
+		"服务主机": { en: "Host", fr: "Hôte" },
+		"服务端口": { en: "Port", fr: "Port" },
+		"服务路径": { en: "Path", fr: "Chemin" },
+		"服务密钥": { en: "Secret", fr: "Jeton" },
+		"存储路径": { en: "Save folder", fr: "Dossier de destination" },
+		"服务账号": { en: "Account", fr: "Compte" },
+		"服务密码": { en: "Password", fr: "Mot de passe" },
+		"IDM 服务设置": { en: "IDM service settings", fr: "Réglages du service IDM" },
+		"适用于 IDM 推送下载": { en: "Applies to push-to-IDM downloads", fr: "S’applique au téléchargement via IDM" },
+		"客户标识": { en: "Client ID", fr: "ID client" },
+		"用于标识 IDM 客户端扩展的标识": { en: "Numeric ID of the IDM browser extension", fr: "Identifiant numérique de l’extension IDM" },
+		"标识请使用以下方法获取：": { en: "Get the ID as follows:", fr: "Obtenez l’identifiant comme suit :" },
+		"01. 确保已安装好 IDM 以及 IDM 浏览器扩展；": { en: "01. Make sure IDM and the IDM browser extension are installed;", fr: "01. Vérifiez qu’IDM et son extension de navigateur sont installés ;" },
+		"02. 右键 IDM 扩展图标，进入 “管理扩展”；": { en: "02. Right-click the IDM extension icon and open “Manage extension”;", fr: "02. Faites un clic droit sur l’icône de l’extension IDM, puis « Gérer l’extension » ;" },
+		"03. 在打开的浏览器的管理页面，滚动到下方；": { en: "03. On the browser’s management page that opens, scroll down;", fr: "03. Sur la page de gestion qui s’ouvre, faites défiler vers le bas ;" },
+		"04. 选择 “检查视图” 右侧的任意一个选项进入；": { en: "04. Choose any entry listed to the right of “Inspect views”;", fr: "04. Choisissez une entrée à droite de « Vues à inspecter » ;" },
+		"05. 在打开的 “DevTools” 窗口中，点击 “应用程序（Application）” 标签；": { en: "05. In the DevTools window, open the “Application” tab;", fr: "05. Dans la fenêtre DevTools, ouvrez l’onglet « Application » ;" },
+		"06. 在左侧栏中找到 “扩展存储（Extension Storage）”，展开；": { en: "06. In the left pane, expand “Extension Storage”;", fr: "06. Dans le panneau de gauche, dépliez « Extension Storage » ;" },
+		"07. 在展开的子项中选择 “本地（Local）”；": { en: "07. Pick “Local” inside it;", fr: "07. Sélectionnez « Local » à l’intérieur ;" },
+		"08. 在右侧主视图中显示的表格中找到 “client” 对应数字值；": { en: "08. In the table on the right, find the numeric value of “client”;", fr: "08. Dans le tableau de droite, repérez la valeur numérique de « client » ;" },
+		"09. 复制数字值，粘贴到上方的 “客户标识” 里；": { en: "09. Copy that number and paste it into “Client ID” above;", fr: "09. Copiez ce nombre et collez-le dans « ID client » ci-dessus ;" },
+		"10. 去试着获取链接，选择发送到 IDM 看看吧！": { en: "10. Then fetch a link and send it to IDM to see it work!", fr: "10. Récupérez ensuite un lien et envoyez-le à IDM pour tester !" },
+		"Aria2 服务设置": { en: "Aria2 service settings", fr: "Réglages du service Aria2" },
+		"Motrix RPC 配置说明，适用于 Aria2 推送下载": { en: "Motrix RPC setup, applies to push-to-Aria2 downloads", fr: "Configuration RPC de Motrix, pour les téléchargements via Aria2" },
+		"主机名，仅支持以及需带上 http(s)://，不支持 ws": { en: "Host name, must include http(s)://, ws is not supported", fr: "Nom d’hôte, avec http(s)://, ws non pris en charge" },
+		"端口号，例如 Motrix 为 16800，Aria2 为 6800": { en: "Port, e.g. 16800 for Motrix and 6800 for Aria2", fr: "Port, par ex. 16800 pour Motrix et 6800 pour Aria2" },
+		"访问路径，一般是 /jsonrpc": { en: "Request path, usually /jsonrpc", fr: "Chemin de requête, généralement /jsonrpc" },
+		"无密钥无需填写": { en: "Leave empty if there is no secret", fr: "Laissez vide s’il n’y a pas de jeton" },
+		"文件下载后保存路径，例如 D:\\Downloads\\，留空则默认": { en: "Where downloaded files are saved, e.g. D:\\Downloads\\ — empty for the default", fr: "Dossier d’enregistrement des fichiers, par ex. D:\\Downloads\\ — vide pour la valeur par défaut" },
+		"比特彗星服务设置": { en: "BitComet service settings", fr: "Réglages du service BitComet" },
+		"适用于比特彗星推送下载": { en: "Applies to push-to-BitComet downloads", fr: "S’applique au téléchargement via BitComet" },
+		"主机地址，需带上 http(s)://，但不需要写端口与路径": { en: "Host address with http(s)://, without port or path", fr: "Adresse de l’hôte avec http(s)://, sans port ni chemin" },
+		"服务器端口号，一般为 8080": { en: "Server port, usually 8080", fr: "Port du serveur, généralement 8080" },
+		"一般是 /panel/task_add_httpftp_result": { en: "Usually /panel/task_add_httpftp_result", fr: "Généralement /panel/task_add_httpftp_result" },
+		"本地服务器账号，无账号无需填写": { en: "Local server account — leave empty if none", fr: "Compte du serveur local — laissez vide s’il n’y en a pas" },
+		"本地服务器密码，无密码无需填写": { en: "Local server password — leave empty if none", fr: "Mot de passe du serveur local — laissez vide s’il n’y en a pas" },
+		"ABDM 服务设置": { en: "ABDM service settings", fr: "Réglages du service ABDM" },
+		"适用于 AB Download Manager 推送下载": { en: "Applies to push-to-AB Download Manager downloads", fr: "S’applique au téléchargement via AB Download Manager" },
+		"服务器端口号，一般为 15151": { en: "Server port, usually 15151", fr: "Port du serveur, généralement 15151" },
+		"(◍•ᴗ•◍)/ 你好呀": { en: "(◍•ᴗ•◍)/ Hello there", fr: "(◍•ᴗ•◍)/ Bonjour" },
+		"输入内容...": { en: "Type something…", fr: "Saisissez un texte…" },
+		"错误：提取码不能为空": { en: "Error: the code cannot be empty", fr: "Erreur : le code ne peut pas être vide" },
+		"错误：错误的神秘数字": { en: "Error: wrong secret number", fr: "Erreur : nombre secret incorrect" },
+		"懒得输入...我要直接点亮！": { en: "Skip typing… just switch everything on!", fr: "Pas envie de saisir… tout activer !" },
+		"手机下载": { en: "Mobile download", fr: "Téléchargement mobile" },
+		"【手机专用版】复制链接给 1DM+ / ytdlnis 即可离线下载。": { en: "Mobile build: copy the link into 1DM+ / ytdlnis for offline download.", fr: "Version mobile : copiez le lien dans 1DM+ / ytdlnis pour un téléchargement hors ligne." },
+		"复制后打开 1DM+ → 从剪贴板添加": { en: "Copy, then open 1DM+ → add from clipboard", fr: "Copier, puis ouvrir 1DM+ → ajouter depuis le presse-papiers" },
+		"复制后打开 ytdlnis 导入": { en: "Copy, then open ytdlnis to import", fr: "Copier, puis ouvrir ytdlnis pour importer" },
+		"仅复制直链": { en: "Copy the direct link only", fr: "Copier uniquement le lien direct" },
+		"复制文件名": { en: "Copy the file name", fr: "Copier le nom du fichier" },
+		"复制全部文件的 1DM+ 格式文本": { en: "Copy the 1DM+ text for every file", fr: "Copier le texte 1DM+ de tous les fichiers" },
+		"复制全部给 1DM+": { en: "Copy all to 1DM+", fr: "Tout copier pour 1DM+" },
+		"复制分享链接与提取码，可直接发给他人": { en: "Copy the share link and access code, ready to send", fr: "Copier le lien de partage et le code d’accès, prêts à envoyer" },
+		"复制分享链接+提取码": { en: "Copy share link + code", fr: "Copier le lien + le code" },
+		"文件名": { en: "File name", fr: "Nom du fichier" },
+		"获取中": { en: "Fetching…", fr: "Récupération…" },
+		"正在加载...": { en: "Loading…", fr: "Chargement…" },
+		"正在取消...": { en: "Cancelling…", fr: "Annulation…" },
+		"下载开始，进度见上方按钮哦~": { en: "Download started — check the button above for progress", fr: "Téléchargement lancé — suivez la progression sur le bouton ci-dessus" },
+		"发送完成，结果见上方按钮哦~": { en: "Sent — the result shows on the button above", fr: "Envoyé — le résultat s’affiche sur le bouton ci-dessus" },
+		"发送失败!": { en: "Sending failed!", fr: "Échec de l’envoi !" },
+		"发送失败，检查一下您的配置信息哦!": { en: "Sending failed — please check your settings!", fr: "Échec de l’envoi — vérifiez vos réglages !" },
+		"正在“注入”设置项目...": { en: "Injecting settings…", fr: "Injection des réglages…" },
+		"“注入”成功啦!": { en: "Settings injected!", fr: "Réglages injectés !" },
+		"已自动复制分享链接+提取码": { en: "Share link + code copied automatically", fr: "Lien de partage + code copiés automatiquement" },
+		"获取下载链接失败，刷新网页后再试试吧~": { en: "Failed to get the download link — refresh the page and try again", fr: "Échec de l’obtention du lien — actualisez la page et réessayez" },
+		"提示": { en: "Notice", fr: "Remarque" },
+		"提示：": { en: "Notice: ", fr: "Remarque : " },
+		"代码：": { en: "Code: ", fr: "Code : " },
+		"请勾选要下载的文件哦~": { en: "select the files you want to download", fr: "sélectionnez les fichiers à télécharger" },
+		"请打开文件夹后再勾选文件~": { en: "open a folder, then select files", fr: "ouvrez un dossier, puis sélectionnez des fichiers" },
+		"页面错误~": { en: "page error", fr: "erreur de page" },
+		"请勾选要保存到网盘的文件哦~": { en: "select the files to save to the cloud drive", fr: "sélectionnez les fichiers à enregistrer dans le cloud" },
+		"因网盘限制，请保存到自己网盘后再去下载哦~": { en: "the cloud drive requires saving to your own space before downloading", fr: "le cloud impose d’enregistrer dans votre espace avant de télécharger" },
+		"请先登录网盘~": { en: "sign in to the cloud drive first", fr: "connectez-vous d’abord au cloud" },
+		"超出游客可获取大小限制": { en: "the guest size limit is exceeded", fr: "la limite de taille invité est dépassée" },
+		"请登录后获取哦~": { en: "sign in to fetch the link", fr: "connectez-vous pour récupérer le lien" },
+		"获取链接失败了~": { en: "failed to get the link", fr: "échec de l’obtention du lien" },
+		"页面过期了，刷新重试下吧~": { en: "the page has expired — refresh and try again", fr: "la page a expiré — actualisez et réessayez" },
+		"访问令牌已过期，刷新网页后再获取一次吧~": { en: "the access token has expired — refresh the page and fetch again", fr: "le jeton d’accès a expiré — actualisez la page et réessayez" },
+		"切换为列表视图成功": { en: "switched to list view", fr: "vue liste activée" },
+		"请再获取一次下载链接吧~": { en: "fetch the download link again", fr: "récupérez à nouveau le lien de téléchargement" },
+		"无法提取分享 ID~": { en: "unable to extract the share ID", fr: "impossible d’extraire l’ID de partage" },
+		"配置解析失败~": { en: "failed to parse the configuration", fr: "échec de l’analyse de la configuration" },
+		"稍后请在新标签页中授权助手哦~": { en: "authorize the assistant in the new tab", fr: "autorisez l’assistant dans le nouvel onglet" },
+		"时间太长，我先撤下啦~": { en: "that took too long — stepping out", fr: "c’était trop long — je me retire" },
+		"文件夹是空的哦~": { en: "this folder is empty", fr: "ce dossier est vide" },
+		"访问令牌过期了，请刷新网页后再试": { en: "the access token expired — refresh the page and try again", fr: "le jeton d’accès a expiré — actualisez la page et réessayez" },
+		"因网盘限制，只能够通过页面直接下载哦~": { en: "the cloud drive only allows downloading straight from the page", fr: "le cloud n’autorise le téléchargement que depuis la page" },
+		"请先登录网盘后再刷新页面呢~": { en: "sign in to the cloud drive, then refresh the page", fr: "connectez-vous au cloud, puis actualisez la page" },
+		"请先登录网盘后再获取链接呢~": { en: "sign in to the cloud drive, then fetch the link", fr: "connectez-vous au cloud, puis récupérez le lien" },
+		"好吧(*￣3￣)╭": { en: "Fine (*￣3￣)╭", fr: "Bon (*￣3￣)╭" },
+		"成功啦": { en: "Success!", fr: "Réussi !" },
+		"确定": { en: "OK", fr: "OK" },
+		"取消": { en: "Cancel", fr: "Annuler" },
+		"点按右下角「直链」悬浮按钮": { en: "Tap the “Links” floating button at the bottom right", fr: "Touchez le bouton flottant « Liens » en bas à droite" },
+		"打开当前网盘的直链列表": { en: "Open the direct-link list for the current cloud drive", fr: "Ouvre la liste des liens directs du cloud en cours" },
+		"点按列表里的格式按钮": { en: "Tap a format button in the list", fr: "Touchez un bouton de format dans la liste" },
+		"复制 1DM+ / ytdlnis / 直链 / 分享链接 等文本，并弹出提示": { en: "Copy the 1DM+ / ytdlnis / direct-link / share-link text and show a toast", fr: "Copie le texte 1DM+ / ytdlnis / lien direct / lien de partage et affiche une notification" },
+		"点按「复制全部 1DM+（n 项）」": { en: "Tap “Copy all 1DM+ (n items)”", fr: "Touchez « Tout copier 1DM+ (n éléments) »" },
+		"一次性复制列表里所有文件的 1DM+ 文本": { en: "Copy the 1DM+ text of every file in the list at once", fr: "Copie d’un coup le texte 1DM+ de tous les fichiers de la liste" },
+		"点按「打开下载」": { en: "Tap “Open download”", fr: "Touchez « Ouvrir le téléchargement »" },
+		"在新标签页打开该文件的下载地址": { en: "Open that file’s download URL in a new tab", fr: "Ouvre l’URL de téléchargement du fichier dans un nouvel onglet" },
+		"点按面板底部「🧰 工具」按钮": { en: "Tap a “🧰 Tools” button at the bottom of the panel", fr: "Touchez un bouton « 🧰 Outils » en bas du panneau" },
+		"运行美化 / 更新日志 / 调试信息 / 获取直链": { en: "Run themes / changelog / debug info / get links", fr: "Lance apparence / journal / débogage / obtenir les liens" },
+		"点按「中 / EN / FR」": { en: "Tap “中 / EN / FR”", fr: "Touchez « 中 / EN / FR »" },
+		"立即切换界面语言并记住选择": { en: "Switch the UI language immediately and remember the choice", fr: "Change immédiatement la langue de l’interface et la mémorise" },
+		"点按右上角「×」": { en: "Tap the “×” at the top right", fr: "Touchez le « × » en haut à droite" },
+		"关闭面板，面板外点按不会关闭": { en: "Close the panel — tapping outside does not close it", fr: "Ferme le panneau ; un appui à l’extérieur ne le ferme pas" },
+		"确认": { en: "Confirm", fr: "Confirmer" },
+		"拒绝": { en: "Deny", fr: "Refuser" },
+		"手机专用：复制给": { en: "Mobile: copy into ", fr: "Mobile : copiez vers " },
+		"，或复制直链与分享码。": { en: ", or copy the direct link and share code.", fr: ", ou copiez le lien direct et le code de partage." },
+		"手机专用版": { en: "Mobile build", fr: "Version mobile" },
+		"请先切换到": { en: "Switch to ", fr: "Passez en " },
+		"列表视图": { en: "list view", fr: "vue liste" },
+		"后再获取下载链接哦": { en: " first, then fetch the download link", fr: " d’abord, puis récupérez le lien de téléchargement" },
+		"直链": { en: "Direct link", fr: "Lien direct" },
+		"正在获取授权状态~": { en: "Checking the authorization status…", fr: "Vérification de l’état d’autorisation…" },
+		"正在获取授权页面~": { en: "Loading the authorization page…", fr: "Chargement de la page d’autorisation…" },
+		"正在自动确认授权~": { en: "Confirming the authorization…", fr: "Confirmation de l’autorisation…" },
+		"授权成功，令牌已缓存~": { en: "Authorized — token cached", fr: "Autorisation réussie — jeton mis en cache" },
+		"我就直说了吧…": { en: "Let me be blunt…", fr: "Autant le dire tout de suite…" },
+		"你可以按下下方的": { en: "You can press the ", fr: "Vous pouvez appuyer sur le " },
+		"红色按钮": { en: "red button", fr: "bouton rouge" },
+		"跳过这一有趣的流程": { en: " below to skip this fun setup", fr: " ci-dessous pour passer cette étape amusante" },
+		"或者继续输入一些神秘的": { en: "or enter a mysterious ", fr: "ou saisir un mystérieux " },
+		"“恶臭数字”": { en: "“smelly number”", fr: "« nombre nauséabond »" },
+		"解锁隐藏（大嘘）彩蛋": { en: "to unlock a hidden (very ironic) easter egg", fr: "pour débloquer un easter egg caché (très ironique)" },
+		"如需反馈问题或建议，欢迎到本项目仓库提 Issue～": { en: "For bug reports or suggestions, feel free to open an issue in the project repo.", fr: "Pour signaler un bug ou proposer une idée, ouvrez une issue dans le dépôt du projet." },
+		"脚本不仅能精简网盘界面": { en: "The script can slim down the cloud drive UI,", fr: "Le script peut alléger l’interface du cloud," },
+		"点亮后还能修改多个网盘的主题色哦！": { en: " and once enabled, recolour several cloud drives too!", fr: " et une fois activé, changer les couleurs de plusieurs clouds !" },
+		"本脚本未绑定长按、滑动、拖动手势，全部为点按操作": { en: "No long-press, swipe or drag gestures are bound — every action is a tap", fr: "Aucun geste d’appui long, de balayage ou de glissement n’est lié : tout se fait au toucher" }
+	};
+
+	var LSC_ATTRS = ["title", "data-title", "placeholder", "aria-label", "alt"];
+	var LSC_SKIP_TAG = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1, NOSCRIPT: 1, SVG: 1 };
+	var lscTextOrig = new WeakMap();
+	var lscAttrOrig = new WeakMap();
+
+	/* 中文原文 → 词条（en / fr）；词典里没有的返回 null */
+	function lscLookup(text) {
+		if (text == null) return null;
+		var key = String(text).trim();
+		if (!key) return null;
+		var hit = LSC_UI_DICT[key];
+		return hit ? hit : null;
+	}
+
+	/* 当前语言译文；中文模式或无命中返回 null */
+	function lscUIOf(text) {
+		if (lscLang === "zh") return null;
+		var hit = lscLookup(text);
+		if (!hit) return null;
+		var out = hit[lscLang];
+		return out ? out : null;
+	}
+
+	/* 取文本节点的原文：文本被脚本外部改写过就重新记为原文，避免把旧中文盖回去 */
+	function lscTextOrigOf(node) {
+		var cur = node.nodeValue;
+		var orig = lscTextOrig.get(node);
+		if (orig == null) { lscTextOrig.set(node, cur); return cur; }
+		if (cur === orig) return orig;
+		var hit = lscLookup(orig);
+		if (hit && (cur === hit.en || cur === hit.fr)) return orig;
+		lscTextOrig.set(node, cur);
+		return cur;
+	}
+
+	function lscLocalizeTextNode(node) {
+		var orig = lscTextOrigOf(node);
+		var out = lscUIOf(orig);
+		if (out == null) return;
+		var lead = /^\s*/.exec(orig)[0];
+		var tail = /\s*$/.exec(orig)[0];
+		var next = lead + out + tail;
+		if (node.nodeValue !== next) {
+			try { node.nodeValue = next; } catch (e) {}
+		}
+	}
+
+	function lscRestoreTextNode(node) {
+		var cur = node.nodeValue;
+		var orig = lscTextOrig.get(node);
+		if (orig == null || cur === orig) return;
+		var hit = lscLookup(orig);
+		if (!hit) return;
+		if (cur !== hit.en && cur !== hit.fr) { lscTextOrig.set(node, cur); return; }
+		try { node.nodeValue = orig; } catch (e) {}
+	}
+
+	function lscAttrOrigOf(el, name, cur) {
+		var box = lscAttrOrig.get(el);
+		if (!box) { box = {}; lscAttrOrig.set(el, box); }
+		var orig = box[name];
+		if (orig == null) { box[name] = cur; return cur; }
+		if (cur === orig) return orig;
+		var hit = lscLookup(orig);
+		if (hit && (cur === hit.en || cur === hit.fr)) return orig;
+		box[name] = cur;
+		return cur;
+	}
+
+	function lscLocalizeAttrs(el) {
+		for (var i = 0; i < LSC_ATTRS.length; i++) {
+			var name = LSC_ATTRS[i];
+			if (!el.hasAttribute || !el.hasAttribute(name)) continue;
+			var cur = el.getAttribute(name);
+			if (cur == null) continue;
+			var orig = lscAttrOrigOf(el, name, cur);
+			if (lscLang === "zh") {
+				if (cur !== orig) { try { el.setAttribute(name, orig); } catch (e) {} }
+				continue;
+			}
+			var hit = lscLookup(orig);
+			if (!hit || !hit[lscLang]) continue;
+			if (cur !== hit[lscLang]) { try { el.setAttribute(name, hit[lscLang]); } catch (e) {} }
+		}
+	}
+
+	/* 只走文本节点与感知属性，不改结构、不碰输入框 value */
+	function lscWalk(node) {
+		if (!node) return;
+		if (node.nodeType === 3) {
+			if (lscLang === "zh") lscRestoreTextNode(node);
+			else lscLocalizeTextNode(node);
+			return;
+		}
+		if (node.nodeType !== 1 && node.nodeType !== 11) return;
+		if (node.nodeType === 1) {
+			var tag = String(node.tagName || "").toUpperCase();
+			if (LSC_SKIP_TAG[tag]) return;
+			lscLocalizeAttrs(node);
+		}
+		var kids = node.childNodes;
+		if (!kids) return;
+		for (var i = 0; i < kids.length; i++) lscWalk(kids[i]);
+	}
+
+	function lscLocalizeAll() {
+		try {
+			var pops = document.querySelectorAll(".swal2-popup");
+			for (var i = 0; i < pops.length; i++) lscWalk(pops[i]);
+			var tools = document.querySelectorAll(".mp-tools");
+			for (var j = 0; j < tools.length; j++) lscWalk(tools[j]);
+		} catch (e) {}
+	}
+
+	/* 「手势」清单：逐条对应代码里真实绑定的事件（悬浮按钮 click、列表按钮 click、语言栏 click、关闭） */
+	var LSC_GESTURES = [
+		{ n: "点按右下角「直链」悬浮按钮", d: "打开当前网盘的直链列表" },
+		{ n: "点按列表里的格式按钮", d: "复制 1DM+ / ytdlnis / 直链 / 分享链接 等文本，并弹出提示" },
+		{ n: "点按「复制全部 1DM+（n 项）」", d: "一次性复制列表里所有文件的 1DM+ 文本" },
+		{ n: "点按「打开下载」", d: "在新标签页打开该文件的下载地址" },
+		{ n: "点按面板底部「🧰 工具」按钮", d: "运行美化 / 更新日志 / 调试信息 / 获取直链" },
+		{ n: "点按「中 / EN / FR」", d: "立即切换界面语言并记住选择" },
+		{ n: "点按右上角「×」", d: "关闭面板，面板外点按不会关闭" }
+	];
+	var LSC_GESTURES_NOTE = "本脚本未绑定长按、滑动、拖动手势，全部为点按操作";
+
+	function lscBuildGestures() {
+		var box = document.createElement("div");
+		box.className = "lsc-gestures";
+		box.id = "lsc-gestures";
+		var hd = document.createElement("div");
+		hd.className = "lsc-g-hd";
+		hd.textContent = "手势 / Gestures / Gestes";
+		box.appendChild(hd);
+		for (var i = 0; i < LSC_GESTURES.length; i++) {
+			var row = document.createElement("div");
+			row.className = "lsc-g-row";
+			var k = document.createElement("b");
+			k.textContent = LSC_GESTURES[i].n;
+			var v = document.createElement("span");
+			v.textContent = LSC_GESTURES[i].d;
+			row.appendChild(k);
+			row.appendChild(v);
+			box.appendChild(row);
+		}
+		var note = document.createElement("div");
+		note.className = "lsc-g-note";
+		note.textContent = LSC_GESTURES_NOTE;
+		box.appendChild(note);
+		return box;
+	}
+
+	/* 把手势清单放到「助手设置」面板最底部（工具区之后），重复调用只调整位置 */
+	function lscPlaceGestures() {
+		try {
+			if (!lscPanel || lscPanel.kind !== "settings") return null;
+			var pops = document.querySelectorAll(".swal2-popup");
+			if (!pops.length) return null;
+			var host = pops[pops.length - 1].querySelector(".swal2-html-container");
+			if (!host) return null;
+			/* 只认「助手设置」面板（含 IDM/Aria2 等入口按钮），子对话框和直链列表不挂手势区 */
+			if (!host.querySelector(".listener-open-idm-setting")) return null;
+			var box = host.querySelector("#lsc-gestures");
+			if (!box) box = lscBuildGestures();
+			if (host.lastElementChild !== box) host.appendChild(box);
+			return box;
+		} catch (e) {
+			return null;
+		}
+	}
+
+	/* 面板打开后分几拍补译并摆位：MP 的工具区是异步挂进来的，晚一点再摆一次才不会挡住手势区 */
+	function lscRefreshPanelSoon() {
+		[0, 120, 400, 900, 1600, 2400].forEach(function (d) {
+			setTimeout(function () {
+				lscLocalizeAll();
+				lscPlaceGestures();
+			}, d);
+		});
+	}
+
+	/* 动态插入的内容兜底：只在弹窗存在时动，rAF 去抖，写回时用 busy 挡住自身触发 */
+	var lscObs = null;
+	var lscObsPending = false;
+	var lscObsBusy = false;
+
+	function lscSchedule() {
+		if (lscObsPending || lscObsBusy) return;
+		lscObsPending = true;
+		var run = function () {
+			lscObsPending = false;
+			lscObsBusy = true;
+			try {
+				lscLocalizeAll();
+				lscPlaceGestures();
+			} catch (e) {} finally {
+				lscObsBusy = false;
+			}
+		};
+		try {
+			if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(run);
+			else setTimeout(run, 16);
+		} catch (e) {
+			setTimeout(run, 16);
+		}
+	}
+
+	function lscWatchUI() {
+		try {
+			if (lscObs || typeof MutationObserver === "undefined" || !document.body) return;
+			lscObs = new MutationObserver(function () {
+				var de = document.documentElement;
+				if (!de || !de.classList) return;
+				if (!de.classList.contains("swal2-shown") && !de.classList.contains("swal2-toast-shown")) return;
+				lscSchedule();
+			});
+			lscObs.observe(document.body, { childList: true, subtree: true });
+		} catch (e) {}
+	}
+
+	try { lscWatchUI(); } catch (e) {}
+	if (!lscObs) {
+		var lscWatchTries = 0;
+		var lscWatchTimer = setInterval(function () {
+			lscWatchTries++;
+			lscWatchUI();
+			if (lscObs || lscWatchTries > 40) clearInterval(lscWatchTimer);
+		}, 250);
+	}
+
 	function lscInjectStyle() {
 		try {
 			if (document.getElementById("lsc-lang-style")) return;
@@ -1223,7 +1624,13 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 			st.id = "lsc-lang-style";
 			st.textContent = ".lsc-lang-bar{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 8px}" +
 				".lsc-lang-btn{border:none;border-radius:999px;padding:4px 10px;cursor:pointer;font:600 11px/1.2 system-ui,sans-serif;background:rgba(128,128,128,.18);color:inherit;opacity:.7;-webkit-tap-highlight-color:transparent}" +
-				".lsc-lang-btn.on{background:#2563eb;color:#fff;opacity:1}";
+				".lsc-lang-btn.on{background:#2563eb;color:#fff;opacity:1}" +
+				".lsc-gestures{margin:14px 0 2px;padding-top:10px;border-top:1px dashed rgba(128,128,128,.45);text-align:left;font:12px/1.55 system-ui,sans-serif}" +
+				".lsc-g-hd{font-size:12px;font-weight:700;opacity:.85;margin:0 0 6px 2px}" +
+				".lsc-g-row{display:flex;gap:8px;align-items:flex-start;margin:0 0 5px}" +
+				".lsc-g-row b{flex:0 0 auto;min-width:34%;font-weight:600}" +
+				".lsc-g-row span{flex:1 1 auto;opacity:.78;word-break:break-word}" +
+				".lsc-g-note{opacity:.62;font-size:11px;margin-top:6px}";
 			(document.head || document.documentElement).appendChild(st);
 		} catch (e) {}
 	}
@@ -1234,7 +1641,8 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 			let list = root.querySelectorAll(".lsc-lang-btn");
 			for (let i = 0; i < list.length; i++) {
 				let b = list[i];
-				let on = b.getAttribute("data-lsc-lang") === lscLang;
+				let lang = b.getAttribute("data-lsc-lang") || b.getAttribute("data-lang");
+				let on = lang === lscLang;
 				b.classList.toggle("on", on);
 				b.setAttribute("aria-pressed", on ? "true" : "false");
 			}
@@ -1253,11 +1661,13 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 			let bar = document.createElement("div");
 			bar.className = "lsc-lang-bar";
 			bar.innerHTML = LSC_LANGS.map(function (c) {
-				return '<button type="button" class="lsc-lang-btn' + (c === lscLang ? " on" : "") + '" data-lsc-lang="' + c + '">' + LSC_LANG_LABEL[c] + "</button>";
+				return '<button type="button" class="lsc-lang-btn' + (c === lscLang ? " on" : "") + '" data-lang="' + c + '" data-lsc-lang="' + c + '" aria-pressed="' + (c === lscLang ? "true" : "false") + '">' + LSC_LANG_LABEL[c] + "</button>";
 			}).join("");
 			let title = pop.querySelector(".swal2-title");
 			if (title && title.parentNode) title.parentNode.insertBefore(bar, title.nextSibling);
 			else (pop.querySelector(".swal2-html-container") || pop).insertBefore(bar, (pop.querySelector(".swal2-html-container") || pop).firstChild);
+			/* 面板每次打开都补译一遍，并把「手势」区摆到最底部 */
+			lscRefreshPanelSoon();
 			return bar;
 		} catch (e) {
 			try { console.warn("[lsc-lang] attach", e); } catch (_) {}
@@ -1286,6 +1696,9 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 			let closeBtn = pop.querySelector(".swal2-close[data-title]");
 			if (closeBtn) closeBtn.setAttribute("data-title", lscT("set.back"));
 			lscUpdateLangBars(pop);
+			/* 剩下直接写死的中文（工具区、手势清单等）按当前语言就地重译 */
+			lscLocalizeAll();
+			lscPlaceGestures();
 			return true;
 		} catch (e) {
 			return false;
@@ -1323,6 +1736,9 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 		}
 		lscUpdateLangBars();
 		lscUpdateFab();
+		/* 子对话框、工具区、手势清单里直接写死的中文就地重译（切回中文则还原原文） */
+		lscLocalizeAll();
+		lscPlaceGestures();
 		return lscLang;
 	}
 
@@ -1330,10 +1746,11 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 	document.addEventListener("click", function (e) {
 		let node = e.target;
 		while (node && node !== document) {
-			if (node.getAttribute && node.getAttribute("data-lsc-lang")) {
+			let lang = node.getAttribute && (node.getAttribute("data-lsc-lang") || node.getAttribute("data-lang"));
+			if (lang) {
 				e.preventDefault();
 				e.stopPropagation();
-				lscSetLang(node.getAttribute("data-lsc-lang"));
+				lscSetLang(lang);
 				return;
 			}
 			node = node.parentNode;

@@ -1,18 +1,20 @@
 // ==UserScript==
 // @name         📱 EdgeDL 下载接管（手机版）
 // @name:en      EdgeDL Download Handler (Mobile)
+// @name:zh-CN   EdgeDL 下载接管（手机版）
+// @name:fr      EdgeDL Gestionnaire de téléchargements (mobile)
 // @namespace    local.edge-userscripts/edge-dl
-// @version      12.2.0.0.0
+// @version      12.3.0.0.0
 // @description  让 Android Edge 支持调用外部下载器接管下载任务（1DM/1DM+/ADM/ABDM/FDM/BitComet/YTDLnis + 标题/图片/VLC + 敏感页排除 + 复制链接）+ 图片悬浮下载。3.0.0 起更名「EdgeDL 下载接管（手机版）」，与电脑版共用 3.x 版本线。
 // @description:en  Let Android Edge hand downloads to external downloaders (1DM / 1DM+ / ADM / ABDM / FDM / BitComet / YTDLnis, with title/image/VLC + sensitive-page exclusion + copy link) plus floating image download.
 // @description:fr  Permet a Edge Android de confier les telechargements a des gestionnaires externes (1DM / 1DM+ / ADM / ABDM / FDM / BitComet / YTDLnis) avec titre/image/VLC, exclusion des pages sensibles et copie de lien, plus telechargement flottant des images.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 12.3.0.0.0 面板文案中 / 英 / 法三语，标题栏「中 / EN / FR」切换即时生效并记在 edgedl-lang；面板底部新增手势清单；头部补 @name:zh-CN 与 @name:fr
 // @changelog   2026-12-17 12.2.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 悬浮设置按钮」显隐 + 名单项，点面板开关直接开脚本自带的 EdgeDL 设置面板；改默认下载器、接管本站、检测媒体、VLC、YTDLnis、复制链接、悬浮下载按钮并入面板底部「🧰 工具」区
 // @changelog   2026-12-16 12.1.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关），触屏取点做兜底
 // @changelog   2026-12-16 12.1.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
 // @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
-// @changelog   2026-12-16 1.3.1.4.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 
 // @icon         data:image/png;base64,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
 // @author       Jackson Smith
@@ -196,6 +198,18 @@ var __edgedlLang = (function () {
       '已禁止接管本站': 'Takeover disabled on this site',
       '已允许接管本站': 'Takeover enabled on this site',
       '已隐藏悬浮设置按钮，可从 Tampermonkey 菜单恢复': 'Floating settings button hidden; restore it from the Tampermonkey menu',
+      // —— 手势清单 ——
+      '手势': 'Gestures',
+      '点按悬浮设置按钮': 'Tap the floating settings button',
+      '打开本面板': 'Open this panel',
+      '拖动悬浮设置按钮': 'Drag the floating settings button',
+      '移动位置并记住，锁定时不可拖': 'Move and remember the position; disabled while locked',
+      '长按悬浮设置按钮 0.6 秒': 'Long-press the floating settings button for 0.6 s',
+      '锁定 / 解锁位置（轻微振动）': 'Lock / unlock the position (short vibration)',
+      '点按图片 / 视频右上角圆钮': 'Tap the round badge at the top right of an image / video',
+      '交给当前下载器接管': 'Hand it to the current downloader',
+      '点面板外的暗色区域': 'Tap the dimmed area outside the panel',
+      '关闭本面板': 'Close this panel',
       // —— 选择下载器 ——
       '选择下载器': 'Choose a downloader',
       '设为默认下载器': 'Set as default downloader',
@@ -272,6 +286,18 @@ var __edgedlLang = (function () {
       '已禁止接管本站': 'Prise en charge désactivée sur ce site',
       '已允许接管本站': 'Prise en charge activée sur ce site',
       '已隐藏悬浮设置按钮，可从 Tampermonkey 菜单恢复': 'Bouton de réglages flottant masqué ; restaurez-le depuis le menu Tampermonkey',
+      // —— Gestes ——
+      '手势': 'Gestes',
+      '点按悬浮设置按钮': 'Appui sur le bouton de réglages flottant',
+      '打开本面板': 'Ouvrir ce panneau',
+      '拖动悬浮设置按钮': 'Glisser le bouton de réglages flottant',
+      '移动位置并记住，锁定时不可拖': 'Déplacer la position et la mémoriser ; impossible une fois verrouillé',
+      '长按悬浮设置按钮 0.6 秒': 'Appui long de 0,6 s sur le bouton de réglages flottant',
+      '锁定 / 解锁位置（轻微振动）': 'Verrouiller / déverrouiller la position (légère vibration)',
+      '点按图片 / 视频右上角圆钮': 'Appui sur la pastille en haut à droite d’une image / vidéo',
+      '交给当前下载器接管': 'Confier au gestionnaire actuel',
+      '点面板外的暗色区域': 'Appui sur la zone assombrie hors du panneau',
+      '关闭本面板': 'Fermer ce panneau',
       // —— 选择下载器 ——
       '选择下载器': 'Choisir un gestionnaire',
       '设为默认下载器': 'Définir par défaut',
@@ -340,10 +366,8 @@ var __edgedlLang = (function () {
   function setLang(v) {
     if (LANGS.indexOf(v) < 0 || v === cur) return false;
     cur = v;
-    try {
-      if (typeof GM_setValue === 'function') GM_setValue(KEY, v);
-      else localStorage.setItem(KEY, v);
-    } catch (_) {}
+    try { if (typeof GM_setValue === 'function') GM_setValue(KEY, v); } catch (_) {}
+    try { localStorage.setItem(KEY, v); } catch (_) {}
     return true;
   }
 
@@ -2876,9 +2900,11 @@ const INLINE_ICONS = {
             const on = __edgedlLang.lang === k;
             const lb = document.createElement('button');
             lb.type = 'button';
+            lb.setAttribute('data-lang', k);
             lb.textContent = __edgedlLang.labels[k];
             lb.title = __edgedlLang.titles[k];
             lb.style.cssText = 'border:1px solid ' + (on ? '#2563eb' : '#e5e7eb') + ';background:' + (on ? '#2563eb' : '#fff') + ';color:' + (on ? '#fff' : '#4b5563') + ';border-radius:8px;padding:3px 7px;font-size:12px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;';
+            if (on) lb.className = 'on';   // 当前语言标记（样式仍走行内，便于外部识别）
             lb.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); switchPanelLang(k); });
             langBox.appendChild(lb);
         });
@@ -2954,6 +2980,35 @@ const INLINE_ICONS = {
                 showToast(T('已隐藏悬浮设置按钮，可从 Tampermonkey 菜单恢复'), { type: 'info', duration: 2200 });
             })();
         });
+
+        // 手势清单：只列代码里真实绑定的手势（悬浮设置按钮的拖动 / 长按 / 点按、角标按钮点按、遮罩点按）
+        const gestures = [
+            ['点按悬浮设置按钮', '打开本面板'],
+            ['拖动悬浮设置按钮', '移动位置并记住，锁定时不可拖'],
+            ['长按悬浮设置按钮 0.6 秒', '锁定 / 解锁位置（轻微振动）'],
+            ['点按图片 / 视频右上角圆钮', '交给当前下载器接管'],
+            ['点面板外的暗色区域', '关闭本面板'],
+        ];
+        const gBox = document.createElement('div');
+        gBox.style.cssText = 'margin:14px 0 2px;padding:10px 12px;border-radius:12px;background:#f3f4f6;color:#374151;';
+        const gTitle = document.createElement('div');
+        gTitle.style.cssText = 'font-size:13px;font-weight:600;margin-bottom:6px;';
+        gTitle.textContent = T('手势');
+        gBox.appendChild(gTitle);
+        gestures.forEach((pair) => {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;gap:8px;font-size:12px;line-height:1.5;padding:2px 0;';
+            const gb = document.createElement('b');
+            gb.style.cssText = 'flex:0 0 46%;min-width:0;font-weight:600;';
+            gb.textContent = T(pair[0]);
+            const gs = document.createElement('span');
+            gs.style.cssText = 'flex:1 1 auto;min-width:0;color:#6b7280;';
+            gs.textContent = T(pair[1]);
+            row.appendChild(gb);
+            row.appendChild(gs);
+            gBox.appendChild(row);
+        });
+        card.appendChild(gBox);
 
         const foot = document.createElement('div');
         foot.style.cssText = 'margin-top:10px;font-size:12px;color:#9ca3af;text-align:center;';

@@ -682,7 +682,15 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       "切换规则 / 记录 / 名单 / 备份 / 说明": "Switches between Rules / Record / Lists / Backup / About",
       "候选 chip": "Candidate chip",
       "点按勾选或取消": "Tap to select or clear",
-      "面板本身不响应滑动手势：关闭请点 × 按钮": "The panel has no swipe gesture: use the × button to close it"
+      "面板本身不响应滑动手势：关闭请点 × 按钮": "The panel has no swipe gesture: use the × button to close it",
+      "JSON 数组 · 1 项": "JSON array · 1 item",
+      "JSON 对象 · 1 项": "JSON object · 1 key",
+      "1 天": "1 day",
+      "本次改动 · 1 项（点 chip 勾选 / 取消）": "This session · 1 change (tap a chip to select / clear)",
+      "{cat} · 1 项": "{cat} · 1 item",
+      "已启用 1 条规则（强制写回，稍后还会自动再刷几次）": "Enabled 1 rule (forced write-back; it is re-applied a few more times)",
+      "按钮操作": "Buttons",
+      "手势": "Gestures"
     },
     fr: {
       "站点设置守护": "Garde des réglages",
@@ -997,7 +1005,15 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       "切换规则 / 记录 / 名单 / 备份 / 说明": "Passe entre Règles / Enregistrement / Listes / Sauvegarde / À propos",
       "候选 chip": "Puce candidate",
       "点按勾选或取消": "Toucher pour cocher ou décocher",
-      "面板本身不响应滑动手势：关闭请点 × 按钮": "Le panneau ne réagit pas au balayage : utilisez le bouton × pour le fermer"
+      "面板本身不响应滑动手势：关闭请点 × 按钮": "Le panneau ne réagit pas au balayage : utilisez le bouton × pour le fermer",
+      "JSON 数组 · 1 项": "Tableau JSON · 1 élément",
+      "JSON 对象 · 1 项": "Objet JSON · 1 clé",
+      "1 天": "1 jour",
+      "本次改动 · 1 项（点 chip 勾选 / 取消）": "Cette capture · 1 changement (touchez une puce pour cocher / décocher)",
+      "{cat} · 1 项": "{cat} · 1 élément",
+      "已启用 1 条规则（强制写回，稍后还会自动再刷几次）": "1 règle activée (écriture forcée ; elle est réappliquée plusieurs fois)",
+      "按钮操作": "Boutons",
+      "手势": "Gestes"
     }
   };
 
@@ -1016,6 +1032,12 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       out = out.split('{' + k + '}').join(String(vars[k]));
     });
     return out;
+  }
+
+  // 计数文案：n === 1 时改用单数词条（字典里把 {n} 换成 1 的那条），避免英文 / 法文出现「1 items」
+  function TCount(zhKey, n, vars) {
+    if (n === 1 && String(zhKey).indexOf('{n}') !== -1) return TF(String(zhKey).split('{n}').join('1'), vars);
+    return TF(zhKey, vars);
   }
 
 
@@ -1843,7 +1865,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     state.cands = [];
     state.tab = 'rules';
     renderPanel();
-    toast(TF('已启用 {n} 条规则（强制写回，稍后还会自动再刷几次）', { n: added }));
+    toast(TCount('已启用 {n} 条规则（强制写回，稍后还会自动再刷几次）', added, { n: added }));
   }
 
   /* ===================== 面板 ===================== */
@@ -2333,7 +2355,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       try {
         const j = JSON.parse(v);
         const n = Array.isArray(j) ? j.length : Object.keys(j).length;
-        return TF(Array.isArray(j) ? 'JSON 数组 · {n} 项' : 'JSON 对象 · {n} 项', { n: n });
+        return TCount(Array.isArray(j) ? 'JSON 数组 · {n} 项' : 'JSON 对象 · {n} 项', n, { n: n });
       } catch (e) { return v.slice(0, 40) + '…'; }
     }
     if (/volume|(^|[^a-z])vol([^a-z]|$)|sound_?level|音量/i.test(k) && numeric) {
@@ -2385,7 +2407,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const bits = [];
       if (!it.cat) bits.push(T('类别：未识别'));
       if (it.key) bits.push(TF('原始 key：{k}', { k: it.key }));
-      if (it.mode) bits.push(TF('模式：{m}', { m: modeLabel(it.mode) }));
+      if (it.mode) bits.push(TF('模式：{m}', { m: T(modeLabel(it.mode)) }));
       if (it.note) bits.push(it.note);
       chip.title = bits.join(' ｜ ');
       box.appendChild(chip);
@@ -2521,7 +2543,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
         meta: function (r) {
           const bits = ['path ' + (r.path || '/')];
           if (r.domain) bits.push('domain ' + r.domain);
-          if (r.days) bits.push(TF('{n} 天', { n: r.days }));
+          if (r.days) bits.push(TCount('{n} 天', r.days, { n: r.days }));
           return bits.join(' ｜ ');
         },
         remove: function () { state.cfg.cookie.splice(idx, 1); }
@@ -2786,7 +2808,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
     /* 候选 */
     const sec = el('div', 'sec', state.cands.length
-      ? TF('本次改动 · {n} 项（点 chip 勾选 / 取消）', { n: state.cands.length })
+      ? TCount('本次改动 · {n} 项（点 chip 勾选 / 取消）', state.cands.length, { n: state.cands.length })
       : T('本次改动 · 0'));
     bd.appendChild(sec);
 
@@ -2815,7 +2837,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       order.forEach(function (cat) {
         const list = groups[cat] || [];
         if (!list.length) return;
-        bd.appendChild(el('div', 'meta', TF('{cat} · {n} 项', { cat: T(cat), n: list.length })));
+        bd.appendChild(el('div', 'meta', TCount('{cat} · {n} 项', list.length, { cat: T(cat), n: list.length })));
         const chips = el('div', 'chips pick');
         list.forEach(function (c) {
           const lv = levelOf(c.score);
@@ -3359,23 +3381,32 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       '记录期间不要刷新页面，基线快照在内存里。');
     bd.appendChild(note);
 
-    /* 手势清单：只列代码里真实绑定的操作（悬浮按钮 Pointer 拖动 / 点按、标题栏与页签按钮点按） */
-    bd.appendChild(el('div', 'sec', '手势与按钮'));
-    const gestureRows = [
+    /* 手势清单：只列代码里真实绑定的手势（悬浮按钮 Pointer 拖动 / 点按），其余为按钮操作 */
+    bd.appendChild(el('div', 'sec', '手势'));
+    [
       ['拖动悬浮按钮', '改变位置，位置按站点记忆'],
-      ['点按悬浮按钮', '打开或关闭面板'],
-      ['▤ / ⛶', '切换半高 / 全高（标题栏按钮）'],
-      ['×', '关闭面板'],
-      ['页签', '切换规则 / 记录 / 名单 / 备份 / 说明'],
-      ['候选 chip', '点按勾选或取消']
-    ];
-    gestureRows.forEach(function (g) {
+      ['点按悬浮按钮', '打开或关闭面板']
+    ].forEach(function (g) {
       const kv = el('div', 'kv');
       kv.appendChild(el('b', '', g[0]));
       kv.appendChild(el('span', '', g[1]));
       bd.appendChild(kv);
     });
     bd.appendChild(el('div', 'hint', '面板本身不响应滑动手势：关闭请点 × 按钮'));
+
+    /* 按钮操作：标题栏、页签与候选 chip 的点按 */
+    bd.appendChild(el('div', 'sec', '按钮操作'));
+    [
+      ['▤ / ⛶', '切换半高 / 全高（标题栏按钮）'],
+      ['×', '关闭面板'],
+      ['页签', '切换规则 / 记录 / 名单 / 备份 / 说明'],
+      ['候选 chip', '点按勾选或取消']
+    ].forEach(function (g) {
+      const kv = el('div', 'kv');
+      kv.appendChild(el('b', '', g[0]));
+      kv.appendChild(el('span', '', g[1]));
+      bd.appendChild(kv);
+    });
   }
 
 

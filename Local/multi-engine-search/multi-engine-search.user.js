@@ -1,18 +1,20 @@
 // ==UserScript==
 // @name         🖥️ 多引擎搜索（电脑版）
-// @name:en      Multi-Engine Search (PC)
+// @name:zh-CN   🖥️ 多引擎搜索（电脑版）
+// @name:en      🖥️ Multi-Engine Search (PC)
+// @name:fr      🖥️ Recherche multi-moteurs (PC)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      11.2.0.1.0
+// @version      11.3.0.0.0
 // @description  多引擎搜索（电脑版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
 // @description:en  Multi-engine search (PC): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
-// @description:fr  Recherche multi-moteurs (PC) : envoie un mot-cle a Google / Bing / Baidu / Sogou / 360 / DuckDuckGo, moteurs personnalises, blocage des publicites, surlignage des mots-cles, restauration des liens, blocage de domaines suspects, mode sombre, colonnes multiples et copie debloquee.
+// @description:fr  Recherche multi-moteurs (PC) : envoie un mot-clé à Google / Bing / Baidu / Sogou / 360 / DuckDuckGo, moteurs personnalisés, blocage des publicités, surlignage des mots-clés, restauration des liens, blocage de domaines suspects, mode sombre, colonnes multiples et copie débloquée.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.3.0.0.0 面板文案中英法三语全覆盖：标题栏内置「中 / EN / FR」切换并记忆（mes-lang），面板重建与动态插入内容自动回译；设置页新增「快捷键」清单（逐条对照实际监听）；新增「/」（含小键盘 /）面板上移、「*」（含小键盘 * 与 Shift+8）面板下移约 0.6 屏平滑滚动；@name 加 🖥️ 前缀并补 zh-CN / fr 名称
 // @changelog   2026-12-19 11.2.0.1.0 面板拖拽改 Pointer Events（鼠标/触摸通用、指针捕获与指针校验）；边界放宽允许部分移出屏幕、四周留 24px 一条方便拖回，位置记忆不变；锁定位置时不可拖动
 // @changelog   2026-12-16 11.2.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+S 直接开 / 关脚本自己的面板；那些命令本来就在面板「⋯」菜单里，不再重复挂一项；插件菜单新增「悬浮按钮」开关（对应 showFab，点了即切）
 // @changelog   2026-12-16 11.1.0.0.0 菜单项全部并入悬浮面板，插件菜单只留「⚙️ 工具面板：开启 / 关闭」；新增 Ctrl+Alt+S 开关面板
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
-// @changelog   2026-12-16 0.10.9.2.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
 
@@ -289,7 +291,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
 (function () {
   'use strict';
 
-  var VERSION = '10.9.2';
+  var VERSION = '11.3.0.0.0';
   var FORCE_MOBILE = false;
   var CFG_KEY = 'mes_cfg_v1';
   var MAX_RULES = 20000;   // 单次编译的规则上限，超大订阅只取前 2 万条
@@ -648,17 +650,15 @@ PCP.bindHotkey('Ctrl+Alt+S');
     ['回到页面顶部 / 底部', 'Top / bottom', 'Haut / bas de page'],
     ['面板深浅主题互换', 'Toggle panel theme', 'Basculer le thème du panneau'],
     ['面板位置复位（回右下角）', 'Reset panel position', 'Réinitialiser la position du panneau'],
-    ['小键盘 *', 'Num *', 'Pavé num. *'],
-    ['面板内容上移', 'Scroll panel up', 'Faire défiler le panneau vers le haut'],
-    ['小键盘 /', 'Num /', 'Pavé num. /'],
-    ['面板内容下移', 'Scroll panel down', 'Faire défiler le panneau vers le bas'],
+    ['面板内容上移（约 0.6 屏；小键盘 / 同效）', 'Scroll panel up (≈0.6 screen; numpad / works too)', 'Faire défiler le panneau vers le haut (≈0,6 écran ; pavé num. / aussi)'],
+    ['面板内容下移（约 0.6 屏；小键盘 * 与 Shift+8 同效）', 'Scroll panel down (≈0.6 screen; numpad * and Shift+8 work too)', 'Faire défiler le panneau vers le bas (≈0,6 écran ; pavé num. * et Maj+8 aussi)'],
     ['工具面板开关（PCP）', 'Tool panel toggle (PCP)', 'Ouvrir / fermer le panneau d’outils (PCP)'],
     ['光标在搜索框里：直接搜索', 'In the query box: search', 'Dans le champ de recherche : lancer la recherche'],
     ['光标在搜索框里：聚合搜索', 'In the query box: aggregate search', 'Dans le champ de recherche : agrégation'],
     ['光标在翻页面板页码框里：跳到该页', 'In the pager page box: jump to that page', 'Dans le champ de page du panneau : aller à cette page'],
-    ['Alt+Shift 的方向键 / Home / End 在输入框里打字时不触发；小键盘 * 与 / 只在面板打开时滚动面板内容。',
-      'Arrow / Home / End combos are muted while typing in a field; numpad * and / scroll the panel only while it is open.',
-      'Les combinaisons avec flèches / Home / End sont inactives pendant la saisie ; * et / du pavé numérique ne font défiler le panneau que lorsqu’il est ouvert.'],
+    ['Alt+Shift 的方向键 / Home / End 在输入框里打字时不触发；/ 与 * 只在面板打开且有可滚动内容时生效，焦点在输入框里时照常输入。',
+      'Arrow / Home / End combos are muted while typing in a field; / and * scroll the panel only while it is open and scrollable, and type normally when a field has focus.',
+      'Les combinaisons avec flèches / Home / End sont inactives pendant la saisie ; / et * ne font défiler le panneau que s’il est ouvert et défilable, et s’écrivent normalement quand un champ a le focus.'],
     ['请输入关键词', 'Enter keywords', 'Saisissez des mots-clés'],
     ['请先选择至少一个引擎', 'Select at least one engine', 'Choisissez au moins un moteur'],
     ['请填写引擎名称', 'Enter a name', 'Saisissez un nom'],
@@ -781,7 +781,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
     return tr(zh, en, fr, null);
   }
 
-  /* 带变量的文案：T('共 {n} 条', { n: 12 }) */
+  /* 带变量的文案：T('{n} 条', { n: 12 }) */
   function T(zh, vars) {
     return tr(zh, I18N_EN[zh], I18N_FR[zh], vars);
   }
@@ -812,6 +812,43 @@ PCP.bindHotkey('Ctrl+Alt+S');
         if (out2 && out2 !== v) attrs[i].setAttribute(names[j], out2);
       }
     }
+  }
+
+  /* 面板里动态插入的内容（快捷菜单、工具区、状态行）补译：
+     只处理变更节点，rAF 去抖；回调只改文本/属性，不动结构 */
+  function watchPanelI18n(panel) {
+    if (!panel || typeof MutationObserver !== 'function') return null;
+    var queue = [];
+    var ticking = false;
+    function flush() {
+      ticking = false;
+      var list = queue;
+      queue = [];
+      for (var i = 0; i < list.length; i++) {
+        var n = list[i];
+        if (n && n.nodeType === 1 && n.isConnected) localizeDom(n);
+      }
+    }
+    var mo = new MutationObserver(function (recs) {
+      if (CUR_LANG === 'zh') return;
+      for (var i = 0; i < recs.length; i++) {
+        var r = recs[i];
+        if (r.type === 'characterData') {
+          if (r.target && r.target.parentNode) queue.push(r.target.parentNode);
+        } else if (r.addedNodes) {
+          for (var j = 0; j < r.addedNodes.length; j++) {
+            var add = r.addedNodes[j];
+            if (add && add.nodeType === 1) queue.push(add);
+          }
+        }
+      }
+      if (!queue.length || ticking) return;
+      ticking = true;
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
+      else setTimeout(flush, 32);
+    });
+    mo.observe(panel, { childList: true, characterData: true, subtree: true });
+    return mo;
   }
 
   /* ------------------------------------------------------------------ *
@@ -3957,7 +3994,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
     '.mes-ibtn{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:8px;background:transparent;color:#aab2c3;font:13px/1 sans-serif;cursor:pointer}',
     '.mes-ibtn:hover{background:rgba(255,255,255,.08);color:#fff}',
     '.mes-lang{display:flex;align-items:center;gap:2px;flex:0 0 auto;margin-left:2px;padding:2px;border-radius:8px;background:rgba(255,255,255,.07)}',
-    '.mes-lang-b{appearance:none;border:0;border-radius:6px;background:transparent;color:#98a1b2;font:600 10px/1 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.3px;padding:4px 6px;cursor:pointer}',
+    '.mes-lang-b{appearance:none;border:0;border-radius:6px;background:transparent;color:#98a1b2;font:600 11px/1 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.3px;padding:5px 7px;cursor:pointer}',
     '.mes-lang-b:hover{color:#e6e9ef}',
     '.mes-lang-b.on{background:rgba(122,167,255,.34);color:#fff}',
     '.mes-view{display:none;flex-direction:column;min-height:0;flex:1 1 auto}',
@@ -5201,8 +5238,8 @@ PCP.bindHotkey('Ctrl+Alt+S');
         keyRow('Alt+Shift+Home / End', L('回到页面顶部 / 底部', 'Top / bottom')),
         keyRow('Alt+Shift+L', L('面板深浅主题互换', 'Toggle panel theme')),
         keyRow('Alt+Shift+0', L('面板位置复位（回右下角）', 'Reset panel position')),
-        keyRow('小键盘 *', L('面板内容上移', 'Scroll panel up')),
-        keyRow('小键盘 /', L('面板内容下移', 'Scroll panel down')),
+        keyRow('/', L('面板内容上移（约 0.6 屏；小键盘 / 同效）', 'Scroll panel up (≈0.6 screen; numpad / works too)')),
+        keyRow('*', L('面板内容下移（约 0.6 屏；小键盘 * 与 Shift+8 同效）', 'Scroll panel down (≈0.6 screen; numpad * and Shift+8 work too)')),
         keyRow('Ctrl+Alt+S', L('工具面板开关（PCP）', 'Tool panel toggle (PCP)')),
         keyRow('Enter', L('光标在搜索框里：直接搜索', 'In the query box: search')),
         keyRow('Ctrl+Enter', L('光标在搜索框里：聚合搜索', 'In the query box: aggregate search')),
@@ -5210,8 +5247,8 @@ PCP.bindHotkey('Ctrl+Alt+S');
       ]),
       el('div', {
         class: 'mes-note',
-        text: L('Alt+Shift 的方向键 / Home / End 在输入框里打字时不触发；小键盘 * 与 / 只在面板打开时滚动面板内容。',
-          'Arrow / Home / End combos are muted while typing in a field; numpad * and / scroll the panel only while it is open.')
+        text: L('Alt+Shift 的方向键 / Home / End 在输入框里打字时不触发；/ 与 * 只在面板打开且有可滚动内容时生效，焦点在输入框里时照常输入。',
+          'Arrow / Home / End combos are muted while typing in a field; / and * scroll the panel only while it is open and scrollable, and type normally when a field has focus.')
       })
     ]);
 
@@ -5299,6 +5336,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
     applyCopyFreedom();
     setStatus(statusLine());
     localizeDom(root);
+    ui.mo = watchPanelI18n(panel);   // 面板内动态内容兜底补译
     return true;
   }
 
@@ -5310,6 +5348,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
   function rebuildUI() {
     var wasOpen = !!(ui && ui.panel && ui.panel.classList.contains('open'));
     var wasSettings = !!(ui && ui.settingsView && ui.settingsView.classList.contains('on'));
+    if (ui && ui.mo) { try { ui.mo.disconnect(); } catch (e) {} }
     if (ui && ui.host && ui.host.parentNode) ui.host.parentNode.removeChild(ui.host);
     ui = null;
     if (!buildUI()) return;
@@ -5778,6 +5817,20 @@ PCP.bindHotkey('Ctrl+Alt+S');
     return box;
   }
 
+  /* '/ 与 * 的滚动量：约 0.6 屏、平滑；旧内核不支持 scrollBy 时直接改 scrollTop */
+  function scrollPanelBy(box, dir) {
+    var delta = Math.max(48, Math.round((box.clientHeight || 240) * 0.6));
+    try {
+      if (typeof box.scrollBy === 'function') {
+        box.scrollBy({ top: dir * delta, left: 0, behavior: 'smooth' });
+      } else {
+        box.scrollTop = Math.max(0, (box.scrollTop || 0) + dir * delta);
+      }
+    } catch (e) {
+      box.scrollTop = Math.max(0, (box.scrollTop || 0) + dir * delta);
+    }
+  }
+
   function onKeydown(ev) {
     if (!ui) return;
     var path = ev.composedPath ? ev.composedPath() : [];
@@ -5788,21 +5841,20 @@ PCP.bindHotkey('Ctrl+Alt+S');
       closePanel();
       return;
     }
-    // 数字小键盘 * 上移 / / 下移：滚动当前面板内容（只在面板打开时生效）
-    var numCode = ev.code || '';
-    var numKey = ev.key || '';
-    var isNumpad = ev.location === 3;   // 只认数字小键盘，主键盘上的 * / 照常输入
-    var scrollUp = numCode === 'NumpadMultiply' || (isNumpad && numKey === '*') || numKey === 'Multiply';
-    var scrollDown = numCode === 'NumpadDivide' || (isNumpad && numKey === '/') || numKey === 'Divide';
+    // 面板内滚动：'/' 上移、'*' 下移（含数字小键盘 / * 与主键盘 Shift+8）
+    // 只在面板打开且有可滚动内容时接管；输入框里打字、带 Ctrl / Meta / Alt、或已被别处处理时不拦
+    var scrollUp = ev.key === '/' || ev.code === 'NumpadDivide' || ev.key === 'Divide';
+    var scrollDown = ev.key === '*' || ev.code === 'NumpadMultiply' || ev.key === 'Multiply';
     if (scrollUp || scrollDown) {
-      var box = panelScrollBox();
+      var typingHere = top && (top.isContentEditable || (top.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(top.tagName)));
+      var canScroll = !typingHere && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !ev.defaultPrevented;
+      var box = canScroll ? panelScrollBox() : null;
       if (box) {
         ev.preventDefault();
         ev.stopPropagation();
-        var delta = Math.max(48, Math.round((box.clientHeight || 240) * 0.2));
-        box.scrollBy({ top: (scrollUp ? -1 : 1) * delta, left: 0, behavior: 'smooth' });
+        scrollPanelBy(box, scrollUp ? -1 : 1);
+        return;
       }
-      return;
     }
     // Alt+Shift 组合：面板/翻页快捷操作（输入框内不拦截方向键）
     if (ev.altKey && ev.shiftKey && !ev.ctrlKey && !ev.metaKey) {
