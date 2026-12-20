@@ -4,12 +4,13 @@
 // @name:en      🖥️ Post to Markdown (Desktop)
 // @name:fr      🖥️ Publication vers Markdown (ordinateur)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      11.3.3.0.0
+// @version      11.3.3.1.0
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下。
 // @description:en  Export posts across sites as Markdown with images/videos (X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/Weibo/Xiaohongshu/CSDN/Zhihu); per-site video mining and multi-video merge; Reddit keeps audio and video together; author-title filenames; direct browser download.
 // @description:fr  Exporte les publications en Markdown avec images et vidéos (X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/Weibo/Xiaohongshu/CSDN/Zhihu) ; extraction vidéo par site et fusion de plusieurs vidéos ; Reddit conserve l'audio et la vidéo ensemble ; nom de fichier « auteur - titre » ; téléchargement direct depuis le navigateur.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.3.3.1.0 页面右侧增加打包进度条：分步 ✅/❌ 状态与整体进度
 // @changelog   2026-12-20 11.3.3.0.0 Facebook 长视频专用长超时多候选拉取；面板去掉 zip/local-all/local-md 等重复项
 // @changelog   2026-12-20 11.3.2.1.0 修复本机文件夹选择框不弹出：点击后先选目录再解析
 // @changelog   2026-12-20 11.3.2.0.0 修复非 Threads 站「本机文件夹 / Markdown+媒体打包」失败：分站 CDN Referer 拉取、打包前补齐视频、媒体全失败仍产出 MD+清单并回退浏览器直下
@@ -918,6 +919,49 @@ try {
             max-width: 92vw; text-align: center;
         }
         #upmd-toast.show { opacity: 1; }
+        #upmd-pack-progress {
+            position: fixed; top: 72px; right: 16px; width: min(300px, calc(100vw - 24px));
+            max-height: min(70vh, 520px); overflow: auto; z-index: 2147483645;
+            background: rgba(15, 23, 42, 0.96); color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 12px;
+            box-shadow: 0 12px 40px rgba(0,0,0,.45); padding: 12px 12px 10px;
+            font: 12.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+            display: none; pointer-events: auto;
+        }
+        #upmd-pack-progress.show { display: block; }
+        #upmd-pack-progress .upmd-pp-hd {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            font-weight: 700; font-size: 13px; margin-bottom: 8px; color: #f8fafc;
+        }
+        #upmd-pack-progress .upmd-pp-close {
+            border: 0; background: transparent; color: #94a3b8; cursor: pointer;
+            font-size: 16px; line-height: 1; padding: 2px 4px;
+        }
+        #upmd-pack-progress .upmd-pp-close:hover { color: #f8fafc; }
+        #upmd-pack-progress .upmd-pp-bar {
+            height: 8px; border-radius: 999px; background: #1e293b; overflow: hidden; margin-bottom: 6px;
+        }
+        #upmd-pack-progress .upmd-pp-bar > i {
+            display: block; height: 100%; width: 0%;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            transition: width .25s ease;
+        }
+        #upmd-pack-progress .upmd-pp-bar.done > i { background: linear-gradient(90deg, #22c55e, #4ade80); }
+        #upmd-pack-progress .upmd-pp-bar.fail > i { background: linear-gradient(90deg, #f97316, #ef4444); }
+        #upmd-pack-progress .upmd-pp-meta {
+            display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; margin-bottom: 8px;
+        }
+        #upmd-pack-progress .upmd-pp-list { list-style: none; margin: 0; padding: 0; }
+        #upmd-pack-progress .upmd-pp-list li {
+            display: flex; align-items: flex-start; gap: 6px;
+            padding: 5px 0; border-top: 1px solid rgba(148,163,184,.12);
+        }
+        #upmd-pack-progress .upmd-pp-list li:first-child { border-top: 0; }
+        #upmd-pack-progress .upmd-pp-ico { flex: 0 0 18px; text-align: center; }
+        #upmd-pack-progress .upmd-pp-txt { flex: 1; min-width: 0; word-break: break-word; }
+        #upmd-pack-progress .upmd-pp-txt .sub { display: block; color: #94a3b8; font-size: 11px; margin-top: 2px; }
+        #upmd-pack-progress li.run .upmd-pp-ico { display: inline-block; animation: upmd-pp-spin 1s linear infinite; }
+        @keyframes upmd-pp-spin { from { transform: rotate(0deg);} to { transform: rotate(360deg);} }
         #upmd-menu {
             position: fixed; z-index: 2147483646; background: #0f172a; color: #e2e8f0;
             border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.55); padding: 6px;
@@ -1981,6 +2025,102 @@ ${webHTML}
         clearTimeout(showToast._t);
         showToast._t = setTimeout(() => toast.classList.remove("show"), ms);
     }
+
+
+    const packProgress = { el: null, steps: [], title: "", autoHideTimer: null };
+    function ensurePackProgressEl() {
+        var el = document.getElementById("upmd-pack-progress");
+        if (el) return el;
+        el = document.createElement("div");
+        el.id = "upmd-pack-progress";
+        el.innerHTML = '<div class="upmd-pp-hd"><span class="upmd-pp-title">打包进度</span><button type="button" class="upmd-pp-close" title="关闭">×</button></div><div class="upmd-pp-bar"><i></i></div><div class="upmd-pp-meta"><span class="upmd-pp-pct">0%</span><span class="upmd-pp-sum">0/0</span></div><ul class="upmd-pp-list"></ul>';
+        el.querySelector(".upmd-pp-close").addEventListener("click", function () { hidePackProgress(true); });
+        (document.documentElement || document.body).appendChild(el);
+        packProgress.el = el;
+        return el;
+    }
+    function packIcon(st) {
+        if (st === "ok") return "✅";
+        if (st === "fail") return "❌";
+        if (st === "run") return "⏳";
+        return "⬜";
+    }
+    function escapeHtml(s) {
+        return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function renderPackProgress() {
+        var el = ensurePackProgressEl();
+        var steps = packProgress.steps || [];
+        var total = steps.length || 1;
+        var done = steps.filter(function (s) { return s.status === "ok" || s.status === "fail"; }).length;
+        var ok = steps.filter(function (s) { return s.status === "ok"; }).length;
+        var fail = steps.filter(function (s) { return s.status === "fail"; }).length;
+        var running = steps.some(function (s) { return s.status === "run"; });
+        var pct = Math.round((done / total) * 100);
+        var title = el.querySelector(".upmd-pp-title");
+        var bar = el.querySelector(".upmd-pp-bar");
+        var barI = bar && bar.querySelector("i");
+        if (title) title.textContent = packProgress.title || "打包进度";
+        if (barI) barI.style.width = pct + "%";
+        if (bar) {
+            bar.classList.remove("done", "fail");
+            if (!running && done === total) bar.classList.add(fail ? "fail" : "done");
+        }
+        var pctEl = el.querySelector(".upmd-pp-pct");
+        var sumEl = el.querySelector(".upmd-pp-sum");
+        if (pctEl) pctEl.textContent = pct + "%";
+        if (sumEl) sumEl.textContent = ok + "✅ / " + fail + "❌ · " + done + "/" + total;
+        var list = el.querySelector(".upmd-pp-list");
+        if (list) {
+            list.innerHTML = steps.map(function (s) {
+                return '<li class="' + (s.status || "") + '"><span class="upmd-pp-ico">' + packIcon(s.status) + '</span><span class="upmd-pp-txt">' + escapeHtml(s.label || s.id) + (s.detail ? '<span class="sub">' + escapeHtml(s.detail) + '</span>' : '') + '</span></li>';
+            }).join("");
+        }
+        el.classList.add("show");
+    }
+    function beginPackProgress(title, stepLabels) {
+        try {
+            if (packProgress.autoHideTimer) { clearTimeout(packProgress.autoHideTimer); packProgress.autoHideTimer = null; }
+            packProgress.title = title || "打包进度";
+            packProgress.steps = (stepLabels || []).map(function (label, i) {
+                return { id: "s" + i, label: String(label), status: "pending", detail: "" };
+            });
+            renderPackProgress();
+        } catch (e) { console.warn("[UPMD] beginPackProgress", e); }
+    }
+    function setPackStep(index, status, detail) {
+        try {
+            var s = packProgress.steps[index];
+            if (!s) return;
+            s.status = status || s.status;
+            if (detail != null) s.detail = String(detail);
+            if (status === "run") {
+                packProgress.steps.forEach(function (x, i) { if (i !== index && x.status === "run") x.status = "pending"; });
+            }
+            renderPackProgress();
+        } catch (e) {}
+    }
+    function finishPackProgress(allOk) {
+        try {
+            packProgress.steps.forEach(function (s) {
+                if (s.status === "pending" || s.status === "run") s.status = allOk ? "ok" : "fail";
+            });
+            renderPackProgress();
+            if (packProgress.autoHideTimer) clearTimeout(packProgress.autoHideTimer);
+            packProgress.autoHideTimer = setTimeout(function () { hidePackProgress(false); }, allOk ? 8000 : 15000);
+        } catch (e) {}
+    }
+    function hidePackProgress(force) {
+        try {
+            var el = document.getElementById("upmd-pack-progress");
+            if (el) el.classList.remove("show");
+            if (force) {
+                packProgress.steps = [];
+                if (packProgress.autoHideTimer) { clearTimeout(packProgress.autoHideTimer); packProgress.autoHideTimer = null; }
+            }
+        } catch (e) {}
+    }
+
 
     let currentPostEl = null;
     let currentData = null;
@@ -7679,6 +7819,16 @@ ${webHTML}
             .replace(/^[. ]+|[. ]+$/g, "") || "post";
         const imgs = dedupeUrls(data.images || []);
         const vids = dedupeVideos(data.videos || []);
+        const stepLabels = ["准备打包"];
+        imgs.forEach(function (_, i) { stepLabels.push("图片 " + (i + 1) + "/" + imgs.length); });
+        vids.forEach(function (_, i) { stepLabels.push("视频 " + (i + 1) + "/" + vids.length); });
+        stepLabels.push("写入 Markdown", "生成 ZIP");
+        beginPackProgress("ZIP 打包 · " + workName, stepLabels);
+        const stepImg0 = 1;
+        const stepVid0 = 1 + imgs.length;
+        const stepMd = 1 + imgs.length + vids.length;
+        const stepZip = stepMd + 1;
+        setPackStep(0, "ok", "图 " + imgs.length + " · 视频 " + vids.length);
         const zip = new JZ();
         const root = zip.folder(workName);
         const imgFolder = imgs.length ? root.folder("images") : null;
@@ -7709,8 +7859,10 @@ ${webHTML}
             if (!blob) {
                 fail++;
                 failed.push({ kind: "图片", url: u, reason: (lastErr && lastErr.message) || "下载失败" });
+                try { setPackStep(stepImg0 + i, "fail", (lastErr && lastErr.message) || "下载失败"); } catch (e) {}
                 return;
             }
+            try { setPackStep(stepImg0 + i, "run"); } catch (e) {}
             const ext = extFromBlob(blob, u);
             const fn = pad2(i + 1) + "." + ext;
             const info = { file: "images/" + fn, url: u, bytes: blob.size };
@@ -7729,6 +7881,7 @@ ${webHTML}
                 ok++;
             }
             imgInfo.push(info);
+            try { setPackStep(stepImg0 + i, "ok", info.file + (info.mode === "spill" ? "（超预算外置）" : "")); } catch (e) {}
         });
 
         // 视频：逐个取（大文件不并发），超预算同样拆出去
@@ -7748,6 +7901,7 @@ ${webHTML}
                 continue;
             }
             showToast("打包视频 " + (i + 1) + "/" + vids.length + "…");
+            try { setPackStep(stepVid0 + i, "run"); } catch (e) {}
             const label = vids.length === 1 ? workName : workName + "_" + pad2(i + 1);
             try {
                 let blob = null, fromUrl = v.url;
@@ -7824,12 +7978,14 @@ ${webHTML}
             } catch (e) {
                 vfail++;
                 failed.push({ kind: "视频", url: v.url, reason: (e && e.message) || "下载失败" });
+                try { setPackStep(stepVid0 + i, "fail", (e && e.message) || "下载失败"); } catch (err) {}
                 console.warn("[UPMD] folder video", e);
             }
         }
 
         const md = "\ufeff" + buildMarkdown(data, zipImages, zipVideos);
         root.file(workName + ".md", md, { compression: "STORE" });
+        try { setPackStep(stepMd, "ok"); } catch (e) {}
         const manifest = buildManifestText(workName, data, {
             mdFile: workName + ".md",
             imgFiles: imgInfo,
@@ -7864,16 +8020,20 @@ ${webHTML}
                 "。可在帖子详情页重试，或检查油猴 @connect 权限",
                 9000
             );
+            try { finishPackProgress(false); } catch (e) {}
             return;
         }
 
         let content = null;
         const t0 = Date.now();
+        try { setPackStep(stepZip, "run", "正在压缩…"); } catch (e) {}
         try {
             content = await generateZipBlob(zip, zipBytes);
+            try { setPackStep(stepZip, "ok", content ? (Math.round((content.size || 0) / 1024) + " KB") : ""); } catch (e) {}
         } catch (e) {
             console.warn("[UPMD] folder zip failed", e);
             failed.push({ kind: "打包", url: "", reason: (e && e.message) || "生成 ZIP 失败" });
+            try { setPackStep(stepZip, "fail", (e && e.message) || "生成 ZIP 失败"); } catch (err) {}
         }
 
         if (!content) {
@@ -7904,6 +8064,10 @@ ${webHTML}
         if (imgs.length) parts.push("图片 " + ok + "/" + imgs.length);
         if (vids.length) parts.push("视频 " + vok + "/" + vids.length);
         if (spillCount) parts.push("另存 " + spillCount);
+        try {
+            setPackStep(stepMd, "ok");
+            finishPackProgress((fail + vfail) === 0);
+        } catch (e) {}
         showToast(
             "✅ 已生成 " + workName + ".zip（" + Math.round((content.size || 0) / 1024) + " KB，" +
             Math.round((Date.now() - t0) / 1000) + "s）；解压即得同名文件夹" +
@@ -8227,8 +8391,18 @@ ${webHTML}
             if (vids.length) vidDir = await dir.getDirectoryHandle("videos", { create: true });
         } catch (e) {
             showToast("创建目录失败：" + ((e && e.message) || "无写权限"), 5000);
+            try { finishPackProgress(false); } catch (err) {}
             return;
         }
+        const stepLabels2 = ["创建文件夹"];
+        imgs.forEach(function (_, i) { stepLabels2.push("图片 " + (i + 1) + "/" + imgs.length); });
+        vids.forEach(function (_, i) { stepLabels2.push("视频 " + (i + 1) + "/" + vids.length); });
+        stepLabels2.push("写入 Markdown");
+        beginPackProgress("写入文件夹 · " + workName, stepLabels2);
+        const sImg0 = 1;
+        const sVid0 = 1 + imgs.length;
+        const sMd = 1 + imgs.length + vids.length;
+        setPackStep(0, "ok", workName);
 
         // 图片：并发 3（fetch + 写盘）
         let doneImgs = 0;
@@ -8239,8 +8413,10 @@ ${webHTML}
             }
             doneImgs++;
             showToast("写入图片 " + doneImgs + "/" + imgs.length + "…", 900);
+            try { setPackStep(sImg0 + i, "run"); } catch (e) {}
             if (!blob) {
                 failed.push({ kind: "图片", url: u, reason: (lastErr && lastErr.message) || "下载失败" });
+                try { setPackStep(sImg0 + i, "fail", (lastErr && lastErr.message) || "下载失败"); } catch (e) {}
                 return;
             }
             try {
@@ -8250,8 +8426,10 @@ ${webHTML}
                 zipImages[u] = "images/" + fn;
                 imgInfo.push({ file: "images/" + fn, url: u, bytes: blob.size });
                 ok++;
+                try { setPackStep(sImg0 + i, "ok", "images/" + fn); } catch (e) {}
             } catch (e) {
                 failed.push({ kind: "图片", url: u, reason: "写盘失败：" + ((e && e.message) || "无权限") });
+                try { setPackStep(sImg0 + i, "fail", "写盘失败"); } catch (err) {}
             }
         });
 
@@ -8262,6 +8440,7 @@ ${webHTML}
                 failed.push({ kind: "视频", url: (v && v.url) || "", reason: "不是可下载的媒体直链" });
                 continue;
             }
+            try { setPackStep(sVid0 + i, "run"); } catch (e) {}
             showToast("写入视频 " + (i + 1) + "/" + vids.length + "…");
             const label = vids.length === 1 ? workName : workName + "_" + pad2(i + 1);
             try {
@@ -8285,6 +8464,7 @@ ${webHTML}
                 const ext = extFromBlob(blob, fromUrl) || "mp4";
                 const fn = label + "." + ext;
                 await writeBlobToDir(vidDir, fn, blob);
+                try { setPackStep(sVid0 + i, "ok", "videos/" + fn); } catch (e) {}
                 zipVideos[v.url] = { file: "videos/" + fn, poster: "" };
                 vidInfo.push({ file: "videos/" + fn, url: fromUrl, bytes: blob.size });
                 vok++;
@@ -8307,12 +8487,15 @@ ${webHTML}
                 }
             } catch (e) {
                 failed.push({ kind: "视频", url: v.url, reason: (e && e.message) || "下载失败" });
+                try { setPackStep(sVid0 + i, "fail", (e && e.message) || "下载失败"); } catch (err) {}
             }
         }
 
         const md = "\ufeff" + buildMarkdown(data, zipImages, zipVideos);
         try {
+            try { setPackStep(sMd, "run"); } catch (e) {}
             await writeBlobToDir(dir, workName + ".md", new Blob([md], { type: "text/markdown;charset=utf-8" }));
+            try { setPackStep(sMd, "ok"); } catch (e) {}
         } catch (e) {
             failed.push({ kind: "Markdown", url: "", reason: "写盘失败：" + ((e && e.message) || "无权限") });
         }
@@ -8346,6 +8529,7 @@ ${webHTML}
         const parts = [];
         if (imgs.length) parts.push("图片 " + ok + "/" + imgs.length);
         if (vids.length) parts.push("视频 " + vok + "/" + vids.length);
+        try { finishPackProgress(failed.length === 0); } catch (e) {}
         showToast(
             "✅ 已写入文件夹 " + workName + "/（" + (parts.join(" · ") || "仅 Markdown") + "）" +
             (failed.length ? "；失败 " + failed.length + "（清单有外链）" : ""),
