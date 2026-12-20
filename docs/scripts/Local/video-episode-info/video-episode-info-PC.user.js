@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.2.0
+// @version      11.9.0.3.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.9.0.3.0 修复全屏标题不显示：参照框仅在有原生 fullscreenElement（或 DPlayer 网页全屏容器）时挂进 top layer，伪全屏不挂播放器容器、统一挂 body，对齐移动版；诊断补充 frame 内联 left/top/宽高与 contain/overflow
 // @changelog   2026-12-20 11.9.0.2.0 修复非全屏 frame 仍被排到播放器框下方：参照框非全屏改为直接挂 document.body，避开宿主内部 flex/静态布局与祖先 transform/contain 对 fixed 定位上下文的劫持；全屏仍挂进 fullscreenElement 进入 top layer
 // @changelog   2026-12-20 11.9.0.1.6.0 诊断快照补充祖先链扫描：列出会让 fixed 脱离视口、改相对祖先定位的 transform/filter/perspective/backdrop-filter/contain/will-change 元素，用于核实非全屏 frame 是否被宿主布局劫持定位
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
 // @changelog   2026-12-20 11.9.0.1.4.0 诊断快照补充：frame 几何与定位方式、标题 offsetParent、宿主 position、每个 video 的矩形与静音/循环/控制态，用于定位非全屏标题被裁到播放器外
-// @changelog   2026-12-20 11.9.0.1.3.0 诊断出口 __etsDebug 同时挂到 unsafeWindow 与脚本 window，修复油猴沙盒隔离导致页面控制台报「__etsDebug is not defined」
 // @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.9.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-20 11.9.0.0.0 面板文案中英法三语 + 面板内语言切换（中/EN/FR）；新增「快捷键 / Shortcuts / Raccourcis」一览；面板 / 上移、* 下移滚动；@name 加平台 Emoji
@@ -2428,22 +2428,17 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 定位基准变成容器、还会被裁掉——这正是「页面状态下面板显示不正常」的根因。
     function frameHostFor() {
         const b = refBox();
-        if (!b.fs) return document.body || document.documentElement;
-        try {
-            const fsEl = getNativeFullscreenElement();
-            if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
-                && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) return fsEl;
-        } catch (e) { /* ignore */ }
-        try {
-            const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
-            if (dpFull) return dpFull;
-        } catch (e) { /* ignore */ }
-        try {
-            if (typeof findPlayerRoot === 'function') {
-                const root = findPlayerRoot();
-                if (root) return root;
-            }
-        } catch (e) { /* ignore */ }
+        if (b.fs) {
+            try {
+                const fsEl = getNativeFullscreenElement();
+                if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
+                    && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) return fsEl;
+            } catch (e) { /* ignore */ }
+            try {
+                const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
+                if (dpFull) return dpFull;
+            } catch (e) { /* ignore */ }
+        }
         return document.body || document.documentElement;
     }
 
@@ -3073,7 +3068,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const b = refBox();
         let host = null;
         if (b.fs) {
-            // 全屏：挂进 fullscreenElement（网页全屏容器），进入原生全屏 top layer
+            // 全屏：只挂进原生 fullscreenElement（或 DPlayer 网页全屏容器），进入 top layer；
+            // 伪全屏（仅 class 切换）不挂播放器容器，避免被其内部布局/裁剪带偏。
             try {
                 const fsEl = getNativeFullscreenElement();
                 if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
@@ -3087,11 +3083,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     if (dpFull) host = dpFull;
                 } catch (e) { /* ignore */ }
             }
-            if (!host) host = findPlayerRoot();
         }
-        // 非全屏：直接挂 body。宿主（爱奇艺 outlayer 等）内部 flex/静态布局会把 fixed 子项
-        // 排到静态位置（宿主末尾、播放器框下方），祖先若带 transform/contain 也会劫持 fixed 定位上下文；
-        // 挂 body 后 frame 是相对视口的 fixed 子元素，按播放器矩形写死 left/top/宽高即可。
+        // 其余情况（非全屏 / 无原生全屏元素的伪全屏）：直接挂 body。宿主（爱奇艺 outlayer 等）
+        // 内部 flex/静态布局会把 fixed 子项排到静态位置（宿主末尾、播放器框下方），祖先若带
+        // transform/contain 也会劫持 fixed 定位上下文；挂 body 后 frame 是相对视口的 fixed 子元素。
         if (!host) host = (document.body || document.documentElement);
 
         if (!boxFrame || !boxFrame.isConnected) {
