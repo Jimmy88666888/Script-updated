@@ -374,6 +374,8 @@
             '嗅探本页媒体并下载': 'Sniff page media and download',
             '复制本页最佳媒体直链': 'Copy the best media direct link',
             '关闭「选择下载方式」弹窗（取消本次下载）': 'Close the "choose download method" dialog (cancel this download)',
+            '数字区 *': 'Numpad *',
+            '数字区 /': 'Numpad /',
             '面板内容上移': 'Scroll panel content up',
             '面板内容下移': 'Scroll panel content down',
             // —— 下载任务面板 ——
@@ -531,6 +533,8 @@
             '嗅探本页媒体并下载': 'Détecter les médias de la page et télécharger',
             '复制本页最佳媒体直链': 'Copier le meilleur lien direct média',
             '关闭「选择下载方式」弹窗（取消本次下载）': 'Fermer la fenêtre « Choisir la méthode » (annuler ce téléchargement)',
+            '数字区 *': 'Pavé num. *',
+            '数字区 /': 'Pavé num. /',
             '面板内容上移': 'Faire défiler le contenu vers le haut',
             '面板内容下移': 'Faire défiler le contenu vers le bas',
             // —— 下载任务面板 ——
@@ -1669,7 +1673,7 @@
         const dl = document.createElement('dl');
         FP_KEYS.forEach((pair) => {
             const dt = document.createElement('dt');
-            dt.textContent = pair[0];
+            dt.textContent = T(pair[0]);   // 仅「数字区」需要换词，其它键名原样返回
             const dd = document.createElement('dd');
             dd.textContent = T(pair[1]);
             dl.appendChild(dt);
