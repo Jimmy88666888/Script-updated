@@ -3,7 +3,7 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.15
+// @version      11.9.0.4.2.16
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-21 11.9.0.4.2.15 诊断标注帧来源：环境区列出各 iframe 地址与同域/跨域，详情扫描每条前缀标注 页/帧N/影，定位作品名所在文档
@@ -5866,25 +5866,31 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 };
                 walkShDocs(document, docs);
             } catch (e) {}
+            const seenTxt = new Set();
             for (const entry of docs) {
                 const doc = entry.doc;
                 let nodes;
-                try { nodes = doc.querySelectorAll('div,span,a,h1,h2,h3,p,em,strong,b,label'); } catch (e) { continue; }
+                try { nodes = doc.querySelectorAll('*'); } catch (e) { continue; }
                 for (const el of nodes) {
+                    if (cand.length >= 18) break;
+                    const tag = el.tagName.toLowerCase();
+                    if (/svg|script|style|noscript|iframe|path|g|img|br|meta|link/.test(tag)) continue;
                     if (entry.doc === document && root && root.contains(el)) continue;
                     const cls0 = String(el.className || '');
                     // 导航/频道/菜单/页眉类元素直接跳过，避免挤占候选位置
                     if (/nav|channel|menu|header|breadcrumb|sidebar|sub-nav|all-text|logo/i.test(cls0)) continue;
                     const dt = directText(el);
-                    const txt = (dt || String(el.textContent || '')).replace(/\s+/g, ' ').trim();
-                    if (txt.length < 2 || txt.length > 20) continue;
+                    let txt = (dt || String(el.textContent || '')).replace(/\s+/g, ' ').trim();
+                    if (txt.length > 16) txt = txt.slice(0, 16);
+                    if (txt.length < 2) continue;
                     if (!/[一-鿿]/.test(txt)) continue;
                     if (/^\d{1,2}:\d{2}/.test(txt)) continue;
-                    if (/登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|综艺|短剧|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|首页|会员|频道|宠物|20\d{2}|人已评|已评|SVIP|VIP|开通|抢先看|选集|播放列表|相关推荐|关注|加追|收藏|下载|客户端/.test(txt)) continue;
+                    if (seenTxt.has(txt)) continue;
+                    if (/登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|综艺|短剧|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|首页|会员|频道|宠物|20\d{2}|人已评|已评|SVIP|VIP|开通|抢先看|选集|播放列表|相关推荐|关注|加追|收藏|下载|客户端|中视频|播客|全网搜|热搜|快捷|创作|桌面|添加|特惠/.test(txt)) continue;
+                    seenTxt.add(txt);
                     const cls = cls0.slice(0, 26);
-                    const href = el.tagName === 'A' ? String(el.getAttribute('href') || '').slice(0, 24) : '';
-                    cand.push('[' + entry.tag + ']' + el.tagName.toLowerCase() + '.' + cls + (href ? '@' + href : '') + '=' + clip(txt, 12));
-                    if (cand.length >= 18) break;
+                    const href = tag === 'A' ? String(el.getAttribute('href') || '').slice(0, 24) : '';
+                    cand.push('[' + entry.tag + ']' + tag + '.' + cls + (href ? '@' + href : '') + '=' + clip(txt, 12));
                 }
                 if (cand.length >= 18) break;
             }
