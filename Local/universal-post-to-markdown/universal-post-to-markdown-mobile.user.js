@@ -509,75 +509,308 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
         #upmd-menu button:hover { background: #1e293b; }
         #upmd-menu button:disabled { opacity: 0.55; cursor: wait; }
+        #upmd-menu .upmd-lang-bar {
+            display: flex; align-items: center; gap: 4px; flex: 0 0 auto;
+            padding: 2px 6px 6px 12px; margin-bottom: 2px;
+            border-bottom: 1px solid #1e293b; user-select: none;
+        }
+        #upmd-menu .upmd-lang-cap { font-size: 11px; color: #94a3b8; margin-right: auto; }
+        #upmd-menu .upmd-lang-btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 40px; min-height: 28px; padding: 3px 8px; border-radius: 999px;
+            background: #1e293b; border: 1px solid #334155; color: #cbd5e1;
+            font-size: 11.5px; line-height: 1.2; white-space: nowrap;
+        }
+        #upmd-menu .upmd-lang-btn:hover { background: #27364b; border-color: #6366f1; }
+        #upmd-menu .upmd-lang-btn.on {
+            background: linear-gradient(135deg,#0ea5e9,#6366f1); border-color: transparent;
+            color: #fff; font-weight: 600; box-shadow: 0 2px 8px rgba(99,102,241,.45);
+        }
+        .upmd-sec { padding: 8px 12px 4px; font-size: 11px; color: #94a3b8; user-select: none;
+            border-top: 1px solid #1e293b; margin-top: 4px; }
+        .upmd-sec.first { padding: 6px 12px 4px; border-top: 0; margin-top: 0; }
     `);
 
     const toast = document.createElement("div");
     toast.id = "upmd-toast";
     document.body.appendChild(toast);
 
+    // —— 面板语言（中 / EN / FR）——
+    // 只翻译面板自有文案（菜单项 / 设置项 / 按钮 / 提示）；导出内容（Markdown、文件名）保持原样。
+    const LANG_KEY = "upmd-lang";
+    const UPMD_LANGS = ["zh", "en", "fr"];
+    const LANG_BTN = { zh: "中", en: "EN", fr: "FR" };
+
+    let upmdLang = "";
+    function langStored() {
+        var v = null;
+        try {
+            if (typeof GM_getValue === "function") v = GM_getValue(LANG_KEY, null);
+        } catch (_) { v = null; }
+        if (v === null || v === undefined || v === "") {
+            try { v = localStorage.getItem(LANG_KEY); } catch (_) {}
+        }
+        v = String(v || "").trim().toLowerCase();
+        return UPMD_LANGS.indexOf(v) >= 0 ? v : "zh";
+    }
+    function getLang() {
+        if (!upmdLang) upmdLang = langStored();
+        return upmdLang;
+    }
+    function setLang(lang) {
+        if (UPMD_LANGS.indexOf(lang) < 0) return;
+        upmdLang = lang;
+        var saved = false;
+        try {
+            if (typeof GM_setValue === "function") { GM_setValue(LANG_KEY, lang); saved = true; }
+        } catch (_) { saved = false; }
+        if (!saved) {
+            try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+        }
+    }
+
+    const UPMD_TEXT = {
+        zh: {
+            "lang.label": "语言",
+            "lang.aria": "面板语言",
+            "h.local": "本地",
+            "h.extMobile": "外部工具（可选）",
+            "h.web": "网站（更稳 / 可出 ZIP）",
+            "h.fab": "设置 · 帖子旁悬浮",
+            "h.master": "设置 · 总开关",
+            "m.zip": "下载 MD + 图片/视频",
+            "m.md": "仅下载 Markdown",
+            "m.imgs": "只下载图片/视频",
+            "m.copy": "复制 Markdown",
+            "m.pdf": "打印 / 存 PDF",
+            "m.1dm": "1DM / 1DM+ 下载媒体直链",
+            "m.ytdlnis": "YTDLnis App 下载（通用）",
+            "m.fabOn": "开启帖子旁悬浮",
+            "m.fabOff": "关闭帖子旁悬浮",
+            "m.masterLock": "锁定总开关位置",
+            "m.masterUnlock": "解锁总开关位置",
+            "m.masterHide": "隐藏总开关按钮",
+            "m.masterShow": "显示总开关按钮",
+            "m.masterReset": "重置总开关位置",
+            "w.xtracticle": "Xtracticle（ZIP+图）",
+            "w.anypost": "AnyPost → Markdown",
+            "w.threadsdl": "ThreadsDownloader",
+            "w.imagetools": "ImageTools 下图 ZIP",
+            "w.redditmd": "Reddit MD Exporter",
+            "w.igdl": "打开 IG 下载站",
+            "w.fbdl": "打开 FB 媒体下载站",
+            "w.saverpin": "SaverPin 下图/视频",
+            "w.pinsuite": "PinSuite 下 Pin",
+            "w.dmpage": "本页视频直链/下载",
+            "w.anypostIf": "AnyPost（若支持）",
+            "w.anypostPublic": "AnyPost（公开帖）",
+            "toast.fabOn": "已开启帖子旁悬浮按钮",
+            "toast.fabOff": "已关闭帖子旁悬浮按钮",
+            "toast.fabOffRecover": "已关闭帖子旁悬浮按钮（再点总开关可恢复）",
+            "toast.locked": "已锁定总开关位置",
+            "toast.unlocked": "已解锁，可拖动总开关",
+            "toast.masterHidden": "已隐藏总开关（油猴菜单可再显示）",
+            "toast.masterShown": "已显示总开关",
+            "toast.masterReset": "已恢复总开关默认位置",
+            "tip.clickOn": "点击：开启帖子旁悬浮",
+            "tip.clickOff": "点击：关闭帖子旁悬浮",
+            "tip.locked": "已锁定位置",
+            "tip.unlocked": "未锁定，可拖动",
+            "tip.longPress": "长按可切换锁定",
+            "btn.inline": "导出 Markdown"
+        },
+        en: {
+            "lang.label": "Language",
+            "lang.aria": "Panel language",
+            "h.local": "Local",
+            "h.extMobile": "External tools (optional)",
+            "h.web": "Web tools (more reliable / can export ZIP)",
+            "h.fab": "Settings · inline button by posts",
+            "h.master": "Settings · master switch",
+            "m.zip": "Download MD + images/videos",
+            "m.md": "Download Markdown only",
+            "m.imgs": "Images/videos only",
+            "m.copy": "Copy Markdown",
+            "m.pdf": "Print / save as PDF",
+            "m.1dm": "1DM / 1DM+ — download direct media links",
+            "m.ytdlnis": "YTDLnis app download (generic)",
+            "m.fabOn": "Turn on the inline button by posts",
+            "m.fabOff": "Turn off the inline button by posts",
+            "m.masterLock": "Lock master switch position",
+            "m.masterUnlock": "Unlock master switch position",
+            "m.masterHide": "Hide master switch button",
+            "m.masterShow": "Show master switch button",
+            "m.masterReset": "Reset master switch position",
+            "w.xtracticle": "Xtracticle (ZIP + images)",
+            "w.anypost": "AnyPost → Markdown",
+            "w.threadsdl": "ThreadsDownloader",
+            "w.imagetools": "ImageTools — image ZIP",
+            "w.redditmd": "Reddit MD Exporter",
+            "w.igdl": "Open an IG download site",
+            "w.fbdl": "Open an FB media download site",
+            "w.saverpin": "SaverPin — images/videos",
+            "w.pinsuite": "PinSuite — download pins",
+            "w.dmpage": "Direct video link / download on this page",
+            "w.anypostIf": "AnyPost (if supported)",
+            "w.anypostPublic": "AnyPost (public posts)",
+            "toast.fabOn": "Inline button by posts enabled",
+            "toast.fabOff": "Inline button by posts disabled",
+            "toast.fabOffRecover": "Inline button by posts disabled (tap the master switch to restore)",
+            "toast.locked": "Master switch position locked",
+            "toast.unlocked": "Unlocked — you can drag the master switch",
+            "toast.masterHidden": "Master switch hidden (re-show it from the userscript menu)",
+            "toast.masterShown": "Master switch shown",
+            "toast.masterReset": "Master switch position reset",
+            "tip.clickOn": "Click: turn on the inline button by posts",
+            "tip.clickOff": "Click: turn off the inline button by posts",
+            "tip.locked": "Position locked",
+            "tip.unlocked": "Not locked — draggable",
+            "tip.longPress": "Long press to toggle lock",
+            "btn.inline": "Export Markdown"
+        },
+        fr: {
+            "lang.label": "Langue",
+            "lang.aria": "Langue du panneau",
+            "h.local": "Local",
+            "h.extMobile": "Outils externes (facultatif)",
+            "h.web": "Outils web (plus stables / export ZIP)",
+            "h.fab": "Réglages · bouton à côté des posts",
+            "h.master": "Réglages · bouton principal",
+            "m.zip": "Télécharger MD + images/vidéos",
+            "m.md": "Télécharger uniquement le Markdown",
+            "m.imgs": "Images/vidéos uniquement",
+            "m.copy": "Copier le Markdown",
+            "m.pdf": "Imprimer / enregistrer en PDF",
+            "m.1dm": "1DM / 1DM+ — télécharger les liens médias directs",
+            "m.ytdlnis": "Téléchargement via l'app YTDLnis (générique)",
+            "m.fabOn": "Activer le bouton à côté des posts",
+            "m.fabOff": "Désactiver le bouton à côté des posts",
+            "m.masterLock": "Verrouiller la position du bouton principal",
+            "m.masterUnlock": "Déverrouiller la position du bouton principal",
+            "m.masterHide": "Masquer le bouton principal",
+            "m.masterShow": "Afficher le bouton principal",
+            "m.masterReset": "Réinitialiser la position du bouton principal",
+            "w.xtracticle": "Xtracticle (ZIP + images)",
+            "w.anypost": "AnyPost → Markdown",
+            "w.threadsdl": "ThreadsDownloader",
+            "w.imagetools": "ImageTools — ZIP des images",
+            "w.redditmd": "Reddit MD Exporter",
+            "w.igdl": "Ouvrir un site de téléchargement IG",
+            "w.fbdl": "Ouvrir un site de téléchargement FB",
+            "w.saverpin": "SaverPin — images/vidéos",
+            "w.pinsuite": "PinSuite — télécharger les pins",
+            "w.dmpage": "Lien direct / téléchargement de la vidéo de cette page",
+            "w.anypostIf": "AnyPost (si pris en charge)",
+            "w.anypostPublic": "AnyPost (posts publics)",
+            "toast.fabOn": "Bouton à côté des posts activé",
+            "toast.fabOff": "Bouton à côté des posts désactivé",
+            "toast.fabOffRecover": "Bouton à côté des posts désactivé (toucher le bouton principal pour le rétablir)",
+            "toast.locked": "Position du bouton principal verrouillée",
+            "toast.unlocked": "Déverrouillé — le bouton principal est déplaçable",
+            "toast.masterHidden": "Bouton principal masqué (réaffichable via le menu du userscript)",
+            "toast.masterShown": "Bouton principal affiché",
+            "toast.masterReset": "Position du bouton principal réinitialisée",
+            "tip.clickOn": "Clic : activer le bouton à côté des posts",
+            "tip.clickOff": "Clic : désactiver le bouton à côté des posts",
+            "tip.locked": "Position verrouillée",
+            "tip.unlocked": "Non verrouillé, déplaçable",
+            "tip.longPress": "Appui long pour verrouiller/déverrouiller",
+            "btn.inline": "Exporter en Markdown"
+        }
+    };
+
+    function upmdT(key) {
+        const d = UPMD_TEXT[getLang()] || UPMD_TEXT.zh;
+        const v = d ? d[key] : undefined;
+        if (typeof v === "string") return v;
+        const fb = UPMD_TEXT.zh[key];
+        return typeof fb === "string" ? fb : String(key);
+    }
+
+    function secHTML(key, first) {
+        return '<div class="upmd-sec' + (first ? ' first' : '') + '">' + upmdT(key) + '</div>';
+    }
+
+    function langBarHTML(withCaption) {
+        const cur = getLang();
+        const cap = withCaption ? '<span class="upmd-lang-cap">' + upmdT("lang.label") + '</span>' : '';
+        const pills = UPMD_LANGS.map(function (l) {
+            const on = l === cur;
+            return '<button type="button" class="upmd-lang-btn' + (on ? ' on' : '') + '" data-lang="' + l +
+                '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(upmdT("lang.aria")) + '">' + LANG_BTN[l] + '</button>';
+        }).join('');
+        return '<div class="upmd-lang-bar" role="group" aria-label="' + esc(upmdT("lang.aria")) + '">' + cap + pills + '</div>';
+    }
+
+    function bindLangBar(root) {
+        if (!root) return;
+        root.querySelectorAll(".upmd-lang-btn").forEach(function (btn) {
+            btn.addEventListener("click", function (ev) {
+                try { ev.preventDefault(); ev.stopPropagation(); } catch (_) {}
+                const lang = btn.getAttribute("data-lang");
+                if (!lang || lang === getLang()) return;
+                setLang(lang);
+                applyLang();
+            });
+        });
+    }
+
+    /** 切换语言后立即重绘面板（菜单保持展开） */
+    function applyLang() {
+        try { syncMasterFab(isFabVisible()); } catch (_) {}
+        try {
+            document.querySelectorAll(".upmd-inline-btn").forEach(function (b) { b.title = upmdT("btn.inline"); });
+        } catch (_) {}
+        try { rebuildMenu(); } catch (_) {}
+    }
+
     const menu = document.createElement("div");
     menu.id = "upmd-menu";
     function rebuildMenu() {
         const webBtns = {
-            x: `
-        <button data-action="web-xtracticle">🌐 Xtracticle（ZIP+图）</button>
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            threads: `
-        <button data-action="web-threads-dl">🌐 ThreadsDownloader</button>
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            reddit: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>
-        <button data-action="web-imagetools">🌐 ImageTools 下图 ZIP</button>
-        <button data-action="web-reddit-md">🌐 Reddit MD Exporter</button>`,
-            instagram: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>
-        <button data-action="web-ig-dl">🌐 打开 IG 下载站</button>`,
-            facebook: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>
-        <button data-action="web-fb-dl">🌐 打开 FB 媒体下载站</button>`,
-            pinterest: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>
-        <button data-action="web-saverpin">🌐 SaverPin 下图/视频</button>
-        <button data-action="web-pinsuite">🌐 PinSuite 下 Pin</button>`,
-            dailymotion: `
-        <button data-action="web-dm-page">🌐 本页视频直链/下载</button>
-        <button data-action="web-anypost">🌐 AnyPost（若支持）</button>`,
-            tiktok: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            telegram: `
-        <button data-action="web-anypost">🌐 AnyPost（公开帖）</button>`,
-            weibo: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            xiaohongshu: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            csdn: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            zhihu: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            generic: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`
+            x: [["w.xtracticle", "web-xtracticle"], ["w.anypost", "web-anypost"]],
+            threads: [["w.threadsdl", "web-threads-dl"], ["w.anypost", "web-anypost"]],
+            reddit: [["w.anypost", "web-anypost"], ["w.imagetools", "web-imagetools"], ["w.redditmd", "web-reddit-md"]],
+            instagram: [["w.anypost", "web-anypost"], ["w.igdl", "web-ig-dl"]],
+            facebook: [["w.anypost", "web-anypost"], ["w.fbdl", "web-fb-dl"]],
+            pinterest: [["w.anypost", "web-anypost"], ["w.saverpin", "web-saverpin"], ["w.pinsuite", "web-pinsuite"]],
+            dailymotion: [["w.dmpage", "web-dm-page"], ["w.anypostIf", "web-anypost"]],
+            tiktok: [["w.anypost", "web-anypost"]],
+            telegram: [["w.anypostPublic", "web-anypost"]],
+            weibo: [["w.anypost", "web-anypost"]],
+            xiaohongshu: [["w.anypost", "web-anypost"]],
+            csdn: [["w.anypost", "web-anypost"]],
+            zhihu: [["w.anypost", "web-anypost"]],
+            generic: [["w.anypost", "web-anypost"]]
         };
+        const webHTML = (webBtns[platform] || webBtns.generic)
+            .map(it => '        <button data-action="' + it[1] + '">🌐 ' + upmdT(it[0]) + '</button>')
+            .join("\n");
+        const masterLocked = (typeof isMasterLocked === "function" && (() => { try { return isMasterLocked(); } catch (_) { return false; } })());
+        const masterHidden = (typeof isMasterHidden === "function" && (() => { try { return isMasterHidden(); } catch (_) { return false; } })());
         menu.innerHTML = `
-        <div style="padding:6px 12px 4px;font-size:11px;color:#94a3b8;user-select:none">本地</div>
-        <button data-action="zip">📦 下载 MD + 图片/视频</button>
-        <button data-action="md">📝 仅下载 Markdown</button>
-        <button data-action="imgs">🖼️ 只下载图片/视频</button>
-        <button data-action="copy">📋 复制 Markdown</button>
-        <button data-action="pdf">🖨️ 打印 / 存 PDF</button>
-        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">外部工具（可选）</div>
-        <button data-action="web-1dm">📲 1DM / 1DM+ 下载媒体直链</button>
-        <button data-action="web-ytdlnis">📲 YTDLnis App 下载（通用）</button>
-        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">网站（更稳 / 可出 ZIP）</div>
-        ${webBtns[platform] || webBtns.generic}
-        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">设置 · 帖子旁悬浮</div>
-        <button data-action="fab-on">👁️ 开启帖子旁悬浮</button>
-        <button data-action="fab-off">🙈 关闭帖子旁悬浮</button>
-        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">设置 · 总开关</div>
-        <button data-action="master-lock">${(typeof isMasterLocked === "function" && (() => { try { return isMasterLocked(); } catch (_) { return false; } })()) ? "🔓 解锁总开关位置" : "🔒 锁定总开关位置"}</button>
-        <button data-action="master-hide">${(typeof isMasterHidden === "function" && (() => { try { return isMasterHidden(); } catch (_) { return false; } })()) ? "📌 显示总开关按钮" : "👻 隐藏总开关按钮"}</button>
-        <button data-action="master-reset-pos">↺ 重置总开关位置</button>
+        ${langBarHTML(true)}
+        ${secHTML("h.local", true)}
+        <button data-action="zip">📦 ${upmdT("m.zip")}</button>
+        <button data-action="md">📝 ${upmdT("m.md")}</button>
+        <button data-action="imgs">🖼️ ${upmdT("m.imgs")}</button>
+        <button data-action="copy">📋 ${upmdT("m.copy")}</button>
+        <button data-action="pdf">🖨️ ${upmdT("m.pdf")}</button>
+        ${secHTML("h.extMobile")}
+        <button data-action="web-1dm">📲 ${upmdT("m.1dm")}</button>
+        <button data-action="web-ytdlnis">📲 ${upmdT("m.ytdlnis")}</button>
+        ${secHTML("h.web")}
+${webHTML}
+        ${secHTML("h.fab")}
+        <button data-action="fab-on">👁️ ${upmdT("m.fabOn")}</button>
+        <button data-action="fab-off">🙈 ${upmdT("m.fabOff")}</button>
+        ${secHTML("h.master")}
+        <button data-action="master-lock">${masterLocked ? "🔓 " + upmdT("m.masterUnlock") : "🔒 " + upmdT("m.masterLock")}</button>
+        <button data-action="master-hide">${masterHidden ? "📌 " + upmdT("m.masterShow") : "👻 " + upmdT("m.masterHide")}</button>
+        <button data-action="master-reset-pos">↺ ${upmdT("m.masterReset")}</button>
     `;
-        menu.querySelectorAll("button").forEach(bindMenuButton);
+        menu.querySelectorAll("button[data-action]").forEach(bindMenuButton);
+        bindLangBar(menu);
     }
 
     // 注意：不可在 MASTER_* / isMasterLocked 初始化前调用 rebuildMenu（会 TDZ 崩掉整脚本）
@@ -654,9 +887,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const locked = isMasterLocked();
         el.textContent = on ? "⚡" : "🚫";
         const tip = [];
-        tip.push(on ? "点击：关闭帖子旁悬浮" : "点击：开启帖子旁悬浮");
-        tip.push(locked ? "已锁定位置" : "未锁定，可拖动");
-        tip.push("长按可切换锁定");
+        tip.push(on ? upmdT("tip.clickOff") : upmdT("tip.clickOn"));
+        tip.push(locked ? upmdT("tip.locked") : upmdT("tip.unlocked"));
+        tip.push(upmdT("tip.longPress"));
         el.title = tip.join(" · ");
         el.setAttribute("aria-label", el.title);
         el.setAttribute("aria-pressed", on ? "true" : "false");
@@ -749,7 +982,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             if (!dragState || dragState.moved) return;
             const next = !isMasterLocked();
             setMasterLocked(next);
-            showToast(next ? "已锁定总开关位置" : "已解锁，可拖动总开关", 2200);
+            showToast(next ? upmdT("toast.locked") : upmdT("toast.unlocked"), 2200);
             suppressClick = true;
             dragState = null;
             fab.classList.remove("upmd-dragging");
@@ -803,7 +1036,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (!moved && !suppressClick) {
             const next = !isFabVisible();
             setFabVisible(next);
-            showToast(next ? "已开启帖子旁悬浮按钮" : "已关闭帖子旁悬浮按钮（再点总开关可恢复）", 2800);
+            showToast(next ? upmdT("toast.fabOn") : upmdT("toast.fabOffRecover"), 2800);
         }
         suppressClick = false;
     }
@@ -863,7 +1096,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "upmd-inline-btn";
-        btn.title = "导出 Markdown";
+        btn.title = upmdT("btn.inline");
         btn.textContent = "⬇";
 
         const open = (e) => {
@@ -1304,7 +1537,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
             const btn = makeInlineBtn(card);
             btn.setAttribute("data-upmd-fb", mobile ? "m" : "d");
-            btn.title = "导出 Markdown";
+            btn.title = upmdT("btn.inline");
             if (mobile) {
                 btn.style.width = "28px";
                 btn.style.height = "28px";
@@ -1904,37 +2137,37 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             // 设置类动作：不禁用按钮、不走解析流程
             if (action === "fab-on" || action === "toggle-fab-on") {
                 setFabVisible(true);
-                showToast("已开启帖子旁悬浮按钮", 2500);
+                showToast(upmdT("toast.fabOn"), 2500);
                 return;
             }
             if (action === "fab-off" || action === "toggle-fab-off") {
                 setFabVisible(false);
-                showToast("已关闭帖子旁悬浮按钮", 2500);
+                showToast(upmdT("toast.fabOff"), 2500);
                 return;
             }
             if (action === "toggle-fab") {
                 const next = !isFabVisible();
                 setFabVisible(next);
-                showToast(next ? "已开启帖子旁悬浮按钮" : "已关闭帖子旁悬浮按钮", 2500);
+                showToast(next ? upmdT("toast.fabOn") : upmdT("toast.fabOff"), 2500);
                 return;
             }
             if (action === "master-lock") {
                 const next = !isMasterLocked();
                 setMasterLocked(next);
-                showToast(next ? "已锁定总开关位置" : "已解锁，可拖动总开关", 2200);
+                showToast(next ? upmdT("toast.locked") : upmdT("toast.unlocked"), 2200);
                 return;
             }
             if (action === "master-hide") {
                 const next = !isMasterHidden();
                 setMasterHidden(next);
-                showToast(next ? "已隐藏总开关（油猴菜单可再显示）" : "已显示总开关", 2500);
+                showToast(next ? upmdT("toast.masterHidden") : upmdT("toast.masterShown"), 2500);
                 return;
             }
             if (action === "master-reset-pos") {
                 gmSet(MASTER_POS_KEY, null);
                 const el = document.getElementById("upmd-fab");
                 if (el) applyMasterPosition(el);
-                showToast("已恢复总开关默认位置", 2000);
+                showToast(upmdT("toast.masterReset"), 2000);
                 return;
             }
             b.disabled = true;

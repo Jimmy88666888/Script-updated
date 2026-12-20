@@ -944,6 +944,503 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         } catch (e) { /* ignore */ }
     }
 
+    // ==================== 面板多语言（中 / EN / FR） ====================
+    // 只翻译面板自有文案：标题、分区、选项、按钮、提示、状态；字幕内容、站点名、文件名等一律不动。
+    // 语言是界面偏好，与字幕配置分开存（key: vsa-lang），恢复默认 / 按站配置都不会重置它。
+    const LANG_STORAGE_KEY = 'vsa-lang';
+    const LANGS = ['zh', 'en', 'fr'];
+    const LANG_TAGS = { zh: '中', en: 'EN', fr: 'FR' };
+    const I18N = {
+        zh: {
+            panelTitle: '字幕调节', langTitle: '界面语言',
+            foldTitle: '收起/展开', foldAria: '收起或展开', closeTitle: '关闭',
+            foldExpand: '展开', foldCollapse: '收起',
+            secBasic: '基础', secHosts: '视频站白名单（自定义）', secOnline: '在线字幕',
+            secOs: 'OpenSubtitles API', secMirror: '镜像字幕 → 本地字幕', secLocal: '本地外挂字幕',
+            enableOverride: '启用样式覆盖', onSuffix: '（开）', offSuffix: '（关）', btnRedetect: '重判',
+            fsOnly: '仅全屏时启用',
+            cropBars: '去四周黑边·裁切铺满（上下/左右黑边均生效，外圈空隙一并压掉）',
+            fabHidden: '隐藏页面设置悬浮按钮',
+            fabLocked: '锁定悬浮按钮位置（锁定后不可拖动）',
+            subStateHidden: '隐藏外挂状态角标（仅全屏时本会显示）',
+            subStateLocked: '锁定外挂状态角标位置（仅全屏显示，可拖动）',
+            perSite: '当前站点单独配置', perSiteHint: '勾选后，本站在面板里改的外观只记在本站；未单独配置的站点仍用全局设置。',
+            thisSite: '当前站点',
+            hostHint: '黑名单站点（新闻/社交/电商等）默认不跑；加到这里的域名会被强制启用，子域自动包含。',
+            hostPh: 'example.com（可粘贴多行/逗号分隔）',
+            btnHostAdd: '添加域名', btnHostAddCur: '加入当前站点', btnHostExport: '导出名单', btnHostImport: '导入名单',
+            hostEmpty: '还没有添加站点', btnDelete: '删除', thisHost: '（本站）',
+            lblFontSize: '字号', unitPx: 'px', lblFontSizeWindow: '非全屏字号',
+            unitPxFollow: 'px（0 = 跟随上面的字号）',
+            lblBottom: '距底部', unitPercent: '%', lblBottomOffset: '位置微调',
+            unitBottomOffset: 'px（正值下移，最多 150px；负值上移，最多 30px）',
+            letterbox: '字幕优先放进底部黑条',
+            cnOnly: '只保留中文字幕（同一画面多语言叠字时，藏掉英文 / 日文 / 韩文行）',
+            cnOnlyHint: '双语字幕（中文 + 英文两行）、播放器同时开了多条字幕轨时生效：只留含汉字的那一行；整段没有汉字就原样显示，不会把字幕弄没。',
+            belowBar: '字幕移到进度条下方（独立覆盖层）', belowBarWith: '：{name}{auto}', autoOn: '默认开',
+            lblOpacity: '透明度', lblColor: '文字颜色', lblStrokeColor: '描边颜色', lblStrokeWidth: '描边粗细',
+            lblBgColor: '背景色', lblBgOpacity: '背景透明度', lblMaxWidth: '最大宽度', lblFontWeight: '字重',
+            weightNormal: '常规', weightMedium: '中等', weightBold: '粗体', weightBlack: '特粗',
+            lockTitle: '锁定滑块防误触', lockTitleLocked: '已锁定，点按解锁',
+            lblQuery: '关键词', queryPh: '剧名，可自行修改',
+            siteZimuku: '字幕库', siteA4k: 'A4k字幕网', siteAssrt: '伪射手网', siteOsOrg: 'OpenSubtitles 中文',
+            autoSearch: '打开面板时自动搜索（每部剧一次）', btnOpenSearch: '打开字幕站搜索',
+            lblSubUrl: '字幕直链', subUrlPh: '粘贴 .srt / .ass / .zip 地址', btnFetchSub: '获取直链字幕',
+            lblOsKey: 'API Key', osKeyPh: '粘贴 API Key，只存本机', btnOsSearch: '搜索字幕列表',
+            osSaved: '已保存', osEmpty: '未填', btnDownload: '下载', unnamed: '(未命名)', dlTimes: '{n} 次下载',
+            mirrorExport: '把镜像字幕整理导出为本地字幕（.srt）',
+            mirrorHint: '勾选后边播边记录当前这句镜像字幕（同一句连续显示只算一条，闪断 1.6 秒内续接）；换视频会重新开始。播完点「导出 .srt」得到标准字幕文件，可再挂回本脚本或播放器。',
+            lblMirrorStat: '已记录', mirrorStat: '{n} 句', btnMirrorSave: '导出 .srt', btnMirrorClear: '清空记录',
+            lblSubFile: '字幕文件', notLoaded: '未加载', btnSubClear: '清除本地字幕', cues: '{n} 条',
+            btnReset: '恢复默认', btnSave: '保存', btnBackup: '备份配置', btnRestore: '恢复配置',
+            footMobile: '手机操作：点悬浮按钮打开面板，拖动按钮可换位置。',
+            footPc: '快捷键：{panel} 面板 · {toggle} 开关样式',
+            footSites: '已适配：B站 / YouTube / 爱奇艺 / 优酷 / 腾讯 / 芒果 / 西瓜 / Tubi / OnDemandChina / 酷播及 DPlayer·Video.js 等。',
+            footHard: '硬字幕是烧进画面的文字，CSS 调不到；面板顶部会标出当前是硬字幕还是软字幕。',
+            stOff: '已关闭', stOn: '已开启', stOnFs: '已开启 · 仅全屏',
+            typeSoft: '软字幕', typeHard: '硬字幕', typeNone: '无字幕', typeUnknown: '待判断',
+            detailAuto: '打开面板后自动判断', detailNoVideo: '页面里还没找到视频', detailJudging: '判断中…',
+            detailHardSampled: '画面底部采样到烧录文字（{n}/8 帧），CSS 改不到',
+            detailHardBlocked: '没有可分离的字幕轨/字幕层，画面受跨域或 DRM 保护无法采样（硬字幕常见）',
+            detailPaused: '视频暂停中，播放几秒后再点「重判」更准',
+            detailOneFrame: '仅 1 帧采样到疑似文字，可点「重判」再确认',
+            detailNoSub: '没有字幕轨/字幕层，画面底部也没检测到文字',
+            detailGone: '字幕轨/字幕层已消失，可点「重判」确认',
+            sigLocal: '脚本外挂 {n} 条', sigTrackLoaded: '原生字幕轨 {n} 条已加载',
+            sigTrack: '原生字幕轨 {n} 条', sigDom: '站点字幕层「{t}」', qstatEp: '标题里识别到第 {n} 集',
+        },
+        en: {
+            panelTitle: 'Subtitles', langTitle: 'Language',
+            foldTitle: 'Collapse / expand', foldAria: 'Collapse or expand', closeTitle: 'Close',
+            foldExpand: 'Expand', foldCollapse: 'Collapse',
+            secBasic: 'Basic', secHosts: 'Video whitelist (custom)', secOnline: 'Online subtitles',
+            secOs: 'OpenSubtitles API', secMirror: 'Mirror → local subtitles', secLocal: 'Local subtitle file',
+            enableOverride: 'Enable style override', onSuffix: ' (on)', offSuffix: ' (off)', btnRedetect: 'Re-check',
+            fsOnly: 'Only when fullscreen',
+            cropBars: 'Crop black bars to fill (top/bottom and left/right bars, outer gaps included)',
+            fabHidden: 'Hide the floating button',
+            fabLocked: 'Lock floating button position (no dragging)',
+            subStateHidden: 'Hide the status badge (normally shown in fullscreen)',
+            subStateLocked: 'Lock badge position (fullscreen only, draggable)',
+            perSite: 'Per-site settings for', perSiteHint: 'When checked, appearance changes apply only to this site; other sites keep the global settings.',
+            thisSite: 'this site',
+            hostHint: 'Blocklisted sites (news / social / shopping) are skipped by default; domains added here are forced on, subdomains included.',
+            hostPh: 'example.com (multiple lines or commas allowed)',
+            btnHostAdd: 'Add domain', btnHostAddCur: 'Add this site', btnHostExport: 'Export list', btnHostImport: 'Import list',
+            hostEmpty: 'No sites added yet', btnDelete: 'Delete', thisHost: ' (this site)',
+            lblFontSize: 'Size', unitPx: 'px', lblFontSizeWindow: 'Windowed size',
+            unitPxFollow: 'px (0 = follow the size above)',
+            lblBottom: 'Distance from bottom', unitPercent: '%', lblBottomOffset: 'Fine-tune position',
+            unitBottomOffset: 'px (positive = down, max 150px; negative = up, max 30px)',
+            letterbox: 'Prefer the bottom black bar',
+            cnOnly: 'Keep Chinese subtitles only (hide English / Japanese / Korean lines)',
+            cnOnlyHint: 'For bilingual subtitles (Chinese + English) and multiple tracks: only the line with Chinese characters stays; if a block has none, it shows as-is.',
+            belowBar: 'Move subtitles below the progress bar (separate layer)', belowBarWith: ': {name}{auto}', autoOn: ' · default on',
+            lblOpacity: 'Opacity', lblColor: 'Text color', lblStrokeColor: 'Outline color', lblStrokeWidth: 'Outline width',
+            lblBgColor: 'Background color', lblBgOpacity: 'Background opacity', lblMaxWidth: 'Max width', lblFontWeight: 'Weight',
+            weightNormal: 'Normal', weightMedium: 'Medium', weightBold: 'Bold', weightBlack: 'Black',
+            lockTitle: 'Lock slider (prevent accidental changes)', lockTitleLocked: 'Locked — tap to unlock',
+            lblQuery: 'Keyword', queryPh: 'Title — editable',
+            siteZimuku: 'Zimuku', siteA4k: 'A4k subtitles', siteAssrt: 'Assrt', siteOsOrg: 'OpenSubtitles (Chinese)',
+            autoSearch: 'Auto search on open (once per title)', btnOpenSearch: 'Open subtitle search',
+            lblSubUrl: 'Direct subtitle link', subUrlPh: 'Paste a .srt / .ass / .zip URL', btnFetchSub: 'Fetch subtitle',
+            lblOsKey: 'API Key', osKeyPh: 'Paste API key (stored locally only)', btnOsSearch: 'Search subtitles',
+            osSaved: 'Saved', osEmpty: 'Not set', btnDownload: 'Get', unnamed: '(unnamed)', dlTimes: '{n} downloads',
+            mirrorExport: 'Export mirrored subtitles as a local .srt',
+            mirrorHint: 'When checked, the current mirrored line is recorded as it plays (one entry per continuous cue; gaps under 1.6s merge); changing video restarts. Export .srt at the end and load it here or in the player.',
+            lblMirrorStat: 'Recorded', mirrorStat: '{n} lines', btnMirrorSave: 'Export .srt', btnMirrorClear: 'Clear',
+            lblSubFile: 'Subtitle file', notLoaded: 'Not loaded', btnSubClear: 'Clear local subtitle', cues: '{n} cues',
+            btnReset: 'Reset', btnSave: 'Save', btnBackup: 'Back up config', btnRestore: 'Restore config',
+            footMobile: 'Mobile: tap the floating button to open the panel; drag it to move.',
+            footPc: 'Hotkeys: {panel} panel · {toggle} style on/off',
+            footSites: 'Works on Bilibili / YouTube / iQIYI / Youku / Tencent / Mango / Xigua / Tubi / OnDemandChina / Kupu, plus DPlayer · Video.js.',
+            footHard: 'Burned-in subtitles cannot be styled with CSS; the badge at the top shows hard or soft.',
+            stOff: 'Off', stOn: 'On', stOnFs: 'On · fullscreen only',
+            typeSoft: 'Soft subtitles', typeHard: 'Hard subtitles', typeNone: 'No subtitles', typeUnknown: 'Detecting',
+            detailAuto: 'Detected automatically after opening the panel', detailNoVideo: 'No video found on this page yet', detailJudging: 'Checking…',
+            detailHardSampled: 'Burned-in text sampled at the bottom ({n}/8 frames); CSS cannot reach it',
+            detailHardBlocked: 'No separable subtitle track or layer, and frames are blocked by CORS/DRM (typical of hard subtitles)',
+            detailPaused: 'Video paused — play a few seconds, then tap Re-check',
+            detailOneFrame: 'Only 1 frame looked like text; tap Re-check to confirm',
+            detailNoSub: 'No subtitle track or layer, and no text detected at the bottom',
+            detailGone: 'Subtitle track or layer disappeared; tap Re-check',
+            sigLocal: 'Script layer: {n} cues', sigTrackLoaded: 'Native tracks: {n} loaded',
+            sigTrack: 'Native tracks: {n}', sigDom: 'Site caption layer “{t}”', qstatEp: 'Detected episode {n} in the title',
+        },
+        fr: {
+            panelTitle: 'Sous-titres', langTitle: 'Langue de l’interface',
+            foldTitle: 'Réduire / développer', foldAria: 'Réduire ou développer', closeTitle: 'Fermer',
+            foldExpand: 'Développer', foldCollapse: 'Réduire',
+            secBasic: 'Général', secHosts: 'Liste blanche de sites (perso.)', secOnline: 'Sous-titres en ligne',
+            secOs: 'OpenSubtitles API', secMirror: 'Miroir → sous-titres locaux', secLocal: 'Sous-titres locaux',
+            enableOverride: 'Activer le remplacement de style', onSuffix: ' (activé)', offSuffix: ' (désactivé)', btnRedetect: 'Revérifier',
+            fsOnly: 'Uniquement en plein écran',
+            cropBars: 'Rogner les bandes noires (haut/bas et gauche/droite, marges comprises)',
+            fabHidden: 'Masquer le bouton flottant',
+            fabLocked: 'Verrouiller la position du bouton flottant (non déplaçable)',
+            subStateHidden: 'Masquer le badge d’état (affiché en plein écran)',
+            subStateLocked: 'Verrouiller la position du badge (plein écran, déplaçable)',
+            perSite: 'Réglages propres au site', perSiteHint: 'Une fois coché, les réglages visuels ne s’appliquent qu’à ce site ; les autres gardent les réglages globaux.',
+            thisSite: 'ce site',
+            hostHint: 'Les sites bloqués (actualités / réseaux sociaux / e-commerce) sont ignorés par défaut ; les domaines ajoutés ici sont forcés, sous-domaines compris.',
+            hostPh: 'example.com (plusieurs lignes ou virgules acceptées)',
+            btnHostAdd: 'Ajouter le domaine', btnHostAddCur: 'Ajouter ce site', btnHostExport: 'Exporter la liste', btnHostImport: 'Importer la liste',
+            hostEmpty: 'Aucun site ajouté', btnDelete: 'Supprimer', thisHost: ' (ce site)',
+            lblFontSize: 'Taille', unitPx: 'px', lblFontSizeWindow: 'Taille hors plein écran',
+            unitPxFollow: 'px (0 = suivre la taille ci-dessus)',
+            lblBottom: 'Distance depuis le bas', unitPercent: '%', lblBottomOffset: 'Ajustement fin',
+            unitBottomOffset: 'px (positif = vers le bas, max 150 px ; négatif = vers le haut, max 30 px)',
+            letterbox: 'Placer de préférence dans la bande noire du bas',
+            cnOnly: 'Garder uniquement les sous-titres chinois (masquer les lignes anglaises / japonaises / coréennes)',
+            cnOnlyHint: 'Pour les sous-titres bilingues (chinois + anglais) et les pistes multiples : seule la ligne avec des caractères chinois est gardée ; sinon tout reste affiché.',
+            belowBar: 'Placer les sous-titres sous la barre de progression (calque séparé)', belowBarWith: ' : {name}{auto}', autoOn: ' · par défaut',
+            lblOpacity: 'Opacité', lblColor: 'Couleur du texte', lblStrokeColor: 'Couleur du contour', lblStrokeWidth: 'Épaisseur du contour',
+            lblBgColor: 'Couleur du fond', lblBgOpacity: 'Opacité du fond', lblMaxWidth: 'Largeur max', lblFontWeight: 'Graisse',
+            weightNormal: 'Normal', weightMedium: 'Moyen', weightBold: 'Gras', weightBlack: 'Très gras',
+            lockTitle: 'Verrouiller le curseur (anti-fausse manip)', lockTitleLocked: 'Verrouillé — appuyez pour déverrouiller',
+            lblQuery: 'Mot-clé', queryPh: 'Titre — modifiable',
+            siteZimuku: 'Zimuku', siteA4k: 'A4k sous-titres', siteAssrt: 'Assrt', siteOsOrg: 'OpenSubtitles (chinois)',
+            autoSearch: 'Recherche auto à l’ouverture (une fois par titre)', btnOpenSearch: 'Ouvrir la recherche',
+            lblSubUrl: 'Lien direct', subUrlPh: 'Collez une URL .srt / .ass / .zip', btnFetchSub: 'Télécharger le sous-titre',
+            lblOsKey: 'API Key', osKeyPh: 'Collez la clé API (stockée en local)', btnOsSearch: 'Rechercher des sous-titres',
+            osSaved: 'Enregistrée', osEmpty: 'Non renseignée', btnDownload: 'Prendre', unnamed: '(sans nom)', dlTimes: '{n} téléchargements',
+            mirrorExport: 'Exporter les sous-titres miroir en .srt local',
+            mirrorHint: 'Une fois coché, la ligne miroir en cours est enregistrée pendant la lecture (une entrée par affichage continu, interruptions < 1,6 s fusionnées) ; changer de vidéo relance. Exportez en .srt à la fin.',
+            lblMirrorStat: 'Enregistré', mirrorStat: '{n} lignes', btnMirrorSave: 'Exporter .srt', btnMirrorClear: 'Effacer',
+            lblSubFile: 'Fichier de sous-titres', notLoaded: 'Non chargé', btnSubClear: 'Retirer le sous-titre local', cues: '{n} entrées',
+            btnReset: 'Réinitialiser', btnSave: 'Enregistrer', btnBackup: 'Sauvegarder la config', btnRestore: 'Restaurer la config',
+            footMobile: 'Mobile : touchez le bouton flottant pour ouvrir le panneau ; faites-le glisser pour le déplacer.',
+            footPc: 'Raccourcis : {panel} panneau · {toggle} style on/off',
+            footSites: 'Compatible : Bilibili / YouTube / iQIYI / Youku / Tencent / Mango / Xigua / Tubi / OnDemandChina / Kupu, ainsi que DPlayer · Video.js.',
+            footHard: 'Les sous-titres incrustés ne peuvent pas être stylés en CSS ; le badge en haut indique le type.',
+            stOff: 'Désactivé', stOn: 'Activé', stOnFs: 'Activé · plein écran uniquement',
+            typeSoft: 'Sous-titres souples', typeHard: 'Sous-titres incrustés', typeNone: 'Aucun sous-titre', typeUnknown: 'En cours',
+            detailAuto: 'Détecté automatiquement à l’ouverture du panneau', detailNoVideo: 'Aucune vidéo trouvée sur la page', detailJudging: 'Vérification…',
+            detailHardSampled: 'Texte incrusté détecté en bas ({n}/8 images) ; le CSS n’y accède pas',
+            detailHardBlocked: 'Aucune piste ni calque séparable, et l’image est bloquée par CORS/DRM (typique des sous-titres incrustés)',
+            detailPaused: 'Vidéo en pause — lisez quelques secondes puis « Revérifier »',
+            detailOneFrame: 'Une seule image ressemble à du texte ; relancez « Revérifier »',
+            detailNoSub: 'Ni piste ni calque de sous-titres, et aucun texte détecté en bas',
+            detailGone: 'Piste ou calque disparu ; appuyez sur « Revérifier »',
+            sigLocal: 'Calque du script : {n} entrées', sigTrackLoaded: 'Pistes natives : {n} chargées',
+            sigTrack: 'Pistes natives : {n}', sigDom: 'Calque du site « {t} »', qstatEp: 'Épisode {n} détecté dans le titre',
+        },
+    };
+
+    function loadLang() {
+        let raw = null;
+        try { raw = (typeof GM_getValue === 'function') ? GM_getValue(LANG_STORAGE_KEY, null) : null; } catch (e) { raw = null; }
+        if (!raw) { try { raw = localStorage.getItem(LANG_STORAGE_KEY); } catch (e) { raw = null; } }
+        const code = String(raw || '').trim().toLowerCase();
+        return LANGS.indexOf(code) >= 0 ? code : 'zh';
+    }
+
+    function saveLang(code) {
+        try { if (typeof GM_setValue === 'function') GM_setValue(LANG_STORAGE_KEY, code); } catch (e) { /* ignore */ }
+        try { localStorage.setItem(LANG_STORAGE_KEY, code); } catch (e) { /* ignore */ }
+    }
+
+    let uiLang = loadLang();
+
+    /** 取面板文案：缺词回退中文，再缺回退 key；{name} 形式按 vars 替换 */
+    function t(key, vars) {
+        const pack = I18N[uiLang] || I18N.zh;
+        let s = (pack && pack[key] !== undefined) ? pack[key] : I18N.zh[key];
+        if (s === undefined || s === null) return key;
+        if (vars) {
+            s = String(s).replace(/\{(\w+)\}/g, (m, k) => (vars[k] === undefined ? m : String(vars[k])));
+        }
+        return s;
+    }
+
+    /** 词典串贴进 innerHTML 前转义（词典只有纯文本，属于保险措施） */
+    function escHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    /** 反向表：面板中文原文 → 词典 key。面板模板里的静态中文按原文查表翻译，模板本身不必逐句改写。 */
+    const ZH_TO_KEY = (() => {
+        const map = Object.create(null);
+        Object.keys(I18N.zh).forEach((k) => {
+            const v = I18N.zh[k];
+            if (v && map[v] === undefined) map[v] = k;
+        });
+        return map;
+    })();
+
+    /** 中文原文 → 当前语言；查不到就原样返回（站点名、文件名、字幕内容都不参与翻译）。首尾空白原样保留。
+     *  被 span 切开的括号碎片（如「当前站点单独配置（」）先拆边缘括号再查词，非中文时括号转半角。 */
+    function trText(raw) {
+        const v = String(raw);
+        const core = v.trim();
+        if (!core) return v;
+        const key = ZH_TO_KEY[core];
+        if (key) return v.replace(core, () => t(key));
+        const m = core.match(/^([（(]?)([\s\S]*?)([）)]?)$/);
+        if (m && m[2] && ZH_TO_KEY[m[2]]) {
+            const out = t(ZH_TO_KEY[m[2]]);
+            const pre = m[1] ? (uiLang === 'zh' ? m[1] : ' (') : '';
+            const post = m[3] ? (uiLang === 'zh' ? m[3] : ')') : '';
+            return v.replace(core, () => pre + out + post);
+        }
+        // 片段以左括号收尾（「当前站点单独配置（」+ 站点名 + 「）」），括号归前一段
+        const mEnd = core.match(/^(.*?)([（(])$/);
+        if (mEnd && mEnd[1] && ZH_TO_KEY[mEnd[1]]) {
+            const out = t(ZH_TO_KEY[mEnd[1]]);
+            return v.replace(core, () => out + (uiLang === 'zh' ? mEnd[2] : ' ('));
+        }
+        // 只剩一个收尾括号：非中文统一转半角
+        if (uiLang !== 'zh' && /^[）)]$/.test(core)) return v.replace(core, () => ')');
+        return v;
+    }
+
+    // 面板静态文案：首次渲染时记下中文原文，切语言时按原文重翻（否则翻过一次就找不到原文了）
+    let panelZhTexts = [];
+    let panelZhAttrs = [];
+    // 这些节点的文字由刷新函数按 t() 现取，值会随状态变，不能走原文缓存
+    const PANEL_DYN_SEL = '#vsa-onoff, .vsa-status-text, .vsa-subtype-pill, #vsa-subtypedetail, #vsa-mirrorstat, #vsa-substat, #vsa-osstat, #vsa-querystat, #vsa-host-list, #vsa-oslist, #vsa-sitekey, #vsa-belowbar-label';
+    const PANEL_ATTRS = ['title', 'placeholder', 'aria-label'];
+
+    /** 收集面板静态文案（中文原文）并立即翻成当前语言；同一份 DOM 只做一次 */
+    function applyPanelLang(root) {
+        if (!root) return;
+        panelZhTexts = [];
+        panelZhAttrs = [];
+        const WHAT = (typeof NodeFilter !== 'undefined' && NodeFilter.SHOW_TEXT) ? NodeFilter.SHOW_TEXT : 4;
+        let walker = null;
+        try { walker = document.createTreeWalker(root, WHAT, null); } catch (e) { walker = null; }
+        const pushText = (node) => {
+            const raw = node.nodeValue;
+            if (!raw || !/\S/.test(raw)) return;
+            panelZhTexts.push({ node: node, zh: raw });
+            const out = trText(raw);
+            if (out !== raw) { try { node.nodeValue = out; } catch (e) { /* ignore */ } }
+        };
+        if (walker) {
+            let n = walker.nextNode();
+            while (n) {
+                const holder = n.parentElement;
+                if (holder && !holder.closest(PANEL_DYN_SEL)) pushText(n);
+                n = walker.nextNode();
+            }
+        }
+        root.querySelectorAll('*').forEach((el) => {
+            if (el.closest(PANEL_DYN_SEL) || el.closest('.vsa-lock') || el.closest('.vsa-fold')) return;
+            PANEL_ATTRS.forEach((attr) => {
+                const val = el.getAttribute ? el.getAttribute(attr) : '';
+                if (!val || !/\S/.test(val)) return;
+                panelZhAttrs.push({ el: el, attr: attr, zh: val });
+                const out = trText(val);
+                if (out !== val) { try { el.setAttribute(attr, out); } catch (e) { /* ignore */ } }
+            });
+        });
+    }
+
+    /** 切语言后不重建面板：静态文案按缓存原文重翻，动态文案交给各刷新函数按 t() 重取 */
+    function refreshPanelLangUi() {
+        if (!panelEl || !panelEl.isConnected) return;
+        panelZhTexts.forEach((it) => { try { it.node.nodeValue = trText(it.zh); } catch (e) { /* ignore */ } });
+        panelZhAttrs.forEach((it) => { try { it.el.setAttribute(it.attr, trText(it.zh)); } catch (e) { /* ignore */ } });
+        try { refreshPanelStatus(); } catch (e) { /* ignore */ }
+        try { refreshPanelSubType(); } catch (e) { /* ignore */ }
+        try { refreshPanelSubstatus(); } catch (e) { /* ignore */ }
+        try { mirrorRefreshStat(); } catch (e) { /* ignore */ }
+        const osStat = panelEl.querySelector('#vsa-osstat');
+        if (osStat) osStat.textContent = t(config.osApiKey ? 'osSaved' : 'osEmpty');
+        const below = panelEl.querySelector('#vsa-belowbar-label');
+        if (below) below.textContent = belowBarLabelText();
+        if (typeof panelEl.__vsaRenderHosts === 'function') { try { panelEl.__vsaRenderHosts(); } catch (e) { /* ignore */ } }
+        if (Array.isArray(panelEl.__vsaOsRows)) { try { renderOsList(panelEl, panelEl.__vsaOsRows); } catch (e) { /* ignore */ } }
+        panelEl.querySelectorAll('.vsa-lang [data-lang]').forEach((b) => {
+            const on = b.getAttribute('data-lang') === uiLang;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            b.title = t('langTitle');
+        });
+        const foldBtn = panelEl.querySelector('.vsa-fold');
+        if (foldBtn) {
+            foldBtn.title = panelEl.classList.contains('is-collapsed') ? t('foldExpand') : t('foldTitle');
+            foldBtn.setAttribute('aria-label', t('foldAria'));
+        }
+    }
+
+    /** 「字幕移到进度条下方」标签的整句（带站点档案名、是否默认开），打开面板和切语言共用 */
+    function belowBarLabelText() {
+        const base = t('belowBar');
+        let prof = null;
+        try { prof = currentSubProfile(); } catch (e) { prof = null; }
+        if (!prof) return base;
+        return base + t('belowBarWith', { name: prof.name, auto: prof.auto ? t('autoOn') : '' });
+    }
+
+    // 面板操作反馈（toast）按整句中文原样匹配换语言；带变量的用 $1 回填。
+    // 只影响提示文字，不改任何判定逻辑；匹配不上的原文照旧显示。
+    const TOAST_I18N = {
+        en: [
+            [/^已导出当前配置$/, 'Backup exported'],
+            [/^已恢复配置，页面将刷新生效$/, 'Config restored; the page will refresh'],
+            [/^已换视频，镜像字幕记录重新开始（上一集 (\d+) 句已清空，切集前请先导出）$/, 'Video changed — mirror recording restarted ($1 lines from the previous video cleared; export before switching)'],
+            [/^还没记录到可用字幕：先勾选并播放一段，再导出$/, 'Nothing recorded yet — enable it, play a while, then export'],
+            [/^导出失败：(.*)$/, 'Export failed: $1'],
+            [/^已导出 (\d+) 句字幕：(.*)$/, 'Exported $1 lines: $2'],
+            [/^自动搜索需要先在面板填 OpenSubtitles API Key$/, 'Auto search needs an OpenSubtitles API key in the panel'],
+            [/^已自动打开(.*)搜索$/, 'Opened $1 search'],
+            [/^浏览器拦截了自动打开，请点“打开字幕站搜索”$/, 'The browser blocked the new tab — tap “Open subtitle search”'],
+            [/^当前管理器未开放跨站请求，请改用「本地外挂字幕」选文件$/, 'This userscript manager blocks cross-site requests — use “Local subtitle file” instead'],
+            [/^当前管理器未开放跨站请求$/, 'This userscript manager blocks cross-site requests'],
+            [/^正在获取字幕…$/, 'Fetching subtitles…'],
+            [/^下载失败：HTTP (\d+)$/, 'Download failed: HTTP $1'],
+            [/^压缩包里没找到字幕文件$/, 'No subtitle file inside the archive'],
+            [/^没解析到字幕条目$/, 'No subtitle cues parsed'],
+            [/^已加载 (\d+) 条字幕$/, 'Loaded $1 cues'],
+            [/^字幕解析失败$/, 'Subtitle parsing failed'],
+            [/^下载失败：网络或站点限制$/, 'Download failed: network or site restriction'],
+            [/^下载超时$/, 'Download timed out'],
+            [/^先在面板里填 OpenSubtitles API Key$/, 'Fill in the OpenSubtitles API key in the panel first'],
+            [/^正在搜索 OpenSubtitles…$/, 'Searching OpenSubtitles…'],
+            [/^搜索失败：(.*)$/, 'Search failed: $1'],
+            [/^申请下载链接…$/, 'Requesting download link…'],
+            [/^没拿到下载地址$/, 'No download link returned'],
+            [/^已加载，今日剩余 (\d+) 次$/, 'Loaded — $1 downloads left today'],
+            [/^下载失败：(.*)$/, 'Download failed: $1'],
+            [/^已清除本地字幕$/, 'Local subtitle cleared'],
+            [/^角标已锁定：面板里点「锁定角标」解锁后可拖动$/, 'Badge locked — unlock it in the panel to drag'],
+            [/^打开面板失败：(.*)$/, 'Failed to open the panel: $1'],
+            [/^先填剧名$/, 'Enter a title first'],
+            [/^请填 http\(s\) 直链$/, 'Enter an http(s) direct link'],
+            [/^读取文件失败$/, 'Failed to read the file'],
+            [/^开始记录镜像字幕，播完点「导出 \.srt」$/, 'Recording mirrored subtitles — tap “Export .srt” when done'],
+            [/^已停止记录镜像字幕（已有记录仍可导出）$/, 'Stopped recording (existing entries can still be exported)'],
+            [/^还没有记录$/, 'Nothing recorded yet'],
+            [/^已清空镜像字幕记录$/, 'Mirror records cleared'],
+            [/^已锁定，滑动无效$/, 'Locked — slider disabled'],
+            [/^已解锁，可调节$/, 'Unlocked — adjustable'],
+            [/^字幕将压进底部黑条（无黑边时仍按距底部 %）$/, 'Subtitles will sit in the bottom bar (no bars: bottom % still applies)'],
+            [/^只保留中文字幕：其它语言的行已隐藏$/, 'Chinese only — other languages hidden'],
+            [/^已恢复显示全部语言的字幕$/, 'All languages shown again'],
+            [/^字幕已改到进度条下方显示（(.*)），可用「位置微调」继续上下挪$/, 'Subtitles moved below the progress bar ($1); use “Fine-tune position” to shift them'],
+            [/^已恢复播放器内定位$/, 'Back inside the player'],
+            [/^已还原原始画面比例（黑边回来）$/, 'Original aspect ratio restored (bars are back)'],
+            [/^当前没有可去除的黑边，去黑边不生效$/, 'No black bars to crop — nothing changes'],
+            [/^已去除上下黑边：画面铺满，左右两侧会被裁掉$/, 'Top/bottom bars cropped — the sides get cut'],
+            [/^已去除左右黑边：画面铺满，上下两侧会被裁掉$/, 'Left/right bars cropped — top/bottom get cut'],
+            [/^已裁切黑边：画面铺满全屏$/, 'Bars cropped — the frame fills the screen'],
+            [/^已显示页面悬浮按钮$/, 'Floating button shown'],
+            [/^已隐藏页面悬浮按钮（仍可用菜单打开面板）$/, 'Floating button hidden (the menu still opens the panel)'],
+            [/^悬浮按钮位置已锁定$/, 'Floating button locked'],
+            [/^悬浮按钮已解锁，可拖动调整位置$/, 'Floating button unlocked — drag to move'],
+            [/^已显示外挂状态角标（全屏时）$/, 'Status badge shown (fullscreen)'],
+            [/^已隐藏外挂状态角标$/, 'Status badge hidden'],
+            [/^外挂状态角标已锁定$/, 'Badge locked'],
+            [/^外挂状态角标已解锁，全屏时可拖动$/, 'Badge unlocked — draggable in fullscreen'],
+            [/^已启用按站配置：(.*)$/, 'Per-site settings on: $1'],
+            [/^已关闭按站配置，本站在用全局设置$/, 'Per-site settings off — this site uses the global config'],
+            [/^已移出白名单：(.*)$/, 'Removed from the whitelist: $1'],
+            [/^没有识别到有效域名$/, 'No valid domain found'],
+            [/^已加入 (\d+) 个站点（刷新后对已打开的页面完全生效）$/, 'Added $1 site(s) — refresh open pages to apply'],
+            [/^已导入 (\d+) 个站点（刷新后生效）$/, 'Imported $1 site(s) — refresh to apply'],
+            [/^这些站点已在名单里$/, 'Those sites are already in the list'],
+            [/^白名单为空$/, 'The whitelist is empty'],
+            [/^已导出 (\d+) 个站点$/, 'Exported $1 site(s)'],
+            [/^已保存$/, 'Saved'],
+            [/^已恢复默认$/, 'Defaults restored'],
+        ],
+        fr: [
+            [/^已导出当前配置$/, 'Sauvegarde exportée'],
+            [/^已恢复配置，页面将刷新生效$/, 'Configuration restaurée ; la page va se rafraîchir'],
+            [/^已换视频，镜像字幕记录重新开始（上一集 (\d+) 句已清空，切集前请先导出）$/, 'Vidéo changée — enregistrement miroir relancé ($1 lignes de la vidéo précédente effacées ; exportez avant de changer)'],
+            [/^还没记录到可用字幕：先勾选并播放一段，再导出$/, 'Rien d’enregistré — activez, lisez un moment, puis exportez'],
+            [/^导出失败：(.*)$/, 'Échec de l’export : $1'],
+            [/^已导出 (\d+) 句字幕：(.*)$/, '$1 lignes exportées : $2'],
+            [/^自动搜索需要先在面板填 OpenSubtitles API Key$/, 'La recherche auto nécessite une clé API OpenSubtitles dans le panneau'],
+            [/^已自动打开(.*)搜索$/, 'Recherche $1 ouverte'],
+            [/^浏览器拦截了自动打开，请点“打开字幕站搜索”$/, 'Le navigateur a bloqué l’ouverture — touchez « Ouvrir la recherche »'],
+            [/^当前管理器未开放跨站请求，请改用「本地外挂字幕」选文件$/, 'Ce gestionnaire bloque les requêtes inter-sites — utilisez « Sous-titres locaux »'],
+            [/^当前管理器未开放跨站请求$/, 'Ce gestionnaire bloque les requêtes inter-sites'],
+            [/^正在获取字幕…$/, 'Récupération des sous-titres…'],
+            [/^下载失败：HTTP (\d+)$/, 'Échec du téléchargement : HTTP $1'],
+            [/^压缩包里没找到字幕文件$/, 'Aucun fichier de sous-titres dans l’archive'],
+            [/^没解析到字幕条目$/, 'Aucune entrée de sous-titres analysée'],
+            [/^已加载 (\d+) 条字幕$/, '$1 entrées chargées'],
+            [/^字幕解析失败$/, 'Échec de l’analyse des sous-titres'],
+            [/^下载失败：网络或站点限制$/, 'Échec du téléchargement : réseau ou restriction du site'],
+            [/^下载超时$/, 'Délai de téléchargement dépassé'],
+            [/^先在面板里填 OpenSubtitles API Key$/, 'Renseignez d’abord la clé API OpenSubtitles dans le panneau'],
+            [/^正在搜索 OpenSubtitles…$/, 'Recherche sur OpenSubtitles…'],
+            [/^搜索失败：(.*)$/, 'Échec de la recherche : $1'],
+            [/^申请下载链接…$/, 'Demande du lien de téléchargement…'],
+            [/^没拿到下载地址$/, 'Aucun lien de téléchargement reçu'],
+            [/^已加载，今日剩余 (\d+) 次$/, 'Chargé — $1 téléchargements restants aujourd’hui'],
+            [/^下载失败：(.*)$/, 'Échec du téléchargement : $1'],
+            [/^已清除本地字幕$/, 'Sous-titre local retiré'],
+            [/^角标已锁定：面板里点「锁定角标」解锁后可拖动$/, 'Badge verrouillé — déverrouillez-le dans le panneau pour le déplacer'],
+            [/^打开面板失败：(.*)$/, 'Échec de l’ouverture du panneau : $1'],
+            [/^先填剧名$/, 'Saisissez d’abord un titre'],
+            [/^请填 http\(s\) 直链$/, 'Saisissez un lien direct http(s)'],
+            [/^读取文件失败$/, 'Échec de lecture du fichier'],
+            [/^开始记录镜像字幕，播完点「导出 \.srt」$/, 'Enregistrement miroir démarré — touchez « Exporter .srt » à la fin'],
+            [/^已停止记录镜像字幕（已有记录仍可导出）$/, 'Enregistrement arrêté (les entrées existantes restent exportables)'],
+            [/^还没有记录$/, 'Rien d’enregistré'],
+            [/^已清空镜像字幕记录$/, 'Enregistrements miroir effacés'],
+            [/^已锁定，滑动无效$/, 'Verrouillé — curseur inactif'],
+            [/^已解锁，可调节$/, 'Déverrouillé — réglable'],
+            [/^字幕将压进底部黑条（无黑边时仍按距底部 %）$/, 'Les sous-titres iront dans la bande noire (sans bande : le % depuis le bas s’applique)'],
+            [/^只保留中文字幕：其它语言的行已隐藏$/, 'Chinois uniquement — autres langues masquées'],
+            [/^已恢复显示全部语言的字幕$/, 'Toutes les langues sont réaffichées'],
+            [/^字幕已改到进度条下方显示（(.*)），可用「位置微调」继续上下挪$/, 'Sous-titres déplacés sous la barre de progression ($1) ; utilisez « Ajustement fin » pour les décaler'],
+            [/^已恢复播放器内定位$/, 'Retour dans le lecteur'],
+            [/^已还原原始画面比例（黑边回来）$/, 'Format d’origine restauré (bandes de retour)'],
+            [/^当前没有可去除的黑边，去黑边不生效$/, 'Aucune bande noire à rogner — rien ne change'],
+            [/^已去除上下黑边：画面铺满，左右两侧会被裁掉$/, 'Bandes haut/bas rognées — les côtés sont coupés'],
+            [/^已去除左右黑边：画面铺满，上下两侧会被裁掉$/, 'Bandes gauche/droite rognées — le haut/bas est coupé'],
+            [/^已裁切黑边：画面铺满全屏$/, 'Bandes rognées — l’image remplit l’écran'],
+            [/^已显示页面悬浮按钮$/, 'Bouton flottant affiché'],
+            [/^已隐藏页面悬浮按钮（仍可用菜单打开面板）$/, 'Bouton flottant masqué (le menu ouvre toujours le panneau)'],
+            [/^悬浮按钮位置已锁定$/, 'Position du bouton flottant verrouillée'],
+            [/^悬浮按钮已解锁，可拖动调整位置$/, 'Bouton flottant déverrouillé — faites-le glisser'],
+            [/^已显示外挂状态角标（全屏时）$/, 'Badge d’état affiché (plein écran)'],
+            [/^已隐藏外挂状态角标$/, 'Badge d’état masqué'],
+            [/^外挂状态角标已锁定$/, 'Badge verrouillé'],
+            [/^外挂状态角标已解锁，全屏时可拖动$/, 'Badge déverrouillé — déplaçable en plein écran'],
+            [/^已启用按站配置：(.*)$/, 'Réglages par site activés : $1'],
+            [/^已关闭按站配置，本站在用全局设置$/, 'Réglages par site désactivés — ce site utilise les réglages globaux'],
+            [/^已移出白名单：(.*)$/, 'Retiré de la liste blanche : $1'],
+            [/^没有识别到有效域名$/, 'Aucun domaine valide reconnu'],
+            [/^已加入 (\d+) 个站点（刷新后对已打开的页面完全生效）$/, '$1 site(s) ajouté(s) — rafraîchissez les pages ouvertes'],
+            [/^已导入 (\d+) 个站点（刷新后生效）$/, '$1 site(s) importé(s) — rafraîchissez pour appliquer'],
+            [/^这些站点已在名单里$/, 'Ces sites sont déjà dans la liste'],
+            [/^白名单为空$/, 'La liste blanche est vide'],
+            [/^已导出 (\d+) 个站点$/, '$1 site(s) exporté(s)'],
+            [/^已保存$/, 'Enregistré'],
+            [/^已恢复默认$/, 'Réglages par défaut restaurés'],
+        ],
+    };
+
+    function localizeToast(msg) {
+        if (!msg || uiLang === 'zh') return msg;
+        const rules = TOAST_I18N[uiLang];
+        if (!rules) return msg;
+        const text = String(msg);
+        for (let i = 0; i < rules.length; i++) {
+            const re = rules[i][0];
+            if (re.test(text)) return text.replace(re, rules[i][1]);
+        }
+        return text;
+    }
+
+    /** 切语言：先存偏好，再原地重刷面板文案（不重建 DOM、不动字幕配置；面板没开就下次打开生效） */
+    function setLang(code) {
+        const next = LANGS.indexOf(code) >= 0 ? code : 'zh';
+        if (next === uiLang) return;
+        uiLang = next;
+        saveLang(next);
+        try { refreshPanelLangUi(); } catch (e) { /* ignore */ }
+    }
+
     // ============ 备份 / 恢复（v1.3.35） ============
     // 配置是单键 JSON，直接连值一起导出；导入整份覆盖后刷新页面生效。
     const BACKUP_SCRIPT = 'video-subtitle-adjust';
@@ -2609,7 +3106,7 @@ aa-videoplayer .vjs-text-track-cue > div,
     function mirrorRefreshStat() {
         if (!panelEl || !panelEl.isConnected) return;
         const stat = panelEl.querySelector('#vsa-mirrorstat');
-        if (stat) stat.textContent = mirrorRecCount() + ' 句';
+        if (stat) stat.textContent = t('mirrorStat', { n: mirrorRecCount() });
         const btn = panelEl.querySelector('#vsa-mirrorsave');
         if (btn) btn.disabled = !mirrorRecCount();
     }
@@ -4433,7 +4930,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 if (!f.file_id) return;
                 rows.push({
                     fileId: f.file_id,
-                    name: f.file_name || '(未命名)',
+                    name: f.file_name || t('unnamed'),
                     lang: a.language || '',
                     dl: a.download_count || 0,
                     release: a.release || (a.feature_details && a.feature_details.title) || '',
@@ -4451,6 +4948,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (!panel || !panel.isConnected) return;
         const box = panel.querySelector('#vsa-oslist');
         if (!box) return;
+        panel.__vsaOsRows = rows;   // 切语言时可按这批数据原样重渲染（按钮/下载次数文案跟着换）
         box.textContent = '';
         box.style.display = rows.length ? 'block' : 'none';
         rows.forEach((r, i) => {
@@ -4464,17 +4962,17 @@ aa-videoplayer .vjs-text-track-cue > div,
             label.title = r.release;
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.textContent = '下载';
+            btn.textContent = t('btnDownload');
             btn.onclick = () => {
                 btn.disabled = true;
                 btn.textContent = '…';
-                osDownload(panel, r, () => { btn.disabled = false; btn.textContent = '下载'; });
+                osDownload(panel, r, () => { btn.disabled = false; btn.textContent = t('btnDownload'); });
             };
             line.appendChild(label);
             line.appendChild(btn);
             const meta = document.createElement('span');
             meta.className = 'vsa-osmeta';
-            meta.textContent = r.lang + ' · ' + r.dl + ' 次下载' + (r.release ? ' · ' + r.release : '');
+            meta.textContent = r.lang + ' · ' + t('dlTimes', { n: r.dl }) + (r.release ? ' · ' + r.release : '');
             item.appendChild(line);
             item.appendChild(meta);
             box.appendChild(item);
@@ -5033,13 +5531,13 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (!panelEl || !panelEl.isConnected) return;
         const el = panelEl.querySelector('#vsa-substat');
         if (!el) return;
-        el.textContent = localCues.length ? localName + ' · ' + localCues.length + ' 条' : '未加载';
+        el.textContent = localCues.length ? localName + ' · ' + t('cues', { n: localCues.length }) : t('notLoaded');
     }
 
     // ---------- 面板 ----------
     function statusText() {
-        if (!config.enabled) return '已关闭';
-        return config.fullscreenOnly ? '已开启 · 仅全屏' : '已开启';
+        if (!config.enabled) return t('stOff');
+        return config.fullscreenOnly ? t('stOnFs') : t('stOn');
     }
 
     /** 面板顶部状态徽标随配置实时刷新（勾选框、Alt+V、恢复默认都会走到这里） */
@@ -5051,7 +5549,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         const enabled = panelEl.querySelector('#vsa-enabled');
         if (enabled) enabled.checked = !!config.enabled;
         const onoff = box.querySelector('#vsa-onoff');
-        if (onoff) onoff.textContent = config.enabled ? '（开）' : '（关）';
+        if (onoff) onoff.textContent = t(config.enabled ? 'onSuffix' : 'offSuffix');
         const txt = box.querySelector('.vsa-status-text');
         if (txt) txt.textContent = statusText();
     }
@@ -5074,19 +5572,29 @@ aa-videoplayer .vjs-text-track-cue > div,
         '#captionsComponent span', '[class*="subtitle-text"] span',
     ];
 
+    // text 改成 key：语言切换后徽标按当前语言现取，不存死中文
     const SUB_KIND_META = {
-        soft: { text: '软字幕', cls: 'is-soft', color: '#4ade80' },
-        hard: { text: '硬字幕', cls: 'is-hard', color: '#fbbf24' },
-        none: { text: '无字幕', cls: 'is-none', color: '#cbd5e1' },
-        unknown: { text: '待判断', cls: 'is-none', color: '#cbd5e1' },
+        soft: { key: 'typeSoft', cls: 'is-soft', color: '#4ade80' },
+        hard: { key: 'typeHard', cls: 'is-hard', color: '#fbbf24' },
+        none: { key: 'typeNone', cls: 'is-none', color: '#cbd5e1' },
+        unknown: { key: 'typeUnknown', cls: 'is-none', color: '#cbd5e1' },
     };
 
-    let subType = { kind: 'unknown', detail: '打开面板后自动判断', at: 0 };
+    let subType = { kind: 'unknown', detailKey: 'detailAuto', vars: null, parts: null, at: 0 };
     let subTypeBusy = false;
 
-    function setSubType(kind, detail) {
-        subType = { kind: kind, detail: detail || '', at: Date.now() };
+    /** detailKey + vars = 可翻译的说明句；parts = 多条软字幕证据（各自一条 key），拼接后再按当前语言渲染 */
+    function setSubType(kind, detailKey, vars, parts) {
+        subType = { kind: kind, detailKey: detailKey || '', vars: vars || null, parts: parts || null, at: Date.now() };
         refreshPanelSubType();
+    }
+
+    function subTypeDetailText() {
+        if (subType.parts && subType.parts.length) {
+            return subType.parts.map((p) => t(p.key, p.vars || null)).join(' · ');
+        }
+        if (subType.detailKey) return t(subType.detailKey, subType.vars || null);
+        return subType.detail || '';
     }
 
     /** 站点字幕层：节点要有可见文字，且位置压在视频画面范围内，避免把正文/弹幕当字幕 */
@@ -5120,7 +5628,7 @@ aa-videoplayer .vjs-text-track-cue > div,
     /** 结构层：所有能证明「字幕是可分离数据」的迹象 */
     function softSubSignals() {
         const out = [];
-        if (localCues.length) out.push('脚本外挂 ' + localCues.length + ' 条');
+        if (localCues.length) out.push({ key: 'sigLocal', vars: { n: localCues.length } });
         const v = pickVideo();
         if (v) {
             let loaded = 0;
@@ -5136,11 +5644,11 @@ aa-videoplayer .vjs-text-track-cue > div,
                 const tags = v.querySelectorAll('track[kind="subtitles"],track[kind="captions"]').length;
                 if (tags > declared) declared = tags;
             } catch (e) { /* ignore */ }
-            if (loaded) out.push('原生字幕轨 ' + loaded + ' 条已加载');
-            else if (declared) out.push('原生字幕轨 ' + declared + ' 条');
+            if (loaded) out.push({ key: 'sigTrackLoaded', vars: { n: loaded } });
+            else if (declared) out.push({ key: 'sigTrack', vars: { n: declared } });
         }
         const dom = visibleDomSubLayer();
-        if (dom) out.push('站点字幕层「' + (dom.text.length > 14 ? dom.text.slice(0, 14) + '…' : dom.text) + '」');
+        if (dom) out.push({ key: 'sigDom', vars: { t: (dom.text.length > 14 ? dom.text.slice(0, 14) + '…' : dom.text) } });
         return out;
     }
 
@@ -5206,38 +5714,38 @@ aa-videoplayer .vjs-text-track-cue > div,
     function detectSubType() {
         if (subTypeBusy) return;
         const v = pickVideo();
-        if (!v) { setSubType('unknown', '页面里还没找到视频'); return; }
+        if (!v) { setSubType('unknown', 'detailNoVideo'); return; }
         subTypeBusy = true;
-        setSubType('unknown', '判断中…');
+        setSubType('unknown', 'detailJudging');
         const hits = { text: 0, clear: 0, blocked: 0, pending: 0 };
         let round = 0;
         const finish = () => {
             subTypeBusy = false;
             const cur = pickVideo();
             if (hits.text >= 2) {
-                setSubType('hard', '画面底部采样到烧录文字（' + hits.text + '/8 帧），CSS 改不到');
+                setSubType('hard', 'detailHardSampled', { n: hits.text });
                 return;
             }
             if (hits.blocked && !hits.clear) {
-                setSubType('hard', '没有可分离的字幕轨/字幕层，画面受跨域或 DRM 保护无法采样（硬字幕常见）');
+                setSubType('hard', 'detailHardBlocked');
                 return;
             }
             if (cur && cur.paused) {
-                setSubType('unknown', '视频暂停中，播放几秒后再点「重判」更准');
+                setSubType('unknown', 'detailPaused');
                 return;
             }
             if (hits.text === 1) {
-                setSubType('unknown', '仅 1 帧采样到疑似文字，可点「重判」再确认');
+                setSubType('unknown', 'detailOneFrame');
                 return;
             }
-            setSubType('none', '没有字幕轨/字幕层，画面底部也没检测到文字');
+            setSubType('none', 'detailNoSub');
         };
         const tick = () => {
             round++;
             const sig = softSubSignals();
             if (sig.length) {
                 subTypeBusy = false;
-                setSubType('soft', sig.join(' · '));
+                setSubType('soft', '', null, sig);
                 return;
             }
             const r = sampleBurnedText();
@@ -5253,10 +5761,10 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (subTypeBusy) return;
         const sig = softSubSignals();
         if (sig.length) {
-            if (subType.kind !== 'soft') setSubType('soft', sig.join(' · '));
+            if (subType.kind !== 'soft') setSubType('soft', '', null, sig);
             return;
         }
-        if (subType.kind === 'soft') setSubType('unknown', '字幕轨/字幕层已消失，可点「重判」确认');
+        if (subType.kind === 'soft') setSubType('unknown', 'detailGone');
     }
 
     function refreshPanelSubType() {
@@ -5264,11 +5772,11 @@ aa-videoplayer .vjs-text-track-cue > div,
         const pill = panelEl.querySelector('.vsa-subtype-pill');
         if (!pill) return;
         const meta = SUB_KIND_META[subType.kind] || SUB_KIND_META.unknown;
-        pill.textContent = meta.text;
+        pill.textContent = t(meta.key);
         pill.classList.remove('is-soft', 'is-hard', 'is-none');
         pill.classList.add(meta.cls);
         const d = panelEl.querySelector('#vsa-subtypedetail');
-        if (d) d.textContent = subType.detail || '';
+        if (d) d.textContent = subTypeDetailText();
     }
 
     // ==================== 外挂字幕状态角标（v2.0.13） ====================
@@ -5633,6 +6141,18 @@ aa-videoplayer .vjs-text-track-cue > div,
 #vsa-settings-panel .vsa-hd { cursor: move; touch-action: none; padding-right: 6px; }
 #vsa-settings-panel .vsa-hd-btns { display: flex; align-items: center; gap: 4px; }
 #vsa-settings-panel .vsa-hd-btns .vsa-close { margin: 0 -4px 0 0; }
+/* 标题栏语言切换：中 / EN / FR，当前语言高亮 */
+#vsa-settings-panel .vsa-lang { display: flex; align-items: center; gap: 3px; margin-right: 4px; }
+#vsa-settings-panel .vsa-lang button {
+    min-width: 38px; height: 34px; padding: 0 8px; margin: 0;
+    border: 1px solid rgba(255,255,255,.16); border-radius: 9px;
+    background: rgba(255,255,255,.05); color: #cbd5e1;
+    font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+}
+#vsa-settings-panel .vsa-lang button.is-active {
+    background: rgba(59,130,246,.22); border-color: rgba(59,130,246,.6); color: #93c5fd;
+}
 #vsa-settings-panel .vsa-fold {
     width: 40px; height: 40px; padding: 0; margin: 0;
     border: 1px solid rgba(255,255,255,.16); border-radius: 10px;
@@ -5672,13 +6192,15 @@ aa-videoplayer .vjs-text-track-cue > div,
         panelEl.dataset.panes = '1';
         // 按 .vsa-sep 切分区：第一个 sep 之前是「基础」
         const groups = [[]];
-        const titles = ['基础'];
-        const shortNames = ['基础'];
+        const titles = [t('secBasic')];
+        const shortNames = [t('secBasic')];
         Array.from(bd.childNodes).forEach((node) => {
             if (node.nodeType === 1 && node.classList.contains('vsa-sep')) {
-                const t = (node.textContent || '').trim();
-                titles.push(t);
-                shortNames.push(t.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim() || t);
+                const raw = (node.textContent || '').trim();
+                titles.push(raw);
+                // 短名去掉括号说明；短名不在词典里（切语言翻不到）时退回全名，保证标签也能跟着换语言
+                const short = raw.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim() || raw;
+                shortNames.push(ZH_TO_KEY[short] ? short : raw);
                 groups.push([]);
                 try { bd.removeChild(node); } catch (e) { /* ignore */ }
                 return;
@@ -5722,7 +6244,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 try { e.preventDefault(); e.stopPropagation(); } catch (err) { /* ignore */ }
                 const collapsed = panelEl.classList.toggle('is-collapsed');
                 fold.textContent = collapsed ? '⌃' : '⌄';
-                fold.title = collapsed ? '展开' : '收起';
+                fold.title = collapsed ? t('foldExpand') : t('foldCollapse');
                 try { panelEl.scrollTop = 0; } catch (err) { /* ignore */ }
             });
         }
@@ -5797,7 +6319,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             saveConfig();
         }
         const qstat = panelEl.querySelector('#vsa-querystat');
-        if (qstat) qstat.textContent = det.ep ? '标题里识别到第 ' + det.ep + ' 集' : '';
+        if (qstat) qstat.textContent = det.ep ? t('qstatEp', { n: det.ep }) : '';
     }
 
     /** YouTube 等站启用 Trusted Types 时直接赋 innerHTML 会抛错，导致「打开面板失败」 */
@@ -5897,6 +6419,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             <div class="vsa-hd">
                 <span class="vsa-hd-title">字幕调节</span>
                 <div class="vsa-hd-btns">
+                    <div class="vsa-lang" role="group" aria-label="界面语言"></div>
                     <button type="button" class="vsa-fold" title="收起/展开" aria-label="收起或展开">⌄</button>
                     <button type="button" class="vsa-close" title="关闭">×</button>
                 </div>
@@ -6063,6 +6586,30 @@ aa-videoplayer .vjs-text-track-cue > div,
         document.documentElement.appendChild(panelEl);
         try { mountUiChrome(); } catch (e) {}
         try { buildPaneTabs(panelEl); } catch (e) { try { console.warn('[vsa] 分区标签', e); } catch (e2) {} }
+        // 语言切换按钮 + 面板自有文案落地：模板里保留中文原文，这里按词典翻成当前语言（不重建 DOM）
+        try {
+            const langBox = panelEl.querySelector('.vsa-lang');
+            if (langBox) {
+                langBox.textContent = '';
+                LANGS.forEach((code) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'vsa-lang-btn' + (code === uiLang ? ' is-active' : '');
+                    b.setAttribute('data-lang', code);
+                    b.setAttribute('aria-pressed', code === uiLang ? 'true' : 'false');
+                    b.title = t('langTitle');
+                    b.textContent = LANG_TAGS[code];
+                    b.onclick = (e) => {
+                        try { e.preventDefault(); e.stopPropagation(); } catch (err) { /* ignore */ }
+                        setLang(code);
+                    };
+                    langBox.appendChild(b);
+                });
+            }
+            const foldBtn = panelEl.querySelector('.vsa-fold');
+            if (foldBtn && !panelEl.classList.contains('is-collapsed')) foldBtn.title = t('foldTitle');
+            applyPanelLang(panelEl);
+        } catch (e) { try { console.warn('[vsa] 面板语言', e); } catch (e2) {} }
         try { panelEl.style.transform = ''; panelEl.__vsaDragX = 0; panelEl.__vsaDragY = 0; } catch (e) {}
 
         // 面板样式只建一次：原来每次「恢复默认」都重新 append，重复点几次会堆出一串 <style>
@@ -6091,6 +6638,18 @@ aa-videoplayer .vjs-text-track-cue > div,
 #${PANEL_ID} .vsa-close {
     border: 0; background: transparent; color: #aaa; font-size: 20px; cursor: pointer; line-height: 1;
 }
+#${PANEL_ID} .vsa-lang { display: flex; align-items: center; gap: 2px; margin-right: 4px; }
+#${PANEL_ID} .vsa-lang button {
+    min-width: 30px; height: 26px; padding: 0 6px; margin: 0;
+    border: 1px solid rgba(255,255,255,.15); border-radius: 6px;
+    background: rgba(255,255,255,.06); color: #cbd5e1;
+    font-size: 11px; font-weight: 700; line-height: 1; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+#${PANEL_ID} .vsa-lang button.is-active {
+    background: rgba(59,130,246,.22); border-color: rgba(59,130,246,.6); color: #93c5fd;
+}
+
 #${PANEL_ID} .vsa-bd { padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 /* 状态显示并入「启用样式覆盖」这一设置行，作为行内 pill，不再单独占一条 */
 #${PANEL_ID} .vsa-row { justify-content: flex-start; }
@@ -6258,7 +6817,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             subQuery.value = det.name || config.subQuery || '';
             subSite.value = SUB_SITES[config.searchSite] ? config.searchSite : 'zimuku';
             const qstat = panelEl.querySelector('#vsa-querystat');
-            if (qstat && det.ep) qstat.textContent = '标题里识别到第 ' + det.ep + ' 集';
+            if (qstat && det.ep) qstat.textContent = t('qstatEp', { n: det.ep });
             subQuery.onchange = () => { config.subQuery = subQuery.value.trim(); saveConfig(); };
             subSite.onchange = () => { config.searchSite = subSite.value; saveConfig(); };
             const autoSearchBox = panelEl.querySelector('#vsa-autosearch');
@@ -6291,7 +6850,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             osKey.value = String(config.osApiKey || '');
             const osStat = () => {
                 const s = panelEl.querySelector('#vsa-osstat');
-                if (s) s.textContent = config.osApiKey ? '已保存' : '未填';
+                if (s) s.textContent = t(config.osApiKey ? 'osSaved' : 'osEmpty');
             };
             osStat();
             osKey.onchange = () => {
@@ -6451,9 +7010,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         const belowBox = panelEl.querySelector('#vsa-iqbelowbar');
         const belowLabel = panelEl.querySelector('#vsa-belowbar-label');
         const profNow = currentSubProfile();
-        if (belowLabel) {
-            belowLabel.textContent = '字幕移到进度条下方（独立覆盖层）' + (profNow ? '：' + profNow.name + (profNow.auto ? '默认开' : '') : '');
-        }
+        if (belowLabel) belowLabel.textContent = belowBarLabelText();
         if (belowBox) {
             belowBox.checked = belowBarOn(profNow);
             belowBox.onchange = (e) => {
@@ -6548,7 +7105,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             };
         }
         const siteKeyEl = panelEl.querySelector('#vsa-sitekey');
-        if (siteKeyEl) siteKeyEl.textContent = siteKey() || '当前站点';
+        if (siteKeyEl) siteKeyEl.textContent = siteKey() || t('thisSite');
 
         // 自定义视频站白名单：可手动加域名，也可一键把当前站点加进来
         const hostListEl = panelEl.querySelector('#vsa-host-list');
@@ -6557,14 +7114,14 @@ aa-videoplayer .vjs-text-track-cue > div,
             if (!hostListEl) return;
             const list = Array.isArray(config.customHosts) ? config.customHosts : [];
             if (!list.length) {
-                vsaSetHTML(hostListEl, '<div class="vsa-hint" style="opacity:.6">还没有添加站点</div>');
+                vsaSetHTML(hostListEl, '<div class="vsa-hint" style="opacity:.6">' + escHtml(t('hostEmpty')) + '</div>');
                 return;
             }
             const cur = normalizeHostEntry(location.hostname);
             const html = list.map((h, i) => {
-                const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80">（本站）</span>' : '';
+                const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80">' + escHtml(t('thisHost')) + '</span>' : '';
                 return '<div class="vsa-host-row"><span>' + h + on + '</span>' +
-                    '<button type="button" class="vsa-mini" data-host-del="' + i + '">删除</button></div>';
+                    '<button type="button" class="vsa-mini" data-host-del="' + i + '">' + escHtml(t('btnDelete')) + '</button></div>';
             }).join('');
             if (!vsaSetHTML(hostListEl, html)) return;
             hostListEl.querySelectorAll('[data-host-del]').forEach((btn) => {
@@ -6579,6 +7136,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 };
             });
         };
+        panelEl.__vsaRenderHosts = renderHostList;   // 切语言时重渲染名单（「删除」按钮跟着换）
         const addHost = (raw) => {
             const incoming = wlParseHostsText(raw);
             if (!incoming.length) { toast('没有识别到有效域名'); return; }
@@ -6695,6 +7253,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             document.documentElement.appendChild(t);
             try { mountUiChrome(); } catch (e) {}
         }
+        msg = localizeToast(msg);
         t.textContent = msg;
         t.style.opacity = '1';
         clearTimeout(t._tm);

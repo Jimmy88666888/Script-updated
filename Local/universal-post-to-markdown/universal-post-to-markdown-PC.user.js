@@ -930,6 +930,26 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
         #upmd-menu button:hover { background: #1e293b; }
         #upmd-menu button:disabled { opacity: 0.55; cursor: wait; }
+        #upmd-menu .upmd-lang-bar {
+            display: flex; align-items: center; gap: 4px; flex: 0 0 auto;
+            padding: 2px 6px 6px 12px; margin-bottom: 2px;
+            border-bottom: 1px solid #1e293b; user-select: none;
+        }
+        #upmd-menu .upmd-lang-cap { font-size: 11px; color: #94a3b8; margin-right: auto; }
+        #upmd-menu .upmd-lang-btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 36px; min-height: 24px; padding: 3px 8px; border-radius: 999px;
+            background: #1e293b; border: 1px solid #334155; color: #cbd5e1;
+            font-size: 11.5px; line-height: 1.2; white-space: nowrap;
+        }
+        #upmd-menu .upmd-lang-btn:hover { background: #27364b; border-color: #6366f1; }
+        #upmd-menu .upmd-lang-btn.on {
+            background: linear-gradient(135deg,#0ea5e9,#6366f1); border-color: transparent;
+            color: #fff; font-weight: 600; box-shadow: 0 2px 8px rgba(99,102,241,.45);
+        }
+        .upmd-sec { padding: 8px 12px 4px; font-size: 11px; color: #94a3b8; user-select: none;
+            border-top: 1px solid #1e293b; margin-top: 4px; }
+        .upmd-sec.first { padding: 6px 12px 4px; border-top: 0; margin-top: 0; }
         @media (pointer: fine) {
             #upmd-menu { min-width: 268px; }
             #upmd-menu button { min-height: 36px; }
@@ -949,87 +969,435 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     toast.id = "upmd-toast";
     document.body.appendChild(toast);
 
+    // —— 面板语言（中 / EN / FR）——
+    // 只翻译面板自有文案（菜单项 / 设置项 / 按钮 / 提示 / 快捷键清单）；导出内容（Markdown、文件名、.bat）保持原样。
+    const LANG_KEY = "upmd-lang";
+    const UPMD_LANGS = ["zh", "en", "fr"];
+    const LANG_BTN = { zh: "中", en: "EN", fr: "FR" };
+
+    let upmdLang = "";
+    function langStored() {
+        var v = null;
+        try {
+            if (typeof GM_getValue === "function") v = GM_getValue(LANG_KEY, null);
+        } catch (_) { v = null; }
+        if (v === null || v === undefined || v === "") {
+            try { v = localStorage.getItem(LANG_KEY); } catch (_) {}
+        }
+        v = String(v || "").trim().toLowerCase();
+        return UPMD_LANGS.indexOf(v) >= 0 ? v : "zh";
+    }
+    function getLang() {
+        if (!upmdLang) upmdLang = langStored();
+        return upmdLang;
+    }
+    function setLang(lang) {
+        if (UPMD_LANGS.indexOf(lang) < 0) return;
+        upmdLang = lang;
+        var saved = false;
+        try {
+            if (typeof GM_setValue === "function") { GM_setValue(LANG_KEY, lang); saved = true; }
+        } catch (_) { saved = false; }
+        if (!saved) {
+            try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+        }
+    }
+
+    const UPMD_TEXT = {
+        zh: {
+            "lang.label": "语言",
+            "lang.aria": "面板语言",
+            "h.local": "本地",
+            "h.localDl": "本机下载（已替代 1DM / YTDLnis）",
+            "h.ext": "外部下载器（可选 · 本机已装才用）",
+            "h.web": "网站（更稳 / 可出 ZIP）",
+            "h.fab": "设置 · 帖子旁悬浮",
+            "h.master": "设置 · 总开关",
+            "h.keys": "快捷键",
+            "m.saveFolder": "保存成本机文件夹（图片+视频+MD）",
+            "m.diag": "打包自检（看卡在哪一步）",
+            "m.zip": "打包同名文件夹（MD + 媒体 + 清单）",
+            "m.md": "仅下载 Markdown",
+            "m.imgs": "浏览器直下图片/视频",
+            "m.copy": "复制 Markdown",
+            "m.pdf": "打印 / 存 PDF",
+            "m.localAll": "下载全部媒体到本机",
+            "m.localPack": "Markdown + 媒体打包 ZIP（含清单）",
+            "m.localMd": "Markdown 另存到本机",
+            "m.dlSettings": "下载器设置（Aria2 / MDM / yt-dlp）",
+            "m.dlAria2": "全部媒体 → Aria2",
+            "m.dlMdm": "全部媒体 → Mister Download Manager",
+            "m.dlYtdlp": "导出 yt-dlp 批处理（.bat）",
+            "m.dlMdmFile": "导出 MDM 导入清单（.txt）",
+            "m.fabOn": "开启帖子旁悬浮",
+            "m.fabOff": "关闭帖子旁悬浮",
+            "m.masterLock": "锁定总开关位置",
+            "m.masterUnlock": "解锁总开关位置",
+            "m.masterHide": "隐藏总开关按钮",
+            "m.masterShow": "显示总开关按钮",
+            "m.masterReset": "重置总开关位置",
+            "w.xtracticle": "Xtracticle（ZIP+图）",
+            "w.anypost": "AnyPost → Markdown",
+            "w.threadsdl": "ThreadsDownloader",
+            "w.imagetools": "ImageTools 下图 ZIP",
+            "w.redditmd": "Reddit MD Exporter",
+            "w.igdl": "打开 IG 下载站",
+            "w.fbdl": "打开 FB 媒体下载站",
+            "w.saverpin": "SaverPin 下图/视频",
+            "w.pinsuite": "PinSuite 下 Pin",
+            "w.dmpage": "本页视频直链/下载",
+            "w.anypostIf": "AnyPost（若支持）",
+            "w.anypostPublic": "AnyPost（公开帖）",
+            "s.openClose": "打开 / 关闭本面板",
+            "s.fabToggle": "显示 / 隐藏帖子旁悬浮按钮",
+            "s.global": "全局打开 / 关闭本面板",
+            "s.close": "关闭本面板",
+            "s.up": "面板内容上移",
+            "s.down": "面板内容下移",
+            "key.numpadStar": "数字区 *",
+            "key.numpadSlash": "数字区 /",
+            "d.title": "下载器设置",
+            "d.tip": "都可选，只填你要用的那个。密钥留空表示对方未设。",
+            "d.aria2Url": "Aria2 RPC 地址",
+            "d.aria2Secret": "Aria2 密钥",
+            "d.aria2Dir": "Aria2 保存目录（留空 = 用 aria2 自己的 dir）",
+            "d.aria2Tip": "启动：aria2c --enable-rpc --rpc-secret=你的密钥 --rpc-allow-origin-all=true",
+            "d.mdmUrl": "Mister Download Manager RPC 地址",
+            "d.mdmSecret": "Mister DM 密钥",
+            "d.mdmTip": "MDM：选项 → 远程 → aria2 RPC 打勾（端口 6800，和 aria2 冲突就改一个）；没开就走「导出 MDM 导入清单」。",
+            "d.ytdlpBin": "yt-dlp 命令 / 路径",
+            "d.ytdlpDir": "yt-dlp 输出目录",
+            "d.ytdlpBrowser": "Cookie 来源（登录内容用）",
+            "d.phDir": "D:\\Downloads\\MD",
+            "d.phYtdlpBin": "yt-dlp 或 C:\\bin\\yt-dlp.exe",
+            "d.phBrowser": "edge / chrome / firefox / 留空",
+            "d.btnTestAria2": "测试 Aria2",
+            "d.btnTestMdm": "测试 MDM",
+            "d.btnCancel": "取消",
+            "d.btnSave": "保存",
+            "d.keysOpenClose": "打开 / 关闭工具面板",
+            "d.keysCloseWin": "关闭本窗口",
+            "toast.fabOn": "已开启帖子旁悬浮按钮",
+            "toast.fabOff": "已关闭帖子旁悬浮按钮",
+            "toast.fabOnAlt": "已开启悬浮按钮",
+            "toast.fabOffAlt": "已关闭悬浮按钮（Alt+Shift+M 可恢复）",
+            "toast.fabOffRecover": "已关闭帖子旁悬浮按钮（再点总开关可恢复）",
+            "toast.locked": "已锁定总开关位置",
+            "toast.unlocked": "已解锁，可拖动总开关",
+            "toast.masterHidden": "已隐藏总开关（油猴菜单可再显示）",
+            "toast.masterShown": "已显示总开关",
+            "toast.masterReset": "已恢复总开关默认位置",
+            "toast.dlSaved": "✅ 下载器设置已保存",
+            "tip.clickOn": "点击：开启帖子旁悬浮",
+            "tip.clickOff": "点击：关闭帖子旁悬浮",
+            "tip.locked": "已锁定位置",
+            "tip.unlocked": "未锁定，可拖动",
+            "tip.longPress": "长按可切换锁定",
+            "btn.inline": "导出 Markdown",
+            "btn.inlineOpen": "导出 Markdown（点击打开菜单）"
+        },
+        en: {
+            "lang.label": "Language",
+            "lang.aria": "Panel language",
+            "h.local": "Local",
+            "h.localDl": "Downloads on this device (replaces 1DM / YTDLnis)",
+            "h.ext": "External downloaders (optional · only if installed)",
+            "h.web": "Web tools (more reliable / can export ZIP)",
+            "h.fab": "Settings · inline button by posts",
+            "h.master": "Settings · master switch",
+            "h.keys": "Keyboard shortcuts",
+            "m.saveFolder": "Save as a folder on this device (images + videos + MD)",
+            "m.diag": "Packaging self-check (see where it stalls)",
+            "m.zip": "Package folder with the same name (MD + media + manifest)",
+            "m.md": "Download Markdown only",
+            "m.imgs": "Download images/videos in the browser",
+            "m.copy": "Copy Markdown",
+            "m.pdf": "Print / save as PDF",
+            "m.localAll": "Download all media to this device",
+            "m.localPack": "Markdown + media as ZIP (with manifest)",
+            "m.localMd": "Save Markdown to this device",
+            "m.dlSettings": "Downloader settings (Aria2 / MDM / yt-dlp)",
+            "m.dlAria2": "All media → Aria2",
+            "m.dlMdm": "All media → Mister Download Manager",
+            "m.dlYtdlp": "Export yt-dlp batch (.bat)",
+            "m.dlMdmFile": "Export MDM import list (.txt)",
+            "m.fabOn": "Turn on the inline button by posts",
+            "m.fabOff": "Turn off the inline button by posts",
+            "m.masterLock": "Lock master switch position",
+            "m.masterUnlock": "Unlock master switch position",
+            "m.masterHide": "Hide master switch button",
+            "m.masterShow": "Show master switch button",
+            "m.masterReset": "Reset master switch position",
+            "w.xtracticle": "Xtracticle (ZIP + images)",
+            "w.anypost": "AnyPost → Markdown",
+            "w.threadsdl": "ThreadsDownloader",
+            "w.imagetools": "ImageTools — image ZIP",
+            "w.redditmd": "Reddit MD Exporter",
+            "w.igdl": "Open an IG download site",
+            "w.fbdl": "Open an FB media download site",
+            "w.saverpin": "SaverPin — images/videos",
+            "w.pinsuite": "PinSuite — download pins",
+            "w.dmpage": "Direct video link / download on this page",
+            "w.anypostIf": "AnyPost (if supported)",
+            "w.anypostPublic": "AnyPost (public posts)",
+            "s.openClose": "Open / close this panel",
+            "s.fabToggle": "Show / hide the inline button by posts",
+            "s.global": "Open / close this panel globally",
+            "s.close": "Close this panel",
+            "s.up": "Scroll panel content up",
+            "s.down": "Scroll panel content down",
+            "key.numpadStar": "Numpad *",
+            "key.numpadSlash": "Numpad /",
+            "d.title": "Downloader settings",
+            "d.tip": "All optional — fill in only what you use. Leave a secret blank if the other side has none.",
+            "d.aria2Url": "Aria2 RPC address",
+            "d.aria2Secret": "Aria2 secret",
+            "d.aria2Dir": "Aria2 save directory (blank = aria2's own dir)",
+            "d.aria2Tip": "Start with: aria2c --enable-rpc --rpc-secret=YOUR_SECRET --rpc-allow-origin-all=true",
+            "d.mdmUrl": "Mister Download Manager RPC address",
+            "d.mdmSecret": "Mister DM secret",
+            "d.mdmTip": "MDM: Options → Remote → tick aria2 RPC (port 6800; change one if it clashes with aria2); if disabled, use “Export MDM import list”.",
+            "d.ytdlpBin": "yt-dlp command / path",
+            "d.ytdlpDir": "yt-dlp output directory",
+            "d.ytdlpBrowser": "Cookie source (for logged-in content)",
+            "d.phDir": "D:\\Downloads\\MD",
+            "d.phYtdlpBin": "yt-dlp or C:\\bin\\yt-dlp.exe",
+            "d.phBrowser": "edge / chrome / firefox / blank",
+            "d.btnTestAria2": "Test Aria2",
+            "d.btnTestMdm": "Test MDM",
+            "d.btnCancel": "Cancel",
+            "d.btnSave": "Save",
+            "d.keysOpenClose": "Open / close the tool panel",
+            "d.keysCloseWin": "Close this window",
+            "toast.fabOn": "Inline button by posts enabled",
+            "toast.fabOff": "Inline button by posts disabled",
+            "toast.fabOnAlt": "Inline button enabled",
+            "toast.fabOffAlt": "Inline button disabled (restore with Alt+Shift+M)",
+            "toast.fabOffRecover": "Inline button by posts disabled (tap the master switch to restore)",
+            "toast.locked": "Master switch position locked",
+            "toast.unlocked": "Unlocked — you can drag the master switch",
+            "toast.masterHidden": "Master switch hidden (re-show it from the userscript menu)",
+            "toast.masterShown": "Master switch shown",
+            "toast.masterReset": "Master switch position reset",
+            "toast.dlSaved": "✅ Downloader settings saved",
+            "tip.clickOn": "Click: turn on the inline button by posts",
+            "tip.clickOff": "Click: turn off the inline button by posts",
+            "tip.locked": "Position locked",
+            "tip.unlocked": "Not locked — draggable",
+            "tip.longPress": "Long press to toggle lock",
+            "btn.inline": "Export Markdown",
+            "btn.inlineOpen": "Export Markdown (click to open the menu)"
+        },
+        fr: {
+            "lang.label": "Langue",
+            "lang.aria": "Langue du panneau",
+            "h.local": "Local",
+            "h.localDl": "Téléchargements locaux (remplace 1DM / YTDLnis)",
+            "h.ext": "Téléchargeurs externes (facultatif · si installés)",
+            "h.web": "Outils web (plus stables / export ZIP)",
+            "h.fab": "Réglages · bouton à côté des posts",
+            "h.master": "Réglages · bouton principal",
+            "h.keys": "Raccourcis clavier",
+            "m.saveFolder": "Enregistrer dans un dossier local (images + vidéos + MD)",
+            "m.diag": "Auto-diagnostic du paquet (voir où ça bloque)",
+            "m.zip": "Empaqueter le dossier homonyme (MD + médias + manifeste)",
+            "m.md": "Télécharger uniquement le Markdown",
+            "m.imgs": "Télécharger images/vidéos via le navigateur",
+            "m.copy": "Copier le Markdown",
+            "m.pdf": "Imprimer / enregistrer en PDF",
+            "m.localAll": "Télécharger tous les médias en local",
+            "m.localPack": "Markdown + médias en ZIP (avec manifeste)",
+            "m.localMd": "Enregistrer le Markdown en local",
+            "m.dlSettings": "Réglages des téléchargeurs (Aria2 / MDM / yt-dlp)",
+            "m.dlAria2": "Tous les médias → Aria2",
+            "m.dlMdm": "Tous les médias → Mister Download Manager",
+            "m.dlYtdlp": "Exporter un lot yt-dlp (.bat)",
+            "m.dlMdmFile": "Exporter la liste d'import MDM (.txt)",
+            "m.fabOn": "Activer le bouton à côté des posts",
+            "m.fabOff": "Désactiver le bouton à côté des posts",
+            "m.masterLock": "Verrouiller la position du bouton principal",
+            "m.masterUnlock": "Déverrouiller la position du bouton principal",
+            "m.masterHide": "Masquer le bouton principal",
+            "m.masterShow": "Afficher le bouton principal",
+            "m.masterReset": "Réinitialiser la position du bouton principal",
+            "w.xtracticle": "Xtracticle (ZIP + images)",
+            "w.anypost": "AnyPost → Markdown",
+            "w.threadsdl": "ThreadsDownloader",
+            "w.imagetools": "ImageTools — ZIP des images",
+            "w.redditmd": "Reddit MD Exporter",
+            "w.igdl": "Ouvrir un site de téléchargement IG",
+            "w.fbdl": "Ouvrir un site de téléchargement FB",
+            "w.saverpin": "SaverPin — images/vidéos",
+            "w.pinsuite": "PinSuite — télécharger les pins",
+            "w.dmpage": "Lien direct / téléchargement de la vidéo de cette page",
+            "w.anypostIf": "AnyPost (si pris en charge)",
+            "w.anypostPublic": "AnyPost (posts publics)",
+            "s.openClose": "Ouvrir / fermer ce panneau",
+            "s.fabToggle": "Afficher / masquer le bouton à côté des posts",
+            "s.global": "Ouvrir / fermer ce panneau partout",
+            "s.close": "Fermer ce panneau",
+            "s.up": "Faire défiler le panneau vers le haut",
+            "s.down": "Faire défiler le panneau vers le bas",
+            "key.numpadStar": "Pavé num. *",
+            "key.numpadSlash": "Pavé num. /",
+            "d.title": "Réglages des téléchargeurs",
+            "d.tip": "Tous facultatifs — ne remplissez que ce que vous utilisez. Laissez le secret vide si l'autre partie n'en a pas.",
+            "d.aria2Url": "Adresse RPC Aria2",
+            "d.aria2Secret": "Secret Aria2",
+            "d.aria2Dir": "Dossier d'enregistrement Aria2 (vide = dossier propre à aria2)",
+            "d.aria2Tip": "Lancer : aria2c --enable-rpc --rpc-secret=VOTRE_SECRET --rpc-allow-origin-all=true",
+            "d.mdmUrl": "Adresse RPC Mister Download Manager",
+            "d.mdmSecret": "Secret Mister DM",
+            "d.mdmTip": "MDM : Options → Distant → cocher aria2 RPC (port 6800 ; changez-en un en cas de conflit avec aria2) ; sinon utilisez « Exporter la liste d'import MDM ».",
+            "d.ytdlpBin": "Commande / chemin yt-dlp",
+            "d.ytdlpDir": "Dossier de sortie yt-dlp",
+            "d.ytdlpBrowser": "Source des cookies (contenus connectés)",
+            "d.phDir": "D:\\Downloads\\MD",
+            "d.phYtdlpBin": "yt-dlp ou C:\\bin\\yt-dlp.exe",
+            "d.phBrowser": "edge / chrome / firefox / vide",
+            "d.btnTestAria2": "Tester Aria2",
+            "d.btnTestMdm": "Tester MDM",
+            "d.btnCancel": "Annuler",
+            "d.btnSave": "Enregistrer",
+            "d.keysOpenClose": "Ouvrir / fermer le panneau d'outils",
+            "d.keysCloseWin": "Fermer cette fenêtre",
+            "toast.fabOn": "Bouton à côté des posts activé",
+            "toast.fabOff": "Bouton à côté des posts désactivé",
+            "toast.fabOnAlt": "Bouton flottant activé",
+            "toast.fabOffAlt": "Bouton flottant désactivé (Alt+Shift+M pour le rétablir)",
+            "toast.fabOffRecover": "Bouton à côté des posts désactivé (toucher le bouton principal pour le rétablir)",
+            "toast.locked": "Position du bouton principal verrouillée",
+            "toast.unlocked": "Déverrouillé — le bouton principal est déplaçable",
+            "toast.masterHidden": "Bouton principal masqué (réaffichable via le menu du userscript)",
+            "toast.masterShown": "Bouton principal affiché",
+            "toast.masterReset": "Position du bouton principal réinitialisée",
+            "toast.dlSaved": "✅ Réglages des téléchargeurs enregistrés",
+            "tip.clickOn": "Clic : activer le bouton à côté des posts",
+            "tip.clickOff": "Clic : désactiver le bouton à côté des posts",
+            "tip.locked": "Position verrouillée",
+            "tip.unlocked": "Non verrouillé, déplaçable",
+            "tip.longPress": "Appui long pour verrouiller/déverrouiller",
+            "btn.inline": "Exporter en Markdown",
+            "btn.inlineOpen": "Exporter en Markdown (cliquer pour ouvrir le menu)"
+        }
+    };
+
+    function upmdT(key) {
+        const d = UPMD_TEXT[getLang()] || UPMD_TEXT.zh;
+        const v = d ? d[key] : undefined;
+        if (typeof v === "string") return v;
+        const fb = UPMD_TEXT.zh[key];
+        return typeof fb === "string" ? fb : String(key);
+    }
+
+    function secHTML(key, first) {
+        return '<div class="upmd-sec' + (first ? ' first' : '') + '">' + upmdT(key) + '</div>';
+    }
+
+    function langBarHTML(withCaption) {
+        const cur = getLang();
+        const cap = withCaption ? '<span class="upmd-lang-cap">' + upmdT("lang.label") + '</span>' : '';
+        const pills = UPMD_LANGS.map(function (l) {
+            const on = l === cur;
+            return '<button type="button" class="upmd-lang-btn' + (on ? ' on' : '') + '" data-lang="' + l +
+                '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(upmdT("lang.aria")) + '">' + LANG_BTN[l] + '</button>';
+        }).join('');
+        return '<div class="upmd-lang-bar" role="group" aria-label="' + esc(upmdT("lang.aria")) + '">' + cap + pills + '</div>';
+    }
+
+    function bindLangBar(root) {
+        if (!root) return;
+        root.querySelectorAll(".upmd-lang-btn").forEach(function (btn) {
+            btn.addEventListener("click", function (ev) {
+                try { ev.preventDefault(); ev.stopPropagation(); } catch (_) {}
+                const lang = btn.getAttribute("data-lang");
+                if (!lang || lang === getLang()) return;
+                setLang(lang);
+                applyLang();
+            });
+        });
+    }
+
+    /** 切换语言后立即重绘面板（菜单保持展开，下载器设置保留已填内容） */
+    function applyLang() {
+        try { syncMasterFab(isFabVisible()); } catch (_) {}
+        try {
+            document.querySelectorAll(".upmd-inline-btn").forEach(function (b) { b.title = upmdT("btn.inline"); });
+        } catch (_) {}
+        try { rebuildMenu(); } catch (_) {}
+        const dlg = document.getElementById("upmd-dl-settings");
+        if (dlg) {
+            let preset = null;
+            try { preset = readDlForm(dlg); } catch (_) {}
+            try { openDlSettings(preset); } catch (_) {}
+        }
+    }
+
     const menu = document.createElement("div");
     menu.id = "upmd-menu";
     function rebuildMenu() {
         const webBtns = {
-            x: `
-        <button data-action="web-xtracticle">🌐 Xtracticle（ZIP+图）</button>
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            threads: `
-        <button data-action="web-threads-dl">🌐 ThreadsDownloader</button>
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            reddit: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>
-        <button data-action="web-imagetools">🌐 ImageTools 下图 ZIP</button>
-        <button data-action="web-reddit-md">🌐 Reddit MD Exporter</button>`,
-            instagram: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>
-        <button data-action="web-ig-dl">🌐 打开 IG 下载站</button>`,
-            facebook: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>
-        <button data-action="web-fb-dl">🌐 打开 FB 媒体下载站</button>`,
-            pinterest: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>
-        <button data-action="web-saverpin">🌐 SaverPin 下图/视频</button>
-        <button data-action="web-pinsuite">🌐 PinSuite 下 Pin</button>`,
-            dailymotion: `
-        <button data-action="web-dm-page">🌐 本页视频直链/下载</button>
-        <button data-action="web-anypost">🌐 AnyPost（若支持）</button>`,
-            tiktok: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            telegram: `
-        <button data-action="web-anypost">🌐 AnyPost（公开帖）</button>`,
-            weibo: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            xiaohongshu: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            csdn: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            zhihu: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`,
-            generic: `
-        <button data-action="web-anypost">🌐 AnyPost → Markdown</button>`
+            x: [["w.xtracticle", "web-xtracticle"], ["w.anypost", "web-anypost"]],
+            threads: [["w.threadsdl", "web-threads-dl"], ["w.anypost", "web-anypost"]],
+            reddit: [["w.anypost", "web-anypost"], ["w.imagetools", "web-imagetools"], ["w.redditmd", "web-reddit-md"]],
+            instagram: [["w.anypost", "web-anypost"], ["w.igdl", "web-ig-dl"]],
+            facebook: [["w.anypost", "web-anypost"], ["w.fbdl", "web-fb-dl"]],
+            pinterest: [["w.anypost", "web-anypost"], ["w.saverpin", "web-saverpin"], ["w.pinsuite", "web-pinsuite"]],
+            dailymotion: [["w.dmpage", "web-dm-page"], ["w.anypostIf", "web-anypost"]],
+            tiktok: [["w.anypost", "web-anypost"]],
+            telegram: [["w.anypostPublic", "web-anypost"]],
+            weibo: [["w.anypost", "web-anypost"]],
+            xiaohongshu: [["w.anypost", "web-anypost"]],
+            csdn: [["w.anypost", "web-anypost"]],
+            zhihu: [["w.anypost", "web-anypost"]],
+            generic: [["w.anypost", "web-anypost"]]
         };
+        const webHTML = (webBtns[platform] || webBtns.generic)
+            .map(it => '        <button data-action="' + it[1] + '">🌐 ' + upmdT(it[0]) + '</button>')
+            .join("\n");
+        const masterLocked = (typeof isMasterLocked === "function" && (() => { try { return isMasterLocked(); } catch (_) { return false; } })());
+        const masterHidden = (typeof isMasterHidden === "function" && (() => { try { return isMasterHidden(); } catch (_) { return false; } })());
         menu.innerHTML = `
-        <div style="padding:6px 12px 4px;font-size:11px;color:#94a3b8;user-select:none">本地</div>
-        <button data-action="save-folder">📁 保存成本机文件夹（图片+视频+MD）</button>
-        <button data-action="diag-pack">🩺 打包自检（看卡在哪一步）</button>
-        <button data-action="zip">📦 打包同名文件夹（MD + 媒体 + 清单）</button>
-        <button data-action="md">📝 仅下载 Markdown</button>
-        <button data-action="imgs">🖼️ 浏览器直下图片/视频</button>
-        <button data-action="copy">📋 复制 Markdown</button>
-        <button data-action="pdf">🖨️ 打印 / 存 PDF</button>
-        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">本机下载（已替代 1DM / YTDLnis）</div>
-        <button data-action="local-all">📥 下载全部媒体到本机</button>
-        <button data-action="local-pack">🗜️ Markdown + 媒体打包 ZIP（含清单）</button>
-        <button data-action="local-md">💾 Markdown 另存到本机</button>
-        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">外部下载器（可选 · 本机已装才用）</div>
-        <button data-action="dl-settings">⚙️ 下载器设置（Aria2 / MDM / yt-dlp）</button>
-        <button data-action="dl-aria2">📤 全部媒体 → Aria2</button>
-        <button data-action="dl-mdm">📤 全部媒体 → Mister Download Manager</button>
-        <button data-action="dl-ytdlp">🧾 导出 yt-dlp 批处理（.bat）</button>
-        <button data-action="dl-mdm-file">🧾 导出 MDM 导入清单（.txt）</button>
-        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">网站（更稳 / 可出 ZIP）</div>
-        ${webBtns[platform] || webBtns.generic}
-        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">设置 · 帖子旁悬浮</div>
-        <button data-action="fab-on">👁️ 开启帖子旁悬浮</button>
-        <button data-action="fab-off">🙈 关闭帖子旁悬浮</button>
-        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">设置 · 总开关</div>
-        <button data-action="master-lock">${(typeof isMasterLocked === "function" && (() => { try { return isMasterLocked(); } catch (_) { return false; } })()) ? "🔓 解锁总开关位置" : "🔒 锁定总开关位置"}</button>
-        <button data-action="master-hide">${(typeof isMasterHidden === "function" && (() => { try { return isMasterHidden(); } catch (_) { return false; } })()) ? "📌 显示总开关按钮" : "👻 隐藏总开关按钮"}</button>
-        <button data-action="master-reset-pos">↺ 重置总开关位置</button>
-        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">快捷键</div>
+        ${langBarHTML(true)}
+        ${secHTML("h.local", true)}
+        <button data-action="save-folder">📁 ${upmdT("m.saveFolder")}</button>
+        <button data-action="diag-pack">🩺 ${upmdT("m.diag")}</button>
+        <button data-action="zip">📦 ${upmdT("m.zip")}</button>
+        <button data-action="md">📝 ${upmdT("m.md")}</button>
+        <button data-action="imgs">🖼️ ${upmdT("m.imgs")}</button>
+        <button data-action="copy">📋 ${upmdT("m.copy")}</button>
+        <button data-action="pdf">🖨️ ${upmdT("m.pdf")}</button>
+        ${secHTML("h.localDl")}
+        <button data-action="local-all">📥 ${upmdT("m.localAll")}</button>
+        <button data-action="local-pack">🗜️ ${upmdT("m.localPack")}</button>
+        <button data-action="local-md">💾 ${upmdT("m.localMd")}</button>
+        ${secHTML("h.ext")}
+        <button data-action="dl-settings">⚙️ ${upmdT("m.dlSettings")}</button>
+        <button data-action="dl-aria2">📤 ${upmdT("m.dlAria2")}</button>
+        <button data-action="dl-mdm">📤 ${upmdT("m.dlMdm")}</button>
+        <button data-action="dl-ytdlp">🧾 ${upmdT("m.dlYtdlp")}</button>
+        <button data-action="dl-mdm-file">🧾 ${upmdT("m.dlMdmFile")}</button>
+        ${secHTML("h.web")}
+${webHTML}
+        ${secHTML("h.fab")}
+        <button data-action="fab-on">👁️ ${upmdT("m.fabOn")}</button>
+        <button data-action="fab-off">🙈 ${upmdT("m.fabOff")}</button>
+        ${secHTML("h.master")}
+        <button data-action="master-lock">${masterLocked ? "🔓 " + upmdT("m.masterUnlock") : "🔒 " + upmdT("m.masterLock")}</button>
+        <button data-action="master-hide">${masterHidden ? "📌 " + upmdT("m.masterShow") : "👻 " + upmdT("m.masterHide")}</button>
+        <button data-action="master-reset-pos">↺ ${upmdT("m.masterReset")}</button>
+        ${secHTML("h.keys")}
         <div style="padding:2px 12px 8px;font-size:11.5px;line-height:1.65;color:#cbd5e1;user-select:none">
-            <div><b style="color:#f8fafc">Alt+M</b> 打开 / 关闭本面板</div>
-            <div><b style="color:#f8fafc">Alt+Shift+M</b> 显示 / 隐藏帖子旁悬浮按钮</div>
-            <div><b style="color:#f8fafc">Ctrl+Alt+M</b> 全局打开 / 关闭本面板</div>
-            <div><b style="color:#f8fafc">Esc</b> 关闭本面板</div>
-            <div><b style="color:#f8fafc">数字区 *</b> 面板内容上移</div>
-            <div><b style="color:#f8fafc">数字区 /</b> 面板内容下移</div>
+            <div><b style="color:#f8fafc">Alt+M</b> ${upmdT("s.openClose")}</div>
+            <div><b style="color:#f8fafc">Alt+Shift+M</b> ${upmdT("s.fabToggle")}</div>
+            <div><b style="color:#f8fafc">Ctrl+Alt+M</b> ${upmdT("s.global")}</div>
+            <div><b style="color:#f8fafc">Esc</b> ${upmdT("s.close")}</div>
+            <div><b style="color:#f8fafc">${upmdT("key.numpadStar")}</b> ${upmdT("s.up")}</div>
+            <div><b style="color:#f8fafc">${upmdT("key.numpadSlash")}</b> ${upmdT("s.down")}</div>
         </div>
     `;
-        menu.querySelectorAll("button").forEach(bindMenuButton);
+        menu.querySelectorAll("button[data-action]").forEach(bindMenuButton);
+        bindLangBar(menu);
     }
 
     // 注意：不可在 MASTER_* / isMasterLocked 初始化前调用 rebuildMenu（会 TDZ 崩掉整脚本）
@@ -1123,9 +1491,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const locked = isMasterLocked();
         el.textContent = on ? "⚡" : "🚫";
         const tip = [];
-        tip.push(on ? "点击：关闭帖子旁悬浮" : "点击：开启帖子旁悬浮");
-        tip.push(locked ? "已锁定位置" : "未锁定，可拖动");
-        tip.push("长按可切换锁定");
+        tip.push(on ? upmdT("tip.clickOff") : upmdT("tip.clickOn"));
+        tip.push(locked ? upmdT("tip.locked") : upmdT("tip.unlocked"));
+        tip.push(upmdT("tip.longPress"));
         el.title = tip.join(" · ");
         el.setAttribute("aria-label", el.title);
         el.setAttribute("aria-pressed", on ? "true" : "false");
@@ -1218,7 +1586,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             if (!dragState || dragState.moved) return;
             const next = !isMasterLocked();
             setMasterLocked(next);
-            showToast(next ? "已锁定总开关位置" : "已解锁，可拖动总开关", 2200);
+            showToast(next ? upmdT("toast.locked") : upmdT("toast.unlocked"), 2200);
             suppressClick = true;
             dragState = null;
             fab.classList.remove("upmd-dragging");
@@ -1272,7 +1640,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (!moved && !suppressClick) {
             const next = !isFabVisible();
             setFabVisible(next);
-            showToast(next ? "已开启帖子旁悬浮按钮" : "已关闭帖子旁悬浮按钮（再点总开关可恢复）", 2800);
+            showToast(next ? upmdT("toast.fabOn") : upmdT("toast.fabOffRecover"), 2800);
         }
         suppressClick = false;
     }
@@ -1301,7 +1669,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (typeof GM_registerMenuCommand === "function") {
             PCP.reg("开启帖子旁悬浮", () => {
                 setFabVisible(true);
-                showToast("已开启悬浮按钮", 2500);
+                showToast(upmdT("toast.fabOnAlt"), 2500);
             });
             PCP.reg("关闭帖子旁悬浮", () => {
                 setFabVisible(false);
@@ -1309,11 +1677,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             });
             PCP.reg("显示总开关按钮", () => {
                 setMasterHidden(false);
-                showToast("已显示总开关", 2000);
+                showToast(upmdT("toast.masterShown"), 2000);
             });
             PCP.reg("隐藏总开关按钮", () => {
                 setMasterHidden(true);
-                showToast("已隐藏总开关（油猴菜单可再显示）", 2800);
+                showToast(upmdT("toast.masterHidden"), 2800);
             });
             PCP.reg("锁定/解锁总开关位置", () => {
                 const next = !isMasterLocked();
@@ -1400,7 +1768,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "upmd-inline-btn";
-        btn.title = "导出 Markdown（点击打开菜单）";
+        btn.title = upmdT("btn.inlineOpen");
         btn.textContent = "⬇";
 
         const open = (e) => {
@@ -1841,7 +2209,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
             const btn = makeInlineBtn(card);
             btn.setAttribute("data-upmd-fb", mobile ? "m" : "d");
-            btn.title = "导出 Markdown";
+            btn.title = upmdT("btn.inline");
             if (mobile) {
                 btn.style.width = "28px";
                 btn.style.height = "28px";
@@ -2154,7 +2522,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             const next = !isFabVisible();
             setFabVisible(next);
             if (!next) menu.classList.remove("show");
-            showToast(next ? "已开启悬浮按钮" : "已关闭悬浮按钮（Alt+Shift+M 可恢复）", 2500);
+            showToast(next ? upmdT("toast.fabOnAlt") : upmdT("toast.fabOffAlt"), 2500);
             return;
         }
 
@@ -2497,37 +2865,37 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             // 设置类动作：不禁用按钮、不走解析流程
             if (action === "fab-on" || action === "toggle-fab-on") {
                 setFabVisible(true);
-                showToast("已开启帖子旁悬浮按钮", 2500);
+                showToast(upmdT("toast.fabOn"), 2500);
                 return;
             }
             if (action === "fab-off" || action === "toggle-fab-off") {
                 setFabVisible(false);
-                showToast("已关闭帖子旁悬浮按钮", 2500);
+                showToast(upmdT("toast.fabOff"), 2500);
                 return;
             }
             if (action === "toggle-fab") {
                 const next = !isFabVisible();
                 setFabVisible(next);
-                showToast(next ? "已开启帖子旁悬浮按钮" : "已关闭帖子旁悬浮按钮", 2500);
+                showToast(next ? upmdT("toast.fabOn") : upmdT("toast.fabOff"), 2500);
                 return;
             }
             if (action === "master-lock") {
                 const next = !isMasterLocked();
                 setMasterLocked(next);
-                showToast(next ? "已锁定总开关位置" : "已解锁，可拖动总开关", 2200);
+                showToast(next ? upmdT("toast.locked") : upmdT("toast.unlocked"), 2200);
                 return;
             }
             if (action === "master-hide") {
                 const next = !isMasterHidden();
                 setMasterHidden(next);
-                showToast(next ? "已隐藏总开关（油猴菜单可再显示）" : "已显示总开关", 2500);
+                showToast(next ? upmdT("toast.masterHidden") : upmdT("toast.masterShown"), 2500);
                 return;
             }
             if (action === "master-reset-pos") {
                 gmSet(MASTER_POS_KEY, null);
                 const el = document.getElementById("upmd-fab");
                 if (el) applyMasterPosition(el);
-                showToast("已恢复总开关默认位置", 2000);
+                showToast(upmdT("toast.masterReset"), 2000);
                 return;
             }
             // 下载器设置：不依赖帖子解析，直接开面板
@@ -7952,9 +8320,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         showToast(`已导出 ${workName}_yt-dlp.bat（${urls.length} 条命令），命令也在剪贴板`, 5500);
     }
 
+    /** 从下载器设置面板读取当前输入（切换语言重绘时保留未保存的填写） */
+    function readDlForm(root) {
+        const val = (sel) => {
+            const el = root ? root.querySelector(sel) : null;
+            return el ? String(el.value || "").trim() : "";
+        };
+        const out = {};
+        Object.keys(DL_KEY).forEach(k => { out[k] = val("#upmd-dls-" + k.toLowerCase()); });
+        if (!out.aria2Url) out.aria2Url = DL_DEFAULTS.aria2Url;
+        if (!out.mdmUrl) out.mdmUrl = DL_DEFAULTS.mdmUrl;
+        if (!out.ytdlpBin) out.ytdlpBin = DL_DEFAULTS.ytdlpBin;
+        return out;
+    }
+
     /** 下载器设置面板（GM 存储，都是可选） */
-    function openDlSettings() {
-        const cfg = dlCfg();
+    function openDlSettings(preset) {
+        const cfg = Object.assign({}, dlCfg(), preset || {});
         let dlg = document.getElementById("upmd-dl-settings");
         if (dlg) { dlg.remove(); dlg = null; }
         dlg = document.createElement("div");
@@ -7968,6 +8350,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 background: #0f172a; color: #e2e8f0; border: 1px solid #1e293b; border-radius: 14px;
                 padding: 16px 18px 14px; box-shadow: 0 24px 70px rgba(0,0,0,.5); }
             #upmd-dl-settings h3 { margin: 0 0 4px; font-size: 15px; color: #f8fafc; }
+            #upmd-dl-settings .upmd-dls-head { display: flex; align-items: center; justify-content: space-between;
+                gap: 10px; margin: 0 0 4px; }
+            #upmd-dl-settings .upmd-lang-bar { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+            #upmd-dl-settings .upmd-lang-btn { flex: 0 0 auto; min-width: 34px; min-height: 24px; padding: 3px 8px;
+                background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 999px;
+                font-size: 11.5px; line-height: 1.2; cursor: pointer; }
+            #upmd-dl-settings .upmd-lang-btn:hover { background: #27364b; border-color: #6366f1; }
+            #upmd-dl-settings .upmd-lang-btn.on { background: linear-gradient(135deg,#0ea5e9,#6366f1);
+                border-color: transparent; color: #fff; font-weight: 600; }
             #upmd-dl-settings .upmd-dls-tip { margin: 4px 0 10px; font-size: 11.5px; color: #94a3b8; }
             #upmd-dl-settings label { display: block; margin: 9px 0 0; font-size: 12px; color: #cbd5e1; }
             #upmd-dl-settings input { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px 10px;
@@ -7982,54 +8373,48 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             #upmd-dl-settings button.primary { background: linear-gradient(135deg,#0ea5e9,#6366f1); border-color: transparent; color: #fff; font-weight: 600; }
         </style>
         <div class="upmd-dls-card">
-            <h3>下载器设置</h3>
-            <div class="upmd-dls-tip">都可选，只填你要用的那个。密钥留空表示对方未设。</div>
+            <div class="upmd-dls-head">
+                <h3>${upmdT("d.title")}</h3>
+                ${langBarHTML(false)}
+            </div>
+            <div class="upmd-dls-tip">${upmdT("d.tip")}</div>
 
-            <label>Aria2 RPC 地址<input id="upmd-dls-aria2url" spellcheck="false" value="${esc(cfg.aria2Url)}"></label>
-            <label>Aria2 密钥<input id="upmd-dls-aria2secret" spellcheck="false" value="${esc(cfg.aria2Secret)}"></label>
-            <label>Aria2 保存目录（留空 = 用 aria2 自己的 dir）<input id="upmd-dls-aria2dir" spellcheck="false" placeholder="D:\\Downloads\\MD" value="${esc(cfg.aria2Dir)}"></label>
-            <div class="upmd-dls-tip">启动：aria2c --enable-rpc --rpc-secret=你的密钥 --rpc-allow-origin-all=true</div>
-
-            <hr>
-            <label>Mister Download Manager RPC 地址<input id="upmd-dls-mdmurl" spellcheck="false" value="${esc(cfg.mdmUrl)}"></label>
-            <label>Mister DM 密钥<input id="upmd-dls-mdmsecret" spellcheck="false" value="${esc(cfg.mdmSecret)}"></label>
-            <div class="upmd-dls-tip">MDM：选项 → 远程 → aria2 RPC 打勾（端口 6800，和 aria2 冲突就改一个）；没开就走「导出 MDM 导入清单」。</div>
+            <label>${upmdT("d.aria2Url")}<input id="upmd-dls-aria2url" spellcheck="false" value="${esc(cfg.aria2Url)}"></label>
+            <label>${upmdT("d.aria2Secret")}<input id="upmd-dls-aria2secret" spellcheck="false" value="${esc(cfg.aria2Secret)}"></label>
+            <label>${upmdT("d.aria2Dir")}<input id="upmd-dls-aria2dir" spellcheck="false" placeholder="${esc(upmdT("d.phDir"))}" value="${esc(cfg.aria2Dir)}"></label>
+            <div class="upmd-dls-tip">${upmdT("d.aria2Tip")}</div>
 
             <hr>
-            <label>yt-dlp 命令 / 路径<input id="upmd-dls-ytdlpbin" spellcheck="false" placeholder="yt-dlp 或 C:\\bin\\yt-dlp.exe" value="${esc(cfg.ytdlpBin)}"></label>
-            <label>yt-dlp 输出目录<input id="upmd-dls-ytdlpdir" spellcheck="false" placeholder="D:\\Downloads\\MD" value="${esc(cfg.ytdlpDir)}"></label>
-            <label>Cookie 来源（登录内容用）<input id="upmd-dls-ytdlpbrowser" spellcheck="false" placeholder="edge / chrome / firefox / 留空" value="${esc(cfg.ytdlpBrowser)}"></label>
+            <label>${upmdT("d.mdmUrl")}<input id="upmd-dls-mdmurl" spellcheck="false" value="${esc(cfg.mdmUrl)}"></label>
+            <label>${upmdT("d.mdmSecret")}<input id="upmd-dls-mdmsecret" spellcheck="false" value="${esc(cfg.mdmSecret)}"></label>
+            <div class="upmd-dls-tip">${upmdT("d.mdmTip")}</div>
+
+            <hr>
+            <label>${upmdT("d.ytdlpBin")}<input id="upmd-dls-ytdlpbin" spellcheck="false" placeholder="${esc(upmdT("d.phYtdlpBin"))}" value="${esc(cfg.ytdlpBin)}"></label>
+            <label>${upmdT("d.ytdlpDir")}<input id="upmd-dls-ytdlpdir" spellcheck="false" placeholder="${esc(upmdT("d.phDir"))}" value="${esc(cfg.ytdlpDir)}"></label>
+            <label>${upmdT("d.ytdlpBrowser")}<input id="upmd-dls-ytdlpbrowser" spellcheck="false" placeholder="${esc(upmdT("d.phBrowser"))}" value="${esc(cfg.ytdlpBrowser)}"></label>
 
             <div class="upmd-dls-btns">
-                <button data-dls="test-aria2">测试 Aria2</button>
-                <button data-dls="test-mdm">测试 MDM</button>
-                <button data-dls="cancel">取消</button>
-                <button data-dls="save" class="primary">保存</button>
+                <button data-dls="test-aria2">${upmdT("d.btnTestAria2")}</button>
+                <button data-dls="test-mdm">${upmdT("d.btnTestMdm")}</button>
+                <button data-dls="cancel">${upmdT("d.btnCancel")}</button>
+                <button data-dls="save" class="primary">${upmdT("d.btnSave")}</button>
             </div>
 
             <hr>
-            <div class="upmd-dls-tip" style="margin:2px 0 4px">快捷键</div>
+            <div class="upmd-dls-tip" style="margin:2px 0 4px">${upmdT("h.keys")}</div>
             <div style="font-size:11.5px;line-height:1.65;color:#cbd5e1">
-                <div><b style="color:#f8fafc">Alt+M</b> 打开 / 关闭工具面板</div>
-                <div><b style="color:#f8fafc">Alt+Shift+M</b> 显示 / 隐藏帖子旁悬浮按钮</div>
-                <div><b style="color:#f8fafc">Ctrl+Alt+M</b> 全局打开 / 关闭工具面板</div>
-                <div><b style="color:#f8fafc">Esc</b> 关闭本窗口</div>
-                <div><b style="color:#f8fafc">数字区 *</b> 面板内容上移</div>
-                <div><b style="color:#f8fafc">数字区 /</b> 面板内容下移</div>
+                <div><b style="color:#f8fafc">Alt+M</b> ${upmdT("d.keysOpenClose")}</div>
+                <div><b style="color:#f8fafc">Alt+Shift+M</b> ${upmdT("s.fabToggle")}</div>
+                <div><b style="color:#f8fafc">Ctrl+Alt+M</b> ${upmdT("s.global")}</div>
+                <div><b style="color:#f8fafc">Esc</b> ${upmdT("d.keysCloseWin")}</div>
+                <div><b style="color:#f8fafc">${upmdT("key.numpadStar")}</b> ${upmdT("s.up")}</div>
+                <div><b style="color:#f8fafc">${upmdT("key.numpadSlash")}</b> ${upmdT("s.down")}</div>
             </div>
         </div>`;
 
         const close = () => { try { dlg.remove(); } catch (_) {} };
-        const readForm = () => ({
-            aria2Url: (dlg.querySelector("#upmd-dls-aria2url").value || "").trim() || DL_DEFAULTS.aria2Url,
-            aria2Secret: (dlg.querySelector("#upmd-dls-aria2secret").value || "").trim(),
-            aria2Dir: (dlg.querySelector("#upmd-dls-aria2dir").value || "").trim(),
-            mdmUrl: (dlg.querySelector("#upmd-dls-mdmurl").value || "").trim() || DL_DEFAULTS.mdmUrl,
-            mdmSecret: (dlg.querySelector("#upmd-dls-mdmsecret").value || "").trim(),
-            ytdlpBin: (dlg.querySelector("#upmd-dls-ytdlpbin").value || "").trim() || DL_DEFAULTS.ytdlpBin,
-            ytdlpDir: (dlg.querySelector("#upmd-dls-ytdlpdir").value || "").trim(),
-            ytdlpBrowser: (dlg.querySelector("#upmd-dls-ytdlpbrowser").value || "").trim()
-        });
+        const readForm = () => readDlForm(dlg);
         const save = (form) => {
             Object.keys(DL_KEY).forEach(k => { if (form[k] !== undefined) gmSet(DL_KEY[k], form[k]); });
         };
@@ -8042,7 +8427,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             if (act === "save") {
                 save(readForm());
                 close();
-                showToast("✅ 下载器设置已保存", 2500);
+                showToast(upmdT("toast.dlSaved"), 2500);
                 return;
             }
             if (act === "test-aria2" || act === "test-mdm") {
@@ -8053,6 +8438,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         dlg.addEventListener("keydown", (ev) => { if (ev.key === "Escape") close(); });
 
         document.body.appendChild(dlg);
+        bindLangBar(dlg);
     }
 
     async function downloadMediaPackage(data) {

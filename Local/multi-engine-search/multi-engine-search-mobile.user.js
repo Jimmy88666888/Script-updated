@@ -299,7 +299,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     riskDomains: [],     // 自定义黑名单
     riskAllow: [],       // 白名单放行
     freeCopy: true,      // 解除复制限制
-    lang: 'auto',        // auto | zh | en
+    lang: 'zh',          // zh | en | fr（真源是 mes-lang，这里只同步一下）
     favicon: true,       // 结果前显示网站图标
     counter: true,       // 结果自动编号
     keywordFilterOn: true,
@@ -330,144 +330,444 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
   }
 
   /* ------------------------------------------------------------------ *
-   * 中英双语：静态文案走字典，动态文案走 L()
+   * 界面语言：中文 / English / Français
+   *   面板静态文案走字典（localizeDom 把原中文换成目标语言），
+   *   动态文案走 L(zh, en, fr)，带数字 / 名称的用 T(zh, vars) 模板；
+   *   当前语言存在 mes-lang，优先 GM_getValue/GM_setValue，没有就走 localStorage
    * ------------------------------------------------------------------ */
 
+  var LANG_KEY = 'mes-lang';
+  var LANGS = ['zh', 'en', 'fr'];
+
+  function storeGet(key) {
+    var v = null;
+    try {
+      if (typeof GM_getValue === 'function') v = GM_getValue(key, null);
+    } catch (e) {
+      v = null;
+    }
+    if (v === null || v === undefined || v === '') {
+      try {
+        v = window.localStorage ? window.localStorage.getItem(key) : null;
+      } catch (e2) {
+        v = null;
+      }
+    }
+    return v === null || v === undefined ? '' : String(v);
+  }
+
+  function storeSet(key, val) {
+    var ok = false;
+    try {
+      if (typeof GM_setValue === 'function') {
+        GM_setValue(key, val);
+        ok = true;
+      }
+    } catch (e) {
+      ok = false;
+    }
+    try {
+      if (window.localStorage) window.localStorage.setItem(key, val);
+    } catch (e2) {
+      /* 隐私模式等写不进去，忽略 */
+    }
+    return ok;
+  }
+
+  function normalizeLang(v) {
+    var s = String(v == null ? '' : v).toLowerCase();
+    if (/^zh/.test(s) || s === 'cn') return 'zh';
+    if (/^en/.test(s)) return 'en';
+    if (/^fr/.test(s)) return 'fr';
+    return '';
+  }
+
+  var CUR_LANG = normalizeLang(storeGet(LANG_KEY)) || 'zh';   // 默认中文
+
+  function getLang() {
+    return CUR_LANG;
+  }
+
+  function setLang(v) {
+    var lang = normalizeLang(v) || 'zh';
+    CUR_LANG = lang;
+    storeSet(LANG_KEY, lang);
+    try {
+      if (cfg) {
+        cfg.lang = lang;
+        saveCfg();
+      }
+    } catch (e) {
+      /* cfg 还没建好时忽略 */
+    }
+    return lang;
+  }
+
+  /* 文案表：[中文原文, English, Français]，键统一用中文原文 */
   var I18N_PAIRS = [
-    ['多引擎搜索', 'Multi-Engine Search'], ['多引擎', 'Multi'], ['设置', 'Settings'],
-    ['返回搜索', 'Back to search'], ['关闭面板', 'Close'],
-    ['输入关键词…', 'Type keywords…'], ['并行搜索', 'Search all'], ['聚合查询', 'Aggregate'],
-    ['当前', 'Here'], ['通用', 'General'], ['外观', 'Appearance'], ['结果页增强', 'Results page'],
-    ['页面工具', 'Page tools'], ['自定义引擎', 'Custom engines'],
-    ['语言', 'Language'], ['界面语言，默认跟随系统', 'UI language, follows system by default'],
-    ['跟随系统', 'Auto'], ['中文', 'Chinese'],
-    ['打开方式', 'Open mode'], ['并行搜索时各引擎打开的位置', 'Where engines open when searching all'],
-    ['后台标签', 'Background tab'], ['前台标签', 'Foreground tab'], ['当前页打开', 'Current tab'],
-    ['悬浮按钮', 'Floating button'], ['页面右下角的“多引擎”按钮', 'The “Multi” button at bottom-right'],
-    ['所有页面', 'All pages'], ['仅搜索页', 'Search pages only'], ['隐藏（只用快捷键）', 'Hidden (hotkey only)'],
-    ['快捷键开关', 'Hotkey switch'], ['关闭后只用悬浮按钮', 'Turn off to use the button only'],
-    ['快捷键组合', 'Hotkey combo'], ['点一下后按组合键即可改写', 'Click, then press a combo to change'],
-    ['聚合条数', 'Results per engine'], ['每个引擎最多取多少条', 'Max results kept from each engine'],
-    ['恢复默认', 'Reset'], ['重置设置（保留自定义引擎）', 'Reset settings (custom engines kept)'],
-    ['暗黑护眼', 'Dark mode'], ['仅作用于搜索结果页，可叠加暖色', 'Search pages only, optional warm tint'],
-    ['暗黑模式', 'Dark'], ['暗黑护眼（暖色）', 'Dark (warm)'], ['关闭', 'Off'],
-    ['结果列数', 'Result columns'],
-    ['聚合结果每行显示几列（窄屏自动单列）', 'Columns per row in the panel (single column on narrow screens)'],
-    ['1 列', '1 column'], ['2 列', '2 columns'], ['3 列', '3 columns'],
-    ['结果页列数', 'SERP columns'],
-    ['把搜索结果列表改成多列（窄屏自动单列）', 'Turn the result list into columns (single on narrow screens)'],
-    ['隐藏搜索广告', 'Hide ads'], ['按引擎屏蔽推广与广告块', 'Block ad blocks per engine'],
-    ['关键词高亮', 'Highlight keywords'], ['在结果标题和摘要里标出搜索词', 'Mark query terms in titles and snippets'],
-    ['还原跳转链接', 'Unwrap redirects'],
-    ['Google/Bing/百度等跳转还原为真实地址', 'Resolve Google/Bing/Baidu redirects to real URLs'],
-    ['清爽模式', 'Clean mode'], ['去掉链接下划线，悬停才显示', 'Remove underlines until hover'],
-    ['危险域名拦截', 'Block risky domains'],
-    ['隐藏可疑结果，顶部提示条可展开', 'Hide risky results with an expandable notice'],
-    ['自定义黑名单', 'Custom blocklist'],
-    ['逗号分隔，支持子域与 *. 写法', 'Comma separated, subdomains and *. supported'],
-    ['白名单放行', 'Allowlist'], ['命中的域名不拦截', 'Domains here are never blocked'],
-    ['解除复制限制', 'Free copy'], ['放开选中，放行复制/剪切/右键', 'Allow selection, copy, cut and right-click'],
-    ['名称', 'Name'], ['添加', 'Add'], ['删除', 'Delete'],
-    ['启动', 'On'], ['启用', 'On'], ['禁用', 'Off'],
-    ['还没有自定义引擎，按上面的格式添加一个试试。', 'No custom engines yet — add one above.'],
+    ['多引擎搜索', 'Multi-Engine Search', 'Recherche multi-moteurs'],
+    ['多引擎', 'Multi', 'Multi'],
+    ['设置', 'Settings', 'Réglages'],
+    ['返回搜索', 'Back to search', 'Retour à la recherche'],
+    ['关闭面板', 'Close', 'Fermer'],
+    ['输入关键词…', 'Type keywords…', 'Saisir des mots-clés…'],
+    ['并行搜索', 'Search all', 'Rechercher partout'],
+    ['聚合查询', 'Aggregate', 'Agrégation'],
+    ['当前', 'Here', 'Ici'],
+    ['通用', 'General', 'Général'],
+    ['外观', 'Appearance', 'Apparence'],
+    ['结果页增强', 'Results page', 'Page de résultats'],
+    ['页面工具', 'Page tools', 'Outils de page'],
+    ['自定义引擎', 'Custom engines', 'Moteurs personnalisés'],
+    ['操作', 'Actions', 'Actions'],
+    ['多引擎搜索面板', 'Multi-engine panel', 'Panneau multi-moteurs'],
+    ['工具（多引擎搜索面板）', 'Tools (Multi-engine panel)', 'Outils (panneau multi-moteurs)'],
+    ['没有额外工具项。', 'No extra tools.', 'Aucun outil supplémentaire.'],
+    ['🧰 工具', '🧰 Tools', '🧰 Outils'],
+    ['面板', 'Panel', 'Panneau'],
+    ['第 1 / 1 页', 'Page 1 of 1', 'Page 1 sur 1'],
+    ['打开或关闭面板', 'Open / close panel', 'Ouvrir / fermer le panneau'],
+    ['回到顶部 / 底部', 'Top / bottom', 'Haut / bas de page'],
+    ['面板回到右下角', 'Reset panel position', 'Réinitialiser la position du panneau'],
+    ['IP 直连', 'Direct IP', 'IP directe'],
+    ['Punycode 域名', 'Punycode domain', 'Domaine Punycode'],
+    [' 高风险后缀', ' risky TLD', ' extension à risque'],
+    ['多引擎搜索已拦截：', 'Multi-Engine Search blocked: ', 'Recherche multi-moteurs a bloqué : '],
+    ['语言', 'Language', 'Langue'],
+    ['界面语言', 'UI language', 'Langue de l’interface'],
+    ['界面语言，默认中文', 'UI language, Chinese by default', 'Langue de l’interface (chinois par défaut)'],
+    ['跟随系统', 'Auto', 'Automatique'],
+    ['中文', 'Chinese', 'Chinois'],
+    ['打开方式', 'Open mode', 'Mode d’ouverture'],
+    ['并行搜索时各引擎打开的位置', 'Where engines open when searching all', 'Où s’ouvrent les moteurs lors d’une recherche multiple'],
+    ['后台标签', 'Background tab', 'Onglet en arrière-plan'],
+    ['前台标签', 'Foreground tab', 'Onglet au premier plan'],
+    ['当前页打开', 'Current tab', 'Onglet courant'],
+    ['悬浮按钮', 'Floating button', 'Bouton flottant'],
+    ['页面右下角的“多引擎”按钮', 'The “Multi” button at bottom-right', 'Le bouton « Multi » en bas à droite'],
+    ['所有页面', 'All pages', 'Toutes les pages'],
+    ['仅搜索页', 'Search pages only', 'Pages de recherche uniquement'],
+    ['隐藏（只用快捷键）', 'Hidden (hotkey only)', 'Masqué (raccourci seulement)'],
+    ['快捷键开关', 'Hotkey switch', 'Raccourci'],
+    ['关闭后只用悬浮按钮', 'Turn off to use the button only', 'Désactivez pour n’utiliser que le bouton'],
+    ['快捷键组合', 'Hotkey combo', 'Combinaison de touches'],
+    ['点一下后按组合键即可改写', 'Click, then press a combo to change', 'Cliquez puis appuyez sur une combinaison'],
+    ['请按组合键…', 'Press a combo…', 'Appuyez sur une combinaison…'],
+    ['聚合条数', 'Results per engine', 'Résultats par moteur'],
+    ['每个引擎最多取多少条', 'Max results kept from each engine', 'Nombre maximal de résultats par moteur'],
+    ['恢复默认', 'Reset', 'Réinitialiser'],
+    ['重置设置（保留自定义引擎）', 'Reset settings (custom engines kept)', 'Réinitialiser les réglages (moteurs personnalisés conservés)'],
+    ['暗黑护眼', 'Dark mode', 'Mode sombre'],
+    ['仅作用于搜索结果页，可叠加暖色', 'Search pages only, optional warm tint', 'Pages de résultats uniquement, teinte chaude en option'],
+    ['暗黑模式', 'Dark', 'Sombre'],
+    ['暗黑护眼（暖色）', 'Dark (warm)', 'Sombre (chaud)'],
+    ['关闭', 'Off', 'Désactivé'],
+    ['页面主题', 'Page theme', 'Thème des pages'],
+    ['暗黑/暖色/浅色，仅作用于搜索结果页', 'Dark / warm / light, search results only', 'Sombre / chaud / clair, pages de résultats uniquement'],
+    ['面板主题', 'Panel theme', 'Thème du panneau'],
+    ['多引擎面板的深浅配色，标题栏 ◐ 也能切', 'Panel light/dark colors; the ◐ button also toggles', 'Couleurs clair/sombre du panneau ; le bouton ◐ le fait aussi'],
+    ['深色', 'Dark', 'Sombre'],
+    ['浅色', 'Light', 'Clair'],
+    ['浅色模式', 'Light', 'Clair'],
+    ['切换面板主题（浅色/深色）', 'Toggle panel theme (light/dark)', 'Changer le thème du panneau (clair/sombre)'],
+    ['已锁定位置（点击解锁）', 'Position locked (click to unlock)', 'Position verrouillée (cliquer pour déverrouiller)'],
+    ['锁定面板位置', 'Lock panel position', 'Verrouiller la position du panneau'],
+    ['结果列数', 'Result columns', 'Colonnes de résultats'],
+    ['聚合结果每行显示几列（窄屏自动单列）', 'Columns per row in the panel (single column on narrow screens)', 'Colonnes par ligne dans le panneau (une seule sur écran étroit)'],
+    ['1 列', '1 column', '1 colonne'],
+    ['2 列', '2 columns', '2 colonnes'],
+    ['3 列', '3 columns', '3 colonnes'],
+    ['结果页列数', 'SERP columns', 'Colonnes de la page de résultats'],
+    ['把搜索结果列表改成多列（窄屏自动单列）', 'Turn the result list into columns (single on narrow screens)', 'Afficher la liste de résultats en colonnes (une seule sur écran étroit)'],
+    ['隐藏搜索广告', 'Hide ads', 'Masquer les publicités'],
+    ['按引擎屏蔽推广与广告块', 'Block ad blocks per engine', 'Bloquer les blocs sponsorisés par moteur'],
+    ['关键词高亮', 'Highlight keywords', 'Surligner les mots-clés'],
+    ['在结果标题和摘要里标出搜索词', 'Mark query terms in titles and snippets', 'Marquer les termes recherchés dans les titres et extraits'],
+    ['还原跳转链接', 'Unwrap redirects', 'Restaurer les liens de redirection'],
+    ['Google/Bing/百度等跳转还原为真实地址', 'Resolve Google/Bing/Baidu redirects to real URLs', 'Rétablir les vraies adresses derrière les redirections Google/Bing/Baidu'],
+    ['清爽模式', 'Clean mode', 'Mode épuré'],
+    ['去掉链接下划线，悬停才显示', 'Remove underlines until hover', 'Supprimer le soulignement (affiché au survol)'],
+    ['危险域名拦截', 'Block risky domains', 'Bloquer les domaines à risque'],
+    ['隐藏可疑结果，顶部提示条可展开', 'Hide risky results with an expandable notice', 'Masquer les résultats suspects (bandeau dépliable en haut)'],
+    ['自定义黑名单', 'Custom blocklist', 'Liste de blocage personnalisée'],
+    ['逗号分隔，支持子域与 *. 写法', 'Comma separated, subdomains and *. supported', 'Séparés par des virgules, sous-domaines et *. acceptés'],
+    ['白名单放行', 'Allowlist', 'Liste d’autorisation'],
+    ['命中的域名不拦截', 'Domains here are never blocked', 'Ces domaines ne sont jamais bloqués'],
+    ['解除复制限制', 'Free copy', 'Copie libre'],
+    ['放开选中，放行复制/剪切/右键', 'Allow selection, copy, cut and right-click', 'Autoriser la sélection, la copie, le couper et le clic droit'],
+    ['名称', 'Name', 'Nom'],
+    ['添加', 'Add', 'Ajouter'],
+    ['删除', 'Delete', 'Supprimer'],
+    ['启动', 'On', 'Activé'],
+    ['启用', 'On', 'Activé'],
+    ['禁用', 'Off', 'Désactivé'],
+    ['清空', 'Clear', 'Effacer'],
+    ['应用', 'Apply', 'Appliquer'],
+    ['默认', 'Default', 'Par défaut'],
+    ['还没有自定义引擎，按上面的格式添加一个试试。', 'No custom engines yet — add one above.', 'Aucun moteur personnalisé — ajoutez-en un ci-dessus.'],
     ['地址模板用 {q} 占位，例如 https://www.qwant.com/?q={q}；已内置的引擎不必重复添加。自定义引擎的聚合结果按通用规则抓取，版面复杂时可能只取到部分结果。',
-      'Use {q} as the keyword placeholder, e.g. https://www.qwant.com/?q={q}. Built-in engines need no duplicate entry. Custom engines are parsed generically, so complex layouts may only yield partial results.'],
+      'Use {q} as the keyword placeholder, e.g. https://www.qwant.com/?q={q}. Built-in engines need no duplicate entry. Custom engines are parsed generically, so complex layouts may only yield partial results.',
+      'Utilisez {q} comme espace réservé, p. ex. https://www.qwant.com/?q={q} ; inutile d’ajouter les moteurs intégrés. Les résultats des moteurs personnalisés sont extraits par une règle générique : les mises en page complexes peuvent ne donner que des résultats partiels.'],
     ['提示：聚合查询由脚本后台直接请求各引擎，可能遇到验证或限流，单个引擎失败不影响其他引擎。',
-      'Note: aggregation requests each engine in the background; verification or rate limits may occur, and one failing engine does not affect the others.'],
-    ['网站图标', 'Favicons'], ['在每条结果前显示网站图标', 'Show a site icon before each result'],
-    ['结果编号', 'Numbering'], ['给结果加序号，翻页后自动续号', 'Number results, continuing after auto-paging'],
-    ['关键词过滤', 'Keyword filter'],
-    ['标题或摘要命中屏蔽词时隐藏', 'Hide results whose title or snippet matches a blocked word'],
-    ['屏蔽词', 'Blocked words'],
-    ['逗号分隔，命中标题或摘要即隐藏', 'Comma separated; matching titles or snippets are hidden'],
-    ['自动翻页', 'Auto-pager'],
-    ['滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'Load the next page on scroll (Google/Bing/Baidu/DDG)'],
-    ['翻页面板', 'Pager panel'],
-    ['搜索结果页右侧的贴边翻页按钮，可暂停/上下页/回顶回底', 'Edge-docked pager on search pages: pause, prev/next page, top/bottom'],
-    ['聚合结果按引擎分区', 'Group aggregated results by engine'],
-    ['聚合时把各引擎结果分块展示，块头标注引擎与条数', 'Show each engine in its own section with a header and count'],
-    ['扫码, 广告', 'scan, ads'],
-    ['外链直达', 'Direct jump'],
-    ['知乎/CSDN/掘金/微博等中继页直接跳转', 'Jump through 知乎/CSDN/掘金/微博 redirect pages straight to the target'],
-    ['结果屏蔽（uBlacklist 规则）', 'Result blocking (uBlacklist rules)'],
-    ['按 uBlacklist 兼容规则折叠命中的结果', 'Collapse matching results using uBlacklist-compatible rules'],
-    ['屏蔽规则', 'Block rules'],
-    ['每行一条：*://*.站点/* 或 /正则/ 或裸域名', 'One per line: *://*.site/*, /regex/ or a bare domain'],
-    ['订阅列表', 'Subscriptions'],
-    ['uBlacklist 订阅地址，一行一个', 'uBlacklist subscription URLs, one per line'],
-    ['更新订阅', 'Refresh subs'],
-    ['已屏蔽', 'Blocked'],
-    ['展开', 'Show'],
-    ['收起', 'Hide'],
-    ['仅 WiFi 下更新订阅', 'Refresh subs on Wi-Fi only'],
-    ['移动网络下不自动拉取规则，手动「更新订阅」仍可强制刷新', 'Skip automatic rule refresh on mobile data; the Refresh button still works'],
-    ['显示', 'Show'],
-    ['已按屏蔽规则折叠 ', 'Folded by block rules: '],
-    [' 条聚合结果', ' aggregated results'],
-    ['关键词高亮颜色', 'Highlight color'],
-    ['高亮底色，点右侧色块自选', 'Pick any highlight color'],
-    ['可疑', 'Risky'], ['拉黑本站', 'Block site'], ['已拉黑 ', 'Blocked '],
-    ['来源', 'from'], ['手动规则', 'Manual rules'],
-    ['配置同步', 'Config sync'],
-    ['导出配置', 'Export config'], ['导入配置', 'Import config'],
-    ['复制', 'Copy'], ['下载', 'Download'], ['导入这段', 'Import pasted'],
-    ['选择文件', 'Choose file'], ['粘贴配置 JSON…', 'Paste config JSON…'],
-    ['同步地址', 'Sync URL'], ['用户名', 'User'], ['口令', 'Password'],
-    ['上传到云', 'Upload'], ['从云恢复', 'Download'],
+      'Note: aggregation requests each engine in the background; verification or rate limits may occur, and one failing engine does not affect the others.',
+      'Remarque : l’agrégation interroge chaque moteur en arrière-plan ; des vérifications ou limites de débit peuvent survenir, et l’échec d’un moteur n’affecte pas les autres.'],
+    ['网站图标', 'Favicons', 'Favicons'],
+    ['在每条结果前显示网站图标', 'Show a site icon before each result', 'Afficher l’icône du site avant chaque résultat'],
+    ['结果编号', 'Numbering', 'Numérotation'],
+    ['给结果加序号，翻页后自动续号', 'Number results, continuing after auto-paging', 'Numéroter les résultats, en continu après la pagination'],
+    ['关键词过滤', 'Keyword filter', 'Filtre par mots-clés'],
+    ['标题或摘要命中屏蔽词时隐藏', 'Hide results whose title or snippet matches a blocked word', 'Masquer les résultats dont le titre ou l’extrait contient un mot bloqué'],
+    ['屏蔽词', 'Blocked words', 'Mots bloqués'],
+    ['逗号分隔，命中标题或摘要即隐藏', 'Comma separated; matching titles or snippets are hidden', 'Séparés par des virgules ; un titre ou un extrait correspondant est masqué'],
+    ['自动翻页', 'Auto-pager', 'Pagination automatique'],
+    ['滚动到底自动加载下一页', 'Load the next page on scroll', 'Charger la page suivante au défilement'],
+    ['滚动到底自动加载下一页（Google/Bing/百度/DDG）', 'Load the next page on scroll (Google/Bing/Baidu/DDG)', 'Charger la page suivante au défilement (Google/Bing/Baidu/DDG)'],
+    ['全站通用翻页', 'Pager on every site', 'Pagination sur tout le site'],
+    ['任意带“下一页”的页面都自动续页，不只搜索页', 'Continue on any page with a “next” link, not just search pages', 'Continuer sur toute page avec un lien « suivant », pas seulement sur les pages de résultats'],
+    ['翻页面板', 'Pager panel', 'Panneau de pagination'],
+    ['右侧贴边翻页按钮，可暂停/上下页/回顶回底', 'Edge pager: pause, prev/next, top/bottom', 'Pagination latérale : pause, préc./suiv., haut/bas'],
+    ['搜索结果页右侧的贴边翻页按钮，可暂停/上下页/回顶回底', 'Edge-docked pager on search pages: pause, prev/next page, top/bottom', 'Pagination latérale sur les pages de résultats : pause, page préc./suiv., haut/bas'],
+    ['聚合结果按引擎分区', 'Group aggregated results by engine', 'Grouper les résultats agrégés par moteur'],
+    ['聚合时把各引擎结果分块展示，块头标注引擎与条数', 'Show each engine in its own section with a header and count', 'Afficher chaque moteur dans sa propre section (en-tête et nombre)'],
+    ['扫码, 广告', 'scan, ads', 'scan, pubs'],
+    ['外链直达', 'Direct jump', 'Accès direct aux liens'],
+    ['知乎/CSDN/掘金/微博等中继页直接跳转', 'Jump through 知乎/CSDN/掘金/微博 redirect pages straight to the target', 'Sauter les pages intermédiaires 知乎/CSDN/掘金/微博'],
+    ['结果屏蔽（uBlacklist 规则）', 'Result blocking (uBlacklist rules)', 'Blocage de résultats (règles uBlacklist)'],
+    ['按 uBlacklist 兼容规则折叠命中的结果', 'Collapse matching results using uBlacklist-compatible rules', 'Replier les résultats correspondant aux règles compatibles uBlacklist'],
+    ['屏蔽规则', 'Block rules', 'Règles de blocage'],
+    ['每行一条：*://*.站点/* 或 /正则/ 或裸域名', 'One per line: *://*.site/*, /regex/ or a bare domain', 'Une par ligne : *://*.site/*, /regex/ ou domaine nu'],
+    ['订阅列表', 'Subscriptions', 'Abonnements'],
+    ['uBlacklist 订阅地址，一行一个', 'uBlacklist subscription URLs, one per line', 'URL d’abonnement uBlacklist, une par ligne'],
+    ['更新订阅', 'Refresh subs', 'Mettre à jour'],
+    ['已屏蔽', 'Blocked', 'Bloqué'],
+    ['展开', 'Show', 'Afficher'],
+    ['收起', 'Hide', 'Masquer'],
+    ['仅 WiFi 下更新订阅', 'Refresh subs on Wi-Fi only', 'Mettre à jour en Wi-Fi uniquement'],
+    ['移动网络下不自动拉取规则，手动「更新订阅」仍可强制刷新', 'Skip automatic rule refresh on mobile data; the Refresh button still works', 'Pas de mise à jour automatique en données mobiles ; le bouton reste actif'],
+    ['显示', 'Show', 'Afficher'],
+    ['关键词高亮颜色', 'Highlight color', 'Couleur de surlignage'],
+    ['高亮底色，点右侧色块自选', 'Pick any highlight color', 'Choisissez la couleur de fond'],
+    ['可疑', 'Risky', 'Suspect'],
+    ['拉黑本站', 'Block site', 'Bloquer ce site'],
+    ['来源', 'from', 'source'],
+    ['手动规则', 'Manual rules', 'Règles manuelles'],
+    ['配置同步', 'Config sync', 'Synchro de configuration'],
+    ['导出配置', 'Export config', 'Exporter la configuration'],
+    ['导入配置', 'Import config', 'Importer la configuration'],
+    ['复制', 'Copy', 'Copier'],
+    ['下载', 'Download', 'Télécharger'],
+    ['导入这段', 'Import pasted', 'Importer le texte collé'],
+    ['选择文件', 'Choose file', 'Choisir un fichier'],
+    ['粘贴配置 JSON…', 'Paste config JSON…', 'Coller la configuration JSON…'],
+    ['同步地址', 'Sync URL', 'URL de synchro'],
+    ['用户名', 'User', 'Utilisateur'],
+    ['口令', 'Password', 'Mot de passe'],
+    ['上传到云', 'Upload', 'Envoyer'],
+    ['从云恢复', 'Download', 'Récupérer'],
     ['导出/导入设置、订阅地址、黑名单与自定义引擎；云同步需填一个支持读取和写入的地址（如坚果云 WebDAV 的文件链接），口令只存在本机、不会写进导出的文件。',
-      'Export/import settings, subscriptions, blocklists and custom engines. Cloud sync needs a readable+writable URL (e.g. a WebDAV file, like 坚果云); the password stays local and is stripped from exports.'],
-    ['已复制到剪贴板', 'Copied'], ['已下载配置文件', 'Config file downloaded'],
-    ['配置已导入，面板已刷新', 'Config imported'],
-    ['上传成功', 'Uploaded'], ['已从云端恢复配置', 'Restored from cloud'],
-    ['请先填写同步地址', 'Fill in the sync URL first'],
-    ['JSON 解析失败，请检查内容', 'Invalid JSON'],
-    ['默认', 'Default'],
-    ['填支持 PUT/GET 的地址，例如坚果云 WebDAV 的文件链接', 'A URL accepting PUT and GET, e.g. a 坚果云 WebDAV file link'],
-    ['脚本总开关', 'Master switch'],
-    ['关闭后悬浮按钮、面板和结果页增强全部停用，只留右下角一个恢复按钮', 'When off, the button, panel and all page tweaks stop; only a restore button stays at bottom-right'],
-    ['暂停', 'Pause'],
-    ['已暂停，正在刷新…', 'Paused, reloading…'],
-    ['多引擎已暂停 · 点此恢复', 'Multi-search paused · resume'],
-    ['脚本总开关已关闭：悬浮按钮、面板与结果页增强都不会生效', 'Master switch is off: no button, panel or page tweaks'],
-    ['恢复', 'Resume'],
-    ['快捷开关', 'Quick toggles'], ['多引擎面板', 'Multi panel'], ['侧边页码', 'Side pager'],
-    ['开', 'On'], ['关', 'Off'], ['页面美化', 'Page styling'],
-    ['自定义 CSS', 'Custom CSS'],
+      'Export/import settings, subscriptions, blocklists and custom engines. Cloud sync needs a readable+writable URL (e.g. a WebDAV file, like 坚果云); the password stays local and is stripped from exports.',
+      'Exporter/importer les réglages, abonnements, listes de blocage et moteurs personnalisés. La synchro cloud demande une URL lisible et inscriptible (p. ex. un fichier WebDAV 坚果云) ; le mot de passe reste local et n’est pas inclus dans l’export.'],
+    ['已复制到剪贴板', 'Copied', 'Copié'],
+    ['已生成配置，可手动复制', 'Config generated', 'Configuration générée'],
+    ['已下载配置文件', 'Config file downloaded', 'Configuration téléchargée'],
+    ['当前环境不支持下载', 'Download unavailable', 'Téléchargement indisponible'],
+    ['配置已导入，面板已刷新', 'Config imported', 'Configuration importée'],
+    ['请先粘贴配置 JSON', 'Paste config JSON first', 'Collez d’abord la configuration JSON'],
+    ['读取文件失败', 'Failed to read file', 'Échec de la lecture du fichier'],
+    ['上传成功', 'Uploaded', 'Envoi réussi'],
+    ['已从云端恢复配置', 'Restored from cloud', 'Configuration restaurée depuis le cloud'],
+    ['请先填写同步地址', 'Fill in the sync URL first', 'Renseignez d’abord l’URL de synchro'],
+    ['JSON 解析失败，请检查内容', 'Invalid JSON', 'JSON invalide'],
+    ['填支持 PUT/GET 的地址，例如坚果云 WebDAV 的文件链接', 'A URL accepting PUT and GET, e.g. a 坚果云 WebDAV file link', 'Une URL acceptant PUT et GET, p. ex. un lien WebDAV 坚果云'],
+    ['正在上传…', 'Uploading…', 'Envoi en cours…'],
+    ['已上传 ', 'Uploaded ', 'Envoyé '],
+    ['上传失败：', 'Upload failed: ', 'Échec de l’envoi : '],
+    ['上传失败', 'Upload failed', 'Échec de l’envoi'],
+    ['正在读取云端配置…', 'Loading from cloud…', 'Chargement depuis le cloud…'],
+    ['读取失败：', 'Load failed: ', 'Échec du chargement : '],
+    ['读取失败', 'Load failed', 'Échec du chargement'],
+    ['脚本总开关', 'Master switch', 'Interrupteur principal'],
+    ['关闭后悬浮按钮、面板和结果页增强全部停用，只留右下角一个恢复按钮', 'When off, the button, panel and all page tweaks stop; only a restore button stays at bottom-right', 'Une fois désactivé, le bouton, le panneau et les améliorations de page s’arrêtent ; seul un bouton de reprise reste en bas à droite'],
+    ['暂停', 'Pause', 'Suspendre'],
+    ['恢复', 'Resume', 'Reprendre'],
+    ['已暂停，正在刷新…', 'Paused, reloading…', 'Suspendu, rechargement…'],
+    ['多引擎已暂停 · 点此恢复', 'Multi-search paused · resume', 'Recherche suspendue · reprendre'],
+    ['脚本总开关已关闭：悬浮按钮、面板与结果页增强都不会生效', 'Master switch is off: no button, panel or page tweaks', 'Interrupteur principal désactivé : ni bouton, ni panneau, ni améliorations de page'],
+    ['快捷开关', 'Quick toggles', 'Réglages rapides'],
+    ['多引擎面板', 'Multi panel', 'Panneau multi'],
+    ['侧边页码', 'Side pager', 'Pagination latérale'],
+    ['开', 'On', 'Activé'],
+    ['关', 'Off', 'Désactivé'],
+    ['页面美化', 'Page styling', 'Style des pages'],
+    ['自定义 CSS', 'Custom CSS', 'CSS personnalisé'],
+    ['关掉后已保存的样式不再注入，随时可再开', 'Turn off to stop injecting the saved CSS; can be re-enabled anytime', 'Désactivez pour ne plus injecter le CSS enregistré ; réactivable à tout moment'],
     ['给浏览的页面加点自己的样式，留空即不生效；只作用于网页，不影响面板本身',
-      'Add your own styles to pages you browse; empty means off. Web pages only, the panel is untouched.'],
-    ['页面 CSS', 'Page CSS'], ['应用', 'Apply'], ['已应用 CSS', 'CSS applied'],
-    ['多引擎面板：', 'Multi panel: '], ['侧边页码：', 'Side pager: '], ['（点击切换）', ' (toggle)'],
-    ['多引擎面板已开启', 'Panel enabled'], ['多引擎面板已关闭，快捷键可临时唤起', 'Panel disabled, hotkey still works'],
-    ['侧边页码已开启', 'Side pager enabled'], ['侧边页码已关闭', 'Side pager disabled'],
-    ['恢复多引擎（重新启用）', 'Re-enable multi-engine search'],
-    ['已清空 CSS', 'CSS cleared'],
-    ['body{background:#f7f8fb!important}', 'body{background:#f7f8fb!important}']
+      'Add your own styles to pages you browse; empty means off. Web pages only, the panel is untouched.',
+      'Ajoutez vos propres styles aux pages visitées ; vide = désactivé. Pages web uniquement, le panneau n’est pas modifié.'],
+    ['页面 CSS', 'Page CSS', 'CSS de la page'],
+    ['已应用 CSS', 'CSS applied', 'CSS appliqué'],
+    ['已清空 CSS', 'CSS cleared', 'CSS effacé'],
+    ['多引擎面板：', 'Multi panel: ', 'Panneau multi : '],
+    ['侧边页码：', 'Side pager: ', 'Pagination latérale : '],
+    ['（点击切换）', ' (toggle)', ' (basculer)'],
+    ['多引擎面板已开启', 'Panel enabled', 'Panneau multi activé'],
+    ['多引擎面板已关闭，快捷键可临时唤起', 'Panel disabled, hotkey still works', 'Panneau désactivé, le raccourci reste actif'],
+    ['侧边页码已开启', 'Side pager enabled', 'Pagination latérale activée'],
+    ['侧边页码已关闭', 'Side pager disabled', 'Pagination latérale désactivée'],
+    ['显示 / 隐藏多引擎面板', 'Show / hide multi panel', 'Afficher / masquer le panneau multi'],
+    ['显示 / 隐藏侧边页码', 'Show / hide side pager', 'Afficher / masquer la pagination latérale'],
+    ['恢复多引擎（重新启用）', 'Re-enable multi-engine search', 'Réactiver la recherche multi-moteurs'],
+    ['快捷键', 'Shortcuts', 'Raccourcis'],
+    ['打开 / 关闭面板（「快捷键开关」关掉后不生效）', 'Open / close panel (needs hotkey switch on)', 'Ouvrir / fermer le panneau (si le raccourci est activé)'],
+    ['搜索 / 设置视图互换', 'Toggle search & settings', 'Basculer recherche / réglages'],
+    ['暂停或继续自动翻页', 'Pause / resume auto-paging', 'Suspendre / reprendre la pagination auto'],
+    ['上一页 / 下一页', 'Previous / next page', 'Page précédente / suivante'],
+    ['回到页面顶部 / 底部', 'Top / bottom', 'Haut / bas de page'],
+    ['面板深浅主题互换', 'Toggle panel theme', 'Basculer le thème du panneau'],
+    ['面板位置复位（回右下角）', 'Reset panel position', 'Réinitialiser la position du panneau'],
+    ['小键盘 *', 'Num *', 'Pavé num. *'],
+    ['面板内容上移', 'Scroll panel up', 'Faire défiler le panneau vers le haut'],
+    ['小键盘 /', 'Num /', 'Pavé num. /'],
+    ['面板内容下移', 'Scroll panel down', 'Faire défiler le panneau vers le bas'],
+    ['工具面板开关（PCP）', 'Tool panel toggle (PCP)', 'Ouvrir / fermer le panneau d’outils (PCP)'],
+    ['光标在搜索框里：直接搜索', 'In the query box: search', 'Dans le champ de recherche : lancer la recherche'],
+    ['光标在搜索框里：聚合搜索', 'In the query box: aggregate search', 'Dans le champ de recherche : agrégation'],
+    ['光标在翻页面板页码框里：跳到该页', 'In the pager page box: jump to that page', 'Dans le champ de page du panneau : aller à cette page'],
+    ['Alt+Shift 的方向键 / Home / End 在输入框里打字时不触发；小键盘 * 与 / 只在面板打开时滚动面板内容。',
+      'Arrow / Home / End combos are muted while typing in a field; numpad * and / scroll the panel only while it is open.',
+      'Les combinaisons avec flèches / Home / End sont inactives pendant la saisie ; * et / du pavé numérique ne font défiler le panneau que lorsqu’il est ouvert.'],
+    ['请输入关键词', 'Enter keywords', 'Saisissez des mots-clés'],
+    ['请先选择至少一个引擎', 'Select at least one engine', 'Choisissez au moins un moteur'],
+    ['请填写引擎名称', 'Enter a name', 'Saisissez un nom'],
+    ['地址需以 http(s):// 开头，并用 {q} 或 %s 作关键词占位', 'URL must start with http(s):// and use {q} or %s as the keyword placeholder', 'L’URL doit commencer par http(s):// et utiliser {q} ou %s comme espace réservé'],
+    ['地址格式不正确', 'Invalid URL', 'URL invalide'],
+    ['结果', 'Result', 'Résultat'],
+    ['失败', 'failed', 'échec'],
+    ['请求失败', 'Request failed', 'Requête échouée'],
+    ['解析失败', 'Parse failed', 'Analyse échouée'],
+    ['被验证拦截', 'Blocked by verification', 'Bloqué par une vérification'],
+    ['无结果', 'No results', 'Aucun résultat'],
+    ['没有取到结果', 'No results', 'Aucun résultat obtenu'],
+    ['当前环境不支持跨域请求', 'Cross-origin requests unavailable', 'Requêtes cross-origin indisponibles'],
+    ['网络错误', 'Network error', 'Erreur réseau'],
+    ['请求超时', 'Request timeout', 'Délai dépassé'],
+    ['请求异常', 'Request failed', 'Requête en échec'],
+    ['可疑域名', 'Risky domain', 'Domaine à risque'],
+    ['命中屏蔽规则', 'Matched block rule', 'Règle de blocage atteinte'],
+    ['自动翻页失败', 'Auto-pager failed', 'Échec de la pagination auto'],
+    ['没有更多结果', 'No more results', 'Plus de résultats'],
+    ['暂停自动翻页', 'Pause auto-paging', 'Suspendre la pagination'],
+    ['继续自动翻页', 'Resume auto-paging', 'Reprendre la pagination'],
+    ['收起贴边', 'Collapse to edge', 'Réduire sur le bord'],
+    ['翻页', 'Pager', 'Pages'],
+    ['展开翻页面板', 'Expand pager', 'Déplier la pagination'],
+    ['页码', 'Page', 'Page'],
+    ['输入页码后回车，可直接跳到第 N 页', 'Type a page number and press Enter', 'Saisissez un numéro de page puis Entrée'],
+    ['上一页', 'Previous page', 'Page précédente'],
+    ['下一页', 'Next page', 'Page suivante'],
+    ['回到顶部', 'Back to top', 'Retour en haut'],
+    ['回到底部', 'Go to bottom', 'Aller en bas'],
+    /* 带变量的模板：由 T() 用 vars 填 {n} / {q} / {h} 等 */
+    ['已选 {n} 个引擎 · 打开方式：{m} · 聚合上限 {k} 条/引擎', '{n} engines selected · {m} · {k} results/engine', '{n} moteurs sélectionnés · {m} · {k} résultats/moteur'],
+    ['已向 {n} 个引擎分发「{q}」', 'Dispatched “{q}” to {n} engines', '« {q} » envoyé à {n} moteurs'],
+    ['正在向 {n} 个引擎取结果…', 'Fetching results from {n} engines…', 'Récupération des résultats de {n} moteurs…'],
+    ['已添加「{n}」', 'Added “{n}”', '« {n} » ajouté'],
+    ['已拉黑 {h}', 'Blocked {h}', '{h} bloqué'],
+    ['（规则已存在）', ' (already listed)', ' (déjà présent)'],
+    ['把 {h} 加进屏蔽规则', 'Add {h} to block rules', 'Ajouter {h} aux règles de blocage'],
+    ['规则 {a} 条（订阅 {b} 个）· 本页已折叠 {c} 条结果', '{a} rules ({b} subs) · {c} results collapsed here', '{a} règles ({b} abonnements) · {c} résultats repliés ici'],
+    [' · 跳过 {n} 条不支持的规则', ' · {n} unsupported skipped', ' · {n} non prises en charge ignorées'],
+    [' · 超过上限仅取 {n} 条', ' · capped at {n}', ' · limité à {n}'],
+    ['共 {n} 条（去重后）', '{n} results (deduped)', '{n} résultats (dédoublonnés)'],
+    [' · 标记可疑 {n} 条', ' · {n} marked risky', ' · {n} marqués suspects'],
+    ['{n} 条', '{n} results', '{n} résultats'],
+    ['已按屏蔽规则折叠 {n} 条聚合结果', 'Folded by block rules: {n} aggregated results', 'Repliés par les règles de blocage : {n} résultats agrégés'],
+    ['已拦截 {n} 条可疑结果 · 点击显示', 'Blocked {n} risky results · click to show', '{n} résultats suspects bloqués · cliquer pour afficher'],
+    ['已显示 {n} 条可疑结果 · 点击重新隐藏', 'Showing {n} risky results · click to hide', '{n} résultats suspects affichés · cliquer pour masquer'],
+    ['已拦截 {n} 条可疑结果（IP 直连 / 高风险后缀 / 自定义黑名单）· 点击显示', 'Blocked {n} risky results (IP / risky TLD / blocklist) · click to show', '{n} résultats suspects bloqués (IP directe / extension à risque / liste noire) · cliquer pour afficher'],
+    ['已过滤 {n} 条含屏蔽词的结果 · 点击显示', 'Filtered {n} results by keyword · click to show', '{n} résultats filtrés par mot-clé · cliquer pour afficher'],
+    ['已显示 {n} 条被过滤结果 · 点击重新隐藏', 'Showing {n} filtered results · click to hide', '{n} résultats filtrés affichés · cliquer pour masquer'],
+    ['已自动翻页 {n} 页', 'Auto-loaded {n} page(s)', '{n} page(s) chargée(s) automatiquement'],
+    ['↑ 第 {n} 页已载入 · 间隔后继续 ↓', '↑ page {n} loaded · continuing in a moment ↓', '↑ page {n} chargée · reprise dans un instant ↓'],
+    ['已到底部，共翻页 {n} 页', 'Reached the end after {n} page(s)', 'Fin atteinte après {n} page(s)'],
+    ['已暂停自动翻页 · 共 {n} 页', 'Auto-pager paused · {n} page(s)', 'Pagination suspendue · {n} page(s)'],
+    ['已继续自动翻页 · 共 {n} 页', 'Auto-pager resumed · {n} page(s)', 'Pagination reprise · {n} page(s)'],
+    ['第 {c} / {t} 页', 'Page {c} of {t}', 'Page {c} sur {t}'],
+    ['多引擎搜索（{k}）', 'Multi-Engine Search ({k})', 'Recherche multi-moteurs ({k})'],
+    ['输入关键词，或先在页面选中文字后按 {k}', 'Type keywords, or select text on the page then press {k}', 'Saisissez des mots-clés, ou sélectionnez du texte puis appuyez sur {k}'],
+    ['body{background:#f7f8fb!important}', 'body{background:#f7f8fb!important}', 'body{background:#f7f8fb!important}']
   ];
 
-  var I18N = {};
+  /* 引擎名：内置引擎里中英法写法不同的几个（其余与 id 同名，直接用 label） */
+  var ENGINE_NAMES = {
+    baidu: ['百度', 'Baidu', 'Baidu'],
+    sogou: ['搜狗', 'Sogou', 'Sogou'],
+    toutiao: ['头条搜索', 'Toutiao Search', 'Toutiao Search'],
+    quark: ['夸克', 'Quark', 'Quark'],
+    shenma: ['神马', 'Shenma', 'Shenma']
+  };
+
+  function eName(e) {
+    if (!e) return '';
+    var n = ENGINE_NAMES[e.id];
+    if (!n) return e.label;
+    if (CUR_LANG === 'en') return n[1];
+    if (CUR_LANG === 'fr') return n[2];
+    return n[0];
+  }
+
+  /* 结果前的单字徽标：中文引擎在英 / 法界面换成拉丁缩写（保留原尺寸） */
+  var ENGINE_SHORTS = {
+    baidu: 'Bd',
+    sogou: 'Sg',
+    toutiao: 'TT',
+    quark: 'Qk',
+    shenma: 'Sm'
+  };
+
+  function eShort(e) {
+    if (!e) return '?';
+    var s = ENGINE_SHORTS[e.id];
+    if (!s || CUR_LANG === 'zh') return e.short || '?';
+    return s;
+  }
+
+  var I18N_EN = {};
+  var I18N_FR = {};
   I18N_PAIRS.forEach(function (p) {
-    I18N[p[0]] = p[1];
+    if (!p[0]) return;
+    if (p[1]) I18N_EN[p[0]] = p[1];
+    if (p[2]) I18N_FR[p[0]] = p[2];
   });
 
-  function isEn() {
-    if (cfg.lang === 'en') return true;
-    if (cfg.lang === 'zh') return false;
-    var lang = '';
-    try {
-      lang = String(navigator.language || '');
-    } catch (e) {
-      lang = '';
+  function tr(zh, en, fr, vars) {
+    var out;
+    if (CUR_LANG === 'en') out = en || I18N_EN[zh] || zh;
+    else if (CUR_LANG === 'fr') out = fr || I18N_FR[zh] || en || I18N_EN[zh] || zh;
+    else out = zh;
+    if (vars) {
+      out = out.replace(/\{([a-z0-9_]+)\}/gi, function (m, k) {
+        var v = vars[k];
+        return v === undefined || v === null ? m : String(v);
+      });
     }
-    return !/^zh/i.test(lang);
+    return out;
   }
 
-  function L(zh, en) {
-    return isEn() ? en : zh;
+  function L(zh, en, fr) {
+    return tr(zh, en, fr, null);
   }
 
-  // 把影子树里的中文静态文案换成英文（属性里的 placeholder/title 一并处理）
+  /* 带变量的文案：T('共 {n} 条', { n: 12 }) */
+  function T(zh, vars) {
+    return tr(zh, I18N_EN[zh], I18N_FR[zh], vars);
+  }
+
+  // 把影子树里的中文静态文案换成当前语言（placeholder / title / aria-label 一并处理）
   function localizeDom(root) {
-    if (!isEn() || !root) return;
+    if (!root || CUR_LANG === 'zh') return;
+    var map = CUR_LANG === 'fr' ? I18N_FR : I18N_EN;
+    var alt = CUR_LANG === 'fr' ? I18N_EN : null;
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     var nodes = [];
     var n;
@@ -476,15 +776,18 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       var raw = node.nodeValue;
       var key = String(raw || '').trim();
       if (!key) return;
-      var en = I18N[key];
-      if (en && en !== key) node.nodeValue = raw.replace(key, en);
+      var out = map[key] || (alt && alt[key]);
+      if (out && out !== key) node.nodeValue = raw.replace(key, out);
     });
-    var attrs = root.querySelectorAll('input[placeholder], [title]');
+    var attrs = root.querySelectorAll('[placeholder], [title], [aria-label]');
+    var names = ['placeholder', 'title', 'aria-label'];
     for (var i = 0; i < attrs.length; i++) {
-      var ph = attrs[i].getAttribute('placeholder');
-      if (ph && I18N[ph] && I18N[ph] !== ph) attrs[i].setAttribute('placeholder', I18N[ph]);
-      var ti = attrs[i].getAttribute('title');
-      if (ti && I18N[ti] && I18N[ti] !== ti) attrs[i].setAttribute('title', I18N[ti]);
+      for (var j = 0; j < names.length; j++) {
+        var v = attrs[i].getAttribute(names[j]);
+        if (!v) continue;
+        var out2 = map[v] || (alt && alt[v]);
+        if (out2 && out2 !== v) attrs[i].setAttribute(names[j], out2);
+      }
     }
   }
 
@@ -1375,10 +1678,10 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     if (!host) return '';
     if (inDomainList(host, cfg.riskAllow)) return '';
     if (inDomainList(host, cfg.riskDomains)) return '自定义黑名单';
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return 'IP 直连';
-    if (/(^|\.)xn--/.test(host)) return 'Punycode 域名';
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return L('IP 直连', 'Direct IP', 'IP directe');
+    if (/(^|\.)xn--/.test(host)) return L('Punycode 域名', 'Punycode domain', 'Domaine Punycode');
     var tld = host.split('.').pop();
-    if (RISKY_TLDS.indexOf(tld) >= 0) return '.' + tld + ' 高风险后缀';
+    if (RISKY_TLDS.indexOf(tld) >= 0) return '.' + tld + L(' 高风险后缀', ' risky TLD', ' extension à risque');
     return '';
   }
 
@@ -1422,7 +1725,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     if (['all', 'serp', 'none'].indexOf(cfg.showFab) < 0) cfg.showFab = 'all';
     cfg.aggLimit = Math.min(30, Math.max(5, parseInt(cfg.aggLimit, 10) || 10));
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
-    if (['auto', 'zh', 'en'].indexOf(cfg.lang) < 0) cfg.lang = 'auto';
+    cfg.lang = CUR_LANG;   // 语言以 mes-lang 存的那份为准
     ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy',
       'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'railOn', 'aggGroup', 'directJump', 'blockOn', 'subsWifiOnly',
       'pagerAll'].forEach(function (key) {
@@ -1975,7 +2278,10 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       n.removeAttribute('data-mes-risk-checked');
       var rf = n.querySelector ? n.querySelector('.mes-flag-risk') : null;
       if (rf && rf.parentNode) rf.parentNode.removeChild(rf);
-      if (n.getAttribute('title') && n.getAttribute('title').indexOf('多引擎搜索已拦截') === 0) n.removeAttribute('title');
+      if (n.getAttribute('data-mes-risk-title')) {
+        n.removeAttribute('title');
+        n.removeAttribute('data-mes-risk-title');
+      }
     });
     riskNodes = [];
     var note = riskNoteEl();
@@ -2001,8 +2307,8 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
           else n.style.removeProperty('display');
         });
         note.textContent = open
-          ? L('已拦截 ' + riskNodes.length + ' 条可疑结果 · 点击显示', 'Blocked ' + riskNodes.length + ' risky results · click to show')
-          : L('已显示 ' + riskNodes.length + ' 条可疑结果 · 点击重新隐藏', 'Showing ' + riskNodes.length + ' risky results · click to hide');
+          ? T('已拦截 {n} 条可疑结果 · 点击显示', { n: riskNodes.length })
+          : T('已显示 {n} 条可疑结果 · 点击重新隐藏', { n: riskNodes.length });
       });
     }
     if (!note.parentNode) {
@@ -2011,8 +2317,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     }
     if (note.getAttribute('data-open') !== '1') {
       note.setAttribute('data-open', '0');
-      note.textContent = L('已拦截 ' + count + ' 条可疑结果（IP 直连 / 高风险后缀 / 自定义黑名单）· 点击显示',
-        'Blocked ' + count + ' risky results (IP / risky TLD / blocklist) · click to show');
+      note.textContent = T('已拦截 {n} 条可疑结果（IP 直连 / 高风险后缀 / 自定义黑名单）· 点击显示', { n: count });
     }
   }
 
@@ -2036,7 +2341,8 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       var reason = assessRisk(unwrapKnown(href));
       if (!reason) continue;
       b.setAttribute('data-mes-risk', reason);
-      b.title = '多引擎搜索已拦截：' + reason;
+      b.setAttribute('data-mes-risk-title', '1');
+      b.title = L('多引擎搜索已拦截：', 'Multi-Engine Search blocked: ', 'Recherche multi-moteurs a bloqué : ') + reason;
       markTitleFlag(b, 'risk', L('可疑域名', 'Risky domain') + '：' + reason);
       b.style.setProperty('display', 'none', 'important');
       riskNodes.push(b);
@@ -2182,8 +2488,8 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
           else n.style.removeProperty('display');
         });
         note.textContent = open
-          ? L('已过滤 ' + kwNodes.length + ' 条含屏蔽词的结果 · 点击显示', 'Filtered ' + kwNodes.length + ' results by keyword · click to show')
-          : L('已显示 ' + kwNodes.length + ' 条被过滤结果 · 点击重新隐藏', 'Showing ' + kwNodes.length + ' filtered results · click to hide');
+          ? T('已过滤 {n} 条含屏蔽词的结果 · 点击显示', { n: kwNodes.length })
+          : T('已显示 {n} 条被过滤结果 · 点击重新隐藏', { n: kwNodes.length });
       });
     }
     if (!note.parentNode) {
@@ -2192,8 +2498,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     }
     if (note.getAttribute('data-open') !== '1') {
       note.setAttribute('data-open', '0');
-      note.textContent = L('已过滤 ' + count + ' 条含屏蔽词的结果 · 点击显示',
-        'Filtered ' + count + ' results by keyword · click to show');
+      note.textContent = T('已过滤 {n} 条含屏蔽词的结果 · 点击显示', { n: count });
     }
   }
 
@@ -2467,7 +2772,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     applySerpFeatures();
     rescoreAgg();
     syncBlockUi();
-    toast(L('已拉黑 ', 'Blocked ') + h + (exists ? L('（规则已存在）', ' (already listed)') : ''));
+    toast(T('已拉黑 {h}', { h: h }) + (exists ? L('（规则已存在）') : ''));
     return true;
   }
 
@@ -2493,7 +2798,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
         btn.type = 'button';
         btn.className = 'mes-blk-add';
         btn.textContent = L('拉黑本站', 'Block site');
-        btn.title = L('把 ' + h + ' 加进屏蔽规则', 'Add ' + h + ' to block rules');
+        btn.title = T('把 {h} 加进屏蔽规则', { h: h });
         btn.addEventListener('click', function (ev) {
           ev.preventDefault();
           ev.stopPropagation();
@@ -2800,7 +3105,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
   function pagerStop(msg) {
     pagerDetach();
     pagerState.done = true;
-    pagerNote(msg || L('已自动翻页 ' + pagerState.pages + ' 页', 'Auto-loaded ' + pagerState.pages + ' page(s)'));
+    pagerNote(msg || T('已自动翻页 {n} 页', { n: pagerState.pages }));
   }
 
   // 记住每一页的第一条结果，供“上一页/下一页”跳转
@@ -2890,12 +3195,12 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
         var gap = document.createElement('div');
         gap.className = 'mes-pager-gap';
         gap.setAttribute('data-mes-gap', '1');
-        gap.textContent = L('↑ 第 ' + pagerState.pages + ' 页已载入 · 间隔后继续 ↓', '↑ page ' + pagerState.pages + ' loaded · continuing in a moment ↓');
+        gap.textContent = T('↑ 第 {n} 页已载入 · 间隔后继续 ↓', { n: pagerState.pages });
         if (firstNode.parentNode) firstNode.parentNode.insertBefore(gap, firstNode);
         pagerAddAnchor(pagerState.pages + 1, gap);
       }
       pagerState.nextUrl = findNextInDoc(doc);
-      pagerNote(L('已自动翻页 ' + pagerState.pages + ' 页', 'Auto-loaded ' + pagerState.pages + ' page(s)'));
+      pagerNote(T('已自动翻页 {n} 页', { n: pagerState.pages }));
       if (!added) {
         pagerStop(L('没有更多结果', 'No more results'));
         return;
@@ -2914,7 +3219,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       }
       if (!pagerState.nextUrl) {
         pagerState.jumpTo = 0;
-        pagerStop(L('已到底部，共翻页 ' + pagerState.pages + ' 页', 'Reached the end after ' + pagerState.pages + ' page(s)'));
+        pagerStop(T('已到底部，共翻页 {n} 页', { n: pagerState.pages }));
         return;
       }
       // 续页内容不满一屏时哨兵仍在可视区，隔一段时间再拉一页，避免连发
@@ -3016,7 +3321,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     if (!pagerState.started || pagerState.stopped || pagerState.done) return false;
     pagerDetach();
     pagerState.stopped = true;
-    pagerNote(L('已暂停自动翻页 · 共 ' + pagerPageCount() + ' 页', 'Auto-pager paused · ' + pagerPageCount() + ' page(s)'));
+    pagerNote(T('已暂停自动翻页 · 共 {n} 页', { n: pagerPageCount() }));
     return true;
   }
 
@@ -3032,7 +3337,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       if (!pagerState.nextUrl) return false;
       if (!ensurePagerObserver(pagerSentinel())) return false;
     }
-    pagerNote(L('已继续自动翻页 · 共 ' + pagerPageCount() + ' 页', 'Auto-pager resumed · ' + pagerPageCount() + ' page(s)'));
+    pagerNote(T('已继续自动翻页 · 共 {n} 页', { n: pagerPageCount() }));
     return true;
   }
 
@@ -3132,7 +3437,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     var total = pagerPageCount();
     if (pagerState.jumpLabel && Date.now() < pagerState.jumpLabelUntil) cur = pagerState.jumpLabel;
     r.page.textContent = cur + ' / ' + total;
-    r.page.title = L('第 ' + cur + ' / ' + total + ' 页', 'Page ' + cur + ' of ' + total);
+    r.page.title = T('第 {c} / {t} 页', { c: cur, t: total });
     var running = pagerState.started && !pagerState.stopped && !pagerState.done;
     r.pause.textContent = running ? '⏸' : '▶';
     r.pause.title = running ? L('暂停自动翻页', 'Pause auto-paging') : L('继续自动翻页', 'Resume auto-paging');
@@ -3347,6 +3652,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     if (!Array.isArray(cfg.blockSubs)) cfg.blockSubs = [];
     if (!Array.isArray(cfg.custom)) cfg.custom = [];
     if (!Array.isArray(cfg.active)) cfg.active = DEFAULTS.active.slice();
+    if (normalizeLang(cfg.lang)) setLang(cfg.lang);
     saveCfg();
     ensureCompiled();
     if (ui) rebuildUI();
@@ -3625,6 +3931,10 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     '.mes-sub{font-size:11px;color:#8b93a5;margin-right:auto}',
     '.mes-ibtn{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:8px;background:transparent;color:#aab2c3;font:13px/1 sans-serif;cursor:pointer}',
     '.mes-ibtn:hover{background:rgba(255,255,255,.08);color:#fff}',
+    '.mes-lang{display:flex;align-items:center;gap:2px;flex:0 0 auto;margin-left:2px;padding:2px;border-radius:8px;background:rgba(255,255,255,.07)}',
+    '.mes-lang-b{appearance:none;border:0;border-radius:6px;background:transparent;color:#98a1b2;font:600 10px/1 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.3px;padding:4px 6px;cursor:pointer}',
+    '.mes-lang-b:hover{color:#e6e9ef}',
+    '.mes-lang-b.on{background:rgba(122,167,255,.34);color:#fff}',
     '.mes-view{display:none;flex-direction:column;min-height:0;flex:1 1 auto}',
     '.mes-view.on{display:flex}',
     '.mes-qrow{display:flex;gap:8px;padding:10px 12px 6px;flex:0 0 auto}',
@@ -3742,6 +4052,10 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     ':host(.mes-light) .mes-ititle{color:#0b3ea8}',
     ':host(.mes-light) .mes-url{color:#5f6368}',
     ':host(.mes-light) .mes-snip{color:#3c4043}',
+    ':host(.mes-light) .mes-lang{background:rgba(0,0,0,.06)}',
+    ':host(.mes-light) .mes-lang-b{color:#5f6672}',
+    ':host(.mes-light) .mes-lang-b:hover{color:#202124}',
+    ':host(.mes-light) .mes-lang-b.on{background:#fff;color:#1a1c20;box-shadow:0 1px 3px rgba(0,0,0,.18)}',
     ':host(.mes-light) .mes-sec{color:#80868b}',
     ':host(.mes-light) .mes-sec::after{background:rgba(0,0,0,.08)}',
     ':host(.mes-light) .mes-row{border-bottom-color:rgba(0,0,0,.06)}',
@@ -3820,9 +4134,10 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     ui.chips.textContent = '';
     ui.chipMap = {};
     allEngines().forEach(function (e) {
-      var chip = el('button', { class: 'mes-chip', type: 'button', title: e.label }, [
+      var nm = eName(e);
+      var chip = el('button', { class: 'mes-chip', type: 'button', title: nm }, [
         el('i', { style: 'background:' + e.color }),
-        el('span', { text: e.label })
+        el('span', { text: nm })
       ]);
       chip.addEventListener('click', function () {
         var idx = cfg.active.indexOf(e.id);
@@ -3855,9 +4170,8 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
 
   function syncHotkeyUi() {
     if (!ui) return;
-    ui.fab.title = L('多引擎搜索（' + cfg.hotkey + '）', 'Multi-Engine Search (' + cfg.hotkey + ')');
-    ui.input.placeholder = L('输入关键词，或先在页面选中文字后按 ' + cfg.hotkey,
-      'Type keywords, or select text and press ' + cfg.hotkey);
+    ui.fab.title = T('多引擎搜索（{k}）', { k: cfg.hotkey });
+    ui.input.placeholder = T('输入关键词，或先在页面选中文字后按 {k}', { k: cfg.hotkey });
     ui.keyInput.value = cfg.hotkey;
     ui.hotkeyOn.value = cfg.hotkeyOn ? '1' : '0';
   }
@@ -3961,10 +4275,11 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     var n = selectedEngines().length;
     var mode = L(
       { bg: '后台标签', front: '前台标签', current: '当前页' }[cfg.openMode] || '后台标签',
-      { bg: 'background tab', front: 'foreground tab', current: 'current tab' }[cfg.openMode] || 'background tab'
+      { bg: 'background tab', front: 'foreground tab', current: 'current tab' }[cfg.openMode] || 'background tab',
+      { bg: 'onglet en arrière-plan', front: 'onglet au premier plan', current: 'onglet courant' }[cfg.openMode] || 'onglet en arrière-plan'
     );
-    return L('已选 ' + n + ' 个引擎 · 打开方式：' + mode + ' · 聚合上限 ' + cfg.aggLimit + ' 条/引擎',
-      n + ' engines selected · ' + mode + ' · ' + cfg.aggLimit + ' results/engine');
+    return T('已选 {n} 个引擎 · 打开方式：{m} · 聚合上限 {k} 条/引擎',
+      { n: n, m: mode, k: cfg.aggLimit });
   }
 
   function renderCustomList() {
@@ -4018,6 +4333,25 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
 
     var title = el('span', { class: 'mes-title', text: '多引擎搜索' });
     var sub = el('span', { class: 'mes-sub', text: 'v' + VERSION });
+    // 标题栏语言切换：中 / EN / FR，当前语言高亮
+    var langBox = el('div', { class: 'mes-lang', title: '界面语言' });
+    [['zh', '中'], ['en', 'EN'], ['fr', 'FR']].forEach(function (pair) {
+      var lb = el('button', {
+        class: 'mes-lang-b' + (CUR_LANG === pair[0] ? ' on' : ''),
+        type: 'button',
+        'data-lang': pair[0],
+        'aria-pressed': CUR_LANG === pair[0] ? 'true' : 'false',
+        text: pair[1]
+      });
+      lb.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (CUR_LANG === pair[0]) return;
+        setLang(pair[0]);
+        rebuildUI();   // 整块重建，面板文案立即生效
+      });
+      langBox.appendChild(lb);
+    });
     var gear = el('button', { class: 'mes-ibtn', type: 'button', title: '设置', text: '⚙' });
     var themeBtn = el('button', {
       class: 'mes-ibtn' + (cfg.panelTheme === 'light' ? ' on' : ''),
@@ -4034,7 +4368,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     var close = el('button', { class: 'mes-ibtn', type: 'button', title: '关闭面板', text: '✕' });
     var menuBtn = el('button', { class: 'mes-ibtn mes-menu-btn', id: 'mes-menu-btn', type: 'button', title: '快捷开关', text: '⋯' });
     var menu = el('div', { class: 'mes-menu', id: 'mes-menu' });
-    var head = el('div', { class: 'mes-head' }, [title, sub, menuBtn, themeBtn, lockBtn, gear, close]);
+    var head = el('div', { class: 'mes-head' }, [title, sub, langBox, menuBtn, themeBtn, lockBtn, gear, close]);
 
     function menuRow(labelText, isOn, onToggle) {
       var b = el('button', { class: 'mes-mrow', type: 'button' }, [
@@ -4052,15 +4386,15 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
 
     function syncMenu() {
       menu.textContent = '';
-      menu.appendChild(menuRow('多引擎面板', cfg.panelOn !== false, function () {
+      menu.appendChild(menuRow(L('多引擎面板'), cfg.panelOn !== false, function () {
         setPanelOn(!cfg.panelOn);
       }));
-      menu.appendChild(menuRow('侧边页码', cfg.railOn, function () {
+      menu.appendChild(menuRow(L('侧边页码'), cfg.railOn, function () {
         setRailOn(!cfg.railOn);
       }));
       menu.appendChild(el('div', { class: 'mes-msep' }));
       var setb = el('button', { class: 'mes-mrow', type: 'button' }, [
-        el('span', { text: '设置' }),
+        el('span', { text: L('设置') }),
         el('em', { class: 'mes-mval', text: '⚙' })
       ]);
       setb.addEventListener('click', function (ev) {
@@ -4069,6 +4403,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
         toggleSettingsView(true);
       });
       menu.appendChild(setb);
+      localizeDom(menu);
     }
 
     function hideMenu() {
@@ -4195,14 +4530,13 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     });
 
     var langSel = el('select', { class: 'mes-sel' }, [
-      el('option', { value: 'auto', text: '跟随系统' }),
       el('option', { value: 'zh', text: '中文' }),
-      el('option', { value: 'en', text: 'English' })
+      el('option', { value: 'en', text: 'English' }),
+      el('option', { value: 'fr', text: 'Français' })
     ]);
-    langSel.value = cfg.lang;
+    langSel.value = CUR_LANG;
     langSel.addEventListener('change', function () {
-      cfg.lang = langSel.value;
-      saveCfg();
+      setLang(langSel.value);
       rebuildUI();
     });
 
@@ -4387,10 +4721,10 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
         return s.on !== false;
       }).length;
       var extra = '';
-      if (c.bad) extra += L(' · 跳过 ' + c.bad + ' 条不支持的规则', ' · ' + c.bad + ' unsupported skipped');
-      if (c.truncated) extra += L(' · 超过上限仅取 ' + MAX_RULES + ' 条', ' · capped at ' + MAX_RULES);
-      blkNote.textContent = L('规则 ' + c.list.length + ' 条（订阅 ' + onSubs + ' 个）· 本页已折叠 ' + blkNodes.length + ' 条结果',
-        c.list.length + ' rules (' + onSubs + ' subs) · ' + blkNodes.length + ' results collapsed here') + extra;
+      if (c.bad) extra += T(' · 跳过 {n} 条不支持的规则', { n: c.bad });
+      if (c.truncated) extra += T(' · 超过上限仅取 {n} 条', { n: MAX_RULES });
+      blkNote.textContent = T('规则 {a} 条（订阅 {b} 个）· 本页已折叠 {c} 条结果',
+        { a: c.list.length, b: onSubs, c: blkNodes.length }) + extra;
     }
 
     blkRulesInput.addEventListener('change', function () {
@@ -4584,7 +4918,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
 
     var reset = el('button', { class: 'mes-btn', type: 'button', text: '恢复默认' });
     reset.addEventListener('click', function () {
-      var prevLang = cfg.lang;
+      var prevLang = CUR_LANG;
       cfg.enabled = true;
       cfg.active = DEFAULTS.active.slice();
       cfg.openMode = DEFAULTS.openMode;
@@ -4612,6 +4946,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       cfg.riskAllow = [];
       cfg.freeCopy = DEFAULTS.freeCopy;
       cfg.lang = DEFAULTS.lang;
+      setLang(DEFAULTS.lang);   // 一并写回 mes-lang，下面的判断才不会错位
       cfg.favicon = DEFAULTS.favicon;
       cfg.counter = DEFAULTS.counter;
       cfg.keywordFilterOn = DEFAULTS.keywordFilterOn;
@@ -4651,7 +4986,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       if (panelThemeSel) panelThemeSel.value = cfg.panelTheme;
       setPanelLock(cfg.panelLock);
       applyPanelPos();
-      langSel.value = cfg.lang;
+      langSel.value = CUR_LANG;
       masterSel.value = cfg.enabled ? '1' : '0';
       colsSel.value = String(clampCols(cfg.cols));
       serpColsSel.value = String(clampSerpCols(cfg.serpCols));
@@ -4673,7 +5008,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       applyCopyFreedom();
       initPagerRail();
       setStatus(statusLine());
-      if (prevLang !== cfg.lang) rebuildUI();
+      if (prevLang !== CUR_LANG) rebuildUI();
     });
 
     // 自定义引擎
@@ -4715,7 +5050,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       saveCfg();
       cName.value = '';
       cUrl.value = '';
-      formHint.textContent = L('已添加「' + label.slice(0, 16) + '」', 'Added "' + label.slice(0, 16) + '"');
+      formHint.textContent = T('已添加「{n}」', { n: label.slice(0, 16) });
       formHint.className = 'mes-note';
       renderCustomList();
       buildChips();
@@ -4757,7 +5092,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     var settingsView = el('div', { class: 'mes-view mes-settings' }, [
       el('div', { class: 'mes-sec', text: '通用' }),
       row('脚本总开关', '关闭后悬浮按钮、面板和结果页增强全部停用，只留右下角一个恢复按钮', masterSel),
-      row('语言', '界面语言，默认跟随系统', langSel),
+      row('语言', '界面语言，默认中文', langSel),
       row('打开方式', '并行搜索时各引擎打开的位置', openMode),
       row('悬浮按钮', '页面右下角的“多引擎”按钮', showFab),
       row('快捷键开关', '关闭后只用悬浮按钮', hotkeyOn),
@@ -4937,9 +5272,13 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
 
   // 语言切换后整体重建面板（避免逐个改文案）
   function rebuildUI() {
+    var wasOpen = !!(ui && ui.panel && ui.panel.classList.contains('open'));
+    var wasSettings = !!(ui && ui.settingsView && ui.settingsView.classList.contains('on'));
     if (ui && ui.host && ui.host.parentNode) ui.host.parentNode.removeChild(ui.host);
     ui = null;
     if (!buildUI()) return;
+    if (wasOpen) openPanel();
+    if (wasSettings) toggleSettingsView(true);
     refreshSerp();
   }
 
@@ -4947,6 +5286,9 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     if (!ui) return;
     ui.panel.classList.add('open');
     ui.fab.classList.add('on');
+    localizeDom(ui.panel);
+    // MP 的「工具」区是延迟挂进设置视图的，再补一次
+    setTimeout(function () { if (ui && ui.panel) localizeDom(ui.panel); }, 1300);
     if (prefill) ui.input.value = prefill;
     if (!ui.input.value && serp && serp.query) ui.input.value = serp.query;
     try {
@@ -5036,8 +5378,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       var front = mode === 'front';
       for (var j = 0; j < urls.length; j++) openTab(urls[j].url, front && j === 0);
     }
-    setStatus(L('已向 ' + engines.length + ' 个引擎分发「' + trimText(q, 24) + '」',
-      'Dispatched "' + trimText(q, 24) + '" to ' + engines.length + ' engines'));
+    setStatus(T('已向 {n} 个引擎分发「{q}」', { n: engines.length, q: trimText(q, 24) }));
   }
 
   /* ------------------------------------------------------------------ *
@@ -5056,7 +5397,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
         style: 'border-color:' + (muted ? 'rgba(255,255,255,.14)' : c + '66') + ';color:' + (muted ? '#7d8595' : c)
       }, [
         el('i', { style: 'background:' + c }),
-        el('span', { text: g.engine.label + ' ' + (g.items.length || g.note || '0') })
+        el('span', { text: eName(g.engine) + ' ' + (g.items.length || g.note || '0') })
       ]);
       box.appendChild(pill);
     });
@@ -5079,8 +5420,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     ui.agg.disabled = true;
     ui.list.textContent = '';
     ui.pills.textContent = '';
-    setStatus(L('正在向 ' + engines.length + ' 个引擎取结果…',
-      'Fetching results from ' + engines.length + ' engines…'));
+    setStatus(T('正在向 {n} 个引擎取结果…', { n: engines.length }));
 
     var limit = cfg.aggLimit;
     var jobs = engines.map(function (e) {
@@ -5134,21 +5474,18 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
         if (g.items.length) {
           okGroups.push(g.items);
           total += g.items.length;
-          parts.push(g.engine.label + ' ' + g.items.length);
+          parts.push(eName(g.engine) + ' ' + g.items.length);
         } else {
-          parts.push(g.engine.label + ' ' + (g.note || L('失败', 'failed')));
+          parts.push(eName(g.engine) + ' ' + (g.note || L('失败', 'failed')));
         }
       });
 
       var merged = mergeResults(okGroups, Math.min(80, limit * Math.max(1, okGroups.length)));
       renderPills(groups);
       renderResults(merged, queryTokens(q));
-      setStatus(L(
-        (merged.length ? '共 ' + merged.length + ' 条（去重后）' : '没有取到结果') +
-          ' · ' + parts.join(' / ') + (droppedTotal ? ' · 标记可疑 ' + droppedTotal + ' 条' : ''),
-        (merged.length ? merged.length + ' results (deduped)' : 'No results') +
-          ' · ' + parts.join(' / ') + (droppedTotal ? ' · ' + droppedTotal + ' marked risky' : '')
-      ), !merged.length);
+      setStatus((merged.length ? T('共 {n} 条（去重后）', { n: merged.length }) : L('没有取到结果')) +
+        ' · ' + parts.join(' / ') + (droppedTotal ? T(' · 标记可疑 {n} 条', { n: droppedTotal }) : ''),
+        !merged.length);
     });
   }
 
@@ -5251,8 +5588,8 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     var titleRow = el('div', { class: 'mes-ititle' }, [
       el('b', {
         style: 'background:' + (eng ? eng.color : '#8b93a5') + ';color:#111418',
-        text: eng ? eng.short : '?',
-        title: eng ? eng.label : '结果'
+        text: eShort(eng),
+        title: eng ? eName(eng) : L('结果')
       }),
       titleSpan
     ]);
@@ -5312,11 +5649,11 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
         list.appendChild(el('div', { class: 'mes-agg-sec' }, [
           el('b', {
             style: 'background:' + g.engine.color + ';color:#111418',
-            text: g.engine.short,
-            title: g.engine.label
+            text: eShort(g.engine),
+            title: eName(g.engine)
           }),
-          el('span', { class: 'mes-agg-sec-t', text: g.engine.label }),
-          el('em', { text: g.items.length + L(' 条', ' results') })
+          el('span', { class: 'mes-agg-sec-t', text: eName(g.engine) }),
+          el('em', { text: T('{n} 条', { n: g.items.length }) })
         ]));
       }
       g.items.forEach(function (it) {
@@ -5327,7 +5664,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     });
     if (blocked && list.firstChild) {
       var tip = el('div', { class: 'mes-note mes-agg-blk-note', text:
-        L('已按屏蔽规则折叠 ', 'Folded by block rules: ') + blocked + L(' 条聚合结果', ' aggregated results')
+        T('已按屏蔽规则折叠 {n} 条聚合结果', { n: blocked })
       });
       list.insertBefore(tip, list.firstChild);
     }

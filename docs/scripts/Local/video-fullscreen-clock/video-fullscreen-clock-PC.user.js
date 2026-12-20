@@ -236,6 +236,540 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
     let fontCssSource = GM_getValue("font_css_source");//在线字体CSS源
     let fontCustom = GM_getValue("font_custom");//自定义字体名（本机已装字体，排在字族最前）
     let fontCustomCss = GM_getValue("font_custom_css");//自定义字体CSS地址
+    // ===== 面板语言：中(zh) / EN / FR =====
+    // 只翻译面板自有文案（设置项、按钮、提示、时区列表标签、快捷键清单）；
+    // 时钟显示内容（时间、日期、农历、天气、时区名）一律不翻译。
+    var VFC_LANG_KEY = "vfc-lang";
+    function vfcLangLoad() {
+        var v;
+        try { if (typeof GM_getValue === "function") v = GM_getValue(VFC_LANG_KEY); } catch (e) {}
+        if (v === undefined || v === null || v === "") {
+            try { v = window.localStorage.getItem(VFC_LANG_KEY); } catch (e) {}
+        }
+        v = String(v || "zh").toLowerCase();
+        return (v === "en" || v === "fr") ? v : "zh";
+    }
+    function vfcLangSave(v) {
+        v = (v === "en" || v === "fr") ? v : "zh";
+        try { if (typeof GM_setValue === "function") GM_setValue(VFC_LANG_KEY, v); } catch (e) {}
+        try { window.localStorage.setItem(VFC_LANG_KEY, v); } catch (e) {}
+        return v;
+    }
+    var vfcLang = vfcLangLoad();
+    var VFC_I18N = {
+        zh: {
+            "title": "设置",
+            "g.legend": "通用设置",
+            "g.fullOnly": "仅全屏时显示",
+            "g.hideBar": "隐藏时间条",
+            "g.seconds": "显示秒",
+            "g.stroke": "显示虚影💬",
+            "g.stroke.t": "显示描边/虚影的时候会“隐藏”背景颜色",
+            "g.webClock": "网页也显示时钟💬",
+            "g.webClock.t": "没有视频（或视频时间条不显示）时，在网页角落显示一个悬浮时钟",
+            "g.inline": "网页/内嵌视频显示💬",
+            "g.inline.t": "网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示",
+            "g.weather": "显示实时天气💬",
+            "g.weather.t": "在每个时区后面追加实时天气（中国天气网/Open-Meteo，需联网；取不到就自动不显示）",
+            "g.weatherCity": "默认天气城市💬：",
+            "g.weatherCity.t": "默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。支持「浙江省杭州市」「北京市朝阳区」这类全称，也认城市名/时区名；县级市/县/区可直接写（昆山市/原平市/五台县）；只写县区名（如 朝阳）同名时不会猜",
+            "g.weatherCity.ph": "留空跟随时区；如 北京 / 原平市",
+            "g.bottomBar": "底部多时区条💬",
+            "g.bottomBar.t": "在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）",
+            "g.zoneSplit": "页面/播放窗口分工💬",
+            "g.zoneSplit.t": "打开后两处分工：底部多时区条只在网页页面显示（全屏时隐藏），顶部时间条只在全屏/播放窗口显示（页面里不挂）。关掉则两处都按各自的开关来",
+            "g.date": "显示日期💬",
+            "g.date.t": "是否显示年-月-日",
+            "g.weekday": "显示星期💬",
+            "g.weekday.t": "是否显示周几",
+            "g.lunar": "显示农历💬",
+            "g.lunar.t": "北京时间额外显示农历日期",
+            "g.hideZoneName": "隐藏时区名称💬",
+            "g.hideZoneName.t": "多时区时隐藏城市/时区名称，只保留时间、日期等实际内容",
+            "z.legend": "多时区",
+            "z.list": "时区列表💬：",
+            "z.list.t": "每行一个时区；第一行为主时区（显示完整日期和星期）。写「时区ID 显示名」，也认「显示名 时区ID」、纯城市名、UTC+8 这类写法；行尾再加「@城市」可单独指定该行的天气城市",
+            "z.defaultBtn": "填入常用三时区",
+            "z.sample": "北京 / 纽约 / 伦敦",
+            "z.hint1": "每行一个，例：",
+            "z.hint2": "也可只写：纽约",
+            "z.hint3": "行尾加 @城市 单独指定天气，如：Asia/Tokyo 东京 @大阪",
+            "z.hint4": "县市建议写全称：浙江省杭州市 / 北京市朝阳区（只写朝阳会因同名无法确定）",
+            "z.hint5": "多行不生效时，看浏览器控制台的黄色警告",
+            "p.legend": "计时器位置",
+            "p.left": "左",
+            "p.center": "中",
+            "p.right": "右",
+            "p.top": "顶部距离：",
+            "p.transverse": "左右偏移：",
+            "f.legend": "计时器字体",
+            "f.min": "最小💬：",
+            "f.min.t": "视频画幅很小时，显示最小字体",
+            "f.small": "较小💬：",
+            "f.small.t": "视频画幅小时，显示较小字体",
+            "f.medium": "一般💬：",
+            "f.medium.t": "视频画幅一般大小时，显示一般大小字体",
+            "f.large": "较大💬：",
+            "f.large.t": "视频画幅大时，显示较大字体",
+            "f.max": "最大💬：",
+            "f.max.t": "视频画幅很大时，显示最大字体",
+            "f.page": "网页字号💬：",
+            "f.page.t": "非全屏（网页页面、内嵌视频、Reels/Shorts）时的时间字号，独立于上面五档；填 0 表示仍按画幅自动",
+            "f.bottom": "底部条字号💬：",
+            "f.bottom.t": "页面底部多时区条的字号；填 0 表示自动（跟随「较小」字号，桌面封顶 20px、手机封顶 15px）。颜色/透明度/虚影/字体仍沿用上面与「颜色/透明度」里的通用设置",
+            "f.font": "字体☁💬：",
+            "f.font.t": "带 ☁ 的要联网加载（只下载当前选中这一款），拉不到自动回退系统字体",
+            "f.online": "在线字体☁💬",
+            "f.online.t": "关掉后完全不联网加载字体，只用内置字体和系统字体",
+            "f.source": "字体源💬：",
+            "f.source.t": "在线字体的CSS来源；前面不行就换下一个",
+            "f.custom": "自定义字体名💬：",
+            "f.custom.t": "填本机已装字体名（如 方正兰亭黑），排在所选字体之前；留空表示不用",
+            "f.custom.ph": "留空不使用",
+            "f.customCss": "自定义字体CSS💬：",
+            "f.customCss.t": "自己托管的字体CSS地址（http/https），填了会一起加载",
+            "f.hint": "影视字幕类（黄油体/思源宋体/毛笔字/预告片大字等）都在带 ☁ 的分组里；首次选用要联网下载一次，之后走浏览器缓存。加载失败会退回系统字体，不影响看时间。",
+            "f.legacy": "（旧设置）",
+            "c.legend": "颜色/透明度",
+            "c.fg": "前景色💬：",
+            "c.fg.t": "文字颜色: CSS支持的所有颜色格式(命名(如:Red、Green、Blue等),hex,rgb,hsl,lch)",
+            "c.bg": "背景色💬：",
+            "c.bg.t": "背景颜色: CSS支持的所有颜色格式(命名(如:Red、Green、Blue等),hex,rgb,hsl,lch)",
+            "c.stroke": "虚影色💬：",
+            "c.stroke.t": "虚影颜色: CSS支持的所有颜色格式(命名(如:Red、Green、Blue等),hex,rgb,hsl,lch)",
+            "c.opacity": " 透明度：",
+            "c.fgOp.t": "文字透明度0~255",
+            "c.bgOp.t": "背景透明度0~255",
+            "c.strokeOp.t": "虚影透明度0~255",
+            "c.global": "全局透明度💬：",
+            "c.global.t": "整体透明度(范围0-1,可以为小数)",
+            "c.rainbow": "炫彩渐变字",
+            "c.rainbow.t": "把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」",
+            "rb.rainbow": "七彩",
+            "rb.neon": "霓虹",
+            "rb.aurora": "极光",
+            "rb.sunset": "晚霞",
+            "rb.gold": "流金",
+            "b.save": "保存",
+            "b.close": "关闭",
+            "b.reset": "重置",
+            "b.backup": "备份配置",
+            "b.restore": "恢复配置",
+            "tips.default": "Tips：点击保存记住设置",
+            "tips.saved": "Tips：保存成功！",
+            "tips.savedAgain": "Tips：再次保存成功！",
+            "tips.reset": "已重置为默认,点击“保存”记住设置！",
+            "alert.noBackup": "还没有保存过任何设置，先点「保存」再备份",
+            "alert.exported": "已导出 {n} 项设置，换设备后可点「恢复配置」导入",
+            "alert.restored": "已恢复 {n} 项设置，页面将刷新生效",
+            "alert.invalid": "备份文件无效",
+            "k.title": "快捷键",
+            "k.open": "打开设置面板",
+            "k.keyUp": "数字区 *",
+            "k.up": "面板内容上移",
+            "k.keyDown": "数字区 /",
+            "k.down": "面板内容下移"
+        },
+        en: {
+            "title": "Settings",
+            "g.legend": "General",
+            "g.fullOnly": "Only in fullscreen",
+            "g.hideBar": "Hide time bar",
+            "g.seconds": "Show seconds",
+            "g.stroke": "Show glow💬",
+            "g.stroke.t": "Turning the glow on hides the background color",
+            "g.webClock": "Clock on web pages💬",
+            "g.webClock.t": "With no video (or no video time bar), show a floating clock in the page corner",
+            "g.inline": "Show on pages / embeds💬",
+            "g.inline.t": "Embedded videos (home feed, Reels, Shorts, live cards…) also get the time bar; turn it off to keep fullscreen only",
+            "g.weather": "Show live weather💬",
+            "g.weather.t": "Append live weather to each time zone (China Weather / Open-Meteo, needs network; hidden when unavailable)",
+            "g.weatherCity": "Default weather city💬:",
+            "g.weatherCity.t": "Default weather city: leave empty so each zone uses its own city; if filled, every zone uses it (an @city at the end of a zone line still wins). Full names such as 浙江省杭州市 or 北京市朝阳区 work, as do plain city and zone names; county-level cities, counties and districts can be written directly (昆山市 / 原平市 / 五台县); a bare district name (e.g. 朝阳) is never guessed",
+            "g.weatherCity.ph": "Empty = follow the zone; e.g. 北京 / 原平市",
+            "g.bottomBar": "Bottom multi-zone bar💬",
+            "g.bottomBar.t": "Pin a bar with all time zones at the bottom of the page (hidden in fullscreen)",
+            "g.zoneSplit": "Page / player split💬",
+            "g.zoneSplit.t": "When on, the work splits: the bottom multi-zone bar shows on web pages only (hidden in fullscreen) and the top time bar shows in fullscreen / the player only. When off, both follow their own switches",
+            "g.date": "Show date💬",
+            "g.date.t": "Show year-month-day",
+            "g.weekday": "Show weekday💬",
+            "g.weekday.t": "Show which day of the week it is",
+            "g.lunar": "Show lunar date💬",
+            "g.lunar.t": "Also show the lunar date for Beijing time",
+            "g.hideZoneName": "Hide zone names💬",
+            "g.hideZoneName.t": "With several zones, hide the city / zone name and keep only time, date and the rest",
+            "z.legend": "Time zones",
+            "z.list": "Zone list💬:",
+            "z.list.t": "One zone per line; the first line is the main zone (full date and weekday). Write “zone ID display name”; “display name zone ID”, a plain city name or UTC+8 also work; add “@city” at the end of a line to set that row’s weather city",
+            "z.defaultBtn": "Fill 3 common zones",
+            "z.sample": "Beijing / New York / London",
+            "z.hint1": "One per line, e.g.:",
+            "z.hint2": "A bare city name works too: 纽约",
+            "z.hint3": "Add @city at the end to set that row’s weather, e.g. Asia/Tokyo 东京 @大阪",
+            "z.hint4": "For counties and cities write the full name: 浙江省杭州市 / 北京市朝阳区 (a bare 朝阳 is ambiguous)",
+            "z.hint5": "If lines do not take effect, check the yellow warnings in the browser console",
+            "p.legend": "Timer position",
+            "p.left": "Left",
+            "p.center": "Center",
+            "p.right": "Right",
+            "p.top": "Top offset:",
+            "p.transverse": "Horizontal offset:",
+            "f.legend": "Timer font",
+            "f.min": "Min💬:",
+            "f.min.t": "Smallest size, used when the video frame is tiny",
+            "f.small": "Small💬:",
+            "f.small.t": "Smaller size for a small frame",
+            "f.medium": "Medium💬:",
+            "f.medium.t": "Medium size for a normal frame",
+            "f.large": "Large💬:",
+            "f.large.t": "Larger size for a big frame",
+            "f.max": "Max💬:",
+            "f.max.t": "Largest size for a very big frame",
+            "f.page": "Page size💬:",
+            "f.page.t": "Font size when not fullscreen (page, embedded video, Reels/Shorts), independent of the five steps above; 0 keeps the automatic frame-based size",
+            "f.bottom": "Bottom bar size💬:",
+            "f.bottom.t": "Font size of the bottom multi-zone bar; 0 = auto (follows Small, capped at 20px on desktop and 15px on mobile). Color, opacity, glow and font still follow the settings above and under Color / opacity",
+            "f.font": "Font☁💬:",
+            "f.font.t": "Items with ☁ need a network load (only the selected one is downloaded); falls back to a system font if unreachable",
+            "f.online": "Online fonts☁💬",
+            "f.online.t": "When off, no font is loaded from the network; only built-in and system fonts are used",
+            "f.source": "Font source💬:",
+            "f.source.t": "CSS source for online fonts; try the next one if it fails",
+            "f.custom": "Custom font name💬:",
+            "f.custom.t": "A font installed on this device (e.g. 方正兰亭黑), placed before the selected font; leave empty to skip",
+            "f.custom.ph": "Empty = none",
+            "f.customCss": "Custom font CSS💬:",
+            "f.customCss.t": "URL of your own hosted font CSS (http/https), loaded as well when filled",
+            "f.hint": "Film-subtitle faces (butter type, Noto Serif, brush script, trailer headlines…) are in the ☁ groups; the first use needs one network download, then the browser cache is used. If loading fails it falls back to a system font, so the clock still works.",
+            "f.legacy": "(Legacy) ",
+            "c.legend": "Color / opacity",
+            "c.fg": "Foreground💬:",
+            "c.fg.t": "Text color: any CSS color format (named such as Red, Green, Blue; hex, rgb, hsl, lch)",
+            "c.bg": "Background💬:",
+            "c.bg.t": "Background color: any CSS color format (named such as Red, Green, Blue; hex, rgb, hsl, lch)",
+            "c.stroke": "Glow color💬:",
+            "c.stroke.t": "Glow color: any CSS color format (named such as Red, Green, Blue; hex, rgb, hsl, lch)",
+            "c.opacity": " Opacity:",
+            "c.fgOp.t": "Text opacity 0~255",
+            "c.bgOp.t": "Background opacity 0~255",
+            "c.strokeOp.t": "Glow opacity 0~255",
+            "c.global": "Global opacity💬:",
+            "c.global.t": "Overall opacity (0-1, decimals allowed)",
+            "c.rainbow": "Rainbow gradient",
+            "c.rainbow.t": "Paint the time as an animated multi-color gradient; when on, foreground and glow colors are ignored",
+            "rb.rainbow": "Rainbow",
+            "rb.neon": "Neon",
+            "rb.aurora": "Aurora",
+            "rb.sunset": "Sunset",
+            "rb.gold": "Gold",
+            "b.save": "Save",
+            "b.close": "Close",
+            "b.reset": "Reset",
+            "b.backup": "Export config",
+            "b.restore": "Import config",
+            "tips.default": "Tips: click Save to keep your settings",
+            "tips.saved": "Tips: saved!",
+            "tips.savedAgain": "Tips: saved again!",
+            "tips.reset": "Reset to defaults — click Save to keep them!",
+            "alert.noBackup": "Nothing has been saved yet — click Save first, then export",
+            "alert.exported": "Exported {n} settings; on another device use Import config",
+            "alert.restored": "Restored {n} settings; the page will reload",
+            "alert.invalid": "Invalid backup file",
+            "k.title": "Shortcuts",
+            "k.open": "open the settings panel",
+            "k.keyUp": "Numpad *",
+            "k.up": "scroll panel up",
+            "k.keyDown": "Numpad /",
+            "k.down": "scroll panel down"
+        },
+        fr: {
+            "title": "Réglages",
+            "g.legend": "Général",
+            "g.fullOnly": "Seulement en plein écran",
+            "g.hideBar": "Masquer la barre d’heure",
+            "g.seconds": "Afficher les secondes",
+            "g.stroke": "Afficher le halo💬",
+            "g.stroke.t": "Le halo masque la couleur de fond",
+            "g.webClock": "Horloge sur les pages💬",
+            "g.webClock.t": "Sans vidéo (ou sans barre d’heure), afficher une horloge flottante dans un coin de la page",
+            "g.inline": "Pages / vidéos intégrées💬",
+            "g.inline.t": "Les vidéos intégrées (fil d’accueil, Reels, Shorts, cartes live…) affichent aussi la barre ; désactivé, seul le plein écran l’affiche",
+            "g.weather": "Météo en direct💬",
+            "g.weather.t": "Ajouter la météo en direct à chaque fuseau (China Weather / Open-Meteo, réseau requis ; masquée si indisponible)",
+            "g.weatherCity": "Ville météo par défaut💬 :",
+            "g.weatherCity.t": "Ville météo par défaut : vide, chaque fuseau utilise sa ville ; remplie, tous les fuseaux l’utilisent (@ville en fin de ligne reste prioritaire). Les noms complets comme 浙江省杭州市 ou 北京市朝阳区 sont acceptés, ainsi que les noms de ville et de fuseau ; villes-comtés, comtés et districts s’écrivent directement (昆山市 / 原平市 / 五台县) ; un simple nom de district (ex. 朝阳) n’est jamais deviné",
+            "g.weatherCity.ph": "Vide = suivre le fuseau ; ex. 北京 / 原平市",
+            "g.bottomBar": "Barre multi-fuseaux en bas💬",
+            "g.bottomBar.t": "Épingler en bas de page une barre avec tous les fuseaux (masquée en plein écran)",
+            "g.zoneSplit": "Répartition page / lecteur💬",
+            "g.zoneSplit.t": "Activé : la barre multi-fuseaux ne s’affiche que sur les pages (masquée en plein écran) et la barre du haut seulement en plein écran / dans le lecteur. Désactivé : chacune suit son propre réglage",
+            "g.date": "Afficher la date💬",
+            "g.date.t": "Afficher année-mois-jour",
+            "g.weekday": "Jour de la semaine💬",
+            "g.weekday.t": "Afficher le jour de la semaine",
+            "g.lunar": "Calendrier lunaire💬",
+            "g.lunar.t": "Ajouter la date lunaire pour l’heure de Pékin",
+            "g.hideZoneName": "Masquer les noms de fuseaux💬",
+            "g.hideZoneName.t": "Avec plusieurs fuseaux, masquer la ville / le fuseau et ne garder que l’heure, la date, etc.",
+            "z.legend": "Fuseaux horaires",
+            "z.list": "Liste des fuseaux💬 :",
+            "z.list.t": "Un fuseau par ligne ; la première ligne est le fuseau principal (date et jour complets). Écrivez « ID de fuseau nom affiché » ; « nom affiché ID », un simple nom de ville ou UTC+8 fonctionnent aussi ; ajoutez « @ville » en fin de ligne pour la météo de cette ligne",
+            "z.defaultBtn": "Remplir 3 fuseaux courants",
+            "z.sample": "Pékin / New York / Londres",
+            "z.hint1": "Une par ligne, ex. :",
+            "z.hint2": "Un simple nom de ville suffit : 纽约",
+            "z.hint3": "Ajoutez @ville en fin de ligne pour la météo, ex. Asia/Tokyo 东京 @大阪",
+            "z.hint4": "Pour les villes et comtés, écrivez le nom complet : 浙江省杭州市 / 北京市朝阳区 (un simple 朝阳 est ambigu)",
+            "z.hint5": "Si des lignes ne s’appliquent pas, voir les avertissements jaunes dans la console",
+            "p.legend": "Position du minuteur",
+            "p.left": "Gauche",
+            "p.center": "Centre",
+            "p.right": "Droite",
+            "p.top": "Décalage vers le haut :",
+            "p.transverse": "Décalage horizontal :",
+            "f.legend": "Police du minuteur",
+            "f.min": "Minimal💬 :",
+            "f.min.t": "Taille minimale, pour une image très petite",
+            "f.small": "Petit💬 :",
+            "f.small.t": "Taille réduite pour une petite image",
+            "f.medium": "Moyen💬 :",
+            "f.medium.t": "Taille moyenne pour une image normale",
+            "f.large": "Grand💬 :",
+            "f.large.t": "Grande taille pour une grande image",
+            "f.max": "Maximal💬 :",
+            "f.max.t": "Taille maximale pour une très grande image",
+            "f.page": "Taille page💬 :",
+            "f.page.t": "Taille hors plein écran (page, vidéo intégrée, Reels/Shorts), indépendante des cinq paliers ci-dessus ; 0 = taille automatique selon l’image",
+            "f.bottom": "Taille barre du bas💬 :",
+            "f.bottom.t": "Taille de la barre multi-fuseaux ; 0 = auto (suit « Petit », plafonné à 20 px sur ordinateur et 15 px sur mobile). Couleur, opacité, halo et police suivent les réglages ci-dessus et « Couleur / opacité »",
+            "f.font": "Police☁💬 :",
+            "f.font.t": "Les entrées ☁ se chargent en ligne (seule la police choisie est téléchargée) ; retour à une police système si échec",
+            "f.online": "Polices en ligne☁💬",
+            "f.online.t": "Désactivé : aucune police chargée en ligne, seules les polices intégrées et système sont utilisées",
+            "f.source": "Source des polices💬 :",
+            "f.source.t": "Source CSS des polices en ligne ; passez à la suivante en cas d’échec",
+            "f.custom": "Police personnalisée💬 :",
+            "f.custom.t": "Une police installée sur l’appareil (ex. 方正兰亭黑), placée avant la police choisie ; vide = aucune",
+            "f.custom.ph": "Vide = aucune",
+            "f.customCss": "CSS de police personnalisé💬 :",
+            "f.customCss.t": "URL d’un CSS de police hébergé par vous (http/https), chargé en plus si rempli",
+            "f.hint": "Les polices de sous-titres (butter, Noto Serif, pinceau, gros titres de bandes-annonces…) sont dans les groupes ☁ ; le premier usage nécessite un téléchargement, puis le cache du navigateur prend le relais. En cas d’échec, retour à une police système : l’horloge reste lisible.",
+            "f.legacy": "(Ancien) ",
+            "c.legend": "Couleur / opacité",
+            "c.fg": "Première couleur💬 :",
+            "c.fg.t": "Couleur du texte : tout format CSS (nommé comme Red, Green, Blue ; hex, rgb, hsl, lch)",
+            "c.bg": "Fond💬 :",
+            "c.bg.t": "Couleur de fond : tout format CSS (nommé comme Red, Green, Blue ; hex, rgb, hsl, lch)",
+            "c.stroke": "Couleur du halo💬 :",
+            "c.stroke.t": "Couleur du halo : tout format CSS (nommé comme Red, Green, Blue ; hex, rgb, hsl, lch)",
+            "c.opacity": " opacité :",
+            "c.fgOp.t": "Opacité du texte 0~255",
+            "c.bgOp.t": "Opacité du fond 0~255",
+            "c.strokeOp.t": "Opacité du halo 0~255",
+            "c.global": "Opacité globale💬 :",
+            "c.global.t": "Opacité globale (0-1, décimales acceptées)",
+            "c.rainbow": "Dégradé arc-en-ciel",
+            "c.rainbow.t": "Peint l’heure en dégradé animé multicolore ; activé, les couleurs de texte et de halo sont ignorées",
+            "rb.rainbow": "Arc-en-ciel",
+            "rb.neon": "Néon",
+            "rb.aurora": "Aurore",
+            "rb.sunset": "Crépuscule",
+            "rb.gold": "Or fondu",
+            "b.save": "Enregistrer",
+            "b.close": "Fermer",
+            "b.reset": "Réinitialiser",
+            "b.backup": "Exporter la config",
+            "b.restore": "Importer la config",
+            "tips.default": "Astuce : cliquez sur Enregistrer pour garder vos réglages",
+            "tips.saved": "Astuce : enregistré !",
+            "tips.savedAgain": "Astuce : enregistré à nouveau !",
+            "tips.reset": "Réinitialisé — cliquez sur Enregistrer pour garder !",
+            "alert.noBackup": "Rien n’a encore été enregistré — cliquez d’abord sur Enregistrer",
+            "alert.exported": "{n} réglages exportés ; sur un autre appareil, utilisez Importer la config",
+            "alert.restored": "{n} réglages restaurés ; la page va se recharger",
+            "alert.invalid": "Fichier de sauvegarde invalide",
+            "k.title": "Raccourcis",
+            "k.open": "ouvrir le panneau de réglages",
+            "k.keyUp": "Pavé num. *",
+            "k.up": "faire défiler vers le haut",
+            "k.keyDown": "Pavé num. /",
+            "k.down": "faire défiler vers le bas"
+        }
+    };
+    // 字体分组 / 字体源 / 字体条目的文案键（值本身仍留在 FONT_GROUPS、FONT_CSS_SOURCES 里做中文兜底）
+    var VFC_FONT_LABEL = {
+        "LXGW WenKai Mono TC": { zh: "霞鹜文楷等宽（默认）", en: "LXGW WenKai Mono (default)", fr: "LXGW WenKai Mono (par défaut)" },
+        "HarmonyOS Sans SC Medium": { zh: "HarmonyOS Sans", en: "HarmonyOS Sans", fr: "HarmonyOS Sans" },
+        "ZCOOL QingKe HuangYou": { zh: "站酷庆科黄油体·短视频大字幕", en: "ZCOOL QingKe HuangYou · big short-video captions", fr: "ZCOOL QingKe HuangYou · gros sous-titres de vidéos courtes" },
+        "ZCOOL KuaiLe": { zh: "站酷快乐体·综艺花字", en: "ZCOOL KuaiLe · variety-show captions", fr: "ZCOOL KuaiLe · lettrages d’émissions" },
+        "ZCOOL XiaoWei": { zh: "站酷小薇·文艺片标题", en: "ZCOOL XiaoWei · arthouse titles", fr: "ZCOOL XiaoWei · titres de films d’auteur" },
+        "Noto Serif SC": { zh: "思源宋体·片头片尾字幕", en: "Noto Serif SC · opening and end credits", fr: "Noto Serif SC · générique début et fin" },
+        "Noto Sans SC": { zh: "思源黑体·新闻字幕条", en: "Noto Sans SC · news lower thirds", fr: "Noto Sans SC · bandeaux d’info" },
+        "Ma Shan Zheng": { zh: "马善政毛笔楷书·古装片名", en: "Ma Shan Zheng · brush script for period dramas", fr: "Ma Shan Zheng · calligraphie pinceau, films historiques" },
+        "Long Cang": { zh: "龙藏体·手写片名", en: "Long Cang · handwritten titles", fr: "Long Cang · titres manuscrits" },
+        "Zhi Mang Xing": { zh: "行书手写·武侠片名", en: "Zhi Mang Xing · running script for wuxia titles", fr: "Zhi Mang Xing · écriture courante, titres wuxia" },
+        "Liu Jian Mao Cao": { zh: "草书手写·书法片名", en: "Liu Jian Mao Cao · cursive calligraphy titles", fr: "Liu Jian Mao Cao · titres en calligraphie cursive" },
+        "Anton": { zh: "Anton·预告片大字", en: "Anton · trailer headlines", fr: "Anton · gros titres de bandes-annonces" },
+        "Bebas Neue": { zh: "Bebas Neue·片头时间码", en: "Bebas Neue · title timecode", fr: "Bebas Neue · timecode de générique" },
+        "Oswald": { zh: "Oswald·下横条字幕", en: "Oswald · lower-third captions", fr: "Oswald · sous-titres en bandeau bas" },
+        "Archivo Black": { zh: "Archivo Black·体育比分割幕", en: "Archivo Black · sports score captions", fr: "Archivo Black · incrustations de scores sportifs" },
+        "Staatliches": { zh: "Staatliches·海报标题", en: "Staatliches · poster titles", fr: "Staatliches · titres d’affiche" },
+        "Six Caps": { zh: "Six Caps·极窄片头", en: "Six Caps · ultra-condensed opener", fr: "Six Caps · générique ultra-condensé" },
+        "Rubik Mono One": { zh: "Rubik Mono One·综艺大标题", en: "Rubik Mono One · variety-show headlines", fr: "Rubik Mono One · grands titres d’émissions" },
+        "Alfa Slab One": { zh: "Alfa Slab One·复古slab", en: "Alfa Slab One · retro slab", fr: "Alfa Slab One · slab rétro" },
+        "Bungee": { zh: "Bungee·霓虹招牌片头", en: "Bungee · neon-sign opener", fr: "Bungee · enseigne néon" },
+        "Cinzel": { zh: "Cinzel·史诗奇幻片名", en: "Cinzel · epic fantasy titles", fr: "Cinzel · titres épiques et fantastiques" },
+        "Playfair Display": { zh: "Playfair Display·文艺片婚礼", en: "Playfair Display · arthouse and wedding", fr: "Playfair Display · film d’auteur, mariage" },
+        "Bodoni Moda": { zh: "Bodoni Moda·时尚纪录片", en: "Bodoni Moda · fashion documentaries", fr: "Bodoni Moda · documentaires mode" },
+        "Marcellus": { zh: "Marcellus·古典片名", en: "Marcellus · classical titles", fr: "Marcellus · titres classiques" },
+        "Rye": { zh: "Rye·西部片", en: "Rye · westerns", fr: "Rye · westerns" },
+        "Black Ops One": { zh: "Black Ops One·动作片", en: "Black Ops One · action films", fr: "Black Ops One · films d’action" },
+        "Orbitron": { zh: "Orbitron·科幻HUD", en: "Orbitron · sci-fi HUD", fr: "Orbitron · HUD science-fiction" },
+        "Rajdhani": { zh: "Rajdhani·科技字幕条", en: "Rajdhani · tech captions", fr: "Rajdhani · bandeaux techno" },
+        "Teko": { zh: "Teko·运动倒计时", en: "Teko · sports countdown", fr: "Teko · compte à rebours sportif" },
+        "Share Tech Mono": { zh: "Share Tech Mono·数码仪表", en: "Share Tech Mono · digital gauges", fr: "Share Tech Mono · afficheurs numériques" },
+        "VT323": { zh: "VT323·CRT荧光屏", en: "VT323 · CRT phosphor screen", fr: "VT323 · écran CRT" },
+        "Press Start 2P": { zh: "Press Start 2P·像素游戏", en: "Press Start 2P · pixel games", fr: "Press Start 2P · jeux pixel" },
+        "Audiowide": { zh: "Audiowide·赛车HUD", en: "Audiowide · racing HUD", fr: "Audiowide · HUD de course" },
+        "Michroma": { zh: "Michroma·太空片头", en: "Michroma · space opener", fr: "Michroma · générique spatial" },
+        "Electrolize": { zh: "Electrolize·电子仪表", en: "Electrolize · electronic meters", fr: "Electrolize · instruments électroniques" },
+        "Russo One": { zh: "Russo One·机械军事", en: "Russo One · mechanical and military", fr: "Russo One · mécanique, militaire" },
+        "Play": { zh: "Play·通用科技体", en: "Play · general tech", fr: "Play · techno générique" },
+        "Microsoft YaHei": { zh: "微软雅黑", en: "Microsoft YaHei", fr: "Microsoft YaHei" },
+        "SimHei": { zh: "黑体", en: "SimHei (Hei)", fr: "SimHei (Hei)" },
+        "SimSun": { zh: "宋体", en: "SimSun (Song)", fr: "SimSun (Song)" },
+        "KaiTi": { zh: "楷体", en: "KaiTi (Kai)", fr: "KaiTi (Kai)" },
+        "FangSong": { zh: "仿宋", en: "FangSong", fr: "FangSong" },
+        "LiSu": { zh: "隶书", en: "LiSu (clerical script)", fr: "LiSu (écriture des clercs)" },
+        "YouYuan": { zh: "幼圆", en: "YouYuan (rounded)", fr: "YouYuan (arrondie)" },
+        "STXihei": { zh: "华文细黑", en: "STXihei (light Hei)", fr: "STXihei (Hei fin)" },
+        "STHeiti": { zh: "华文黑体", en: "STHeiti", fr: "STHeiti" },
+        "STHupo": { zh: "华文琥珀", en: "STHupo", fr: "STHupo" },
+        "STXingkai": { zh: "华文行楷", en: "STXingkai (running script)", fr: "STXingkai (cursive)" },
+        "STXinwei": { zh: "华文新魏", en: "STXinwei (Wei script)", fr: "STXinwei (style Wei)" },
+        "STZhongsong": { zh: "华文中宋", en: "STZhongsong (medium Song)", fr: "STZhongsong (Song moyen)" },
+        "Source Han Sans SC": { zh: "思源黑体（本机版）", en: "Source Han Sans SC (local)", fr: "Source Han Sans SC (locale)" },
+        "Source Han Serif SC": { zh: "思源宋体（本机版）", en: "Source Han Serif SC (local)", fr: "Source Han Serif SC (locale)" },
+        "PingFang SC": { zh: "苹方（Mac）", en: "PingFang SC (Mac)", fr: "PingFang SC (Mac)" },
+        "Hiragino Sans GB": { zh: "冬青黑体（Mac）", en: "Hiragino Sans GB (Mac)", fr: "Hiragino Sans GB (Mac)" },
+        "Impact": { zh: "Impact·经典大字幕", en: "Impact · classic big captions", fr: "Impact · gros sous-titres classiques" },
+        "Arial Black": { zh: "Arial Black·粗黑", en: "Arial Black · heavy black", fr: "Arial Black · gras noir" },
+        "Bahnschrift SemiBold Condensed": { zh: "Bahnschrift·DIN窄体", en: "Bahnschrift · DIN condensed", fr: "Bahnschrift · DIN condensé" },
+        "Segoe UI Black": { zh: "Segoe UI Black", en: "Segoe UI Black", fr: "Segoe UI Black" },
+        "Franklin Gothic Medium": { zh: "Franklin Gothic", en: "Franklin Gothic", fr: "Franklin Gothic" },
+        "Trebuchet MS": { zh: "Trebuchet MS", en: "Trebuchet MS", fr: "Trebuchet MS" },
+        "Verdana": { zh: "Verdana", en: "Verdana", fr: "Verdana" },
+        "Courier New": { zh: "Courier New·等宽", en: "Courier New · monospace", fr: "Courier New · chasse fixe" },
+        "Menlo": { zh: "Menlo·等宽(Mac)", en: "Menlo · monospace (Mac)", fr: "Menlo · chasse fixe (Mac)" },
+        "Arial": { zh: "系统默认(Arial)", en: "System default (Arial)", fr: "Par défaut (Arial)" }
+    };
+    var VFC_GROUP_LABEL = [
+        { zh: "内置字体（离线可用）", en: "Built-in fonts (offline)", fr: "Polices intégrées (hors ligne)" },
+        { zh: "影视字幕 · 中文 ☁", en: "Film subtitles · Chinese ☁", fr: "Sous-titres cinéma · chinois ☁" },
+        { zh: "影视字幕 · 大片标题 ☁", en: "Film subtitles · blockbuster titles ☁", fr: "Sous-titres cinéma · titres de blockbusters ☁" },
+        { zh: "科技数码（很适合显示时间）☁", en: "Tech / digital (great for time) ☁", fr: "Tech / numérique (idéal pour l’heure) ☁" },
+        { zh: "系统字体 · 中文（本机装了才生效）", en: "System fonts · Chinese (only if installed)", fr: "Polices système · chinois (si installées)" },
+        { zh: "系统字体 · 英文（本机装了才生效）", en: "System fonts · Latin (only if installed)", fr: "Polices système · latines (si installées)" }
+    ];
+    var VFC_SOURCE_LABEL = [
+        { zh: "loli 镜像（国内较快）", en: "loli mirror (faster in China)", fr: "miroir loli (plus rapide en Chine)" },
+        { zh: "Google 官方源", en: "Google official", fr: "Google officiel" },
+        { zh: "font.im 备用镜像", en: "font.im fallback mirror", fr: "miroir de secours font.im" }
+    ];
+    function vfcPick(obj) {
+        if (!obj) return "";
+        var v = obj[vfcLang];
+        if (v === undefined) v = obj.zh;
+        return (v === undefined) ? "" : v;
+    }
+    function vfcT(key) {
+        var pack = VFC_I18N[vfcLang] || VFC_I18N.zh;
+        var s = pack ? pack[key] : undefined;
+        if (s === undefined) s = VFC_I18N.zh[key];
+        return (s === undefined) ? key : s;
+    }
+    function vfcTf(key, n) { return String(vfcT(key)).replace("{n}", String(n)); }
+
+    // 面板底部 Tips 的状态（default / saved / savedAgain / reset），切语言后按状态重写，不会退回默认文案
+    var vfcTipsState = "default";
+    function vfcSetTips(state) {
+        vfcTipsState = state || "default";
+        if (!settingBox) return;
+        var el = settingBox.querySelector("#vts-tips");
+        if (!el) return;
+        el.setAttribute("data-tips", vfcTipsState);
+        el.textContent = vfcT("tips." + vfcTipsState);
+    }
+
+    // 字体/字体源下拉是按表生成的，这里就地改文案（不重建 select，当前选中项保持不变）
+    function vfcBuildFontOptions() {
+        if (!settingBox) return;
+        var sel = settingBox.querySelector("#vts-font-style-name");
+        if (sel) {
+            var groups = sel.querySelectorAll("optgroup");
+            for (var gi = 0; gi < groups.length; gi++) {
+                if (VFC_GROUP_LABEL[gi]) groups[gi].label = vfcPick(VFC_GROUP_LABEL[gi]);
+            }
+            var opts = sel.querySelectorAll("option");
+            for (var oi = 0; oi < opts.length; oi++) {
+                var lab = VFC_FONT_LABEL[opts[oi].value];
+                opts[oi].textContent = lab ? vfcPick(lab) : (vfcT("f.legacy") + opts[oi].value);
+            }
+        }
+        var ssel = settingBox.querySelector("#vts-font-css-source");
+        if (ssel) {
+            var sopts = ssel.querySelectorAll("option");
+            for (var si = 0; si < sopts.length; si++) {
+                if (VFC_SOURCE_LABEL[si]) sopts[si].textContent = vfcPick(VFC_SOURCE_LABEL[si]);
+            }
+        }
+    }
+
+    // 把面板上带 data-i18n / data-i18n-title / -ph / -value / -label 的节点按当前语言重写一遍；
+    // 只改文案，不动任何控件的值与状态（切语言不会丢掉没保存的改动）
+    function vfcApplyLang() {
+        if (!settingBox) return;
+        var i, nodes;
+        nodes = settingBox.querySelectorAll("[data-i18n]");
+        for (i = 0; i < nodes.length; i++) nodes[i].textContent = vfcT(nodes[i].getAttribute("data-i18n"));
+        nodes = settingBox.querySelectorAll("[data-i18n-title]");
+        for (i = 0; i < nodes.length; i++) nodes[i].setAttribute("title", vfcT(nodes[i].getAttribute("data-i18n-title")));
+        nodes = settingBox.querySelectorAll("[data-i18n-ph]");
+        for (i = 0; i < nodes.length; i++) nodes[i].setAttribute("placeholder", vfcT(nodes[i].getAttribute("data-i18n-ph")));
+        nodes = settingBox.querySelectorAll("[data-i18n-value]");
+        for (i = 0; i < nodes.length; i++) {
+            var v = vfcT(nodes[i].getAttribute("data-i18n-value"));
+            nodes[i].setAttribute("value", v);
+            try { nodes[i].value = v; } catch (e) {}
+        }
+        nodes = settingBox.querySelectorAll("[data-i18n-label]");
+        for (i = 0; i < nodes.length; i++) nodes[i].setAttribute("label", vfcT(nodes[i].getAttribute("data-i18n-label")));
+        nodes = settingBox.querySelectorAll(".vts-lang-btn");
+        for (i = 0; i < nodes.length; i++) {
+            if (nodes[i].getAttribute("data-lang") === vfcLang) nodes[i].classList.add("on");
+            else nodes[i].classList.remove("on");
+        }
+        if (settingBox.querySelector("#vts-tips")) vfcSetTips(vfcTipsState);
+    }
+
+    // 标题栏「中 / EN / FR」：点一下立即切换并记住（切换只重写文案，不重建面板）
+    function vfcBindLang() {
+        if (!settingBox) return;
+        var btns = settingBox.querySelectorAll(".vts-lang-btn");
+        for (var i = 0; i < btns.length; i++) {
+            btns[i].addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var next = this.getAttribute("data-lang");
+                if (next === vfcLang) return;
+                vfcLang = vfcLangSave(next);
+                vfcBuildFontOptions();
+                vfcApplyLang();
+            });
+        }
+        vfcApplyLang();
+    }
 //     if(pos == undefined){
 //         GM_setValue("pos",2);
 //         pos = 2;
@@ -647,6 +1181,35 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             -webkit-user-select:none;
             touch-action: none; /* 手机上拖标题时不触发页面滚动 */
         }
+        #vts-lang {
+            position: absolute;
+            left: 3px;
+            top: ${IS_MOBILE ? "9px" : "3px"};
+            display: inline-flex;
+            gap: 2px;
+            z-index: 2;
+            line-height: 1;
+        }
+        .vts-lang-btn {
+            font: inherit;
+            font-size: ${IS_MOBILE ? "12px" : "10px"};
+            line-height: 1;
+            padding: 2px 4px;
+            margin: 0;
+            border: 1px solid rgba(255,255,255,0.45);
+            border-radius: 3px;
+            background: transparent;
+            color: #fff;
+            opacity: 0.6;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .vts-lang-btn.on {
+            background: #fff;
+            color: #333;
+            opacity: 1;
+            font-weight: 600;
+        }
         #vts-close-btn {
             right: 0px;top:
             0px;font-size: 17px;
@@ -837,127 +1400,127 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
 
         settingBox = document.createElement("div");
         settingBox.id = "vt-setting";
-        var innerHtml = `<span id="vts-title">设置
+        var innerHtml = `<span id="vts-title"><span id="vts-lang"><button type="button" class="vts-lang-btn" data-lang="zh" title="中文">中</button><button type="button" class="vts-lang-btn" data-lang="en" title="English">EN</button><button type="button" class="vts-lang-btn" data-lang="fr" title="Français">FR</button></span><span id="vts-title-text" data-i18n="title">设置</span>
         <span id="vts-close-btn">╳</span>
     </span>
     <div id="vts-general">
         <fieldset class="vts-fieldset">
-            <legend>通用设置</legend>
+            <legend data-i18n="g.legend">通用设置</legend>
             <input type="checkbox" name="show-full-screen" id="vts-general-check0">
-            <label for="left">仅全屏时显示</label>
+            <label for="left" data-i18n="g.fullOnly">仅全屏时显示</label>
             <input type="checkbox" name="hide-time-bar" id="vts-general-check1">
-            <label for="left">隐藏时间条</label><br>
+            <label for="left" data-i18n="g.hideBar">隐藏时间条</label><br>
             <input type="checkbox" name="show-second" id="vts-general-check2">
-            <label for="left">显示秒</label>
+            <label for="left" data-i18n="g.seconds">显示秒</label>
             <input type="checkbox" name="show-stroke" id="vts-general-check3">
-            <label title="显示描边/虚影的时候会“隐藏”背景颜色" >显示虚影💬</label><br>
+            <label title="显示描边/虚影的时候会“隐藏”背景颜色" data-i18n="g.stroke" data-i18n-title="g.stroke.t">显示虚影💬</label><br>
             <input type="checkbox" name="web-clock" id="vts-general-check4">
-            <label for="left" title="没有视频（或视频时间条不显示）时，在网页角落显示一个悬浮时钟">网页也显示时钟💬</label><br>
+            <label for="left" title="没有视频（或视频时间条不显示）时，在网页角落显示一个悬浮时钟" data-i18n="g.webClock" data-i18n-title="g.webClock.t">网页也显示时钟💬</label><br>
             <input type="checkbox" name="inline-show" id="vts-general-check11">
-            <label for="left" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示">网页/内嵌视频显示💬</label><br>
+            <label for="left" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示" data-i18n="g.inline" data-i18n-title="g.inline.t">网页/内嵌视频显示💬</label><br>
             <input type="checkbox" name="show-weather" id="vts-general-check6">
-            <label for="left" title="在每个时区后面追加实时天气（中国天气网/Open-Meteo，需联网；取不到就自动不显示）">显示实时天气💬</label><br>
-            <label title="默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。支持「浙江省杭州市」「北京市朝阳区」这类全称，也认城市名/时区名；县级市/县/区可直接写（昆山市/原平市/五台县）；只写县区名（如 朝阳）同名时不会猜">默认天气城市💬：</label>
-            <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京 / 原平市" spellcheck="false"><br>
+            <label for="left" title="在每个时区后面追加实时天气（中国天气网/Open-Meteo，需联网；取不到就自动不显示）" data-i18n="g.weather" data-i18n-title="g.weather.t">显示实时天气💬</label><br>
+            <label title="默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。支持「浙江省杭州市」「北京市朝阳区」这类全称，也认城市名/时区名；县级市/县/区可直接写（昆山市/原平市/五台县）；只写县区名（如 朝阳）同名时不会猜" data-i18n="g.weatherCity" data-i18n-title="g.weatherCity.t">默认天气城市💬：</label>
+            <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京 / 原平市" data-i18n-ph="g.weatherCity.ph" spellcheck="false"><br>
             <input type="checkbox" name="bottom-bar" id="vts-general-check5">
-            <label for="left" title="在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）">底部多时区条💬</label><br>
+            <label for="left" title="在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）" data-i18n="g.bottomBar" data-i18n-title="g.bottomBar.t">底部多时区条💬</label><br>
             <input type="checkbox" name="zone-split" id="vts-general-check12">
-            <label for="left" title="打开后两处分工：底部多时区条只在网页页面显示（全屏时隐藏），顶部时间条只在全屏/播放窗口显示（页面里不挂）。关掉则两处都按各自的开关来">页面/播放窗口分工💬</label><br>
+            <label for="left" title="打开后两处分工：底部多时区条只在网页页面显示（全屏时隐藏），顶部时间条只在全屏/播放窗口显示（页面里不挂）。关掉则两处都按各自的开关来" data-i18n="g.zoneSplit" data-i18n-title="g.zoneSplit.t">页面/播放窗口分工💬</label><br>
             <input type="checkbox" name="show-date" id="vts-general-check7">
-            <label for="left" title="是否显示年-月-日">显示日期💬</label>
+            <label for="left" title="是否显示年-月-日" data-i18n="g.date" data-i18n-title="g.date.t">显示日期💬</label>
             <input type="checkbox" name="show-weekday" id="vts-general-check8">
-            <label for="left" title="是否显示周几">显示星期💬</label><br>
+            <label for="left" title="是否显示周几" data-i18n="g.weekday" data-i18n-title="g.weekday.t">显示星期💬</label><br>
             <input type="checkbox" name="show-lunar" id="vts-general-check9">
-            <label for="left" title="北京时间额外显示农历日期">显示农历💬</label>
+            <label for="left" title="北京时间额外显示农历日期" data-i18n="g.lunar" data-i18n-title="g.lunar.t">显示农历💬</label>
             <input type="checkbox" name="hide-zone-name" id="vts-general-check10">
-            <label for="left" title="多时区时隐藏城市/时区名称，只保留时间、日期等实际内容">隐藏时区名称💬</label><br>
+            <label for="left" title="多时区时隐藏城市/时区名称，只保留时间、日期等实际内容" data-i18n="g.hideZoneName" data-i18n-title="g.hideZoneName.t">隐藏时区名称💬</label><br>
         </fieldset>
     </div>
     <div id="vts-zone">
         <fieldset class="vts-fieldset">
-            <legend>多时区</legend>
-            <label title="每行一个时区；第一行为主时区（显示完整日期和星期）。写「时区ID 显示名」，也认「显示名 时区ID」、纯城市名、UTC+8 这类写法；行尾再加「@城市」可单独指定该行的天气城市">时区列表💬：</label>
+            <legend data-i18n="z.legend">多时区</legend>
+            <label title="每行一个时区；第一行为主时区（显示完整日期和星期）。写「时区ID 显示名」，也认「显示名 时区ID」、纯城市名、UTC+8 这类写法；行尾再加「@城市」可单独指定该行的天气城市" data-i18n="z.list" data-i18n-title="z.list.t">时区列表💬：</label>
             <textarea id="vts-zone-list" class="vts-textarea" rows="4" spellcheck="false"></textarea>
             <div style="margin-top:4px;display:flex;gap:6px;align-items:center;">
-                <input id="vts-zone-default" type="button" value="填入常用三时区">
-                <span class="vts-hint" style="margin-top:0;">北京 / 纽约 / 伦敦</span>
+                <input id="vts-zone-default" type="button" value="填入常用三时区" data-i18n-value="z.defaultBtn">
+                <span class="vts-hint" style="margin-top:0;" data-i18n="z.sample">北京 / 纽约 / 伦敦</span>
             </div>
-            <div class="vts-hint">每行一个，例：<br>Asia/Shanghai 北京<br>America/New_York 纽约<br>Europe/London 伦敦<br>也可只写：纽约<br>行尾加 @城市 单独指定天气，如：Asia/Tokyo 东京 @大阪<br>县市建议写全称：浙江省杭州市 / 北京市朝阳区（只写朝阳会因同名无法确定）<br>多行不生效时，看浏览器控制台的黄色警告</div>
+            <div class="vts-hint"><span data-i18n="z.hint1">每行一个，例：</span><br>Asia/Shanghai 北京<br>America/New_York 纽约<br>Europe/London 伦敦<br><span data-i18n="z.hint2">也可只写：纽约</span><br><span data-i18n="z.hint3">行尾加 @城市 单独指定天气，如：Asia/Tokyo 东京 @大阪</span><br><span data-i18n="z.hint4">县市建议写全称：浙江省杭州市 / 北京市朝阳区（只写朝阳会因同名无法确定）</span><br><span data-i18n="z.hint5">多行不生效时，看浏览器控制台的黄色警告</span></div>
         </fieldset>
     </div>
     <div id="vts-pos">
         <fieldset class="vts-fieldset">
-            <legend>计时器位置</legend>
-            <input type="radio" name="timer-position" id="vts-pos-radio0"><label for="left">左</label>
-            <input type="radio" name="timer-position" id="vts-pos-radio1"><label for="left">中</label>
-            <input type="radio" name="timer-position" id="vts-pos-radio2"><label for="left">右</label>
-            <br><label for="fontSize">顶部距离：</label><input type="number" name="fontSize" id="vts-pos-top"
+            <legend data-i18n="p.legend">计时器位置</legend>
+            <input type="radio" name="timer-position" id="vts-pos-radio0"><label for="left" data-i18n="p.left">左</label>
+            <input type="radio" name="timer-position" id="vts-pos-radio1"><label for="left" data-i18n="p.center">中</label>
+            <input type="radio" name="timer-position" id="vts-pos-radio2"><label for="left" data-i18n="p.right">右</label>
+            <br><label for="fontSize" data-i18n="p.top">顶部距离：</label><input type="number" name="fontSize" id="vts-pos-top"
                 class="vts-input-number" min="-1000" max="1000" value="10">
-            <br><label for="fontSize">左右偏移：</label><input type="number" name="fontSize" id="vts-pos-transverse"
+            <br><label for="fontSize" data-i18n="p.transverse">左右偏移：</label><input type="number" name="fontSize" id="vts-pos-transverse"
                 class="vts-input-number" min="-2000" max="2000" value="10">
         </fieldset>
     </div>
     <div id="vts-font">
         <fieldset class="vts-fieldset">
-            <legend>计时器字体</legend>
-            <label title="视频画幅很小时，显示最小字体">最小💬：</label><input type="number" name="fontSize" id="vts-font-size-min"
+            <legend data-i18n="f.legend">计时器字体</legend>
+            <label title="视频画幅很小时，显示最小字体" data-i18n="f.min" data-i18n-title="f.min.t">最小💬：</label><input type="number" name="fontSize" id="vts-font-size-min"
                 class="vts-input-number" min="9" max="99" value="18"><br>
-            <label title="视频画幅小时，显示较小字体">较小💬：</label><input type="number" name="fontSize" id="vts-font-size-small"
+            <label title="视频画幅小时，显示较小字体" data-i18n="f.small" data-i18n-title="f.small.t">较小💬：</label><input type="number" name="fontSize" id="vts-font-size-small"
                 class="vts-input-number" min="9" max="99" value="24"><br>
-            <label title="视频画幅一般大小时，显示一般大小字体">一般💬：</label><input type="number" name="fontSize"
+            <label title="视频画幅一般大小时，显示一般大小字体" data-i18n="f.medium" data-i18n-title="f.medium.t">一般💬：</label><input type="number" name="fontSize"
                 id="vts-font-size-medium" class="vts-input-number" min="9" max="99" value="34"><br>
-            <label title="视频画幅大时，显示较大字体">较大💬：</label><input type="number" name="fontSize" id="vts-font-size-large"
+            <label title="视频画幅大时，显示较大字体" data-i18n="f.large" data-i18n-title="f.large.t">较大💬：</label><input type="number" name="fontSize" id="vts-font-size-large"
                 class="vts-input-number" min="9" max="99" value="44"><br>
-            <label title="视频画幅很大时，显示最大字体">最大💬：</label><input type="number" name="fontSize" id="vts-font-size-max"
+            <label title="视频画幅很大时，显示最大字体" data-i18n="f.max" data-i18n-title="f.max.t">最大💬：</label><input type="number" name="fontSize" id="vts-font-size-max"
                 class="vts-input-number" min="9" max="99" value="54"><br />
-            <label title="非全屏（网页页面、内嵌视频、Reels/Shorts）时的时间字号，独立于上面五档；填 0 表示仍按画幅自动">网页字号💬：</label><input type="number" name="fontSize" id="vts-page-font-size"
+            <label title="非全屏（网页页面、内嵌视频、Reels/Shorts）时的时间字号，独立于上面五档；填 0 表示仍按画幅自动" data-i18n="f.page" data-i18n-title="f.page.t">网页字号💬：</label><input type="number" name="fontSize" id="vts-page-font-size"
                 class="vts-input-number" min="0" max="99" value="16"><br />
-            <label title="页面底部多时区条的字号；填 0 表示自动（跟随「较小」字号，桌面封顶 20px、手机封顶 15px）。颜色/透明度/虚影/字体仍沿用上面与「颜色/透明度」里的通用设置">底部条字号💬：</label><input type="number" name="fontSize" id="vts-bottom-font-size"
+            <label title="页面底部多时区条的字号；填 0 表示自动（跟随「较小」字号，桌面封顶 20px、手机封顶 15px）。颜色/透明度/虚影/字体仍沿用上面与「颜色/透明度」里的通用设置" data-i18n="f.bottom" data-i18n-title="f.bottom.t">底部条字号💬：</label><input type="number" name="fontSize" id="vts-bottom-font-size"
                 class="vts-input-number" min="0" max="99" value="0"><br />
             <br style="display:none;" />
-            <label title="带 ☁ 的要联网加载（只下载当前选中这一款），拉不到自动回退系统字体" for="fontStyle">字体☁💬：</label>
+            <label title="带 ☁ 的要联网加载（只下载当前选中这一款），拉不到自动回退系统字体" for="fontStyle" data-i18n="f.font" data-i18n-title="f.font.t">字体☁💬：</label>
             <select name="fontStyle" class="vts-select" id="vts-font-style-name">${buildFontOptions()}</select>
             <input type="checkbox" id="vts-online-font">
-            <label title="关掉后完全不联网加载字体，只用内置字体和系统字体" for="left">在线字体☁💬</label><br>
-            <label title="在线字体的CSS来源；前面不行就换下一个" for="left">字体源💬：</label>
+            <label title="关掉后完全不联网加载字体，只用内置字体和系统字体" for="left" data-i18n="f.online" data-i18n-title="f.online.t">在线字体☁💬</label><br>
+            <label title="在线字体的CSS来源；前面不行就换下一个" for="left" data-i18n="f.source" data-i18n-title="f.source.t">字体源💬：</label>
             <select id="vts-font-css-source" class="vts-select">${buildFontSourceOptions()}</select><br>
-            <label title="填本机已装字体名（如 方正兰亭黑），排在所选字体之前；留空表示不用">自定义字体名💬：</label><input type="text" id="vts-font-custom" maxlength="60" placeholder="留空不使用"><br>
-            <label title="自己托管的字体CSS地址（http/https），填了会一起加载">自定义字体CSS💬：</label><input type="text" id="vts-font-custom-css" maxlength="300" placeholder="https://…/font.css">
-            <div class="vts-hint">影视字幕类（黄油体/思源宋体/毛笔字/预告片大字等）都在带 ☁ 的分组里；首次选用要联网下载一次，之后走浏览器缓存。加载失败会退回系统字体，不影响看时间。</div>
+            <label title="填本机已装字体名（如 方正兰亭黑），排在所选字体之前；留空表示不用" data-i18n="f.custom" data-i18n-title="f.custom.t">自定义字体名💬：</label><input type="text" id="vts-font-custom" maxlength="60" placeholder="留空不使用" data-i18n-ph="f.custom.ph"><br>
+            <label title="自己托管的字体CSS地址（http/https），填了会一起加载" data-i18n="f.customCss" data-i18n-title="f.customCss.t">自定义字体CSS💬：</label><input type="text" id="vts-font-custom-css" maxlength="300" placeholder="https://…/font.css">
+            <div class="vts-hint" data-i18n="f.hint">影视字幕类（黄油体/思源宋体/毛笔字/预告片大字等）都在带 ☁ 的分组里；首次选用要联网下载一次，之后走浏览器缓存。加载失败会退回系统字体，不影响看时间。</div>
         </fieldset>
     </div>
     <div id="vts-color">
         <fieldset class="vts-fieldset">
-            <legend>颜色/透明度</legend>
-            <label title="文字颜色: CSS支持的所有颜色格式(命名(如:Red、Green、Blue等),hex,rgb,hsl,lch)">前景色💬：</label><input type="color" name="font-color" id="vts-font-color"
-                class="vts-input" size="9" maxlength="30" value="#ffe100"><label title="文字透明度0~255"> 透明度：</label><input type="number" name="font-opacity" id="vts-font-opacity"
+            <legend data-i18n="c.legend">颜色/透明度</legend>
+            <label title="文字颜色: CSS支持的所有颜色格式(命名(如:Red、Green、Blue等),hex,rgb,hsl,lch)" data-i18n="c.fg" data-i18n-title="c.fg.t">前景色💬：</label><input type="color" name="font-color" id="vts-font-color"
+                class="vts-input" size="9" maxlength="30" value="#ffe100"><label title="文字透明度0~255" data-i18n="c.opacity" data-i18n-title="c.fgOp.t"> 透明度：</label><input type="number" name="font-opacity" id="vts-font-opacity"
                 class="vts-opacity-input-number" step="1" min="0" max="255" value="255"><br>
-            <label title="背景颜色: CSS支持的所有颜色格式(命名(如:Red、Green、Blue等),hex,rgb,hsl,lch)">背景色💬：</label><input type="color" name="bg-color" id="vts-bg-color"
-                class="vts-input" size="9" maxlength="30" value="#000000"><label title="背景透明度0~255"> 透明度：</label><input type="number" name="bg-opacity" id="vts-bg-opacity"
+            <label title="背景颜色: CSS支持的所有颜色格式(命名(如:Red、Green、Blue等),hex,rgb,hsl,lch)" data-i18n="c.bg" data-i18n-title="c.bg.t">背景色💬：</label><input type="color" name="bg-color" id="vts-bg-color"
+                class="vts-input" size="9" maxlength="30" value="#000000"><label title="背景透明度0~255" data-i18n="c.opacity" data-i18n-title="c.bgOp.t"> 透明度：</label><input type="number" name="bg-opacity" id="vts-bg-opacity"
                 class="vts-opacity-input-number" step="1" min="0" max="255" value="0"><br>
-            <label title="虚影颜色: CSS支持的所有颜色格式(命名(如:Red、Green、Blue等),hex,rgb,hsl,lch)">虚影色💬：</label><input type="color" name="stroke-color" id="vts-stroke-color"
-                class="vts-input" size="9" maxlength="30" value="#ffffff"><label title="虚影透明度0~255"> 透明度：</label><input type="number" name="stroke-opacity" id="vts-stroke-opacity"
+            <label title="虚影颜色: CSS支持的所有颜色格式(命名(如:Red、Green、Blue等),hex,rgb,hsl,lch)" data-i18n="c.stroke" data-i18n-title="c.stroke.t">虚影色💬：</label><input type="color" name="stroke-color" id="vts-stroke-color"
+                class="vts-input" size="9" maxlength="30" value="#ffffff"><label title="虚影透明度0~255" data-i18n="c.opacity" data-i18n-title="c.strokeOp.t"> 透明度：</label><input type="number" name="stroke-opacity" id="vts-stroke-opacity"
                 class="vts-opacity-input-number" step="1" min="0" max="255" value="255"><br>
-            <label title="整体透明度(范围0-1,可以为小数)">全局透明度💬：</label><input type="number" name="opacity" id="vts-opacity"
+            <label title="整体透明度(范围0-1,可以为小数)" data-i18n="c.global" data-i18n-title="c.global.t">全局透明度💬：</label><input type="number" name="opacity" id="vts-opacity"
                 class="vts-input-number" step="0.05" min="0" max="1" value="0.85"><br>
-            <label title="把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」"><input type="checkbox" name="rainbow" id="vts-rainbow"> 炫彩渐变字</label>
-            <select id="vts-rainbow-style" class="vts-input"><option value="rainbow">七彩</option><option value="neon">霓虹</option><option value="aurora">极光</option><option value="sunset">晚霞</option><option value="gold">流金</option></select><br>
+            <label title="把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」" data-i18n-title="c.rainbow.t"><input type="checkbox" name="rainbow" id="vts-rainbow"> <span data-i18n="c.rainbow">炫彩渐变字</span></label>
+            <select id="vts-rainbow-style" class="vts-input"><option value="rainbow" data-i18n="rb.rainbow">七彩</option><option value="neon" data-i18n="rb.neon">霓虹</option><option value="aurora" data-i18n="rb.aurora">极光</option><option value="sunset" data-i18n="rb.sunset">晚霞</option><option value="gold" data-i18n="rb.gold">流金</option></select><br>
         </fieldset>
     </div>
     <div id="vts-submit">
-        <input id="vts-save" type="button" value="保存">
-        <input id="vts-close" type="button" value="关闭">
-        <input id="vts-reset" type="button" value="重置">
-        <input id="vts-backup" type="button" value="备份配置">
-        <input id="vts-restore" type="button" value="恢复配置">
+        <input id="vts-save" type="button" value="保存" data-i18n-value="b.save">
+        <input id="vts-close" type="button" value="关闭" data-i18n-value="b.close">
+        <input id="vts-reset" type="button" value="重置" data-i18n-value="b.reset">
+        <input id="vts-backup" type="button" value="备份配置" data-i18n-value="b.backup">
+        <input id="vts-restore" type="button" value="恢复配置" data-i18n-value="b.restore">
         <input id="vts-backup-input" type="file" accept=".json" style="display:none">
     </div>
-    <div id="vts-tips">Tips：点击保存记住设置</div>
+    <div id="vts-tips" data-i18n="tips.default">Tips：点击保存记住设置</div>
     <div id="vts-keys">
-        <div id="vts-keys-title">快捷键</div>
-        <div><b>Ctrl+Alt+T</b> 打开设置面板</div>
-        <div><b>数字区 *</b> 面板内容上移</div>
-        <div><b>数字区 /</b> 面板内容下移</div>
+        <div id="vts-keys-title" data-i18n="k.title">快捷键</div>
+        <div><b>Ctrl+Alt+T</b> <span data-i18n="k.open">打开设置面板</span></div>
+        <div><b><span data-i18n="k.keyUp">数字区 *</span></b> <span data-i18n="k.up">面板内容上移</span></div>
+        <div><b><span data-i18n="k.keyDown">数字区 /</span></b> <span data-i18n="k.down">面板内容下移</span></div>
     </div>`;
 
         rootBox = document.createElement('div');
@@ -1047,6 +1610,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         // 使设置窗口可拖动:
         // dragElement(document.getElementById("vt-setting"));
         dragElement(settingBox);
+        vfcBindLang();
     }
 
     // 转换为可信元素
@@ -1128,7 +1692,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         if (!fontInList && fontStyle) {
             var fontOption = document.createElement("option");
             fontOption.value = fontStyle;
-            fontOption.textContent = "（旧设置）" + fontStyle;
+            fontOption.textContent = vfcT("f.legacy") + fontStyle;
             fontSelect.appendChild(fontOption);
         }
         fontSelect.value = fontStyle;
@@ -1403,14 +1967,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         //fontSize = document.querySelector("#vts-font-size-number").value;
         // fontStyle = document.querySelector("#vts-font-style-name").value;
 
-        let textTips1 = "Tips：保存成功！";
-        let textTips2 = "Tips：再次保存成功！";
-        let currentText = settingBox.querySelector("#vts-tips").innerText;
-        if(currentText == textTips1) {
-            settingBox.querySelector("#vts-tips").innerText = textTips2;
-        } else {
-            settingBox.querySelector("#vts-tips").innerText = textTips1;
-        }
+        // Tips 靠状态机记录，具体文字由 vfcSetTips / vfcT 按当前语言取
+        vfcSetTips(vfcTipsState === "saved" ? "savedAgain" : "saved");
     }
     // ============ 备份 / 恢复（0.6.16） ============
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
@@ -1448,9 +2006,9 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             var v = GM_getValue(k);
             if (v !== undefined && v !== null && v !== "") { data[k] = v; n++; }
         });
-        if (!n) { alert("还没有保存过任何设置，先点「保存」再备份"); return; }
+        if (!n) { alert(vfcT("alert.noBackup")); return; }
         vtsDownloadJson(vtsBackupEnvelope("full", data), "fullscreen-clock-backup-" + Date.now() + ".json");
-        alert("已导出 " + n + " 项设置，换设备后可点「恢复配置」导入");
+        alert(vfcTf("alert.exported", n));
     }
 
     function vtsImportBackupFile(e) {
@@ -1467,10 +2025,10 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                     if (Object.prototype.hasOwnProperty.call(data, k)) { GM_setValue(k, data[k]); n++; }
                 });
                 if (!n) throw new Error("empty");
-                alert("已恢复 " + n + " 项设置，页面将刷新生效");
+                alert(vfcTf("alert.restored", n));
                 location.reload();
             } catch (err) {
-                alert("备份文件无效");
+                alert(vfcT("alert.invalid"));
             }
         };
         reader.readAsText(file);
@@ -1529,7 +2087,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         zoneCache.raw = null;
 
         initSetting();
-        settingBox.querySelector("#vts-tips").innerText = "已重置为默认,点击“保存”记住设置！";
+        vfcSetTips("reset");
         //vtsClose();
     }
      /**

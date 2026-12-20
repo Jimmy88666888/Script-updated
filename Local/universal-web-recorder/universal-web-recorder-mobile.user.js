@@ -73,6 +73,8 @@
 // @grant        GM_addStyle
 // @grant        GM_registerMenuCommand
 // @grant        GM_addElement
+// @grant        GM_getValue
+// @grant        GM_setValue
 // @grant        GM_xmlhttpRequest
 // @connect      cdn.bootcdn.net
 // @connect      cdn.staticfile.org
@@ -270,6 +272,393 @@ var MP = __mkMPanel('uwrec', '录制面板');
   // 站点过滤：默认全站启用，仅受 @exclude 与面板屏蔽列表限制；内置白名单与自定义「允许」保留供手动切回白名单模式。
   // 模式 all = 全站启用（仅排除黑名单）；whitelist = 只在白名单内启用。
   const PREF_KEY = 'uwr:mobile:ui:v1';
+
+  /* ---------------- 面板界面语言：中 / EN / FR ---------------- */
+  // 语言偏好：油猴存储优先；未授权 GM_getValue / GM_setValue 时退回 localStorage。
+  const LANG_KEY = 'uwr-lang';
+  const I18N = {
+    en: {
+      "录屏工具（可拖动 / 点击展开）": "Recorder (drag / click to open)",
+      "点击恢复录屏工具": "Click to restore the recorder",
+      "录屏工具": "Recorder",
+      "显示悬浮球": "Show floating button",
+      "网页录屏工具": "Web screen recorder",
+      "设置": "Settings",
+      "收起设置": "Hide settings",
+      "锁定位置（禁止拖动）": "Lock position (no dragging)",
+      "已锁定：点击解锁并允许拖动": "Locked: click to unlock and drag",
+      "隐藏悬浮球": "Hide floating button",
+      "收起面板": "Collapse panel",
+      "开始录制": "Start recording",
+      "停止": "Stop",
+      "暂停": "Pause",
+      "继续": "Resume",
+      "截图": "Screenshot",
+      "截录范围": "Capture source",
+      "标签页": "Tab",
+      "窗口": "Window",
+      "屏幕": "Screen",
+      "整个屏幕": "Entire screen",
+      "视频画面": "Video only",
+      "只截录页面视频本身，不含悬浮面板与网页浮层": "Capture only the page video itself, without the floating panel or page overlays",
+      "网页快照": "Page snapshot",
+      "保存网页": "Save page",
+      "框选区域": "Select area",
+      "重选区域": "Reselect area",
+      "拖拽框选一块区域，截图 / 长截屏 / 动图 / 录制只取这块": "Drag to select an area; screenshots, full-page captures, GIFs and recordings use only this area",
+      "长截屏": "Full-page capture",
+      "把整页（含滚动部分）截成一张长图": "Capture the whole page (scrolled parts included) as one long image",
+      "动图": "GIF",
+      "录一小段画面并保存为 GIF 动图": "Record a short clip and save it as a GIF",
+      "停止动图": "Stop GIF",
+      "停止动图 {sec}s": "Stop GIF {sec}s",
+      "动图中…": "Recording GIF…",
+      "清除": "Clear",
+      "内联图片与样式（离线可看）": "Inline images and styles (works offline)",
+      "尝试录制共享音频": "Try to record shared audio",
+      "站点过滤": "Site filter",
+      "白名单": "whitelist",
+      "黑名单": "blocklist",
+      "全站": "All sites",
+      "允许此站": "Allow this site",
+      "屏蔽此站": "Block this site",
+      "输入域名，如 example.com": "Enter a domain, e.g. example.com",
+      "加入白名单": "Add to whitelist",
+      "加入黑名单": "Add to blocklist",
+      "移出白名单": "Remove from whitelist",
+      "移出黑名单": "Remove from blocklist",
+      "自定义白名单": "Custom whitelist",
+      "展开 / 收起自定义白名单": "Expand / collapse custom whitelist",
+      "展开 / 收起黑名单": "Expand / collapse blocklist",
+      "导出白名单": "Export whitelist",
+      "导出黑名单": "Export blocklist",
+      "每行一个域名；点上面的「导出」可自动填充，也可自己粘贴后导入": "One domain per line; use “Export” above to fill it, or paste your own list",
+      "导入白名单": "Import whitelist",
+      "导入黑名单": "Import blocklist",
+      "就绪：齿轮可拖动，点一下展开面板。": "Ready: drag the gear, click to open the panel.",
+      "语言": "Language",
+      "快捷键": "Shortcuts",
+      "开 / 关面板": "Open / close panel",
+      "开始 / 停止录制": "Start / stop recording",
+      "暂停 / 继续（录制中生效）": "Pause / resume (while recording)",
+      "显示 / 隐藏悬浮球": "Show / hide floating button",
+      "锁定 / 解锁面板位置": "Lock / unlock panel position",
+      "取消框选区域": "Cancel area selection",
+      "退出「视频画面」全屏显示": "Exit “Video only” fullscreen",
+      "域名输入框内加入白名单": "Add to whitelist from the domain field",
+      "面板内容上移": "Scroll panel content up",
+      "面板内容下移": "Scroll panel content down",
+      "复位到右上角": "Reset to top-right",
+      "按住拖拽框选，松手后点「确认」": "Drag to select, then click “Confirm”",
+      "确认": "Confirm",
+      "重选": "Redo",
+      "取消": "Cancel",
+      "移出 {domain}": "Remove {domain}",
+      "还没有自定义白名单": "No custom whitelist entries yet",
+      "黑名单为空": "Blocklist is empty",
+      "已退出播放器全屏，悬浮面板可继续使用。": "Exited player fullscreen; the floating panel is still available.",
+      "播放器全屏已改为整屏显示：悬浮面板可正常使用，按 Esc 退出全屏。": "Player fullscreen switched to full-screen mode: the panel works normally; press Esc to exit.",
+      "屏幕共享选择器会让浏览器退出全屏，已还原为网页视图。再次点击播放器的全屏按钮即可回到全屏。": "The screen-share picker makes the browser leave fullscreen; restored to the page view. Click the player's fullscreen button to return.",
+      "已切换为「视频画面」：截图与录制只取页面里最大的视频本身，悬浮面板、网页浮层与弹幕都不会入画。": "Switched to “Video only”: screenshots and recordings capture just the page's largest video; the panel, page overlays and danmaku stay out.",
+      "截录范围已切换为「{label}」；录制中截图仍取当前录制画面。": "Capture source set to “{label}”; screenshots during recording still use the current recording frame.",
+      "设置面板已展开：站点过滤与名单导入导出都在这里。": "Settings expanded: site filtering and list import/export are here.",
+      "已切换「全站」：除黑名单外，所有网站都会注入（刷新后生效）。": "Switched to “All sites”: every site except the blocklist gets the panel (after reload).",
+      "已切换「白名单」：只有内置站点与自定义白名单会注入（刷新后生效）。": "Switched to “Whitelist”: only built-in sites and your custom whitelist get the panel (after reload).",
+      "已从{label}移出 {domain}。": "Removed {domain} from the {label}.",
+      "已允许 {host}：刷新后该站点也会注入面板。": "Allowed {host}: the panel will also load there after reload.",
+      "已屏蔽 {host}：本页仍可用，刷新后不再注入。": "Blocked {host}: still works here, but no panel after reload.",
+      "域名格式不对，示例：example.com（不要带 http:// 和路径）。": "Invalid domain. Example: example.com (no http:// or path).",
+      "已加入白名单：{domain}（刷新后生效）。": "Added to whitelist: {domain} (after reload).",
+      "已加入黑名单：{domain}（刷新后生效）。": "Added to blocklist: {domain} (after reload).",
+      "已从白名单移除：{domain}（刷新后生效）。": "Removed from whitelist: {domain} (after reload).",
+      "{domain} 不在自定义白名单里。": "{domain} is not in the custom whitelist.",
+      "已从黑名单移除：{domain}（刷新后生效）。": "Removed from blocklist: {domain} (after reload).",
+      "{domain} 不在黑名单里。": "{domain} is not in the blocklist.",
+      "自定义{label}是空的，没有可导出的域名。": "The custom {label} is empty; nothing to export.",
+      "已导出 {n} 条{label}，可复制或下载保存。": "Exported {n} {label} entries; copy or save them.",
+      "文本框里没有识别到域名：每行一个域名，或先点「导出」填充。": "No domains found in the text box: one per line, or click “Export” first.",
+      "已导入 {added} 条{label}（读取 {total} 条，刷新后生效）。": "Imported {added} {label} entries ({total} read; after reload).",
+      "悬浮球已恢复，并复位到屏幕右上角。": "Floating button restored and reset to the top-right corner.",
+      "已复位到屏幕右上角。": "Reset to the top-right corner.",
+      "{label}已保存 PNG（{size}，{kb} KB）。": "{label} saved as PNG ({size}, {kb} KB).",
+      "截图已取消：请在弹窗里选中要截取的内容并点击“分享”。": "Screenshot cancelled: pick the content in the dialog and click “Share”.",
+      "截图已取消：需要在弹窗里选中要截取的画面并确认。": "Screenshot cancelled: pick the screen in the dialog and confirm.",
+      "网页快照失败：{msg}。请改用「截图」抓取真实画面。": "Page snapshot failed: {msg}. Use “Screenshot” to capture the real screen instead.",
+      "网页快照失败：{msg}。请改用「截图」或系统截图。": "Page snapshot failed: {msg}. Use “Screenshot” or the system tool instead.",
+      "当前浏览器不支持屏幕捕获截图。请改用「网页快照」或系统截图。": "This browser cannot capture the screen. Use “Page snapshot” or the system screenshot tool.",
+      "截图失败：{msg}。可改用「网页快照」。": "Screenshot failed: {msg}. Try “Page snapshot”.",
+      "正在从录制画面取帧…": "Grabbing a frame from the recording…",
+      "正在按框选区域截图…": "Capturing the selected area…",
+      "正在截取视频画面…": "Capturing the video frame…",
+      "请在弹窗中选择「{label}」并点击“分享”，随后自动保存 PNG。": "Select “{label}” in the dialog and click “Share”; the PNG saves automatically.",
+      "请在弹窗中选择「{label}」并确认，随后自动保存 PNG。": "Select “{label}” in the dialog and confirm; the PNG saves automatically.",
+      "正在加载截图组件…": "Loading the capture component…",
+      "正在生成图片…": "Generating image…",
+      "正在渲染整页长图，长页面可能需要几秒…": "Rendering the full-page image; long pages may take a few seconds…",
+      "长截屏失败：{msg}。可改用「网页快照」或系统截图分段保存。": "Full-page capture failed: {msg}. Try “Page snapshot” or the system tool in parts.",
+      "按住并拖拽，框出要截录的区域。": "Press and drag to outline the area to capture.",
+      "已取消框选。": "Area selection cancelled.",
+      "已框选区域 {w}×{h}：截图 / 长截屏 / 动图 / 录制只取这一块。": "Area {w}×{h} selected: screenshots, full-page captures, GIFs and recordings use only this part.",
+      "已清除框选区域，恢复整屏截图 / 录制。": "Area cleared; full-screen capture and recording restored.",
+      "请先停止录制，再开始动图。": "Stop the recording before starting a GIF.",
+      "此浏览器不支持网页发起屏幕捕获，无法录制动图。": "This browser cannot start screen capture from a page, so GIF recording is unavailable.",
+      "请在弹窗中选择「标签页」并确认（动图只录标签页画面）…": "Select “Tab” in the dialog and confirm (GIFs only record the tab)…",
+      "动图中：已录 {sec} 秒（{frames} 帧），最长 {max} 秒。点「停止动图」生成 GIF。": "GIF recording: {sec}s ({frames} frames), max {max}s. Click “Stop GIF” to build it.",
+      "已取消动图录制。": "GIF recording cancelled.",
+      "无法录制动图：{msg}": "Cannot record GIF: {msg}",
+      "动图没有采到有效帧，请重新录制。": "No valid frames captured; please record again.",
+      "动图已保存 GIF（{frames} 帧，{kb} KB）。": "GIF saved ({frames} frames, {kb} KB).",
+      "正在打包网页（内联图片与样式）…": "Packaging the page (inlining images and styles)…",
+      "正在打包网页…": "Packaging the page…",
+      "正在保存资源… 图片 {images} · 样式 {styles} · 背景/字体 {assets}": "Saving assets… images {images} · styles {styles} · backgrounds/fonts {assets}",
+      "正在保存资源… 图片 {images} 张 · 样式 {styles} 个": "Saving assets… {images} images · {styles} styles",
+      "，内联 {images} 张图片 / {styles} 个样式 / {assets} 个背景图 / {fonts} 个字体": " (inlined: {images} images / {styles} styles / {assets} backgrounds / {fonts} fonts)",
+      "，内联 {images} 张图片 / {styles} 个样式": " (inlined: {images} images / {styles} styles)",
+      " / {n} 个画布": " / {n} canvases",
+      "（{n} 项跳过）": " ({n} skipped)",
+      "网页已保存为单文件 HTML（{size}{detail}）。": "Page saved as a single HTML file ({size}{detail}).",
+      "保存网页失败：{msg}": "Saving the page failed: {msg}",
+      "此浏览器不支持网页发起屏幕录制。请使用系统录屏功能。": "This browser cannot start screen recording from a page. Use the system recorder.",
+      "正在锁定页面视频画面：成片只含视频本身，悬浮面板与网页浮层不会入画…": "Locking onto the page video: the result contains only the video; panel and overlays stay out…",
+      "正在录制框选区域：请在弹窗中选择「标签页」并确认…": "Recording the selected area: select “Tab” in the dialog and confirm…",
+      "请在浏览器弹窗中选择标签页、窗口或整个屏幕…": "Choose a tab, a window or the entire screen in the browser dialog…",
+      "录制完成，视频已保存。": "Recording finished; video saved.",
+      "录制结束，但没有生成有效视频。": "Recording ended but no valid video was produced.",
+      "正在录制视频画面：只录视频本身，悬浮面板与网页浮层不会入画。": "Recording video only: just the video, no panel or page overlays.",
+      "正在录制。此时点「截图」可直接从录制画面取帧。": "Recording. Click “Screenshot” to grab a frame from the recording.",
+      "你取消了屏幕共享，或浏览器未授予权限。": "You cancelled screen sharing, or the browser denied permission.",
+      "无法开始录制：{msg}": "Cannot start recording: {msg}",
+      "正在整理视频并保存…": "Finalizing and saving the video…",
+      "录制已暂停。": "Recording paused.",
+      "继续录制中。": "Recording resumed.",
+      "页面结构过于复杂": "page structure too complex",
+      "未知错误": "unknown error",
+      "浏览器不支持或权限不足。": "browser unsupported or permission denied.",
+      "没有取得视频画面轨道": "no video track obtained",
+      "没有取得屏幕视频轨道": "no screen video track obtained",
+      "浏览器不支持屏幕捕获": "browser cannot capture the screen",
+      "页面高度为 0": "page height is 0",
+      "录制画面截图": "Recording frame",
+      "区域截图": "Area screenshot",
+      "视频画面截图": "Video frame",
+    },
+    fr: {
+      "录屏工具（可拖动 / 点击展开）": "Enregistreur (glisser / cliquer pour ouvrir)",
+      "点击恢复录屏工具": "Cliquez pour restaurer l'enregistreur",
+      "录屏工具": "Enregistreur",
+      "显示悬浮球": "Afficher le bouton flottant",
+      "网页录屏工具": "Enregistreur d'écran web",
+      "设置": "Réglages",
+      "收起设置": "Masquer les réglages",
+      "锁定位置（禁止拖动）": "Verrouiller la position (glisser désactivé)",
+      "已锁定：点击解锁并允许拖动": "Verrouillé : cliquez pour déverrouiller et déplacer",
+      "隐藏悬浮球": "Masquer le bouton flottant",
+      "收起面板": "Réduire le panneau",
+      "开始录制": "Démarrer l'enregistrement",
+      "停止": "Arrêter",
+      "暂停": "Pause",
+      "继续": "Reprendre",
+      "截图": "Capture d'écran",
+      "截录范围": "Source de capture",
+      "标签页": "Onglet",
+      "窗口": "Fenêtre",
+      "屏幕": "Écran",
+      "整个屏幕": "Écran entier",
+      "视频画面": "Vidéo seule",
+      "只截录页面视频本身，不含悬浮面板与网页浮层": "Capturer uniquement la vidéo de la page, sans le panneau flottant ni les superpositions",
+      "网页快照": "Instantané de page",
+      "保存网页": "Enregistrer la page",
+      "框选区域": "Sélectionner une zone",
+      "重选区域": "Choisir une autre zone",
+      "拖拽框选一块区域，截图 / 长截屏 / 动图 / 录制只取这块": "Faites glisser pour choisir une zone ; captures, captures pleine page, GIF et enregistrements n'utilisent que cette zone",
+      "长截屏": "Capture pleine page",
+      "把整页（含滚动部分）截成一张长图": "Capturer toute la page (parties défilées incluses) en une seule longue image",
+      "动图": "GIF",
+      "录一小段画面并保存为 GIF 动图": "Enregistrer un court extrait et l'enregistrer en GIF",
+      "停止动图": "Arrêter le GIF",
+      "停止动图 {sec}s": "Arrêter le GIF {sec}s",
+      "动图中…": "GIF en cours…",
+      "清除": "Effacer",
+      "内联图片与样式（离线可看）": "Images et styles intégrés (consultables hors ligne)",
+      "尝试录制共享音频": "Essayer d'enregistrer l'audio partagé",
+      "站点过滤": "Filtre de sites",
+      "白名单": "liste blanche",
+      "黑名单": "liste noire",
+      "全站": "Tous les sites",
+      "允许此站": "Autoriser ce site",
+      "屏蔽此站": "Bloquer ce site",
+      "输入域名，如 example.com": "Saisissez un domaine, ex. example.com",
+      "加入白名单": "Ajouter à la liste blanche",
+      "加入黑名单": "Ajouter à la liste noire",
+      "移出白名单": "Retirer de la liste blanche",
+      "移出黑名单": "Retirer de la liste noire",
+      "自定义白名单": "Liste blanche personnalisée",
+      "展开 / 收起自定义白名单": "Déplier / replier la liste blanche personnalisée",
+      "展开 / 收起黑名单": "Déplier / replier la liste noire",
+      "导出白名单": "Exporter la liste blanche",
+      "导出黑名单": "Exporter la liste noire",
+      "每行一个域名；点上面的「导出」可自动填充，也可自己粘贴后导入": "Un domaine par ligne ; utilisez « Exporter » ci-dessus pour remplir, ou collez votre liste",
+      "导入白名单": "Importer la liste blanche",
+      "导入黑名单": "Importer la liste noire",
+      "就绪：齿轮可拖动，点一下展开面板。": "Prêt : faites glisser l'engrenage, cliquez pour ouvrir le panneau.",
+      "语言": "Langue",
+      "快捷键": "Raccourcis",
+      "开 / 关面板": "Ouvrir / fermer le panneau",
+      "开始 / 停止录制": "Démarrer / arrêter l'enregistrement",
+      "暂停 / 继续（录制中生效）": "Pause / reprendre (pendant l'enregistrement)",
+      "显示 / 隐藏悬浮球": "Afficher / masquer le bouton flottant",
+      "锁定 / 解锁面板位置": "Verrouiller / déverrouiller la position du panneau",
+      "取消框选区域": "Annuler la sélection de zone",
+      "退出「视频画面」全屏显示": "Quitter le plein écran « Vidéo seule »",
+      "域名输入框内加入白名单": "Ajouter à la liste blanche depuis le champ domaine",
+      "面板内容上移": "Faire défiler le contenu vers le haut",
+      "面板内容下移": "Faire défiler le contenu vers le bas",
+      "复位到右上角": "Réinitialiser en haut à droite",
+      "按住拖拽框选，松手后点「确认」": "Faites glisser pour sélectionner, puis cliquez sur « Confirmer »",
+      "确认": "Confirmer",
+      "重选": "Refaire",
+      "取消": "Annuler",
+      "移出 {domain}": "Retirer {domain}",
+      "还没有自定义白名单": "Aucune entrée personnalisée dans la liste blanche",
+      "黑名单为空": "La liste noire est vide",
+      "已退出播放器全屏，悬浮面板可继续使用。": "Plein écran du lecteur quitté ; le panneau flottant reste disponible.",
+      "播放器全屏已改为整屏显示：悬浮面板可正常使用，按 Esc 退出全屏。": "Le plein écran du lecteur est passé en affichage plein écran : le panneau reste utilisable ; appuyez sur Échap pour quitter.",
+      "屏幕共享选择器会让浏览器退出全屏，已还原为网页视图。再次点击播放器的全屏按钮即可回到全屏。": "Le sélecteur de partage d'écran fait quitter le plein écran au navigateur ; retour à la vue web. Cliquez à nouveau sur le bouton plein écran du lecteur.",
+      "已切换为「视频画面」：截图与录制只取页面里最大的视频本身，悬浮面板、网页浮层与弹幕都不会入画。": "Passé en « Vidéo seule » : captures et enregistrements ne prennent que la plus grande vidéo de la page ; panneau, superpositions et danmaku restent hors champ.",
+      "截录范围已切换为「{label}」；录制中截图仍取当前录制画面。": "Source de capture réglée sur « {label} » ; les captures pendant l'enregistrement utilisent l'image en cours.",
+      "设置面板已展开：站点过滤与名单导入导出都在这里。": "Réglages dépliés : filtre de sites et import/export des listes ici.",
+      "已切换「全站」：除黑名单外，所有网站都会注入（刷新后生效）。": "Passé à « Tous les sites » : tous les sites sauf la liste noire reçoivent le panneau (après rechargement).",
+      "已切换「白名单」：只有内置站点与自定义白名单会注入（刷新后生效）。": "Passé à « Liste blanche » : seuls les sites intégrés et votre liste blanche reçoivent le panneau (après rechargement).",
+      "已从{label}移出 {domain}。": "{domain} retiré de la {label}.",
+      "已允许 {host}：刷新后该站点也会注入面板。": "{host} autorisé : le panneau s'y chargera aussi après rechargement.",
+      "已屏蔽 {host}：本页仍可用，刷新后不再注入。": "{host} bloqué : fonctionne encore ici, mais plus de panneau après rechargement.",
+      "域名格式不对，示例：example.com（不要带 http:// 和路径）。": "Domaine invalide. Exemple : example.com (sans http:// ni chemin).",
+      "已加入白名单：{domain}（刷新后生效）。": "Ajouté à la liste blanche : {domain} (après rechargement).",
+      "已加入黑名单：{domain}（刷新后生效）。": "Ajouté à la liste noire : {domain} (après rechargement).",
+      "已从白名单移除：{domain}（刷新后生效）。": "Retiré de la liste blanche : {domain} (après rechargement).",
+      "{domain} 不在自定义白名单里。": "{domain} n'est pas dans la liste blanche personnalisée.",
+      "已从黑名单移除：{domain}（刷新后生效）。": "Retiré de la liste noire : {domain} (après rechargement).",
+      "{domain} 不在黑名单里。": "{domain} n'est pas dans la liste noire.",
+      "自定义{label}是空的，没有可导出的域名。": "La {label} personnalisée est vide ; rien à exporter.",
+      "已导出 {n} 条{label}，可复制或下载保存。": "{n} entrées de la {label} exportées ; copiez ou enregistrez-les.",
+      "文本框里没有识别到域名：每行一个域名，或先点「导出」填充。": "Aucun domaine trouvé dans la zone de texte : un par ligne, ou cliquez d'abord sur « Exporter ».",
+      "已导入 {added} 条{label}（读取 {total} 条，刷新后生效）。": "{added} entrées de la {label} importées ({total} lues ; après rechargement).",
+      "悬浮球已恢复，并复位到屏幕右上角。": "Bouton flottant restauré et replacé en haut à droite.",
+      "已复位到屏幕右上角。": "Réinitialisé en haut à droite.",
+      "{label}已保存 PNG（{size}，{kb} KB）。": "PNG enregistré : {label} ({size}, {kb} Ko).",
+      "截图已取消：请在弹窗里选中要截取的内容并点击“分享”。": "Capture annulée : choisissez le contenu dans la fenêtre et cliquez sur « Partager ».",
+      "截图已取消：需要在弹窗里选中要截取的画面并确认。": "Capture annulée : sélectionnez l'écran dans la fenêtre et confirmez.",
+      "网页快照失败：{msg}。请改用「截图」抓取真实画面。": "Échec de l'instantané : {msg}. Utilisez « Capture d'écran » pour prendre l'écran réel.",
+      "网页快照失败：{msg}。请改用「截图」或系统截图。": "Échec de l'instantané : {msg}. Utilisez « Capture d'écran » ou la capture système.",
+      "当前浏览器不支持屏幕捕获截图。请改用「网页快照」或系统截图。": "Ce navigateur ne peut pas capturer l'écran. Utilisez « Instantané de page » ou la capture système.",
+      "截图失败：{msg}。可改用「网页快照」。": "Échec de la capture : {msg}. Essayez « Instantané de page ».",
+      "正在从录制画面取帧…": "Extraction d'une image de l'enregistrement…",
+      "正在按框选区域截图…": "Capture de la zone sélectionnée…",
+      "正在截取视频画面…": "Capture de l'image vidéo…",
+      "请在弹窗中选择「{label}」并点击“分享”，随后自动保存 PNG。": "Sélectionnez « {label} » dans la fenêtre et cliquez sur « Partager » ; le PNG est enregistré automatiquement.",
+      "请在弹窗中选择「{label}」并确认，随后自动保存 PNG。": "Sélectionnez « {label} » et confirmez ; le PNG est enregistré automatiquement.",
+      "正在加载截图组件…": "Chargement du module de capture…",
+      "正在生成图片…": "Génération de l'image…",
+      "正在渲染整页长图，长页面可能需要几秒…": "Rendu de l'image pleine page ; les pages longues peuvent prendre quelques secondes…",
+      "长截屏失败：{msg}。可改用「网页快照」或系统截图分段保存。": "Échec de la capture pleine page : {msg}. Essayez « Instantané de page » ou la capture système par parties.",
+      "按住并拖拽，框出要截录的区域。": "Appuyez et faites glisser pour délimiter la zone à capturer.",
+      "已取消框选。": "Sélection de zone annulée.",
+      "已框选区域 {w}×{h}：截图 / 长截屏 / 动图 / 录制只取这一块。": "Zone {w}×{h} sélectionnée : captures, pleine page, GIF et enregistrements n'utilisent que cette partie.",
+      "已清除框选区域，恢复整屏截图 / 录制。": "Zone effacée ; capture et enregistrement plein écran rétablis.",
+      "请先停止录制，再开始动图。": "Arrêtez l'enregistrement avant de lancer un GIF.",
+      "此浏览器不支持网页发起屏幕捕获，无法录制动图。": "Ce navigateur ne peut pas lancer la capture d'écran depuis une page ; GIF indisponible.",
+      "请在弹窗中选择「标签页」并确认（动图只录标签页画面）…": "Sélectionnez « Onglet » et confirmez (le GIF n'enregistre que l'onglet)…",
+      "动图中：已录 {sec} 秒（{frames} 帧），最长 {max} 秒。点「停止动图」生成 GIF。": "GIF en cours : {sec} s ({frames} images), max {max} s. Cliquez sur « Arrêter le GIF » pour le créer.",
+      "已取消动图录制。": "Enregistrement GIF annulé.",
+      "无法录制动图：{msg}": "Impossible d'enregistrer le GIF : {msg}",
+      "动图没有采到有效帧，请重新录制。": "Aucune image valide capturée ; recommencez.",
+      "动图已保存 GIF（{frames} 帧，{kb} KB）。": "GIF enregistré ({frames} images, {kb} Ko).",
+      "正在打包网页（内联图片与样式）…": "Préparation de la page (images et styles intégrés)…",
+      "正在打包网页…": "Préparation de la page…",
+      "正在保存资源… 图片 {images} · 样式 {styles} · 背景/字体 {assets}": "Enregistrement des ressources… images {images} · styles {styles} · fonds/polices {assets}",
+      "正在保存资源… 图片 {images} 张 · 样式 {styles} 个": "Enregistrement des ressources… {images} images · {styles} styles",
+      "，内联 {images} 张图片 / {styles} 个样式 / {assets} 个背景图 / {fonts} 个字体": " (intégrés : {images} images / {styles} styles / {assets} fonds / {fonts} polices)",
+      "，内联 {images} 张图片 / {styles} 个样式": " (intégrés : {images} images / {styles} styles)",
+      " / {n} 个画布": " / {n} canvas",
+      "（{n} 项跳过）": " ({n} ignorés)",
+      "网页已保存为单文件 HTML（{size}{detail}）。": "Page enregistrée en fichier HTML unique ({size}{detail}).",
+      "保存网页失败：{msg}": "Échec de l'enregistrement de la page : {msg}",
+      "此浏览器不支持网页发起屏幕录制。请使用系统录屏功能。": "Ce navigateur ne peut pas lancer l'enregistrement depuis une page. Utilisez l'enregistreur système.",
+      "正在锁定页面视频画面：成片只含视频本身，悬浮面板与网页浮层不会入画…": "Verrouillage sur la vidéo de la page : le résultat ne contient que la vidéo ; panneau et superpositions restent hors champ…",
+      "正在录制框选区域：请在弹窗中选择「标签页」并确认…": "Enregistrement de la zone : sélectionnez « Onglet » et confirmez…",
+      "请在浏览器弹窗中选择标签页、窗口或整个屏幕…": "Choisissez un onglet, une fenêtre ou l'écran entier dans la fenêtre du navigateur…",
+      "录制完成，视频已保存。": "Enregistrement terminé ; vidéo enregistrée.",
+      "录制结束，但没有生成有效视频。": "Enregistrement terminé sans vidéo valide.",
+      "正在录制视频画面：只录视频本身，悬浮面板与网页浮层不会入画。": "Enregistrement de la vidéo seule : uniquement la vidéo, sans panneau ni superpositions.",
+      "正在录制。此时点「截图」可直接从录制画面取帧。": "Enregistrement en cours. Cliquez sur « Capture d'écran » pour prendre une image.",
+      "你取消了屏幕共享，或浏览器未授予权限。": "Vous avez annulé le partage d'écran, ou le navigateur a refusé l'autorisation.",
+      "无法开始录制：{msg}": "Impossible de démarrer l'enregistrement : {msg}",
+      "正在整理视频并保存…": "Finalisation et enregistrement de la vidéo…",
+      "录制已暂停。": "Enregistrement en pause.",
+      "继续录制中。": "Enregistrement repris.",
+      "页面结构过于复杂": "structure de page trop complexe",
+      "未知错误": "erreur inconnue",
+      "浏览器不支持或权限不足。": "navigateur non pris en charge ou autorisation refusée.",
+      "没有取得视频画面轨道": "aucune piste vidéo obtenue",
+      "没有取得屏幕视频轨道": "aucune piste vidéo d'écran obtenue",
+      "浏览器不支持屏幕捕获": "le navigateur ne peut pas capturer l'écran",
+      "页面高度为 0": "hauteur de page nulle",
+      "录制画面截图": "Image d'enregistrement",
+      "区域截图": "Capture de zone",
+      "视频画面截图": "Image vidéo",
+    }
+  };
+
+  function normalizeLang(value) {
+    const s = String(value == null ? '' : value).trim().toLowerCase();
+    if (!s) return 'zh';
+    if (s === 'zh' || s === 'zh-cn' || s === 'cn' || s === '中文') return 'zh';
+    if (s === 'en' || s.indexOf('en') === 0) return 'en';
+    if (s === 'fr' || s.indexOf('fr') === 0) return 'fr';
+    return 'zh';
+  }
+
+  function readLangPref() {
+    try {
+      if (typeof GM_getValue === 'function') {
+        const stored = GM_getValue(LANG_KEY, '');
+        if (stored) return normalizeLang(stored);
+      }
+    } catch (err) { /* GM 存储不可用时退回 localStorage */ }
+    try {
+      const stored = localStorage.getItem(LANG_KEY);
+      if (stored) return normalizeLang(stored);
+    } catch (err) { /* 页面可能禁用存储 */ }
+    return 'zh';
+  }
+
+  let uiLang = readLangPref();
+
+  function saveLangPref(lang) {
+    try {
+      if (typeof GM_setValue === 'function') {
+        GM_setValue(LANG_KEY, lang);
+        return;
+      }
+    } catch (err) { /* fall through */ }
+    try { localStorage.setItem(LANG_KEY, lang); } catch (err) { /* ignore */ }
+  }
+
+  // 以中文原文作 key；缺条目时原样显示中文，避免出现空白文案。
+  function tr(key, vars) {
+    let text = String(key == null ? '' : key);
+    if (uiLang !== 'zh') {
+      const pack = I18N[uiLang];
+      if (pack && Object.prototype.hasOwnProperty.call(pack, text)) text = pack[text];
+    }
+    if (vars) {
+      text = text.replace(/\{(\w+)\}/g, (whole, name) => (
+        Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : whole
+      ));
+    }
+    return text;
+  }
+
   const ALLOWED_HOSTS = [
     'youtube.com',
     'youtu.be',
@@ -476,6 +865,12 @@ var MP = __mkMPanel('uwrec', '录制面板');
     #uwr-root.uwr-locked .uwr-head{cursor:default}
     .uwr-title{flex:1;font-size:13px;font-weight:700;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .uwr-tools{display:flex;gap:4px}
+    .uwr-headmain{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+    .uwr-headmain .uwr-title{max-width:100%}
+    .uwr-langs{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+    .uwr-lang{min-width:19px;height:18px;padding:0 4px;border:1px solid #4a525f;border-radius:6px;background:rgba(255,255,255,.06);color:#dfe5ee;font:600 10px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+    .uwr-lang:hover{background:rgba(255,255,255,.16)}
+    .uwr-lang.uwr-on{background:#ff7a45;border-color:#ff7a45;color:#fff}
     .uwr-tool{width:32px;height:32px;padding:0;border:0;border-radius:9px;background:rgba(255,255,255,.08);color:#e9edf5;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s ease,color .15s ease}
     .uwr-tool svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
     .uwr-tool.uwr-on{background:#f24822;color:#fff}
@@ -687,7 +1082,14 @@ var MP = __mkMPanel('uwrec', '录制面板');
         <button id="uwr-restore" class="uwr-restore" type="button" title="显示悬浮球">${ICONS.pull}</button>
     <section id="uwr-panel" aria-label="网页录屏工具">
       <div class="uwr-head" id="uwr-head">
-        <span class="uwr-title">Web Recorder</span>
+        <div class="uwr-headmain">
+          <span class="uwr-title">Web Recorder</span>
+          <span class="uwr-langs" role="group" aria-label="语言">
+            <button type="button" class="uwr-lang" data-lang="zh" title="中文">中</button>
+            <button type="button" class="uwr-lang" data-lang="en" title="English">EN</button>
+            <button type="button" class="uwr-lang" data-lang="fr" title="Français">FR</button>
+          </span>
+        </div>
         <span class="uwr-tools">
           <button class="uwr-tool" id="uwr-settingstoggle" type="button" title="设置" aria-pressed="false">${ICONS.settings}</button>
           <button class="uwr-tool" id="uwr-lockbtn" type="button" title="锁定位置（禁止拖动）">${ICONS.unlock}</button>
@@ -976,7 +1378,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
     shotBtns.forEach(btn => btn.classList.toggle('uwr-on', btn.dataset.shot === state.shotSource));
     if (!silent) {
       if (state.shotSource === 'video') setStatus('已切换为「视频画面」：截图与录制只取页面里最大的视频本身，悬浮面板、网页浮层与弹幕都不会入画。');
-      else setStatus(`截录范围已切换为「${shotSourceLabel()}」；录制中截图仍取当前录制画面。`);
+      else setStatus('截录范围已切换为「{label}」；录制中截图仍取当前录制画面。', { label: shotSourceLabel() });
     }
     savePrefs();
   }
@@ -992,7 +1394,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
     root.classList.toggle('uwr-settings-open', state.settingsOpen);
     settingsBtn.classList.toggle('uwr-on', state.settingsOpen);
     settingsBtn.setAttribute('aria-pressed', String(state.settingsOpen));
-    settingsBtn.title = state.settingsOpen ? '收起设置' : '设置';
+    settingsBtn.title = tr(state.settingsOpen ? '收起设置' : '设置');
     if (root.classList.contains('uwr-open')) {
       placePanel();
       requestAnimationFrame(placePanel);
@@ -1064,8 +1466,8 @@ var MP = __mkMPanel('uwrec', '录制面板');
 
   function renderLists() {
     const boxes = [
-      { box: $('uwr-allowlist'), count: $('uwr-allowcount'), data: state.allowExtra, kind: 'allow', empty: '还没有自定义白名单' },
-      { box: $('uwr-blocklist'), count: $('uwr-blockcount'), data: state.blockList, kind: 'block', empty: '黑名单为空' }
+      { box: $('uwr-allowlist'), count: $('uwr-allowcount'), data: state.allowExtra, kind: 'allow', empty: tr('还没有自定义白名单') },
+      { box: $('uwr-blocklist'), count: $('uwr-blockcount'), data: state.blockList, kind: 'block', empty: tr('黑名单为空') }
     ];
     boxes.forEach(item => {
       if (!item.box) return;
@@ -1082,7 +1484,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = 'uwr-chip';
-        chip.title = '移出 ' + domain;
+        chip.title = tr('移出 {domain}', { domain });
         const name = document.createElement('span');
         name.textContent = domain;
         const mark = document.createElement('i');
@@ -1091,7 +1493,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
         chip.appendChild(mark);
         chip.addEventListener('click', () => {
           unlistHost(domain, item.kind);
-          setStatus('已从' + (item.kind === 'block' ? '黑名单' : '白名单') + '移出 ' + domain + '。');
+          setStatus('已从{label}移出 {domain}。', { label: tr(item.kind === 'block' ? '黑名单' : '白名单'), domain });
         });
         item.box.appendChild(chip);
       });
@@ -1127,12 +1529,12 @@ var MP = __mkMPanel('uwrec', '录制面板');
 
   allowHereBtn.addEventListener('click', () => {
     allowHost(host);
-    setStatus('已允许 ' + host + '：刷新后该站点也会注入面板。');
+    setStatus('已允许 {host}：刷新后该站点也会注入面板。', { host });
   });
 
   blockHereBtn.addEventListener('click', () => {
     blockHost(host);
-    setStatus('已屏蔽 ' + host + '：本页仍可用，刷新后不再注入。');
+    setStatus('已屏蔽 {host}：本页仍可用，刷新后不再注入。', { host });
   });
 
   function inputDomain() {
@@ -1147,21 +1549,21 @@ var MP = __mkMPanel('uwrec', '录制面板');
     if (action === 'allow') {
       allowHost(domain);
       hostInput.value = '';
-      setStatus('已加入白名单：' + domain + '（刷新后生效）。');
+      setStatus('已加入白名单：{domain}（刷新后生效）。', { domain });
     } else if (action === 'block') {
       blockHost(domain);
       hostInput.value = '';
-      setStatus('已加入黑名单：' + domain + '（刷新后生效）。');
+      setStatus('已加入黑名单：{domain}（刷新后生效）。', { domain });
     } else if (action === 'unallow') {
       const had = state.allowExtra.includes(domain);
       unlistHost(domain, 'allow');
       hostInput.value = '';
-      setStatus(had ? '已从白名单移除：' + domain + '（刷新后生效）。' : domain + ' 不在自定义白名单里。');
+      setStatus(had ? '已从白名单移除：{domain}（刷新后生效）。' : '{domain} 不在自定义白名单里。', { domain });
     } else {
       const had = state.blockList.includes(domain);
       unlistHost(domain, 'block');
       hostInput.value = '';
-      setStatus(had ? '已从黑名单移除：' + domain + '（刷新后生效）。' : domain + ' 不在黑名单里。');
+      setStatus(had ? '已从黑名单移除：{domain}（刷新后生效）。' : '{domain} 不在黑名单里。', { domain });
     }
   }
 
@@ -1181,15 +1583,15 @@ var MP = __mkMPanel('uwrec', '录制面板');
 
   function exportList(kind) {
     const list = kind === 'block' ? state.blockList : state.allowExtra;
-    const label = kind === 'block' ? '黑名单' : '白名单';
+    const label = tr(kind === 'block' ? '黑名单' : '白名单');
     if (!list.length) {
-      setStatus(`自定义${label}是空的，没有可导出的域名。`);
+      setStatus('自定义{label}是空的，没有可导出的域名。', { label });
       return;
     }
     bulkInput.value = list.join('\n');
     bulkInput.focus();
     bulkInput.select();
-    setStatus(`已导出 ${list.length} 条${label}，可复制或下载保存。`);
+    setStatus('已导出 {n} 条{label}，可复制或下载保存。', { n: list.length, label });
   }
 
   function parseBulk(text) {
@@ -1202,7 +1604,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
 
   function importList(kind) {
     const domains = parseBulk(bulkInput.value);
-    const label = kind === 'block' ? '黑名单' : '白名单';
+    const label = tr(kind === 'block' ? '黑名单' : '白名单');
     if (!domains.length) {
       setStatus('文本框里没有识别到域名：每行一个域名，或先点「导出」填充。');
       return;
@@ -1215,7 +1617,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
       const after = (kind === 'block' ? state.blockList : state.allowExtra).length;
       if (after > before) added += 1;
     });
-    setStatus(`已导入 ${added} 条${label}（读取 ${domains.length} 条，刷新后生效）。`);
+    setStatus('已导入 {added} 条{label}（读取 {total} 条，刷新后生效）。', { added, total: domains.length, label });
   }
 
   $('uwr-exportallow').addEventListener('click', () => exportList('allow'));
@@ -1223,9 +1625,180 @@ var MP = __mkMPanel('uwrec', '录制面板');
   $('uwr-importallow').addEventListener('click', () => importList('allow'));
   $('uwr-importblock').addEventListener('click', () => importList('block'));
 
-  function setStatus(message) {
-    status.textContent = message;
+  let lastStatus = { key: '就绪：齿轮可拖动，点一下展开面板。', vars: null };
+
+  function setStatus(key, vars) {
+    lastStatus = { key: key, vars: vars || null };
+    status.textContent = tr(key, vars);
   }
+
+  /* ---------------- 语言按钮与整面板文案刷新 ---------------- */
+
+  const langBtns = Array.prototype.slice.call(panel.querySelectorAll('.uwr-lang'));
+  const LANG_TIPS = { zh: '中文', en: 'English', fr: 'Français' };
+  const SHOT_LABEL_KEYS = { tab: '标签页', window: '窗口', screen: '屏幕', video: '视频画面' };
+  const KEY_ROWS = [
+    ['Ctrl + Alt + R', '开 / 关面板'],
+    ['Alt + Shift + R', '开始 / 停止录制'],
+    ['Alt + Shift + P', '暂停 / 继续（录制中生效）'],
+    ['Alt + Shift + S', '截图'],
+    ['Alt + Shift + D', '保存网页'],
+    ['Alt + Shift + X', '收起面板'],
+    ['Alt + Shift + H', '显示 / 隐藏悬浮球'],
+    ['Alt + Shift + L', '锁定 / 解锁面板位置'],
+    ['Esc', '取消框选区域'],
+    ['Esc', '退出「视频画面」全屏显示'],
+    ['Enter', '域名输入框内加入白名单'],
+    ['数字区 *', '面板内容上移'],
+    ['数字区 /', '面板内容下移']
+  ];
+
+  function paintLangButtons() {
+    langBtns.forEach(btn => {
+      const on = btn.dataset.lang === uiLang;
+      btn.classList.toggle('uwr-on', on);
+      btn.setAttribute('aria-pressed', String(on));
+      btn.title = LANG_TIPS[btn.dataset.lang] || '';
+      btn.setAttribute('aria-label', btn.title || btn.textContent);
+    });
+  }
+
+  function rebuildKeyList() {
+    const box = $('uwr-keys');
+    if (!box) return;
+    box.textContent = '';
+    const head = document.createElement('b');
+    head.textContent = tr('快捷键');
+    const dl = document.createElement('dl');
+    KEY_ROWS.forEach(row => {
+      const dt = document.createElement('dt');
+      dt.textContent = row[0];
+      const dd = document.createElement('dd');
+      dd.textContent = tr(row[1]);
+      dl.appendChild(dt);
+      dl.appendChild(dd);
+    });
+    box.appendChild(head);
+    box.appendChild(dl);
+  }
+
+  // 复选框后面的文字是 label 的文本子节点，直接改节点值可保留勾选状态。
+  function setFieldLabel(input, key) {
+    if (!input) return;
+    const next = input.nextSibling;
+    if (next && next.nodeType === 3) next.nodeValue = tr(key);
+  }
+
+  function drawTextButton(btn, textKey, titleKey) {
+    if (!btn) return;
+    btn.textContent = tr(textKey);
+    if (titleKey) btn.title = tr(titleKey);
+  }
+
+  function paintCollTitle(btn, key) {
+    const title = btn ? btn.querySelector('.uwr-colltitle') : null;
+    if (title && title.firstChild) title.firstChild.nodeValue = tr(key) + ' ';
+  }
+
+  // 不重建 DOM：逐节点改文案，已填的域名框 / 批量框内容、勾选与展开状态都保留。
+  function applyLang(lang) {
+    if (lang) {
+      uiLang = normalizeLang(lang);
+      saveLangPref(uiLang);
+    }
+    root.setAttribute('lang', uiLang === 'zh' ? 'zh-CN' : uiLang);
+    paintLangButtons();
+
+    const langBox = panel.querySelector('.uwr-langs');
+    if (langBox) langBox.setAttribute('aria-label', tr('语言'));
+    panel.setAttribute('aria-label', tr('网页录屏工具'));
+
+    toggle.title = tr(state.hidden ? '点击恢复录屏工具' : '录屏工具（可拖动 / 点击展开）');
+    toggle.setAttribute('aria-label', tr('录屏工具'));
+    if (restoreBtn) restoreBtn.title = tr('显示悬浮球');
+
+    if (settingsBtn) settingsBtn.title = tr(state.settingsOpen ? '收起设置' : '设置');
+    if (lockBtn) {
+      const lockLabel = tr(state.locked ? '已锁定：点击解锁并允许拖动' : '锁定位置（禁止拖动）');
+      lockBtn.title = lockLabel;
+      lockBtn.setAttribute('aria-label', lockLabel);
+    }
+    if (hideBtn) {
+      hideBtn.title = tr('隐藏悬浮球');
+      hideBtn.setAttribute('aria-label', tr('隐藏悬浮球'));
+    }
+    const closeBtn = $('uwr-closebtn');
+    if (closeBtn) {
+      closeBtn.title = tr('收起面板');
+      closeBtn.setAttribute('aria-label', tr('收起面板'));
+    }
+
+    drawTextButton($('uwr-start'), state.gif ? '动图中…' : '开始录制');
+    drawTextButton($('uwr-stop'), '停止');
+    drawTextButton($('uwr-pause'), state.paused ? '继续' : '暂停');
+    drawTextButton($('uwr-shot'), '截图');
+
+    const shotLab = shotSeg.querySelector('.uwr-lab');
+    if (shotLab) shotLab.textContent = tr('截录范围');
+    shotBtns.forEach(btn => {
+      const key = SHOT_LABEL_KEYS[btn.dataset.shot];
+      if (key) btn.textContent = tr(key);
+      if (btn.dataset.shot === 'video') btn.title = tr('只截录页面视频本身，不含悬浮面板与网页浮层');
+    });
+
+    drawTextButton($('uwr-snap'), '网页快照');
+    drawTextButton($('uwr-save'), '保存网页');
+    drawTextButton($('uwr-region'), state.region ? '重选区域' : '框选区域', '拖拽框选一块区域，截图 / 长截屏 / 动图 / 录制只取这块');
+    drawTextButton($('uwr-longshot'), '长截屏', '把整页（含滚动部分）截成一张长图');
+    drawTextButton($('uwr-gif'), state.gif ? '停止动图' : '动图', '录一小段画面并保存为 GIF 动图');
+
+    const regionInfo = $('uwr-regioninfo');
+    if (regionInfo) {
+      const span = regionInfo.querySelector('span');
+      if (span && span.firstChild) span.firstChild.nodeValue = tr('框选区域') + ' ';
+    }
+    drawTextButton($('uwr-regionclear'), '清除');
+
+    setFieldLabel($('uwr-inline'), '内联图片与样式（离线可看）');
+    setFieldLabel($('uwr-audio'), '尝试录制共享音频');
+
+    const filterLab = filterSeg.querySelector('.uwr-lab');
+    if (filterLab) filterLab.textContent = tr('站点过滤');
+    filterBtns.forEach(btn => { btn.textContent = tr(btn.dataset.filter === 'all' ? '全站' : '白名单'); });
+
+    drawTextButton($('uwr-allowhere'), '允许此站');
+    drawTextButton($('uwr-blockhere'), '屏蔽此站');
+    if (hostInput) hostInput.placeholder = tr('输入域名，如 example.com');
+    drawTextButton($('uwr-hostallow'), '加入白名单');
+    drawTextButton($('uwr-hostblock'), '加入黑名单');
+    drawTextButton($('uwr-hostunallow'), '移出白名单');
+    drawTextButton($('uwr-hostunblock'), '移出黑名单');
+
+    const allowToggle = $('uwr-allowtoggle');
+    const blockToggle = $('uwr-blocktoggle');
+    if (allowToggle) allowToggle.title = tr('展开 / 收起自定义白名单');
+    if (blockToggle) blockToggle.title = tr('展开 / 收起黑名单');
+    paintCollTitle(allowToggle, '自定义白名单');
+    paintCollTitle(blockToggle, '黑名单');
+
+    drawTextButton($('uwr-exportallow'), '导出白名单');
+    drawTextButton($('uwr-exportblock'), '导出黑名单');
+    if (bulkInput) bulkInput.placeholder = tr('每行一个域名；点上面的「导出」可自动填充，也可自己粘贴后导入');
+    drawTextButton($('uwr-importallow'), '导入白名单');
+    drawTextButton($('uwr-importblock'), '导入黑名单');
+
+    panel.querySelectorAll('[data-uwr-key]').forEach(el => {
+      el.textContent = tr(el.dataset.uwrKey);
+    });
+
+    renderLists();
+    if (typeof refreshRegionUi === 'function') refreshRegionUi();
+    rebuildKeyList();
+    status.textContent = tr(lastStatus.key, lastStatus.vars);
+  }
+
+  langBtns.forEach(btn => btn.addEventListener('click', () => applyLang(btn.dataset.lang)));
+
 
   function formatTime(ms) {
     const total = Math.floor(ms / 1000);
@@ -1358,7 +1931,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
     root.classList.toggle('uwr-locked', state.locked);
     lockBtn.classList.toggle('uwr-on', state.locked);
     lockBtn.innerHTML = state.locked ? ICONS.lock : ICONS.unlock;
-    const label = state.locked ? '已锁定：点击解锁并允许拖动' : '锁定位置（禁止拖动）';
+    const label = tr(state.locked ? '已锁定：点击解锁并允许拖动' : '锁定位置（禁止拖动）');
     lockBtn.title = label;
     lockBtn.setAttribute('aria-label', label);
     savePrefs();
@@ -1368,7 +1941,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
     state.hidden = !!value;
     root.classList.toggle('uwr-hidden', state.hidden);
     if (state.hidden) closePanel();
-    const label = state.hidden ? '点击恢复录屏工具' : '录屏工具（可拖动 / 点击展开）';
+    const label = tr(state.hidden ? '点击恢复录屏工具' : '录屏工具（可拖动 / 点击展开）');
     toggle.title = label;
     toggle.setAttribute('aria-label', label);
     savePrefs();
@@ -1668,7 +2241,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
     const blob = await canvasToBlob(canvas);
     downloadBlob(blob, `screenshot-${stamp()}.png`);
     const size = `${canvas.width}×${canvas.height}`;
-    setStatus(`${label}已保存 PNG（${size}，${Math.round(blob.size / 1024)} KB）。`);
+    setStatus('{label}已保存 PNG（{size}，{kb} KB）。', { label: tr(label), size, kb: Math.round(blob.size / 1024) });
   }
 
   const SHOT_SOURCES = {
@@ -1785,12 +2358,12 @@ var MP = __mkMPanel('uwrec', '录制面板');
 
   function shotSourceLabel() {
     const item = SHOT_SOURCES[state.shotSource] || SHOT_SOURCES.tab;
-    return item.label;
+    return tr(item.label);
   }
 
   async function captureScreenFrame() {
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
-      throw new Error('浏览器不支持屏幕捕获');
+      throw new Error(tr('浏览器不支持屏幕捕获'));
     }
     const source = SHOT_SOURCES[state.shotSource] || SHOT_SOURCES.tab;
     const videoBase = { frameRate: { ideal: 30, max: 60 } };
@@ -1853,11 +2426,11 @@ var MP = __mkMPanel('uwrec', '录制面板');
     if (name === 'NotAllowedError' || name === 'AbortError') {
       setStatus('截图已取消：需要在弹窗里选中要截取的画面并确认。');
     } else if (mode === 'snapshot') {
-      setStatus('网页快照失败：' + (err && err.message ? err.message : '页面结构过于复杂') + '。请改用「截图」或系统截图。');
+      setStatus('网页快照失败：{msg}。请改用「截图」或系统截图。', { msg: err && err.message ? err.message : tr('页面结构过于复杂') });
     } else if (name === 'NotSupportedError') {
       setStatus('当前浏览器不支持屏幕捕获截图。请改用「网页快照」或系统截图。');
     } else {
-      setStatus('截图失败：' + (err && err.message ? err.message : '未知错误') + '。可改用「网页快照」。');
+      setStatus('截图失败：{msg}。可改用「网页快照」。', { msg: err && err.message ? err.message : tr('未知错误') });
     }
   }
 
@@ -1881,7 +2454,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
         await saveCanvas(videoFrameCanvas(), '视频画面截图');
         return;
       }
-      setStatus(`请在弹窗中选择「${shotSourceLabel()}」并确认，随后自动保存 PNG。`);
+      setStatus('请在弹窗中选择「{label}」并确认，随后自动保存 PNG。', { label: shotSourceLabel() });
       await saveCanvas(await captureScreenFrame(), '截图');
     } catch (err) {
       handleShotError(err, 'capture');
@@ -1929,11 +2502,11 @@ var MP = __mkMPanel('uwrec', '录制面板');
     if (state.region) {
       info.hidden = false;
       size.textContent = `${Math.round(state.region.w)}×${Math.round(state.region.h)}`;
-      btn.textContent = '重选区域';
+      btn.textContent = tr('重选区域');
     } else {
       info.hidden = true;
       size.textContent = '—';
-      btn.textContent = '框选区域';
+      btn.textContent = tr('框选区域');
     }
   }
 
@@ -1962,6 +2535,13 @@ var MP = __mkMPanel('uwrec', '录制面板');
     const box = mask.querySelector('.uwr-pickbox');
     const lab = mask.querySelector('.uwr-picklab');
     const okBtn = mask.querySelector('[data-pick="ok"]');
+    const pickBar = mask.querySelector('.uwr-pickbar');
+    if (pickBar) {
+      pickBar.querySelector('span').textContent = tr('按住拖拽框选，松手后点「确认」');
+      pickBar.querySelector('[data-pick="ok"]').textContent = tr('确认');
+      pickBar.querySelector('[data-pick="redo"]').textContent = tr('重选');
+      pickBar.querySelector('[data-pick="cancel"]').textContent = tr('取消');
+    }
     let startPt = null;
     let rect = null;
     let dragging = false;
@@ -2030,7 +2610,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
         if (!rect) return;
         state.region = { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.w), h: Math.round(rect.h) };
         refreshRegionUi();
-        setStatus(`已框选区域 ${state.region.w}×${state.region.h}：截图 / 长截屏 / 动图 / 录制只取这一块。`);
+        setStatus('已框选区域 {w}×{h}：截图 / 长截屏 / 动图 / 录制只取这一块。', { w: state.region.w, h: state.region.h });
         close();
       } else if (kind === 'redo') {
         rect = null;
@@ -2079,7 +2659,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
     const doc = document.documentElement;
     const width = Math.max(doc.scrollWidth, doc.clientWidth, window.innerWidth);
     const height = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
-    if (!height) throw new Error('页面高度为 0');
+    if (!height) throw new Error(tr('页面高度为 0'));
     const maxPixels = 90000000;
     let scale = Math.min(window.devicePixelRatio || 1, 2);
     while (scale > 0.5 && width * height * scale * scale > maxPixels) scale -= 0.25;
@@ -2113,7 +2693,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
       await saveCanvas(canvas, '长截屏');
     } catch (err) {
       console.error('[UWR] long screenshot failed:', err);
-      setStatus('长截屏失败：' + (err && err.message ? err.message : '页面结构过于复杂') + '。可改用「网页快照」或系统截图分段保存。');
+      setStatus('长截屏失败：{msg}。可改用「网页快照」或系统截图分段保存。', { msg: err && err.message ? err.message : tr('页面结构过于复杂') });
     } finally {
       state.shotBusy = false;
       setShotBusy(false);
@@ -2339,8 +2919,8 @@ var MP = __mkMPanel('uwrec', '录制面板');
           ctx.drawImage(video, sx, sy, sw, sh, 0, 0, outWidth, outHeight);
           writer.addFrame(ctx.getImageData(0, 0, outWidth, outHeight).data);
           const elapsed = Date.now() - gif.startedAt;
-          $('uwr-gif').textContent = `停止动图 ${(elapsed / 1000).toFixed(0)}s`;
-          setStatus(`动图中：已录 ${(elapsed / 1000).toFixed(1)} 秒（${writer.frameCount} 帧），最长 ${GIF_MAX_MS / 1000} 秒。点「停止动图」生成 GIF。`);
+          $('uwr-gif').textContent = tr('停止动图 {sec}s', { sec: (elapsed / 1000).toFixed(0) });
+          setStatus('动图中：已录 {sec} 秒（{frames} 帧），最长 {max} 秒。点「停止动图」生成 GIF。', { sec: (elapsed / 1000).toFixed(1), frames: writer.frameCount, max: GIF_MAX_MS / 1000 });
           if (elapsed >= GIF_MAX_MS) stopGifCapture();
         } catch (err) {
           console.warn('[UWR] gif frame failed:', err);
@@ -2350,8 +2930,8 @@ var MP = __mkMPanel('uwrec', '录制面板');
       state.gif = gif;
       root.classList.add('uwr-rec');
       $('uwr-start').disabled = true;
-      $('uwr-start').textContent = '动图中…';
-      $('uwr-gif').textContent = '停止动图';
+      $('uwr-start').textContent = tr('动图中…');
+      $('uwr-gif').textContent = tr('停止动图');
       setShotBusy(true);
       tick();
     } catch (err) {
@@ -2359,13 +2939,13 @@ var MP = __mkMPanel('uwrec', '录制面板');
       if (played) played.cleanup();
       if (stream) stream.getTracks().forEach(track => track.stop());
       state.gif = null;
-      $('uwr-gif').textContent = '动图';
-      $('uwr-start').textContent = '开始录制';
+      $('uwr-gif').textContent = tr('动图');
+      $('uwr-start').textContent = tr('开始录制');
       $('uwr-start').disabled = false;
       setShotBusy(false);
       setStatus(err && (err.name === 'NotAllowedError' || err.name === 'AbortError')
         ? '已取消动图录制。'
-        : '无法录制动图：' + (err && err.message ? err.message : '未知错误'));
+        : '无法录制动图：{msg}', { msg: err && err.message ? err.message : tr('未知错误') });
     }
   }
 
@@ -2376,8 +2956,8 @@ var MP = __mkMPanel('uwrec', '录制面板');
     window.clearInterval(gif.timer);
     root.classList.remove('uwr-rec');
     $('uwr-start').disabled = false;
-    $('uwr-start').textContent = '开始录制';
-    $('uwr-gif').textContent = '动图';
+    $('uwr-start').textContent = tr('开始录制');
+    $('uwr-gif').textContent = tr('动图');
     setShotBusy(false);
     try { gif.played.cleanup(); } catch (err) { /* ignore */ }
     if (gif.stream) gif.stream.getTracks().forEach(track => track.stop());
@@ -2387,7 +2967,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
       return;
     }
     downloadBlob(blob, `anim-${stamp()}.gif`);
-    setStatus(`动图已保存 GIF（${gif.writer.frameCount} 帧，${Math.round(blob.size / 1024)} KB）。`);
+    setStatus('动图已保存 GIF（{frames} 帧，{kb} KB）。', { frames: gif.writer.frameCount, kb: Math.round(blob.size / 1024) });
   }
 
   /* ---------------- Save webpage as a single HTML file ---------------- */
@@ -2549,18 +3129,18 @@ var MP = __mkMPanel('uwrec', '录制面板');
     try {
       setStatus(inlineAssets ? '正在打包网页（内联图片与样式）…' : '正在打包网页…');
       const { html, report } = await buildArchive(inlineAssets, info => {
-        setStatus(`正在保存资源… 图片 ${info.images} 张 · 样式 ${info.styles} 个`);
+        setStatus('正在保存资源… 图片 {images} 张 · 样式 {styles} 个', { images: info.images, styles: info.styles });
       });
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
       downloadBlob(blob, `webpage-${stamp()}.html`);
       const size = blob.size >= 1024 * 1024
         ? (blob.size / 1024 / 1024).toFixed(1) + ' MB'
         : Math.max(1, Math.round(blob.size / 1024)) + ' KB';
-      const detail = inlineAssets ? `，内联 ${report.images} 张图片 / ${report.styles} 个样式` : '';
-      setStatus(`网页已保存为单文件 HTML（${size}${detail}）。`);
+      const detail = inlineAssets ? tr('，内联 {images} 张图片 / {styles} 个样式', { images: report.images, styles: report.styles }) : '';
+      setStatus('网页已保存为单文件 HTML（{size}{detail}）。', { size, detail });
     } catch (err) {
       console.error('[UWR] save page failed:', err);
-      setStatus('保存网页失败：' + (err && err.message ? err.message : '未知错误'));
+      setStatus('保存网页失败：{msg}', { msg: err && err.message ? err.message : tr('未知错误') });
     } finally {
       state.saveBusy = false;
       setShotBusy(false);
@@ -2621,7 +3201,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
       }
 
       const videoTrack = stream.getVideoTracks()[0];
-      if (!videoTrack) throw new Error(videoMode ? '没有取得视频画面轨道' : '没有取得屏幕视频轨道');
+      if (!videoTrack) throw new Error(videoMode ? tr('没有取得视频画面轨道') : tr('没有取得屏幕视频轨道'));
 
       const mimeType = chooseMimeType();
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -2661,7 +3241,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
         $('uwr-start').disabled = false;
         $('uwr-stop').disabled = true;
         $('uwr-pause').disabled = true;
-        $('uwr-pause').textContent = '暂停';
+        $('uwr-pause').textContent = tr('暂停');
         setStatus(blob.size ? '录制完成，视频已保存。' : '录制结束，但没有生成有效视频。');
       });
 
@@ -2700,7 +3280,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
       $('uwr-pause').disabled = true;
       setStatus(err && err.name === 'NotAllowedError'
         ? '你取消了屏幕共享，或浏览器未授予权限。'
-        : '无法开始录制：' + (err.message || '浏览器不支持或权限不足。'));
+        : '无法开始录制：{msg}', { msg: err.message || tr('浏览器不支持或权限不足。') });
     }
   }
 
@@ -2721,13 +3301,13 @@ var MP = __mkMPanel('uwrec', '录制面板');
       state.elapsedBeforePause += Date.now() - state.startedAt;
       state.startedAt = 0;
       state.paused = true;
-      $('uwr-pause').textContent = '继续';
+      $('uwr-pause').textContent = tr('继续');
       setStatus('录制已暂停。');
     } else if (recorder.state === 'paused') {
       recorder.resume();
       state.startedAt = Date.now();
       state.paused = false;
-      $('uwr-pause').textContent = '暂停';
+      $('uwr-pause').textContent = tr('暂停');
       setStatus('继续录制中。');
     }
     updateTimer();
@@ -2760,6 +3340,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
   setSettingsOpen(!!saved.settingsOpen, true);
   renderLists();
   refreshRegionUi();
+  applyLang();
 
   setListOpen('allow', !!saved.allowOpen, true);
   setListOpen('block', !!saved.blockOpen, true);

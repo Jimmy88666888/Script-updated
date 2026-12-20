@@ -5311,10 +5311,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             return s.length > n ? s.slice(0, n) + '…' : s;
         };
         const out = [];
-        out.push('诊断｜标签标题：' + clip(document.title, 38));
+        out.push(tr('diagTabTitle') + tr('colon') + clip(document.title, 38));
         let heads = [];
         try { heads = readHeadTexts().slice(0, 3).map((h) => clip(h, 22)).filter(Boolean); } catch (e) {}
-        out.push('标题区：' + (heads.length ? heads.join(' / ') : '—'));
+        out.push(tr('diagHeadArea') + tr('colon') + (heads.length ? heads.join(' / ') : '—'));
         let ld = '';
         let iq = '';
         try { const j = readJsonLdInfo(); ld = j && j.name ? clip(j.name, 22) : ''; } catch (e) {}
@@ -5322,35 +5322,35 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             const s = getIqSpecialInfo();
             iq = (s && s.title) ? clip(String(s.title) + ' ' + String(s.episode || ''), 22) : '';
         } catch (e) {}
-        out.push('JSON-LD：' + (ld || '—') + '　爱奇艺专用：' + (iq || '—'));
-        out.push('旧覆盖：' + (purgeReport && purgeReport.hit ? ('已清 ' + purgeReport.hit + ' 条') : '无'));
+        out.push(tr('diagJsonLd') + tr('colon') + (ld || '—') + tr('space') + tr('diagIq') + tr('colon') + (iq || '—'));
+        out.push(tr('diagOldCover') + tr('colon') + (purgeReport && purgeReport.hit ? tr('diagPurged', { n: purgeReport.hit }) : tr('diagNone')));
         // v10.2.7：全屏没字时不用开控制台，这里直接摊出标题节点自己的状态
         try {
-            const t = titleEl;
-            let line = '标题节点：';
-            if (!t) line += '无';
+            const tn = titleEl;
+            let line = tr('diagNode') + tr('colon');
+            if (!tn) line += tr('diagNone');
             else {
-                const cs = window.getComputedStyle(t);
-                const r = t.getBoundingClientRect();
+                const cs = window.getComputedStyle(tn);
+                const r = tn.getBoundingClientRect();
                 line += 'disp=' + cs.display + ' op=' + cs.opacity + ' '
                     + Math.round(r.width) + '×' + Math.round(r.height)
                     + ' @' + Math.round(r.left) + ',' + Math.round(r.top);
             }
             let hostTag = '—';
             try {
-                const h = t && t.parentElement;
+                const h = tn && tn.parentElement;
                 if (h) {
                     const cls = typeof h.className === 'string' ? h.className : '';
                     hostTag = h.tagName.toLowerCase() + (h.id ? '#' + h.id : '') + (cls ? '.' + cls.trim().split(/\s+/)[0] : '');
                 }
             } catch (e) {}
-            let fsTag = '无';
+            let fsTag = tr('diagNone');
             try {
                 const f = getNativeFullscreenElement();
                 if (f) fsTag = f.tagName.toLowerCase() + (f.id ? '#' + f.id : '');
             } catch (e) {}
-            out.push(line + '　宿主：' + hostTag + '　全屏：' + fsTag + '　角色：' + (isInPlayerFrame() ? '帧内' : '父页'));
-            out.push('兼容兜底：' + (__etsCompat.on ? ('已启用（' + (__etsCompat.reason || '按站记忆') + '）') : '未启用'));
+            out.push(line + tr('space') + tr('diagHost') + tr('colon') + hostTag + tr('space') + tr('diagFs') + tr('colon') + fsTag + tr('space') + tr('diagRole') + tr('colon') + (isInPlayerFrame() ? tr('diagInFrame') : tr('diagParent')));
+            out.push(tr('diagCompat') + tr('colon') + (__etsCompat.on ? (tr('diagCompatOn') + tr('parenOpen') + (__etsCompat.reason || tr('diagCompatBySite')) + tr('parenClose')) : tr('diagCompatOff')));
         } catch (e) {}
         return out.join('\n');
     }
@@ -5359,10 +5359,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (!panelEl) return;
         const box = panelEl.querySelector('#ets-detectState');
         if (!box) return;
-        const t = detectState.title || '未识别';
-        const e = detectState.episode || '未识别';
-        const src = activeCustomText() ? '自定义文字' : '自动识别';
-        box.textContent = `识别结果 → 剧名：${t}　集数：${e}　来源：${src}`;
+        const dTitle = detectState.title || tr('detectNone');
+        const dEp = detectState.episode || tr('detectNone');
+        const dSrc = activeCustomText() ? tr('srcCustom') : tr('srcAuto');
+        box.textContent = tr('detectPrefix') + dTitle + tr('space') + tr('detectEpisode') + dEp + tr('space') + tr('detectSource') + dSrc;
         box.style.color = (detectState.title && detectState.episode) ? '' : themeWarnColor();
         const dg = panelEl.querySelector('#ets-diagBox');
         if (dg) { try { dg.textContent = buildDiagText(); } catch (e) {} }
@@ -6276,6 +6276,528 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         } catch (e) { /* ignore */ }
     }
 
+
+    // ============ 界面语言：设置面板文案（中 / EN / FR） ============
+    // 只翻「设置面板自己的文案」：标题栏、分区标题、选项、按钮、提示、面板内识别状态与诊断行、面板操作提示条。
+    // 不翻：剧名浮层内容（标题/集数来自站点）、油猴扩展菜单项（「名单」类菜单的路由判断依赖中文关键词）、白名单导出文件格式。
+    const KV_LANG = 'evi-lang';
+    const I18N = {
+        zh: {
+            colon: "：", space: "　", parenOpen: "（", parenClose: "）",
+            panelTitle: "显示设置",
+            tabMain: "总开关", tabLayout: "布局", tabStyle: "外观", tabPosFs: "全屏位置",
+            tabPosWin: "非全屏", tabBehavior: "行为", tabHotkey: "快捷键", tabFloat: "悬浮",
+            tabHost: "白名单", tabData: "数据",
+            secMain: "总开关",
+            lblEnabled: "启用显示",
+            lblPerSite: "按网站独立配置",
+            presetPc: "电脑", presetMobile: "手机", presetMinimal: "极简",
+            secLayout: "布局与内容",
+            lblPosition: "水平位置",
+            optLeft: "左侧", optCenter: "居中", optRight: "右侧",
+            lblLayout: "排列方向",
+            optVertical: "竖排", optHorizontal: "横排",
+            lblVerticalDir: "竖排换列方向",
+            optLr: "从左到右", optRl: "从右到左",
+            lblDisplayMode: "显示内容",
+            optBoth: "剧名 + 集数", optTitleOnly: "仅剧名", optEpisodeOnly: "仅集数",
+            lblCompactEp: "剧名+集数合并显示",
+            lblColumns: "列数",
+            optColumnsAuto: "自动（放不下再折列）",
+            optCol1: "单列", optCol2: "双列", optCol3: "三列",
+            lblColGap: "列间距",
+            lblUprightDigits: "数字/字母竖立",
+            lblCenterRestCols: "首列居中，其余列靠底",
+            lblCustomText: "自定义文字（留空自动识别）",
+            phCustomText: "留空自动识别",
+            secStyle: "外观样式",
+            lblTheme: "主题",
+            theme_default: "默认暗色", theme_cyberpunk: "赛博朋克", theme_minimal: "极简白", theme_neon: "霓虹渐变",
+            lblFontSize: "全屏字号",
+            lblFontSizeWindow: "非全屏字号",
+            lblFollowFullscreen: "（0=跟随全屏）",
+            lblEpSize: "集数字号",
+            valAuto: "自动",
+            lblEpAuto: "（0=自动）",
+            lblFontWeight: "字体粗细",
+            optWeightNormal: "普通", optWeightBold: "粗体", optWeightBlack: "特粗",
+            lblColor: "文字颜色",
+            lblRainbow: "炫彩渐变字",
+            lblRainbowStyle: "渐变配色",
+            pal_rainbow: "七彩", pal_neon: "霓虹", pal_aurora: "极光", pal_sunset: "晚霞", pal_gold: "流金",
+            lblBgOpacity: "背景透明度",
+            secPosFs: "全屏位置",
+            lblOffsetY: "垂直位置",
+            lblOffsetYHint: "（0%=贴顶，100%=贴底）",
+            lblOffsetYPx: "垂直偏移",
+            lblOffsetXPx: "水平偏移",
+            secPosWin: "非全屏位置（页面模式）",
+            secBehavior: "显示行为",
+            lblAnimation: "启用入场动画",
+            lblReplayAnim: "切集时重播入场动画",
+            lblAdaptive: "小屏自动缩小字号",
+            lblAutoHideFs: "全屏时隐藏标题",
+            lblOnlyFs: "仅全屏时显示标题",
+            lblTouchMode: "启用触摸手势",
+            lblImmersiveFade: "沉浸淡出",
+            lblFadeHint: "（0=常显）",
+            secHotkey: "快捷键",
+            lblHotkeyToggle: "切换显示",
+            lblHotkeySettings: "打开设置",
+            btnEdit: "修改",
+            waitKey: "按下组合键...",
+            secFloat: "悬浮按钮",
+            lblAvatarUrl: "头像图片地址（留空 = 内置）",
+            phAvatarUrl: "https://… 图片地址",
+            btnUpload: "上传图片",
+            btnClearAvatar: "清除头像",
+            lblHideFloat: "隐藏悬浮按钮",
+            lblFloatLocked: "锁定悬浮位置",
+            lblAvatarFsOnly: "头像仅全屏显示",
+            btnResetFloat: "重置悬浮位置",
+            hintFloat: "点悬浮按钮打开本面板；隐藏时可用快捷键 {key}。",
+            secHost: "站点白名单",
+            hintHost: "门户/社交等默认不启动；加入后强制启用（含子域）。",
+            phHostInput: "example.com（可多行/逗号分隔）",
+            btnHostAdd: "添加域名",
+            btnHostAddCur: "加入当前站点",
+            btnHostExport: "导出名单",
+            btnHostImport: "导入名单",
+            wlEmpty: "还没有添加站点",
+            wlThisSite: "（本站）",
+            lblDelete: "删除",
+            secData: "数据管理",
+            btnSave: "保存设置",
+            hintSave: "调整后即时生效；保存写入油猴存储（localStorage 兜底）。",
+            btnExportCur: "导出当前",
+            btnImportCfg: "导入配置",
+            btnBackup: "备份全部",
+            btnRestore: "恢复备份",
+            btnReset: "重置默认",
+            lblSiteInfo: "当前站点",
+            lblStorage: "存储",
+            storeGM: "油猴存储",
+            lblLock: "锁定防误触",
+            lblUnlock: "已锁定（点按解锁）",
+            detectPrefix: "识别结果 → 剧名：",
+            detectEpisode: "集数：",
+            detectSource: "来源：",
+            srcCustom: "自定义文字",
+            srcAuto: "自动识别",
+            detectNone: "未识别",
+            diagTabTitle: "诊断｜标签标题",
+            diagHeadArea: "标题区",
+            diagJsonLd: "JSON-LD",
+            diagIq: "爱奇艺专用",
+            diagOldCover: "旧覆盖",
+            diagPurged: "已清 {n} 条",
+            diagNone: "无",
+            diagNode: "标题节点",
+            diagHost: "宿主",
+            diagFs: "全屏",
+            diagRole: "角色",
+            diagInFrame: "帧内",
+            diagParent: "父页",
+            diagCompat: "兼容兜底",
+            diagCompatOn: "已启用",
+            diagCompatOff: "未启用",
+            diagCompatBySite: "按站记忆",
+            toastSaved: "设置已保存（重启浏览器后依然生效）",
+            toastSaveFail: "保存失败：浏览器或扩展拒绝写入存储",
+            toastAvatarUrl: "头像地址已更新",
+            toastAvatarBuiltin: "已恢复内置头像",
+            toastFloatOn: "已显示页面悬浮设置",
+            toastFloatOff: "已隐藏页面悬浮设置，可用快捷键或油猴菜单打开设置",
+            toastFloatLocked: "悬浮位置已锁定",
+            toastFloatUnlocked: "已解锁，可拖动悬浮按钮",
+            toastFloatReset: "已重置到右上角",
+            toastAvatarUpdated: "头像已更新",
+            toastImgFail: "图片读取失败",
+            toastOpenFail: "打开设置失败，请刷新后重试",
+            toastOpenFailMenu: "打开设置失败，请用油猴菜单或 Alt+S",
+            toastCreatePanelFail: "创建设置面板失败: ",
+            toastPosSaved: "悬浮位置已保存",
+            toastWlRemoved: "已移出白名单：{h}",
+            toastWlNoHost: "没有识别到有效域名",
+            toastWlAdded: "已加入 {n} 个站点（刷新后生效）",
+            toastWlExists: "这些站点已在名单里",
+            toastWlEmpty: "白名单为空",
+            toastWlExported: "已导出 {n} 个站点",
+            toastWlExportFail: "导出失败：{msg}",
+            toastReadFail: "读取文件失败",
+            alertImportOk: "已导入 {n} 项配置，页面将刷新生效",
+            alertImportBad: "配置文件无效！",
+            alertNoConfig: "没有读到任何已保存配置",
+            alertBackupOk: "已导出 {n} 项配置（含所有站点），重装后可点「恢复备份」导入",
+            alertRestoreOk: "已恢复 {n} 项配置，页面将刷新生效",
+            alertRestoreBad: "备份文件无效！",
+            alertForeignBackup: "这份备份来自 {script}，仍要导入吗？",
+            confirmReset: "确认重置为默认配置？",
+            gearTitle: "显示设置（点击打开）",
+            gearTitleLocked: "显示设置（已锁定位置，点击打开）",
+            gearTitleFree: "显示设置（可拖动；面板中可锁定位置）"
+        },
+        en: {
+            colon: ": ", space: " ", parenOpen: "(", parenClose: ")",
+            panelTitle: "Display settings",
+            tabMain: "Master", tabLayout: "Layout", tabStyle: "Look", tabPosFs: "Fullscreen",
+            tabPosWin: "Window", tabBehavior: "Behavior", tabHotkey: "Hotkeys", tabFloat: "Floating",
+            tabHost: "Whitelist", tabData: "Data",
+            secMain: "Master switch",
+            lblEnabled: "Show the overlay",
+            lblPerSite: "Per-site settings",
+            presetPc: "Desktop", presetMobile: "Phone", presetMinimal: "Minimal",
+            secLayout: "Layout and content",
+            lblPosition: "Horizontal position",
+            optLeft: "Left", optCenter: "Center", optRight: "Right",
+            lblLayout: "Orientation",
+            optVertical: "Vertical", optHorizontal: "Horizontal",
+            lblVerticalDir: "Column order",
+            optLr: "Left to right", optRl: "Right to left",
+            lblDisplayMode: "Content",
+            optBoth: "Title + episode", optTitleOnly: "Title only", optEpisodeOnly: "Episode only",
+            lblCompactEp: "Merge title and episode",
+            lblColumns: "Columns",
+            optColumnsAuto: "Auto (wrap when full)",
+            optCol1: "One column", optCol2: "Two columns", optCol3: "Three columns",
+            lblColGap: "Column gap",
+            lblUprightDigits: "Upright digits and letters",
+            lblCenterRestCols: "First column centered, others bottom-aligned",
+            lblCustomText: "Custom text (empty = auto)",
+            phCustomText: "Leave empty for auto",
+            secStyle: "Appearance",
+            lblTheme: "Theme",
+            theme_default: "Default dark", theme_cyberpunk: "Cyberpunk", theme_minimal: "Minimal light", theme_neon: "Neon gradient",
+            lblFontSize: "Fullscreen size",
+            lblFontSizeWindow: "Window size",
+            lblFollowFullscreen: " (0 = follow fullscreen)",
+            lblEpSize: "Episode size",
+            valAuto: "Auto",
+            lblEpAuto: " (0 = auto)",
+            lblFontWeight: "Weight",
+            optWeightNormal: "Normal", optWeightBold: "Bold", optWeightBlack: "Extra bold",
+            lblColor: "Text color",
+            lblRainbow: "Rainbow gradient text",
+            lblRainbowStyle: "Gradient palette",
+            pal_rainbow: "Rainbow", pal_neon: "Neon", pal_aurora: "Aurora", pal_sunset: "Sunset", pal_gold: "Gold",
+            lblBgOpacity: "Background opacity",
+            secPosFs: "Fullscreen position",
+            lblOffsetY: "Vertical position",
+            lblOffsetYHint: " (0% = top, 100% = bottom)",
+            lblOffsetYPx: "Vertical offset",
+            lblOffsetXPx: "Horizontal offset",
+            secPosWin: "Window position (page mode)",
+            secBehavior: "Behavior",
+            lblAnimation: "Entrance animation",
+            lblReplayAnim: "Replay the animation on episode change",
+            lblAdaptive: "Shrink the font on small screens",
+            lblAutoHideFs: "Hide the title in fullscreen",
+            lblOnlyFs: "Show the title in fullscreen only",
+            lblTouchMode: "Touch gestures",
+            lblImmersiveFade: "Immersive fade",
+            lblFadeHint: " (0 = always visible)",
+            secHotkey: "Hotkeys",
+            lblHotkeyToggle: "Toggle overlay",
+            lblHotkeySettings: "Open settings",
+            btnEdit: "Change",
+            waitKey: "Press a key combo...",
+            secFloat: "Floating button",
+            lblAvatarUrl: "Avatar image URL (empty = built-in)",
+            phAvatarUrl: "https://… image URL",
+            btnUpload: "Upload image",
+            btnClearAvatar: "Clear avatar",
+            lblHideFloat: "Hide the floating button",
+            lblFloatLocked: "Lock the floating position",
+            lblAvatarFsOnly: "Show the avatar in fullscreen only",
+            btnResetFloat: "Reset the floating position",
+            hintFloat: "Tap the floating button to open this panel; if it is hidden, use the hotkey {key}.",
+            secHost: "Site whitelist",
+            hintHost: "Portal and social sites are off by default; adding one forces it on (subdomains included).",
+            phHostInput: "example.com (multiple lines or commas)",
+            btnHostAdd: "Add domain",
+            btnHostAddCur: "Add current site",
+            btnHostExport: "Export list",
+            btnHostImport: "Import list",
+            wlEmpty: "No sites added yet",
+            wlThisSite: "(this site)",
+            lblDelete: "Delete",
+            secData: "Data",
+            btnSave: "Save settings",
+            hintSave: "Changes apply instantly; saving writes to userscript storage (localStorage fallback).",
+            btnExportCur: "Export current",
+            btnImportCfg: "Import config",
+            btnBackup: "Back up all",
+            btnRestore: "Restore backup",
+            btnReset: "Reset defaults",
+            lblSiteInfo: "Current site",
+            lblStorage: "Storage",
+            storeGM: "Userscript storage",
+            lblLock: "Lock to avoid mis-taps",
+            lblUnlock: "Locked (tap to unlock)",
+            detectPrefix: "Detected → title: ",
+            detectEpisode: "Episode: ",
+            detectSource: "Source: ",
+            srcCustom: "custom text",
+            srcAuto: "auto-detected",
+            detectNone: "not detected",
+            diagTabTitle: "Diagnostic | tab title",
+            diagHeadArea: "Heading area",
+            diagJsonLd: "JSON-LD",
+            diagIq: "iQIYI-specific",
+            diagOldCover: "Old overlay",
+            diagPurged: "{n} cleaned",
+            diagNone: "none",
+            diagNode: "Title node",
+            diagHost: "Host",
+            diagFs: "Fullscreen",
+            diagRole: "Role",
+            diagInFrame: "in frame",
+            diagParent: "parent page",
+            diagCompat: "Compat fallback",
+            diagCompatOn: "enabled",
+            diagCompatOff: "disabled",
+            diagCompatBySite: "remembered per site",
+            toastSaved: "Settings saved (still active after a browser restart)",
+            toastSaveFail: "Save failed: the browser or extension refused the storage write",
+            toastAvatarUrl: "Avatar URL updated",
+            toastAvatarBuiltin: "Built-in avatar restored",
+            toastFloatOn: "Floating settings shown",
+            toastFloatOff: "Floating button hidden; open settings with the hotkey or the userscript menu",
+            toastFloatLocked: "Floating position locked",
+            toastFloatUnlocked: "Unlocked; you can drag the floating button",
+            toastFloatReset: "Moved back to the top-right corner",
+            toastAvatarUpdated: "Avatar updated",
+            toastImgFail: "Failed to read the image",
+            toastOpenFail: "Failed to open settings, please refresh and try again",
+            toastOpenFailMenu: "Failed to open settings, use the userscript menu or Alt+S",
+            toastCreatePanelFail: "Failed to create the settings panel: ",
+            toastPosSaved: "Floating position saved",
+            toastWlRemoved: "Removed from the whitelist: {h}",
+            toastWlNoHost: "No valid domain found",
+            toastWlAdded: "Added {n} site(s), refresh to apply",
+            toastWlExists: "Those sites are already in the list",
+            toastWlEmpty: "The whitelist is empty",
+            toastWlExported: "Exported {n} site(s)",
+            toastWlExportFail: "Export failed: {msg}",
+            toastReadFail: "Failed to read the file",
+            alertImportOk: "Imported {n} settings, the page will refresh",
+            alertImportBad: "Invalid config file!",
+            alertNoConfig: "No saved settings found",
+            alertBackupOk: "Exported {n} settings (all sites); use \"Restore backup\" after reinstalling",
+            alertRestoreOk: "Restored {n} settings, the page will refresh",
+            alertRestoreBad: "Invalid backup file!",
+            alertForeignBackup: "This backup comes from {script}. Import it anyway?",
+            confirmReset: "Reset to the default settings?",
+            gearTitle: "Display settings (tap to open)",
+            gearTitleLocked: "Display settings (position locked, tap to open)",
+            gearTitleFree: "Display settings (draggable; lock the position in the panel)"
+        },
+        fr: {
+            colon: " : ", space: " ", parenOpen: " (", parenClose: ")",
+            panelTitle: "Réglages d'affichage",
+            tabMain: "Général", tabLayout: "Mise en page", tabStyle: "Apparence", tabPosFs: "Plein écran",
+            tabPosWin: "Fenêtre", tabBehavior: "Comportement", tabHotkey: "Raccourcis", tabFloat: "Flottant",
+            tabHost: "Liste blanche", tabData: "Données",
+            secMain: "Interrupteur principal",
+            lblEnabled: "Afficher la superposition",
+            lblPerSite: "Réglages par site",
+            presetPc: "Ordinateur", presetMobile: "Téléphone", presetMinimal: "Minimal",
+            secLayout: "Mise en page et contenu",
+            lblPosition: "Position horizontale",
+            optLeft: "Gauche", optCenter: "Centre", optRight: "Droite",
+            lblLayout: "Orientation",
+            optVertical: "Vertical", optHorizontal: "Horizontal",
+            lblVerticalDir: "Sens des colonnes",
+            optLr: "De gauche à droite", optRl: "De droite à gauche",
+            lblDisplayMode: "Contenu affiché",
+            optBoth: "Titre + épisode", optTitleOnly: "Titre seul", optEpisodeOnly: "Épisode seul",
+            lblCompactEp: "Fusionner titre et épisode",
+            lblColumns: "Colonnes",
+            optColumnsAuto: "Auto (retour à la ligne si besoin)",
+            optCol1: "Une colonne", optCol2: "Deux colonnes", optCol3: "Trois colonnes",
+            lblColGap: "Espacement des colonnes",
+            lblUprightDigits: "Chiffres et lettres debout",
+            lblCenterRestCols: "1re colonne centrée, autres alignées en bas",
+            lblCustomText: "Texte personnalisé (vide = auto)",
+            phCustomText: "Laisser vide pour auto",
+            secStyle: "Apparence",
+            lblTheme: "Thème",
+            theme_default: "Sombre par défaut", theme_cyberpunk: "Cyberpunk", theme_minimal: "Clair minimal", theme_neon: "Dégradé néon",
+            lblFontSize: "Taille en plein écran",
+            lblFontSizeWindow: "Taille en fenêtre",
+            lblFollowFullscreen: " (0 = suivre le plein écran)",
+            lblEpSize: "Taille de l'épisode",
+            valAuto: "Auto",
+            lblEpAuto: " (0 = auto)",
+            lblFontWeight: "Graisse",
+            optWeightNormal: "Normal", optWeightBold: "Gras", optWeightBlack: "Très gras",
+            lblColor: "Couleur du texte",
+            lblRainbow: "Texte dégradé arc-en-ciel",
+            lblRainbowStyle: "Palette du dégradé",
+            pal_rainbow: "Arc-en-ciel", pal_neon: "Néon", pal_aurora: "Aurore", pal_sunset: "Coucher de soleil", pal_gold: "Or",
+            lblBgOpacity: "Opacité du fond",
+            secPosFs: "Position en plein écran",
+            lblOffsetY: "Position verticale",
+            lblOffsetYHint: " (0 % = haut, 100 % = bas)",
+            lblOffsetYPx: "Décalage vertical",
+            lblOffsetXPx: "Décalage horizontal",
+            secPosWin: "Position en fenêtre (mode page)",
+            secBehavior: "Comportement",
+            lblAnimation: "Animation d'entrée",
+            lblReplayAnim: "Rejouer l'animation au changement d'épisode",
+            lblAdaptive: "Réduire la police sur petit écran",
+            lblAutoHideFs: "Masquer le titre en plein écran",
+            lblOnlyFs: "Afficher le titre seulement en plein écran",
+            lblTouchMode: "Gestes tactiles",
+            lblImmersiveFade: "Fondu immersif",
+            lblFadeHint: " (0 = toujours visible)",
+            secHotkey: "Raccourcis",
+            lblHotkeyToggle: "Basculer l'affichage",
+            lblHotkeySettings: "Ouvrir les réglages",
+            btnEdit: "Modifier",
+            waitKey: "Appuyez sur une combinaison...",
+            secFloat: "Bouton flottant",
+            lblAvatarUrl: "URL de l'avatar (vide = intégré)",
+            phAvatarUrl: "https://… URL de l'image",
+            btnUpload: "Téléverser une image",
+            btnClearAvatar: "Effacer l'avatar",
+            lblHideFloat: "Masquer le bouton flottant",
+            lblFloatLocked: "Verrouiller la position flottante",
+            lblAvatarFsOnly: "Avatar seulement en plein écran",
+            btnResetFloat: "Réinitialiser la position flottante",
+            hintFloat: "Touchez le bouton flottant pour ouvrir ce panneau ; s'il est masqué, utilisez le raccourci {key}.",
+            secHost: "Liste blanche de sites",
+            hintHost: "Les portails et réseaux sociaux sont désactivés par défaut ; un site ajouté est forcé (sous-domaines inclus).",
+            phHostInput: "example.com (plusieurs lignes ou virgules)",
+            btnHostAdd: "Ajouter un domaine",
+            btnHostAddCur: "Ajouter le site actuel",
+            btnHostExport: "Exporter la liste",
+            btnHostImport: "Importer la liste",
+            wlEmpty: "Aucun site ajouté",
+            wlThisSite: "(ce site)",
+            lblDelete: "Supprimer",
+            secData: "Données",
+            btnSave: "Enregistrer",
+            hintSave: "Les changements s'appliquent immédiatement ; l'enregistrement écrit dans le stockage du gestionnaire (localStorage en secours).",
+            btnExportCur: "Exporter l'actuel",
+            btnImportCfg: "Importer la config",
+            btnBackup: "Sauvegarder tout",
+            btnRestore: "Restaurer la sauvegarde",
+            btnReset: "Réinitialiser",
+            lblSiteInfo: "Site actuel",
+            lblStorage: "Stockage",
+            storeGM: "Stockage du gestionnaire",
+            lblLock: "Verrouiller (anti-fausse manip)",
+            lblUnlock: "Verrouillé (toucher pour déverrouiller)",
+            detectPrefix: "Détection → titre : ",
+            detectEpisode: "Épisode : ",
+            detectSource: "Source : ",
+            srcCustom: "texte personnalisé",
+            srcAuto: "détection auto",
+            detectNone: "non détecté",
+            diagTabTitle: "Diagnostic | titre de l'onglet",
+            diagHeadArea: "Zone du titre",
+            diagJsonLd: "JSON-LD",
+            diagIq: "Spécifique iQIYI",
+            diagOldCover: "Ancienne superposition",
+            diagPurged: "{n} supprimés",
+            diagNone: "aucun",
+            diagNode: "Nœud du titre",
+            diagHost: "Hôte",
+            diagFs: "Plein écran",
+            diagRole: "Rôle",
+            diagInFrame: "dans le cadre",
+            diagParent: "page parente",
+            diagCompat: "Repli de compatibilité",
+            diagCompatOn: "activé",
+            diagCompatOff: "désactivé",
+            diagCompatBySite: "mémorisé par site",
+            toastSaved: "Réglages enregistrés (conservés après redémarrage)",
+            toastSaveFail: "Échec de l'enregistrement : le navigateur ou l'extension refuse l'écriture",
+            toastAvatarUrl: "URL de l'avatar mise à jour",
+            toastAvatarBuiltin: "Avatar intégré restauré",
+            toastFloatOn: "Réglages flottants affichés",
+            toastFloatOff: "Bouton flottant masqué ; ouvrez les réglages par le raccourci ou le menu du gestionnaire",
+            toastFloatLocked: "Position flottante verrouillée",
+            toastFloatUnlocked: "Déverrouillé ; vous pouvez déplacer le bouton flottant",
+            toastFloatReset: "Replacé en haut à droite",
+            toastAvatarUpdated: "Avatar mis à jour",
+            toastImgFail: "Échec de lecture de l'image",
+            toastOpenFail: "Impossible d'ouvrir les réglages, actualisez la page et réessayez",
+            toastOpenFailMenu: "Impossible d'ouvrir les réglages, utilisez le menu du gestionnaire ou Alt+S",
+            toastCreatePanelFail: "Échec de création du panneau de réglages : ",
+            toastPosSaved: "Position flottante enregistrée",
+            toastWlRemoved: "Retiré de la liste blanche : {h}",
+            toastWlNoHost: "Aucun domaine valide trouvé",
+            toastWlAdded: "{n} site(s) ajouté(s), actualisez pour appliquer",
+            toastWlExists: "Ces sites sont déjà dans la liste",
+            toastWlEmpty: "La liste blanche est vide",
+            toastWlExported: "{n} site(s) exporté(s)",
+            toastWlExportFail: "Échec de l'export : {msg}",
+            toastReadFail: "Échec de lecture du fichier",
+            alertImportOk: "{n} réglages importés, la page va s'actualiser",
+            alertImportBad: "Fichier de configuration invalide !",
+            alertNoConfig: "Aucun réglage enregistré trouvé",
+            alertBackupOk: "{n} réglages exportés (tous les sites) ; utilisez « Restaurer la sauvegarde » après réinstallation",
+            alertRestoreOk: "{n} réglages restaurés, la page va s'actualiser",
+            alertRestoreBad: "Fichier de sauvegarde invalide !",
+            alertForeignBackup: "Cette sauvegarde provient de {script}. L'importer quand même ?",
+            confirmReset: "Réinitialiser aux valeurs par défaut ?",
+            gearTitle: "Réglages d'affichage (toucher pour ouvrir)",
+            gearTitleLocked: "Réglages d'affichage (position verrouillée, toucher pour ouvrir)",
+            gearTitleFree: "Réglages d'affichage (déplaçable ; verrouillage dans le panneau)"
+        }
+    };
+
+    // 语言偏好单独存一个键（不进站点配置，也不参与预设/导入导出/重置），默认中文。
+    // 优先油猴存储 GM_getValue/GM_setValue；管理器不给存储时退回 localStorage，键名都是 evi-lang。
+    let __eviLangCache = null;
+    function readLang() {
+        if (__eviLangCache) return __eviLangCache;
+        let v = null;
+        try {
+            if (typeof GM_getValue === 'function') {
+                const g = GM_getValue(KV_LANG, null);
+                if (g !== null && g !== undefined && g !== '') v = String(g);
+            }
+        } catch (e) {}
+        if (v === null) {
+            try { v = localStorage.getItem(KV_LANG); } catch (e) { v = null; }
+        }
+        v = String(v || '').trim().toLowerCase().slice(0, 2);
+        __eviLangCache = (v === 'en' || v === 'fr') ? v : 'zh';
+        return __eviLangCache;
+    }
+    function writeLang(v) {
+        const lang = (v === 'en' || v === 'fr') ? v : 'zh';
+        __eviLangCache = lang;
+        try { if (typeof GM_setValue === 'function') GM_setValue(KV_LANG, lang); } catch (e) {}
+        try { localStorage.setItem(KV_LANG, lang); } catch (e) {}
+        return lang;
+    }
+    // 取字典文案；缺键回退中文，再缺回退键名。{name} 形式的占位符按 subs 替换。
+    function tr(key, subs) {
+        const pack = I18N[readLang()] || I18N.zh;
+        let s = pack[key];
+        if (s === undefined || s === null) s = I18N.zh[key];
+        if (s === undefined || s === null) return String(key);
+        s = String(s);
+        if (subs) {
+            s = s.replace(/\{(\w+)\}/g, function (m, k) {
+                return (subs[k] === undefined || subs[k] === null) ? m : String(subs[k]);
+            });
+        }
+        return s;
+    }
+    function themeLabel(k) {
+        const s = I18N[readLang()] ? I18N[readLang()]['theme_' + k] : null;
+        return s || (THEMES[k] && THEMES[k].name) || String(k);
+    }
+    function paletteLabel(k) {
+        const s = I18N[readLang()] ? I18N[readLang()]['pal_' + k] : null;
+        return s || (RAINBOW_PALETTES[k] && RAINBOW_PALETTES[k].name) || String(k);
+    }
+
     function buildPanelCSS() {
         const theme = getTheme();
         return `
@@ -6330,6 +6852,44 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 font-size: 16px;
             }
             #episode-title-settings-panel .ets-close:hover { opacity: 1; }
+            #episode-title-settings-panel .ets-header-title {
+                flex: 1 1 auto;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            /* 中 / EN / FR：与分区标签同一套药丸样式，必须盖掉全局 button{width:100%} */
+            #episode-title-settings-panel .ets-lang {
+                display: flex !important;
+                align-items: center;
+                gap: 4px;
+                margin: 0 10px 0 8px;
+                flex: 0 0 auto;
+            }
+            #episode-title-settings-panel .ets-lang-btn {
+                width: auto !important;
+                min-width: 30px !important;
+                margin: 0 !important;
+                margin-top: 0 !important;
+                padding: 3px 7px !important;
+                min-height: 0 !important;
+                border-radius: 999px !important;
+                font-size: 11px !important;
+                line-height: 1.2 !important;
+                background: rgba(255,255,255,0.06) !important;
+                color: #ccc !important;
+                border: 1px solid ${theme.panelBorder} !important;
+                cursor: pointer !important;
+                white-space: nowrap !important;
+                -webkit-tap-highlight-color: transparent !important;
+            }
+            #episode-title-settings-panel .ets-lang-btn.ets-lang-on {
+                color: #fff !important;
+                border-color: ${theme.accent} !important;
+                background: rgba(255,255,255,0.16) !important;
+                box-shadow: inset 0 0 0 1px ${theme.accent} !important;
+            }
             #episode-title-settings-panel .ets-body {
                 padding: 12px 16px;
                 max-height: min(70vh, calc(100vh - 120px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
@@ -6854,7 +7414,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             }
             if (!panelEl || !panelEl.isConnected) {
                 try { createPanel(); } catch (e1) {
-                    try { showToast('创建设置面板失败: ' + (e1 && e1.message)); } catch (e2) {}
+                    try { showToast(tr('toastCreatePanelFail') + (e1 && e1.message)); } catch (e2) {}
                     return false;
                 }
             }
@@ -6944,7 +7504,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             return true;
         } catch (err) {
             try { console.warn('[ets] openSettingsPanel', err); } catch (e) {}
-            try { showToast('打开设置失败，请刷新后重试'); } catch (e) {}
+            try { showToast(tr('toastOpenFail')); } catch (e) {}
             return false;
         }
     }
@@ -6967,194 +7527,199 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         panelEl.id = 'episode-title-settings-panel';
         const panelHTML = `
             <div class="ets-header">
-                <span>📺 显示设置</span>
+                <span class="ets-header-title">📺 ${tr('panelTitle')}</span>
+                <span class="ets-lang" role="group" aria-label="Language">
+                    <button type="button" class="ets-lang-btn${readLang() === 'zh' ? ' ets-lang-on' : ''}" data-ets-lang="zh" title="中文">中</button>
+                    <button type="button" class="ets-lang-btn${readLang() === 'en' ? ' ets-lang-on' : ''}" data-ets-lang="en" title="English">EN</button>
+                    <button type="button" class="ets-lang-btn${readLang() === 'fr' ? ' ets-lang-on' : ''}" data-ets-lang="fr" title="Français">FR</button>
+                </span>
                 <span class="ets-close">✕</span>
             </div>
             <div class="ets-tabs" role="tablist">
-                <button type="button" class="ets-tab ets-tab-on" data-ets-tab="main">总开关</button>
-                <button type="button" class="ets-tab" data-ets-tab="layout">布局</button>
-                <button type="button" class="ets-tab" data-ets-tab="style">外观</button>
-                <button type="button" class="ets-tab" data-ets-tab="posFs">全屏位置</button>
-                <button type="button" class="ets-tab" data-ets-tab="posWin">非全屏</button>
-                <button type="button" class="ets-tab" data-ets-tab="behavior">行为</button>
-                <button type="button" class="ets-tab" data-ets-tab="hotkey">快捷键</button>
-                <button type="button" class="ets-tab" data-ets-tab="float">悬浮</button>
-                <button type="button" class="ets-tab" data-ets-tab="host">白名单</button>
-                <button type="button" class="ets-tab" data-ets-tab="data">数据</button>
+                <button type="button" class="ets-tab ets-tab-on" data-ets-tab="main">${tr('tabMain')}</button>
+                <button type="button" class="ets-tab" data-ets-tab="layout">${tr('tabLayout')}</button>
+                <button type="button" class="ets-tab" data-ets-tab="style">${tr('tabStyle')}</button>
+                <button type="button" class="ets-tab" data-ets-tab="posFs">${tr('tabPosFs')}</button>
+                <button type="button" class="ets-tab" data-ets-tab="posWin">${tr('tabPosWin')}</button>
+                <button type="button" class="ets-tab" data-ets-tab="behavior">${tr('tabBehavior')}</button>
+                <button type="button" class="ets-tab" data-ets-tab="hotkey">${tr('tabHotkey')}</button>
+                <button type="button" class="ets-tab" data-ets-tab="float">${tr('tabFloat')}</button>
+                <button type="button" class="ets-tab" data-ets-tab="host">${tr('tabHost')}</button>
+                <button type="button" class="ets-tab" data-ets-tab="data">${tr('tabData')}</button>
             </div>
             <div class="ets-body">
 
                 <div class="ets-sec ets-sec-on" data-ets-sec="main">
-                <div class="ets-divider">总开关</div>
-                <label><input type="checkbox" id="ets-enabled"> 启用显示</label>
-                <label><input type="checkbox" id="ets-perSite"> 按网站独立配置</label>
+                <div class="ets-divider">${tr('secMain')}</div>
+                <label><input type="checkbox" id="ets-enabled"> ${tr('lblEnabled')}</label>
+                <label><input type="checkbox" id="ets-perSite"> ${tr('lblPerSite')}</label>
                 <div class="ets-row">
-                    <button id="ets-preset-pc" class="ets-half-btn">电脑</button>
-                    <button id="ets-preset-mobile" class="ets-half-btn">手机</button>
-                    <button id="ets-preset-minimal" class="ets-half-btn">极简</button>
+                    <button id="ets-preset-pc" class="ets-half-btn">${tr('presetPc')}</button>
+                    <button id="ets-preset-mobile" class="ets-half-btn">${tr('presetMobile')}</button>
+                    <button id="ets-preset-minimal" class="ets-half-btn">${tr('presetMinimal')}</button>
                 </div>
                 </div>
 
                 <div class="ets-sec" data-ets-sec="layout">
-                <div class="ets-divider">布局与内容</div>
-                <label>水平位置</label>
+                <div class="ets-divider">${tr('secLayout')}</div>
+                <label>${tr('lblPosition')}</label>
                 <select id="ets-position">
-                    <option value="left">左侧</option>
-                    <option value="center">居中</option>
-                    <option value="right">右侧</option>
+                    <option value="left">${tr('optLeft')}</option>
+                    <option value="center">${tr('optCenter')}</option>
+                    <option value="right">${tr('optRight')}</option>
                 </select>
-                <label>排列方向</label>
+                <label>${tr('lblLayout')}</label>
                 <select id="ets-layout">
-                    <option value="vertical">竖排</option>
-                    <option value="horizontal">横排</option>
+                    <option value="vertical">${tr('optVertical')}</option>
+                    <option value="horizontal">${tr('optHorizontal')}</option>
                 </select>
-                <label>竖排换列方向</label>
+                <label>${tr('lblVerticalDir')}</label>
                 <select id="ets-verticalDir">
-                    <option value="lr">从左到右</option>
-                    <option value="rl">从右到左</option>
+                    <option value="lr">${tr('optLr')}</option>
+                    <option value="rl">${tr('optRl')}</option>
                 </select>
-                <label>显示内容</label>
+                <label>${tr('lblDisplayMode')}</label>
                 <select id="ets-displayMode">
-                    <option value="both">剧名 + 集数</option>
-                    <option value="title">仅剧名</option>
-                    <option value="episode">仅集数</option>
+                    <option value="both">${tr('optBoth')}</option>
+                    <option value="title">${tr('optTitleOnly')}</option>
+                    <option value="episode">${tr('optEpisodeOnly')}</option>
                 </select>
-                <label><input type="checkbox" id="ets-compactEp"> 剧名+集数合并显示</label>
-                <label>列数</label>
+                <label><input type="checkbox" id="ets-compactEp"> ${tr('lblCompactEp')}</label>
+                <label>${tr('lblColumns')}</label>
                 <select id="ets-columns">
-                    <option value="auto">自动（放不下再折列）</option>
-                    <option value="1">单列</option>
-                    <option value="2">双列</option>
-                    <option value="3">三列</option>
+                    <option value="auto">${tr('optColumnsAuto')}</option>
+                    <option value="1">${tr('optCol1')}</option>
+                    <option value="2">${tr('optCol2')}</option>
+                    <option value="3">${tr('optCol3')}</option>
                 </select>
-                <label>列间距: <span id="ets-colGap-val">${config.columnGap}</span>px</label>
-                <div class="ets-range-row"><input type="range" id="ets-colGap" min="0" max="40" step="2" value="${config.columnGap}"><button type="button" class="ets-lock-btn" data-lock-for="ets-colGap" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label><input type="checkbox" id="ets-uprightDigits"> 数字/字母竖立</label>
-                <label><input type="checkbox" id="ets-centerRestCols"> 首列居中，其余列靠底</label>
-                <label>自定义文字（留空自动识别）</label>
-                <input type="text" id="ets-customText" placeholder="留空自动识别" value="${escapeAttr(config.customText)}">
+                <label>${tr('lblColGap')}${tr('colon')}<span id="ets-colGap-val">${config.columnGap}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-colGap" min="0" max="40" step="2" value="${config.columnGap}"><button type="button" class="ets-lock-btn" data-lock-for="ets-colGap" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
+                <label><input type="checkbox" id="ets-uprightDigits"> ${tr('lblUprightDigits')}</label>
+                <label><input type="checkbox" id="ets-centerRestCols"> ${tr('lblCenterRestCols')}</label>
+                <label>${tr('lblCustomText')}</label>
+                <input type="text" id="ets-customText" placeholder="${tr('phCustomText')}" value="${escapeAttr(config.customText)}">
                 </div>
 
                 <div class="ets-sec" data-ets-sec="style">
-                <div class="ets-divider">外观样式</div>
-                <label>主题</label>
+                <div class="ets-divider">${tr('secStyle')}</div>
+                <label>${tr('lblTheme')}</label>
                 <select id="ets-theme">
-                    ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
+                    ${Object.keys(THEMES).map((k) => '<option value="' + k + '">' + themeLabel(k) + '</option>').join('')}
                 </select>
-                <label>全屏字号: <span id="ets-fontSize-val">${config.fontSize}</span>px</label>
-                <div class="ets-range-row"><input type="range" id="ets-fontSize" min="16" max="80" value="${config.fontSize}"><button type="button" class="ets-lock-btn" data-lock-for="ets-fontSize" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label>非全屏字号: <span id="ets-fontSizeWindow-val">${config.fontSizeWindow || 0}</span>px（0=跟随全屏）</label>
-                <div class="ets-range-row"><input type="range" id="ets-fontSizeWindow" min="0" max="80" value="${config.fontSizeWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-fontSizeWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label>集数字号: <span id="ets-epSize-val">${config.episodeFontSize || '自动'}</span>${config.episodeFontSize ? 'px' : '（0=自动）'}</label>
-                <div class="ets-range-row"><input type="range" id="ets-epSize" min="0" max="60" step="2" value="${config.episodeFontSize}"><button type="button" class="ets-lock-btn" data-lock-for="ets-epSize" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label>字体粗细</label>
+                <label>${tr('lblFontSize')}${tr('colon')}<span id="ets-fontSize-val">${config.fontSize}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-fontSize" min="16" max="80" value="${config.fontSize}"><button type="button" class="ets-lock-btn" data-lock-for="ets-fontSize" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
+                <label>${tr('lblFontSizeWindow')}${tr('colon')}<span id="ets-fontSizeWindow-val">${config.fontSizeWindow || 0}</span>px${tr('lblFollowFullscreen')}</label>
+                <div class="ets-range-row"><input type="range" id="ets-fontSizeWindow" min="0" max="80" value="${config.fontSizeWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-fontSizeWindow" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
+                <label>${tr('lblEpSize')}${tr('colon')}<span id="ets-epSize-val">${config.episodeFontSize || tr('valAuto')}</span>${config.episodeFontSize ? 'px' : tr('lblEpAuto')}</label>
+                <div class="ets-range-row"><input type="range" id="ets-epSize" min="0" max="60" step="2" value="${config.episodeFontSize}"><button type="button" class="ets-lock-btn" data-lock-for="ets-epSize" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
+                <label>${tr('lblFontWeight')}</label>
                 <select id="ets-fontWeight">
-                    <option value="400">普通</option>
-                    <option value="700">粗体</option>
-                    <option value="900">特粗</option>
+                    <option value="400">${tr('optWeightNormal')}</option>
+                    <option value="700">${tr('optWeightBold')}</option>
+                    <option value="900">${tr('optWeightBlack')}</option>
                 </select>
-                <label>文字颜色</label>
+                <label>${tr('lblColor')}</label>
                 <input type="color" id="ets-color" value="${config.color}">
-                <label><input type="checkbox" id="ets-rainbow"> 炫彩渐变字</label>
-                <label>渐变配色</label>
+                <label><input type="checkbox" id="ets-rainbow"> ${tr('lblRainbow')}</label>
+                <label>${tr('lblRainbowStyle')}</label>
                 <select id="ets-rainbowStyle">
-                    ${Object.entries(RAINBOW_PALETTES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
+                    ${Object.keys(RAINBOW_PALETTES).map((k) => '<option value="' + k + '">' + paletteLabel(k) + '</option>').join('')}
                 </select>
-                <label>背景透明度: <span id="ets-bgOpacity-val">${config.bgOpacity}</span></label>
-                <div class="ets-range-row"><input type="range" id="ets-bgOpacity" min="0" max="1" step="0.05" value="${config.bgOpacity}"><button type="button" class="ets-lock-btn" data-lock-for="ets-bgOpacity" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <label>${tr('lblBgOpacity')}${tr('colon')}<span id="ets-bgOpacity-val">${config.bgOpacity}</span></label>
+                <div class="ets-range-row"><input type="range" id="ets-bgOpacity" min="0" max="1" step="0.05" value="${config.bgOpacity}"><button type="button" class="ets-lock-btn" data-lock-for="ets-bgOpacity" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
                 </div>
 
                 <div class="ets-sec" data-ets-sec="posFs">
-                <div class="ets-divider">全屏位置</div>
-                <label>垂直位置: <span id="ets-offsetY-val">${config.offsetY}</span>%（0%=贴顶，100%=贴底）</label>
-                <div class="ets-range-row"><input type="range" id="ets-offsetY" min="0" max="100" value="${config.offsetY}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetY" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label>垂直偏移: <span id="ets-offsetYPx-val">${config.offsetYPx || 0}</span>px</label>
-                <div class="ets-range-row"><input type="range" id="ets-offsetYPx" min="-120" max="120" step="2" value="${config.offsetYPx || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYPx" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label>水平偏移: <span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px</label>
-                <div class="ets-range-row"><input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetXPx" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <div class="ets-divider">${tr('secPosFs')}</div>
+                <label>${tr('lblOffsetY')}${tr('colon')}<span id="ets-offsetY-val">${config.offsetY}</span>$${tr('lblOffsetYHint')}</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetY" min="0" max="100" value="${config.offsetY}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetY" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
+                <label>${tr('lblOffsetYPx')}${tr('colon')}<span id="ets-offsetYPx-val">${config.offsetYPx || 0}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetYPx" min="-120" max="120" step="2" value="${config.offsetYPx || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYPx" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
+                <label>${tr('lblOffsetXPx')}${tr('colon')}<span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetXPx" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
                 </div>
 
                 <div class="ets-sec" data-ets-sec="posWin">
-                <div class="ets-divider">非全屏位置（页面模式）</div>
-                <label>垂直位置: <span id="ets-offsetYWindow-val">${config.offsetYWindow}</span>%（0%=贴顶，100%=贴底）</label>
-                <div class="ets-range-row"><input type="range" id="ets-offsetYWindow" min="0" max="100" value="${config.offsetYWindow}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label>垂直偏移: <span id="ets-offsetYPxWindow-val">${config.offsetYPxWindow || 0}</span>px</label>
-                <div class="ets-range-row"><input type="range" id="ets-offsetYPxWindow" min="-120" max="120" step="2" value="${config.offsetYPxWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYPxWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
-                <label>水平偏移: <span id="ets-offsetXPxWindow-val">${config.offsetXPxWindow || 0}</span>px</label>
-                <div class="ets-range-row"><input type="range" id="ets-offsetXPxWindow" min="-200" max="200" step="2" value="${config.offsetXPxWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetXPxWindow" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <div class="ets-divider">${tr('secPosWin')}</div>
+                <label>${tr('lblOffsetY')}${tr('colon')}<span id="ets-offsetYWindow-val">${config.offsetYWindow}</span>$${tr('lblOffsetYHint')}</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetYWindow" min="0" max="100" value="${config.offsetYWindow}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYWindow" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
+                <label>${tr('lblOffsetYPx')}${tr('colon')}<span id="ets-offsetYPxWindow-val">${config.offsetYPxWindow || 0}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetYPxWindow" min="-120" max="120" step="2" value="${config.offsetYPxWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYPxWindow" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
+                <label>${tr('lblOffsetXPx')}${tr('colon')}<span id="ets-offsetXPxWindow-val">${config.offsetXPxWindow || 0}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetXPxWindow" min="-200" max="200" step="2" value="${config.offsetXPxWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetXPxWindow" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
                 </div>
 
                 <div class="ets-sec" data-ets-sec="behavior">
-                <div class="ets-divider">显示行为</div>
-                <label><input type="checkbox" id="ets-animation"> 启用入场动画</label>
-                <label><input type="checkbox" id="ets-replayAnim"> 切集时重播入场动画</label>
-                <label><input type="checkbox" id="ets-adaptive"> 小屏自动缩小字号</label>
-                <label><input type="checkbox" id="ets-autoHideFullscreen"> 全屏时隐藏标题</label>
-                <label><input type="checkbox" id="ets-fullscreenOnly"> 仅全屏时显示标题</label>
-                <label><input type="checkbox" id="ets-touchMode"> 启用触摸手势</label>
-                <label>沉浸淡出: <span id="ets-immersiveFade-val">${config.immersiveFade}</span>s（0=常显）</label>
-                <div class="ets-range-row"><input type="range" id="ets-immersiveFade" min="0" max="60" step="5" value="${config.immersiveFade}"><button type="button" class="ets-lock-btn" data-lock-for="ets-immersiveFade" title="锁定防误触" aria-label="锁定">🔓</button></div>
+                <div class="ets-divider">${tr('secBehavior')}</div>
+                <label><input type="checkbox" id="ets-animation"> ${tr('lblAnimation')}</label>
+                <label><input type="checkbox" id="ets-replayAnim"> ${tr('lblReplayAnim')}</label>
+                <label><input type="checkbox" id="ets-adaptive"> ${tr('lblAdaptive')}</label>
+                <label><input type="checkbox" id="ets-autoHideFullscreen"> ${tr('lblAutoHideFs')}</label>
+                <label><input type="checkbox" id="ets-fullscreenOnly"> ${tr('lblOnlyFs')}</label>
+                <label><input type="checkbox" id="ets-touchMode"> ${tr('lblTouchMode')}</label>
+                <label>${tr('lblImmersiveFade')}${tr('colon')}<span id="ets-immersiveFade-val">${config.immersiveFade}</span>s${tr('lblFadeHint')}</label>
+                <div class="ets-range-row"><input type="range" id="ets-immersiveFade" min="0" max="60" step="5" value="${config.immersiveFade}"><button type="button" class="ets-lock-btn" data-lock-for="ets-immersiveFade" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
                 </div>
 
                 <div class="ets-sec" data-ets-sec="hotkey">
-                <div class="ets-divider">快捷键</div>
-                <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
-                <label>打开设置: <span id="ets-hotkeySettings" class="ets-kbd">${config.hotkeySettings}</span> <button id="ets-setSettingsKey" class="ets-mini-btn">修改</button></label>
+                <div class="ets-divider">${tr('secHotkey')}</div>
+                <label>${tr('lblHotkeyToggle')}${tr('colon')}<span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">${tr('btnEdit')}</button></label>
+                <label>${tr('lblHotkeySettings')}${tr('colon')}<span id="ets-hotkeySettings" class="ets-kbd">${config.hotkeySettings}</span> <button id="ets-setSettingsKey" class="ets-mini-btn">${tr('btnEdit')}</button></label>
                 </div>
 
                 <div class="ets-sec" data-ets-sec="float">
-                <div class="ets-divider">悬浮按钮</div>
-                <label>头像图片地址（留空 = 内置）</label>
+                <div class="ets-divider">${tr('secFloat')}</div>
+                <label>${tr('lblAvatarUrl')}</label>
                 <img class="ets-avatar-preview" id="ets-avatarPreview" alt="">
-                <input type="text" id="ets-avatarUrl" data-nonpreset placeholder="https://… 图片地址" value="${escapeAttr(config.avatarUrl)}">
+                <input type="text" id="ets-avatarUrl" data-nonpreset placeholder="${tr('phAvatarUrl')}" value="${escapeAttr(config.avatarUrl)}">
                 <div class="ets-row">
-                    <button id="ets-avatarUpload" class="ets-half-btn">上传图片</button>
-                    <button id="ets-avatarClear" class="ets-half-btn">清除头像</button>
+                    <button id="ets-avatarUpload" class="ets-half-btn">${tr('btnUpload')}</button>
+                    <button id="ets-avatarClear" class="ets-half-btn">${tr('btnClearAvatar')}</button>
                 </div>
                 <input type="file" id="ets-avatarFile" data-nonpreset accept="image/*" style="display:none">
-                <label data-nonpreset><input type="checkbox" id="ets-hideFloatSettings"> 隐藏悬浮按钮</label>
-                <label data-nonpreset><input type="checkbox" id="ets-floatLocked"> 锁定悬浮位置</label>
-                <label data-nonpreset><input type="checkbox" id="ets-avatarFsOnly"> 头像仅全屏显示</label>
+                <label data-nonpreset><input type="checkbox" id="ets-hideFloatSettings"> ${tr('lblHideFloat')}</label>
+                <label data-nonpreset><input type="checkbox" id="ets-floatLocked"> ${tr('lblFloatLocked')}</label>
+                <label data-nonpreset><input type="checkbox" id="ets-avatarFsOnly"> ${tr('lblAvatarFsOnly')}</label>
                 <div class="ets-row" data-nonpreset style="margin-top:4px">
-                    <button id="ets-floatResetPos" class="ets-half-btn">重置悬浮位置</button>
+                    <button id="ets-floatResetPos" class="ets-half-btn">${tr('btnResetFloat')}</button>
                 </div>
-                <div class="ets-hint">点悬浮按钮打开本面板；隐藏时可用快捷键 ${config.hotkeySettings}。</div>
+                <div class="ets-hint">${tr('hintFloat', { key: config.hotkeySettings })}</div>
                 </div>
 
                 <div class="ets-sec" data-ets-sec="host">
-                <div class="ets-divider">站点白名单</div>
-                <div class="ets-hint">门户/社交等默认不启动；加入后强制启用（含子域）。</div>
-                <input type="text" id="ets-hostInput" data-nonpreset placeholder="example.com（可多行/逗号分隔）">
+                <div class="ets-divider">${tr('secHost')}</div>
+                <div class="ets-hint">${tr('hintHost')}</div>
+                <input type="text" id="ets-hostInput" data-nonpreset placeholder="${tr('phHostInput')}">
                 <div class="ets-row" data-nonpreset>
-                    <button id="ets-hostAdd" class="ets-half-btn">添加域名</button>
-                    <button id="ets-hostAddCur" class="ets-half-btn">加入当前站点</button>
+                    <button id="ets-hostAdd" class="ets-half-btn">${tr('btnHostAdd')}</button>
+                    <button id="ets-hostAddCur" class="ets-half-btn">${tr('btnHostAddCur')}</button>
                 </div>
                 <div class="ets-row" data-nonpreset>
-                    <button id="ets-hostExport" class="ets-half-btn">导出名单</button>
-                    <button id="ets-hostImport" class="ets-half-btn">导入名单</button>
+                    <button id="ets-hostExport" class="ets-half-btn">${tr('btnHostExport')}</button>
+                    <button id="ets-hostImport" class="ets-half-btn">${tr('btnHostImport')}</button>
                 </div>
                 <input type="file" id="ets-hostFile" data-nonpreset accept=".txt,.json,text/plain,application/json" style="display:none">
                 <div id="ets-hostList" data-nonpreset></div>
                 </div>
 
                 <div class="ets-sec" data-ets-sec="data">
-                <div class="ets-divider">数据管理</div>
-                <button id="ets-save">保存设置</button>
-                <div class="ets-hint">调整后即时生效；保存写入油猴存储（localStorage 兜底）。</div>
+                <div class="ets-divider">${tr('secData')}</div>
+                <button id="ets-save">${tr('btnSave')}</button>
+                <div class="ets-hint">${tr('hintSave')}</div>
                 <div class="ets-row">
-                    <button id="ets-export" class="ets-half-btn">导出当前</button>
-                    <button id="ets-import" class="ets-half-btn">导入配置</button>
+                    <button id="ets-export" class="ets-half-btn">${tr('btnExportCur')}</button>
+                    <button id="ets-import" class="ets-half-btn">${tr('btnImportCfg')}</button>
                 </div>
                 <input type="file" id="ets-fileInput" accept=".json" style="display:none">
                 <div class="ets-row">
-                    <button id="ets-backup" class="ets-half-btn">备份全部</button>
-                    <button id="ets-restore" class="ets-half-btn">恢复备份</button>
+                    <button id="ets-backup" class="ets-half-btn">${tr('btnBackup')}</button>
+                    <button id="ets-restore" class="ets-half-btn">${tr('btnRestore')}</button>
                 </div>
                 <input type="file" id="ets-backupInput" accept=".json" style="display:none">
-                <button id="ets-reset">重置默认</button>
-                <div id="ets-detectState" class="ets-site-info">识别结果 → 剧名：—　集数：—</div>
+                <button id="ets-reset">${tr('btnReset')}</button>
+                <div id="ets-detectState" class="ets-site-info">${tr('detectPrefix')}—${tr('space')}${tr('detectEpisode')}—</div>
                 <div id="ets-diagBox" class="ets-site-info" style="white-space:pre-line"></div>
-                <div class="ets-site-info">当前站点: ${location.hostname}　存储: ${gmStoreReady() ? '油猴存储' : 'localStorage'}</div>
+                <div class="ets-site-info">${tr('lblSiteInfo')}${tr('colon')}${location.hostname}${tr('space')}${tr('lblStorage')}${tr('colon')}${gmStoreReady() ? tr('storeGM') : 'localStorage'}</div>
                 </div>
             </div>
         `;
@@ -7178,6 +7743,37 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         refreshPresetButtons();
         refreshDetectState(); // 面板一打开就是最新识别状态
         try { syncPanelWindowClass(); } catch (e) { /* ignore */ } // v12.6.7.0.0：非全屏减半
+    }
+
+    // 切语言后整块重建面板：模板里的文案全部取自字典，重建即全部刷新；
+    // 保留当前所在分区与显示状态，避免切语言时跳回「总开关」或被收起。
+    function rebuildPanelKeepTab() {
+        let tabKey = 'main';
+        let wasVisible = false;
+        try {
+            wasVisible = !!isPanelVisible();
+            const on = panelEl && panelEl.querySelector('.ets-tab.ets-tab-on');
+            if (on) tabKey = on.getAttribute('data-ets-tab') || 'main';
+        } catch (e) {}
+        createPanel();
+        try { mountOverlays(); } catch (e) {}
+        try { MP.mount(panelEl); } catch (e) {}
+        if (wasVisible && panelEl) {
+            panelEl.style.display = 'block';
+            // 重建后补回 openSettingsPanel 写在行内的那几项，避免被站点高层浮层盖住
+            try {
+                panelEl.style.setProperty('visibility', 'visible', 'important');
+                panelEl.style.setProperty('opacity', '1', 'important');
+                panelEl.style.setProperty('pointer-events', 'auto', 'important');
+                panelEl.style.setProperty('z-index', '2147483647', 'important');
+            } catch (e) {}
+        }
+        try {
+            const tab = panelEl && panelEl.querySelector('.ets-tab[data-ets-tab="' + tabKey + '"]');
+            if (tab) tab.click();
+        } catch (e) {}
+        try { clampPanelIntoView(); } catch (e) {}
+        try { if (gearEl) applyGearPosition(); } catch (e) {}
     }
 
     function bindPanelEvents() {
@@ -7204,6 +7800,24 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             };
         });
 
+        // 语言切换（中 / EN / FR）：高亮当前语言，写入 evi-lang 后立刻按新语言重建面板
+        panelEl.querySelectorAll('.ets-lang-btn').forEach(btn => {
+            const code = btn.getAttribute('data-ets-lang');
+            btn.classList.toggle('ets-lang-on', code === readLang());
+            btn.addEventListener('mousedown', (e) => { try { e.stopPropagation(); } catch (err) {} });
+            btn.addEventListener('touchstart', (e) => { try { e.stopPropagation(); } catch (err) {} }, { passive: true });
+            btn.onclick = (e) => {
+                try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+                if (!code || code === readLang()) return;
+                writeLang(code);
+                try {
+                    rebuildPanelKeepTab();
+                } catch (err) {
+                    try { console.warn('[ets] lang', err); } catch (e2) {}
+                }
+            };
+        });
+
         const enabledEl = panelEl.querySelector('#ets-enabled');
         enabledEl.checked = config.enabled;
         enabledEl.onchange = () => { config.enabled = enabledEl.checked; saveConfig(); applyTitleStyle(); };
@@ -7224,15 +7838,15 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (!wlListEl) return;
             const list = customHostsList();
             if (!list.length) {
-                etsSetHTML(wlListEl, '<div class="ets-hint" style="opacity:.65">还没有添加站点</div>');
+                etsSetHTML(wlListEl, '<div class="ets-hint" style="opacity:.65">' + tr('wlEmpty') + '</div>');
                 return;
             }
             const cur = normalizeHostEntry(location.hostname);
             const html = list.map((h, i) => {
-                const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80">（本站）</span>' : '';
+                const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80">' + tr('wlThisSite') + '</span>' : '';
                 return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.1);font-size:12px;color:#ddd">' +
                     '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + h + on + '</span>' +
-                    '<button type="button" data-wl-del="' + i + '" style="flex:none;padding:3px 8px;border-radius:6px;border:0;background:#333;color:#eee;font-size:11px;cursor:pointer">删除</button></div>';
+                    '<button type="button" data-wl-del="' + i + '" style="flex:none;padding:3px 8px;border-radius:6px;border:0;background:#333;color:#eee;font-size:11px;cursor:pointer">' + tr('lblDelete') + '</button></div>';
             }).join('');
             if (!etsSetHTML(wlListEl, html)) return;
             wlListEl.querySelectorAll('[data-wl-del]').forEach((btn) => {
@@ -7243,20 +7857,20 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     arr.splice(i, 1);
                     writeCustomHosts(arr);
                     renderWlList();
-                    try { showToast('已移出白名单：' + gone); } catch (e) {}
+                    try { showToast(tr('toastWlRemoved', { h: gone })); } catch (e) {}
                 };
             });
         };
         const addWlHosts = (raw, quiet) => {
             const incoming = wlParseHostsText(raw);
-            if (!incoming.length) { if (!quiet) { try { showToast('没有识别到有效域名'); } catch (e) {} } return 0; }
+            if (!incoming.length) { if (!quiet) { try { showToast(tr('toastWlNoHost')); } catch (e) {} } return 0; }
             const arr = customHostsList();
             let added = 0;
             incoming.forEach((h) => { if (arr.indexOf(h) < 0) { arr.push(h); added++; } });
             writeCustomHosts(arr);
             renderWlList();
             if (wlInputEl) wlInputEl.value = '';
-            if (!quiet) { try { showToast(added ? ('已加入 ' + added + ' 个站点（刷新后生效）') : '这些站点已在名单里'); } catch (e) {} }
+            if (!quiet) { try { showToast(added ? tr('toastWlAdded', { n: added }) : tr('toastWlExists')); } catch (e) {} }
             return added;
         };
         const wlAddBtn = panelEl.querySelector('#ets-hostAdd');
@@ -7266,10 +7880,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const wlExportBtn = panelEl.querySelector('#ets-hostExport');
         if (wlExportBtn) wlExportBtn.onclick = () => {
             const list = customHostsList();
-            if (!list.length) { try { showToast('白名单为空'); } catch (e) {} return; }
+            if (!list.length) { try { showToast(tr('toastWlEmpty')); } catch (e) {} return; }
             const text = '# 视频站白名单（每行一个域名，导入时 # 行会忽略）\n' + list.join('\n') + '\n';
-            try { wlDownloadText('video-episode-whitelist.txt', text); showToast('已导出 ' + list.length + ' 个站点'); }
-            catch (e) { try { showToast('导出失败：' + e.message); } catch (e2) {} }
+            try { wlDownloadText('video-episode-whitelist.txt', text); showToast(tr('toastWlExported', { n: list.length })); }
+            catch (e) { try { showToast(tr('toastWlExportFail', { msg: e.message })); } catch (e2) {} }
         };
         const wlImportBtn = panelEl.querySelector('#ets-hostImport');
         if (wlImportBtn) wlImportBtn.onclick = () => {
@@ -7291,8 +7905,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 } catch (e) {}
                 addWlHosts(str);
             };
-            reader.onerror = () => { try { showToast('读取文件失败'); } catch (e) {} };
-            try { reader.readAsText(f); } catch (e) { try { showToast('读取文件失败'); } catch (e2) {} }
+            reader.onerror = () => { try { showToast(tr('toastReadFail')); } catch (e) {} };
+            try { reader.readAsText(f); } catch (e) { try { showToast(tr('toastReadFail')); } catch (e2) {} }
             try { wlFileEl.value = ''; } catch (e) {}
         };
         renderWlList();
@@ -7397,7 +8011,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const epValEl = panelEl.querySelector('#ets-epSize-val');
         epEl.oninput = () => {
             config.episodeFontSize = parseInt(epEl.value, 10);
-            epValEl.textContent = config.episodeFontSize || '自动';
+            epValEl.textContent = config.episodeFontSize || tr('valAuto');
             saveConfig();
             applyEpisodeFontSize();
         };
@@ -7514,7 +8128,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             input.disabled = !!locked;
             btn.textContent = locked ? '🔒' : '🔓';
             btn.classList.toggle('ets-locked', !!locked);
-            btn.title = locked ? '已锁定（点按解锁）' : '锁定防误触';
+            btn.title = locked ? tr('lblUnlock') : tr('lblLock');
             config.sliderLocks[rid] = !!locked;
         }
         panelEl.querySelectorAll('.ets-lock-btn').forEach(btn => {
@@ -7593,7 +8207,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             applyTitleStyle();
             applyAvatarStyle();
             updateTitle();
-            showToast(ok ? '设置已保存（重启浏览器后依然生效）' : '保存失败：浏览器或扩展拒绝写入存储');
+            showToast(ok ? tr('toastSaved') : tr('toastSaveFail'));
         };
 
         // v6.0 设置头像
@@ -7606,7 +8220,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 saveConfig();
                 applyAvatarStyle();
                 refreshAvatarPreview();
-                showToast(v ? '头像地址已更新' : '已恢复内置头像');
+                showToast(v ? tr('toastAvatarUrl') : tr('toastAvatarBuiltin'));
             };
         }
 
@@ -7618,7 +8232,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 config.showFloatingSettings = !floatEl.checked;
                 saveConfig();
                 applyAvatarStyle();
-                try { showToast(config.showFloatingSettings ? '已显示页面悬浮设置' : '已隐藏页面悬浮设置，可用 Alt+S 或油猴菜单打开设置'); } catch (e) {}
+                try { showToast(config.showFloatingSettings ? tr('toastFloatOn') : tr('toastFloatOff')); } catch (e) {}
             };
         }
         const floatLockEl = panelEl.querySelector('#ets-floatLocked');
@@ -7628,7 +8242,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 config.floatingSettingsLocked = floatLockEl.checked;
                 saveConfig();
                 applyAvatarStyle();
-                try { showToast(floatLockEl.checked ? '悬浮位置已锁定' : '已解锁，可拖动悬浮按钮'); } catch (e) {}
+                try { showToast(floatLockEl.checked ? tr('toastFloatLocked') : tr('toastFloatUnlocked')); } catch (e) {}
             };
         }
         const floatResetBtn = panelEl.querySelector('#ets-floatResetPos');
@@ -7636,7 +8250,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             floatResetBtn.onclick = () => {
                 try { rawSet(KV_GEAR_POS, ''); } catch (e) {}
                 try { applyGearPosition(); } catch (e) {}
-                try { showToast('已重置到右上角'); } catch (e) {}
+                try { showToast(tr('toastFloatReset')); } catch (e) {}
             };
         }
         const avFsEl = panelEl.querySelector('#ets-avatarFsOnly');
@@ -7681,9 +8295,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                             if (u) u.value = config.avatarUrl;
                         }
                         refreshAvatarPreview();
-                        showToast('头像已更新');
+                        showToast(tr('toastAvatarUpdated'));
                     };
-                    img.onerror = () => showToast('图片读取失败');
+                    img.onerror = () => showToast(tr('toastImgFail'));
                     img.src = dataUrl;
                 };
                 reader.readAsDataURL(file);
@@ -7699,7 +8313,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 applyAvatarStyle();
                 if (avUrlEl) avUrlEl.value = '';
                 refreshAvatarPreview();
-                showToast('已恢复内置头像');
+                showToast(tr('toastAvatarBuiltin'));
             };
         }
 
@@ -7707,11 +8321,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
         panelEl.querySelector('#ets-setToggleKey').onclick = () => {
             waitingForKey = 'toggle';
-            panelEl.querySelector('#ets-hotkeyToggle').textContent = '按下组合键...';
+            panelEl.querySelector('#ets-hotkeyToggle').textContent = tr('waitKey');
         };
         panelEl.querySelector('#ets-setSettingsKey').onclick = () => {
             waitingForKey = 'settings';
-            panelEl.querySelector('#ets-hotkeySettings').textContent = '按下组合键...';
+            panelEl.querySelector('#ets-hotkeySettings').textContent = tr('waitKey');
         };
 
         // 导出当前站点：以油猴存储里的真实值为准（旧版直接写内存 config，没点保存时会落成默认值）
@@ -7734,10 +8348,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     const box = readBackupBox(JSON.parse(ev.target.result));
                     const n = applyStoredSnapshot(box.data);
                     if (!n) throw new Error('empty');
-                    alert(`已导入 ${n} 项配置，页面将刷新生效`);
+                    alert(tr('alertImportOk', { n: n }));
                     location.reload();
                 } catch (err) {
-                    alert('配置文件无效！');
+                    alert(tr('alertImportBad'));
                 }
             };
             reader.readAsText(file);
@@ -7749,9 +8363,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         panelEl.querySelector('#ets-backup').onclick = () => {
             const data = storedSnapshot();
             const n = Object.keys(data).length;
-            if (!n) { alert('没有读到任何已保存配置'); return; }
+            if (!n) { alert(tr('alertNoConfig')); return; }
             downloadJsonFile(backupEnvelope('full', data), `episode-title-backup-${Date.now()}.json`);
-            alert(`已导出 ${n} 项配置（含所有站点），重装后可点「恢复备份」导入`);
+            alert(tr('alertBackupOk', { n: n }));
         };
         panelEl.querySelector('#ets-restore').onclick = () => backupInput.click();
         backupInput.onchange = (e) => {
@@ -7761,13 +8375,13 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             reader.onload = (ev) => {
                 try {
                     const box = readBackupBox(JSON.parse(ev.target.result));
-                    if (box.script && box.script !== BACKUP_SCRIPT && !confirm(`这份备份来自 ${box.script}，仍要导入吗？`)) return;
+                    if (box.script && box.script !== BACKUP_SCRIPT && !confirm(tr('alertForeignBackup', { script: box.script }))) return;
                     const n = applyStoredSnapshot(box.data);
                     if (!n) throw new Error('empty');
-                    alert(`已恢复 ${n} 项配置，页面将刷新生效`);
+                    alert(tr('alertRestoreOk', { n: n }));
                     location.reload();
                 } catch (err) {
-                    alert('备份文件无效！');
+                    alert(tr('alertRestoreBad'));
                 }
             };
             reader.readAsText(file);
@@ -7775,7 +8389,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         };
 
         panelEl.querySelector('#ets-reset').onclick = () => {
-            if (confirm('确认重置为默认配置？')) {
+            if (confirm(tr('confirmReset'))) {
                 config = Object.assign({}, DEFAULTS);
                 saveConfig();
                 location.reload();
@@ -7969,9 +8583,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
         const locked = config.floatingSettingsLocked !== false;
         gearEl.style.cursor = locked ? 'pointer' : 'move';
-        gearEl.title = locked
-            ? '显示设置（已锁定位置，点击打开）'
-            : '显示设置（可拖动；面板中可锁定位置）';
+        gearEl.title = locked ? tr('gearTitleLocked') : tr('gearTitleFree');
     }
 
     function enableGearDrag() {
@@ -8023,7 +8635,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (moved) {
                 const rect = gearEl.getBoundingClientRect();
                 saveGearPos(rect.left, rect.top);
-                try { showToast('悬浮位置已保存'); } catch (e) {}
+                try { showToast(tr('toastPosSaved')); } catch (e) {}
             }
             // 若发生过拖动，短暂标记，避免 mouseup 后的 click 误开面板
             if (moved) {
@@ -8101,7 +8713,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const btn = document.createElement('div');
         gearEl = btn;
         btn.id = 'episode-title-gear';
-        btn.title = '显示设置（点击打开）';
+        btn.title = tr('gearTitle');
         btn.style.cssText = `
             position: fixed;
             top: 12px;
@@ -8141,7 +8753,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     openSettingsPanel(true);
                 }
             } catch (err) {
-                try { showToast('打开设置失败，请用油猴菜单或 Alt+S'); } catch (e2) {}
+                try { showToast(tr('toastOpenFailMenu')); } catch (e2) {}
             }
         };
         btn.addEventListener('click', openPanel, true);
