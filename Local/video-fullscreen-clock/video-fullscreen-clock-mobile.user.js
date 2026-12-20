@@ -2,7 +2,7 @@
 // @name         📱 视频全屏显示时间（手机版）
 // @name:zh-CN   📱 视频全屏显示时间（手机版）
 // @name:en      📱 Fullscreen Clock (Mobile)
-// @name:fr      📱 视频全屏显示时间（手机版）
+// @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
 // @version      12.1.1.1.0
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整。
@@ -15,7 +15,6 @@
 // @changelog   2026-12-17 12.1.0.0.0 菜单接入统一的「🧰 面板：开启 / 关闭」：直接开关脚本自带的全屏时钟设置面板（关闭=隐藏，重开不再叠层），原「设置」单项被这两项取代
 // @changelog   2026-12-16 12.0.1.0.0 删除手机端 ⏱ 悬浮入口按钮，设置面板统一从插件菜单「设置」打开
 // @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
-// @changelog   2026-12-16 1.1.1.0.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -547,6 +546,13 @@ function __mkMPanel(key, titleText) {
             "alert.invalid": "备份文件无效",
             "k.title": "快捷键",
             "k.open": "打开设置面板",
+            "k.up": "/ 或数字区 / 上移",
+            "k.down": "* 或数字区 * 下移",
+            "gh.legend": "手势与按键",
+            "gh.drag": "按住标题栏拖动：移动面板（四周至少留 60px 在屏内，不会拖丢）",
+            "gh.scroll": "面板内上下滑动：浏览设置项（面板比屏幕高时出现滚动条）",
+            "gh.close": "点右上角 ╳ 或底部「关闭」：收起面板",
+            "gh.keys": "外接键盘：/ 上移一屏、* 下移一屏（输入框里不触发）",
             "k.keyUp": "数字区 *",
             "k.up": "面板内容上移",
             "k.keyDown": "数字区 /",
@@ -660,6 +666,13 @@ function __mkMPanel(key, titleText) {
             "alert.invalid": "Invalid backup file",
             "k.title": "Shortcuts",
             "k.open": "open the settings panel",
+            "k.up": "/ or numpad /: scroll up",
+            "k.down": "* or numpad *: scroll down",
+            "gh.legend": "Gestures & keys",
+            "gh.drag": "Hold the title bar and drag: move the panel (at least 60px stays on screen)",
+            "gh.scroll": "Swipe up/down inside the panel: browse settings (a scrollbar appears when the panel is taller than the screen)",
+            "gh.close": "Tap ╳ at the top right or Close at the bottom: hide the panel",
+            "gh.keys": "Hardware keyboard: / scrolls up one screen, * scrolls down (ignored while typing)",
             "k.keyUp": "Numpad *",
             "k.up": "scroll panel up",
             "k.keyDown": "Numpad /",
@@ -773,6 +786,13 @@ function __mkMPanel(key, titleText) {
             "alert.invalid": "Fichier de sauvegarde invalide",
             "k.title": "Raccourcis",
             "k.open": "ouvrir le panneau de réglages",
+            "k.up": "/ ou pavé / : remonter",
+            "k.down": "* ou pavé * : descendre",
+            "gh.legend": "Gestes et touches",
+            "gh.drag": "Maintenir la barre de titre et glisser : déplacer le panneau (au moins 60 px restent visibles)",
+            "gh.scroll": "Balayer vers le haut/bas dans le panneau : parcourir les réglages (barre de défilement si le panneau dépasse l’écran)",
+            "gh.close": "Toucher ╳ en haut à droite ou Fermer en bas : masquer le panneau",
+            "gh.keys": "Clavier externe : / remonte d’un écran, * descend d’un écran (ignoré pendant la saisie)",
             "k.keyUp": "Pavé num. *",
             "k.up": "faire défiler vers le haut",
             "k.keyDown": "Pavé num. /",
@@ -1616,6 +1636,15 @@ function __mkMPanel(key, titleText) {
             <select id="vts-rainbow-style" class="vts-input"><option value="rainbow" data-i18n="rb.rainbow">七彩</option><option value="neon" data-i18n="rb.neon">霓虹</option><option value="aurora" data-i18n="rb.aurora">极光</option><option value="sunset" data-i18n="rb.sunset">晚霞</option><option value="gold" data-i18n="rb.gold">流金</option></select><br>
         </fieldset>
     </div>
+    <div id="vts-gestures">
+        <fieldset class="vts-fieldset">
+            <legend data-i18n="gh.legend">手势与按键</legend>
+            <div class="vts-hint" data-i18n="gh.drag">按住标题栏拖动：移动面板（四周至少留 60px 在屏内，不会拖丢）</div>
+            <div class="vts-hint" data-i18n="gh.scroll">面板内上下滑动：浏览设置项（面板比屏幕高时出现滚动条）</div>
+            <div class="vts-hint" data-i18n="gh.close">点右上角 ╳ 或底部「关闭」：收起面板</div>
+            <div class="vts-hint" data-i18n="gh.keys">外接键盘：/ 上移一屏、* 下移一屏（输入框里不触发）</div>
+        </fieldset>
+    </div>
     <div id="vts-submit">
         <input id="vts-save" type="button" value="保存" data-i18n-value="b.save">
         <input id="vts-close" type="button" value="关闭" data-i18n-value="b.close">
@@ -1713,6 +1742,7 @@ function __mkMPanel(key, titleText) {
         // dragElement(document.getElementById("vt-setting"));
         dragElement(settingBox);
         vfcBindLang();
+        bindPanelScrollKeys();
     }
 
     // 转换为可信元素
@@ -3727,6 +3757,27 @@ function __mkMPanel(key, titleText) {
     // 移动设置窗口
     // 拖动面板：Pointer Events 同时覆盖鼠标 / 触屏，配合 title 上的 touch-action:none，
     // 手机上拖标题栏不会带着页面一起滚；位置会被限制在可视区内，不会拖出屏幕找不回来
+    // 外接键盘：/ 上移一屏、* 下移一屏（只在面板打开时；滚动容器就是面板自身）
+    function bindPanelScrollKeys() {
+        if (bindPanelScrollKeys._bound) return;
+        bindPanelScrollKeys._bound = true;
+        document.addEventListener("keydown", function (e) {
+            if (e.ctrlKey || e.altKey || e.metaKey) return;
+            var isUp = e.code === "NumpadDivide" || e.key === "/";
+            var isDown = e.code === "NumpadMultiply" || e.key === "*";
+            if (!isUp && !isDown) return;
+            if (!settingBox || !settingBox.isConnected || settingBox.style.display === "none") return;
+            var path = (typeof e.composedPath === "function") ? e.composedPath() : [e.target];
+            for (var i = 0; i < path.length; i++) {
+                var el = path[i];
+                if (el && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName || ""))) return;
+            }
+            var step = Math.max(60, Math.round(settingBox.clientHeight * 0.6));
+            settingBox.scrollTop += isDown ? step : -step;
+            e.preventDefault();
+        }, true);
+    }
+
     function dragElement(elmnt) {
         var dragging = false, pointerId = null;
         var startX = 0, startY = 0, origLeft = 0, origTop = 0;

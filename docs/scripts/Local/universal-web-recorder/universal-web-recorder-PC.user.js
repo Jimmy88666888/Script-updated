@@ -17,7 +17,6 @@
 // @changelog   2026-12-16 11.2.0.0.0 插件菜单新增「悬浮球」开关一项：显示中 / 已隐藏，点一下调 setHidden 并刷新文案；面板里原有的显示 / 隐藏悬浮球按钮保留
 // @changelog   2026-12-16 11.1.0.0.0 菜单收成「⚙️ 工具面板：开启 / 关闭」，「显示 / 隐藏悬浮球」「复位到右上角」并入面板「设置」区；新增 Ctrl+Alt+R 开关面板，避开与 edge-dl 的 Alt+Shift+D
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
-// @changelog   2026-12-16 0.1.18.1.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @updateURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-PC.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-PC.user.js
 

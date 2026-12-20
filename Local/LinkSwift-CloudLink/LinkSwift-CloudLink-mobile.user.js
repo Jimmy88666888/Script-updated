@@ -15,7 +15,6 @@
 // @changelog   2026-12-17 12.2.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 直链悬浮按钮」显隐 + 名单项，面板开关直接开自带设置对话框；美化、更新、调试、获取直链并入该对话框底部「🧰 工具」区
 // @changelog   2026-12-16 12.1.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关），触屏取点做兜底
 // @changelog   2026-12-16 12.1.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
-// @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
 // @updateURL         https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
 // @downloadURL       https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
 // @author            Jackson Smith

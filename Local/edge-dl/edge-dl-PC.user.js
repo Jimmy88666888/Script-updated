@@ -15,7 +15,6 @@
 // @changelog   2026-12-16 11.4.0.0.0 插件菜单新增「悬浮按钮」开关一项：显示中 / 已隐藏，点一下即切并写回 FLOAT_KEY，文案跟着状态刷新；其余菜单仍是「⚙️ 工具面板：开启 / 关闭」两项
 // @changelog   2026-12-16 11.3.0.0.0 菜单收成「⚙️ 工具面板：开启 / 关闭」，「下载任务面板」「锁定 / 解锁悬浮按钮位置」并入面板「设置」分区；Alt+Shift+D/C/V 与截录屏脚本撞车，整组改 Ctrl+Alt+D/C/V，另加 Ctrl+Alt+E 开关面板
 // @changelog   2026-12-16 11.2.0.0.0 三块独立面板合并成一个总面板「EdgeDL」，用顶部标签栏分区管理「下载 / 助手 / 设置」：标题栏拖动、右上角 × 关闭、位置与开关存 edgedlpc-fpanel-pos-main / edgedlpc-fpanel-on-main、当前分区存 edgedlpc-fpanel-tab-main，下次进站按记忆恢复；扩展菜单里原来的三个「面板开启/关闭」收成「【EdgeDL 面板】开启 / 关闭」两项，下载任务面板与锁定悬浮按钮保留；老版本的分键开关（edgedlpc-fpanel-on-actions 等）会自动迁移成总面板开着
-// @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-PC.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-PC.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/icon.svg

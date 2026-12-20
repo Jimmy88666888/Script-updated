@@ -11,7 +11,6 @@
 // @changelog   2026-12-19 11.8.5.9.0 面板滚动快捷键改用数字小键盘 *（上移）/（下移），修复原加减键无反应
 // @changelog   2026-12-19 11.8.5.8.0 设置面板归类分区：总开关/布局内容/外观字号/排版列/位置定位/显示行为/快捷键/悬浮入口/站点白名单/备份诊断，分区卡片样式
 // @changelog   2026-12-19 11.8.5.7.0 设置面板滚动条支持数字小键盘快捷键：➕（NumpadAdd）上移、➖（NumpadSubtract）下移，面板打开时滚动 .ets-body
-// @changelog   2026-12-19 11.8.5.6.0 修复非全屏字号/位置调节无效：收紧全屏误判（大播放器 iframe/根节点 class 不再当全屏），字号与定位统一用严格全屏判定；非全屏单独位置默认启用逻辑改为「非全屏时优先用非全屏档」
 
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.

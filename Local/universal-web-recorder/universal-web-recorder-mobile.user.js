@@ -17,7 +17,6 @@
 // @changelog   2026-12-17 12.2.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 悬浮球」显隐，面板开关直接开录屏面板；设置面板、复位右上角并入面板底部「🧰 工具」区（悬浮球保留贴边隐藏）
 // @changelog   2026-12-16 12.1.2.0.0 隐藏悬浮球改为真隐藏：整块 #uwr-root 直接 display:none（原来只藏小球、右侧还留一条 22×78 的恢复小条），恢复统一走插件菜单「显示 / 隐藏悬浮球」
 // @changelog   2026-12-16 12.1.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关），触屏取点做兜底
-// @changelog   2026-12-16 12.1.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
 // @updateURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-mobile.user.js
 

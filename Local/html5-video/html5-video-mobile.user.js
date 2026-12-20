@@ -15,7 +15,6 @@
 // @changelog   2026-12-19 112.7.4.0.2 功能钮行移到画面上半部，避开原生中央播放/暂停钮，不再遮挡原生按钮点击；单列镶嵌优先、溢出多列换行
 // @changelog   2026-12-19 112.7.4.0.1 底部功能钮行脱离底部进度条，改为画面垂直居中、围绕原生中央播放钮排列；单列镶嵌优先，放不下自动多列换行
 // @changelog   2026-12-19 112.7.4.0.0 收纳重构：原左右两套下拉收纳改为底部功能钮组 + 右侧信息竖列；底部全部功能钮逐条显隐、可调距左/距右边距，排列支持多列换行/单行镶嵌切换；右侧极简/倍速/剩余/进度/时间五项逐条显隐、可调距右边距；取消旧展开开关钮
-// @changelog   2026-12-19 112.7.3.1.0 修面板拖不动：顶栏 touch-action 放开、拖拽 move/end 改捕获阶段规避面板事件截断；信息类收纳（极简/倍速/剩余/进度/时间）只归右侧，左侧仅不收缩/经典；底部功能钮改波浪上下交替排列、各钮分多彩背景；按钮行以播放条为基准上移、留 5px 间隙不压进度条
 // @author       Jackson Smith
 // @license      MIT
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FF6699'/%3E%3Cstop offset='100%25' stop-color='%23FF3366'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='3' opacity='0.9'/%3E%3Cpolygon points='28,22 28,42 44,32' fill='white'/%3E%3Cpath d='M14 50 Q20 44 28 48' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' opacity='0.85'/%3E%3C/svg%3E

@@ -15,8 +15,6 @@
 // @changelog   2026-12-20 11.3.0.0.0 面板文案中英法三语 + 面板内语言切换（中 / EN / FR，键 upm-lang，改完立即生效）；新增面板内快捷键清单（Alt+M / Alt+Shift+M / Ctrl+Alt+M / Esc / 与 *）；面板 / 上移一屏、* 下移一屏（含数字区，0.6 屏平滑滚动）；@name 平台 Emoji
 // @changelog   2026-12-16 11.2.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+M 直接开 / 关页面上的工具菜单；菜单里那 6 项（帖子旁悬浮开关、总开关显隐 / 锁定 / 重置）页面菜单本来就有，不再重复；插件菜单新增「帖子旁悬浮」开关
 // @changelog   2026-12-16 11.1.0.0.0 菜单项并入悬浮面板，只留面板开 / 关；悬浮按钮隐藏保持 display:none 真隐藏；新增 Ctrl+Alt+M 开关面板
-// @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
-// @changelog   2026-12-16 0.3.2.15.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*
