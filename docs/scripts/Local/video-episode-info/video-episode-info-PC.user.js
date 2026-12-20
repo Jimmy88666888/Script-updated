@@ -6,11 +6,11 @@
 // @version      11.9.0.2.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.9.0.2.0 修复非全屏 frame 仍被排到播放器框下方：参照框非全屏改为直接挂 document.body，避开宿主内部 flex/静态布局与祖先 transform/contain 对 fixed 定位上下文的劫持；全屏仍挂进 fullscreenElement 进入 top layer
 // @changelog   2026-12-20 11.9.0.1.6.0 诊断快照补充祖先链扫描：列出会让 fixed 脱离视口、改相对祖先定位的 transform/filter/perspective/backdrop-filter/contain/will-change 元素，用于核实非全屏 frame 是否被宿主布局劫持定位
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
 // @changelog   2026-12-20 11.9.0.1.4.0 诊断快照补充：frame 几何与定位方式、标题 offsetParent、宿主 position、每个 video 的矩形与静音/循环/控制态，用于定位非全屏标题被裁到播放器外
 // @changelog   2026-12-20 11.9.0.1.3.0 诊断出口 __etsDebug 同时挂到 unsafeWindow 与脚本 window，修复油猴沙盒隔离导致页面控制台报「__etsDebug is not defined」
-// @changelog   2026-12-20 11.9.0.1.2.0 诊断出口 __etsDebug() 扩展显示层快照：回传可见性判定、参照框矩形、宿主节点与几何、标题元素几何/计算样式、video 矩形，用于定位「全屏显示、非全屏不显示」
 // @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.9.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-20 11.9.0.0.0 面板文案中英法三语 + 面板内语言切换（中/EN/FR）；新增「快捷键 / Shortcuts / Raccourcis」一览；面板 / 上移、* 下移滚动；@name 加平台 Emoji
@@ -9307,8 +9307,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 try { if (hostEl) hostPos = getComputedStyle(hostEl).position; } catch (e) {}
                 let vCount = 0, vids = [];
                 try { const all = document.querySelectorAll('video'); vCount = all.length; for (const v of all) { const vr = v.getBoundingClientRect(); vids.push({ left: Math.round(vr.left), top: Math.round(vr.top), width: Math.round(vr.width), height: Math.round(vr.height), muted: v.muted, loop: v.loop, controls: v.controls }); } } catch (e) {}
-                let fRect = null, fPos = null, fBlockers = null;
-                try { if (typeof boxFrame !== 'undefined' && boxFrame) { const fr = boxFrame.getBoundingClientRect(); fRect = { left: Math.round(fr.left), top: Math.round(fr.top), width: Math.round(fr.width), height: Math.round(fr.height) }; fPos = getComputedStyle(boxFrame).position; } } catch (e) {}
+                let fRect = null, fPos = null, fBlockers = null, fInline = null;
+                try { if (typeof boxFrame !== 'undefined' && boxFrame) { const fr = boxFrame.getBoundingClientRect(); fRect = { left: Math.round(fr.left), top: Math.round(fr.top), width: Math.round(fr.width), height: Math.round(fr.height) }; fPos = getComputedStyle(boxFrame).position; fInline = { left: boxFrame.style.left, top: boxFrame.style.top, width: boxFrame.style.width, height: boxFrame.style.height, contain: boxFrame.style.contain, overflow: boxFrame.style.overflow }; } } catch (e) {}
                 // 扫描祖先链：transform/filter/perspective/backdrop-filter/contain/will-change 会让 fixed 脱离视口、相对该祖先定位
                 try {
                     if (typeof boxFrame !== 'undefined' && boxFrame) {
@@ -9350,7 +9350,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     overlayHasText: overlayHasText,
                     box: box,
                     host: { mark: hostMark, position: hostPos, rect: hostRect },
-                    frame: (typeof boxFrame !== 'undefined' && boxFrame) ? { connected: boxFrame.isConnected, parent: boxFrame.parentElement ? (boxFrame.parentElement.tagName + '#' + boxFrame.parentElement.id) : null, position: fPos, rect: fRect, blockers: fBlockers } : null,
+                    frame: (typeof boxFrame !== 'undefined' && boxFrame) ? { connected: boxFrame.isConnected, parent: boxFrame.parentElement ? (boxFrame.parentElement.tagName + '#' + boxFrame.parentElement.id) : null, position: fPos, rect: fRect, inline: fInline, blockers: fBlockers } : null,
                     title: titleEl ? { text: (titleEl.textContent || '').trim().slice(0, 60), connected: titleEl.isConnected, parent: titleEl.parentElement ? (titleEl.parentElement.tagName + '#' + titleEl.parentElement.id) : null, offsetParent: tOff, rect: tRect, style: tStyle } : null,
                     video: { count: vCount, items: vids },
                     gear: {
