@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.12
+// @version      11.9.0.4.2.13
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-21 11.9.0.4.2.12 诊断增强：详情扫描改为纯文本叶子节点枚举（不依赖 class 关键词），记录标签/class/href，结果挂到 __etsDebug().detailScan，用于定位未被任何选择器命中的腾讯简介标题元素
+// @changelog   2026-12-21 11.9.0.4.2.13 标题读取与诊断穿透同域 iframe：部分站点右侧信息侧栏放在 iframe 内；__etsDebug 暴露 iframes 列表（src/是否同域可访问），定位简介标题是否落在跨域帧
+// @changelog   2026-12-21 11.9.0.4.2.12 诊断增强：详情扫描纯文本叶子节点枚举（不依赖 class 关键词），记录标签/class/href，结果挂到 __etsDebug().detailScan，用于定位未被任何选择器命中的腾讯简介标题元素
 // @changelog   2026-12-21 11.9.0.4.2.11 腾讯剧名补专辑链接候选：a[href*="/x/cover/"] 文本即作品名，排序最前（专辑链接 → 区外简介 → 播内当期标题），解决嘉宾直拍/纯享版片段页把当期小标题当作品名（如现在就出发4误取「白敬亭直拍：…」）
 // @changelog   2026-12-21 11.9.0.4.2.10 剧名识别修正：标题按 _ | ｜ 丨 分段取首段作品名并剥尾部集/季号；播内当期小标题（纯享版/《剧目》/解说/预告/花絮/片段等）让位给标题首段解析出的作品名，避免综艺把当期剧目名当作品名（如喜人奇妙夜误取《伪装着》）
 // @changelog   2026-12-21 11.9.0.4.2.9 诊断增强：详情扫描补 album/head/video-name/info-title 等简介区 class，放宽候选长度与数量，并过滤导航/嘉宾/类型/年份等噪声行，便于定位未被标题选择器覆盖的腾讯简介剧名
-// @changelog   2026-12-21 11.9.0.4.2.8 竖排左右两端分列：双列时容器撑满播放器宽度，剧名列贴左、集数/小标题列贴右，跳过单侧钉位；列盒两端对齐、垂直居中对齐跟随首列
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
 // @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.9.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
@@ -4225,33 +4225,48 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const meta = [];
         let root = null;
         try { root = findPlayerRoot(); } catch (e) { root = null; }
-        for (const sel of sels) {
-            let nodes = [];
-            try { nodes = Array.from(document.querySelectorAll(sel)).slice(0, 6); } catch (e) { continue; }
-            for (const el of nodes) {
-                // 跳过无障碍/视觉隐藏占位，避免 ODC「观看剧集」之类抢占剧名；
-                // 同时跳过演员表/嘉宾/职员/角色类元素，避免把嘉宾名、口号当剧名
-                try {
-                    const cls = String(el.className || '');
-                    if (/screen-reader|sr-only|visually-hidden|aria-hidden|actor|cast|performer|staff|role|credit|guest|celebrity|star-name|starName|actor-name|cast-name/i.test(cls)) continue;
-                    if (el.getAttribute('aria-hidden') === 'true') continue;
-                } catch (e) {}
-                const t = (titleTextWithoutNoise(el) || String(el.getAttribute('title') || '')).replace(/\s+/g, ' ').trim();
-                // 跳过纯时长（11:00）与时长节点，避免把播放器计时当成标题候选
-                if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(t)) continue;
-                if (/time\b|__time|duration|clock/i.test(String(el.className || ''))) continue;
-                if (t && t.length <= 160 && !isJunkSource(t) && out.indexOf(t) < 0) {
-                    out.push(t);
-                    let inPlayer = false;
-                    let link = false;
+
+        const collect = (doc, useRoot) => {
+            if (!doc) return;
+            for (const sel of sels) {
+                let nodes = [];
+                try { nodes = Array.from(doc.querySelectorAll(sel)).slice(0, 6); } catch (e) { continue; }
+                for (const el of nodes) {
+                    // 跳过无障碍/视觉隐藏占位，避免 ODC「观看剧集」之类抢占剧名；
+                    // 同时跳过演员表/嘉宾/职员/角色类元素，避免把嘉宾名、口号当剧名
                     try {
-                        inPlayer = !!(root && root.contains(el));
-                        if (el.tagName === 'A' && /\/x\/cover\//.test(String(el.getAttribute('href') || ''))) link = true;
+                        const cls = String(el.className || '');
+                        if (/screen-reader|sr-only|visually-hidden|aria-hidden|actor|cast|performer|staff|role|credit|guest|celebrity|star-name|starName|actor-name|cast-name/i.test(cls)) continue;
+                        if (el.getAttribute('aria-hidden') === 'true') continue;
                     } catch (e) {}
-                    meta.push({ tag: el.tagName.toLowerCase(), cls: String(el.className || '').slice(0, 42), inPlayer, link });
+                    const t = (titleTextWithoutNoise(el) || String(el.getAttribute('title') || '')).replace(/\s+/g, ' ').trim();
+                    // 跳过纯时长（11:00）与时长节点，避免把播放器计时当成标题候选
+                    if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(t)) continue;
+                    if (/time\b|__time|duration|clock/i.test(String(el.className || ''))) continue;
+                    if (t && t.length <= 160 && !isJunkSource(t) && out.indexOf(t) < 0) {
+                        out.push(t);
+                        let inPlayer = false;
+                        let link = false;
+                        try {
+                            inPlayer = !!(useRoot && root && root.contains(el));
+                            if (el.tagName === 'A' && /\/x\/cover\//.test(String(el.getAttribute('href') || ''))) link = true;
+                        } catch (e) {}
+                        meta.push({ tag: el.tagName.toLowerCase(), cls: String(el.className || '').slice(0, 42), inPlayer, link });
+                    }
                 }
             }
-        }
+        };
+
+        collect(document, true);
+        // 同域 iframe 内的简介信息区（部分站点把右侧信息侧栏放在 iframe 里）
+        try {
+            const iframes = document.querySelectorAll('iframe');
+            for (let i = 0; i < iframes.length && out.length < 24; i++) {
+                const idoc = getSameOriginIframeDoc(iframes[i]);
+                if (idoc) collect(idoc, false);
+            }
+        } catch (e) {}
+
         const og = document.querySelector('meta[property="og:title"], meta[name="twitter:title"]');
         if (og) {
             const t = String(og.getAttribute('content') || '').trim();
@@ -5831,18 +5846,29 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 return s.replace(/\s+/g, ' ').trim();
             };
             const cand = [];
-            const nodes = document.querySelectorAll('div,span,a,h1,h2,h3,p,em,strong,b,label');
-            for (const el of nodes) {
-                if (root && root.contains(el)) continue;
-                const dt = directText(el);
-                const txt = (dt || String(el.textContent || '')).replace(/\s+/g, ' ').trim();
-                if (txt.length < 2 || txt.length > 20) continue;
-                if (!/[一-鿿]/.test(txt)) continue;
-                if (/^\d{1,2}:\d{2}/.test(txt)) continue;
-                if (/登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|20\d{2}|人已评|已评|SVIP|开通|抢先看|选集|播放列表|相关推荐|关注|加追|收藏|下载|客户端/.test(txt)) continue;
-                const cls = String(el.className || '').slice(0, 26);
-                const href = el.tagName === 'A' ? String(el.getAttribute('href') || '').slice(0, 24) : '';
-                cand.push(el.tagName.toLowerCase() + '.' + cls + (href ? '@' + href : '') + '=' + clip(txt, 12));
+            const docs = [document];
+            try {
+                document.querySelectorAll('iframe').forEach((ifr) => {
+                    const idoc = getSameOriginIframeDoc(ifr);
+                    if (idoc) docs.push(idoc);
+                });
+            } catch (e) {}
+            for (const doc of docs) {
+                let nodes;
+                try { nodes = doc.querySelectorAll('div,span,a,h1,h2,h3,p,em,strong,b,label'); } catch (e) { continue; }
+                for (const el of nodes) {
+                    if (doc === document && root && root.contains(el)) continue;
+                    const dt = directText(el);
+                    const txt = (dt || String(el.textContent || '')).replace(/\s+/g, ' ').trim();
+                    if (txt.length < 2 || txt.length > 20) continue;
+                    if (!/[一-鿿]/.test(txt)) continue;
+                    if (/^\d{1,2}:\d{2}/.test(txt)) continue;
+                    if (/登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|20\d{2}|人已评|已评|SVIP|开通|抢先看|选集|播放列表|相关推荐|关注|加追|收藏|下载|客户端/.test(txt)) continue;
+                    const cls = String(el.className || '').slice(0, 26);
+                    const href = el.tagName === 'A' ? String(el.getAttribute('href') || '').slice(0, 24) : '';
+                    cand.push(el.tagName.toLowerCase() + '.' + cls + (href ? '@' + href : '') + '=' + clip(txt, 12));
+                    if (cand.length >= 12) break;
+                }
                 if (cand.length >= 12) break;
             }
             lastDetailScan = cand.slice(0, 12);
@@ -9489,6 +9515,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     detect: (typeof detectState !== 'undefined') ? { title: detectState.title, episode: detectState.episode, source: detectState.source } : null,
                     heads: (typeof lastHeadCands !== 'undefined') ? lastHeadCands.slice(0, 5) : null,
                     detailScan: (typeof lastDetailScan !== 'undefined') ? lastDetailScan.slice(0, 12) : null,
+                    iframes: Array.from(document.querySelectorAll('iframe')).slice(0, 8).map((f) => {
+                        let same = false;
+                        try { same = !!(f.contentDocument || (f.contentWindow && f.contentWindow.document)); } catch (e) { same = false; }
+                        return { src: (f.getAttribute('src') || '').slice(0, 50), sameOrigin: same };
+                    }),
                     box: box,
                     host: { mark: hostMark, position: hostPos, rect: hostRect },
                     frame: (typeof boxFrame !== 'undefined' && boxFrame) ? { connected: boxFrame.isConnected, count: fCount, parent: boxFrame.parentElement ? (boxFrame.parentElement.tagName + '#' + boxFrame.parentElement.id) : null, position: fPos, rect: fRect, inline: fInline, blockers: fBlockers } : null,
