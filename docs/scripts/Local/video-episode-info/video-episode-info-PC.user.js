@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.20
+// @version      11.9.0.4.2.21
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.21 诊断修正噪声误杀：简介/详情/选集/关注等按钮词先剥离再判噪声（主标题常与简介按钮同行被整行丢弃）；内嵌数据扫描扩到 window 顶层 data/state/info/cover/album 类对象并带字段名
 // @changelog   2026-12-21 11.9.0.4.2.20 诊断新增「内嵌数据」专项：枚举 window.__VINFO_DATA__ 全局对象里的中文字段，定位未渲染进 DOM 的腾讯作品名
 // @changelog   2026-12-21 11.9.0.4.2.19 诊断新增「标题容器」专项枚举：h1-h6 与 title/head/album/series/cover 类元素单列，不受导航 header 黑名单误杀；可见文本反查优先标题容器，定位右栏主标题真实节点
 // @changelog   2026-12-21 11.9.0.4.2.18 诊断可见文本反查来源元素：每条已渲染文本标注标签/class，定位腾讯右栏作品名挂载的真实 DOM 节点与选择器
 // @changelog   2026-12-21 11.9.0.4.2.17 诊断枚举优化：剔除快捷/创作/应用类弹窗噪声并按短标题优先排序、上限放宽到 30；新增「可见文本」行直接读页面已渲染 innerText，兜底暴露 class 探测不到的腾讯简介标题
-// @changelog   2026-12-21 11.9.0.4.2.16 诊断全元素枚举：详情扫描改为遍历所有元素（跳过 svg/script 等），文本去重截断，补过滤搜索/快捷/创作类噪声，确认作品名是否已挂载到 DOM
 // @changelog   2026-12-21 11.9.0.4.2.13 标题读取与诊断穿透同域 iframe：部分站点右侧信息侧栏放在 iframe 内；__etsDebug 暴露 iframes 列表（src/是否同域可访问），定位简介标题是否落在跨域帧
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
 // @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
@@ -5867,7 +5867,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 walkShDocs(document, docs);
             } catch (e) {}
             const NAV_CLS = /nav|channel|menu|header|breadcrumb|sidebar|sub-nav|all-text|logo|quick_pop|quick_item|quick_app|app_item|create_pop|mod_quick|quick_link|quick_text|create_pop_mid|mod_search|search-wrap|rank-icon/i;
-            const NOISE = /登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|综艺|短剧|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|首页|会员|频道|宠物|20\d{2}|人已评|已评|SVIP|VIP|开通|抢先看|选集|播放列表|相关推荐|关注|加追|收藏|下载|客户端|中视频|播客|全网搜|热搜|快捷|创作|桌面|添加|特惠|助力|变现|收益|激励|浏览器|搜狗|应用|扶持|作者|简介|详情|全\d+期|更新至/;
+            const stripBtn = (s) => String(s || '').replace(/简介|详情|选集|相关推荐|播放列表|关注|加追|收藏|下载|客户端播放|客户端|立即体验|查看更多|查看全部/g, '').replace(/\s+/g, ' ').trim();
+            const NOISE = /登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|综艺|短剧|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|首页|会员|频道|宠物|20\d{2}|人已评|已评|SVIP|VIP|开通|抢先看|中视频|播客|全网搜|热搜|快捷|创作|桌面|添加|特惠|助力|变现|收益|激励|浏览器|搜狗|应用|扶持|作者|全\d+期|更新至/;
             const seenTxt = new Set();
             const collected = [];
             for (const entry of docs) {
@@ -5881,7 +5882,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     const cls0 = String(el.className || '');
                     if (NAV_CLS.test(cls0)) continue;
                     const dt = directText(el);
-                    let txt = (dt || String(el.textContent || '')).replace(/\s+/g, ' ').trim();
+                    let txt = stripBtn(dt || String(el.textContent || ''));
                     if (txt.length > 16) txt = txt.slice(0, 16);
                     if (txt.length < 2) continue;
                     if (!/[一-鿿]/.test(txt)) continue;
@@ -5905,7 +5906,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 document.querySelectorAll('h1,h2,h3,h4,[class*="title" i],[class*="album" i],[class*="cover" i],[class*="series" i],[class*="head" i]').forEach((el) => {
                     const tag = el.tagName.toLowerCase();
                     const cls0 = String(el.className || '');
-                    const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+                    const t = stripBtn(el.textContent);
                     if (!t || t.length > 20 || !/[一-鿿]/.test(t)) return;
                     const key = tag + '.' + cls0 + '=' + t;
                     if (hcSeen.has(key)) return; hcSeen.add(key);
@@ -5913,17 +5914,27 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 });
                 if (headCands.length) out.push('标题容器：' + headCands.slice(0, 20).join(' / '));
             } catch (e) {}
-            // 内嵌数据专项：枚举 window.__VINFO_DATA__ 等全局对象里的中文字段，定位未渲染进 DOM 的作品名
+            // 内嵌数据专项：枚举全局数据对象里的中文字段，定位未渲染进 DOM 的作品名
             try {
-                const vd = window.__VINFO_DATA__ || null;
                 const arr = [];
+                const seenObj = new Set();
                 const walk = (o, depth) => {
-                    if (!o || depth > 3) return;
-                    if (typeof o === 'string') { if (/[一-鿿]/.test(o) && o.length <= 16) arr.push(o); return; }
-                    if (typeof o !== 'object') return;
-                    for (const kk in o) { try { walk(o[kk], depth + 1); } catch (e) {} }
+                    if (!o || typeof o !== 'object' || depth > 3) return;
+                    if (seenObj.has(o)) return; seenObj.add(o);
+                    if (Array.isArray(o)) { o.slice(0, 8).forEach((x) => walk(x, depth + 1)); return; }
+                    for (const kk in o) {
+                        let v; try { v = o[kk]; } catch (e) { continue; }
+                        if (typeof v === 'string') { if (/[一-鿿]/.test(v) && v.length <= 16) arr.push(kk + '=' + v); }
+                        else if (v && typeof v === 'object') walk(v, depth + 1);
+                    }
                 };
-                walk(vd, 0);
+                const roots = [];
+                ['__VINFO_DATA__', '__INITIAL_STATE__', '__INJECT_HEAD_DATA__', '__STARTUP_CONFIG__'].forEach((k) => { try { if (window[k]) roots.push(window[k]); } catch (e) {} });
+                for (const k in window) {
+                    if (!/data|state|info|cover|album|play|meta|vinfo/i.test(k)) continue;
+                    try { const v = window[k]; if (v && typeof v === 'object' && !Array.isArray(v)) roots.push(v); } catch (e) {}
+                }
+                roots.forEach((r) => walk(r, 0));
                 const uniq = [...new Set(arr)].slice(0, 12);
                 if (uniq.length) out.push('内嵌数据：' + uniq.join(' / '));
             } catch (e) {}
@@ -5949,14 +5960,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 const lines = String(document.body.innerText || '').split(/\n/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
                 const seen2 = new Set(); const vis = [];
                 for (const ln of lines) {
-                    if (ln.length < 2 || ln.length > 16) continue;
-                    if (!/[一-鿿]/.test(ln)) continue;
-                    if (NOISE.test(ln)) continue;
-                    if (seen2.has(ln)) continue;
-                    seen2.add(ln);
+                    const txt = stripBtn(ln);
+                    if (txt.length < 2 || txt.length > 20) continue;
+                    if (!/[一-鿿]/.test(txt)) continue;
+                    if (NOISE.test(txt)) continue;
+                    if (seen2.has(txt)) continue;
+                    seen2.add(txt);
                     const el = findEl(ln);
                     const cls = el ? (el.tagName.toLowerCase() + '.' + String(el.className || '').slice(0, 22)) : '—';
-                    vis.push(clip(ln, 12) + '〔' + cls + '〕');
+                    vis.push(clip(txt, 12) + '〔' + cls + '〕');
                     if (vis.length >= 12) break;
                 }
                 if (vis.length) out.push('可见文本：' + vis.join(' / '));
