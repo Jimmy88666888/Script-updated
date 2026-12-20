@@ -4,17 +4,16 @@
 // @name:en      📱 Site Settings Guard (Mobile)
 // @name:fr      📱 Garde des réglages de site (mobile)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      12.8.0.1.0
+// @version      12.8.0.1.1
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理。
 // @description:en  Mobile build: bottom-sheet panel with large touch targets. Same per-site settings guard — storage/cookie write protection in three modes, UI re-apply, snapshot-diff auto-detection, per-domain rules and iframe support. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @description:fr  Version mobile/tablette : panneau en tiroir inférieur et grandes cibles tactiles. Même protection des réglages par site que la version bureau, avec les trois modes d'écriture, la réapplication des choix visibles et la détection automatique des clés modifiées.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 12.8.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 12.8.0.1.0 三种语言 @name 统一加 📱 前缀（原只有中文名带）
 // @changelog   2026-12-20 12.8.0.0.0 面板文案中英法三语 + 标题栏语言切换（中 / EN / FR，选择记入 sg-lang）；面板「说明」页新增手势与按钮清单；补齐字典并加 MutationObserver 兜底补译；@name 带平台 Emoji
 // @changelog   2026-12-19 12.7.4.3.0 应用选中后立即强制写回并分时重放（解决保存后仍需手动再调）；播放器设置类别更细、记录按类别分组；scope 归一修复 session 规则错绑 local
-// @changelog   2026-12-19 12.7.4.2.0 面板加半高/全高切换：标题栏按钮在两档间切换，半高约 45vh 减少对页面遮挡，内容区随高度滚动；偏好跨站记忆，重建面板后保持所选档位
-// @changelog   2026-12-17 12.7.4.1.0 规则页手动添加区（storage / cookie / 页面回纠正三类表单）各加类别下拉：可选清晰度/音量/弹幕/字幕/倍速等全部设置类别，首项「自动识别」留空即按 key 自动归类；所选类别存入规则并优先展示，旧规则无类别仍自动识别；值输入框允许留空
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url(%23g)%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2229%22%20r%3D%229.5%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%223%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2229%22%20r%3D%223%22%20fill%3D%22%2367e8f9%22%2F%3E%3Cpath%20d%3D%22M32%2012.5v6M32%2039.5v6M15.5%2029h6M42.5%2029h6%22%20stroke%3D%22%2367e8f9%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M20%2022l4%204M44%2022l-4%204M20%2036l4-4M44%2036l-4-4%22%20stroke%3D%22%23a78bfa%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.85%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2257%22%20text-anchor%3D%22middle%22%20font-size%3D%228.5%22%20font-weight%3D%22700%22%20fill%3D%22%23a8b6d4%22%20font-family%3D%22system-ui%2Csans-serif%22%3ESETTINGS%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -3419,21 +3418,33 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     if (window.__sgListMenusDone) return;
     window.__sgListMenusDone = true;
     const h = normHost(HOST);
-
-    MP.reg('⬜ 名单：一键加入白名单（本站）', function () {
-      blDrop(h); wlAdd(h);
-      toast('已加入白名单并移出黑名单，刷新生效');
-    });
-
-    MP.reg('⬛ 名单：一键加入黑名单（本站）', function () {
-      wlDrop(h); blAdd(h);
-      toast('已加入黑名单并移出白名单，刷新生效');
-    });
-
-    MP.reg('↩️ 名单：本站移出黑白名单', function () {
-      wlDrop(h); blDrop(h);
-      toast('已移出名单，刷新生效');
-    });
+    /* 菜单文字后实时显示本站名单状态：白名单在册 → 白名单 ✅、黑名单在册 → 黑名单 ✅、都不在 → 两项 ❌ */
+    const ids = [];
+    let shown = '';
+    const dropAll = function () { while (ids.length) { try { MP.unreg(ids.pop()); } catch (e) {} } };
+    const sync = function (force) {
+      const inWlState = !!(inCustomWl(h) || inBuiltinWl(h));
+      const inBlState = !!inBl(h);
+      const key = (inWlState ? 'wl' : '-') + '|' + (inBlState ? 'bl' : '-');
+      if (!force && key === shown) return;
+      shown = key;
+      dropAll();
+      ids.push(MP.reg('⬜ 名单：一键加入白名单（本站）' + (inWlState ? ' ✅' : ' ❌'), function () {
+        blDrop(h); wlAdd(h); sync(true);
+        toast('已加入白名单并移出黑名单，刷新生效');
+      }));
+      ids.push(MP.reg('⬛ 名单：一键加入黑名单（本站）' + (inBlState ? ' ✅' : ' ❌'), function () {
+        wlDrop(h); blAdd(h); sync(true);
+        toast('已加入黑名单并移出白名单，刷新生效');
+      }));
+      ids.push(MP.reg('↩️ 名单：本站移出黑白名单', function () {
+        wlDrop(h); blDrop(h); sync(true);
+        toast('已移出名单，刷新生效');
+      }));
+    };
+    sync(true);
+    try { setInterval(function () { sync(false); }, 1500); } catch (e) {}
+    try { window.addEventListener('focus', function () { sync(false); }); } catch (e) {}
   }
 
   // 主菜单：把开始记录、结束分析、备份/导入、悬浮按钮显隐等注册进油猴菜单（移动端主入口）

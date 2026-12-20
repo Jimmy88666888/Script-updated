@@ -747,7 +747,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             shown = key;
             dropAll();
             try {
-                ids.push(MP.reg('名单：一键加入白名单（本站）' + (st.inWl ? '✅' : '❌'), () => {
+                ids.push(MP.reg('名单：一键加入白名单（本站）' + (st.inWl ? ' ✅' : ' ❌'), () => {
                     const h = here();
                     if (!h) return;
                     __gtBlDrop(h);                              // 互斥：先移出黑名单
@@ -757,7 +757,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 }));
             } catch (e) {}
             try {
-                ids.push(MP.reg('名单：一键加入黑名单（本站）' + (st.inBl ? '✅' : '❌'), () => {
+                ids.push(MP.reg('名单：一键加入黑名单（本站）' + (st.inBl ? ' ✅' : ' ❌'), () => {
                     const h = here();
                     if (!h) return;
                     __gtBlWrite(__gtBlRead().concat([h]));

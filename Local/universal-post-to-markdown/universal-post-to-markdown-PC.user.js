@@ -8411,4 +8411,1334 @@ ${webHTML}
                 const t0 = Date.now();
                 try {
                     const b = await fn();
-     
+                    push("  " + name + " → OK " + Math.round((b.size || 0) / 1024) + "KB " + (b.type || "") + "，" + (Date.now() - t0) + "ms");
+                } catch (e) {
+                    push("  " + name + " → 失败 " + ((e && e.message) || "未知") + "，" + (Date.now() - t0) + "ms");
+                }
+            };
+            await one("页面 fetch（同网页出口）", () => fetchViaPage(url, 12000));
+            await one("GM_xhr（扩展出口）", () => fetchViaGm(url, 12000));
+            await one("GM+Referer", () => fetchViaGm(url, 12000, { "Referer": location.href, "Accept": "*/*" }));
+        };
+        await detail(imgs[0]);
+        await probe("次图", imgs[1]);
+        if (vids[0] && vids[0].url && /^blob:/i.test(vids[0].url)) {
+            push("首视频：仍是 blob:（MSE 切片，页面 fetch 也读不到）→ 真实 MP4 " +
+                (await findRealVideoForPage() ? "已解析" : "未解析"));
+        }
+        await probe("首视频", vids[0] && vids[0].url);
+        push("");
+        push("— 怎么读 —");
+        push("1) 「页面 fetch」OK：说明这个站点允许跨域读，直接点「📁 保存成本机文件夹」就能出 images/videos；");
+        push("2) 只有「GM_xhr」OK、页面 fetch 失败：说明系统级代理可用但页面不支持 CORS —— 也能出文件夹（脚本会自动走 GM）；");
+        push("3) 四条全失败：这个网站不让脚本读字节，只能出 MD + 外链；改用「📤 全部媒体 → Aria2 / MDM」或给电脑装系统代理。");
+        push("4) 任一条 OK 却没生成文件夹：多为目录选择器被取消，或浏览器不支持 showDirectoryPicker。");
+
+        const text = lines.join("\n");
+        console.log("[UPMD] diagnostics\n" + text);
+        showTextDialog("打包自检结果", text, "已复制到剪贴板；把这段发我就能定位。");
+    }
+
+    /** 🗜️ Markdown + 媒体打包 ZIP（含文件清单），与「打包同名文件夹」同一套实现 */
+    async function downloadLocalPackage(data) {
+        await downloadFolderPackage(data);
+    }
+
+    // ---------- 外部下载器（可选）：Aria2 / Mister Download Manager / yt-dlp ----------
+    // Aria2 与 MDM 走同一套 aria2 JSON-RPC（MDM：选项 → 远程 → aria2 RPC 打勾）；
+    // MDM 桌面版的私有自动化接口是 127.0.0.1 上的裸 TCP + ipc.json token，网页侧无法直连，
+    // 所以未开 RPC 时走「导出导入清单」这条线；yt-dlp 没有本地接口，导出 .bat 调用。
+
+    const DL_DEFAULTS = {
+        aria2Url: "http://127.0.0.1:6800/jsonrpc",
+        aria2Secret: "",
+        aria2Dir: "",
+        mdmUrl: "http://127.0.0.1:6800/jsonrpc",
+        mdmSecret: "",
+        ytdlpBin: "yt-dlp",
+        ytdlpDir: "",
+        ytdlpBrowser: ""
+    };
+    const DL_KEY = {
+        aria2Url: "upmd_aria2_url",
+        aria2Secret: "upmd_aria2_secret",
+        aria2Dir: "upmd_aria2_dir",
+        mdmUrl: "upmd_mdm_url",
+        mdmSecret: "upmd_mdm_secret",
+        ytdlpBin: "upmd_ytdlp_bin",
+        ytdlpDir: "upmd_ytdlp_dir",
+        ytdlpBrowser: "upmd_ytdlp_browser"
+    };
+    function dlCfg() {
+        const o = {};
+        Object.keys(DL_KEY).forEach(k => {
+            const v = gmGet(DL_KEY[k], DL_DEFAULTS[k]);
+            o[k] = (v === null || v === undefined) ? DL_DEFAULTS[k] : String(v);
+        });
+        return o;
+    }
+
+    /** aria2 JSON-RPC：成功返回 result，失败抛错（含常见排查提示） */
+    function aria2Rpc(endpoint, secret, method, params) {
+        return new Promise((resolve, reject) => {
+            if (typeof GM_xmlhttpRequest !== "function") {
+                reject(new Error("GM_xmlhttpRequest 不可用（油猴授权缺失）"));
+                return;
+            }
+            const body = JSON.stringify({
+                jsonrpc: "2.0",
+                id: "upmd-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                method,
+                params
+            });
+            GM_xmlhttpRequest({
+                method: "POST",
+                url: endpoint,
+                headers: { "Content-Type": "application/json" },
+                data: body,
+                timeout: 15000,
+                onload: (res) => {
+                    let j = null;
+                    try { j = JSON.parse(res.responseText || "{}"); } catch (_) {}
+                    if (!j) {
+                        reject(new Error("返回不是 JSON（HTTP " + res.status + "）：" + String(res.responseText || "").slice(0, 120)));
+                        return;
+                    }
+                    if (j.error) {
+                        const msg = j.error.message || "RPC 错误";
+                        reject(new Error(msg + "（code " + j.error.code + "）" + (j.error.code === 1 ? "：密钥不对" : "")));
+                        return;
+                    }
+                    resolve(j.result);
+                },
+                onerror: () => reject(new Error("连不上 " + endpoint + "（RPC 未开或端口不对）")),
+                ontimeout: () => reject(new Error("RPC 超时：" + endpoint))
+            });
+        });
+    }
+
+    /** 把帖子里的媒体整理成「可交付」列表（文件名与 MD 引用一致） */
+    function mediaForHandoff(data) {
+        const workName = buildWorkName(data, 80)
+            .replace(/^[. ]+|[. ]+$/g, "") || "post";
+        const imgs = dedupeUrls(data.images || []);
+        const vids = dedupeVideos(data.videos || []).filter(v => v && v.url && !/^blob:/i.test(v.url));
+        const imgItems = imgs.map((u, i) => ({
+            kind: "图片",
+            url: u,
+            file: (imgs.length === 1 ? workName : workName + "_" + pad2(i + 1)) + "." + extGuessFromUrl(u, "图片"),
+            direct: isDirectMediaUrl(u)
+        }));
+        const vidItems = vids.map((v, i) => ({
+            kind: "视频",
+            url: v.url,
+            file: (vids.length === 1 ? workName : workName + "_视频" + pad2(i + 1)) + "." + extGuessFromUrl(v.url, "视频"),
+            direct: isDirectMediaUrl(v.url)
+        }));
+        return { workName, imgs, vids, imgItems, vidItems };
+    }
+
+    async function testRpc(target) {
+        const cfg = dlCfg();
+        const endpoint = target === "mdm" ? cfg.mdmUrl : cfg.aria2Url;
+        const secret = target === "mdm" ? cfg.mdmSecret : cfg.aria2Secret;
+        try {
+            const v = await aria2Rpc(endpoint, secret, "aria2.getVersion", secret ? ["token:" + secret] : []);
+            const isMdm = v && Array.isArray(v.enabledFeatures) && v.enabledFeatures.indexOf("Mister Download Manager") >= 0;
+            showToast(
+                `✅ ${target === "mdm" ? "MDM" : "Aria2"} 已连通：v${(v && v.version) || "?"}` +
+                (isMdm ? "（Mister Download Manager）" : ""),
+                5000
+            );
+            return true;
+        } catch (e) {
+            showToast(`❌ ${target === "mdm" ? "MDM" : "Aria2"} 连接失败：${e.message}`, 6500);
+            return false;
+        }
+    }
+
+    /** 把任务逐条投给 aria2 / MDM（同一协议） */
+    async function handOffToRpc(data, target) {
+        const cfg = dlCfg();
+        const endpoint = target === "mdm" ? cfg.mdmUrl : cfg.aria2Url;
+        const secret = target === "mdm" ? cfg.mdmSecret : cfg.aria2Secret;
+        const dir = target === "mdm" ? "" : cfg.aria2Dir; // MDM 的目录由它自己的分类决定
+        const { workName, imgItems, vidItems } = mediaForHandoff(data);
+        const tasks = [];
+        // MDM 认识视频页（内部用 yt-dlp 解析），所以先投页面；aria2 只吃媒体直链
+        if (target === "mdm" && data.url) tasks.push({ kind: "页面", url: data.url, file: workName, direct: true, noOut: true });
+        imgItems.concat(vidItems).forEach(it => {
+            if (target === "mdm" || it.direct) tasks.push(it);
+        });
+        if (!tasks.length) {
+            showToast("没有可交付的媒体（多为网页链接，Aria2 下不了）", 4500);
+            return;
+        }
+
+        try {
+            await aria2Rpc(endpoint, secret, "aria2.getVersion", secret ? ["token:" + secret] : []);
+        } catch (e) {
+            if (target === "mdm") {
+                showToast("MDM 的 aria2 RPC 没开/连不上（" + e.message + "），改用导入清单", 6000);
+                exportMdmImport(data);
+            } else {
+                showToast("Aria2 连不上：" + e.message, 6500);
+            }
+            return;
+        }
+
+        let ok = 0;
+        const failed = [];
+        for (let i = 0; i < tasks.length; i++) {
+            const t = tasks[i];
+            showToast(`发送 ${i + 1}/${tasks.length}：${t.file}`, 1500);
+            try {
+                const opts = {
+                    referer: data.url || "",
+                    "user-agent": navigator.userAgent
+                };
+                if (!t.noOut) opts.out = t.file;   // 页面任务不指定名字，交给 MDM 按视频标题命名
+                if (dir) opts.dir = dir;
+                const params = (secret ? ["token:" + secret] : []).concat([[t.url], opts]);
+                await aria2Rpc(endpoint, secret, "aria2.addUri", params);
+                t.mode = target === "mdm" ? "mdm" : "aria2";
+                ok++;
+            } catch (e) {
+                failed.push({ kind: t.kind, url: t.url, reason: e.message || "提交失败" });
+            }
+            await sleep(250);
+        }
+
+        // 顺手落一份 MD + 清单，文件名与外部下载器保存的一致
+        await sleep(400);
+        writeMarkdownToLocal(markdownForLocal(data, imgItems, vidItems), workName);
+        await sleep(600);
+        try {
+            const manifest = buildManifestText(workName, data, {
+                mdFile: workName + ".md",
+                imgFiles: imgItems,
+                vidFiles: vidItems,
+                failed,
+                imgTotal: imgItems.length,
+                vidTotal: vidItems.length
+            });
+            triggerDownload(new Blob([manifest], { type: "text/plain;charset=utf-8" }), workName + "_下载清单.txt");
+        } catch (_) {}
+
+        showToast(
+            `✅ 已提交 ${ok}/${tasks.length} 到 ${target === "mdm" ? "Mister Download Manager" : "Aria2"}` +
+            (failed.length ? `；失败 ${failed.length}（见清单）` : ""),
+            6000
+        );
+        console.log("[UPMD] handoff", { target, endpoint, ok, failed });
+    }
+
+    /** MDM 未开 aria2 RPC 时的兜底：导出链接清单，MDM 里「任务 → 导入 → 链接文件」 */
+    function exportMdmImport(data) {
+        const { workName, imgItems, vidItems } = mediaForHandoff(data);
+        const lines = [];
+        if (data.url) lines.push(data.url);
+        imgItems.concat(vidItems).forEach(it => { if (it.direct) lines.push(it.url); });
+        if (!lines.length) {
+            showToast("没有可导入的链接", 4000);
+            return;
+        }
+        const txt = lines.join("\r\n");
+        try {
+            if (typeof GM_setClipboard === "function") GM_setClipboard(txt);
+        } catch (_) {}
+        triggerDownload(new Blob([txt], { type: "text/plain;charset=utf-8" }), workName + "_MDM导入.txt");
+        showToast("已导出 " + lines.length + " 条：MDM 里「任务 → 导入 → 链接文件」，或直接 Ctrl+N 粘贴", 6000);
+    }
+
+    /** .bat 里 % 会被当变量，必须转成 %% */
+    function batEscape(s) {
+        return String(s || "").replace(/%/g, "%%");
+    }
+
+    /** yt-dlp 没有本地接口：生成可直接双击的批处理，并复制命令 */
+    function exportYtdlpBat(data) {
+        const cfg = dlCfg();
+        const { workName, imgItems, vidItems } = mediaForHandoff(data);
+        const postUrl = data.url || getPostUrl(data);
+        const dir = cfg.ytdlpDir.trim().replace(/[\\/]+$/, "");
+        const outT = dir ? dir + "\\%(title)s [%(id)s].%(ext)s" : "%(title)s [%(id)s].%(ext)s";
+        const cookie = cfg.ytdlpBrowser ? " --cookies-from-browser " + cfg.ytdlpBrowser : "";
+        const base = `"${cfg.ytdlpBin}"${cookie} --no-warnings --no-mtime -o "${outT}"`;
+        const urls = [];
+        if (postUrl) urls.push(postUrl);
+        imgItems.concat(vidItems).forEach(it => { if (it.direct) urls.push(it.url); });
+
+        const lines = [];
+        lines.push("@echo off");
+        lines.push("chcp 65001 >nul");
+        lines.push('cd /d "%~dp0"');
+        lines.push("rem Markdown（电脑版）· yt-dlp 批量下载");
+        lines.push("rem 来源：" + batEscape(postUrl || ""));
+        lines.push("");
+        if (dir) {
+            lines.push(`if not exist "${batEscape(dir)}" mkdir "${batEscape(dir)}"`);
+            lines.push("");
+        }
+        urls.forEach(u => {
+            lines.push(`${batEscape(base)} -- "${batEscape(u)}"`);
+        });
+        lines.push("");
+        lines.push("echo.");
+        lines.push("echo 全部完成，按任意键关闭。");
+        lines.push("pause >nul");
+
+        const bat = lines.join("\r\n");
+        triggerDownload(new Blob([bat], { type: "application/octet-stream" }), workName + "_yt-dlp.bat");
+        try {
+            if (typeof GM_setClipboard === "function") {
+                GM_setClipboard(urls.map(u => `${base} -- "${u}"`).join("\n"));
+            }
+        } catch (_) {}
+        showToast(`已导出 ${workName}_yt-dlp.bat（${urls.length} 条命令），命令也在剪贴板`, 5500);
+    }
+
+    /** 从下载器设置面板读取当前输入（切换语言重绘时保留未保存的填写） */
+    function readDlForm(root) {
+        const val = (sel) => {
+            const el = root ? root.querySelector(sel) : null;
+            return el ? String(el.value || "").trim() : "";
+        };
+        const out = {};
+        Object.keys(DL_KEY).forEach(k => { out[k] = val("#upmd-dls-" + k.toLowerCase()); });
+        if (!out.aria2Url) out.aria2Url = DL_DEFAULTS.aria2Url;
+        if (!out.mdmUrl) out.mdmUrl = DL_DEFAULTS.mdmUrl;
+        if (!out.ytdlpBin) out.ytdlpBin = DL_DEFAULTS.ytdlpBin;
+        return out;
+    }
+
+    /** 下载器设置面板（GM 存储，都是可选） */
+    function openDlSettings(preset) {
+        const cfg = Object.assign({}, dlCfg(), preset || {});
+        let dlg = document.getElementById("upmd-dl-settings");
+        if (dlg) { dlg.remove(); dlg = null; }
+        dlg = document.createElement("div");
+        dlg.id = "upmd-dl-settings";
+        dlg.innerHTML = `
+        <style>
+            #upmd-dl-settings { position: fixed; inset: 0; z-index: 2147483000; background: rgba(2,6,23,.72);
+                display: flex; align-items: center; justify-content: center; padding: 16px;
+                font: 13px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+            #upmd-dl-settings .upmd-dls-card { width: min(540px, 100%); max-height: 88vh; overflow: auto;
+                background: #0f172a; color: #e2e8f0; border: 1px solid #1e293b; border-radius: 14px;
+                padding: 16px 18px 14px; box-shadow: 0 24px 70px rgba(0,0,0,.5); }
+            #upmd-dl-settings h3 { margin: 0 0 4px; font-size: 15px; color: #f8fafc; }
+            #upmd-dl-settings .upmd-dls-head { display: flex; align-items: center; justify-content: space-between;
+                gap: 10px; margin: 0 0 4px; }
+            #upmd-dl-settings .upmd-lang-bar { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+            #upmd-dl-settings .upmd-lang-btn { flex: 0 0 auto; min-width: 34px; min-height: 24px; padding: 3px 8px;
+                background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 999px;
+                font-size: 11.5px; line-height: 1.2; cursor: pointer; }
+            #upmd-dl-settings .upmd-lang-btn:hover { background: #27364b; border-color: #6366f1; }
+            #upmd-dl-settings .upmd-lang-btn.on { background: linear-gradient(135deg,#0ea5e9,#6366f1);
+                border-color: transparent; color: #fff; font-weight: 600; }
+            #upmd-dl-settings .upmd-dls-tip { margin: 4px 0 10px; font-size: 11.5px; color: #94a3b8; }
+            #upmd-dl-settings label { display: block; margin: 9px 0 0; font-size: 12px; color: #cbd5e1; }
+            #upmd-dl-settings input { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px 10px;
+                background: #0b1220; border: 1px solid #27364b; border-radius: 8px;
+                color: #e2e8f0; font-size: 12px; outline: none; }
+            #upmd-dl-settings input:focus { border-color: #6366f1; }
+            #upmd-dl-settings hr { border: 0; border-top: 1px solid #1e293b; margin: 14px 0 4px; }
+            #upmd-dl-settings .upmd-dls-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+            #upmd-dl-settings button { flex: 1 1 auto; min-height: 34px; padding: 6px 12px; cursor: pointer;
+                background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; font-size: 12px; }
+            #upmd-dl-settings button:hover { border-color: #6366f1; }
+            #upmd-dl-settings button.primary { background: linear-gradient(135deg,#0ea5e9,#6366f1); border-color: transparent; color: #fff; font-weight: 600; }
+        </style>
+        <div class="upmd-dls-card">
+            <div class="upmd-dls-head">
+                <h3>${upmdT("d.title")}</h3>
+                ${langBarHTML(false)}
+            </div>
+            <div class="upmd-dls-tip">${upmdT("d.tip")}</div>
+
+            <label>${upmdT("d.aria2Url")}<input id="upmd-dls-aria2url" spellcheck="false" value="${esc(cfg.aria2Url)}"></label>
+            <label>${upmdT("d.aria2Secret")}<input id="upmd-dls-aria2secret" spellcheck="false" value="${esc(cfg.aria2Secret)}"></label>
+            <label>${upmdT("d.aria2Dir")}<input id="upmd-dls-aria2dir" spellcheck="false" placeholder="${esc(upmdT("d.phDir"))}" value="${esc(cfg.aria2Dir)}"></label>
+            <div class="upmd-dls-tip">${upmdT("d.aria2Tip")}</div>
+
+            <hr>
+            <label>${upmdT("d.mdmUrl")}<input id="upmd-dls-mdmurl" spellcheck="false" value="${esc(cfg.mdmUrl)}"></label>
+            <label>${upmdT("d.mdmSecret")}<input id="upmd-dls-mdmsecret" spellcheck="false" value="${esc(cfg.mdmSecret)}"></label>
+            <div class="upmd-dls-tip">${upmdT("d.mdmTip")}</div>
+
+            <hr>
+            <label>${upmdT("d.ytdlpBin")}<input id="upmd-dls-ytdlpbin" spellcheck="false" placeholder="${esc(upmdT("d.phYtdlpBin"))}" value="${esc(cfg.ytdlpBin)}"></label>
+            <label>${upmdT("d.ytdlpDir")}<input id="upmd-dls-ytdlpdir" spellcheck="false" placeholder="${esc(upmdT("d.phDir"))}" value="${esc(cfg.ytdlpDir)}"></label>
+            <label>${upmdT("d.ytdlpBrowser")}<input id="upmd-dls-ytdlpbrowser" spellcheck="false" placeholder="${esc(upmdT("d.phBrowser"))}" value="${esc(cfg.ytdlpBrowser)}"></label>
+
+            <div class="upmd-dls-btns">
+                <button data-dls="test-aria2">${upmdT("d.btnTestAria2")}</button>
+                <button data-dls="test-mdm">${upmdT("d.btnTestMdm")}</button>
+                <button data-dls="cancel">${upmdT("d.btnCancel")}</button>
+                <button data-dls="save" class="primary">${upmdT("d.btnSave")}</button>
+            </div>
+
+            <hr>
+            <div class="upmd-dls-tip" style="margin:2px 0 4px">${upmdT("h.keys")}</div>
+            <div style="font-size:11.5px;line-height:1.65;color:#cbd5e1">
+                <div><b style="color:#f8fafc">Alt+M</b> ${upmdT("s.openClose")}</div>
+                <div><b style="color:#f8fafc">Alt+Shift+M</b> ${upmdT("s.fabToggle")}</div>
+                <div><b style="color:#f8fafc">Ctrl+Alt+M</b> ${upmdT("s.global")}</div>
+                <div><b style="color:#f8fafc">Esc</b> ${upmdT("s.closeBoth")}</div>
+                <div><b style="color:#f8fafc">/</b> ${upmdT("s.scrollUp")}</div>
+                <div><b style="color:#f8fafc">*</b> ${upmdT("s.scrollDown")}</div>
+                <div style="opacity:.72;margin-top:3px">${upmdT("s.keysCond")}</div>
+            </div>
+        </div>`;
+
+        const close = () => { try { dlg.remove(); } catch (_) {} };
+        const readForm = () => readDlForm(dlg);
+        const save = (form) => {
+            Object.keys(DL_KEY).forEach(k => { if (form[k] !== undefined) gmSet(DL_KEY[k], form[k]); });
+        };
+
+        dlg.addEventListener("click", async (ev) => {
+            if (ev.target === dlg) { close(); return; }
+            const act = ev.target && ev.target.dataset ? ev.target.dataset.dls : "";
+            if (!act) return;
+            if (act === "cancel") { close(); return; }
+            if (act === "save") {
+                save(readForm());
+                close();
+                showToast(upmdT("toast.dlSaved"), 2500);
+                return;
+            }
+            if (act === "test-aria2" || act === "test-mdm") {
+                save(readForm());
+                await testRpc(act === "test-mdm" ? "mdm" : "aria2");
+            }
+        });
+        dlg.addEventListener("keydown", (ev) => { if (ev.key === "Escape") close(); });
+
+        document.body.appendChild(dlg);
+        bindLangBar(dlg);
+        try { xiApply(dlg); } catch (_) {}
+        try { xiObserve(dlg); } catch (_) {}
+    }
+
+    async function downloadMediaPackage(data) {
+        try { data = await ensureVideosForDownload(data); } catch (e) { console.warn("[UPMD] ensureVideos media-pack", e); }
+        const JZ = getJSZip();
+        if (!JZ) {
+            showToast("JSZip 未加载，改为逐个下载媒体", 3500);
+            const workName = buildWorkName(data, 80);
+            const imgs = dedupeUrls(data.images || []);
+            const vids = dedupeVideos(data.videos || []);
+            if (!imgs.length && !vids.length) { showToast("没有检测到图片或视频"); return; }
+            await browserSaveMediaFallback(imgs, vids, workName, data);
+            return;
+        }
+        const workName = buildWorkName(data, 80)
+            .replace(/^[. ]+|[. ]+$/g, "") || "post";
+        const imgs = dedupeUrls(data.images || []);
+        const vids = dedupeVideos(data.videos || []);
+        if (!imgs.length && !vids.length) {
+            showToast("没有检测到图片或视频");
+            return;
+        }
+        const zipName = workName + "_媒体";
+        const zip = new JZ();
+        const root = zip.folder(zipName);
+        const imgFolder = imgs.length ? root.folder("images") : null;
+        const vidFolder = vids.length ? root.folder("videos") : null;
+        const imagePathByKey = new Map();
+        const mediaKey = (u) => String(u || "").split("?")[0]
+            .replace(/:large|:orig|:small|:thumb/gi, "");
+        let ok = 0, fail = 0, vok = 0, vfail = 0;
+        let zipBytes = 0;
+        const saved = [];   // 成功取到的 { blob, file }，ZIP 失败时逐个落盘
+        const failed = [];
+
+        showToast(`正在分类打包媒体：${zipName}（图 ${imgs.length} · 视频 ${vids.length}）`, 4000);
+
+        // 图片
+        for (let i = 0; i < imgs.length; i++) {
+            showToast(`收纳图片 ${i + 1}/${imgs.length}…`);
+            let blob = null, lastErr = null;
+            for (let attempt = 0; attempt < 2 && !blob; attempt++) {
+                try { blob = await fetchBlob(imgs[i], 20000); } catch (e) { lastErr = e; }
+            }
+            if (!blob) {
+                fail++;
+                failed.push({ kind: "图片", url: imgs[i], reason: (lastErr && lastErr.message) || "下载失败" });
+                console.warn("[UPMD] media zip img", lastErr);
+            } else {
+                const ext = extFromBlob(blob, imgs[i]);
+                const fn = pad2(i + 1) + "." + ext;
+                imgFolder.file(fn, blob, { compression: "STORE" });
+                zipBytes += blob.size;
+                imagePathByKey.set(mediaKey(imgs[i]), "images/" + fn);
+                saved.push({ blob, file: "images/" + fn });
+                ok++;
+            }
+            await sleep(120);
+        }
+
+        // 视频：放宽判定——blob / 直链都尝试；取不到再记失败
+        for (let i = 0; i < vids.length; i++) {
+            const v = vids[i];
+            if (!v || !v.url) {
+                vfail++;
+                failed.push({ kind: "视频", url: "", reason: "无 URL" });
+                continue;
+            }
+            // blob: 或明显不是媒体的网页链接才跳过尝试
+            const looksMedia = isDirectMediaUrl(v.url) ||
+                /\.(mp4|webm|mov|m4v)(\?|$)/i.test(v.url) ||
+                /video\.|cdn|scontent|fbcdn|twimg|redd\.it|tiktok|byte|xhscdn|weibocdn/i.test(v.url);
+            if (!looksMedia && !/^blob:/i.test(v.url)) {
+                vfail++;
+                failed.push({ kind: "视频", url: v.url, reason: "不像可下载的媒体直链" });
+                continue;
+            }
+            showToast(`收纳视频 ${i + 1}/${vids.length}…`);
+            const label = vids.length === 1 ? workName : workName + "_" + pad2(i + 1);
+            try {
+                let blob = null, fromUrl = v.url;
+                if (platform === "reddit" || /v\.redd\.it/i.test(String(v.url || ""))) {
+                    const got = await fetchRedditVideoBlob(v, 180000, data);
+                    if (got && got.blob) { blob = got.blob; fromUrl = got.url || v.url; }
+                }
+                if (!blob) {
+                    if (isRedditLowQualityUrl(v.url)) throw new Error("仅预览流");
+                    blob = await fetchBlob(v.url, 90000);
+                }
+                if (/v\.redd\.it/i.test(String(fromUrl)) && blob.size < 400000) {
+                    throw new Error("视频过小 " + blob.size);
+                }
+                const ext = extFromBlob(blob, fromUrl) || "mp4";
+                const fn = label + "." + ext;
+                vidFolder.file(fn, blob, { compression: "STORE" });
+                zipBytes += blob.size;
+                saved.push({ blob, file: "videos/" + fn });
+                vok++;
+                if (v.poster && (isDirectMediaUrl(v.poster) || /\.(jpe?g|png|webp)(\?|$)/i.test(v.poster)) &&
+                    !imgs.some(u => mediaKey(u) === mediaKey(v.poster))) {
+                    try {
+                        const pblob = await fetchBlob(v.poster, 15000);
+                        const pext = extFromBlob(pblob, v.poster);
+                        const pfn = label + "_预览." + pext;
+                        vidFolder.file(pfn, pblob, { compression: "STORE" });
+                        zipBytes += pblob.size;
+                        saved.push({ blob: pblob, file: "videos/" + pfn });
+                    } catch (_) {}
+                }
+            } catch (e) {
+                vfail++;
+                failed.push({ kind: "视频", url: v.url, reason: (e && e.message) || "下载失败" });
+                console.warn("[UPMD] media zip video", e);
+            }
+            await sleep(150);
+        }
+
+        // 一个都没取到：不产出空包，改为浏览器直下 + 说明
+        if ((imgs.length + vids.length) > 0 && (ok + vok) === 0) {
+            console.warn("[UPMD] media package all failed", failed);
+            const reasons = failed.slice(0, 3).map(f => f.kind + "：" + f.reason).join("；");
+            const handed = await browserSaveMediaFallback(imgs, vids, workName, data);
+            showToast(
+                "媒体字节取不到（" + (reasons || "未知") + "）：" +
+                (handed ? "已改为浏览器直下 " + handed + " 个" : "请到帖子详情页再试或用 yt-dlp") +
+                "（本次不会只留 MD）",
+                9000
+            );
+            return;
+        }
+
+        let content = null;
+        try {
+            content = await generateZipBlob(zip, zipBytes);
+        } catch (e) {
+            console.warn("[UPMD] media zip failed", e);
+            content = null;
+        }
+
+        if (!content) {
+            // 兜底：已取到的文件逐个保存，绝不只出 MD
+            for (const s of saved) {
+                const base = s.file.replace(/^(images|videos)\//, "").replace(/\//g, "_");
+                const flat = (base.indexOf(workName) === 0) ? base : (workName + "_" + base);
+                triggerDownload(s.blob, flat);
+                await sleep(280);
+            }
+            showToast(
+                "ZIP 生成失败：已改为逐文件保存 " + saved.length + " 个媒体（图 " + ok + " · 视频 " + vok + "）",
+                7000
+            );
+            return;
+        }
+
+        triggerDownload(content, zipName + ".zip");
+        const parts = [];
+        if (imgs.length) parts.push(`图片 ${ok}/${imgs.length} → images/`);
+        if (vids.length) parts.push(`视频 ${vok}/${vids.length} → videos/`);
+        if (fail || vfail) parts.push("失败 " + (fail + vfail));
+        showToast(`✅ 已生成 ${zipName}.zip；解压即按格式分目录（${parts.join(" · ") || "无媒体"}）`, 6000);
+        console.log("[UPMD] media package", { zipName, imgs: imgs.length, ok, fail, vids: vids.length, vok, vfail, saved: saved.length });
+    }
+
+    async function downloadZip(data) {
+        try { data = await ensureVideosForDownload(data); } catch (_) {}
+        // 电脑端：只产出一个同名文件夹压缩包，不再散落 MD/图片/视频
+        if (isDesktopClient()) {
+            await downloadFolderPackage(data);
+            return;
+        }
+        // 手机端保持原有逐个下载行为
+        // 顺序：先写好「本地+外链」MD → 浏览器本地下载全部媒体
+        // 电脑版：全部走本机下载，不经过任何外部下载器
+        const workName = buildWorkName(data, 80);
+        const base = buildWorkName(data, 80);
+        // 图片 / 视频 URL 去重，避免同一文件触发多次下载确认
+        const imgs = dedupeUrls(data.images || []);
+        const vids = dedupeVideos(data.videos || []);
+        const localNames = new Array(imgs.length).fill(null);
+        
+
+        let ok = 0, fail = 0, vok = 0, vfail = 0;
+
+        // 预先生成本地文件名（与实际下载一致），写入 MD
+        for (let i = 0; i < imgs.length; i++) {
+            const extGuess = ((imgs[i].match(/\.(png|jpe?g|webp|gif)(?:\?|$)/i) || [])[1] || "jpg")
+                .toLowerCase().replace("jpeg", "jpg");
+            localNames[i] = imgs.length === 1
+                ? workName + "." + extGuess
+                : workName + "_" + pad2(i + 1) + "." + extGuess;
+        }
+
+        // ① MD：开头只写剪贴板（或轻量落盘一次），真正带 .txt 的落盘统一放到媒体结束后，避免多份 txt
+        const hasVideo = (vids || []).some(v => v && v.url && !/^blob:/i.test(v.url));
+        const deferMdFile = isAndroid() || platform === "facebook" || platform === "instagram";
+        showToast(deferMdFile ? "① 已复制 Markdown，媒体后再保存文件…" : "① 下载 Markdown…");
+        let mdBody = "";
+        try {
+            mdBody = "\ufeff" + buildMarkdown(data, localNames);
+            if (deferMdFile) {
+                // 仅剪贴板，避免和视频抢下载槽、避免重复 txt
+                saveMarkdownFile(mdBody, workName, { clipboardOnly: true });
+                await sleep(300);
+            } else {
+                // 桌面：只下 .md，不附带 .txt
+                saveMarkdownFile(mdBody, workName, { withTxt: false });
+                await sleep(700);
+            }
+        } catch (e) {
+            console.warn("[UPMD] md first", e);
+            showToast("MD 触发失败，将继续下媒体（可点「复制 Markdown」）", 3000);
+        }
+
+        // ② 图片：始终浏览器本机下载
+        for (let i = 0; i < imgs.length; i++) {
+            showToast(`② 下载图片 ${i + 1}/${imgs.length}…`);
+            try {
+                const blob = await fetchBlob(imgs[i], 20000);
+                const ext = extFromBlob(blob, imgs[i]);
+                const name = imgs.length === 1
+                    ? workName + "." + ext
+                    : workName + "_" + pad2(i + 1) + "." + ext;
+                localNames[i] = name;
+                // 直接交给浏览器下载，失败由 GM_download 的 onerror 回退
+                triggerDownload(blob, name);
+                ok++;
+                await sleep(isAndroid() ? 900 : 600);
+            } catch (e) {
+                console.warn("[UPMD] img", e);
+                // fetch 失败时：若是直链，直接用 GM_download 下 URL
+                if (isDirectMediaUrl(imgs[i])) {
+                    try {
+                        triggerDownload(imgs[i], localNames[i] || (workName + "_" + pad2(i + 1) + ".jpg"));
+                        ok++;
+                    } catch (_) { fail++; }
+                } else {
+                    fail++;
+                }
+            }
+        }
+
+        // ③ 视频：直链优先直接交给浏览器/GM_download（不必先整文件 fetch，X 视频会快很多）
+        for (let i = 0; i < vids.length; i++) {
+            const v = vids[i];
+            if (!v || !v.url) continue;
+            const vlabel = vids.length === 1 ? workName : workName + "_视频" + pad2(i + 1);
+            showToast(`③ 下载视频 ${i + 1}/${vids.length}…`);
+            if (/^blob:/i.test(v.url)) {
+                vfail++;
+                showToast("视频为 blob，无法直接保存", 2000);
+                continue;
+            }
+            try {
+                if (isDirectMediaUrl(v.url)) {
+                    // X / twimg / 其它 CDN 直链：直接下，不等待整文件进内存
+                    triggerDownload(v.url, vlabel + ".mp4");
+                    vok++;
+                    await sleep(isAndroid() ? 600 : 400);
+                } else {
+                    try {
+                        const blob = await fetchBlob(v.url, 90000);
+                        const ext = extFromBlob(blob, v.url) || "mp4";
+                        triggerDownload(blob, vlabel + "." + ext);
+                        vok++;
+                    } catch (_) {
+                        vfail++;
+                    }
+                }
+            } catch (e) {
+                console.warn("[UPMD] video", e);
+                vfail++;
+            }
+            // 封面已在 images 列表里下过则跳过，避免重复预览图
+            if (v.poster && isDirectMediaUrl(v.poster) && !(imgs || []).includes(v.poster)) {
+                // 再按 path 去重一次（pbs 可能 name= 不同）
+                const posterKey = String(v.poster).split("?")[0].replace(/:large|:orig|:small|:thumb/gi, "");
+                const already = (imgs || []).some(u => String(u).split("?")[0].replace(/:large|:orig|:small|:thumb/gi, "") === posterKey);
+                if (!already) {
+                    try {
+                        const pblob = await fetchBlob(v.poster, 12000);
+                        const pext = extFromBlob(pblob, v.poster);
+                        triggerDownload(pblob, vlabel + "_预览." + pext);
+                        await sleep(400);
+                    } catch (_) {}
+                }
+            }
+        }
+
+        // Optional ZIP desktop
+        if (typeof JSZip !== "undefined" && (imgs.length > 0 || vids.length > 0) && (ok + vok) > 0 && (imgs.length + vids.length) <= 12) {
+            try {
+                if (!isAndroid() && !/iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
+                    showToast("④ 尝试生成 ZIP（可选）…");
+                    const zip = new JSZip();
+                    const root = zip.folder(base);
+                    const imgFolder = root.folder("images");
+                    const vidFolder = vids.length ? root.folder("videos") : null;
+                    const zipLocals = [];
+                    let zipBytes = 0;
+                    for (let i = 0; i < imgs.length; i++) {
+                        try {
+                            const blob = await fetchBlob(imgs[i], 10000);
+                            const ext = extFromBlob(blob, imgs[i]);
+                            const fn = pad2(i + 1) + "." + ext;
+                            imgFolder.file(fn, blob, { compression: "STORE" });
+                            zipBytes += blob.size;
+                            zipLocals[i] = "images/" + fn;
+                        } catch (_) {
+                            zipLocals[i] = localNames[i] || null;
+                        }
+                    }
+                    for (let i = 0; i < vids.length; i++) {
+                        const v = vids[i];
+                        if (!v || !v.url || !vidFolder || !isDirectMediaUrl(v.url)) continue;
+                        try {
+                            const blob = await fetchBlob(v.url, 45000);
+                            const ext = extFromBlob(blob, v.url) || "mp4";
+                            const fn = (vids.length === 1 ? workName : workName + "_" + pad2(i + 1)) + "." + ext;
+                            vidFolder.file(fn, blob, { compression: "STORE" });
+                            zipBytes += blob.size;
+                        } catch (_) {}
+                    }
+                    root.file(workName + ".md", "\ufeff" + buildMarkdown(data, zipLocals), { compression: "STORE" });
+                    const content = await generateZipBlob(zip, zipBytes);
+                    triggerDownload(content, workName + ".zip");
+                }
+            } catch (e) {
+                console.warn("[UPMD] optional zip skipped", e);
+            }
+        }
+
+        // 媒体全部结束后统一落盘 MD（仅一次；Android/FB 才附带一份 .txt）
+        try {
+            showToast("保存 Markdown 文件…");
+            await sleep(deferMdFile ? 900 : 200);
+            const md2 = "\ufeff" + buildMarkdown(data, localNames);
+            saveMarkdownFile(md2, workName, {
+                withTxt: isAndroid() || platform === "facebook"
+            });
+            await sleep(isAndroid() ? 600 : 300);
+        } catch (e) {
+            console.warn("[UPMD] md final", e);
+            showToast("MD 文件可能未写入，请用「复制 Markdown」", 4000);
+        }
+
+        const parts = [];
+        if (imgs.length) parts.push(`图片 ${ok}` + (fail ? `/${imgs.length}` : ""));
+        if (vids.length) parts.push(`视频 ${vok}` + (vfail ? `/${vids.length}` : ""));
+        if (!imgs.length && !vids.length) {
+            showToast("✅ 已下载 MD（无媒体）", 3500);
+        } else {
+            const mdHint = (isAndroid() || platform === "facebook") ? "MD（.md + 一份.txt）" : "MD（.md）";
+            showToast(
+                `✅ 完成：${parts.join(" · ") || upmdT("p.media")} + ${mdHint}；内容已在剪贴板`,
+                5500
+            );
+        }
+        console.log("[UPMD] sequential done", { ok, fail, vok, vfail, base, workName, localNames, platform, hasVideo, deferMdFile });
+    }
+
+    function sleep(ms) {
+        return new Promise(r => setTimeout(r, ms));
+    }
+
+    
+    /** Reddit：尝试多条候选链，拒绝过小文件（预览/错误页常 < 300KB） */
+/** 从帖子 JSON 取官方 reddit_video（高清 fallback），最可靠 */
+    async function resolveRedditVideoFromApi(data, videoObj) {
+        const urls = [];
+        const push = (u) => {
+            if (!u || typeof u !== "string") return;
+            u = String(u).split("?")[0] + (String(u).indexOf("?") >= 0 ? String(u).slice(String(u).indexOf("?")) : "");
+            if (!/^https?:\/\//i.test(u)) return;
+            if (/DASH_(24|36|48|96|150|220|240)/i.test(u)) return;
+            if (urls.indexOf(u) >= 0) return;
+            urls.push(u);
+        };
+        const candidates = [];
+        try {
+            let postId = "";
+            if (data && data.statusId) postId = String(data.statusId).replace(/^t3_/, "");
+            if (!postId && data && data.url) {
+                const m = String(data.url).match(/\/comments\/([a-z0-9]+)/i);
+                if (m) postId = m[1];
+            }
+            if (!postId) {
+                const m = (location.pathname || "").match(/\/comments\/([a-z0-9]+)/i);
+                if (m) postId = m[1];
+            }
+            if (!postId && videoObj && videoObj.url) {
+                // 无 id 时仍用 v.redd.it 构造
+            }
+            const apiUrls = [];
+            if (postId) {
+                apiUrls.push("https://www.reddit.com/comments/" + postId + ".json?raw_json=1");
+                apiUrls.push("https://old.reddit.com/comments/" + postId + ".json?raw_json=1");
+            }
+            if (data && data.url && /reddit\.com/i.test(data.url)) {
+                let u = String(data.url).split("?")[0].replace(/\/$/, "") + ".json?raw_json=1";
+                apiUrls.push(u);
+            }
+            for (const api of apiUrls) {
+                try {
+                    const text = await new Promise((resolve, reject) => {
+                        if (typeof GM_xmlhttpRequest === "function") {
+                            GM_xmlhttpRequest({
+                                method: "GET",
+                                url: api,
+                                headers: {
+                                    "Accept": "application/json",
+                                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+                                },
+                                timeout: 20000,
+                                onload: (res) => {
+                                    if (res.status >= 200 && res.status < 300) resolve(res.responseText || "");
+                                    else reject(new Error("HTTP " + res.status));
+                                },
+                                onerror: () => reject(new Error("net")),
+                                ontimeout: () => reject(new Error("timeout"))
+                            });
+                        } else {
+                            fetch(api, { credentials: "include", headers: { "Accept": "application/json" } })
+                                .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+                                .then(resolve).catch(reject);
+                        }
+                    });
+                    if (!text || text.length < 20) continue;
+                    let j;
+                    try { j = JSON.parse(text); } catch (_) { continue; }
+                    const found = [];
+                    const pushRv = (rv) => {
+                        if (!rv || !rv.fallback_url) return;
+                        const url = String(rv.fallback_url).replace(/&amp;/g, "&");
+                        if (!/v\.redd\.it/i.test(url)) return;
+                        if ((rv.height || 0) && rv.height < 360) return;
+                        found.push({
+                            url,
+                            height: rv.height || 0,
+                            width: rv.width || 0,
+                            duration: rv.duration || 0,
+                            isGif: !!rv.is_gif
+                        });
+                    };
+                    // 主帖优先（listing[0].children[0]）
+                    try {
+                        const post = j[0].data.children[0].data;
+                        pushRv(post.media && post.media.reddit_video);
+                        pushRv(post.secure_media && post.secure_media.reddit_video);
+                        pushRv(post.preview && post.preview.reddit_video_preview);
+                        // gallery / reddit_video in media_metadata 不走此路径
+                        if (post.crosspost_parent_list && post.crosspost_parent_list[0]) {
+                            const cp = post.crosspost_parent_list[0];
+                            pushRv(cp.media && cp.media.reddit_video);
+                            pushRv(cp.secure_media && cp.secure_media.reddit_video);
+                        }
+                    } catch (_) {}
+                    // 主帖没有再浅扫（不进 replies）
+                    if (!found.length) {
+                        const walk = (o, d) => {
+                            if (!o || d > 8) return;
+                            if (Array.isArray(o)) return o.slice(0, 20).forEach(x => walk(x, d + 1));
+                            if (typeof o !== "object") return;
+                            if (o.reddit_video) pushRv(o.reddit_video);
+                            if (o.fallback_url && o.height) pushRv(o);
+                            for (const k in o) {
+                                if (k === "replies" || k === "comments") continue;
+                                walk(o[k], d + 1);
+                            }
+                        };
+                        walk(j, 0);
+                    }
+                    found.sort((a, b) => (b.height || 0) - (a.height || 0));
+                    found.forEach(f => {
+                        if (f.height && f.height < 360) return;
+                        push(f.url);
+                        candidates.push(f);
+                    });
+                    if (urls.length) {
+                        console.log("[UPMD] reddit API videos", found.map(f => f.height + "p " + f.url.slice(0, 70)));
+                        break;
+                    }
+                } catch (e) {
+                    console.warn("[UPMD] reddit api", api.slice(0, 60), e && e.message);
+                }
+            }
+        } catch (e) {
+            console.warn("[UPMD] resolveRedditVideoFromApi", e);
+        }
+        // 补充构造高清（fallback 音画一体优先；绝不构造 96/240）
+        const idm = (videoObj && videoObj.url && String(videoObj.url).match(/v\.redd\.it\/([A-Za-z0-9]+)/i))
+            || (urls[0] && String(urls[0]).match(/v\.redd\.it\/([A-Za-z0-9]+)/i));
+        if (idm) {
+            const b = "https://v.redd.it/" + idm[1];
+            [
+                "DASH_1080.mp4?source=fallback",
+                "DASH_720.mp4?source=fallback",
+                "DASH_480.mp4?source=fallback",
+                "DASH_360.mp4?source=fallback",
+                "DASH_1080.mp4",
+                "DASH_720.mp4",
+                "DASH_480.mp4"
+            ].forEach(p => push(b + "/" + p));
+        }
+        // 候选先于原始 DOM 链（DOM 常是预览）
+        (videoObj && videoObj._redditCandidates || []).forEach(push);
+        if (videoObj && videoObj.url && !isRedditLowQualityUrl(videoObj.url)) push(videoObj.url);
+        // 按质量重排：fallback / 高分辨率优先
+        urls.sort((a, b) => redditUrlQualityScore(b) - redditUrlQualityScore(a));
+        return { urls, meta: candidates[0] || null };
+    }
+
+    async function fetchRedditVideoBlob(videoObj, timeoutMs, data) {
+        timeoutMs = timeoutMs || 180000;
+        const resolved = await resolveRedditVideoFromApi(data || null, videoObj);
+        let urls = (resolved && resolved.urls) || [];
+        // 再并入 videoObj 上的候选
+        const extra = [];
+        if (videoObj && videoObj.url) extra.push(videoObj.url);
+        (videoObj && videoObj._redditCandidates || []).forEach(u => extra.push(u));
+        extra.forEach(u => {
+            if (!u || typeof u !== "string") return;
+            if (isRedditLowQualityUrl(u)) return;
+            if (urls.indexOf(u) < 0) urls.push(u);
+        });
+        urls = urls.filter(u => u && !isRedditLowQualityUrl(u));
+        urls.sort((a, b) => redditUrlQualityScore(b) - redditUrlQualityScore(a));
+        // 去重
+        const seenU = new Set();
+        urls = urls.filter(u => {
+            const k = String(u).split("?")[0];
+            if (seenU.has(k)) return false;
+            seenU.add(k);
+            return true;
+        });
+        console.log("[UPMD] reddit try urls", urls.map(u => redditUrlQualityScore(u) + " " + u.slice(0, 80)));
+
+        let best = null;
+        for (const u of urls) {
+            try {
+                const blob = await fetchBlob(u, timeoutMs);
+                if (!blob || !blob.size) continue;
+                const t = (blob.type || "").toLowerCase();
+                if (t.indexOf("text/") === 0 || t.indexOf("html") >= 0 || t.indexOf("json") >= 0 || t.indexOf("xml") >= 0) continue;
+                // 预览/错误页通常 < 400KB；fallback HQ 一般更大
+                if (blob.size < 400000) {
+                    console.warn("[UPMD] reddit skip small", blob.size, u.slice(0, 90));
+                    if (!best || blob.size > best.blob.size) best = { blob, url: u };
+                    continue;
+                }
+                console.log("[UPMD] reddit HQ saved", (blob.size / 1024 / 1024).toFixed(2) + "MB", u.slice(0, 90));
+                return { blob, url: u };
+            } catch (e) {
+                console.warn("[UPMD] reddit fetch fail", u.slice(0, 70), e && e.message);
+            }
+        }
+        // 最后手段：若 best >= 150KB 且不是明确低清 URL，仍可能可用（极短视频）
+        if (best && best.blob && best.blob.size >= 150000 && !isRedditLowQualityUrl(best.url)) {
+            console.warn("[UPMD] reddit using best-effort", best.blob.size, String(best.url).slice(0, 80));
+            return best;
+        }
+        return null; // 不返回预览级小文件
+    }
+
+    /** 下载前若没有可用视频 URL，按当前帖再收集一次 */
+async function ensureVideosForDownload(data) {
+        if (!data) return data;
+        if (!Array.isArray(data.videos)) data.videos = [];
+        const usable = data.videos.filter(v => v && v.url && !/^blob:/i.test(v.url));
+        if (usable.length) return data;
+        try {
+            const el = (typeof currentPostEl !== "undefined" && currentPostEl)
+                || (typeof resolvePostRoot === "function" ? resolvePostRoot(null) : null);
+            const root = (typeof resolvePostRoot === "function") ? resolvePostRoot(el) : el;
+            if (root && typeof collectVideos === "function") {
+                const more = collectVideos(root) || [];
+                more.forEach(v => {
+                    if (!v || !v.url) return;
+                    if (!data.videos.some(x => x && x.url === v.url)) data.videos.push(v);
+                });
+            }
+            if (typeof mergeAllPageVideos === "function") {
+                await mergeAllPageVideos(data, root || el);
+            }
+            if (typeof upgradeBlobVideos === "function") {
+                await upgradeBlobVideos(data);
+            }
+            if (Array.isArray(data.videos) && data.videos.length) {
+                data.videos = dedupeVideos(data.videos);
+            }
+        } catch (e) {
+            console.warn("[UPMD] ensureVideosForDownload", e);
+        }
+        return data;
+    }
+
+    async function downloadImagesOnly(data) {
+        // 一律浏览器直下：优先 fetch 拿字节再 <a download>，避免 GM_download 跨域「没有权限」
+        // 以及服务器返回 HTML/文本却被存成「视频xx.txt」的问题
+        const workName = buildWorkName(data, 80);
+        const imgs = dedupeUrls((data && data.images) || []);
+        const vids = dedupeVideos((data && data.videos) || []);
+        if (!imgs.length && !vids.length) {
+            showToast("没有检测到图片或视频");
+            return;
+        }
+
+        showToast("浏览器直下媒体（图 " + imgs.length + " · 视频 " + vids.length + "）…", 3500);
+        let ok = 0, vok = 0, fail = 0;
+
+        function isLikelyMediaBlob(blob, kind) {
+            if (!blob || !blob.size) return false;
+            const t = (blob.type || "").toLowerCase();
+            if (kind === "video") {
+                // 纯音频不要（FB 有时会下到 audio/mp4）
+                if (t.indexOf("audio/") === 0) return false;
+                if (t.indexOf("video/") === 0 || t.indexOf("mp4") >= 0 || t.indexOf("webm") >= 0) {
+                    // audio/mp4 已在上面拦；video/mp4 通过
+                    // 过小且声明为 mp4 仍可能是音轨：低于 200KB 且像音频命名时拒绝由上层 URL 判断
+                    return true;
+                }
+                // 无 type 时：视频通常较大；过小的 text/html 当失败
+                if (t.indexOf("text/") === 0 || t.indexOf("json") >= 0 || t.indexOf("html") >= 0) return false;
+                return blob.size > 200000;
+            }
+            if (t.indexOf("image/") === 0) return true;
+            if (t.indexOf("text/") === 0 || t.indexOf("html") >= 0) return false;
+            return blob.size > 2000;
+        }
+
+        for (let i = 0; i < imgs.length; i++) {
+            showToast("下载图片 " + (i + 1) + "/" + imgs.length + "…");
+            const nameHint = imgs.length === 1 ? workName : workName + "_" + pad2(i + 1);
+            let saved = false;
+            try {
+                const blob = await fetchBlob(imgs[i], 20000);
+                if (isLikelyMediaBlob(blob, "image")) {
+                    const ext = extFromBlob(blob, imgs[i]);
+                    triggerDownload(blob, nameHint + "." + ext);
+                    saved = true;
+                    ok++;
+                }
+            } catch (e) {
+                console.warn("[UPMD] img fetch", e);
+            }
+            if (!saved && imgs[i] && !/^blob:/i.test(imgs[i])) {
+                try {
+                    triggerDownload(imgs[i], nameHint + "." + (extGuessFromUrl(imgs[i], "image") || "jpg"), { preferAnchor: true });
+                    ok++;
+                    saved = true;
+                } catch (_) { fail++; }
+            } else if (!saved) fail++;
+            await sleep(isAndroid() ? 650 : 380);
+        }
+
+        for (let i = 0; i < vids.length; i++) {
+            const v = vids[i];
+            if (!v || !v.url) { fail++; continue; }
+            if (/^blob:/i.test(v.url)) {
+                // MSE blob 取不到完整文件
+                fail++;
+                console.warn("[UPMD] skip unresolved blob video", i);
+                continue;
+            }
+            
+            const vlabel = vids.length === 1 ? workName : workName + "_视频" + pad2(i + 1);
+            showToast("下载视频 " + (i + 1) + "/" + vids.length + "…");
+            let saved = false;
+            const tryUrls = [];
+            const pushU = (u) => {
+                if (!u || typeof u !== "string" || /^blob:/i.test(u)) return;
+                if (tryUrls.indexOf(u) < 0) tryUrls.push(u);
+            };
+            pushU(v.url);
+            (v._redditCandidates || []).forEach(pushU);
+            // 去掉预览级 DASH，禁止后续 GM_download 再存 96p
+            for (let ti = tryUrls.length - 1; ti >= 0; ti--) {
+                if (/DASH_(24|36|48|96|150|220|240)/i.test(tryUrls[ti])) tryUrls.splice(ti, 1);
+            }
+
+            // 1) 尝试取字节（Reddit / Facebook 必须先拿到真实 blob，不能只靠 GM_download URL）
+            try {
+                let blob = null;
+                let fromUrl = v.url;
+                if (platform === "reddit" || /v\.redd\.it/i.test(String(v.url || ""))) {
+                    const got = await fetchRedditVideoBlob(v, 180000, data);
+                    if (got && got.blob) {
+                        blob = got.blob;
+                        fromUrl = got.url || v.url;
+                        if (got.url) pushU(got.url);
+                    }
+                }
+                // Facebook：逐个候选用多种 GM 头组合拉字节（page fetch 必 CORS 失败）
+                if (!blob) {
+                    const isFbUrl = (u) => /fbcdn\.net|scontent|fbsbx|video\.xx|video-.*\.fbcdn|video\.f[0-9]/i.test(String(u || ""));
+                    const candidates = tryUrls.length ? tryUrls : (v.url ? [v.url] : []);
+                    const fbHeaderSets = [
+                        {
+                            "Referer": "https://www.facebook.com/",
+                            "Origin": "https://www.facebook.com",
+                            "Accept": "video/mp4,video/*;q=0.9,*/*;q=0.5",
+                            "User-Agent": navigator.userAgent
+                        },
+                        {
+                            "Referer": "https://www.facebook.com/",
+                            "Origin": "https://www.facebook.com",
+                            "Accept": "*/*",
+                            "User-Agent": navigator.userAgent
+                        },
+                        {
+                            "Referer": location.href.split("#")[0],
+                            "Origin": location.origin || "https://www.facebook.com",
+                            "Accept": "*/*"
+                        },
+                        {
+                            "Referer": "https://m.facebook.com/",
+                            "Origin": "https://m.facebook.com",
+                            "Accept": "video/mp4,*/*;q=0.8"
+                        },
+                        {
+                            "Referer": "https://www.facebook.com/",
+                            "Accept": "*/*"
+                        }
+                    ];
+                    // 优先带完整签名的候选；同 path 用缓存升级
+                    try {
+                        for (let ti = 0; ti < tryUrls.length; ti++) {
+                            const better = (typeof fbBestUrlForPath === "function") ? fbBestUrlForPath(tryUrls[ti]) : "";
+                            if (better && better !== tryUrls[ti] && better.length > tryUrls[ti].length) {
+                                tryUrls[ti] = better;
+                            }
+                        }
+                        tryUrls.sort((a, b) => {
+                            const sa = (/[?&]oe=/i.test(a) ? 10 : 0) + (/[?&]oh=/i.test(a) ? 5 : 0) + Math.min(5, (a.length / 80) | 0);
+                            const sb = (/[?&]oe=/i.test(b) ? 10 : 0) + (/[?&]oh=/i.test(b) ? 5 : 0) + Math.min(5, (b.length / 80) | 0);
+                            return sb - sa;
+                        });
+                    } catch (_) {}
+                    for (const u of candidates) {
+                        if (/^blob:/i.test(u) || /DASH_(24|36|48|96|150|220|240)/i.test(u)) continue;
+                        if (/audio_only|_audio|\/audio\/|AUDIO_ONLY/i.test(u)) continue;
+                        try {
+                            if (isFbUrl(u) && typeof GM_xmlhttpRequest === "function") {
+                                // 诊断：签名参数是否完整
+                                const hasOe = /[?&]oe=/i.test(u) || /[?&]oe%3d/i.test(u);
+                                const hasOh = /[?&]oh=/i.test(u) || /[?&]oh%3d/i.test(u);
+                                const hasHash = /[?&](?:hash|_nc_ht|_nc_cat|efg)=/i.test(u);
+                                console.log("[UPMD] FB candidate", u.length + "B", "oe=" + hasOe, "oh=" + hasOh, "sig=" + hasHash, u.slice(0, 120));
+                                if (u.length < 100) {
+                                    console.warn("[UPMD] FB URL 过短，可能被截断");
+                                }
+                                let lastErr = null;
+                                for (const hdrs of fbHeaderSets) {
+                                    try {
+                                        blob = await fetchViaGm(u, 120000, hdrs);
+                                        if (blob && isLikelyMediaBlob(blob, "video")) {
+                                            fromUrl = u;
+                                            lastErr = null;
+                                            break;
+                                        }
+                                        blob = null;
+                                    } catch (e) {
+                                        lastErr = e;
+                                        blob = null;
+                                    }
+                                }
+                                if (lastErr && !blob) throw lastErr;
+                            } else {
+                                blob = await fetchBlob(u, 90000);
+                            }
+                            if (blob && isLikelyMediaBlob(blob, "video")) {
+                                fromUrl = u;
+                                break;
+                            }
+                            blob = null;
+                        } catch (e) {
+                            console.warn("[UPMD] video candidate fail", String(u).slice(0, 70), e && e.message);
+                            blob = null;
+                        }
+                    }
+                }
+                if (!blob && v.url && !/^blob:/i.test(v.url) && !/fbcdn|scontent|fbsbx/i.test(v.url)) {
+                    try { blob = await fetchBlob(v.url, 90000); } catch (_) {}
+                }
+                const ct = (blob && blob.type || "").toLowerCase();
+                const isAudioOnly = ct.indexOf("audio/") === 0 ||
+                    (/audio_only|_audio|\/audio\/|AUDIO_ONLY|dash_audio/i.test(String(fromUrl)) && !/\/video|video\//i.test(String(fromUrl)));
+                const okBlob = blob && isLikelyMediaBlob(blob, "video") && !isAudioOnly &&
+                    !( /v\.redd\.it/i.test(String(fromUrl)) && blob.size < 500000 );
+                if (okBlob) {
+                    let ext = extFromBlob(blob, fromUrl) || "mp4";
+                    if (ext === "jpg" || ext === "png" || ext === "txt" || ext === "html") ext = "mp4";
+                    triggerDownload(blob, vlabel + "." + ext);
+                    saved = true;
+                    vok++;
+                    console.log("[UPMD] video blob saved", (blob.size / 1024 / 1024).toFixed(2) + "MB", "type=" + ct, String(fromUrl).slice(0, 80));
+                    // Reddit 等站点才另存音轨；FB progressive 应为音画一体
+                    if (v.audioUrl && !/^blob:/i.test(v.audioUrl) && (platform === "reddit" || /v\.redd\.it/i.test(String(fromUrl)))) {
+                        try {
+                            const ab = await fetchBlob(v.audioUrl, 60000);
+                            if (ab && ab.size > 5000 && (ab.type || "").indexOf("text") < 0) {
+                                triggerDownload(ab, vlabel + "_音频.mp4");
+                            }
+                        } catch (_) {}
+                    }
+                } else if (blob && isAudioOnly) {
+                    console.warn("[UPMD] skip audio-only blob", blob.size, ct, String(fromUrl).slice(0, 80));
+                    blob = null;
+                }
+            } catch (e) {
+                console.warn("[UPMD] video fetch", e);
+            }
+
+            // 2) 取字节失败：非 FB 才尝试 GM_download 直链；FB CDN 的 GM_download 在 Edge 上常 unknown/invalid
+            if (!saved) {
+                for (const u of tryUrls) {
+                    if (/DASH_(24|36|48|96|150|220|240)/i.test(u)) continue;
+                    if (/v\.redd\.it/i.test(u)) continue;
+                    if (/fbcdn\.net|scontent|fbsbx|video\.xx|video-.*\.fbcdn|video\.f[0-9]/i.test(u)) {
+                        // Facebook：已在上面用 GM xhr 拉过，直链 GM_download 易失败，不再重复计数
+                        console.warn("[UPMD] FB video blob 拉取失败，跳过 GM_download 直链", String(u).slice(0, 80));
+                        continue;
+                    }
+                    try {
+                        triggerDownload(u, vlabel + ".mp4", { preferAnchor: false });
+                        saved = true;
+                        vok++;
+                        console.log("[UPMD] video URL download triggered", u.slice(0, 80));
+                        break;
+                    } catch (_) {}
+                }
+            }
+            if (!saved && v.url && !/^blob:/i.test(v.url) && !/v\.redd\.it/i.test(String(v.url))
+                && !/fbcdn\.net|scontent|fbsbx|video\.xx|video-.*\.fbcdn|video\.f[0-9]/i.test(String(v.url))) {
+                try {
+                    triggerDownload(v.url, vlabel + ".mp4", { preferAnchor: true });
+                    saved = true;
+                    vok++;
+                } catch (_) { fail++; }
+            } else if (!saved) {
+                fail++;
+                console.warn("[UPMD] video give up", v.url && String(v.url).slice(0, 120));
+                if (platform === "reddit" || /v\.redd\.it/i.test(String(v && v.url || ""))) {
+                    try { showToast("Reddit 视频被 CDN 拒绝（需 Referer）。请在已登录的帖子页重试，或检查控制台", 4500); } catch (_) {}
+                }
+                if (platform === "facebook" || /fbcdn|scontent|fbsbx/i.test(String(v && v.url || ""))) {
+                    try {
+                        const u = String(v.url || "");
+                        if (u && /^https?:/i.test(u)) {
+                            try { if (typeof GM_setClipboard === "function") GM_setClipboard(u); } catch (_) {}
+                            // 新标签打开：浏览器媒体栈有时能播，用户可另存为
+                            try { window.open(u, "_blank", "noopener"); } catch (_) {}
+                            const missingOe = !/[?&]oe=/i.test(u);
+                            showToast(
+                                "Facebook CDN 403" + (missingOe ? "（链接缺少 oe 签名）" : "") +
+                                "：已复制直链并尝试新标签打开。可另存为或改用 yt-dlp",
+                                7000
+                            );
+                        } else {
+                            showToast("Facebook 视频 CDN 拒绝下载（403）。请打开帖子详情页重试，或改用 yt-dlp", 5000);
+                        }
+                    } catch (_) {}
+                }
+            }
+            await sleep(isAndroid() ? 900 : 500);
+
+            if (v.poster && !/^blob:/i.test(v.poster) && isDirectMediaUrl(v.poster)) {
+                const posterKey = mediaDedupeKey(v.poster);
+                const already = imgs.some(u => mediaDedupeKey(u) === posterKey);
+                if (!already) {
+                    try {
+                        const pblob = await fetchBlob(v.poster, 12000);
+                        if (isLikelyMediaBlob(pblob, "image")) {
+                            triggerDownload(pblob, vlabel + "_预览." + (extFromBlob(pblob, v.poster) || "jpg"));
+                        }
+                    } catch (_) {}
+                    await sleep(280);
+                }
+            }
+        }
+
+        const parts = [];
+        if (imgs.length) parts.push("图片 " + ok + "/" + imgs.length);
+        if (vids.length) parts.push("视频 " + vok + "/" + vids.length);
+        if (fail) parts.push("跳过/失败 " + fail);
+        showToast(
+            (ok + vok)
+                ? ("✅ 已触发下载：" + parts.join(" · ") + (fail ? "（部分失败：FB 视频若 403 已复制直链到剪贴板）" : ""))
+                : ("未下到媒体" + (fail ? "（" + fail + " 个失败；FB 可到详情页重试或用剪贴板直链）" : "")),
+            7000
+        );
+        console.log("[UPMD] browser direct media", { ok, vok, fail, imgs: imgs.length, vids: vids.length });
+    }
+
+    function openPrintView(data) {
+        const w = window.open("", "_blank");
+        if (!w) { showToast("请允许弹出窗口"); return; }
+        const imgs = (data.images || []).map(src =>
+            `<p style="margin:12px 0"><img src="${esc(src)}" style="max-width:100%;border-radius:8px" /></p>`
+        ).join("");
+        const links = (data.links || []).map(l => `<li><a href="${esc(l)}">${esc(l)}</a></li>`).join("");
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(data.title || "Post")}</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.65;color:#111}
+h1{font-size:1.35rem;margin-bottom:6px}.meta{color:#555;font-size:.9rem;margin-bottom:22px}
+.body{white-space:pre-wrap;margin-bottom:22px}a{color:#2563eb}@media print{body{margin:0}}
+</style></head><body>
+<h1>${esc(data.title || "")}</h1>
+<div class="meta">${esc(data.author || "")} ${esc(data.handle || "")}<br>
+${esc(formatCNDate(data.datetime) || data.datetime || "")} · ${esc(data.platform || "")}<br>
+<a href="${esc(data.url)}">${esc(data.url)}</a></div>
+<div class="body">${esc(data.text || "")}</div>
+${imgs}
+${links ? `<h3>链接</h3><ul>${links}</ul>` : ""}
+<script>setTimeout(function(){window.print()},400)<\/script>
+</body></html>`);
+        w.document.close();
+    }
+
+    function esc(s) {
+        return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+})();

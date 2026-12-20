@@ -4,14 +4,13 @@
 // @name:en      🖥️ Site Settings Guard (Desktop)
 // @name:fr      🖥️ Garde des réglages de site (ordinateur)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      11.8.0.1.0
+// @version      11.8.0.1.1
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.8.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.8.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-20 11.8.0.0.0 面板文案中英法三语 + 标题栏语言切换（中 / EN / FR，选择记入 sg-lang）；面板「说明」页新增快捷键清单；面板新增 / 上移、* 下移滚动快捷键；@name 加平台 Emoji
 // @changelog   2026-12-19 11.7.4.3.0 应用选中后立即强制写回并分时重放（解决保存后仍需手动再调）；播放器设置类别更细、记录按类别分组；scope 归一修复 session 规则错绑 local
-// @changelog   2026-12-19 11.7.4.2.0 面板支持自由拖动：按住标题栏即可移动面板（鼠标/触摸通用，Pointer 捕获），位置按站点记忆；边界放宽允许部分移出屏幕、四周留 24px 可拖回，窗口缩放自动拉回可视区；标题栏显示移动光标、禁止选中
-// @changelog   2026-12-17 11.7.4.1.0 规则页手动添加区（storage / cookie / 页面回纠正三类表单）各加类别下拉：可选清晰度/音量/弹幕/字幕/倍速等全部设置类别，首项「自动识别」留空即按 key 自动归类；所选类别存入规则并优先展示，旧规则无类别仍自动识别；值输入框允许留空
 // @description  让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理，悬浮齿轮 + 面板，不改站点代码。
 // @description:en Keep per-site settings (video quality, danmaku, playback speed, autoplay) alive across reloads: guards storage and cookie writes in three modes, re-applies visible UI choices, auto-detects changed keys by snapshot diff, stores rules per registrable domain and works inside iframes. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @description:fr Garde les réglages de chaque site (qualité, danmaku, vitesse, lecture automatique) après rechargement : protège les écritures dans localStorage/sessionStorage/cookies en trois modes, rétablit les choix visibles, détecte les clés modifiées par comparaison d'instantanés et stocke les règles par domaine principal, y compris dans les iframes. Liste blanche intégrée des principaux sites vidéo, plus listes blanche et noire personnalisées.
