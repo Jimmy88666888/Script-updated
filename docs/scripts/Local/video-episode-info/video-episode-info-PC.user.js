@@ -25,6 +25,7 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_listValues
+// @grant        unsafeWindow
 // @run-at       document-body
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-PC.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-PC.user.js
@@ -9292,7 +9293,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // v11.8.5.3：只读诊断出口，控制台调用 __etsDebug() 回传配置与悬浮钮状态，便于定位「隐藏后刷新复现」
     // v11.8.5.4：补充显示层快照（参照框/宿主/标题几何与可见性），用于定位「全屏显示、非全屏不显示」
     try {
-        window.__etsDebug = function () {
+        const diagWin = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
+        diagWin.__etsDebug = function () {
             try {
                 let hostEl = null;
                 try { hostEl = (typeof frameHostFor === 'function') ? frameHostFor() : null; } catch (e) {}
