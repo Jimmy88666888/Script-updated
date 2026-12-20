@@ -5529,6 +5529,35 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
 
 
+    // 全局通用规则（所有站点、含 B 站/YouTube/爱奇艺专用分支都走这一套）：
+    // 1) 集数归一化：混进剧名/符号/重复编号的集数串（如「01集 第01集 第」）按严格模式
+    //    重提规范集号，提不到规范格式则置空；
+    // 2) 剧名只保留作品名：episode 非空时剥掉剧名尾部残留的集数标记，集数由独立集数列承载；
+    //    episode 为空（集数唯一来源就是标题）时不剥，避免把集数一起丢掉。
+    function normalizeTitleEpisode(title, episode, unit) {
+        title = String(title || '');
+        episode = String(episode || '');
+        try {
+            if (episode) {
+                const epNorm = extractEpisode(episode, unit, true);
+                if (epNorm) episode = epNorm;
+                else if (!/^(第\s*\d{1,4}\s*[集话期章]|第\s*\d{1,3}\s*季(第\s*\d{1,4}\s*[集话期章])?|EP\s*\d{1,4}([上下])?|S\d{1,2}E\d{1,3}|\d{1,4})$/.test(episode.trim())) {
+                    episode = '';
+                }
+            }
+            if (title && episode) {
+                let t = title
+                    .replace(/\s*第\s*[0-9零一二两三四五六七八九十百]{1,7}\s*[集话期章]\s*$/, '')
+                    .replace(/\s*S\d{1,2}\s*E\d{1,3}\s*$/i, '')
+                    .replace(/\s*EP\s*\d{1,4}([上下])?\s*$/i, '')
+                    .replace(/\s*P\s*0*\d{1,4}\s*$/i, '')
+                    .trim();
+                if (hasMeaningfulTitle(t) && t.length >= 2) title = t;
+            }
+        } catch (e) {}
+        return { title, episode };
+    }
+
     function sanitizeDetect(info) {
         const out = { title: (info && info.title) || '', episode: (info && info.episode) || '' };
         try {
@@ -5557,6 +5586,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     if (!stripped) out.episode = '';
                 }
             } catch (e) {}
+        } catch (e) {}
+        // 全局通用：集数归一化 + 剧名剥尾部集数标记（专用分支与通用分支统一覆盖）
+        try {
+            const unit = unitHintOf(document.title) || unitHintOf(out.title) || '集';
+            const norm = normalizeTitleEpisode(out.title, out.episode, unit);
+            out.title = norm.title;
+            out.episode = norm.episode;
         } catch (e) {}
         return out;
     }
@@ -5716,34 +5752,6 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 const durNear = /\d{1,4}\s*(?:分钟|小时|秒钟|秒)/.test(ctx);
                 const isMovie = /电影|影片/.test(String(document.title || '') + ' ' + String(page || ''));
                 if (durNear || isMovie) episode = '';
-            }
-        } catch (e) {}
-
-        // 集数归一化：集数串混进剧名/符号/重复编号时（如「01集 第01集 第」），按严格模式
-        // 重新提取规范集号；提不到规范格式就置空，避免整段污染竖排集数列。
-        try {
-            if (episode) {
-                const epNorm = extractEpisode(episode, unit, true);
-                if (epNorm) episode = epNorm;
-                else if (!/^(第\s*\d{1,4}\s*[集话期章]|第\s*\d{1,3}\s*季(第\s*\d{1,4}\s*[集话期章])?|EP\s*\d{1,4}([上下])?|S\d{1,2}E\d{1,3}|\d{1,4})$/.test(String(episode).trim())) {
-                    episode = '';
-                }
-            }
-        } catch (e) {}
-
-        // 剧名只保留作品名：集数由独立的 episode 列承载。cleanTitle 会把窗口标题自带的
-        // 集数标记（「伟大的长征 第01集」）挂回剧名尾部，右侧选集又会单独读一份集数，
-        // 两份叠加会在集数列重复出现；这里剥掉 title 尾部残留的集数标记。
-        // episode 为空（集数唯一来源就是标题）时不剥，避免把集数一起丢掉。
-        try {
-            if (title && episode) {
-                let t = String(title)
-                    .replace(/\s*第\s*[0-9零一二两三四五六七八九十百]{1,7}\s*[集话期章]\s*$/, '')
-                    .replace(/\s*S\d{1,2}\s*E\d{1,3}\s*$/i, '')
-                    .replace(/\s*EP\s*\d{1,4}([上下])?\s*$/i, '')
-                    .replace(/\s*P\s*0*\d{1,4}\s*$/i, '')
-                    .trim();
-                if (hasMeaningfulTitle(t) && t.length >= 2) title = t;
             }
         } catch (e) {}
 
