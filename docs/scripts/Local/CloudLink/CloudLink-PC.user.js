@@ -345,6 +345,189 @@ PCP.bindHotkey('Ctrl+Alt+K');
     GM_setValue(key, val);
   }
 
+  /* ===== 面板三语（中 / EN / FR）=====
+     语言存在 GM 存储里（key: cld-lang），没有 GM_* 时退回 localStorage。
+     面板内所有静态文案走 data-i18n 标记（说明段用 helpHtml），toast 走 tr()，切换后立即更新文本节点。 */
+  const LANG_KEY = "cld-lang";
+  const LANGS = ["zh", "en", "fr"];
+  const LANG_LABEL = { zh: "中", en: "EN", fr: "FR" };
+  const I18N = {
+    zh: {
+      hdTitle: "{n} 个文件",
+      set: "设置",
+      close: "关闭",
+      copyAll: "复制全部直链",
+      idm: "导出 IDM/MDM (.ef2)",
+      mdm: "复制给 MDM (Ctrl+B)",
+      mdmTxt: "导出 MDM 文本",
+      aria2: "推送 Aria2",
+      aria2c: "复制 aria2c",
+      curl: "复制 curl",
+      file: "文件",
+      lbAria2Url: "Aria2 RPC 地址",
+      lbAria2Token: "Aria2 Token（可空）",
+      lbAria2Dir: "下载目录 dir（可空）",
+      save: "保存设置",
+      helpHtml: "<b>IDM</b>：导出 .ef2 → 任务 → 导入 → 从 EF2 文件导入。<br/>" +
+        "<b>Mister Download Manager (MDM)</b>：<br/>" +
+        "· 推荐：同一 .ef2 → 任务 → 导入 → 从 IDM 导出文件（带 referer）<br/>" +
+        "· 或点「复制给 MDM」后在 MDM 按 <b>Ctrl+B</b>（从剪贴板批量添加）<br/>" +
+        "· 或「导出 MDM 文本」→ 任务 → 导入 → 从文本文件",
+      keysHd: "快捷键",
+      keyToggleDesc: "打开 / 关闭本面板",
+      keyEscDesc: "关闭本面板",
+      keyNumpadMul: "NumpadMultiply（兼容 *）",
+      keyUpDesc: "文件列表上滚",
+      keyNumpadDiv: "NumpadDivide（兼容 /）",
+      keyDownDesc: "文件列表下滚",
+      noCopy: "没有可复制的内容",
+      copied: "已复制到剪贴板",
+      copyFail: "复制失败",
+      exported: "已导出 {name}",
+      aria2Done: "Aria2 推送完成：成功 {ok}，失败 {fail}",
+      saved: "设置已保存",
+      noLinks: "没有可处理的链接",
+      mdmCopied: "已复制 URL 列表，请在 MDM 中按 Ctrl+B",
+      waitRedirect: "请等待跳转到 OneDrive/SharePoint 页面后再点 CloudLink",
+      noLinksParsed: "未解析到下载链接（可打开具体文件/分享页后重试）",
+      fabHiddenMsg: "已隐藏悬浮按钮",
+      fabShownMsg: "已显示悬浮按钮"
+    },
+    en: {
+      hdTitle: "{n} files",
+      set: "Settings",
+      close: "Close",
+      copyAll: "Copy all direct links",
+      idm: "Export for IDM/MDM (.ef2)",
+      mdm: "Copy for MDM (Ctrl+B)",
+      mdmTxt: "Export MDM text",
+      aria2: "Push to Aria2",
+      aria2c: "Copy aria2c",
+      curl: "Copy curl",
+      file: "File",
+      lbAria2Url: "Aria2 RPC address",
+      lbAria2Token: "Aria2 token (optional)",
+      lbAria2Dir: "Download dir (optional)",
+      save: "Save settings",
+      helpHtml: "<b>IDM</b>: export the .ef2 file → Tasks → Import → Import from EF2 file.<br/>" +
+        "<b>Mister Download Manager (MDM)</b>:<br/>" +
+        "· Recommended: the same .ef2 → Tasks → Import → Import from IDM exported file (with referer)<br/>" +
+        "· Or click “Copy for MDM”, then press <b>Ctrl+B</b> in MDM (batch add from clipboard)<br/>" +
+        "· Or “Export MDM text” → Tasks → Import → From text file",
+      keysHd: "Shortcuts",
+      keyToggleDesc: "Open / close this panel",
+      keyEscDesc: "Close this panel",
+      keyNumpadMul: "NumpadMultiply (also *)",
+      keyUpDesc: "Scroll the file list up",
+      keyNumpadDiv: "NumpadDivide (also /)",
+      keyDownDesc: "Scroll the file list down",
+      noCopy: "Nothing to copy",
+      copied: "Copied to clipboard",
+      copyFail: "Copy failed",
+      exported: "Exported {name}",
+      aria2Done: "Aria2 push finished: {ok} succeeded, {fail} failed",
+      saved: "Settings saved",
+      noLinks: "No links to process",
+      mdmCopied: "URL list copied — press Ctrl+B in MDM",
+      waitRedirect: "Wait until the OneDrive/SharePoint page loads, then click CloudLink",
+      noLinksParsed: "No download links found (open a specific file or share page and retry)",
+      fabHiddenMsg: "Floating button hidden",
+      fabShownMsg: "Floating button shown"
+    },
+    fr: {
+      hdTitle: "{n} fichier(s)",
+      set: "Réglages",
+      close: "Fermer",
+      copyAll: "Copier tous les liens directs",
+      idm: "Exporter pour IDM/MDM (.ef2)",
+      mdm: "Copier pour MDM (Ctrl+B)",
+      mdmTxt: "Exporter le texte MDM",
+      aria2: "Envoyer vers Aria2",
+      aria2c: "Copier la commande aria2c",
+      curl: "Copier la commande curl",
+      file: "Fichier",
+      lbAria2Url: "Adresse RPC Aria2",
+      lbAria2Token: "Jeton Aria2 (facultatif)",
+      lbAria2Dir: "Répertoire de téléchargement (facultatif)",
+      save: "Enregistrer",
+      helpHtml: "<b>IDM</b> : exporter le fichier .ef2 → Tâches → Importer → Importer depuis un fichier EF2.<br/>" +
+        "<b>Mister Download Manager (MDM)</b> :<br/>" +
+        "· Recommandé : le même .ef2 → Tâches → Importer → Importer depuis un fichier exporté d’IDM (avec referer)<br/>" +
+        "· Ou cliquez sur « Copier pour MDM », puis appuyez sur <b>Ctrl+B</b> dans MDM (ajout par lot depuis le presse-papiers)<br/>" +
+        "· Ou « Exporter le texte MDM » → Tâches → Importer → Depuis un fichier texte",
+      keysHd: "Raccourcis",
+      keyToggleDesc: "Ouvrir / fermer ce panneau",
+      keyEscDesc: "Fermer ce panneau",
+      keyNumpadMul: "NumpadMultiply (aussi *)",
+      keyUpDesc: "Faire défiler la liste vers le haut",
+      keyNumpadDiv: "NumpadDivide (aussi /)",
+      keyDownDesc: "Faire défiler la liste vers le bas",
+      noCopy: "Rien à copier",
+      copied: "Copié dans le presse-papiers",
+      copyFail: "Échec de la copie",
+      exported: "{name} exporté",
+      aria2Done: "Envoi Aria2 terminé : {ok} réussis, {fail} échoués",
+      saved: "Réglages enregistrés",
+      noLinks: "Aucun lien à traiter",
+      mdmCopied: "Liste d’URL copiée — appuyez sur Ctrl+B dans MDM",
+      waitRedirect: "Attendez le chargement de la page OneDrive/SharePoint, puis cliquez sur CloudLink",
+      noLinksParsed: "Aucun lien de téléchargement détecté (ouvrez un fichier ou une page de partage, puis réessayez)",
+      fabHiddenMsg: "Bouton flottant masqué",
+      fabShownMsg: "Bouton flottant affiché"
+    }
+  };
+
+  function readLang() {
+    let v = null;
+    try { if (typeof GM_getValue === "function") v = GM_getValue(LANG_KEY, "zh"); } catch (_) {}
+    if (v == null || v === "") { try { v = localStorage.getItem(LANG_KEY); } catch (_) {} }
+    v = String(v || "zh").trim().toLowerCase();
+    return LANGS.indexOf(v) >= 0 ? v : "zh";
+  }
+  let lang = readLang();
+
+  function setLang(code) {
+    lang = LANGS.indexOf(code) >= 0 ? code : "zh";
+    let stored = false;
+    try {
+      if (typeof GM_setValue === "function") { GM_setValue(LANG_KEY, lang); stored = true; }
+    } catch (_) {}
+    if (!stored) { try { localStorage.setItem(LANG_KEY, lang); } catch (_) {} }
+    return lang;
+  }
+
+  /* 用 tr 而不是 t：面板里多处局部变量叫 t（事件目标 / 文本），避免遮蔽 */
+  function tr(key, vars) {
+    const pack = I18N[lang] || I18N.zh;
+    let s = pack[key];
+    if (s == null) s = I18N.zh[key];
+    if (s == null) s = key;
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        s = s.split("{" + k + "}").join(String(vars[k]));
+      });
+    }
+    return s;
+  }
+
+  /* 面板打开时按标记刷新文案；语言切换后直接再调一次即可，不用重建面板 */
+  function applyLang(box) {
+    const el = box || document.getElementById("cld-panel");
+    if (!el) return;
+    const title = el.querySelector("#cld-title");
+    if (title) title.textContent = "CloudLink Desktop · " + tr("hdTitle", { n: currentItems.length });
+    el.querySelectorAll("[data-i18n]").forEach(function (n) {
+      n.textContent = tr(n.getAttribute("data-i18n"));
+    });
+    const help = el.querySelector("#cld-help");
+    if (help) help.innerHTML = tr("helpHtml");
+    el.querySelectorAll("#cld-lang button[data-lang]").forEach(function (b) {
+      const on = b.getAttribute("data-lang") === lang;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
   function toast(msg) {
     try {
       GM_notification({ title: "CloudLink Desktop", text: String(msg), timeout: 2800 });
@@ -363,20 +546,20 @@ PCP.bindHotkey('Ctrl+Alt+K');
 
   function copyText(text) {
     const t = String(text || "").trim();
-    if (!t) return toast("没有可复制的内容");
+    if (!t) return toast(tr("noCopy"));
     try {
       GM_setClipboard(t, "text");
-      toast("已复制到剪贴板");
+      toast(tr("copied"));
       return;
     } catch (_) {}
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(t).then(
-        () => toast("已复制到剪贴板"),
-        () => toast("复制失败")
+        () => toast(tr("copied")),
+        () => toast(tr("copyFail"))
       );
       return;
     }
-    toast("复制失败");
+    toast(tr("copyFail"));
   }
 
   function downloadTextFile(filename, content) {
@@ -392,7 +575,7 @@ PCP.bindHotkey('Ctrl+Alt+K');
       URL.revokeObjectURL(url);
       a.remove();
     }, 1000);
-    toast("已导出 " + filename);
+    toast(tr("exported", { name: filename }));
   }
 
   /** IDM 批量导入格式 .ef2 */
@@ -508,9 +691,9 @@ PCP.bindHotkey('Ctrl+Alt+K');
       });
     });
     Promise.all(jobs).then(() => {
-      toast(`Aria2 推送完成：成功 ${ok}，失败 ${fail}`);
+      toast(tr("aria2Done", { ok: ok, fail: fail }));
     }).catch(() => {
-      toast(`Aria2 推送完成：成功 ${ok}，失败 ${fail}`);
+      toast(tr("aria2Done", { ok: ok, fail: fail }));
     });
   }
 
@@ -537,6 +720,12 @@ PCP.bindHotkey('Ctrl+Alt+K');
       border:none;background:#111827;color:#e5e7eb;border-radius:8px;
       padding:6px 10px;cursor:pointer;font-weight:600;
     }
+    #cld-panel .hd .hd-btns{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+    #cld-panel .hd .lang{display:flex;align-items:center;gap:4px}
+    #cld-panel .hd .lang button{
+      padding:4px 7px;font-size:11px;line-height:1.2;opacity:.55;
+    }
+    #cld-panel .hd .lang button.on{opacity:1;background:#2563eb;color:#fff}
     #cld-panel .tools{
       display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid #1f2937;
     }
@@ -590,50 +779,63 @@ PCP.bindHotkey('Ctrl+Alt+K');
     box.id = "cld-panel";
     box.innerHTML = `
       <div class="hd">
-        <span>CloudLink Desktop · ${currentItems.length} 个文件</span>
-        <div>
-          <button type="button" id="cld-set">设置</button>
-          <button type="button" id="cld-close">关闭</button>
+        <span id="cld-title"></span>
+        <div class="hd-btns">
+          <div class="lang" id="cld-lang" role="group" aria-label="Language">
+            <button type="button" data-lang="zh">中</button>
+            <button type="button" data-lang="en">EN</button>
+            <button type="button" data-lang="fr">FR</button>
+          </div>
+          <button type="button" id="cld-set" data-i18n="set">设置</button>
+          <button type="button" id="cld-close" data-i18n="close">关闭</button>
         </div>
       </div>
       <div class="tools">
-        <button type="button" data-act="copy-all">复制全部直链</button>
-        <button type="button" class="s2" data-act="idm">导出 IDM/MDM (.ef2)</button>
-        <button type="button" class="s3" data-act="mdm">复制给 MDM (Ctrl+B)</button>
-        <button type="button" class="s3" data-act="mdm-txt">导出 MDM 文本</button>
-        <button type="button" class="s4" data-act="aria2">推送 Aria2</button>
-        <button type="button" class="s5" data-act="aria2c">复制 aria2c</button>
-        <button type="button" class="s5" data-act="curl">复制 curl</button>
+        <button type="button" data-act="copy-all" data-i18n="copyAll">复制全部直链</button>
+        <button type="button" class="s2" data-act="idm" data-i18n="idm">导出 IDM/MDM (.ef2)</button>
+        <button type="button" class="s3" data-act="mdm" data-i18n="mdm">复制给 MDM (Ctrl+B)</button>
+        <button type="button" class="s3" data-act="mdm-txt" data-i18n="mdmTxt">导出 MDM 文本</button>
+        <button type="button" class="s4" data-act="aria2" data-i18n="aria2">推送 Aria2</button>
+        <button type="button" class="s5" data-act="aria2c" data-i18n="aria2c">复制 aria2c</button>
+        <button type="button" class="s5" data-act="curl" data-i18n="curl">复制 curl</button>
       </div>
       <div class="list"></div>
       <div class="settings" id="cld-settings">
-        <label>Aria2 RPC 地址</label>
+        <label data-i18n="lbAria2Url">Aria2 RPC 地址</label>
         <input id="cld-aria2-url" />
-        <label>Aria2 Token（可空）</label>
+        <label data-i18n="lbAria2Token">Aria2 Token（可空）</label>
         <input id="cld-aria2-token" />
-        <label>下载目录 dir（可空）</label>
+        <label data-i18n="lbAria2Dir">下载目录 dir（可空）</label>
         <input id="cld-aria2-dir" />
         <div style="margin-top:10px">
-          <button type="button" id="cld-save-set" style="border:none;border-radius:8px;padding:8px 12px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">保存设置</button>
+          <button type="button" id="cld-save-set" data-i18n="save" style="border:none;border-radius:8px;padding:8px 12px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">保存设置</button>
         </div>
-        <p style="color:#9ca3af;margin:10px 0 0;font-size:12px">
-          <b>IDM</b>：导出 .ef2 → 任务 → 导入 → 从 EF2 文件导入。<br/>
-          <b>Mister Download Manager (MDM)</b>：<br/>
-          · 推荐：同一 .ef2 → 任务 → 导入 → 从 IDM 导出文件（带 referer）<br/>
-          · 或点「复制给 MDM」后在 MDM 按 <b>Ctrl+B</b>（从剪贴板批量添加）<br/>
-          · 或「导出 MDM 文本」→ 任务 → 导入 → 从文本文件
-        </p>
+        <p id="cld-help" style="color:#9ca3af;margin:10px 0 0;font-size:12px"></p>
       </div>
       <div class="keys" id="cld-keys">
-        <div class="keys-hd">快捷键</div>
-        <div class="keys-row"><b>Ctrl+Alt+K</b><span>打开 / 关闭本面板</span></div>
-        <div class="keys-row"><b>Esc</b><span>关闭本面板</span></div>
-        <div class="keys-row"><b>NumpadMultiply（兼容 *）</b><span>文件列表上滚</span></div>
-        <div class="keys-row"><b>NumpadDivide（兼容 /）</b><span>文件列表下滚</span></div>
+        <div class="keys-hd" data-i18n="keysHd">快捷键</div>
+        <div class="keys-row"><b>Ctrl+Alt+K</b><span data-i18n="keyToggleDesc">打开 / 关闭本面板</span></div>
+        <div class="keys-row"><b>Esc</b><span data-i18n="keyEscDesc">关闭本面板</span></div>
+        <div class="keys-row"><b data-i18n="keyNumpadMul">NumpadMultiply（兼容 *）</b><span data-i18n="keyUpDesc">文件列表上滚</span></div>
+        <div class="keys-row"><b data-i18n="keyNumpadDiv">NumpadDivide（兼容 /）</b><span data-i18n="keyDownDesc">文件列表下滚</span></div>
       </div>
     `;
     document.documentElement.appendChild(box);
     try { PCP.mount(box); } catch (e) {}
+
+    /* 语言：标题栏 中 / EN / FR，点一下立刻刷新整块面板文案 */
+    applyLang(box);
+    const langBar = box.querySelector("#cld-lang");
+    if (langBar) {
+      langBar.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-lang]");
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setLang(btn.getAttribute("data-lang"));
+        applyLang(box);
+      });
+    }
 
     /* 面板快捷键：Esc 关闭；数字区 * / 滚动文件列表（只在面板打开、焦点不在输入框时生效） */
     const keyList = box.querySelector(".list");
@@ -662,7 +864,7 @@ PCP.bindHotkey('Ctrl+Alt+K');
       const row = document.createElement("div");
       row.className = "row";
       row.innerHTML = `<div class="name"></div><div class="url"></div>`;
-      row.querySelector(".name").textContent = it.name || "file";
+      row.querySelector(".name").textContent = it.name || tr("file");
       row.querySelector(".url").textContent = it.url;
       list.appendChild(row);
     });
@@ -678,21 +880,21 @@ PCP.bindHotkey('Ctrl+Alt+K');
       setCfg("aria2Url", box.querySelector("#cld-aria2-url").value.trim());
       setCfg("aria2Token", box.querySelector("#cld-aria2-token").value.trim());
       setCfg("aria2Dir", box.querySelector("#cld-aria2-dir").value.trim());
-      toast("设置已保存");
+      toast(tr("saved"));
     };
 
     box.querySelector(".tools").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-act]");
       if (!btn) return;
       const act = btn.getAttribute("data-act");
-      if (!currentItems.length) return toast("没有可处理的链接");
+      if (!currentItems.length) return toast(tr("noLinks"));
       if (act === "copy-all") copyText(currentItems.map((x) => x.url).join("\n"));
       // IDM 与 MDM 共用 .ef2（MDM 官方支持导入 IDM 导出文件）
       if (act === "idm") downloadTextFile("cloudlink-idm.ef2", toIDMEf2(currentItems));
       // Mister Download Manager：复制 URL 列表，用户在 MDM 中 Ctrl+B
       if (act === "mdm") {
         copyText(toMDMUrlList(currentItems));
-        toast("已复制 URL 列表，请在 MDM 中按 Ctrl+B");
+        toast(tr("mdmCopied"));
       }
       // 导出纯文本 / Markdown，便于 MDM「导入 → 从文本文件」
       if (act === "mdm-txt") {
@@ -869,7 +1071,7 @@ PCP.bindHotkey('Ctrl+Alt+K');
       /^www\.1drv\.ms$|^1drv\.ms$/.test(HOST)
     ) {
       if (/^www\.1drv\.ms$|^1drv\.ms$/.test(HOST)) {
-        toast("请等待跳转到 OneDrive/SharePoint 页面后再点 CloudLink");
+        toast(tr("waitRedirect"));
         return;
       }
       items = collectOneDrive();
@@ -877,7 +1079,7 @@ PCP.bindHotkey('Ctrl+Alt+K');
       items = collectDropbox();
     }
     if (!items.length) {
-      toast("未解析到下载链接（可打开具体文件/分享页后重试）");
+      toast(tr("noLinksParsed"));
       return;
     }
     showPanel(items);
@@ -914,7 +1116,7 @@ PCP.bindHotkey('Ctrl+Alt+K');
       setHidden: (h) => {
         try { h ? localStorage.setItem(CLD_FAB_HIDDEN, '1') : localStorage.removeItem(CLD_FAB_HIDDEN); } catch (e) {}
         applyFabHidden();
-        toast(h ? '已隐藏悬浮按钮' : '已显示悬浮按钮');
+        toast(h ? tr('fabHiddenMsg') : tr('fabShownMsg'));
       }
     });
     // 悬浮按钮显隐由插件菜单的「悬浮按钮」项接管（见上面的 PCP.attachFab）

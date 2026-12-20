@@ -288,6 +288,412 @@
     const FAB_POS_KEY = 'edgedlpc-fab-pos';
     const FAB_LOCK_KEY = 'edgedlpc-fab-lock';
 
+    /* =====================================================================
+     * 0.1 面板多语言（中 / EN / FR）
+     *   - 只翻脚本自己的面板与它弹出的提示，网页正文一律不动；
+     *   - 字典键＝中文原文（zh 直接用键本身），{0}/{1} 为动态片段占位；
+     *   - 语言存 GM 存储，无 GM 时退回 localStorage，键名 edgedl-lang。
+     * ===================================================================== */
+    const LANG_KEY = 'edgedl-lang';
+    const LANGS = ['zh', 'en', 'fr'];
+    const LANG_LABELS = { zh: '中', en: 'EN', fr: 'FR' };
+    const LANG_TITLES = { zh: '中文', en: 'English', fr: 'Français' };
+
+    const I18N = {
+        en: {
+            // —— 面板框架 ——
+            '关闭面板（扩展菜单里可再打开）': 'Close panel (reopen from the extension menu)',
+            '面板渲染失败：': 'Panel render failed: ',
+            '下载': 'Download',
+            '助手': 'Helper',
+            '设置': 'Settings',
+            '下载动作': 'Download actions',
+            '本地助手': 'Local helper',
+            'EdgeDL 设置': 'EdgeDL settings',
+            '快捷键': 'Shortcuts',
+            // —— 下载分区 ——
+            '嗅探本页媒体并下载（Ctrl+Alt+D）': 'Sniff page media and download (Ctrl+Alt+D)',
+            '解析本页视频（yt-dlp / MDM）': 'Resolve page video (yt-dlp / MDM)',
+            '解析本页视频 → 只下音频 MP3': 'Resolve page video → audio only (MP3)',
+            '用本机播放器打开本页媒体': 'Open page media in the local player',
+            '嗅探视频链接 → PotPlayer 播放': 'Sniff video link → play in PotPlayer',
+            '复制本页最佳媒体直链（Ctrl+Alt+C）': 'Copy best media direct link (Ctrl+Alt+C)',
+            '下载方式、本站接管在「设置」分区；进度在「下载任务」面板。': 'Download method and site takeover are in "Settings"; progress is in the "Download tasks" panel.',
+            '本页没有可直接播放的媒体流': 'No directly playable media stream on this page',
+            // —— 助手分区 ——
+            '助手地址': 'Helper address',
+            '仅允许本机地址': 'Local addresses only',
+            '正在检查助手状态…': 'Checking helper status…',
+            '检查状态 / 排错': 'Check status / troubleshoot',
+            '重新配对': 'Re-pair',
+            '配对未完成：助手需在线并允许当前站点': 'Pairing incomplete: the helper must be online and allow this site',
+            '下载任务': 'Download tasks',
+            '保存助手地址': 'Save helper address',
+            '助手地址只允许 http(s)://127.0.0.1 或 http(s)://localhost': 'Helper address must be http(s)://127.0.0.1 or http(s)://localhost',
+            '地址没变': 'Address unchanged',
+            '已保存；助手地址变更需刷新页面生效': 'Saved; reload the page for the new address to take effect',
+            '助手未响应（{0}）。{1}': 'Helper not responding ({0}). {1}',
+            '助手在线，但脚本的本机访问被拦了：请在 Tampermonkey 里给本脚本放行 127.0.0.1（@connect）。': 'Helper online, but the script local access is blocked: allow 127.0.0.1 for this script in Tampermonkey (@connect).',
+            '助手在线，但当前站点还没配对（配对码：%LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt 第一行）。点「重新配对」。': 'Helper online, but this site is not paired yet (pairing code: first line of %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt). Click "Re-pair".',
+            '播放器:': 'Player:',
+            '无': 'none',
+            '助手 v{0} 在线 · {1}': 'Helper v{0} online · {1}',
+            '双击脚本目录里的 tools\\启动本地助手.bat（或 tools\\静默后台启动.vbs），再点「重新检测」。': 'Double-click tools\\启动本地助手.bat (or tools\\静默后台启动.vbs) in the script folder, then click "Re-check".',
+            // —— 设置分区 ——
+            '每次询问': 'Ask every time',
+            '{0}（{1}）': '{0} ({1})',
+            '默认下载方式': 'Default download method',
+            '不改时每次询问': 'Ask each time if unchanged',
+            '本站点击接管': 'Intercept clicks on this site',
+            '关闭后只做主动嗅探': 'When off, manual sniffing only',
+            '图片/视频悬浮下载按钮': 'Floating image/video download button',
+            '悬停大图或视频时显示': 'Shown when hovering large images or videos',
+            '下载后自动打开任务面板': 'Open the task panel after downloading',
+            '提交任务后展示进度': 'Show progress after submitting a task',
+            '保存设置': 'Save settings',
+            '设置已保存': 'Settings saved',
+            '下载任务面板（开 / 关）': 'Download tasks panel (on / off)',
+            '锁定 / 解锁设置悬浮按钮位置': 'Lock / unlock floating button position',
+            '拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。快捷键 Ctrl+Alt+E 打开本面板（关闭点 ×）。': 'Drag the title bar to move the panel, × closes it; the helper address is under "Helper". Ctrl+Alt+E opens this panel (× closes).',
+            // —— 下载后端（名称 / 简称 / 备注） ——
+            'MDM CLI（16 线程直下）': 'MDM CLI (16 threads)',
+            'aria2（本机 RPC）': 'aria2 (local RPC)',
+            '浏览器原生下载': 'Browser native download',
+            '只复制直链': 'Copy direct link only',
+            'MDM·快': 'MDM Fast',
+            '复制': 'Copy',
+            '弹窗确认，界面同 IDM': 'Confirm in a popup, IDM-like interface',
+            '不弹窗，静默多线程': 'No popup, silent multi-thread',
+            '交给 IDM 接管': 'Hand over to IDM',
+            '分片下载，走你的守护器': 'Segmented download via your daemon',
+            'HTTP / 种子 / 磁力交给 BitComet': 'HTTP / torrent / magnet to BitComet',
+            '不接管，交还浏览器': 'No takeover, return to the browser',
+            '写入剪贴板，手动处理': 'Write to clipboard, handle manually',
+            // —— 快捷键清单 ——
+            '打开工具面板（关闭请点面板右上角 ×）': 'Open the tool panel (close via × at the top right)',
+            '嗅探本页媒体并下载': 'Sniff page media and download',
+            '复制本页最佳媒体直链': 'Copy the best media direct link',
+            '关闭「选择下载方式」弹窗（取消本次下载）': 'Close the "choose download method" dialog (cancel this download)',
+            '面板内容上移': 'Scroll panel content up',
+            '面板内容下移': 'Scroll panel content down',
+            // —— 下载任务面板 ——
+            '关闭': 'Close',
+            '当前没有进行中的任务': 'No active tasks',
+            '读取失败': 'Read failed',
+            '下载中': 'Downloading',
+            '解析中': 'Resolving',
+            '排队': 'Queued',
+            '已暂停': 'Paused',
+            '完成': 'Done',
+            '失败': 'Failed',
+            // —— 选择下载方式弹窗 ——
+            'EdgeDL 下载接管 v{0}': 'EdgeDL Download Handler v{0}',
+            '选择下载方式': 'Choose download method',
+            '已检测到：{0}': 'Detected: {0}',
+            '没有检测到任何外部下载器，安装后点「重新检测」': 'No external downloader detected; install one, then click "Re-check"',
+            '重新检测': 'Re-check',
+            '助手在线，但当前站点还没和助手配对，读不到下载器清单。配对码在 %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt 第一行。': 'Helper online, but this site is not paired with the helper, so the downloader list is unavailable. The pairing code is on the first line of %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt.',
+            '输入配对码': 'Enter pairing code',
+            '助手在线，但脚本的本机访问被拦了（GM 请求失败），读不到清单。请到 Tampermonkey 管理面板给本脚本放行 127.0.0.1 的跨域访问（脚本头部 @connect）。': 'Helper online, but the script local access is blocked (GM request failed), so the list is unavailable. Allow cross-origin access to 127.0.0.1 for this script in the Tampermonkey dashboard (@connect in the script header).',
+            '本地助手没有运行，外部下载器都用不了。{0}': 'The local helper is not running, so external downloaders are unavailable. {0}',
+            '助手离线': 'Helper offline',
+            '未配对': 'Not paired',
+            '权限未放行': 'Access not allowed',
+            '未检测': 'Not checked',
+            '未检测到': 'Not detected',
+            '未检测到该程序': 'Program not detected',
+            '记住为默认': 'Remember as default',
+            '取消（Esc）': 'Cancel (Esc)',
+            '正在重新检测本机下载器…': 'Re-checking local downloaders…',
+            // —— 悬浮按钮 / 悬浮菜单 / 复制提示 ——
+            '打开 EdgeDL 下载接管 控制面板': 'Open the EdgeDL control panel',
+            'EdgeDL 设置（位置已锁定；右键解锁）': 'EdgeDL settings (position locked; right-click to unlock)',
+            'EdgeDL 设置（可拖动；右键锁定位置）': 'EdgeDL settings (draggable; right-click to lock position)',
+            '已锁定位置，点击解锁': 'Position locked, click to unlock',
+            '当前位置未锁定，点击锁定': 'Position unlocked, click to lock',
+            '悬浮按钮位置已锁定': 'Floating button position locked',
+            '悬浮按钮已解锁，可拖动': 'Floating button unlocked, draggable',
+            '下载视频（EdgeDL 下载接管）': 'Download video (EdgeDL)',
+            '下载图片（EdgeDL 下载接管）': 'Download image (EdgeDL)',
+            '用播放器打开': 'Open in player',
+            '复制直链': 'Copy direct link',
+            '没找到可直接下载的地址，试试菜单「解析本页视频」': 'No directly downloadable address found; try "Resolve page video" in the menu',
+            '直链': 'direct link',
+            '视频直链': 'video link',
+            '图片直链': 'image link',
+            '媒体直链': 'media link',
+            '页面地址': 'page URL',
+            '已复制{0}：{1}': 'Copied {0}: {1}',
+            '复制失败': 'Copy failed',
+            // —— 动作结果提示 ——
+            '已取消，未交给任何下载器': 'Cancelled; nothing was handed over',
+            '已交还浏览器原生下载': 'Handed back to the browser download',
+            '已交给 {0}': 'Handed to {0}',
+            '本地助手没在运行。开始菜单里双击「启动本地助手.bat」，或按脚本菜单里的说明启动。': 'The local helper is not running. Double-click "启动本地助手.bat" in the Start menu, or start it as described in the script menu.',
+            '失败：{0}': 'Failed: {0}',
+            '当前是登录/支付等敏感页面，已禁止媒体嗅探': 'This is a sensitive page (login/payment); media sniffing is disabled',
+            '已开始解析': 'Resolution started',
+            '没有可用的媒体地址': 'No usable media address',
+            '已打开播放器': 'Player opened',
+            '本页没有嗅探到视频直链': 'No video direct link sniffed on this page',
+            '已嗅探到视频，正在推送到 PotPlayer': 'Video sniffed; sending to PotPlayer',
+            '未嗅探到可下载的媒体': 'No downloadable media sniffed',
+            '嗅到 {0} 个视频源 / {1} 张图片，接管{2}': 'Sniffed {0} video sources / {1} images, taking over {2}',
+            '图片': 'image',
+            '视频': 'video',
+            // —— 助手自检 ——
+            '助手在线，但脚本的本机访问被拦了：到 Tampermonkey 管理面板给本脚本放行 127.0.0.1（@connect）后重试': 'Helper online, but the script local access is blocked: allow 127.0.0.1 for this script in the Tampermonkey dashboard (@connect), then retry',
+            '本地助手没有响应（{0}）。{1}': 'The local helper is not responding ({0}). {1}',
+            '助手在线但拒绝本页来源，请用「与本地助手配对 / 重连」输入配对码（或把 {0} 加进助手配置 allow_origins）': 'Helper online but rejecting this page origin; enter the pairing code via "Pair / reconnect with local helper" (or add {0} to the helper allow_origins)',
+            '本站来源': 'this site origin',
+            '助手 v{0} 在线 · 令牌{1} · {2}': 'Helper v{0} online · token {1} · {2}',
+            '已持有': 'held',
+            '未持有（点「重新配对」）': 'missing (click "Re-pair")',
+            '助手未启动，见菜单「本地助手状态 / 排错」': 'Helper not started; see the menu "local helper status / troubleshoot"',
+            '助手拒绝了连接，请用菜单「与本地助手配对 / 重连」': 'The helper refused the connection; use the menu "Pair / reconnect with local helper"',
+            '助手返回 {0}': 'Helper returned {0}',
+            '配对成功，本站已可接管下载': 'Paired; this site can now hand over downloads',
+            '配对失败：{0}': 'Pairing failed: {0}',
+            '已显示悬浮按钮': 'Floating button shown',
+            '已隐藏悬浮按钮': 'Floating button hidden',
+        },
+        fr: {
+            // —— 框架 ——
+            '关闭面板（扩展菜单里可再打开）': 'Fermer le panneau (rouvrir depuis le menu de l’extension)',
+            '面板渲染失败：': 'Échec du rendu du panneau : ',
+            '下载': 'Télécharger',
+            '助手': 'Assistant',
+            '设置': 'Réglages',
+            '下载动作': 'Actions de téléchargement',
+            '本地助手': 'Assistant local',
+            'EdgeDL 设置': 'Réglages EdgeDL',
+            '快捷键': 'Raccourcis',
+            // —— 下载分区 ——
+            '嗅探本页媒体并下载（Ctrl+Alt+D）': 'Détecter les médias de la page et télécharger (Ctrl+Alt+D)',
+            '解析本页视频（yt-dlp / MDM）': 'Analyser la vidéo de la page (yt-dlp / MDM)',
+            '解析本页视频 → 只下音频 MP3': 'Analyser la vidéo → audio seul (MP3)',
+            '用本机播放器打开本页媒体': 'Ouvrir les médias de la page dans le lecteur local',
+            '嗅探视频链接 → PotPlayer 播放': 'Détecter le lien vidéo → lire dans PotPlayer',
+            '复制本页最佳媒体直链（Ctrl+Alt+C）': 'Copier le meilleur lien direct média (Ctrl+Alt+C)',
+            '下载方式、本站接管在「设置」分区；进度在「下载任务」面板。': 'Méthode de téléchargement et prise en charge du site dans « Réglages » ; progression dans le panneau « Téléchargements ».',
+            '本页没有可直接播放的媒体流': 'Aucun flux média directement lisible sur cette page',
+            // —— 助手分区 ——
+            '助手地址': 'Adresse de l’assistant',
+            '仅允许本机地址': 'Adresses locales uniquement',
+            '正在检查助手状态…': 'Vérification de l’état de l’assistant…',
+            '检查状态 / 排错': 'Vérifier l’état / dépanner',
+            '重新配对': 'Réappairer',
+            '配对未完成：助手需在线并允许当前站点': 'Appairage incomplet : l’assistant doit être en ligne et autoriser ce site',
+            '下载任务': 'Téléchargements',
+            '保存助手地址': 'Enregistrer l’adresse de l’assistant',
+            '助手地址只允许 http(s)://127.0.0.1 或 http(s)://localhost': 'L’adresse de l’assistant doit être http(s)://127.0.0.1 ou http(s)://localhost',
+            '地址没变': 'Adresse inchangée',
+            '已保存；助手地址变更需刷新页面生效': 'Enregistré ; rechargez la page pour appliquer la nouvelle adresse',
+            '助手未响应（{0}）。{1}': 'L’assistant ne répond pas ({0}). {1}',
+            '助手在线，但脚本的本机访问被拦了：请在 Tampermonkey 里给本脚本放行 127.0.0.1（@connect）。': 'Assistant en ligne, mais l’accès local du script est bloqué : autorisez 127.0.0.1 pour ce script dans Tampermonkey (@connect).',
+            '助手在线，但当前站点还没配对（配对码：%LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt 第一行）。点「重新配对」。': 'Assistant en ligne, mais ce site n’est pas encore appairé (code d’appairage : première ligne de %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt). Cliquez sur « Réappairer ».',
+            '播放器:': 'Lecteur :',
+            '无': 'aucun',
+            '助手 v{0} 在线 · {1}': 'Assistant v{0} en ligne · {1}',
+            '双击脚本目录里的 tools\\启动本地助手.bat（或 tools\\静默后台启动.vbs），再点「重新检测」。': 'Double-cliquez sur tools\\启动本地助手.bat (ou tools\\静默后台启动.vbs) dans le dossier du script, puis cliquez sur « Revérifier ».',
+            // —— 设置分区 ——
+            '每次询问': 'Demander à chaque fois',
+            '{0}（{1}）': '{0} ({1})',
+            '默认下载方式': 'Méthode de téléchargement par défaut',
+            '不改时每次询问': 'Demander à chaque fois si inchangé',
+            '本站点击接管': 'Intercepter les clics sur ce site',
+            '关闭后只做主动嗅探': 'Désactivé : détection manuelle uniquement',
+            '图片/视频悬浮下载按钮': 'Bouton flottant de téléchargement image/vidéo',
+            '悬停大图或视频时显示': 'Affiché au survol des grandes images ou vidéos',
+            '下载后自动打开任务面板': 'Ouvrir le panneau des tâches après téléchargement',
+            '提交任务后展示进度': 'Afficher la progression après l’envoi d’une tâche',
+            '保存设置': 'Enregistrer les réglages',
+            '设置已保存': 'Réglages enregistrés',
+            '下载任务面板（开 / 关）': 'Panneau des téléchargements (ouvrir / fermer)',
+            '锁定 / 解锁设置悬浮按钮位置': 'Verrouiller / déverrouiller la position du bouton flottant',
+            '拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。快捷键 Ctrl+Alt+E 打开本面板（关闭点 ×）。': 'Faites glisser la barre de titre pour déplacer le panneau, × pour fermer ; l’adresse de l’assistant est dans « Assistant ». Ctrl+Alt+E ouvre ce panneau (× pour fermer).',
+            // —— 下载后端（名称 / 简称 / 备注） ——
+            'MDM CLI（16 线程直下）': 'MDM CLI (16 fils)',
+            'aria2（本机 RPC）': 'aria2 (RPC local)',
+            '浏览器原生下载': 'Téléchargement natif du navigateur',
+            '只复制直链': 'Copier le lien direct uniquement',
+            'MDM·快': 'MDM rapide',
+            '复制': 'Copier',
+            '弹窗确认，界面同 IDM': 'Confirmation par fenêtre, interface type IDM',
+            '不弹窗，静默多线程': 'Sans fenêtre, multi-thread silencieux',
+            '交给 IDM 接管': 'Confier à IDM',
+            '分片下载，走你的守护器': 'Téléchargement segmenté via votre démon',
+            'HTTP / 种子 / 磁力交给 BitComet': 'HTTP / torrent / magnet vers BitComet',
+            '不接管，交还浏览器': 'Pas de prise en charge, rendu au navigateur',
+            '写入剪贴板，手动处理': 'Copier dans le presse-papiers, à traiter manuellement',
+            // —— 快捷键清单 ——
+            '打开工具面板（关闭请点面板右上角 ×）': 'Ouvrir le panneau d’outils (fermer via × en haut à droite)',
+            '嗅探本页媒体并下载': 'Détecter les médias de la page et télécharger',
+            '复制本页最佳媒体直链': 'Copier le meilleur lien direct média',
+            '关闭「选择下载方式」弹窗（取消本次下载）': 'Fermer la fenêtre « Choisir la méthode » (annuler ce téléchargement)',
+            '面板内容上移': 'Faire défiler le contenu vers le haut',
+            '面板内容下移': 'Faire défiler le contenu vers le bas',
+            // —— 下载任务面板 ——
+            '关闭': 'Fermer',
+            '当前没有进行中的任务': 'Aucune tâche en cours',
+            '读取失败': 'Lecture impossible',
+            '下载中': 'Téléchargement',
+            '解析中': 'Analyse',
+            '排队': 'En file',
+            '已暂停': 'En pause',
+            '完成': 'Terminé',
+            '失败': 'Échec',
+            // —— 选择下载方式弹窗 ——
+            'EdgeDL 下载接管 v{0}': 'EdgeDL Gestionnaire de téléchargements v{0}',
+            '选择下载方式': 'Choisir la méthode de téléchargement',
+            '已检测到：{0}': 'Détecté : {0}',
+            '没有检测到任何外部下载器，安装后点「重新检测」': 'Aucun gestionnaire externe détecté ; installez-en un puis cliquez sur « Revérifier »',
+            '重新检测': 'Revérifier',
+            '助手在线，但当前站点还没和助手配对，读不到下载器清单。配对码在 %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt 第一行。': 'Assistant en ligne, mais ce site n’est pas appairé avec l’assistant : liste des gestionnaires indisponible. Le code d’appairage se trouve à la première ligne de %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt.',
+            '输入配对码': 'Saisir le code d’appairage',
+            '助手在线，但脚本的本机访问被拦了（GM 请求失败），读不到清单。请到 Tampermonkey 管理面板给本脚本放行 127.0.0.1 的跨域访问（脚本头部 @connect）。': 'Assistant en ligne, mais l’accès local du script est bloqué (requête GM en échec) : liste indisponible. Autorisez l’accès cross-origin à 127.0.0.1 pour ce script dans le tableau de bord Tampermonkey (@connect dans l’en-tête).',
+            '本地助手没有运行，外部下载器都用不了。{0}': 'L’assistant local n’est pas lancé : aucun gestionnaire externe n’est disponible. {0}',
+            '助手离线': 'Assistant hors ligne',
+            '未配对': 'Non appairé',
+            '权限未放行': 'Accès non autorisé',
+            '未检测': 'Non vérifié',
+            '未检测到': 'Non détecté',
+            '未检测到该程序': 'Programme non détecté',
+            '记住为默认': 'Mémoriser par défaut',
+            '取消（Esc）': 'Annuler (Échap)',
+            '正在重新检测本机下载器…': 'Nouvelle vérification des gestionnaires locaux…',
+            // —— 悬浮按钮 / 悬浮菜单 / 复制提示 ——
+            '打开 EdgeDL 下载接管 控制面板': 'Ouvrir le panneau de contrôle EdgeDL',
+            'EdgeDL 设置（位置已锁定；右键解锁）': 'Réglages EdgeDL (position verrouillée ; clic droit pour déverrouiller)',
+            'EdgeDL 设置（可拖动；右键锁定位置）': 'Réglages EdgeDL (déplaçable ; clic droit pour verrouiller)',
+            '已锁定位置，点击解锁': 'Position verrouillée, cliquez pour déverrouiller',
+            '当前位置未锁定，点击锁定': 'Position non verrouillée, cliquez pour verrouiller',
+            '悬浮按钮位置已锁定': 'Position du bouton flottant verrouillée',
+            '悬浮按钮已解锁，可拖动': 'Bouton flottant déverrouillé, déplaçable',
+            '下载视频（EdgeDL 下载接管）': 'Télécharger la vidéo (EdgeDL)',
+            '下载图片（EdgeDL 下载接管）': 'Télécharger l’image (EdgeDL)',
+            '用播放器打开': 'Ouvrir dans le lecteur',
+            '复制直链': 'Copier le lien direct',
+            '没找到可直接下载的地址，试试菜单「解析本页视频」': 'Aucune adresse téléchargeable directement ; essayez « Analyser la vidéo de la page » dans le menu',
+            '直链': 'lien direct',
+            '视频直链': 'lien vidéo',
+            '图片直链': 'lien image',
+            '媒体直链': 'lien média',
+            '页面地址': 'adresse de la page',
+            '已复制{0}：{1}': 'Copié {0} : {1}',
+            '复制失败': 'Échec de la copie',
+            // —— 动作结果提示 ——
+            '已取消，未交给任何下载器': 'Annulé ; rien n’a été transmis',
+            '已交还浏览器原生下载': 'Rendu au téléchargement natif du navigateur',
+            '已交给 {0}': 'Confié à {0}',
+            '本地助手没在运行。开始菜单里双击「启动本地助手.bat」，或按脚本菜单里的说明启动。': 'L’assistant local ne fonctionne pas. Double-cliquez sur « 启动本地助手.bat » dans le menu Démarrer, ou lancez-le comme indiqué dans le menu du script.',
+            '失败：{0}': 'Échec : {0}',
+            '当前是登录/支付等敏感页面，已禁止媒体嗅探': 'Page sensible (connexion / paiement) : détection des médias désactivée',
+            '已开始解析': 'Analyse lancée',
+            '没有可用的媒体地址': 'Aucune adresse média utilisable',
+            '已打开播放器': 'Lecteur ouvert',
+            '本页没有嗅探到视频直链': 'Aucun lien vidéo direct détecté sur cette page',
+            '已嗅探到视频，正在推送到 PotPlayer': 'Vidéo détectée, envoi vers PotPlayer',
+            '未嗅探到可下载的媒体': 'Aucun média téléchargeable détecté',
+            '嗅到 {0} 个视频源 / {1} 张图片，接管{2}': 'Détecté : {0} sources vidéo / {1} images, prise en charge {2}',
+            '图片': 'image',
+            '视频': 'vidéo',
+            // —— 助手自检 ——
+            '助手在线，但脚本的本机访问被拦了：到 Tampermonkey 管理面板给本脚本放行 127.0.0.1（@connect）后重试': 'Assistant en ligne, mais l’accès local du script est bloqué : autorisez 127.0.0.1 pour ce script dans le tableau de bord Tampermonkey (@connect), puis réessayez',
+            '本地助手没有响应（{0}）。{1}': 'L’assistant local ne répond pas ({0}). {1}',
+            '助手在线但拒绝本页来源，请用「与本地助手配对 / 重连」输入配对码（或把 {0} 加进助手配置 allow_origins）': 'Assistant en ligne mais refuse l’origine de cette page ; saisissez le code d’appairage via « Appairer / reconnecter l’assistant local » (ou ajoutez {0} aux allow_origins de l’assistant)',
+            '本站来源': 'origine de ce site',
+            '助手 v{0} 在线 · 令牌{1} · {2}': 'Assistant v{0} en ligne · jeton {1} · {2}',
+            '已持有': 'détenu',
+            '未持有（点「重新配对」）': 'absent (cliquez sur « Réappairer »)',
+            '助手未启动，见菜单「本地助手状态 / 排错」': 'Assistant non lancé ; voir le menu « état de l’assistant local / dépannage »',
+            '助手拒绝了连接，请用菜单「与本地助手配对 / 重连」': 'L’assistant a refusé la connexion ; utilisez le menu « Appairer / reconnecter l’assistant local »',
+            '助手返回 {0}': 'L’assistant a renvoyé {0}',
+            '配对成功，本站已可接管下载': 'Appairage réussi : ce site peut maintenant confier les téléchargements',
+            '配对失败：{0}': 'Échec de l’appairage : {0}',
+            '已显示悬浮按钮': 'Bouton flottant affiché',
+            '已隐藏悬浮按钮': 'Bouton flottant masqué',
+        },
+    };
+
+    let LANG = (() => {
+        let v = null;
+        try { if (typeof GM_getValue === 'function') v = GM_getValue(LANG_KEY); } catch (_) { }
+        if (v === null || v === undefined) { try { v = localStorage.getItem(LANG_KEY); } catch (_) { } }
+        return LANGS.indexOf(v) >= 0 ? v : 'zh';
+    })();
+
+    function saveLang(v) {
+        try { if (typeof GM_setValue === 'function') { GM_setValue(LANG_KEY, v); return; } } catch (_) { }
+        try { localStorage.setItem(LANG_KEY, v); } catch (_) { }
+    }
+
+    // 取词：命中字典就用译文，未命中保留中文原文；{n} 依次填动态片段
+    function T(s, ...args) {
+        let out = s;
+        const d = LANG === 'zh' ? null : I18N[LANG];
+        if (d && Object.prototype.hasOwnProperty.call(d, s)) out = d[s];
+        if (args.length && typeof out === 'string') {
+            out = out.replace(/\{(\d+)\}/g, (m, i) => (args[+i] === undefined || args[+i] === null ? m : String(args[+i])));
+        }
+        return out;
+    }
+
+    function escHTML(s) {
+        return String(s === null || s === undefined ? '' : s)
+            .replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    }
+
+    // 标题栏里的「中 / EN / FR」切换控件
+    function langSwitchEl() {
+        const box = document.createElement('div');
+        box.className = 'edgedlpc-fp-lang';
+        LANGS.forEach((k) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'edgedlpc-fp-lang-b' + (k === LANG ? ' on' : '');
+            b.dataset.lang = k;
+            b.textContent = LANG_LABELS[k];
+            b.title = LANG_TITLES[k];
+            b.addEventListener('click', (ev) => {
+                try { ev.preventDefault(); ev.stopPropagation(); } catch (_) { }
+                setLang(k);
+            });
+            box.appendChild(b);
+        });
+        return box;
+    }
+
+    function setLang(next) {
+        if (LANGS.indexOf(next) < 0 || next === LANG) return;
+        LANG = next;
+        saveLang(next);
+        try { applyLang(); } catch (_) { }
+    }
+
+    // 切语言后即时重绘：标题栏高亮、分区标签、分区内容、快捷键清单、进度面板、悬浮按钮提示
+    function applyLang() {
+        const host = fpLive.host;
+        if (host) {
+            const btns = host.querySelectorAll('.edgedlpc-fp-lang-b');
+            for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].dataset.lang === LANG);
+            const x = host.querySelector('.edgedlpc-fp-x');
+            if (x) x.title = T('关闭面板（扩展菜单里可再打开）');
+            if (fpLive.cur) fpanel.show(fpLive.cur);
+        }
+        if (fabEl) { try { updateFabLock(); } catch (_) { } }
+        if (panelEl) {
+            const h = panelEl.querySelector('h4');
+            if (h) {
+                const sp = h.querySelector('span');
+                if (sp) sp.textContent = T('下载任务');
+                const cb = h.querySelector('button');
+                if (cb) cb.title = T('关闭');
+            }
+            try { refreshPanel(); } catch (_) { }
+        }
+    }
+
     // PC 端可用的下载后端
     const BACKENDS = [
         { key: 'mdm', name: 'Mister Download Manager', short: 'MDM', hint: '弹窗确认，界面同 IDM' },
@@ -411,10 +817,10 @@
                 token = r.json.token;
                 save(TOKEN_KEY, token);
                 save(PAIR_CODE_KEY, String(c).trim());
-                toast('配对成功，本站已可接管下载', 'ok', 2400);
+                toast(T('配对成功，本站已可接管下载'), 'ok', 2400);
                 return true;
             }
-            toast('配对失败：' + ((r.json && r.json.error) || ('HTTP ' + r.status)), 'error', 4000);
+            toast(T('配对失败：{0}', (r.json && r.json.error) || ('HTTP ' + r.status)), 'error', 4000);
             return false;
         } catch (e) {
             failNotice(e);
@@ -822,6 +1228,11 @@
             '.edgedlpc-fp-h.dragging{cursor:grabbing;}',
             '.edgedlpc-fp-x{margin-left:auto;background:none;border:0;color:#d4d4d8;font-size:18px;line-height:1;cursor:pointer;padding:0 4px;border-radius:6px;font-weight:400;}',
             '.edgedlpc-fp-x:hover{background:rgba(255,255,255,.12);}',
+            '.edgedlpc-fp-h .edgedlpc-fp-lang{margin-left:auto;display:flex;gap:3px;align-items:center;}',
+            '.edgedlpc-fp-h .edgedlpc-fp-lang-b{padding:1px 6px;border:1px solid rgba(255,255,255,.18);border-radius:6px;background:rgba(255,255,255,.06);color:#c7c7ce;font:600 10.5px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;-webkit-user-select:none;user-select:none;}',
+            '.edgedlpc-fp-h .edgedlpc-fp-lang-b:hover{background:rgba(255,255,255,.16);color:#fff;}',
+            '.edgedlpc-fp-h .edgedlpc-fp-lang-b.on{background:linear-gradient(135deg,rgba(37,99,235,.9),rgba(6,182,212,.72));border-color:rgba(96,165,250,.8);color:#fff;}',
+            '.edgedlpc-fp-h .edgedlpc-fp-lang+.edgedlpc-fp-x{margin-left:2px;}',
             '.edgedlpc-fp-tabs{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px 7px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.1);}',
             '.edgedlpc-fp-tab{padding:3px 10px;border-radius:8px;cursor:pointer;font-size:12px;color:#a1a1aa;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);white-space:nowrap;-webkit-user-select:none;user-select:none;}',
             '.edgedlpc-fp-tab:hover{color:#fff;background:rgba(255,255,255,.1);}',
@@ -875,7 +1286,9 @@
     }
 
     // ---- 后端选择面板 ----
-    const HELPER_START_HINT = '双击脚本目录里的 tools\\启动本地助手.bat（或 tools\\静默后台启动.vbs），再点「重新检测」。';
+    function helperStartHint() {
+        return T('双击脚本目录里的 tools\\启动本地助手.bat（或 tools\\静默后台启动.vbs），再点「重新检测」。');
+    }
     let lastPairPromptAt = 0;
 
     // 统一探测：down=助手没启动 / blocked=助手在线但油猴没放行本机请求 /
@@ -940,14 +1353,14 @@
             const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             host.innerHTML =
                 '<div class="edgedlpc-card" style="position:relative">' +
-                '<span class="edgedlpc-ver">EdgeDL 下载接管 v' + esc(VER) + '</span>' +
-                '<h3>选择下载方式</h3>' +
+                '<span class="edgedlpc-ver">' + esc(T('EdgeDL 下载接管 v{0}', VER)) + '</span>' +
+                '<h3>' + esc(T('选择下载方式')) + '</h3>' +
                 '<div class="edgedlpc-sub">' + esc((pageUrl || '').slice(0, 130)) + '</div>' +
                 '<div class="edgedlpc-status" id="edpc-status"></div>' +
                 '<div class="edgedlpc-grid" id="edpc-grid"></div>' +
                 '<div class="edgedlpc-foot">' +
-                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="edpc-def">记住为默认</label>' +
-                '<button class="edgedlpc-cancel">取消（Esc）</button>' +
+                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="edpc-def">' + esc(T('记住为默认')) + '</label>' +
+                '<button class="edgedlpc-cancel">' + esc(T('取消（Esc）')) + '</button>' +
                 '</div></div>';
             document.documentElement.appendChild(host);
 
@@ -973,24 +1386,25 @@
                         .filter(x => x.key !== 'browser' && x.key !== 'copy' && backendAvailable(x.key, b))
                         .map(x => x.short).join(' / ');
                     statusEl.dataset.type = found ? 'ok' : 'warn';
-                    statusEl.innerHTML = '<span class="txt">助手 v' + esc((probe.health || {}).version || '?') + ' 在线 · ' +
-                        (found ? '已检测到：' + esc(found) : '没有检测到任何外部下载器，安装后点「重新检测」') + '</span>' +
-                        '<button class="edgedlpc-mini" data-act="recheck">重新检测</button>';
+                    statusEl.innerHTML = '<span class="txt">' +
+                        esc(T('助手 v{0} 在线 · {1}', (probe.health || {}).version || '?',
+                            found ? T('已检测到：{0}', found) : T('没有检测到任何外部下载器，安装后点「重新检测」'))) + '</span>' +
+                        '<button class="edgedlpc-mini" data-act="recheck">' + esc(T('重新检测')) + '</button>';
                 } else if (probe.state === 'untrusted') {
                     statusEl.dataset.type = 'warn';
-                    statusEl.innerHTML = '<span class="txt">助手在线，但当前站点还没和助手配对，读不到下载器清单。' +
-                        '配对码在 %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt 第一行。</span>' +
-                        '<button class="edgedlpc-mini" data-act="pair">输入配对码</button>' +
-                        '<button class="edgedlpc-mini" data-act="recheck">重新检测</button>';
+                    statusEl.innerHTML = '<span class="txt">' +
+                        esc(T('助手在线，但当前站点还没和助手配对，读不到下载器清单。配对码在 %LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt 第一行。')) + '</span>' +
+                        '<button class="edgedlpc-mini" data-act="pair">' + esc(T('输入配对码')) + '</button>' +
+                        '<button class="edgedlpc-mini" data-act="recheck">' + esc(T('重新检测')) + '</button>';
                 } else if (probe.state === 'blocked') {
                     statusEl.dataset.type = 'error';
-                    statusEl.innerHTML = '<span class="txt">助手在线，但脚本的本机访问被拦了（GM 请求失败），读不到清单。' +
-                        '请到 Tampermonkey 管理面板给本脚本放行 127.0.0.1 的跨域访问（脚本头部 @connect）。</span>' +
-                        '<button class="edgedlpc-mini" data-act="recheck">重新检测</button>';
+                    statusEl.innerHTML = '<span class="txt">' +
+                        esc(T('助手在线，但脚本的本机访问被拦了（GM 请求失败），读不到清单。请到 Tampermonkey 管理面板给本脚本放行 127.0.0.1 的跨域访问（脚本头部 @connect）。')) + '</span>' +
+                        '<button class="edgedlpc-mini" data-act="recheck">' + esc(T('重新检测')) + '</button>';
                 } else {
                     statusEl.dataset.type = 'error';
-                    statusEl.innerHTML = '<span class="txt">本地助手没有运行，外部下载器都用不了。' + HELPER_START_HINT + '</span>' +
-                        '<button class="edgedlpc-mini" data-act="recheck">重新检测</button>';
+                    statusEl.innerHTML = '<span class="txt">' + esc(T('本地助手没有运行，外部下载器都用不了。{0}', helperStartHint())) + '</span>' +
+                        '<button class="edgedlpc-mini" data-act="recheck">' + esc(T('重新检测')) + '</button>';
                 }
             }
 
@@ -1001,12 +1415,12 @@
                 gridEl.innerHTML = BACKENDS.map(b => {
                     const on = backendAvailable(b.key, probe.backends);
                     const off = okState && !on;
-                    const unknownText = { down: '助手离线', untrusted: '未配对', blocked: '权限未放行' }[probe.state] || '未检测';
-                    const sub = okState ? (on ? b.hint : '未检测到') : unknownText;
+                    const unknownText = { down: T('助手离线'), untrusted: T('未配对'), blocked: T('权限未放行') }[probe.state] || T('未检测');
+                    const sub = okState ? (on ? T(b.hint) : T('未检测到')) : unknownText;
                     return '<button class="edgedlpc-opt' + (off ? ' edgedlpc-off' : '') + (def === b.key ? ' sel' : '') +
                         '" data-k="' + b.key + '" ' + (off ? 'disabled' : '') +
-                        ' title="' + esc(off ? '未检测到该程序' : b.hint) + '">' +
-                        '<img src="' + (ICONS[b.key] || ICONS.browser) + '"><span><b>' + esc(b.short) + '</b><i>' + esc(sub) + '</i></span></button>';
+                        ' title="' + esc(off ? T('未检测到该程序') : T(b.hint)) + '">' +
+                        '<img src="' + (ICONS[b.key] || ICONS.browser) + '"><span><b>' + esc(T(b.short)) + '</b><i>' + esc(sub) + '</i></span></button>';
                 }).join('');
                 gridEl.querySelectorAll('.edgedlpc-opt').forEach(btn => {
                     btn.addEventListener('click', () => {
@@ -1023,7 +1437,7 @@
                 e.preventDefault();
                 if (act === 'recheck') {
                     statusEl.dataset.type = 'warn';
-                    statusEl.innerHTML = '<span class="txt">正在重新检测本机下载器…</span>';
+                    statusEl.innerHTML = '<span class="txt">' + esc(T('正在重新检测本机下载器…')) + '</span>';
                     probe = await recheckHelper();
                     renderStatus();
                     renderGrid();
@@ -1049,7 +1463,7 @@
 
     function pctText(j) {
         if (j.percent != null) return Math.round(j.percent) + '%';
-        return { downloading: '下载中', running: '解析中', queued: '排队', paused: '已暂停', done: '完成', error: '失败' }[j.state] || j.state;
+        return T({ downloading: '下载中', running: '解析中', queued: '排队', paused: '已暂停', done: '完成', error: '失败' }[j.state] || j.state);
     }
 
     function speedText(n) {
@@ -1066,14 +1480,14 @@
         try { data = await api('/jobs', {}); }
         catch (e) {
             const b = panelEl.querySelector('.edgedlpc-body');
-            if (b) b.innerHTML = '<div class="edpc-empty">' + String(e.message || '读取失败').replace(/[&<>]/g, '') + '</div>';
+            if (b) b.innerHTML = '<div class="edpc-empty">' + String(T(e.message || '读取失败')).replace(/[&<>]/g, '') + '</div>';
             return;
         }
         const list = [].concat(data.local || [], data.aria2 || []);
         const body = panelEl.querySelector('.edgedlpc-body');
         if (!body) return;
         if (!list.length) {
-            body.innerHTML = '<div class="edpc-empty">当前没有进行中的任务</div>';
+            body.innerHTML = '<div class="edpc-empty">' + escHTML(T('当前没有进行中的任务')) + '</div>';
             return;
         }
         body.innerHTML = list.slice(0, 8).map(j => {
@@ -1093,7 +1507,7 @@
         if (panelEl) { refreshPanel(); return; }
         panelEl = document.createElement('div');
         panelEl.id = 'edgedlpc-panel';
-        panelEl.innerHTML = '<h4><span>下载任务</span><button title="关闭">×</button></h4><div class="edgedlpc-body"></div>';
+        panelEl.innerHTML = '<h4><span>' + escHTML(T('下载任务')) + '</span><button title="' + escHTML(T('关闭')) + '">×</button></h4><div class="edgedlpc-body"></div>';
         (document.body || document.documentElement).appendChild(panelEl);
         panelEl.querySelector('button').addEventListener('click', closePanel);
         refreshPanel();
@@ -1136,11 +1550,11 @@
         const badge = fabEl.querySelector('.edgedlpc-fab-lock');
         if (badge) {
             badge.innerHTML = fabLockIcon(locked);
-            badge.title = locked ? '已锁定位置，点击解锁' : '当前位置未锁定，点击锁定';
+            badge.title = locked ? T('已锁定位置，点击解锁') : T('当前位置未锁定，点击锁定');
         }
         fabEl.title = locked
-            ? 'EdgeDL 设置（位置已锁定；右键解锁）'
-            : 'EdgeDL 设置（可拖动；右键锁定位置）';
+            ? T('EdgeDL 设置（位置已锁定；右键解锁）')
+            : T('EdgeDL 设置（可拖动；右键锁定位置）');
     }
 
     function applyFabPos() {
@@ -1167,7 +1581,7 @@
     function setFabLocked(next) {
         save(FAB_LOCK_KEY, !!next);
         updateFabLock();
-        toast(next ? '悬浮按钮位置已锁定' : '悬浮按钮已解锁，可拖动', 'ok', 1800);
+        toast(next ? T('悬浮按钮位置已锁定') : T('悬浮按钮已解锁，可拖动'), 'ok', 1800);
     }
 
     function toggleFabLock() {
@@ -1250,14 +1664,14 @@
         box.className = 'edgedlpc-fp-keys';
         const h = document.createElement('div');
         h.className = 'edgedlpc-fp-keys-h';
-        h.textContent = '快捷键';
+        h.textContent = T('快捷键');
         box.appendChild(h);
         const dl = document.createElement('dl');
         FP_KEYS.forEach((pair) => {
             const dt = document.createElement('dt');
             dt.textContent = pair[0];
             const dd = document.createElement('dd');
-            dd.textContent = pair[1];
+            dd.textContent = T(pair[1]);
             dl.appendChild(dt);
             dl.appendChild(dd);
         });
@@ -1277,7 +1691,7 @@
             return Object.keys(fpReg).map((id) => Object.assign({ id }, fpReg[id]))
                 .sort((a, b) => rank(a.id) - rank(b.id));
         },
-        label(s) { return s.tab || s.title || s.id; },
+        label(s) { return T(s.tab || s.title || s.id); },
         // 总面板只有一个开关键；老版本是每块一个面板，任意一块开着就迁移成总面板开着
         isOn() {
             const v = store(FP_ON, null);
@@ -1322,7 +1736,7 @@
             };
             handle.addEventListener('pointerdown', (ev) => {
                 if (ev.button) return;
-                if (ev.target && ev.target.classList && ev.target.classList.contains('edgedlpc-fp-x')) return;
+                if (ev.target && ev.target.closest && ev.target.closest('.edgedlpc-fp-lang, .edgedlpc-fp-x')) return;
                 st = { px: ev.clientX, py: ev.clientY, x: parseFloat(host.style.left) || 0, y: parseFloat(host.style.top) || 0 };
                 handle.classList.add('dragging');
                 document.addEventListener('pointermove', move, true);
@@ -1347,8 +1761,9 @@
             close.className = 'edgedlpc-fp-x';
             close.type = 'button';
             close.textContent = '×';
-            close.title = '关闭面板（扩展菜单里可再打开）';
+            close.title = T('关闭面板（扩展菜单里可再打开）');
             head.appendChild(title);
+            head.appendChild(langSwitchEl());   // 中 / EN / FR
             head.appendChild(close);
             const bar = document.createElement('div');
             bar.className = 'edgedlpc-fp-tabs';
@@ -1391,7 +1806,7 @@
             try {
                 s.build(body, s.id);
             } catch (e) {
-                body.textContent = '面板渲染失败：' + (e && e.message);
+                body.textContent = T('面板渲染失败：') + (e && e.message);
             }
             appendShortcutList(body);
         },
@@ -1419,18 +1834,18 @@
             b.classList.add('edgedlpc-fp-act');
             body.appendChild(b);
         };
-        act('嗅探本页媒体并下载（Ctrl+Alt+D）', () => sniffAndDownload());
-        act('解析本页视频（yt-dlp / MDM）', () => detectVideo(''));
-        act('解析本页视频 → 只下音频 MP3', () => detectVideo('audio'));
-        act('用本机播放器打开本页媒体', () => {
+        act(T('嗅探本页媒体并下载（Ctrl+Alt+D）'), () => sniffAndDownload());
+        act(T('解析本页视频（yt-dlp / MDM）'), () => detectVideo(''));
+        act(T('解析本页视频 → 只下音频 MP3'), () => detectVideo('audio'));
+        act(T('用本机播放器打开本页媒体'), () => {
             const m = collectMedia();
             const t = m.videos.find(u => /\.m3u8/i.test(u)) || m.videos[0];
-            if (!t) { toast('本页没有可直接播放的媒体流', 'error', 2200); return; }
+            if (!t) { toast(T('本页没有可直接播放的媒体流'), 'error', 2200); return; }
             playMedia(t, extractMediaTitle(), '');
         });
-        act('嗅探视频链接 → PotPlayer 播放', () => sniffVideoToPotPlayer());
-        act('复制本页最佳媒体直链（Ctrl+Alt+C）', () => copyBestLink());
-        body.appendChild(fpNote('下载方式、本站接管在「设置」分区；进度在「下载任务」面板。'));
+        act(T('嗅探视频链接 → PotPlayer 播放'), () => sniffVideoToPotPlayer());
+        act(T('复制本页最佳媒体直链（Ctrl+Alt+C）'), () => copyBestLink());
+        body.appendChild(fpNote(T('下载方式、本站接管在「设置」分区；进度在「下载任务」面板。')));
     }
 
     /* ---------- 本地助手面板 ---------- */
@@ -1440,55 +1855,55 @@
         input.id = 'edpc-fp-helper';
         input.value = helperBase();
         input.spellcheck = false;
-        body.appendChild(fpRow('助手地址', '仅允许本机地址', input));
+        body.appendChild(fpRow(T('助手地址'), T('仅允许本机地址'), input));
 
         const status = document.createElement('div');
         status.className = 'edgedlpc-settings-status';
-        status.textContent = '正在检查助手状态…';
+        status.textContent = T('正在检查助手状态…');
         body.appendChild(status);
 
         const acts = document.createElement('div');
         acts.className = 'edgedlpc-settings-actions';
-        acts.appendChild(fpBtn('检查状态 / 排错', async () => { await menuSelfTest(); }));
-        acts.appendChild(fpBtn('重新配对', async () => {
+        acts.appendChild(fpBtn(T('检查状态 / 排错'), async () => { await menuSelfTest(); }));
+        acts.appendChild(fpBtn(T('重新配对'), async () => {
             save(TOKEN_KEY, '');
             token = '';
             handshakeTried = true;
             const ok = await pairWithCode();
-            if (!ok) toast('配对未完成：助手需在线并允许当前站点', 'error', 4000);
+            if (!ok) toast(T('配对未完成：助手需在线并允许当前站点'), 'error', 4000);
         }));
-        acts.appendChild(fpBtn('下载任务', () => openPanel()));
+        acts.appendChild(fpBtn(T('下载任务'), () => openPanel()));
         body.appendChild(acts);
 
-        const saveBtn = fpBtn('保存助手地址', () => {
+        const saveBtn = fpBtn(T('保存助手地址'), () => {
             const hv = (input.value || '').trim().replace(/\/+$/, '');
             if (!hv) return;
             if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(hv)) {
-                toast('助手地址只允许 http(s)://127.0.0.1 或 http(s)://localhost', 'error', 4200);
+                toast(T('助手地址只允许 http(s)://127.0.0.1 或 http(s)://localhost'), 'error', 4200);
                 return;
             }
-            if (hv === helperBase()) { toast('地址没变', 'info', 1600); return; }
+            if (hv === helperBase()) { toast(T('地址没变'), 'info', 1600); return; }
             save(HELPER_KEY, hv);
             drop(TOKEN_KEY);
             token = '';
-            toast('已保存；助手地址变更需刷新页面生效', 'ok', 3600);
+            toast(T('已保存；助手地址变更需刷新页面生效'), 'ok', 3600);
         }, true);
         body.appendChild(saveBtn);
 
         // 打开即刷新助手状态；面板被关掉 / 重绘后不再写入
         probeHelper().then((p) => {
             if (!status.isConnected) return;
-            if (p.state === 'down') { status.textContent = '助手未响应（' + helperBase() + '）。' + HELPER_START_HINT; return; }
-            if (p.state === 'blocked') { status.textContent = '助手在线，但脚本的本机访问被拦了：请在 Tampermonkey 里给本脚本放行 127.0.0.1（@connect）。'; return; }
-            if (p.state === 'untrusted') { status.textContent = '助手在线，但当前站点还没配对（配对码：%LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt 第一行）。点「重新配对」。'; return; }
+            if (p.state === 'down') { status.textContent = T('助手未响应（{0}）。{1}', helperBase(), helperStartHint()); return; }
+            if (p.state === 'blocked') { status.textContent = T('助手在线，但脚本的本机访问被拦了：请在 Tampermonkey 里给本脚本放行 127.0.0.1（@connect）。'); return; }
+            if (p.state === 'untrusted') { status.textContent = T('助手在线，但当前站点还没配对（配对码：%LOCALAPPDATA%\\EdgeDL-PC\\pairing-code.txt 第一行）。点「重新配对」。'); return; }
             const h = p.health || {};
             const b = h.backends || {};
             const marks = ['MDM' + (b.mdm ? '✓' : '✗'), 'IDM' + (b.idm ? '✓' : '✗'),
                 'BitComet' + (b.bitcomet ? '✓' : '✗'), 'aria2' + (b.aria2 ? '✓' : '✗'),
-                'yt-dlp' + (b.ytdlp ? '✓' : '✗'), '播放器:' + ((b.player || []).join('/') || '无')];
-            status.textContent = '助手 v' + (h.version || '?') + ' 在线 · ' + marks.join('  ');
+                'yt-dlp' + (b.ytdlp ? '✓' : '✗'), T('播放器:') + ((b.player || []).join('/') || T('无'))];
+            status.textContent = T('助手 v{0} 在线 · {1}', h.version || '?', marks.join('  '));
         }).catch(() => {
-            if (status.isConnected) status.textContent = '助手未响应（' + helperBase() + '）。' + HELPER_START_HINT;
+            if (status.isConnected) status.textContent = T('助手未响应（{0}）。{1}', helperBase(), helperStartHint());
         });
     }
 
@@ -1499,29 +1914,29 @@
         sel.id = 'edpc-set-backend';
         const opt0 = document.createElement('option');
         opt0.value = '';
-        opt0.textContent = '每次询问';
+        opt0.textContent = T('每次询问');
         sel.appendChild(opt0);
         BACKENDS.forEach((b) => {
             const o = document.createElement('option');
             o.value = b.key;
-            o.textContent = b.short + '（' + b.name + '）';
+            o.textContent = T('{0}（{1}）', T(b.short), T(b.name));
             if (def === b.key) o.selected = true;
             sel.appendChild(o);
         });
-        body.appendChild(fpRow('默认下载方式', '不改时每次询问', sel));
+        body.appendChild(fpRow(T('默认下载方式'), T('不改时每次询问'), sel));
 
         const site = fpCheck(siteInterceptOn(), () => { });
-        body.appendChild(fpRow('本站点击接管', '关闭后只做主动嗅探', site));
+        body.appendChild(fpRow(T('本站点击接管'), T('关闭后只做主动嗅探'), site));
 
         const float = fpCheck(floatEnabled(), () => { });
-        body.appendChild(fpRow('图片/视频悬浮下载按钮', '悬停大图或视频时显示', float));
+        body.appendChild(fpRow(T('图片/视频悬浮下载按钮'), T('悬停大图或视频时显示'), float));
 
         const auto = fpCheck(!!store(AUTO_PANEL_KEY, true), () => { });
-        body.appendChild(fpRow('下载后自动打开任务面板', '提交任务后展示进度', auto));
+        body.appendChild(fpRow(T('下载后自动打开任务面板'), T('提交任务后展示进度'), auto));
 
         const acts = document.createElement('div');
         acts.className = 'edgedlpc-settings-actions';
-        acts.appendChild(fpBtn('保存设置', () => {
+        acts.appendChild(fpBtn(T('保存设置'), () => {
             const want = sel.value;
             if (want) save(DEFAULT_BACKEND_KEY, want); else drop(DEFAULT_BACKEND_KEY);
 
@@ -1535,13 +1950,13 @@
             save(FLOAT_KEY, wantFloat);
             if (!wantFloat) hideFloat();
             save(AUTO_PANEL_KEY, auto.checked);
-            toast('设置已保存', 'ok', 1800);
+            toast(T('设置已保存'), 'ok', 1800);
             fpanel.render('settings');
         }, true));
         body.appendChild(acts);
-        body.appendChild(fpBtn('下载任务面板（开 / 关）', () => (panelEl ? closePanel() : openPanel())));
-        body.appendChild(fpBtn('锁定 / 解锁设置悬浮按钮位置', () => toggleFabLock()));
-        body.appendChild(fpNote('拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。快捷键 Ctrl+Alt+E 打开本面板（关闭点 ×）。'));
+        body.appendChild(fpBtn(T('下载任务面板（开 / 关）'), () => (panelEl ? closePanel() : openPanel())));
+        body.appendChild(fpBtn(T('锁定 / 解锁设置悬浮按钮位置'), () => toggleFabLock()));
+        body.appendChild(fpNote(T('拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。快捷键 Ctrl+Alt+E 打开本面板（关闭点 ×）。')));
     }
 
     function registerPanels() {
@@ -1557,7 +1972,7 @@
         el.id = 'edgedlpc-fab';
         el.className = 'edgedlpc-fab';
         el.setAttribute('role', 'button');
-        el.setAttribute('aria-label', '打开 EdgeDL 下载接管 控制面板');
+        el.setAttribute('aria-label', T('打开 EdgeDL 下载接管 控制面板'));
         if (!__ttHTML(el, FAB_MAIN_ICON + '<span class="edgedlpc-fab-lock"></span>')) {
             el.textContent = '';
             const lock = document.createElement('span');
@@ -1644,22 +2059,22 @@
     async function sendDownload(url, filename, forcePick, preferred) {
         const backend = preferred || (forcePick ? null : store(DEFAULT_BACKEND_KEY, ''));
         const use = backend || await pickBackend(url, false);
-        if (!use) { toast('已取消，未交给任何下载器', 'info', 1400); return; }
+        if (!use) { toast(T('已取消，未交给任何下载器'), 'info', 1400); return; }
         if (use === 'browser') {
-            toast('已交还浏览器原生下载');
+            toast(T('已交还浏览器原生下载'));
             suppressUntil = Date.now() + 2500;
             setTimeout(() => { try { location.href = url; } catch (_) { } }, 0);
             return;
         }
         if (use === 'copy') {
-            copyText(url, '直链');
+            copyText(url, T('直链'));
             return;
         }
         try {
             const r = await api('/download', {
                 url, filename: filename || '', referer: location.href, pageUrl: location.href, backend: use,
             });
-            toast(r.message || '已交给 ' + use, 'ok', 1500);
+            toast(r.message || T('已交给 {0}', use), 'ok', 1500);
             if (store(AUTO_PANEL_KEY, true)) openPanel();
         } catch (e) {
             failNotice(e);
@@ -1672,36 +2087,36 @@
             const now = Date.now();
             if (now - helperDownNoticeAt < 8000) return;
             helperDownNoticeAt = now;
-            toast('本地助手没在运行。开始菜单里双击「启动本地助手.bat」，或按脚本菜单里的说明启动。', 'error', 6000);
+            toast(T('本地助手没在运行。开始菜单里双击「启动本地助手.bat」，或按脚本菜单里的说明启动。'), 'error', 6000);
         } else {
-            toast('失败：' + msg.slice(0, 140), 'error', 4000);
+            toast(T('失败：{0}', T(msg).slice(0, 140)), 'error', 4000);
         }
     }
 
     async function detectVideo(quality) {
         if (isSensitivePage()) {
-            toast('当前是登录/支付等敏感页面，已禁止媒体嗅探', 'error', 3000);
+            toast(T('当前是登录/支付等敏感页面，已禁止媒体嗅探'), 'error', 3000);
             return;
         }
         const page = location.href;
         try {
             const r = await api('/video', { url: page, title: extractMediaTitle() || document.title, quality: quality || '', dir: '' });
-            toast(r.message || '已开始解析', 'ok', 2000);
+            toast(r.message || T('已开始解析'), 'ok', 2000);
             if (store(AUTO_PANEL_KEY, true)) openPanel();
         } catch (e) { failNotice(e); }
     }
 
     async function playMedia(url, title, player) {
-        if (!url) { toast('没有可用的媒体地址', 'error'); return; }
+        if (!url) { toast(T('没有可用的媒体地址'), 'error'); return; }
         try {
             const r = await api('/play', { url, title: title || extractMediaTitle(), referer: location.href, pageUrl: location.href, player: player || '' });
-            toast(r.message || '已打开播放器', 'ok', 1800);
+            toast(r.message || T('已打开播放器'), 'ok', 1800);
         } catch (e) { failNotice(e); }
     }
 
     async function sniffVideoToPotPlayer() {
         if (isSensitivePage()) {
-            toast('当前是登录/支付等敏感页面，已禁止媒体嗅探', 'error', 3200);
+            toast(T('当前是登录/支付等敏感页面，已禁止媒体嗅探'), 'error', 3200);
             return;
         }
         const m = collectMedia();
@@ -1710,16 +2125,16 @@
             || m.videos.find(u => /\.(?:mp4|webm|mov|m4v)(?:[?#]|$)/i.test(u))
             || m.videos[0] || '';
         if (!target) {
-            toast('本页没有嗅探到视频直链', 'error', 2600);
+            toast(T('本页没有嗅探到视频直链'), 'error', 2600);
             return;
         }
-        toast('已嗅探到视频，正在推送到 PotPlayer', 'info', 1600);
+        toast(T('已嗅探到视频，正在推送到 PotPlayer'), 'info', 1600);
         await playMedia(target, extractMediaTitle(), 'potplayer');
     }
 
     function copyText(text, label) {
         const ok = setClipboard(text);
-        toast(ok ? ('已复制' + (label || '') + '：' + (text.length > 46 ? text.slice(0, 44) + '…' : text)) : '复制失败', ok ? 'ok' : 'error', 2400);
+        toast(ok ? T('已复制{0}：{1}', label || '', (text.length > 46 ? text.slice(0, 44) + '…' : text)) : T('复制失败'), ok ? 'ok' : 'error', 2400);
         return ok;
     }
 
@@ -2132,7 +2547,7 @@
     function buildFloatButton(target, isVideo) {
         const btn = document.createElement('div');
         btn.className = 'edgedlpc-float';
-        btn.title = isVideo ? '下载视频（EdgeDL 下载接管）' : '下载图片（EdgeDL 下载接管）';
+        btn.title = isVideo ? T('下载视频（EdgeDL 下载接管）') : T('下载图片（EdgeDL 下载接管）');
         btn.style.background = isVideo ? 'rgba(220,38,38,.88)' : 'rgba(0,0,0,.68)';
         btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
 
@@ -2144,7 +2559,7 @@
             e.stopPropagation();
             const url = isVideo ? bestVideoUrl(target) : upgradeImageUrl(bestImageUrl(target));
             hideFloat();
-            if (!url) { toast('没找到可直接下载的地址，试试菜单「解析本页视频」', 'error', 2600); return; }
+            if (!url) { toast(T('没找到可直接下载的地址，试试菜单「解析本页视频」'), 'error', 2600); return; }
             const title = elementTitle(target);
             requestDownload(url, sanitizeFilename(title, url, isVideo ? 'mp4' : 'jpg'));
         });
@@ -2157,9 +2572,9 @@
             const isV = !!isVideo;
             const menu = document.createElement('div');
             menu.style.cssText = 'position:fixed;z-index:2147483647;background:#1c1c1e;color:#fff;border-radius:10px;padding:5px;font:13px system-ui,"Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45);left:' + Math.min(e.clientX, innerWidth - 190) + 'px;top:' + Math.min(e.clientY, innerHeight - 130) + 'px;';
-            menu.innerHTML = '<div data-a="dl" style="padding:7px 12px;border-radius:7px;cursor:pointer">下载</div>' +
-                (isV ? '<div data-a="play" style="padding:7px 12px;border-radius:7px;cursor:pointer">用播放器打开</div>' : '') +
-                '<div data-a="copy" style="padding:7px 12px;border-radius:7px;cursor:pointer">复制直链</div>';
+            menu.innerHTML = '<div data-a="dl" style="padding:7px 12px;border-radius:7px;cursor:pointer">' + escHTML(T('下载')) + '</div>' +
+                (isV ? '<div data-a="play" style="padding:7px 12px;border-radius:7px;cursor:pointer">' + escHTML(T('用播放器打开')) + '</div>' : '') +
+                '<div data-a="copy" style="padding:7px 12px;border-radius:7px;cursor:pointer">' + escHTML(T('复制直链')) + '</div>';
             document.body.appendChild(menu);
             const off = () => { menu.remove(); document.removeEventListener('click', off, true); };
             setTimeout(() => document.addEventListener('click', off, true), 0);
@@ -2168,7 +2583,7 @@
                 if (!a) return;
                 if (a === 'dl') requestDownload(url, sanitizeFilename(elementTitle(target), url, isV ? 'mp4' : 'jpg'));
                 else if (a === 'play') playMedia(url, elementTitle(target), '');
-                else copyText(url, isV ? '视频直链' : '图片直链');
+                else copyText(url, isV ? T('视频直链') : T('图片直链'));
                 hideFloat();
                 off();
             });
@@ -2216,49 +2631,50 @@
         let h = await helperStatus();
         if (!h) {
             if (await pageHealth()) {
-                toast('助手在线，但脚本的本机访问被拦了：到 Tampermonkey 管理面板给本脚本放行 127.0.0.1（@connect）后重试', 'error', 7000);
+                toast(T('助手在线，但脚本的本机访问被拦了：到 Tampermonkey 管理面板给本脚本放行 127.0.0.1（@connect）后重试'), 'error', 7000);
                 return;
             }
-            toast('本地助手没有响应（' + helperBase() + '）。' + HELPER_START_HINT, 'error', 6000);
+            toast(T('本地助手没有响应（{0}）。{1}', helperBase(), helperStartHint()), 'error', 6000);
             return;
         }
         if (h.restricted) {
             const ok = await handshake(true, true);
             h = await helperStatus();
             if (!ok || !h || h.restricted) {
-                toast('助手在线但拒绝本页来源，请用「与本地助手配对 / 重连」输入配对码（或把 ' +
-                    (location.origin || '本站来源') + ' 加进助手配置 allow_origins）', 'error', 7000);
+                toast(T('助手在线但拒绝本页来源，请用「与本地助手配对 / 重连」输入配对码（或把 {0} 加进助手配置 allow_origins）',
+                    location.origin || T('本站来源')), 'error', 7000);
                 return;
             }
         }
         const b = h.backends || {};
         const line = ['MDM' + (b.mdm ? '✓' : '✗'), 'IDM' + (b.idm ? '✓' : '✗'), 'BitComet' + (b.bitcomet ? '✓' : '✗'),
         'aria2' + (b.aria2 ? '✓' : '✗'), 'yt-dlp' + (b.ytdlp ? '✓' : '✗'), 'ffmpeg' + (b.ffmpeg ? '✓' : '✗'),
-            '播放器:' + ((b.player || []).join('/') || '无')].join('  ');
+            T('播放器:') + ((b.player || []).join('/') || T('无'))].join('  ');
         if (!token) await handshake(true);
         const hasToken = !!token;
-        toast('助手 v' + (h.version || '?') + ' 在线 · 令牌' + (hasToken ? '已持有' : '未持有（点「重新配对」）') + ' · ' + line,
+        toast(T('助手 v{0} 在线 · 令牌{1} · {2}', h.version || '?',
+            hasToken ? T('已持有') : T('未持有（点「重新配对」）'), line),
             hasToken ? 'ok' : 'error', 7000);
     }
 
     async function sniffAndDownload() {
         if (isSensitivePage()) {
-            toast('当前是登录/支付等敏感页面，已禁止媒体嗅探', 'error', 3200);
+            toast(T('当前是登录/支付等敏感页面，已禁止媒体嗅探'), 'error', 3200);
             return;
         }
         const m = collectMedia();
         const total = m.videos.length + m.images.length;
-        if (!total) { toast('未嗅探到可下载的媒体', 'info', 1800); return; }
+        if (!total) { toast(T('未嗅探到可下载的媒体'), 'info', 1800); return; }
         const target = m.videos.find(u => /\.m3u8/i.test(u)) || m.videos[0] || m.images[0];
         const isImg = !isVideoUrl(target);
-        toast('嗅到 ' + m.videos.length + ' 个视频源 / ' + m.images.length + ' 张图片，接管' + (isImg ? '图片' : '视频'), 'ok', 1800);
+        toast(T('嗅到 {0} 个视频源 / {1} 张图片，接管{2}', m.videos.length, m.images.length, T(isImg ? '图片' : '视频')), 'ok', 1800);
         requestDownload(target, sanitizeFilename(extractMediaTitle(), target, isImg ? 'jpg' : 'mp4'));
     }
 
     function copyBestLink() {
         const m = collectMedia();
         const t = m.videos.find(u => /\.m3u8/i.test(u)) || m.videos[0] || m.images[0];
-        copyText(t || location.href, t ? '媒体直链' : '页面地址');
+        copyText(t || location.href, t ? T('媒体直链') : T('页面地址'));
     }
 
     function registerMenu() {
@@ -2281,7 +2697,7 @@
                 if (!want) { try { hideFloat(); } catch (e) {} }
                 else { try { attachFloatLayer(); } catch (e) {} }
                 paintFloatMenu();
-                try { toast(want ? '已显示悬浮按钮' : '已隐藏悬浮按钮', 'ok', 1600); } catch (e) {}
+                try { toast(want ? T('已显示悬浮按钮') : T('已隐藏悬浮按钮'), 'ok', 1600); } catch (e) {}
             });
         };
         try { paintFloatMenu(); } catch (e) { console.warn('[EdgeDL] float menu', e); }

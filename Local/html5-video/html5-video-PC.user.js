@@ -497,8 +497,30 @@ if (typeof jQuery === 'undefined' && typeof $ === 'undefined') {
 }
 if (typeof $ === 'undefined' && typeof jQuery !== 'undefined') window.$ = jQuery;
 
-const curLang = navigator.language.slice(0, 2);
-//感谢 Dario Costa 提供的英语和意大利语翻译
+// ========== 面板语言：中 / EN / FR ==========
+// 默认中文；选择存 GM 的 h5v-lang（没有 GM 时退回 localStorage），只影响面板与脚本自带提示，不碰网页内容
+const LANG_KEY = 'h5v-lang';
+const LANG_IDX = ['zh', 'en', 'fr'];
+const LANG_LABEL = { zh: '中', en: 'EN', fr: 'FR' };
+const normLang = v => {
+	const s = String(v == null ? '' : v).toLowerCase();
+	if (/^zh/.test(s)) return 'zh';
+	if (/^fr/.test(s)) return 'fr';
+	if (/^en/.test(s)) return 'en';
+	return '';
+};
+const readLang = () => {
+	let v = '';
+	try { v = String(GM_getValue(LANG_KEY, '') || ''); } catch (e) {}
+	if (!v) { try { v = String(localStorage.getItem(LANG_KEY) || ''); } catch (e) {} }
+	return normLang(v) || 'zh';
+};
+const saveLang = l => {
+	try { GM_setValue(LANG_KEY, l); } catch (e) {}
+	try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+};
+let LK = readLang();
+// 感谢 Dario Costa 提供的英语翻译
 const i18n = {
 	'zh': {
 		'console': '%c脚本[%s] 反馈：%s\n%s',
@@ -522,6 +544,7 @@ const i18n = {
 		'toStart': '回到开头',
 		'toEnd': '跳到结尾',
 		'fullPage': '网页全屏',
+		'fullPageShort': '整页',
 		'muted': '已静音',
 		'unmuted': '已恢复声音',
 		'speedReset': '速度已重置为 1.0',
@@ -548,96 +571,97 @@ const i18n = {
 		'toStart': 'Back to start',
 		'toEnd': 'Jump to end',
 		'fullPage': 'Web fullscreen',
+		'fullPageShort': 'Full page',
 		'muted': 'Muted',
 		'unmuted': 'Sound on',
 		'speedReset': 'Speed reset to 1.0',
 	},
-	'it': {
-		'console': '%cScript[%s] Feedback：%s\n%s',
-		'cacheStoringError': 'Cercare di memorizzazione nella cache tipi di media diretti (come ad esempio il formato MP4) non ha alcuna efficacia!',
-		'cacheStoringConfirm': 'Vuoi che tutti i segmenti del video siano memorizzati nella cache? Il metodo di rilevamento utilizzato è il seguente: all\'aggiornamento della pagina, i video clip guardati saranno memorizzati nella cache in modo da non generare ulteriore traffico di rete. Se vuoi che tutti i segmenti dei video siano memorizzati nella cache, seleziona OK; seleziona invece Annulla per bufferizzare una parte del video in base alla dimensione predefinita del buffer (come da comportamento predefinito del browser).Durante il buffering, premere nuovamente il tasto M per annullare il buffering.',
-		'cantOpenPIP': 'Impossibile accedere alla modalità picture-in-picture! Errore：\n',
-		'cantExitPIP': 'Impossibile uscire dalla modalità picture-in-picture! Errore：\n',
-		'rememberRateMenuOption': 'Memorizza la velocità di riproduzione dei video',
-		'speedRate': 'Velocità di riproduzione ',
-		'ready': "Pronto！ In attesa dei comandi dell'utente.",
-		'mainPageOnly': 'Elaborazione della sola pagina principale',
-		'download': 'Scarica: ',
-		'videoLag': 'Ritardo del video',
-		'fullScreen': 'Schermo intero',
-		'helpMenuOption': 'Elenco dei tasti di scelta rapida',
-		'helpTitle': 'Scorciatoie da tastiera',
-		'helpClose': 'Premi H o Esc per chiudere',
-		'helpBadge': 'H / Esc',
-		'helpPanelOption': 'Pannello scorciatoie',
+	'fr': {
+		'console': '%cScript[%s] Retour : %s\n%s',
+		'cacheStoringError': "La mise en cache des médias directs (comme le MP4) n'a aucun effet !",
+		'cacheStoringConfirm': 'Voulez-vous mettre en cache tous les segments de la vidéo ? La détection se fait ainsi : après actualisation de la page, les extraits déjà regardés sont en cache et ne génèrent plus de trafic réseau. Si vous voulez tout mettre en cache, choisissez OK ; choisissez Annuler pour ne tamponner qu\'une partie de la vidéo selon la taille de tampon par défaut (comportement normal du navigateur). Pendant la mise en cache, appuyez de nouveau sur M pour l\'annuler.',
+		'cantOpenPIP': 'Impossible d\'entrer en mode picture-in-picture ! Erreur :\n',
+		'cantExitPIP': 'Impossible de quitter le mode picture-in-picture ! Erreur :\n',
+		'rememberRateMenuOption': 'Mémoriser la vitesse de lecture',
+		'speedRate': 'Vitesse de lecture ',
+		'ready': ' prêt ! En attente de vos commandes.',
+		'mainPageOnly': 'Traiter uniquement la page principale',
+		'download': 'Télécharger : ',
+		'videoLag': 'Saccades vidéo',
+		'fullScreen': 'Plein écran',
+		'helpMenuOption': 'Liste des raccourcis du script',
+		'helpTitle': 'Raccourcis clavier',
+		'helpClose': 'Appuyez sur H ou Échap pour fermer',
+		'helpBadge': 'H / Échap',
+		'helpPanelOption': 'Panneau des raccourcis',
 		'helpSecond': ' s',
-		'toStart': "Torna all'inizio",
-		'toEnd': 'Vai alla fine',
-		'fullPage': 'Schermo intero web',
-		'fullPageShort': 'Pagina intera',
-		'muted': 'Audio disattivato',
-		'unmuted': 'Audio attivato',
-		'speedReset': 'Velocità reimpostata a 1.0',
+		'toStart': 'Revenir au début',
+		'toEnd': 'Aller à la fin',
+		'fullPage': 'Plein écran web',
+		'fullPageShort': 'Page entière',
+		'muted': 'Son coupé',
+		'unmuted': 'Son rétabli',
+		'speedReset': 'Vitesse réinitialisée à 1.0',
 	}
 };
 // ========== 快捷键说明数据（菜单与页面内面板共用） ==========
 const hotkeyGroups = [
 	{
-		zh: '播放与进度', en: 'Playback & seeking', it: 'Riproduzione e avanzamento',
+		zh: '播放与进度', en: 'Playback & seeking', fr: 'Lecture et navigation',
 		rows: [
-			{keys: {zh: '空格 / K', en: 'Space / K', it: 'Spazio / K'}, zh: '播放 / 暂停', en: 'Play / Pause', it: 'Riproduci / Pausa'},
-			{keys: 'J / L', zh: '快退 / 快进 10 秒', en: 'Rewind / forward 10 s', it: 'Indietro / avanti 10 s'},
-			{keys: '← / →', zh: '快退 / 快进 5 秒（Shift：20 秒）', en: 'Rewind / forward 5 s (Shift: 20 s)', it: 'Indietro / avanti 5 s (Shift: 20 s)'},
-			{keys: '↑ / ↓', zh: '音量 +10% / -10%', en: 'Volume +10% / -10%', it: 'Volume +10% / -10%'},
-			{keys: {zh: '1–9 / 0（数字区同）', en: '1–9 / 0 (numpad too)', it: '1–9 / 0 (anche tastierino)'}, zh: '跳到 10%–90% / 回到开头', en: 'Jump to 10%–90% / back to start', it: "Salta al 10%–90% / torna all'inizio"},
-			{keys: {zh: 'D / F 或 , / .', en: 'D / F or , / .', it: 'D / F o , / .'}, zh: '上一帧 / 下一帧', en: 'Previous / next frame', it: 'Fotogramma precedente / successivo'}
+			{keys: {zh: '空格 / K', en: 'Space / K', fr: 'Espace / K'}, zh: '播放 / 暂停', en: 'Play / Pause', fr: 'Lecture / pause'},
+			{keys: 'J / L', zh: '快退 / 快进 10 秒', en: 'Rewind / forward 10 s', fr: 'Reculer / avancer de 10 s'},
+			{keys: '← / →', zh: '快退 / 快进 5 秒（Shift：20 秒）', en: 'Rewind / forward 5 s (Shift: 20 s)', fr: 'Reculer / avancer de 5 s (Maj : 20 s)'},
+			{keys: '↑ / ↓', zh: '音量 +10% / -10%', en: 'Volume +10% / -10%', fr: 'Volume +10 % / −10 %'},
+			{keys: {zh: '1–9 / 0（数字区同）', en: '1–9 / 0 (numpad too)', fr: '1–9 / 0 (pavé num. aussi)'}, zh: '跳到 10%–90% / 回到开头', en: 'Jump to 10%–90% / back to start', fr: 'Aller à 10 %–90 % / revenir au début'},
+			{keys: {zh: 'D / F 或 , / .', en: 'D / F or , / .', fr: 'D / F ou , / .'}, zh: '上一帧 / 下一帧', en: 'Previous / next frame', fr: 'Image précédente / suivante'}
 		]
 	},
 	{
-		zh: '画面与工具', en: 'Picture & tools', it: 'Immagine e strumenti',
+		zh: '画面与工具', en: 'Picture & tools', fr: 'Image et outils',
 		rows: [
-			{keys: 'P', zh: '截图（下载 PNG）', en: 'Screenshot (download PNG)', it: 'Screenshot (scarica PNG)'},
-			{keys: 'I', zh: '画中画', en: 'Picture-in-picture', it: 'Picture-in-picture'},
-			{keys: 'M', zh: '缓存视频（再按一次取消）', en: 'Cache video (press again to cancel)', it: 'Memorizza il video (premi di nuovo per annullare)'},
-			{keys: 'H', zh: '打开 / 关闭快捷键说明', en: 'Open / close hotkeys list', it: 'Apri / chiudi elenco tasti'},
-			{keys: 'Ctrl + Alt + H', zh: '打开 / 关闭工具面板（任意分区）', en: 'Open / close the tool panel (any tab)', it: 'Apri / chiudi il pannello strumenti (qualsiasi scheda)'},
-			{keys: {zh: '数字区 * / 数字区 /', en: 'Numpad * / numpad /', it: 'Tastierino * / tastierino /'}, zh: '面板内容区上移 / 下移（面板打开时）', en: 'Scroll panel content up / down (panel open)', it: 'Scorri il contenuto del pannello su / giù (pannello aperto)'}
+			{keys: 'P', zh: '截图（下载 PNG）', en: 'Screenshot (download PNG)', fr: 'Capture d\'écran (PNG)'},
+			{keys: 'I', zh: '画中画', en: 'Picture-in-picture', fr: 'Incrustation (PiP)'},
+			{keys: 'M', zh: '缓存视频（再按一次取消）', en: 'Cache video (press again to cancel)', fr: 'Mettre en cache (rappuyer pour annuler)'},
+			{keys: 'H', zh: '打开 / 关闭快捷键说明', en: 'Open / close hotkeys list', fr: 'Ouvrir / fermer les raccourcis'},
+			{keys: 'Ctrl + Alt + H', zh: '打开 / 关闭工具面板（任意分区）', en: 'Open / close the tool panel (any tab)', fr: 'Ouvrir / fermer le panneau (tout onglet)'},
+			{keys: {zh: '数字区 * / 数字区 /', en: 'Numpad * / numpad /', fr: 'Pavé * / pavé /'}, zh: '面板内容区上移 / 下移（面板打开时）', en: 'Scroll panel content up / down (panel open)', fr: 'Faire défiler le panneau haut / bas (panneau ouvert)'}
 		]
 	},
 	{
-		zh: '速度与声音', en: 'Speed & sound', it: 'Velocità e audio',
+		zh: '速度与声音', en: 'Speed & sound', fr: 'Vitesse et son',
 		rows: [
-			{keys: 'C / X', zh: '加速 / 减速 0.1 倍（抖音：V / S）', en: 'Speed up / down by 0.1 (Douyin: V / S)', it: 'Velocizza / rallenta di 0,1 (Douyin: V / S)'},
-			{keys: 'Z', zh: '切换加速状态（抖音：A）', en: 'Toggle speed state (Douyin: A)', it: 'Attiva/disattiva velocità (Douyin: A)'},
-			{keys: 'R', zh: '播放速度重置为 1.0', en: 'Reset playback speed to 1.0', it: 'Reimposta la velocità a 1.0'},
-			{keys: 'Q', zh: '静音 / 取消静音', en: 'Mute / unmute', it: 'Attiva/disattiva audio'}
+			{keys: 'C / X', zh: '加速 / 减速 0.1 倍（抖音：V / S）', en: 'Speed up / down by 0.1 (Douyin: V / S)', fr: 'Accélérer / ralentir de 0,1 (Douyin : V / S)'},
+			{keys: 'Z', zh: '切换加速状态（抖音：A）', en: 'Toggle speed state (Douyin: A)', fr: 'Basculer l\'accélération (Douyin : A)'},
+			{keys: 'R', zh: '播放速度重置为 1.0', en: 'Reset playback speed to 1.0', fr: 'Réinitialiser la vitesse à 1,0'},
+			{keys: 'Q', zh: '静音 / 取消静音', en: 'Mute / unmute', fr: 'Couper / rétablir le son'}
 		]
 	},
 	{
-		zh: '画面与缩放', en: 'Picture & zoom', it: 'Immagine e zoom',
+		zh: '画面与缩放', en: 'Picture & zoom', fr: 'Image et zoom',
 		rows: [
-			{keys: 'G', zh: '切换画面模式：原始比例 → 适应屏幕 → 铺满裁切 → 拉伸铺满', en: 'Cycle picture mode: original → fit → fill (crop) → stretch', it: 'Cambia modalità: originale → adatta → riempi (ritaglia) → estendi'},
-			{keys: '] / [', zh: '画面放大 / 缩小 10%（0.5–3 倍）', en: 'Zoom in / out 10% (0.5–3×)', it: 'Zoom +/− 10% (0,5–3×)'},
-			{keys: '\\', zh: '画面缩放复位 100%', en: 'Reset picture zoom to 100%', it: 'Reimposta lo zoom al 100%'}
+			{keys: 'G', zh: '切换画面模式：原始比例 → 适应屏幕 → 铺满裁切 → 拉伸铺满', en: 'Cycle picture mode: original → fit → fill (crop) → stretch', fr: 'Changer de mode : original → ajuster → remplir (recadrer) → étirer'},
+			{keys: '] / [', zh: '画面放大 / 缩小 10%（0.5–3 倍）', en: 'Zoom in / out 10% (0.5–3×)', fr: 'Zoom + / − 10 % (0,5–3×)'},
+			{keys: '\\', zh: '画面缩放复位 100%', en: 'Reset picture zoom to 100%', fr: 'Réinitialiser le zoom à 100 %'}
 		]
 	},
 	{
-		zh: '屏幕与剧集', en: 'Screen & series', it: 'Schermo e serie',
+		zh: '屏幕与剧集', en: 'Screen & series', fr: 'Écran et séries',
 		rows: [
-			{keys: {zh: '回车', en: 'Enter', it: 'Invio'}, zh: '视频全屏', en: 'Video fullscreen', it: 'Schermo intero video'},
-			{keys: {zh: 'Shift + 回车 / W', en: 'Shift + Enter / W', it: 'Shift + Invio / W'}, zh: '网页全屏', en: 'Web (page) fullscreen', it: 'Schermo intero web'},
-			{keys: 'Esc', zh: '退出全屏 / 关闭工具面板', en: 'Exit fullscreen / close panel', it: 'Esci da schermo intero / chiudi pannello'},
-			{keys: 'N', zh: '下一集', en: 'Next episode', it: 'Video successivo'},
-			{keys: {zh: '双击控制栏', en: 'Double-click bar', it: 'Doppio clic barra'}, zh: '网页全屏（鼠标中键：快进 5 秒）', en: 'Web fullscreen (middle click: +5 s)', it: 'Schermo intero web (tasto centrale: +5 s)'}
+			{keys: {zh: '回车', en: 'Enter', fr: 'Entrée'}, zh: '视频全屏', en: 'Video fullscreen', fr: 'Plein écran vidéo'},
+			{keys: {zh: 'Shift + 回车 / W', en: 'Shift + Enter / W', fr: 'Maj + Entrée / W'}, zh: '网页全屏', en: 'Web (page) fullscreen', fr: 'Plein écran web (page)'},
+			{keys: 'Esc', zh: '退出全屏 / 关闭工具面板', en: 'Exit fullscreen / close panel', fr: 'Quitter le plein écran / fermer le panneau'},
+			{keys: 'N', zh: '下一集', en: 'Next episode', fr: 'Épisode suivant'},
+			{keys: {zh: '双击控制栏', en: 'Double-click bar', fr: 'Double-clic barre'}, zh: '网页全屏（鼠标中键：快进 5 秒）', en: 'Web fullscreen (middle click: +5 s)', fr: 'Plein écran web (clic du milieu : +5 s)'}
 		]
 	},
 	{
-		zh: '触摸板手势（全屏）', en: 'Trackpad gestures (fullscreen)', it: 'Gesti del trackpad (schermo intero)',
+		zh: '触摸板手势（全屏）', en: 'Trackpad gestures (fullscreen)', fr: 'Gestes du pavé tactile (plein écran)',
 		rows: [
-			{keys: {zh: '双指左右滑', en: 'Two-finger swipe \u2194', it: 'Scorri 2 dita \u2194'}, zh: '快退 / 快进（默认 5 秒/档）', en: 'Seek back / forward (5 s per step)', it: 'Indietro / avanti (5 s per passo)'},
-			{keys: {zh: '双指上下滑', en: 'Two-finger swipe \u2195', it: 'Scorri 2 dita \u2195'}, zh: '音量 \u2212/+ 5%', en: 'Volume \u2212/+ 5%', it: 'Volume \u2212/+ 5%'},
-			{keys: {zh: '双指捏合 / 张开', en: 'Pinch / spread', it: 'Pizzica / allarga'}, zh: '倍速 \u2212/+ 0.1', en: 'Speed \u2212/+ 0.1', it: 'Velocit\u00e0 \u2212/+ 0,1'},
-			{keys: {zh: '油猴菜单', en: 'Tampermonkey menu', it: 'Menu Tampermonkey'}, zh: '开关手势、调整滑动步长', en: 'Toggle gestures, set swipe step', it: 'Attiva/disattiva i gesti, imposta il passo'}
+			{keys: {zh: '双指左右滑', en: 'Two-finger swipe \u2194', fr: 'Défilement 2 doigts \u2194'}, zh: '快退 / 快进（默认 5 秒/档）', en: 'Seek back / forward (5 s per step)', fr: 'Reculer / avancer (5 s par cran)'},
+			{keys: {zh: '双指上下滑', en: 'Two-finger swipe \u2195', fr: 'Défilement 2 doigts \u2195'}, zh: '音量 \u2212/+ 5%', en: 'Volume \u2212/+ 5%', fr: 'Volume \u2212/+ 5 %'},
+			{keys: {zh: '双指捏合 / 张开', en: 'Pinch / spread', fr: 'Pincer / écarter'}, zh: '倍速 \u2212/+ 0.1', en: 'Speed \u2212/+ 0.1', fr: 'Vitesse \u2212/+ 0,1'},
+			{keys: {zh: '油猴菜单', en: 'Tampermonkey menu', fr: 'Menu Tampermonkey'}, zh: '开关手势、调整滑动步长', en: 'Toggle gestures, set swipe step', fr: 'Activer les gestes, régler le pas'}
 		]
 	}
 ];
@@ -645,17 +669,171 @@ const hotkeyGroups = [
 const helpNotes = {
 	zh: 'Chrome 启动参数 --media-cache-size=880008000 可扩大媒体缓存；片头片尾标记在油猴菜单「片头片尾」中操作。YouTube 上帧步进 / 变速改用 E / V；B 站、腾讯视频、YouTube 等会让位自身快捷键，停用空格或方向键。',
 	en: 'Chrome startup flag --media-cache-size=880008000 enlarges the media cache; intro/outro markers live in the 「Intro/Outro」 menu. On YouTube, frame step / speed use E / V; Bilibili, Tencent Video and YouTube drop Space or the arrow keys to let the site keep its own shortcuts.',
-	it: 'Il flag di avvio di Chrome --media-cache-size=880008000 amplia la cache multimediale; i marker di sigla sono nel menu 「Intro/Outro」. Su YouTube fotogramma / velocità usano E / V; Bilibili, Tencent Video e YouTube disattivano Spazio o le frecce per lasciare i propri tasti al sito.'
+	fr: 'Le paramètre de démarrage de Chrome --media-cache-size=880008000 agrandit le cache média ; les marqueurs de générique se règlent dans le menu « Intro/Outro ». Sur YouTube, image par image / vitesse utilisent E / V ; Bilibili, Tencent Video et YouTube laissent Espace ou les flèches à leurs propres raccourcis.'
 };
 
-const LK = ['zh', 'en', 'it'].indexOf(curLang) > -1 ? curLang : 'en';
 const hkT = o => o[LK] || o.en;
 const hkKey = k => typeof k === 'string' ? k : hkT(k);
-const MSG = i18n[curLang] || i18n.en;
 
-MSG.helpBody = hotkeyGroups.map(g =>
-	'【' + hkT(g) + '】\n' + g.rows.map(r => hkKey(r.keys) + (LK === 'zh' ? '：' : ': ') + hkT(r)).join('\n')
-).join('\n\n') + '\n\n' + hkT(helpNotes);
+// ========== 面板自有文案字典（键为中文原文，中文界面直接回显原文） ==========
+const PT = {
+	// 面板框架
+	'HTML5 播放工具': {en: 'HTML5 Player', fr: 'Lecteur HTML5'},
+	'切换面板语言': {en: 'Panel language', fr: 'Langue du panneau'},
+	'关闭面板（菜单里可再打开）': {en: 'Close the panel (reopen from the menu)', fr: 'Fermer le panneau (réouverture par le menu)'},
+	'面板渲染失败': {en: 'Panel render failed', fr: 'Échec du rendu du panneau'},
+	// 分区名
+	'音量': {en: 'Volume', fr: 'Volume'},
+	'片头片尾': {en: 'Intro/Outro', fr: 'Générique'},
+	'进度条': {en: 'Progress bar', fr: 'Progression'},
+	'画面': {en: 'Picture', fr: 'Image'},
+	'快捷键': {en: 'Hotkeys', fr: 'Raccourcis'},
+	'其他': {en: 'More', fr: 'Autres'},
+	'音量增强': {en: 'Volume boost', fr: 'Amplification du son'},
+	'贴边进度条': {en: 'Edge progress bar', fr: 'Barre de progression en bord'},
+	'快捷键说明': {en: 'Keyboard shortcuts', fr: 'Raccourcis clavier'},
+	// 音量增强
+	'增强到 100% 以上': {en: 'Boost above 100%', fr: 'Amplifier au-delà de 100 %'},
+	'增强上限（倍）': {en: 'Boost limit (×)', fr: 'Limite d\'amplification (×)'},
+	'请输入 1–6 之间的数字': {en: 'Enter a number between 1 and 6', fr: 'Saisissez un nombre entre 1 et 6'},
+	'跨域视频也尝试增强': {en: 'Also try boosting cross-origin video', fr: 'Essayer aussi les vidéos cross-origin'},
+	'切换后需刷新页面生效。\n跨域视频一旦被接管可能整段无声，且无法恢复（只能刷新页面）。': {
+		en: 'Takes effect after a page reload.\nOnce a cross-origin video is taken over it may stay silent for the whole clip, with no way back (reload the page).',
+		fr: 'Prend effet après rechargement.\nUne vidéo cross-origin reprise peut devenir muette pour tout le clip, sans retour possible (rechargez la page).'
+	},
+	'本站已记忆音量': {en: 'Volume remembered for this site', fr: 'Volume mémorisé pour ce site'},
+	'清除本站音量记忆': {en: 'Clear volume memory for this site', fr: 'Effacer le volume mémorisé'},
+	'↑ / ↓ 每次调 10%；超过 100% 走 WebAudio，接管不可逆。': {
+		en: '↑ / ↓ adjust 10% at a time; above 100% goes through WebAudio, and the takeover is irreversible.',
+		fr: '↑ / ↓ règlent de 10 % à chaque fois ; au-delà de 100 %, passage par WebAudio, reprise irréversible.'
+	},
+	'（增强）': {en: ' (boosted)', fr: ' (amplifié)'},
+	'当前还没有音轨，先播放一下再调': {en: 'No audio track yet — start playback first', fr: 'Pas encore de piste audio — lancez d\'abord la lecture'},
+	'跨域音轨，需在面板勾「跨域视频也尝试增强」后刷新': {
+		en: 'Cross-origin audio: tick “Also try boosting cross-origin video” in the panel, then reload',
+		fr: 'Audio cross-origin : cochez « Essayer aussi les vidéos cross-origin » dans le panneau, puis rechargez'
+	},
+	'播放器已占用音频，刷新后先点一下画面再调': {
+		en: 'The player already owns the audio; reload, click the picture once, then adjust',
+		fr: 'Le lecteur occupe déjà l\'audio ; rechargez, cliquez une fois sur l\'image, puis réglez'
+	},
+	'浏览器不支持 WebAudio': {en: 'This browser does not support WebAudio', fr: 'Ce navigateur ne gère pas WebAudio'},
+	'本站暂不支持超过 100%': {en: 'Above 100% is not available on this site', fr: 'Au-delà de 100 % n\'est pas disponible ici'},
+	// 片头片尾
+	'自动跳过': {en: 'Auto-skip', fr: 'Saut automatique'},
+	'当前剧集': {en: 'Current series', fr: 'Série actuelle'},
+	'无法识别': {en: 'Not detected', fr: 'Non détectée'},
+	'片头结束': {en: 'Intro ends', fr: 'Fin du générique'},
+	'片尾开始': {en: 'Outro starts', fr: 'Début du générique de fin'},
+	'未设置': {en: 'Not set', fr: 'Non défini'},
+	'秒': {en: 's', fr: 's'},
+	'标记片头结束（当前时间）': {en: 'Mark intro end (current time)', fr: 'Marquer la fin du générique (temps actuel)'},
+	'标记片尾开始（当前时间）': {en: 'Mark outro start (current time)', fr: 'Marquer le début du générique de fin (temps actuel)'},
+	'清除当前剧集记录': {en: 'Clear record for this series', fr: 'Effacer l\'enregistrement de cette série'},
+	'查看 / 管理全部记录': {en: 'View / manage all records', fr: 'Voir / gérer tous les enregistrements'},
+	'标记后播放同名剧集自动跳过；记录按剧集名保存。': {
+		en: 'Once marked, episodes with the same name skip automatically; records are saved per series name.',
+		fr: 'Une fois marqué, les épisodes du même nom sont sautés ; les enregistrements sont conservés par nom de série.'
+	},
+	'未检测到正在播放的视频': {en: 'No playing video detected', fr: 'Aucune vidéo en lecture détectée'},
+	'无法识别剧集名称（页面标题为空）': {en: 'Cannot detect the series name (page title is empty)', fr: 'Nom de série introuvable (titre de page vide)'},
+	'已为「{k}」标记片头结束：{v} 秒\n播放同名剧集时将自动跳过片头。': {
+		en: 'Intro end marked for “{k}”: {v} s\nThe intro will be skipped on episodes with the same name.',
+		fr: 'Fin du générique marquée pour « {k} » : {v} s\nLe générique sera sauté sur les épisodes du même nom.'
+	},
+	'已为「{k}」标记片尾开始：{v} 秒\n播放同名剧集接近片尾时将自动跳过。': {
+		en: 'Outro start marked for “{k}”: {v} s\nEpisodes with the same name will skip near the end.',
+		fr: 'Début du générique de fin marqué pour « {k} » : {v} s\nLes épisodes du même nom sauteront la fin.'
+	},
+	'当前剧集没有跳过记录': {en: 'No skip record for this series', fr: 'Aucun enregistrement de saut pour cette série'},
+	'已清除「{k}」的跳过记录': {en: 'Skip record cleared for “{k}”', fr: 'Enregistrement de saut effacé pour « {k} »'},
+	'自动跳过片头片尾已开启': {en: 'Auto-skip intro/outro turned on', fr: 'Saut automatique du générique activé'},
+	'自动跳过片头片尾已关闭': {en: 'Auto-skip intro/outro turned off', fr: 'Saut automatique du générique désactivé'},
+	'暂无任何剧集跳过记录\n\n使用方法：\n1. 播放到片头结束位置，点菜单「标记片头结束」\n2. 播放到片尾开始位置，点菜单「标记片尾开始」\n3. 之后播放同名剧集会自动跳过': {
+		en: 'No skip records yet.\n\nHow to use:\n1. Play to the end of the intro and click “Mark intro end”\n2. Play to the start of the outro and click “Mark outro start”\n3. Episodes with the same name then skip automatically',
+		fr: 'Aucun enregistrement.\n\nUtilisation :\n1. Lisez jusqu\'à la fin du générique et cliquez sur « Marquer la fin du générique »\n2. Lisez jusqu\'au début du générique de fin et cliquez sur « Marquer le début du générique de fin »\n3. Les épisodes du même nom seront ensuite sautés automatiquement'
+	},
+	'已保存的跳过记录：\n\n': {en: 'Saved skip records:\n\n', fr: 'Enregistrements de saut :\n\n'},
+	'【{k}】\n  片头结束: {a} 秒\n  片尾开始: {b} 秒\n\n': {
+		en: '【{k}】\n  Intro ends: {a} s\n  Outro starts: {b} s\n\n',
+		fr: '【{k}】\n  Fin du générique : {a} s\n  Début du générique de fin : {b} s\n\n'
+	},
+	'（清除请用「清除当前剧集跳过记录」）': {en: '(use “Clear record for this series” to remove)', fr: '(utilisez « Effacer l\'enregistrement de cette série »)'},
+	// 贴边进度条
+	'颜色格式无效，未修改：': {en: 'Invalid color format, unchanged: ', fr: 'Format de couleur invalide, inchangé : '},
+	'显示进度条': {en: 'Show progress bar', fr: 'Afficher la barre de progression'},
+	'位置': {en: 'Position', fr: 'Position'},
+	'底部': {en: 'Bottom', fr: 'Bas'},
+	'顶部': {en: 'Top', fr: 'Haut'},
+	'起始色': {en: 'Start color', fr: 'Couleur de départ'},
+	'渐变色': {en: 'Gradient', fr: 'Dégradé'},
+	'结束色': {en: 'End color', fr: 'Couleur de fin'},
+	'高度（px）': {en: 'Height (px)', fr: 'Hauteur (px)'},
+	'请输入 1-12 之间的整数': {en: 'Enter an integer between 1 and 12', fr: 'Saisissez un entier entre 1 et 12'},
+	'总时长 / 剩余时间': {en: 'Total / remaining time', fr: 'Durée totale / restante'},
+	'时间显示位置': {en: 'Time label position', fr: 'Position du temps'},
+	'右': {en: 'Right', fr: 'Droite'},
+	'左': {en: 'Left', fr: 'Gauche'},
+	'时间小字只在全屏时出现，可左右切换避开站点控件。': {
+		en: 'The time label only appears in fullscreen; switch sides to avoid site controls.',
+		fr: 'Le temps n\'apparaît qu\'en plein écran ; changez de côté pour éviter les contrôles du site.'
+	},
+	// 画面与缩放
+	'画面模式': {en: 'Picture mode', fr: 'Mode d\'image'},
+	'当前缩放': {en: 'Current zoom', fr: 'Zoom actuel'},
+	'放大 10%（快捷键 ]）': {en: 'Zoom in 10% (hotkey ])', fr: 'Zoom +10 % (raccourci ])'},
+	'缩小 10%（快捷键 [）': {en: 'Zoom out 10% (hotkey [)', fr: 'Zoom −10 % (raccourci [)'},
+	'缩放复位 100%（快捷键 \\）': {en: 'Reset zoom to 100% (hotkey \\)', fr: 'Réinitialiser le zoom à 100 % (raccourci \\)'},
+	'快捷键 G 换模式、] 放大、[ 缩小、\\ 复位；画面缩放不影响站点原本的样式，切回原始比例自动还原。': {
+		en: 'Hotkeys: G changes mode, ] zooms in, [ zooms out, \\ resets; zooming does not touch the site styles, and returning to original restores everything.',
+		fr: 'Raccourcis : G change de mode, ] zoome, [ dézoome, \\ réinitialise ; le zoom ne touche pas aux styles du site, revenir à l\'original restaure tout.'
+	},
+	// 其他
+	'这里的项原先只在插件菜单里，现在插件菜单只留名单项与面板开关。': {
+		en: 'These items used to live only in the userscript menu; the menu now keeps just the list entries and the panel switch.',
+		fr: 'Ces éléments n\'existaient que dans le menu du script ; le menu ne garde plus que les listes et l\'interrupteur du panneau.'
+	},
+	'白名单的导入 / 导出 / 清空与本站名单项仍留在插件菜单。快捷键 Ctrl+Alt+H 开 / 关本面板。': {
+		en: 'Whitelist import / export / clear and per-site list items stay in the userscript menu. Ctrl+Alt+H opens / closes this panel.',
+		fr: 'L\'import / export / vidage de la liste blanche et les entrées par site restent dans le menu du script. Ctrl+Alt+H ouvre / ferme ce panneau.'
+	},
+	'【触摸板】全屏手势总开关（当前:{s}）': {
+		en: '[Trackpad] Fullscreen gestures master switch (now: {s})',
+		fr: '[Pavé tactile] Interrupteur général des gestes plein écran (actuel : {s})'
+	},
+	'【触摸板】左右滑动快进/快退步长（当前 {n} 秒/档）': {
+		en: '[Trackpad] Swipe step for forward / rewind (currently {n} s per step)',
+		fr: '[Pavé tactile] Pas du défilement horizontal (actuel : {n} s par cran)'
+	},
+	'开': {en: 'on', fr: 'activé'},
+	'关': {en: 'off', fr: 'désactivé'},
+	'双指左右滑动时，每档快进/快退多少秒？（1-60）': {
+		en: 'How many seconds per step when swiping with two fingers? (1-60)',
+		fr: 'Combien de secondes par cran lors d\'un défilement à deux doigts ? (1-60)'
+	},
+	'请输入 1-60 之间的整数': {en: 'Enter an integer between 1 and 60', fr: 'Saisissez un entier entre 1 et 60'},
+	'已设为 {n} 秒/档，已立即生效': {en: 'Set to {n} s per step, effective now', fr: 'Réglé à {n} s par cran, effectif immédiatement'},
+	'💾 {n}：备份 / 导入设置': {en: '💾 {n}: Backup / import settings', fr: '💾 {n} : Sauvegarde / import des réglages'}
+};
+
+const T = (s, vars) => {
+	const e = PT[s];
+	let out = (e && e[LK]) || s;
+	if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k])));
+	return out;
+};
+
+const MSG = {};
+const applyLang = l => {
+	LK = normLang(l) || 'zh';
+	const src = i18n[LK] || i18n.zh;
+	Object.keys(i18n.zh).forEach(k => { MSG[k] = src[k] != null ? src[k] : i18n.zh[k]; });
+	MSG.helpBody = hotkeyGroups.map(g =>
+		'【' + hkT(g) + '】\n' + g.rows.map(r => hkKey(r.keys) + (LK === 'zh' ? '：' : ': ') + hkT(r)).join('\n')
+	).join('\n\n') + '\n\n' + hkT(helpNotes);
+	return LK;
+};
+applyLang(LK);
 
 // ========== 快捷键说明（现在是页面内悬浮面板，不再是遮罩弹窗） ==========
 const helpPanel = {
@@ -742,6 +920,11 @@ const gtPanel = {
 		'.gt-fp-h.dragging{cursor:grabbing}',
 		'.gt-fp-x{cursor:pointer;color:#b9b8c8;font-size:15px;line-height:1;padding:0 2px}',
 		'.gt-fp-x:hover{color:#fff}',
+		'.gt-fp-h .gt-fp-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+		'.gt-fp-langbox{display:flex;flex:none;gap:2px;padding:1px;border-radius:7px;background:rgba(0,0,0,.26);cursor:pointer}',
+		'.gt-fp-lang{padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:600;line-height:1.5;color:#b9b8c8}',
+		'.gt-fp-lang:hover{color:#fff}',
+		'.gt-fp-lang.on{background:rgba(167,139,250,.6);color:#fff}',
 		'.gt-fp-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:7px 8px 6px;background:rgba(255,255,255,.03);',
 		'border-bottom:1px solid rgba(255,255,255,.1)}',
 		'.gt-fp-tab{padding:3px 8px;border-radius:7px;cursor:pointer;font-size:11.5px;color:#adaec0;',
@@ -818,7 +1001,36 @@ const gtPanel = {
 		const rank = id => { const i = this.ORD.indexOf(id); return i < 0 ? 99 : i; };
 		return this.sec.slice().sort((a, b) => rank(a.id) - rank(b.id));
 	},
-	label(s) { return s.tab || s.title || s.id; },
+	label(s) { return T(s.tab || s.title || s.id); },
+	// 标题栏语言切换：中 / EN / FR，当前项高亮；传 box 复用现有容器（切语言后原地重绘）
+	langBox(box) {
+		box = box || this.el('div', 'gt-fp-langbox');
+		box.textContent = '';
+		box.title = T('切换面板语言');
+		LANG_IDX.forEach(l => {
+			const b = this.el('span', 'gt-fp-lang' + (l === LK ? ' on' : ''), LANG_LABEL[l]);
+			b.setAttribute('role', 'button');
+			b.setAttribute('data-lang', l);
+			b.addEventListener('click', ev => {
+				try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+				this.setLang(l);
+			});
+			box.appendChild(b);
+		});
+		return box;
+	},
+	setLang(l) {
+		const next = normLang(l);
+		if (!next || next === LK) return;
+		saveLang(next);
+		applyLang(next);
+		if (!this.host) return;
+		const t = this.host.querySelector('.gt-fp-t');
+		if (t) t.textContent = T('HTML5 播放工具');
+		const box = this.host.querySelector('.gt-fp-langbox');
+		if (box) this.langBox(box);
+		this.show(this.cur);
+	},
 	place(x, y) {
 		if (!this.host) return;
 		const w = this.host.offsetWidth || 300;
@@ -874,7 +1086,7 @@ const gtPanel = {
 		};
 		handle.addEventListener('pointerdown', ev => {
 			if (ev.button) return;
-			if (ev.target && ev.target.className === 'gt-fp-x') return;
+			if (ev.target && ev.target.closest && ev.target.closest('.gt-fp-x,.gt-fp-langbox')) return;
 			st = { px: ev.clientX, py: ev.clientY, x: parseFloat(this.host.style.left) || 0, y: parseFloat(this.host.style.top) || 0 };
 			handle.classList.add('dragging');
 			d.addEventListener('pointermove', move, true);
@@ -891,10 +1103,11 @@ const gtPanel = {
 		const host = this.el('div', 'gt-fp');
 		host.setAttribute('data-gt-panel', 'main');
 		const head = this.el('div', 'gt-fp-h');
-		const title = this.el('span', 'gt-fp-t', 'HTML5 播放工具');
+		const title = this.el('span', 'gt-fp-t', T('HTML5 播放工具'));
 		const close = this.el('span', 'gt-fp-x', '×');
-		close.title = '关闭面板（菜单里可再打开）';
+		close.title = T('关闭面板（菜单里可再打开）');
 		head.appendChild(title);
+		head.appendChild(this.langBox());
 		head.appendChild(close);
 		const tabbar = this.el('div', 'gt-fp-tabs');
 		const body = this.el('div', 'gt-fp-b');
@@ -936,7 +1149,7 @@ const gtPanel = {
 		try {
 			s.build(body, s.id);
 		} catch (e) {
-			body.textContent = '面板渲染失败：' + (e && e.message);
+			body.textContent = T('面板渲染失败') + '：' + (e && e.message);
 		}
 	},
 	render() { this.show(this.cur); },
@@ -1232,15 +1445,15 @@ const loud = {
 	label(r) {
 		if (!r) return '';
 		const p = Math.round(r.level * 100);
-		return p > 100 ? (p + '%（增强）') : (p + '%');
+		return p > 100 ? (p + '%' + T('（增强）')) : (p + '%');
 	},
 	/** 接管失败时给出具体原因，别再一律说「本站不支持」 */
 	reasonText(x) {
-		if (x === 'nosrc') return '当前还没有音轨，先播放一下再调';
-		if (x === 'cors') return '跨域音轨，需在面板勾「跨域视频也尝试增强」后刷新';
-		if (x === 'occupied') return '播放器已占用音频，刷新后先点一下画面再调';
-		if (x === 'noctx') return '浏览器不支持 WebAudio';
-		return '本站暂不支持超过 100%';
+		if (x === 'nosrc') return T('当前还没有音轨，先播放一下再调');
+		if (x === 'cors') return T('跨域音轨，需在面板勾「跨域视频也尝试增强」后刷新');
+		if (x === 'occupied') return T('播放器已占用音频，刷新后先点一下画面再调');
+		if (x === 'noctx') return T('浏览器不支持 WebAudio');
+		return T('本站暂不支持超过 100%');
 	},
 	// 换集/换源：站点自己没动过音量时，把本站记住的增强档贴回去
 	applySaved(el) {
@@ -1259,32 +1472,33 @@ const loud = {
 			tab: '音量',
 			build(body) {
 				const g = gtPanel;
-				body.appendChild(g.row('增强到 100% 以上', g.check(self.on(), on => {
+				body.appendChild(g.row(T('增强到 100% 以上'), g.check(self.on(), on => {
 					GM_setValue('gt_loud_on', on);
 					g.render('loud');
 				})));
-				body.appendChild(g.row('增强上限（倍）', g.num(self.cap(), 1, 6, val => {
+				body.appendChild(g.row(T('增强上限（倍）'), g.num(self.cap(), 1, 6, val => {
 					const n = Math.round(+val * 10) / 10;
-					if (!isFinite(n) || n < 1 || n > 6) { alert('请输入 1–6 之间的数字'); g.render('loud'); return; }
+					if (!isFinite(n) || n < 1 || n > 6) { alert(T('请输入 1–6 之间的数字')); g.render('loud'); return; }
 					GM_setValue('gt_loud_cap', n);
 					g.render('loud');
 				}, 0.1)));
-				body.appendChild(g.row('跨域视频也尝试增强', g.check(self.force(), on => {
+				body.appendChild(g.row(T('跨域视频也尝试增强'), g.check(self.force(), on => {
 					GM_setValue('gt_loud_force', on);
-					alert('切换后需刷新页面生效。\n跨域视频一旦被接管可能整段无声，且无法恢复（只能刷新页面）。');
+					alert(T('切换后需刷新页面生效。\n跨域视频一旦被接管可能整段无声，且无法恢复（只能刷新页面）。'));
 				})));
-				body.appendChild(g.row('本站已记忆音量', g.el('span', 'gt-fp-val', self.saved() + '×')));
-				body.appendChild(g.btn('清除本站音量记忆', () => {
+				body.appendChild(g.row(T('本站已记忆音量'), g.el('span', 'gt-fp-val', self.saved() + '×')));
+				body.appendChild(g.btn(T('清除本站音量记忆'), () => {
 					GM_setValue(self.siteKey(), 1);
 					g.render('loud');
 				}));
-				body.appendChild(g.note('↑ / ↓ 每次调 10%；超过 100% 走 WebAudio，接管不可逆。'));
+				body.appendChild(g.note(T('↑ / ↓ 每次调 10%；超过 100% 走 WebAudio，接管不可逆。')));
 			}
 		});
 	},
 };
 /* 菜单收纳：原先只挂在插件菜单里的功能，统一进面板「其他」分区 */
 const __gtMisc = [];
+// label 传字符串或函数：传函数时每次渲染取值，切语言后按钮文字跟着变
 function gtMisc(label, fn) { __gtMisc.push({ label: label, fn: fn }); }
 d.addEventListener('loadedmetadata', e => {
 	const el = e.target;
@@ -1392,19 +1606,19 @@ const skipIntroOutro = {
 				const g = gtPanel;
 				const key = self.getSeriesKey();
 				const rec = (key && self.map[key]) || null;
-				body.appendChild(g.row('自动跳过', g.check(self.enabled, on => {
+				body.appendChild(g.row(T('自动跳过'), g.check(self.enabled, on => {
 					self.enabled = on;
 					GM_setValue(self.enabledKey, on);
 					g.render('intro');
 				})));
-				body.appendChild(g.row('当前剧集', g.el('span', 'gt-fp-val', key || '无法识别')));
-				body.appendChild(g.row('片头结束', g.el('span', 'gt-fp-val', rec && rec.introEnd != null ? rec.introEnd + ' 秒' : '未设置')));
-				body.appendChild(g.row('片尾开始', g.el('span', 'gt-fp-val', rec && rec.outroStart != null ? rec.outroStart + ' 秒' : '未设置')));
-				body.appendChild(g.btn('标记片头结束（当前时间）', () => { self.markIntroEnd(); g.render('intro'); }));
-				body.appendChild(g.btn('标记片尾开始（当前时间）', () => { self.markOutroStart(); g.render('intro'); }));
-				body.appendChild(g.btn('清除当前剧集记录', () => { self.clearCurrent(); g.render('intro'); }));
-				body.appendChild(g.btn('查看 / 管理全部记录', () => self.showManage()));
-				body.appendChild(g.note('标记后播放同名剧集自动跳过；记录按剧集名保存。'));
+				body.appendChild(g.row(T('当前剧集'), g.el('span', 'gt-fp-val', key || T('无法识别'))));
+				body.appendChild(g.row(T('片头结束'), g.el('span', 'gt-fp-val', rec && rec.introEnd != null ? rec.introEnd + ' ' + T('秒') : T('未设置'))));
+				body.appendChild(g.row(T('片尾开始'), g.el('span', 'gt-fp-val', rec && rec.outroStart != null ? rec.outroStart + ' ' + T('秒') : T('未设置'))));
+				body.appendChild(g.btn(T('标记片头结束（当前时间）'), () => { self.markIntroEnd(); g.render('intro'); }));
+				body.appendChild(g.btn(T('标记片尾开始（当前时间）'), () => { self.markOutroStart(); g.render('intro'); }));
+				body.appendChild(g.btn(T('清除当前剧集记录'), () => { self.clearCurrent(); g.render('intro'); }));
+				body.appendChild(g.btn(T('查看 / 管理全部记录'), () => self.showManage()));
+				body.appendChild(g.note(T('标记后播放同名剧集自动跳过；记录按剧集名保存。')));
 			}
 		});
 	},
@@ -1444,67 +1658,67 @@ const skipIntroOutro = {
 	markIntroEnd() {
 		const vid = (typeof v !== 'undefined' && v) || document.querySelector('video');
 		if (!vid || !isFinite(vid.currentTime)) {
-			alert('未检测到正在播放的视频');
+			alert(T('未检测到正在播放的视频'));
 			return;
 		}
 		const key = this.getSeriesKey();
 		if (!key) {
-			alert('无法识别剧集名称（页面标题为空）');
+			alert(T('无法识别剧集名称（页面标题为空）'));
 			return;
 		}
 		if (!this.map[key]) this.map[key] = {};
 		this.map[key].introEnd = Math.round(vid.currentTime * 10) / 10;
 		this.save();
-		alert('已为「' + key + '」标记片头结束：' + this.map[key].introEnd + ' 秒\n播放同名剧集时将自动跳过片头。');
+		alert(T('已为「{k}」标记片头结束：{v} 秒\n播放同名剧集时将自动跳过片头。', { k: key, v: this.map[key].introEnd }));
 	},
 
 	markOutroStart() {
 		const vid = (typeof v !== 'undefined' && v) || document.querySelector('video');
 		if (!vid || !isFinite(vid.currentTime)) {
-			alert('未检测到正在播放的视频');
+			alert(T('未检测到正在播放的视频'));
 			return;
 		}
 		const key = this.getSeriesKey();
 		if (!key) {
-			alert('无法识别剧集名称（页面标题为空）');
+			alert(T('无法识别剧集名称（页面标题为空）'));
 			return;
 		}
 		if (!this.map[key]) this.map[key] = {};
 		this.map[key].outroStart = Math.round(vid.currentTime * 10) / 10;
 		this.save();
-		alert('已为「' + key + '」标记片尾开始：' + this.map[key].outroStart + ' 秒\n播放同名剧集接近片尾时将自动跳过。');
+		alert(T('已为「{k}」标记片尾开始：{v} 秒\n播放同名剧集接近片尾时将自动跳过。', { k: key, v: this.map[key].outroStart }));
 	},
 
 	clearCurrent() {
 		const key = this.getSeriesKey();
 		if (!key || !this.map[key]) {
-			alert('当前剧集没有跳过记录');
+			alert(T('当前剧集没有跳过记录'));
 			return;
 		}
 		delete this.map[key];
 		this.save();
-		alert(`已清除「${key}」的跳过记录`);
+		alert(T('已清除「{k}」的跳过记录', { k: key }));
 	},
 
 	toggle() {
 		this.enabled = !this.enabled;
 		GM_setValue(this.enabledKey, this.enabled);
-		alert('自动跳过片头片尾已' + (this.enabled ? '开启' : '关闭'));
+		alert(this.enabled ? T('自动跳过片头片尾已开启') : T('自动跳过片头片尾已关闭'));
 		// 刷新菜单文字较难，提示用户重新打开菜单即可
 	},
 
 	showManage() {
 		const keys = Object.keys(this.map);
 		if (!keys.length) {
-			alert('暂无任何剧集跳过记录\n\n使用方法：\n1. 播放到片头结束位置，点菜单「标记片头结束」\n2. 播放到片尾开始位置，点菜单「标记片尾开始」\n3. 之后播放同名剧集会自动跳过');
+			alert(T('暂无任何剧集跳过记录\n\n使用方法：\n1. 播放到片头结束位置，点菜单「标记片头结束」\n2. 播放到片尾开始位置，点菜单「标记片尾开始」\n3. 之后播放同名剧集会自动跳过'));
 			return;
 		}
-		let msg = '已保存的跳过记录：\n\n';
+		let msg = T('已保存的跳过记录：\n\n');
 		keys.forEach(k => {
 			const r = this.map[k];
-			msg += `【${k}】\n  片头结束: ${r.introEnd != null ? r.introEnd : '未设置'} 秒\n  片尾开始: ${r.outroStart != null ? r.outroStart : '未设置'} 秒\n\n`;
+			msg += T('【{k}】\n  片头结束: {a} 秒\n  片尾开始: {b} 秒\n\n', { k: k, a: r.introEnd != null ? r.introEnd : T('未设置'), b: r.outroStart != null ? r.outroStart : T('未设置') });
 		});
-		msg += '（清除请用「清除当前剧集跳过记录」）';
+		msg += T('（清除请用「清除当前剧集跳过记录」）');
 		alert(msg);
 	},
 
@@ -1839,7 +2053,7 @@ const tpGesture = {
 	txt: {
 		zh: {sec: '秒', vol: '音量', rate: '倍速', live: '直播不支持拖动进度'},
 		en: {sec: 's', vol: 'Volume', rate: 'Speed', live: 'Seeking is unavailable for live streams'},
-		it: {sec: 's', vol: 'Volume', rate: 'Velocità', live: 'La ricerca non è disponibile per i live'}
+		fr: {sec: 's', vol: 'Volume', rate: 'Vitesse', live: 'Le déplacement n\'est pas disponible en direct'}
 	},
 	t() { return this.txt[LK] || this.txt.en; },
 	fmt(s) {
@@ -1875,18 +2089,18 @@ const tpGesture = {
 		this.enabled = GM_getValue(this.enableKey, true) !== false;
 		this.seekStep = Math.min(60, Math.max(1, Math.round(+GM_getValue(this.seekKey, 5)) || 5));
 		try {
-			gtMisc((this.enabled ? '√  ' : '') + '【触摸板】全屏手势总开关（当前:' + (this.enabled ? '开' : '关') + '）', () => {
+			gtMisc(() => (this.enabled ? '√  ' : '') + T('【触摸板】全屏手势总开关（当前:{s}）', { s: this.enabled ? T('开') : T('关') }), () => {
 				GM_setValue(this.enableKey, !this.enabled);
 				location.reload();
 			});
-			gtMisc('【触摸板】左右滑动快进/快退步长（当前 ' + this.seekStep + ' 秒/档）', () => {
-				const s = prompt('双指左右滑动时，每档快进/快退多少秒？（1-60）', String(this.seekStep));
+			gtMisc(() => T('【触摸板】左右滑动快进/快退步长（当前 {n} 秒/档）', { n: this.seekStep }), () => {
+				const s = prompt(T('双指左右滑动时，每档快进/快退多少秒？（1-60）'), String(this.seekStep));
 				if (s === null) return;
 				const n = Math.round(+s);
-				if (!isFinite(n) || n < 1 || n > 60) { alert('请输入 1-60 之间的整数'); return; }
+				if (!isFinite(n) || n < 1 || n > 60) { alert(T('请输入 1-60 之间的整数')); return; }
 				GM_setValue(this.seekKey, n);
 				this.seekStep = n;
-				alert('已设为 ' + n + ' 秒/档，已立即生效');
+				alert(T('已设为 {n} 秒/档，已立即生效', { n: n }));
 			});
 		} catch (e) { console.error('[触摸板手势] 菜单注册失败', e); }
 		this.bind();
@@ -2350,7 +2564,7 @@ const router = {
 		bus.$once('canplay',delHiddenProp);
 	},
 	nnyy() {
-		gtMisc(MSG.videoLag, () => {
+		gtMisc(() => MSG.videoLag, () => {
 			'use strict';
 			v.pause();
 			const pos = v.currentTime;
@@ -2450,7 +2664,7 @@ const videoFit = {
 	txt: {
 		zh: { off: '原始比例', contain: '适应屏幕', cover: '铺满裁切', fill: '拉伸铺满', zoom: '缩放', mode: '画面模式', reset: '缩放复位' },
 		en: { off: 'Original', contain: 'Fit screen', cover: 'Fill screen (crop)', fill: 'Stretch to fill', zoom: 'Zoom', mode: 'Picture mode', reset: 'Zoom reset' },
-		it: { off: 'Originale', contain: 'Adatta allo schermo', cover: 'Riempi (ritaglia)', fill: 'Estendi a schermo intero', zoom: 'Zoom', mode: 'Modalità immagine', reset: 'Zoom reimpostato' }
+		fr: { off: 'Original', contain: 'Ajuster à l\'écran', cover: 'Remplir (recadrer)', fill: 'Étirer pour remplir', zoom: 'Zoom', mode: 'Mode d\'image', reset: 'Zoom réinitialisé' }
 	},
 	t() { return this.txt[LK] || this.txt.en; },
 	hud(msg) { try { tpGesture.hud(msg); } catch (e) {} },
@@ -2533,15 +2747,15 @@ const videoFit = {
 					{ value: 'cover', label: label('cover', '铺满裁切') },
 					{ value: 'fill', label: label('fill', '拉伸铺满') }
 				];
-				body.appendChild(g.row('画面模式', g.select(self.mode, modes, val => {
+				body.appendChild(g.row(T('画面模式'), g.select(self.mode, modes, val => {
 					self.setMode(val);
 					g.render('fit');
 				})));
-				body.appendChild(g.row('当前缩放', g.el('span', 'gt-fp-val', Math.round(self.zoom * 100) + '%')));
-				body.appendChild(g.btn('放大 10%（快捷键 ]）', () => { self.zoomBy(self.step); g.render('fit'); }));
-				body.appendChild(g.btn('缩小 10%（快捷键 [）', () => { self.zoomBy(-self.step); g.render('fit'); }));
-				body.appendChild(g.btn('缩放复位 100%（快捷键 \\）', () => { self.resetZoom(); g.render('fit'); }));
-				body.appendChild(g.note('快捷键 G 换模式、] 放大、[ 缩小、\\ 复位；画面缩放不影响站点原本的样式，切回原始比例自动还原。'));
+				body.appendChild(g.row(T('当前缩放'), g.el('span', 'gt-fp-val', Math.round(self.zoom * 100) + '%')));
+				body.appendChild(g.btn(T('放大 10%（快捷键 ]）'), () => { self.zoomBy(self.step); g.render('fit'); }));
+				body.appendChild(g.btn(T('缩小 10%（快捷键 [）'), () => { self.zoomBy(-self.step); g.render('fit'); }));
+				body.appendChild(g.btn(T('缩放复位 100%（快捷键 \\）'), () => { self.resetZoom(); g.render('fit'); }));
+				body.appendChild(g.note(T('快捷键 G 换模式、] 放大、[ 缩小、\\ 复位；画面缩放不影响站点原本的样式，切回原始比例自动还原。')));
 			}
 		});
 	},
@@ -2786,7 +3000,7 @@ const edgeProgress = {
 		const self = this;
 		const colorCommit = (which, val) => {
 			const c = String(val || '').trim();
-			if (!self.validColor(c)) { alert('颜色格式无效，未修改：' + c); gtPanel.render('progress'); return; }
+			if (!self.validColor(c)) { alert(T('颜色格式无效，未修改：') + c); gtPanel.render('progress'); return; }
 			GM_setValue(which, c);
 			self.applyStyle();
 			self.tick();
@@ -2796,43 +3010,43 @@ const edgeProgress = {
 			tab: '进度条',
 			build(body) {
 				const g = gtPanel;
-				body.appendChild(g.row('显示进度条', g.check(self.on(), on => {
+				body.appendChild(g.row(T('显示进度条'), g.check(self.on(), on => {
 					GM_setValue(self.K.on, on);
 					self.applyStyle();
 					self.tick();
 				})));
-				body.appendChild(g.row('位置', g.select(self.pos(), [{ value: 'bottom', label: '底部' }, { value: 'top', label: '顶部' }], val => {
+				body.appendChild(g.row(T('位置'), g.select(self.pos(), [{ value: 'bottom', label: T('底部') }, { value: 'top', label: T('顶部') }], val => {
 					GM_setValue(self.K.pos, val === 'top' ? 'top' : 'bottom');
 					self.applyStyle();
 					self.tick();
 				})));
-				body.appendChild(g.row('起始色', g.text(self.color(), val => colorCommit(self.K.color, val))));
-				body.appendChild(g.row('渐变色', g.check(self.grad(), on => {
+				body.appendChild(g.row(T('起始色'), g.text(self.color(), val => colorCommit(self.K.color, val))));
+				body.appendChild(g.row(T('渐变色'), g.check(self.grad(), on => {
 					GM_setValue(self.K.grad, on);
 					self.applyStyle();
 					self.tick();
 					g.render('progress');
 				})));
-				body.appendChild(g.row('结束色', g.text(self.color2(), val => colorCommit(self.K.color2, val))));
-				body.appendChild(g.row('高度（px）', g.num(self.height(), 1, 12, val => {
+				body.appendChild(g.row(T('结束色'), g.text(self.color2(), val => colorCommit(self.K.color2, val))));
+				body.appendChild(g.row(T('高度（px）'), g.num(self.height(), 1, 12, val => {
 					const h = Math.round(+val);
-					if (!isFinite(h) || h < 1 || h > 12) { alert('请输入 1-12 之间的整数'); g.render('progress'); return; }
+					if (!isFinite(h) || h < 1 || h > 12) { alert(T('请输入 1-12 之间的整数')); g.render('progress'); return; }
 					GM_setValue(self.K.h, h);
 					self.applyStyle();
 					self.tick();
 					g.render('progress');
 				})));
-				body.appendChild(g.row('总时长 / 剩余时间', g.check(self.timeOn(), on => {
+				body.appendChild(g.row(T('总时长 / 剩余时间'), g.check(self.timeOn(), on => {
 					GM_setValue(self.K.time, on);
 					self.styleTime();
 					self.tick();
 				})));
-				body.appendChild(g.row('时间显示位置', g.select(self.timePos(), [{ value: 'right', label: '右' }, { value: 'left', label: '左' }], val => {
+				body.appendChild(g.row(T('时间显示位置'), g.select(self.timePos(), [{ value: 'right', label: T('右') }, { value: 'left', label: T('左') }], val => {
 					GM_setValue(self.K.timePos, val === 'left' ? 'left' : 'right');
 					self.styleTime();
 					self.tick();
 				})));
-				body.appendChild(g.note('时间小字只在全屏时出现，可左右切换避开站点控件。'));
+				body.appendChild(g.note(T('时间小字只在全屏时出现，可左右切换避开站点控件。')));
 			}
 		});
 	},
@@ -2893,9 +3107,12 @@ const __gtBootPlayer = () => {
 		tab: '其他',
 		build(body) {
 			const g = gtPanel;
-			if (!__gtMisc.length) body.appendChild(g.note('这里的项原先只在插件菜单里，现在插件菜单只留名单项与面板开关。'));
-			__gtMisc.forEach((it) => body.appendChild(g.btn(it.label, () => { try { it.fn(); } catch (e) { console.error('[gtPanel] misc', e); } })));
-			body.appendChild(g.note('白名单的导入 / 导出 / 清空与本站名单项仍留在插件菜单。快捷键 Ctrl+Alt+H 开 / 关本面板。'));
+			if (!__gtMisc.length) body.appendChild(g.note(T('这里的项原先只在插件菜单里，现在插件菜单只留名单项与面板开关。')));
+			__gtMisc.forEach((it) => {
+				const text = typeof it.label === 'function' ? it.label() : it.label;
+				body.appendChild(g.btn(text, () => { try { it.fn(); } catch (e) { console.error('[gtPanel] misc', e); } }));
+			});
+			body.appendChild(g.note(T('白名单的导入 / 导出 / 清空与本站名单项仍留在插件菜单。快捷键 Ctrl+Alt+H 开 / 关本面板。')));
 		}
 	});
 	helpPanel.register();
@@ -3262,6 +3479,6 @@ if (__gtIsKnownVideoSite && __gtHasRealPlayer()) {
   }
 
   try {
-    gtMisc('💾 ' + TITLE + '：备份 / 导入设置', open);
+    gtMisc(() => T('💾 {n}：备份 / 导入设置', { n: TITLE }), open);
   } catch (e) {}
 })();

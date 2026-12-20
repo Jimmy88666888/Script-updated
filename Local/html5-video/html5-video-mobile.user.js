@@ -237,6 +237,7 @@ function __mkMPanel(key, titleText) {
   var ad = null;         // 面板适配器 {open, close, isOpen, mount}
   var fab = null;        // 悬浮按钮适配器 {label, isHidden, setHidden}
   var ids = {};          // 固定菜单项 id
+  var loc = null;        // 面板文案（语言切换时由脚本注入）
 
   var realReg = (typeof GM_registerMenuCommand === 'function') ? GM_registerMenuCommand : null;
   var realUnreg = (typeof GM_unregisterMenuCommand === 'function') ? GM_unregisterMenuCommand : null;
@@ -253,19 +254,20 @@ function __mkMPanel(key, titleText) {
     box.style.cssText = 'margin:14px 0 4px;padding-top:10px;border-top:1px dashed rgba(127,127,127,.45);'
       + 'font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;';
     var hd = document.createElement('div');
-    hd.textContent = '🧰 工具';
+    hd.textContent = (loc && loc.tools) || '🧰 工具';
     hd.style.cssText = 'font-size:12px;opacity:.7;margin:0 0 8px 2px;';
     box.appendChild(hd);
     tools.forEach(function (t) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.textContent = t.label;
+      b.textContent = typeof t.label === 'function' ? t.label() : t.label;
       b.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:0 0 6px;padding:11px 12px;min-height:42px;'
         + 'text-align:left;font:inherit;color:inherit;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.4);'
         + 'border-radius:9px;cursor:pointer;-webkit-tap-highlight-color:transparent;';
       b.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
-        if (/设置|面板|配置/.test(String(t.label)) && ad && ad.close) { try { ad.close(); } catch (_) {} }
+        const lb = typeof t.label === 'function' ? String(t.label()) : String(t.label);
+        if (/设置|面板|配置/.test(lb) && ad && ad.close) { try { ad.close(); } catch (_) {} }
         later(t.fn);
       });
       box.appendChild(b);
@@ -345,12 +347,12 @@ function __mkMPanel(key, titleText) {
   }
 
   var panelMenuReady = false;
-  function refresh() {
+  function refresh(force) {
     if (!realReg) return;
-    if (!panelMenuReady) {
+    if (!panelMenuReady || force) {
       panelMenuReady = true;
-      setItem('open', '🧰 面板：开启', open);
-      setItem('close', '🧰 面板：关闭', close);
+      setItem('open', (loc && loc.menuOpen) || '🧰 面板：开启', open);
+      setItem('close', (loc && loc.menuClose) || '🧰 面板：关闭', close);
     }
     if (fab) {
       var h = fabHidden();
@@ -360,12 +362,12 @@ function __mkMPanel(key, titleText) {
 
   /* ---------- 登记 ---------- */
   function reg(label, fn) {
-    var item = { id: 'mp' + (++seq), label: String(label), fn: fn };
+    var item = { id: 'mp' + (++seq), label: label, fn: fn };
     if (isMenuBound(label)) {
       item.realId = null;
       if (realReg) {
-        try { item.realId = realReg(item.label, fn); }
-        catch (e) { try { item.realId = realReg(item.label, fn, ''); } catch (e2) {} }
+        try { item.realId = realReg(String(item.label), fn); }
+        catch (e) { try { item.realId = realReg(String(item.label), fn, ''); } catch (e2) {} }
       }
     } else {
       tools.push(item);
@@ -391,10 +393,13 @@ function __mkMPanel(key, titleText) {
 
   refresh();
 
+  function setLocale(o) { loc = o || null; refresh(true); remountAll(); }
+
   return {
     reg: reg, unreg: unreg,
     open: open, close: close, toggle: toggle, isOn: isOn,
     attach: attach, attachFab: attachFab, mount: mount,
+    setLocale: setLocale, remount: remountAll, refresh: function () { refresh(true); },
     list: function () { return entries.slice(); },
     tools: function () { return tools.slice(); },
     title: titleText || '面板',
@@ -460,8 +465,29 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
 
     let isAmbientEnabled = false; 
 
+    // ===== 面板语言：中 / EN / FR（默认中文，选择存 GM 的 h5v-lang，没有 GM 时退回 localStorage）=====
+    const GT_LANG_KEY = 'h5v-lang';
+    const gtNormLang = (v) => {
+        const s = String(v == null ? '' : v).toLowerCase();
+        if (/^zh/.test(s)) return 'zh';
+        if (/^fr/.test(s)) return 'fr';
+        if (/^en/.test(s)) return 'en';
+        return '';
+    };
+    const gtReadLang = () => {
+        let v = '';
+        try { v = String(GM_getValue(GT_LANG_KEY, '') || ''); } catch (e) {}
+        if (!v) { try { v = String(localStorage.getItem(GT_LANG_KEY) || ''); } catch (e) {} }
+        return gtNormLang(v) || 'zh';
+    };
+    const gtSaveLang = (l) => {
+        try { GM_setValue(GT_LANG_KEY, l); } catch (e) {}
+        try { localStorage.setItem(GT_LANG_KEY, l); } catch (e) {}
+    };
+    const gtDictKey = (l) => (l === 'en' ? 'en' : l === 'fr' ? 'fr' : 'zh-cn');
+    let gtLang = gtReadLang();
+
     const i18n = (() => {
-        const lang = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
         const dicts = {
             'zh-cn': {
                 switchSec: '切换为: 按秒', switchFrame: '切换为: 按帧', step: '步进', fps: '帧率',
@@ -486,76 +512,13 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 fOpt_shot: '截图', fOpt_fit: '比例', fOpt_pip: '画中画', fOpt_lock: '锁定', fOpt_mode: '手势', fOpt_copy: '复制链接',
                 grpBtn: '🎯 底部按钮收纳', grpInfo: '📟 右侧竖列信息', btnLayout: '排列方式', layWrap: '多列换行', laySingle: '单行镶嵌', mLeft: '距左边距', mRight: '距右边距', mTop: '距顶边距', mInfoR: '距右边距',
                 bOpt_rotate: '旋转', bOpt_seekMode: '步进模式', bOpt_seekVal: '步进值', bOpt_jump: '跳转', bOpt_fit: '比例', bOpt_intro: '片头', bOpt_resetSpeed: '重置倍速', bOpt_ab: 'A-B循环', bOpt_abc: '取消循环', bOpt_shot: '截图', bOpt_pip: '画中画', bOpt_lock: '锁定', bOpt_mode: '手势', bOpt_resetZoom: '重定位', bOpt_xmode: '沉浸', bOpt_outro: '片尾', bOpt_copy: '复制链接',
-                iOpt_minimal: '极简图标', iOpt_speed: '实时倍速', iOpt_remain: '剩余时间', iOpt_progress: '播放进度', iOpt_clock: '系统时间'
-            },
-            'zh-tw': {
-                switchSec: '切換為: 按秒', switchFrame: '切換為: 按幀', step: '步進', fps: '幀率',
-                jumpTitle: '跳轉到時間', jumpPrompt: '輸入時間 (如 1:23 或 +0:30 或 -1:00)', jumpOk: '已跳轉至 ', jumpFail: '時間格式無效', jumpOut: '超出影片範圍',
-                skipIntro: '已跳過片頭 → ', skipOutro: '已跳過片尾',
-                menuSetIntro: '📌 記錄片頭結束點', menuSetOutro: '📌 記錄片尾開始點', menuClearSkip: '🗑️ 清除本劇跳過設置',
-                setIntroOk: '已記錄片頭結束: ', setOutroOk: '已記錄片尾開始: ', clearSkipOk: '已清除本劇跳過設置', noSeries: '無法識別劇名',
-                fitCover: '畫面: 鋪滿裁切', fitFill: '畫面: 暴力拉伸', fitContain: '畫面: 原始比例',
-                shotSaved: '截圖已保存', shotFailed: '截圖失敗: 跨域限制', pipFailed: '小窗啟動失敗',
-                twoFingerSpeed: '雙指: 變速', twoFingerPan: '雙指: 縮平移', resetSpeed: '恢復原速', resetZoom: '恢復大小',
-                copySniffed: '已複製嗅探流媒體直鏈', noVideo: '未找到視頻元素', copyVid: '已複製視頻直鏈', copyWeb: '已複製網頁源地址',
-                resumedTo: '已恢復至', menuCopy: '🔗 拷貝視頻源(直鏈/頁面)', frameUnit: '幀', boostFailed: '音量增強失敗: 設備或跨域限制', bufMsg: '緩衝區設為: ', 
-                abA: '起點 A 已設定: ', abB: 'A-B 循環已開啟', abClear: 'A-B 循環已關閉', abErr: '終點 B 必須大於 A', abPause: 'A-B 循環已暫停 (保留斷點)', abResume: 'A-B 循環已恢復',
-                xModeFSToggleOn: '全屏沉浸滑動: 已開啟', xModeFSToggleOff: '全屏沉浸滑動: 已關閉',
-                menuSettings: '⚙️ 綜合控制面板', groupGlobal: '🌍 全局通用設置', groupSite: '🏠 當前網站獨立設置',
-                lblResume: '歷史位置恢復', lblAdblock: '攔截暫停廣告', lblBoost: '音量增強許可', lblBuf: '默認緩衝大小', lblAmbient: '視頻沉浸氛圍燈', lblXMode: '沉浸滑動 (X兼容)', lblMargin: '側邊圖標邊距', btnClose: '完成保存',
-                lblPbSettings: '🎨 迷你進度條設置', lblPbWindowed: '半屏顯示', lblPbFullscreen: '全屏顯示', lblPbColor: '主題顏色', lblPbGrad: '漸變色', lblPbColor2: '漸變第二色', lblPbHeight: '進度條寬度', lblPbOpacity: '不透明度', btnBack: '返回', lblPbHistory: '歷史記錄與預設', lblPbSiteOnly: '僅生效當前網站', lblPbPos: '進度條位置', posTop: '頂部', posBottom: '底部',
-                xOpt0: '關閉', xOpt1: '僅半屏', xOpt2: '僅全屏', xOpt3: '雙屏均開啟',
-                lblGesSettings: '✋ 手勢控制設定', lblGesDblSeek: '雙擊邊緣: 快進/退', lblGesDblFs: '雙擊中心: 全螢幕', lblGesLong: '長按畫面: 變速', lblGesSwpSeek: '橫向滑動: 進度', lblGesSwpVol: '右側豎滑: 音量', lblGesSwpBri: '左側豎滑: 亮度', lblGesPinch: '雙指捏合: 縮放/調速',
-                lblColL: '左側按鈕收納', lblColR: '右側按鈕收納', colOpt0: '不收縮 (展開)', colOpt1: '經典 (...)', colOpt2: '極簡圖標', colOpt3: '實時倍速', colOpt4: '剩餘時間', colOpt5: '播放進度', colOpt6: '系統時間',
-                lblFloatSettings: '🪟 半屏外置懸浮窗', lblFloatSiteOnly: '僅生效當前網站', lblFloatItems: '懸浮功能 (最多4項)',
-                fOpt_shot: '截圖', fOpt_fit: '比例', fOpt_pip: '畫中畫', fOpt_lock: '鎖定', fOpt_mode: '手勢', fOpt_copy: '複製鏈接',
-                grpBtn: '🎯 底部按鈕收納', grpInfo: '📟 右側豎列信息', btnLayout: '排列方式', layWrap: '多列換行', laySingle: '單行鑲嵌', mLeft: '距左邊距', mRight: '距右邊距', mTop: '距頂邊距', mInfoR: '距右邊距',
-                bOpt_rotate: '旋轉', bOpt_seekMode: '步進模式', bOpt_seekVal: '步進值', bOpt_jump: '跳轉', bOpt_fit: '比例', bOpt_intro: '片頭', bOpt_resetSpeed: '重置倍速', bOpt_ab: 'A-B循環', bOpt_abc: '取消循環', bOpt_shot: '截圖', bOpt_pip: '畫中畫', bOpt_lock: '鎖定', bOpt_mode: '手勢', bOpt_resetZoom: '重定位', bOpt_xmode: '沉浸', bOpt_outro: '片尾', bOpt_copy: '複製鏈接',
-                iOpt_minimal: '極簡圖標', iOpt_speed: '實時倍速', iOpt_remain: '剩餘時間', iOpt_progress: '播放進度', iOpt_clock: '系統時間'
-            },
-            'ja': {
-                switchSec: '切り替え: 秒単位', switchFrame: '切り替え: フレーム単位', step: 'ステップ', fps: 'フレームレート',
-                jumpTitle: '時間へジャンプ', jumpPrompt: '時間を入力 (例 1:23 / +0:30 / -1:00)', jumpOk: 'ジャンプ先: ', jumpFail: '無効な形式', jumpOut: '範囲外',
-                fitCover: '画面: クロップ再生', fitFill: '画面: ストレッチ再生', fitContain: '画面: オリジナル比率',
-                shotSaved: 'スクリーンショットを保存しました', shotFailed: '保存失敗', pipFailed: 'PIP起動失敗',
-                twoFingerSpeed: '二本指: 変速', twoFingerPan: '二本指: ズーム/移動', resetSpeed: '元の速度に戻す', resetZoom: '元のサイズに戻す',
-                copySniffed: 'スニッフィングしたリンクをコピー', noVideo: 'ビデオが見つかりません', copyVid: '直リンクをコピーしました', copyWeb: 'URLをコピーしました',
-                resumedTo: 'から再開しました', menuCopy: '🔗 ビデオソースをコピー', frameUnit: 'f', boostFailed: '音量ブースト失敗', bufMsg: 'バッファサイズ: ', 
-                abA: '始点Aを設定: ', abB: 'A-Bループ有効', abClear: 'A-Bループ無効', abErr: '終点BはAより后', abPause: 'A-B ループ一時停止', abResume: 'A-B ループ再開',
-                xModeFSToggleOn: '全画面X互換: オン', xModeFSToggleOff: '全画面X互換: オフ',
-                menuSettings: '⚙️ コントロールパネル', groupGlobal: '🌍 グローバル設定', groupSite: '🏠 サイト別設定',
-                lblResume: '前回位置から再開', lblAdblock: '広告ブロック', lblBoost: '音量ブースト', lblBuf: 'バッファサイズ', lblAmbient: 'アンビエントライト', lblXMode: 'X互換モード', lblMargin: 'UIマージン', btnClose: '完了',
-                lblPbSettings: '🎨 プログレスバー設定', lblPbWindowed: '通常表示', lblPbFullscreen: '全画面表示', lblPbColor: 'テーマカラー', lblPbGrad: 'グラデーション', lblPbColor2: 'グラデーション色2', lblPbHeight: 'バーの太さ', lblPbOpacity: '不透明度', btnBack: '戻る', lblPbHistory: '履歴とプリセット', lblPbSiteOnly: '現在のサイトのみ', lblPbPos: 'バー位置', posTop: '上', posBottom: '下',
-                xOpt0: 'オフ', xOpt1: '通常表示のみ', xOpt2: '全画面のみ', xOpt3: '常にオン',
-                lblGesSettings: '✋ ジェスチャー設定', lblGesDblSeek: 'ダブルタップ: シーク', lblGesDblFs: 'ダブルタップ: 全画面', lblGesLong: '長押し: 倍速', lblGesSwpSeek: '横スワイプ: シーク', lblGesSwpVol: '右縦スワイプ: 音量', lblGesSwpBri: '左縦スワイプ: 明るさ', lblGesPinch: 'ピンチ: ズーム/倍速',
-                lblColL: '左ボタン収納', lblColR: '右ボタン収納', colOpt0: '収納しない', colOpt1: 'クラシック (...)', colOpt2: 'シンプル', colOpt3: '再生速度', colOpt4: '残り時間', colOpt5: '再生進捗', colOpt6: 'システム時刻',
-                lblFloatSettings: '🪟 フローティングパネル', lblFloatSiteOnly: '現在のサイトのみ', lblFloatItems: '機能 (最大4つ)',
-                fOpt_shot: 'スクショ', fOpt_fit: '比率', fOpt_pip: 'PIP', fOpt_lock: 'ロック', fOpt_mode: 'ジェスチャー', fOpt_copy: 'URLコピー',
-                grpBtn: '🎯 下部ボタン収納', grpInfo: '📟 右サイド縦列', btnLayout: 'レイアウト', layWrap: '複数列折り返し', laySingle: '1列固定', mLeft: '左余白', mRight: '右余白', mTop: '上余白', mInfoR: '右余白',
-                bOpt_rotate: '回転', bOpt_seekMode: 'ステップ切替', bOpt_seekVal: 'ステップ値', bOpt_jump: 'ジャンプ', bOpt_fit: '比率', bOpt_intro: 'オープニング', bOpt_resetSpeed: '速度リセット', bOpt_ab: 'A-Bループ', bOpt_abc: 'ループ解除', bOpt_shot: 'スクショ', bOpt_pip: 'PIP', bOpt_lock: 'ロック', bOpt_mode: 'ジェスチャー', bOpt_resetZoom: '拡大リセット', bOpt_xmode: '没入', bOpt_outro: 'エンディング', bOpt_copy: 'URLコピー',
-                iOpt_minimal: 'シンプル', iOpt_speed: '再生速度', iOpt_remain: '残り時間', iOpt_progress: '再生進捗', iOpt_clock: 'システム時刻'
-            },
-            'ko': {
-                switchSec: '전환: 초 단위', switchFrame: '전환: 프레임 단위', step: '이동 간격', fps: '프레임 레이트',
-                jumpTitle: '시간으로 이동', jumpPrompt: '시간 입력 (예 1:23 / +0:30 / -1:00)', jumpOk: '이동: ', jumpFail: '형식 오류', jumpOut: '범위 초과',
-                fitCover: '화면: 크롭 채우기', fitFill: '화면: 강제 채우기', fitContain: '화면: 원본 비율',
-                shotSaved: '스크린샷 저장됨', shotFailed: '스크린샷 실패: CORS 제한', pipFailed: 'PIP 팝업창 실행 실패',
-                twoFingerSpeed: '두 손가락: 배속 변경', twoFingerPan: '두 손가락: 확대/이동', resetSpeed: '기본 속도로 복원', resetZoom: '기본 크기로 복원',
-                copySniffed: '감지된 스트리밍 직링크 복사됨', noVideo: '비디오 요소를 찾을 수 없습니다', copyVid: '비디오 직링크 복사됨', copyWeb: '웹페이지 주소 복사됨',
-                resumedTo: '위치로 이동 완료:', menuCopy: '🔗 비디오 소스 복사', frameUnit: '프레임', boostFailed: '음량 증폭 실패', bufMsg: '버퍼 크기: ', 
-                abA: '시작점 A 설정: ', abB: 'A-B 구간 반복 켜짐', abClear: 'A-B 구간 반복 꺼짐', abErr: '종점 B는 A보다 커야 합니다', abPause: 'A-B 일시정지', abResume: 'A-B 재개',
-                xModeFSToggleOn: '전체화면 X모드: 켜짐', xModeFSToggleOff: '전체화면 X모드: 꺼짐',
-                menuSettings: '⚙️ 제어판', groupGlobal: '🌍 전역 설정', groupSite: '🏠 사이트별 설정',
-                lblResume: '이전 위치 복원', lblAdblock: '일시정지 광고 차단', lblBoost: '음량 증폭', lblBuf: '버퍼 크기', lblAmbient: '앰비언트 라이트', lblXMode: 'X 호환 모드', lblMargin: 'UI 여백', btnClose: '완료',
-                lblPbSettings: '🎨 미니 진행률 표시줄', lblPbWindowed: '기본 화면 표시', lblPbFullscreen: '전체 화면 표시', lblPbColor: '테마 색상', lblPbGrad: '그라데이션', lblPbColor2: '그라데이션 두 번째 색', lblPbHeight: '바 두께', lblPbOpacity: '불투명도', btnBack: '뒤로', lblPbHistory: '기록 및 사전 설정', lblPbSiteOnly: '현재 사이트에만 적용', lblPbPos: '바 위치', posTop: '위', posBottom: '아래',
-                xOpt0: '꺼짐', xOpt1: '기본 화면만', xOpt2: '전체 화면만', xOpt3: '항상 켜짐',
-                lblGesSettings: '✋ 제스처 설정', lblGesDblSeek: '더블 탭: 탐색', lblGesDblFs: '더블 탭: 전체화면', lblGesLong: '길게 누르기: 배속', lblGesSwpSeek: '가로 스와이프: 탐색', lblGesSwpVol: '우측 세로 스와이프: 음량', lblGesSwpBri: '좌측 세로 스와이프: 밝기', lblGesPinch: '핀치: 줌/배속',
-                lblColL: '좌측 버튼 숨기기', lblColR: '우측 버튼 숨기기', colOpt0: '숨기지 않음', colOpt1: '클래식 (...)', colOpt2: '미니멀', colOpt3: '현재 배속', colOpt4: '남은 시간', colOpt5: '재생 진행률', colOpt6: '시스템 시간',
-                lblFloatSettings: '🪟 플로팅 패널', lblFloatSiteOnly: '현재 사이트에만 적용', lblFloatItems: '기능 (최대 4개)',
-                fOpt_shot: '스크린샷', fOpt_fit: '비율', fOpt_pip: 'PIP', fOpt_lock: '잠금', fOpt_mode: '제스처', fOpt_copy: '링크 복사',
-                grpBtn: '🎯 하단 버튼 숨김', grpInfo: '📟 우측 세로 항목', btnLayout: '배열 방식', layWrap: '여러 줄 줄바꿈', laySingle: '한 줄 고정', mLeft: '왼쪽 여백', mRight: '오른쪽 여백', mTop: '상단 여백', mInfoR: '오른쪽 여백',
-                bOpt_rotate: '회전', bOpt_seekMode: '이동 모드', bOpt_seekVal: '이동 값', bOpt_jump: '이동', bOpt_fit: '비율', bOpt_intro: '오프닝', bOpt_resetSpeed: '속도 재설정', bOpt_ab: 'A-B 반복', bOpt_abc: '반복 해제', bOpt_shot: '스크린샷', bOpt_pip: 'PIP', bOpt_lock: '잠금', bOpt_mode: '제스처', bOpt_resetZoom: '확대 재설정', bOpt_xmode: '몰입', bOpt_outro: '클로징', bOpt_copy: '링크 복사',
-                iOpt_minimal: '미니멀', iOpt_speed: '현재 배속', iOpt_remain: '남은 시간', iOpt_progress: '재생 진행률', iOpt_clock: '시스템 시간'
+                iOpt_minimal: '极简图标', iOpt_speed: '实时倍速', iOpt_remain: '剩余时间', iOpt_progress: '播放进度', iOpt_clock: '系统时间',
+                gtLangTitle: '面板语言', gtFold: '收起/展开', gtExpand: '展开', gtCollapse: '收起', bufDefault: '默认',
+                gtTools: '🧰 工具', gtMenuOpen: '🧰 面板：开启', gtMenuClose: '🧰 面板：关闭',
+                wlGroup: '视频站白名单（自定义）', wlTip: '门户/社交/电商等默认不跑；加到这里的域名强制启用（子域自动包含），可粘贴多行或用逗号分隔。',
+                wlAdd: '添加域名', wlAddCur: '加入当前站点', wlExport: '导出名单', wlImport: '导入名单', wlEmpty: '还没有添加站点', wlHere: '（本站）', wlDel: '删除', wlRemoved: '已移出白名单',
+                wlBad: '没有识别到有效域名', wlAdded: '已加入 {n} 个站点（刷新后生效）', wlExists: '这些站点已在名单里', wlEmptyList: '白名单为空', wlExportOk: '已导出 {n} 个站点', wlExportFail: '导出失败：{e}', wlReadFail: '读取文件失败',
+                seriesGroup: '剧集片头 / 片尾记录', seriesTip: '按剧名保存的片头结束 / 片尾开始时间，可单条清除。', seriesEmpty: '还没有剧集片头 / 片尾记录', seriesDel: '清除', seriesCleared: '已清除本条记录', lblIntro: '片头', lblOutro: '片尾'
             },
             'en': {
                 switchSec: 'Mode: Sec', switchFrame: 'Mode: Frame', step: 'Step', fps: 'FPS',
@@ -580,15 +543,68 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 fOpt_shot: 'Screenshot', fOpt_fit: 'Fit', fOpt_pip: 'PiP', fOpt_lock: 'Lock', fOpt_mode: 'Gesture', fOpt_copy: 'Copy URL',
                 grpBtn: '🎯 Bottom Buttons', grpInfo: '📟 Right Side Column', btnLayout: 'Layout', layWrap: 'Multi-row Wrap', laySingle: 'Single Row', mLeft: 'Left Margin', mRight: 'Right Margin', mTop: 'Top Margin', mInfoR: 'Right Margin',
                 bOpt_rotate: 'Rotate', bOpt_seekMode: 'Seek Mode', bOpt_seekVal: 'Seek Value', bOpt_jump: 'Jump', bOpt_fit: 'Fit', bOpt_intro: 'Intro', bOpt_resetSpeed: 'Reset Speed', bOpt_ab: 'A-B Loop', bOpt_abc: 'Clear Loop', bOpt_shot: 'Screenshot', bOpt_pip: 'PiP', bOpt_lock: 'Lock', bOpt_mode: 'Gesture', bOpt_resetZoom: 'Reset Zoom', bOpt_xmode: 'Immersive', bOpt_outro: 'Outro', bOpt_copy: 'Copy URL',
-                iOpt_minimal: 'Minimal Icon', iOpt_speed: 'Speed', iOpt_remain: 'Time Remaining', iOpt_progress: 'Progress', iOpt_clock: 'Clock'
+                iOpt_minimal: 'Minimal Icon', iOpt_speed: 'Speed', iOpt_remain: 'Time Remaining', iOpt_progress: 'Progress', iOpt_clock: 'Clock',
+                gtLangTitle: 'Panel language', gtFold: 'Collapse / expand', gtExpand: 'Expand', gtCollapse: 'Collapse', bufDefault: 'Default',
+                gtTools: '🧰 Tools', gtMenuOpen: '🧰 Panel: open', gtMenuClose: '🧰 Panel: close',
+                wlGroup: 'Video site whitelist (custom)', wlTip: 'Portals, social and shopping sites are skipped by default; domains added here are force-enabled (subdomains included). Paste multiple lines or separate them with commas.',
+                wlAdd: 'Add domain', wlAddCur: 'Add current site', wlExport: 'Export list', wlImport: 'Import list', wlEmpty: 'No site added yet', wlHere: ' (this site)', wlDel: 'Delete', wlRemoved: 'Removed from whitelist',
+                wlBad: 'No valid domain found', wlAdded: 'Added {n} site(s) (effective after reload)', wlExists: 'These sites are already listed', wlEmptyList: 'The whitelist is empty', wlExportOk: 'Exported {n} site(s)', wlExportFail: 'Export failed: {e}', wlReadFail: 'Failed to read the file',
+                seriesGroup: 'Series intro / outro records', seriesTip: 'Intro-end and outro-start times are saved per series name; you can delete them one by one.', seriesEmpty: 'No series intro / outro records yet', seriesDel: 'Clear', seriesCleared: 'Record cleared', lblIntro: 'Intro', lblOutro: 'Outro'
+            },
+            'fr': {
+                switchSec: 'Mode : secondes', switchFrame: 'Mode : images', step: 'Pas', fps: 'Images/s',
+                jumpTitle: 'Aller à un moment', jumpPrompt: 'Saisir un temps (ex. 1:23, +0:30 ou -1:00)', jumpOk: 'Allé à ', jumpFail: 'Format invalide', jumpOut: 'Hors de la vidéo',
+                skipIntro: 'Générique sauté → ', skipOutro: 'Générique de fin sauté',
+                menuSetIntro: '📌 Marquer la fin du générique', menuSetOutro: '📌 Marquer le début du générique de fin', menuClearSkip: '🗑️ Effacer le saut de cette série',
+                setIntroOk: 'Fin du générique enregistrée : ', setOutroOk: 'Début du générique de fin enregistré : ', clearSkipOk: 'Saut de la série effacé', noSeries: 'Nom de série introuvable',
+                fitCover: 'Image : remplir (recadrer)', fitFill: 'Image : étirer', fitContain: 'Image : original',
+                shotSaved: 'Capture enregistrée', shotFailed: 'Échec de la capture : restriction CORS', pipFailed: 'Échec du lancement de la PiP',
+                twoFingerSpeed: '2 doigts : vitesse', twoFingerPan: '2 doigts : zoom/déplacement', resetSpeed: 'Vitesse d’origine', resetZoom: 'Taille d’origine',
+                copySniffed: 'Lien direct du flux copié', noVideo: 'Aucun élément vidéo trouvé', copyVid: 'Lien direct de la vidéo copié', copyWeb: 'URL de la page copiée',
+                resumedTo: 'Repris à', menuCopy: '🔗 Copier la source vidéo (direct/page)', frameUnit: 'i', boostFailed: 'Échec de l’amplification : appareil ou CORS', bufMsg: 'Tampon réglé à : ',
+                abA: 'Point A défini : ', abB: 'Boucle A-B activée', abClear: 'Boucle A-B désactivée', abErr: 'Le point B doit suivre le point A', abPause: 'Boucle A-B en pause (point conservé)', abResume: 'Boucle A-B reprise',
+                xModeFSToggleOn: 'Défilement immersif plein écran : activé', xModeFSToggleOff: 'Défilement immersif plein écran : désactivé',
+                menuSettings: '⚙️ Panneau de contrôle', groupGlobal: '🌍 Réglages globaux', groupSite: '🏠 Réglages du site',
+                lblResume: 'Reprendre la lecture', lblAdblock: 'Bloquer les pubs en pause', lblBoost: 'Autoriser l’amplification', lblBuf: 'Tampon par défaut', lblAmbient: 'Éclairage d’ambiance', lblXMode: 'Défilement immersif (compat X)', lblMargin: 'Marge des icônes latérales', btnClose: 'Terminer',
+                lblPbSettings: '🎨 Barre de progression mini', lblPbWindowed: 'Afficher en fenêtre', lblPbFullscreen: 'Afficher en plein écran', lblPbColor: 'Couleur du thème', lblPbGrad: 'Dégradé', lblPbColor2: '2e couleur du dégradé', lblPbHeight: 'Épaisseur de la barre', lblPbOpacity: 'Opacité', btnBack: 'Retour', lblPbHistory: 'Historique et préréglages', lblPbSiteOnly: 'Appliquer à ce site seulement', lblPbPos: 'Position de la barre', posTop: 'Haut', posBottom: 'Bas',
+                xOpt0: 'Désactivé', xOpt1: 'Fenêtre seulement', xOpt2: 'Plein écran seulement', xOpt3: 'Toujours actif',
+                lblGesSettings: '✋ Réglages des gestes', lblGesDblSeek: 'Double tap : avancer/reculer', lblGesDblFs: 'Double tap : plein écran', lblGesLong: 'Appui long : vitesse', lblGesSwpSeek: 'Glissement horizontal : progression', lblGesSwpVol: 'Glissement vertical droit : volume', lblGesSwpBri: 'Glissement vertical gauche : luminosité', lblGesPinch: 'Pincement : zoom/vitesse',
+                lblColL: 'Replier les boutons de gauche', lblColR: 'Replier les boutons de droite', colOpt0: 'Aucun (déployé)', colOpt1: 'Classique (...)', colOpt2: 'Icône minimaliste', colOpt3: 'Vitesse en direct', colOpt4: 'Temps restant', colOpt5: 'Progression', colOpt6: 'Heure système',
+                lblFloatSettings: '🪟 Panneau flottant', lblFloatSiteOnly: 'Appliquer à ce site seulement', lblFloatItems: 'Fonctions flottantes (4 max)',
+                fOpt_shot: 'Capture', fOpt_fit: 'Image', fOpt_pip: 'PiP', fOpt_lock: 'Verrou', fOpt_mode: 'Gestes', fOpt_copy: 'Copier le lien',
+                grpBtn: '🎯 Boutons du bas', grpInfo: '📟 Colonne de droite', btnLayout: 'Disposition', layWrap: 'Plusieurs lignes', laySingle: 'Une seule ligne', mLeft: 'Marge gauche', mRight: 'Marge droite', mTop: 'Marge haute', mInfoR: 'Marge droite',
+                bOpt_rotate: 'Rotation', bOpt_seekMode: 'Mode de pas', bOpt_seekVal: 'Valeur du pas', bOpt_jump: 'Aller à', bOpt_fit: 'Image', bOpt_intro: 'Générique', bOpt_resetSpeed: 'Vitesse d’origine', bOpt_ab: 'Boucle A-B', bOpt_abc: 'Fin de boucle', bOpt_shot: 'Capture', bOpt_pip: 'PiP', bOpt_lock: 'Verrou', bOpt_mode: 'Gestes', bOpt_resetZoom: 'Recentrer', bOpt_xmode: 'Immersif', bOpt_outro: 'Générique fin', bOpt_copy: 'Copier le lien',
+                iOpt_minimal: 'Icône minimaliste', iOpt_speed: 'Vitesse', iOpt_remain: 'Temps restant', iOpt_progress: 'Progression', iOpt_clock: 'Heure',
+                gtLangTitle: 'Langue du panneau', gtFold: 'Replier / déplier', gtExpand: 'Déplier', gtCollapse: 'Replier', bufDefault: 'Par défaut',
+                gtTools: '🧰 Outils', gtMenuOpen: '🧰 Panneau : ouvrir', gtMenuClose: '🧰 Panneau : fermer',
+                wlGroup: 'Liste blanche de sites vidéo (personnalisée)', wlTip: 'Les portails, réseaux sociaux et boutiques sont ignorés par défaut ; les domaines ajoutés ici sont activés de force (sous-domaines inclus). Collez plusieurs lignes ou séparez par des virgules.',
+                wlAdd: 'Ajouter le domaine', wlAddCur: 'Ajouter ce site', wlExport: 'Exporter la liste', wlImport: 'Importer la liste', wlEmpty: 'Aucun site ajouté', wlHere: ' (ce site)', wlDel: 'Supprimer', wlRemoved: 'Retiré de la liste blanche',
+                wlBad: 'Aucun domaine valide reconnu', wlAdded: '{n} site(s) ajouté(s) (effectif après rechargement)', wlExists: 'Ces sites sont déjà dans la liste', wlEmptyList: 'La liste blanche est vide', wlExportOk: '{n} site(s) exporté(s)', wlExportFail: 'Échec de l’export : {e}', wlReadFail: 'Échec de la lecture du fichier',
+                seriesGroup: 'Enregistrements générique début / fin', seriesTip: 'Les temps de fin de générique et de début de générique de fin sont enregistrés par nom de série ; supprimables un par un.', seriesEmpty: 'Aucun enregistrement générique pour l’instant', seriesDel: 'Effacer', seriesCleared: 'Enregistrement effacé', lblIntro: 'Générique', lblOutro: 'Générique fin'
             }
         };
-        if (lang === 'zh-tw' || lang === 'zh-hk' || lang === 'zh-mo') return dicts['zh-tw'];
-        if (lang.includes('zh')) return dicts['zh-cn'];
-        if (lang.includes('ja')) return dicts['ja'];
-        if (lang.includes('ko')) return dicts['ko'];
-        return dicts['en'];
+        const obj = Object.assign({}, dicts['zh-cn'], dicts[gtDictKey(gtLang)]);
+        obj.__dicts = dicts;
+        obj.__lang = gtDictKey(gtLang);
+        // 切语言：把目标词典覆盖回同一个对象，所有 i18n.xxx 引用立即生效
+        obj.__apply = (l) => {
+            const k = gtDictKey(l);
+            Object.keys(obj).forEach((key) => { if (key.slice(0, 2) !== '__') delete obj[key]; });
+            Object.assign(obj, dicts['zh-cn'], dicts[k] || dicts['zh-cn']);
+            obj.__lang = k;
+            return l;
+        };
+        return obj;
     })();
+
+    // 🍔 工具区与插件菜单开关的文案跟随语言切换（getter 每次取当前语言）
+    try {
+        MP.setLocale({
+            get tools() { return i18n.gtTools; },
+            get menuOpen() { return i18n.gtMenuOpen; },
+            get menuClose() { return i18n.gtMenuClose; }
+        });
+    } catch (e) {}
 
     const formatTime = (t) => {
         if (!t || isNaN(t)) return '00:00';
@@ -1494,7 +1510,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         }, {capture: true});
     };
 
-    MP.reg(i18n.menuCopy, () => {
+    MP.reg(() => i18n.menuCopy, () => {
         const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || document.querySelector('.gt-fullscreen-active');
         if (window.top !== window && !fsEl) return;
         if (window.top === window && fsEl && fsEl.tagName === 'IFRAME') return;
@@ -1554,6 +1570,10 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
     };
     let hasInjectedAdblock = false;
 
+    // 切语言重建面板时保留未保存的草稿与当前页签
+    let gtKeepDraft = null;
+    let gtKeepView = 'main';
+
     const openSettingsPanel = () => {
         if (document.getElementById('gt-settings-overlay')) return;
 
@@ -1611,6 +1631,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         draftState.btnVis = { ...originalState.btnVis };
         draftState.infoVis = { ...originalState.infoVis };
         draftState.floatIcons = [...originalState.floatIcons];
+        if (gtKeepDraft) { draftState = gtKeepDraft; gtKeepDraft = null; }
 
         const overlay = document.createElement('div');
         overlay.id = 'gt-settings-overlay';
@@ -1629,6 +1650,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             .gt-tabs::-webkit-scrollbar { display: none; }
             .gt-tab { flex: none; padding: 7px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #cbd5e1; font-size: 13px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
             .gt-tab.is-active { background: rgba(59,130,246,.25); border-color: rgba(59,130,246,.65); color: #93c5fd; }
+            .gt-langbox { flex: none; display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); }
+            .gt-lang { border: 0; background: transparent; color: #cbd5e1; font-size: 12px; font-weight: 700; padding: 4px 7px; border-radius: 7px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+            .gt-lang.is-on { background: rgba(59,130,246,.5); color: #fff; }
             .gt-fold { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #cbd5e1; font-size: 17px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
             .gt-panel.is-collapsed { height: auto; min-height: 0; max-height: none; }
             .gt-panel.is-collapsed .gt-view-container { display: none; }
@@ -1677,7 +1701,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         `;
 
         const bufOptions = [0, 30, 60, 180, 300, 600, 900, 1800];
-        const bufSelectHTML = bufOptions.map(v => `<option value="${v}" ${v === draftState.buf ? 'selected' : ''}>${v === 0 ? 'Default' : v + 's'}</option>`).join('');
+        const bufSelectHTML = bufOptions.map(v => `<option value="${v}" ${v === draftState.buf ? 'selected' : ''}>${v === 0 ? i18n.bufDefault : v + 's'}</option>`).join('');
 
         const xModeOptions = [0, 1, 2, 3];
         const xModeSelectHTML = xModeOptions.map(v => `<option value="${v}" ${v === draftState.xmode ? 'selected' : ''}>${i18n['xOpt' + v]}</option>`).join('');
@@ -1707,7 +1731,12 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     <button type="button" class="gt-tab" data-view="ges">${shortLabel(i18n.lblGesSettings)}</button>
                     <button type="button" class="gt-tab" data-view="float">${shortLabel(i18n.lblFloatSettings)}</button>
                 </div>
-                <button type="button" class="gt-fold" title="收起/展开" aria-label="收起或展开">⌄</button>
+                <div class="gt-langbox" title="${i18n.gtLangTitle}">
+                    <button type="button" class="gt-lang${gtLang === 'zh' ? ' is-on' : ''}" data-lang="zh">中</button>
+                    <button type="button" class="gt-lang${gtLang === 'en' ? ' is-on' : ''}" data-lang="en">EN</button>
+                    <button type="button" class="gt-lang${gtLang === 'fr' ? ' is-on' : ''}" data-lang="fr">FR</button>
+                </div>
+                <button type="button" class="gt-fold" title="${i18n.gtFold}" aria-label="${i18n.gtFold}">⌄</button>
             </div>
             <div class="gt-view-container">
                 <div class="gt-view" id="view-main">
@@ -1755,23 +1784,23 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                             <div class="gt-row" style="margin-bottom: 0;"><span>${i18n.lblMargin} (<span id="ui-margin-val">${draftState.margin}</span>px)</span><input type="range" class="gt-range" id="ui-margin" min="0" max="45" value="${draftState.margin}"></div>
                         </div>
                         <div class="gt-group" style="margin-bottom: 20px;">
-                            <div class="gt-group-lbl">视频站白名单（自定义）</div>
-                            <div style="font-size:12px; color:rgba(255,255,255,0.6); line-height:1.5; margin-bottom:8px;">门户/社交/电商等默认不跑；加到这里的域名强制启用（子域自动包含），可粘贴多行或用逗号分隔。</div>
+                            <div class="gt-group-lbl">${i18n.wlGroup}</div>
+                            <div style="font-size:12px; color:rgba(255,255,255,0.6); line-height:1.5; margin-bottom:8px;">${i18n.wlTip}</div>
                             <input type="text" id="ui-wl-input" placeholder="example.com" style="width:100%; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none;">
                             <div style="display:flex; gap:8px; margin-top:8px;">
-                                <div class="gt-btn gt-btn-secondary" id="ui-wl-add" style="flex:1; padding:9px; font-size:14px;">添加域名</div>
-                                <div class="gt-btn gt-btn-secondary" id="ui-wl-addcur" style="flex:1; padding:9px; font-size:14px;">加入当前站点</div>
+                                <div class="gt-btn gt-btn-secondary" id="ui-wl-add" style="flex:1; padding:9px; font-size:14px;">${i18n.wlAdd}</div>
+                                <div class="gt-btn gt-btn-secondary" id="ui-wl-addcur" style="flex:1; padding:9px; font-size:14px;">${i18n.wlAddCur}</div>
                             </div>
                             <div style="display:flex; gap:8px; margin-top:8px;">
-                                <div class="gt-btn gt-btn-secondary" id="ui-wl-export" style="flex:1; padding:9px; font-size:14px;">导出名单</div>
-                                <div class="gt-btn gt-btn-secondary" id="ui-wl-import" style="flex:1; padding:9px; font-size:14px;">导入名单</div>
+                                <div class="gt-btn gt-btn-secondary" id="ui-wl-export" style="flex:1; padding:9px; font-size:14px;">${i18n.wlExport}</div>
+                                <div class="gt-btn gt-btn-secondary" id="ui-wl-import" style="flex:1; padding:9px; font-size:14px;">${i18n.wlImport}</div>
                             </div>
                             <input type="file" id="ui-wl-file" accept=".txt,.json,text/plain,application/json" style="display:none">
                             <div id="ui-wl-list" style="margin-top:8px;"></div>
                         </div>
                         <div class="gt-group" style="margin-bottom: 20px;">
-                            <div class="gt-group-lbl">剧集片头 / 片尾记录</div>
-                            <div style="font-size:12px; color:rgba(255,255,255,0.6); line-height:1.5; margin-bottom:8px;">按剧名保存的片头结束 / 片尾开始时间，可单条清除。</div>
+                            <div class="gt-group-lbl">${i18n.seriesGroup}</div>
+                            <div style="font-size:12px; color:rgba(255,255,255,0.6); line-height:1.5; margin-bottom:8px;">${i18n.seriesTip}</div>
                             <div id="ui-series-list" style="margin-top:8px;"></div>
                         </div>
                     </div>
@@ -1882,6 +1911,27 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             const go = (e) => { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} if (Date.now() - (dialog.__gtJustDragged || 0) < 320) return; setGtView(t.dataset.view || 'main'); };
             t.addEventListener('click', go);
         });
+        // 语言切换：存 h5v-lang，保留草稿与当前页签后重建面板（即时生效）
+        dialog.querySelectorAll('.gt-lang').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+                const l = btn.getAttribute('data-lang');
+                if (!l || l === gtLang) return;
+                gtSaveLang(l);
+                gtLang = l;
+                i18n.__apply(l);
+                gtKeepDraft = draftState;
+                gtKeepView = dialog.classList.contains('show-pb') ? 'pb' : (dialog.classList.contains('show-ges') ? 'ges' : (dialog.classList.contains('show-float') ? 'float' : 'main'));
+                overlay.remove();
+                try { openSettingsPanel(); } catch (err) { console.warn('[gt] language switch failed', err); }
+                try {
+                    const sc = document.querySelector('#gt-settings-overlay .gt-scroll-area');
+                    if (sc) MP.mount(sc);
+                    MP.refresh();
+                } catch (err) {}
+            });
+        });
+        if (gtKeepView && gtKeepView !== 'main') { setGtView(gtKeepView); gtKeepView = 'main'; }
         const gtFold = dialog.querySelector('.gt-fold');
         if (gtFold) {
             gtFold.addEventListener('click', (e) => {
@@ -1889,7 +1939,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 if (Date.now() - (dialog.__gtJustDragged || 0) < 320) return;
                 const collapsed = dialog.classList.toggle('is-collapsed');
                 gtFold.textContent = collapsed ? '⌃' : '⌄';
-                gtFold.title = collapsed ? '展开' : '收起';
+                gtFold.title = collapsed ? i18n.gtExpand : i18n.gtCollapse;
             });
         }
         // 顶栏拖动移动面板（触摸主通道；纵向手势拖面板，横向留给标签横滑）
@@ -1972,13 +2022,13 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             if (!listEl) return;
             const render = () => {
                 const list = wlList();
-                if (!list.length) { listEl.innerHTML = '<div style="font-size:12px;opacity:.55;">还没有添加站点</div>'; return; }
+                if (!list.length) { listEl.innerHTML = '<div style="font-size:12px;opacity:.55;">' + i18n.wlEmpty + '</div>'; return; }
                 const cur = normHost(location.hostname);
                 listEl.innerHTML = list.map((h, i) => {
-                    const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80;">（本站）</span>' : '';
+                    const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80;">' + i18n.wlHere + '</span>' : '';
                     return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.12);font-size:13px;">' +
                         '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + h + on + '</span>' +
-                        '<span data-wl-del="' + i + '" style="flex:none;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.14);font-size:12px;cursor:pointer;">删除</span></div>';
+                        '<span data-wl-del="' + i + '" style="flex:none;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.14);font-size:12px;cursor:pointer;">' + i18n.wlDel + '</span></div>';
                 }).join('');
                 listEl.querySelectorAll('[data-wl-del]').forEach((btn) => {
                     btn.addEventListener('click', (e) => {
@@ -1988,7 +2038,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         arr.splice(i, 1);
                         wlWrite(arr);
                         render();
-                        try { showMsg('已移出白名单'); } catch (err) {}
+                        try { showMsg(i18n.wlRemoved); } catch (err) {}
                     });
                 });
             };
@@ -2000,7 +2050,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 const renderSeries = () => {
                     const all = GM_getValue('gt_series_skip', {});
                     const keys = Object.keys(all).sort((a, b) => (all[b].ts || 0) - (all[a].ts || 0));
-                    if (!keys.length) { seriesListEl.innerHTML = '<div style="font-size:12px;opacity:.55;">还没有剧集片头 / 片尾记录</div>'; return; }
+                    if (!keys.length) { seriesListEl.innerHTML = '<div style="font-size:12px;opacity:.55;">' + i18n.seriesEmpty + '</div>'; return; }
                     seriesListEl.innerHTML = keys.map((key) => {
                         const conf = all[key] || {};
                         const sep = key.indexOf('|');
@@ -2009,10 +2059,10 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         const recRow = (field, label, time) =>
                             '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.12);font-size:13px;">' +
                             '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + label + ' <span style="opacity:.7;">' + time + '</span></span>' +
-                            '<span data-series-del="' + field + '" data-series-key="' + escHtml(key) + '" style="flex:none;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.14);font-size:12px;cursor:pointer;">清除</span></div>';
+                            '<span data-series-del="' + field + '" data-series-key="' + escHtml(key) + '" style="flex:none;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.14);font-size:12px;cursor:pointer;">' + i18n.seriesDel + '</span></div>';
                         const rows = [];
-                        if (conf.intro > 0) rows.push(recRow('intro', '片头', formatTime(conf.intro)));
-                        if (conf.outro > 0) rows.push(recRow('outro', '片尾', formatTime(conf.outro)));
+                        if (conf.intro > 0) rows.push(recRow('intro', i18n.lblIntro, formatTime(conf.intro)));
+                        if (conf.outro > 0) rows.push(recRow('outro', i18n.lblOutro, formatTime(conf.outro)));
                         if (!rows.length) return '';
                         const head = '<div style="font-size:13px;font-weight:700;margin:6px 0 2px;">' + escHtml(title) + (host ? ' <span style="opacity:.5;font-weight:400;font-size:11px;">' + escHtml(host) + '</span>' : '') + '</div>';
                         return head + rows.join('');
@@ -2024,7 +2074,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                             const f = btn.getAttribute('data-series-del');
                             clearSeriesSkipField(k, f);
                             renderSeries();
-                            try { showMsg('已清除本条记录'); } catch (err) {}
+                            try { showMsg(i18n.seriesCleared); } catch (err) {}
                         });
                     });
                 };
@@ -2033,14 +2083,14 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
 
             const add = (raw) => {
                 const incoming = wlParseHostsText(raw);
-                if (!incoming.length) { try { showMsg('没有识别到有效域名'); } catch (err) {} return; }
+                if (!incoming.length) { try { showMsg(i18n.wlBad); } catch (err) {} return; }
                 const arr = wlList().slice();
                 let added = 0;
                 incoming.forEach((h) => { if (arr.indexOf(h) < 0) { arr.push(h); added++; } });
                 wlWrite(arr);
                 if (inputEl) inputEl.value = '';
                 render();
-                try { showMsg(added ? ('已加入 ' + added + ' 个站点（刷新后生效）') : '这些站点已在名单里'); } catch (err) {}
+                try { showMsg(added ? i18n.wlAdded.replace('{n}', added) : i18n.wlExists); } catch (err) {}
             };
             const addBtn = dialog.querySelector('#ui-wl-add');
             if (addBtn) addBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); add(inputEl ? inputEl.value : ''); });
@@ -2050,9 +2100,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             if (expBtn) expBtn.addEventListener('click', (e) => {
                 e.preventDefault(); e.stopPropagation();
                 const list = wlList();
-                if (!list.length) { try { showMsg('白名单为空'); } catch (err) {} return; }
-                try { wlDownloadText('video-site-whitelist.txt', '# 视频站白名单（每行一个域名，导入时 # 行会忽略）\n' + list.join('\n') + '\n'); showMsg('已导出 ' + list.length + ' 个站点'); }
-                catch (err) { try { showMsg('导出失败：' + err.message); } catch (err2) {} }
+                if (!list.length) { try { showMsg(i18n.wlEmptyList); } catch (err) {} return; }
+                try { wlDownloadText('video-site-whitelist.txt', '# 视频站白名单（每行一个域名，导入时 # 行会忽略）\n' + list.join('\n') + '\n'); showMsg(i18n.wlExportOk.replace('{n}', list.length)); }
+                catch (err) { try { showMsg(i18n.wlExportFail.replace('{e}', err.message)); } catch (err2) {} }
             });
             const impBtn = dialog.querySelector('#ui-wl-import');
             if (impBtn) impBtn.addEventListener('click', (e) => {
@@ -2074,7 +2124,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     } catch (err) {}
                     add(str);
                 };
-                reader.onerror = () => { try { showMsg('读取文件失败'); } catch (err) {} };
+                reader.onerror = () => { try { showMsg(i18n.wlReadFail); } catch (err) {} };
                 try { reader.readAsText(f); } catch (err) {}
                 try { fileEl.value = ''; } catch (err) {}
             });
@@ -2314,7 +2364,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         });
         return best;
     };
-    MP.reg(i18n.menuSetIntro || '📌 记录片头结束点', () => {
+    MP.reg(() => i18n.menuSetIntro || '📌 记录片头结束点', () => {
         const v = getActiveVideoForMenu();
         if (!v) { alert(i18n.noVideo || '未找到视频'); return; }
         if (!getSeriesKey()) { showMsg(i18n.noSeries || '无法识别剧名', v); return; }
@@ -2322,7 +2372,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             showMsg((i18n.setIntroOk || '已记录片头结束: ') + formatTime(v.currentTime), v);
         }
     });
-    MP.reg(i18n.menuSetOutro || '📌 记录片尾开始点', () => {
+    MP.reg(() => i18n.menuSetOutro || '📌 记录片尾开始点', () => {
         const v = getActiveVideoForMenu();
         if (!v) { alert(i18n.noVideo || '未找到视频'); return; }
         if (!getSeriesKey()) { showMsg(i18n.noSeries || '无法识别剧名', v); return; }

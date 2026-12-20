@@ -1031,6 +1031,315 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 		}
 	};
 
+	/* ===== 面板三语（中 / EN / FR）=====
+	   - 持久化：GM_getValue / GM_setValue，key = lsc-lang；没有 GM_* 时退回 localStorage；
+	   - 面板（助手设置对话框、直链列表对话框）标题下方挂「中 / EN / FR」小按钮，当前语言高亮；
+	   - 静态文案用 data-lsc-i18n / data-lsc-i18n-title 标记就地刷新，列表这类动态内容按语言重渲染。 */
+	const LSC_LANG_KEY = "lsc-lang";
+	const LSC_LANGS = ["zh", "en", "fr"];
+	const LSC_LANG_LABEL = { zh: "中", en: "EN", fr: "FR" };
+	const LSC_I18N = {
+		zh: {
+			"set.title": "(｡•ᴗ•｡) 助手设置",
+			"set.note": "带星号的设置项目将在网页刷新后生效",
+			"set.idm": "IDM 服务器",
+			"set.idmTip": "有关 IDM 服务的配置",
+			"set.aria2": "Aria2 服务器",
+			"set.aria2Tip": "有关 Aria2 远程服务的配置",
+			"set.bitcomet": "比特彗星服务器",
+			"set.bitcometTip": "有关比特彗星远程服务的配置",
+			"set.abdm": "AB Download Manager 服务器",
+			"set.abdmTip": "有关 AB Download Manager 远程服务的配置",
+			"set.config": "配置",
+			"set.terminal": "终端类型",
+			"set.curlNote": "curl 使用说明，适用于 cURL 下载👆",
+			"set.clear": "熄灭已经点亮的按钮*",
+			"set.clearTip": "仅会清除已存储的百度令牌，其余设置项目无影响，仍会保留",
+			"set.back": "返回上页",
+			"term.wc": "Microsoft Windows 命令提示符",
+			"term.wp": "Microsoft Windows PowerShell",
+			"term.lt": "Linux 终端",
+			"term.ls": "Linux Shell",
+			"term.mt": "Apple MacOS 终端",
+			"btn.close": "关闭",
+			"file": "文件",
+			"file.onedrive": "OneDrive 文件",
+			"file.dropbox": "Dropbox 文件",
+			"file.link": "链接",
+			"title.gdrive": "Google Drive 直链",
+			"title.onedrive": "OneDrive / SharePoint 直链",
+			"title.dropbox": "Dropbox 直链",
+			"title.default": "直链",
+			"act.direct": "直链",
+			"act.uc": "uc 链接",
+			"act.share": "分享链接",
+			"act.open": "打开下载",
+			"act.raw": "raw 直链",
+			"act.downloadLink": "下载链接",
+			"list.copyAll": "复制全部 1DM+（{n} 项）",
+			"fab": "直链",
+			"msg.noItems": "未识别到可下载的文件，请打开具体文件页或含文件的文件夹",
+			"msg.noList": "未找到文件列表，请在文件夹页打开后再试",
+			"msg.shortFail": "1drv.ms 短链解析失败，请等待页面跳转到分享页后再点「直链」",
+			"msg.parseFail": "解析失败：{err}",
+			"msg.copiedAll": "已复制全部链接",
+			"msg.copied": "已复制",
+			"msg.tip": "已识别当前网盘，点右下角「直链」复制下载链接"
+		},
+		en: {
+			"set.title": "(｡•ᴗ•｡) Assistant settings",
+			"set.note": "Settings marked with * take effect after the page is refreshed",
+			"set.idm": "IDM server",
+			"set.idmTip": "Configuration of the IDM service",
+			"set.aria2": "Aria2 server",
+			"set.aria2Tip": "Configuration of the remote Aria2 service",
+			"set.bitcomet": "BitComet server",
+			"set.bitcometTip": "Configuration of the remote BitComet service",
+			"set.abdm": "AB Download Manager server",
+			"set.abdmTip": "Configuration of the remote AB Download Manager service",
+			"set.config": "Configure",
+			"set.terminal": "Terminal type",
+			"set.curlNote": "curl usage note, applies to cURL downloads 👆",
+			"set.clear": "Reset lit buttons*",
+			"set.clearTip": "Only the stored Baidu token is cleared; other settings are kept",
+			"set.back": "Back",
+			"term.wc": "Microsoft Windows Command Prompt",
+			"term.wp": "Microsoft Windows PowerShell",
+			"term.lt": "Linux terminal",
+			"term.ls": "Linux Shell",
+			"term.mt": "Apple macOS Terminal",
+			"btn.close": "Close",
+			"file": "File",
+			"file.onedrive": "OneDrive file",
+			"file.dropbox": "Dropbox file",
+			"file.link": "Link",
+			"title.gdrive": "Google Drive direct links",
+			"title.onedrive": "OneDrive / SharePoint direct links",
+			"title.dropbox": "Dropbox direct links",
+			"title.default": "Direct links",
+			"act.direct": "Direct link",
+			"act.uc": "uc link",
+			"act.share": "Share link",
+			"act.open": "Open download",
+			"act.raw": "raw direct link",
+			"act.downloadLink": "Download link",
+			"list.copyAll": "Copy all 1DM+ ({n} items)",
+			"fab": "Links",
+			"msg.noItems": "No downloadable files found — open a specific file page or a folder containing files",
+			"msg.noList": "No file list found — open a folder page and try again",
+			"msg.shortFail": "Failed to resolve the 1drv.ms short link — wait for the share page to load, then tap the Links button",
+			"msg.parseFail": "Parsing failed: {err}",
+			"msg.copiedAll": "All links copied",
+			"msg.copied": "Copied",
+			"msg.tip": "Cloud drive detected — tap the Links button at the bottom right to copy download links"
+		},
+		fr: {
+			"set.title": "(｡•ᴗ•｡) Réglages de l’assistant",
+			"set.note": "Les réglages marqués d’un * prennent effet après actualisation de la page",
+			"set.idm": "Serveur IDM",
+			"set.idmTip": "Configuration du service IDM",
+			"set.aria2": "Serveur Aria2",
+			"set.aria2Tip": "Configuration du service Aria2 distant",
+			"set.bitcomet": "Serveur BitComet",
+			"set.bitcometTip": "Configuration du service BitComet distant",
+			"set.abdm": "Serveur AB Download Manager",
+			"set.abdmTip": "Configuration du service AB Download Manager distant",
+			"set.config": "Configurer",
+			"set.terminal": "Type de terminal",
+			"set.curlNote": "Note d’utilisation de curl, pour les téléchargements cURL 👆",
+			"set.clear": "Éteindre les boutons activés*",
+			"set.clearTip": "Seul le jeton Baidu enregistré est effacé ; les autres réglages sont conservés",
+			"set.back": "Retour",
+			"term.wc": "Invite de commandes Microsoft Windows",
+			"term.wp": "Microsoft Windows PowerShell",
+			"term.lt": "Terminal Linux",
+			"term.ls": "Linux Shell",
+			"term.mt": "Terminal Apple macOS",
+			"btn.close": "Fermer",
+			"file": "Fichier",
+			"file.onedrive": "Fichier OneDrive",
+			"file.dropbox": "Fichier Dropbox",
+			"file.link": "Lien",
+			"title.gdrive": "Liens directs Google Drive",
+			"title.onedrive": "Liens directs OneDrive / SharePoint",
+			"title.dropbox": "Liens directs Dropbox",
+			"title.default": "Liens directs",
+			"act.direct": "Lien direct",
+			"act.uc": "Lien uc",
+			"act.share": "Lien de partage",
+			"act.open": "Ouvrir le téléchargement",
+			"act.raw": "Lien direct raw",
+			"act.downloadLink": "Lien de téléchargement",
+			"list.copyAll": "Copier tous les 1DM+ ({n} éléments)",
+			"fab": "Liens",
+			"msg.noItems": "Aucun fichier téléchargeable détecté — ouvrez une page de fichier ou un dossier contenant des fichiers",
+			"msg.noList": "Aucune liste de fichiers trouvée — ouvrez une page de dossier puis réessayez",
+			"msg.shortFail": "Échec de la résolution du lien court 1drv.ms — attendez le chargement de la page de partage, puis touchez le bouton Liens",
+			"msg.parseFail": "Échec de l’analyse : {err}",
+			"msg.copiedAll": "Tous les liens copiés",
+			"msg.copied": "Copié",
+			"msg.tip": "Cloud détecté — touchez le bouton Liens en bas à droite pour copier les liens de téléchargement"
+		}
+	};
+
+	function lscReadLang() {
+		let v = null;
+		try {
+			if (typeof GM_getValue === "function") v = GM_getValue(LSC_LANG_KEY, "zh");
+		} catch (e) {}
+		if (v == null || v === "") {
+			try { v = localStorage.getItem(LSC_LANG_KEY); } catch (e) {}
+		}
+		v = String(v || "zh").trim().toLowerCase();
+		return LSC_LANGS.indexOf(v) >= 0 ? v : "zh";
+	}
+	let lscLang = lscReadLang();
+
+	function lscSaveLang(code) {
+		let stored = false;
+		try {
+			if (typeof GM_setValue === "function") { GM_setValue(LSC_LANG_KEY, code); stored = true; }
+		} catch (e) {}
+		if (!stored) { try { localStorage.setItem(LSC_LANG_KEY, code); } catch (e) {} }
+	}
+
+	function lscT(key, vars) {
+		let pack = LSC_I18N[lscLang] || LSC_I18N.zh;
+		let s = pack[key];
+		if (s == null) s = LSC_I18N.zh[key];
+		if (s == null) s = key;
+		if (vars) {
+			Object.keys(vars).forEach(function (k) {
+				s = s.split("{" + k + "}").join(String(vars[k]));
+			});
+		}
+		return s;
+	}
+
+	function lscInjectStyle() {
+		try {
+			if (document.getElementById("lsc-lang-style")) return;
+			let st = document.createElement("style");
+			st.id = "lsc-lang-style";
+			st.textContent = ".lsc-lang-bar{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 8px}" +
+				".lsc-lang-btn{border:none;border-radius:999px;padding:4px 10px;cursor:pointer;font:600 11px/1.2 system-ui,sans-serif;background:rgba(128,128,128,.18);color:inherit;opacity:.7;-webkit-tap-highlight-color:transparent}" +
+				".lsc-lang-btn.on{background:#2563eb;color:#fff;opacity:1}";
+			(document.head || document.documentElement).appendChild(st);
+		} catch (e) {}
+	}
+
+	function lscUpdateLangBars(scope) {
+		try {
+			let root = scope || document;
+			let list = root.querySelectorAll(".lsc-lang-btn");
+			for (let i = 0; i < list.length; i++) {
+				let b = list[i];
+				let on = b.getAttribute("data-lsc-lang") === lscLang;
+				b.classList.toggle("on", on);
+				b.setAttribute("aria-pressed", on ? "true" : "false");
+			}
+		} catch (e) {}
+	}
+
+	/* 在最近打开的 Swal 对话框标题下挂语言栏 */
+	function lscAttachBar() {
+		try {
+			lscInjectStyle();
+			let pops = document.querySelectorAll(".swal2-popup");
+			if (!pops.length) return null;
+			let pop = pops[pops.length - 1];
+			let old = pop.querySelector(".lsc-lang-bar");
+			if (old) { lscUpdateLangBars(pop); return old; }
+			let bar = document.createElement("div");
+			bar.className = "lsc-lang-bar";
+			bar.innerHTML = LSC_LANGS.map(function (c) {
+				return '<button type="button" class="lsc-lang-btn' + (c === lscLang ? " on" : "") + '" data-lsc-lang="' + c + '">' + LSC_LANG_LABEL[c] + "</button>";
+			}).join("");
+			let title = pop.querySelector(".swal2-title");
+			if (title && title.parentNode) title.parentNode.insertBefore(bar, title.nextSibling);
+			else (pop.querySelector(".swal2-html-container") || pop).insertBefore(bar, (pop.querySelector(".swal2-html-container") || pop).firstChild);
+			return bar;
+		} catch (e) {
+			try { console.warn("[lsc-lang] attach", e); } catch (_) {}
+			return null;
+		}
+	}
+
+	/* 助手设置对话框：就地刷新文案（不重建，输入中的选择不会丢） */
+	function lscApplySettings() {
+		try {
+			let pops = document.querySelectorAll(".swal2-popup");
+			if (!pops.length) return false;
+			let pop = pops[pops.length - 1];
+			let title = pop.querySelector(".swal2-title");
+			if (title) title.textContent = lscT("set.title");
+			pop.querySelectorAll("[data-lsc-i18n]").forEach(function (n) {
+				n.textContent = lscT(n.getAttribute("data-lsc-i18n"));
+			});
+			pop.querySelectorAll("[data-lsc-i18n-title]").forEach(function (n) {
+				n.setAttribute("data-title", lscT(n.getAttribute("data-lsc-i18n-title")));
+			});
+			pop.querySelectorAll("[data-lsc-opt]").forEach(function (n) {
+				n.textContent = lscT("term." + n.getAttribute("data-lsc-opt"));
+			});
+			/* 从下载面板点进来的「返回上页」提示也跟着语言走 */
+			let closeBtn = pop.querySelector(".swal2-close[data-title]");
+			if (closeBtn) closeBtn.setAttribute("data-title", lscT("set.back"));
+			lscUpdateLangBars(pop);
+			return true;
+		} catch (e) {
+			return false;
+		}
+	}
+
+	let lscPanel = null;
+	function lscSetPanel(kind, rerender) {
+		lscPanel = { kind: kind, rerender: rerender };
+	}
+	function lscClearPanel(kind) {
+		if (!lscPanel || lscPanel.kind === kind) lscPanel = null;
+	}
+	function lscUpdateFab() {
+		try {
+			document.querySelectorAll(".plc-fab").forEach(function (el) { el.textContent = lscT("fab"); });
+		} catch (e) {}
+	}
+
+	/* 切换语言：能就地刷新的就地刷新，列表类重渲染；悬浮按钮文案同步 */
+	function lscSetLang(code) {
+		code = LSC_LANGS.indexOf(code) >= 0 ? code : "zh";
+		if (code !== lscLang) {
+			lscLang = code;
+			lscSaveLang(code);
+		}
+		lscUpdateFab();
+		/* 只看 DOM 里有没有对话框：Swal.isVisible() 依赖布局尺寸，移动端某些内核（及测试环境）会误判 */
+		let hasPopup = false;
+		try { hasPopup = !!document.querySelector(".swal2-popup"); } catch (e) {}
+		if (lscPanel && typeof lscPanel.rerender === "function" && hasPopup) {
+			try { lscPanel.rerender(); } catch (e) {
+				try { console.warn("[lsc-lang] rerender", e); } catch (_) {}
+			}
+		}
+		lscUpdateLangBars();
+		lscUpdateFab();
+		return lscLang;
+	}
+
+	/* 语言栏点击（捕获阶段，避免被 Swal 内部事件吞掉） */
+	document.addEventListener("click", function (e) {
+		let node = e.target;
+		while (node && node !== document) {
+			if (node.getAttribute && node.getAttribute("data-lsc-lang")) {
+				e.preventDefault();
+				e.stopPropagation();
+				lscSetLang(node.getAttribute("data-lsc-lang"));
+				return;
+			}
+			node = node.parentNode;
+		}
+	}, true);
+
 	/**
 	 * 基础配置集合
 	 * @author hmjz100
@@ -3005,35 +3314,35 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 		 */
 		showSetting(event) {
 			let setting = $(`<div>
-				<div style="text-align:center;">带星号的设置项目将在网页刷新后生效</div>
-				<label class="pl-setting-item listener-tip aria2" data-title="有关 IDM 服务的配置">
-					<div>IDM 服务器</div>
-					<button type="button" class="pl-button-mini swal2-confirm swal2-styled listener-open-idm-setting" data-back-to-setting="true"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-plug"/></svg><span>配置</span></button>
+				<div data-lsc-i18n="set.note" style="text-align:center;">${lscT("set.note")}</div>
+				<label class="pl-setting-item listener-tip aria2" data-lsc-i18n-title="set.idmTip" data-title="${lscT("set.idmTip")}">
+					<div data-lsc-i18n="set.idm">${lscT("set.idm")}</div>
+					<button type="button" class="pl-button-mini swal2-confirm swal2-styled listener-open-idm-setting" data-back-to-setting="true"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-plug"/></svg><span data-lsc-i18n="set.config">${lscT("set.config")}</span></button>
 				</label>
-				<label class="pl-setting-item listener-tip aria2" data-title="有关 Aria2 远程服务的配置">
-					<div>Aria2 服务器</div>
-					<button type="button" class="pl-button-mini swal2-confirm swal2-styled listener-open-aria2-setting" data-back-to-setting="true"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-plug"/></svg><span>配置</span></button>
+				<label class="pl-setting-item listener-tip aria2" data-lsc-i18n-title="set.aria2Tip" data-title="${lscT("set.aria2Tip")}">
+					<div data-lsc-i18n="set.aria2">${lscT("set.aria2")}</div>
+					<button type="button" class="pl-button-mini swal2-confirm swal2-styled listener-open-aria2-setting" data-back-to-setting="true"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-plug"/></svg><span data-lsc-i18n="set.config">${lscT("set.config")}</span></button>
 				</label>
-				<label class="pl-setting-item listener-tip bitcomet" data-title="有关比特彗星远程服务的配置">
-					<div>比特彗星服务器</div>
-					<button type="button" class="pl-button-mini swal2-confirm swal2-styled listener-open-bitcomet-setting" data-back-to-setting="true"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-plug"/></svg><span>配置</span></button>
+				<label class="pl-setting-item listener-tip bitcomet" data-lsc-i18n-title="set.bitcometTip" data-title="${lscT("set.bitcometTip")}">
+					<div data-lsc-i18n="set.bitcomet">${lscT("set.bitcomet")}</div>
+					<button type="button" class="pl-button-mini swal2-confirm swal2-styled listener-open-bitcomet-setting" data-back-to-setting="true"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-plug"/></svg><span data-lsc-i18n="set.config">${lscT("set.config")}</span></button>
 				</label>
-				<label class="pl-setting-item listener-tip abdm" data-title="有关 AB Download Manager 远程服务的配置">
-					<div>AB Download Manager 服务器</div>
-					<button type="button" class="pl-button-mini swal2-confirm swal2-styled listener-open-abdm-setting" data-back-to-setting="true"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-plug"/></svg><span>配置</span></button>
+				<label class="pl-setting-item listener-tip abdm" data-lsc-i18n-title="set.abdmTip" data-title="${lscT("set.abdmTip")}">
+					<div data-lsc-i18n="set.abdm">${lscT("set.abdm")}</div>
+					<button type="button" class="pl-button-mini swal2-confirm swal2-styled listener-open-abdm-setting" data-back-to-setting="true"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-plug"/></svg><span data-lsc-i18n="set.config">${lscT("set.config")}</span></button>
 				</label>
 				<label class="pl-setting-item curl">
-					<div>终端类型</div>
+					<div data-lsc-i18n="set.terminal">${lscT("set.terminal")}</div>
 					<select class="swal2-select pl-input listener-terminal">
-					${Object.keys(temp.terminalType).map(i => `<option value="${i}" ${base.getValue("setting_curl_terminal") === i ? "selected" : ""}>${temp.terminalType[i]}</option>`).join("")}
+					${Object.keys(temp.terminalType).map(i => `<option data-lsc-opt="${i}" value="${i}" ${base.getValue("setting_curl_terminal") === i ? "selected" : ""}>${lscT("term." + i)}</option>`).join("")}
 					</select>
 				</label>
-				<div class="curl" style="display:flex;justify-content:flex-end;">curl 使用说明，适用于 cURL 下载👆</div>
-				<div class="other" style="display:flex;justify-content:center;margin-top:20px"><button type="button" class="pl-button-mini swal2-deny swal2-styled listener-unregister listener-tip" data-title="仅会清除已存储的百度令牌，其余设置项目无影响，仍会保留"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-x-mark"/></svg><span>熄灭已经点亮的按钮*</span></button></div>
+				<div class="curl" data-lsc-i18n="set.curlNote" style="display:flex;justify-content:flex-end;">${lscT("set.curlNote")}</div>
+				<div class="other" style="display:flex;justify-content:center;margin-top:20px"><button type="button" class="pl-button-mini swal2-deny swal2-styled listener-unregister listener-tip" data-lsc-i18n-title="set.clearTip" data-title="${lscT("set.clearTip")}"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-x-mark"/></svg><span data-lsc-i18n="set.clear">${lscT("set.clear")}</span></button></div>
 			</div>`);
 			Swal.fire({
 				...temp.swalDefault,
-				title: "(｡•ᴗ•｡) 助手设置",
+				title: lscT("set.title"),
 				html: setting.html(),
 				icon: "info",
 				iconHtml: "⚙︎",
@@ -3043,10 +3352,14 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 				footer: `<p><a href="&#104;&#116;&#116;&#112;&#115;&#58;&#47;&#47;&#103;&#105;&#116;&#104;&#117;&#98;&#46;&#99;&#111;&#109;&#47;&#104;&#109;&#106;&#122;&#49;&#48;&#48;&#47;&#76;&#105;&#110;&#107;&#83;&#119;&#105;&#102;&#116;" target="_blank" class="pl-a"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-star"></use></svg>&#76;&#105;&#110;&#107;&#83;&#119;&#105;&#102;&#116;</a>&#32;&#30001;&#32;<a href="&#104;&#116;&#116;&#112;&#115;&#58;&#47;&#47;&#103;&#105;&#116;&#104;&#117;&#98;&#46;&#99;&#111;&#109;&#47;&#104;&#109;&#106;&#122;&#49;&#48;&#48;" target="_blank" class="pl-a">&#104;&#109;&#106;&#122;&#49;&#48;&#48;</a>&#32;&#21046;&#20316;</p><p>${config.base.dom.footer}</p>`,
 				didOpen: (toast) => {
 					let element = $(toast);
-					if (event && Object.keys($(event.currentTarget).data()).some(key => key.startsWith("backTo"))) element.find(".swal2-close").addClass("listener-tip").attr("data-title", "返回上页").css({ "left": "0", "right": "auto" }).text("◃");
+					if (event && Object.keys($(event.currentTarget).data()).some(key => key.startsWith("backTo"))) element.find(".swal2-close").addClass("listener-tip").attr("data-title", lscT("set.back")).css({ "left": "0", "right": "auto" }).text("◃");
 					if (event && $(event.currentTarget).data("back-to-downloads")) element.find(".aria2, .bitcomet, .abdm, .other").hide();
+					/* 标题栏挂「中 / EN / FR」，切换时就地刷新本对话框文案 */
+					lscAttachBar();
+					lscSetPanel("settings", lscApplySettings);
 				},
 				willClose: () => {
+					lscClearPanel("settings");
 					if (event && $(event.currentTarget).data("back-to-downloads")) base.showMainDialog(config.base.dom.button[temp.mode].title, base.generateDom(temp.links), config.base.dom.button[temp.mode].footer);
 				},
 			});
@@ -9026,10 +9339,10 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 			return "";
 		},
 		titleOf(platform) {
-			if (platform === "gdrive") return "Google Drive 直链";
-			if (platform === "onedrive") return "OneDrive / SharePoint 直链";
-			if (platform === "dropbox") return "Dropbox 直链";
-			return "直链";
+			if (platform === "gdrive") return lscT("title.gdrive");
+			if (platform === "onedrive") return lscT("title.onedrive");
+			if (platform === "dropbox") return lscT("title.dropbox");
+			return lscT("title.default");
 		},
 
 		/* ---------- 链接转换 ---------- */
@@ -9096,18 +9409,18 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 		},
 		item(name, url, extra = []) {
 			if (!url) return null;
-			name = String(name || "文件").trim().slice(0, 120) || "文件";
+			name = String(name || lscT("file")).trim().slice(0, 120) || lscT("file");
 			let actions = [
 				{ label: "1DM+", text: base.convertLinkTo1DM(url, name) },
 				{ label: "ytdlnis", text: base.convertLinkToYtdlnis(url, name) },
-				{ label: "直链", text: url }
+				{ label: lscT("act.direct"), text: url }
 			].concat(extra.filter(Boolean));
 			return { name, url, actions };
 		},
 		showPanel(title, items) {
 			items = (items || []).filter((it) => it && it.actions && it.actions.length);
 			if (!items.length) {
-				message.warning("未识别到可下载的文件，请打开具体文件页或含文件的文件夹");
+				message.warning(lscT("msg.noItems"));
 				return;
 			}
 			this.textMap = new Map();
@@ -9123,9 +9436,23 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 			let head = "";
 			if (items.length > 1) {
 				this.textMap.set("all", items.map((it) => it.actions[0].text).join("\n\n"));
-				head = `<div class="plc-all"><button type="button" class="plc-btn" data-plc-key="all">复制全部 1DM+（${items.length} 项）</button></div>`;
+				head = `<div class="plc-all"><button type="button" class="plc-btn" data-plc-key="all">${this.esc(lscT("list.copyAll", { n: items.length }))}</button></div>`;
 			}
 			base.showMainDialog(title, `<div class="plc-list">${head}${rows}</div>`, config.base.dom.button.mobile.footer);
+			/* 标题栏挂语言栏；切语言时不重建文本节点，直接按新语言重开这个列表 */
+			setTimeout(function () {
+				lscAttachBar();
+				try {
+					if (window.Swal && Swal.getConfirmButton) {
+						let btn = Swal.getConfirmButton();
+						if (btn) btn.innerHTML = '<svg class="pl-icon"><use xlink:href="#pl-icon-fa-x-mark"/></svg> ' + lscT("btn.close");
+					}
+				} catch (e) {}
+				/* 列表里的按钮文案是取数时生成的，切语言直接按新语言重新取一遍并重开列表 */
+				lscSetPanel("list", function () {
+					try { $cloudlink.openPanel(); } catch (e) {}
+				});
+			}, 0);
 		},
 
 		/* ---------- 各平台取数 ---------- */
@@ -9134,9 +9461,9 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 			if (id) {
 				let name = String(document.title || "").replace(/\s*-\s*Google\s*(Drive|文档|Docs)\s*$/i, "").trim() || id;
 				return [this.item(name, this.gdriveDirect(id), [
-					{ label: "uc 链接", text: this.gdriveUc(id) },
-					{ label: "分享链接", text: this.gdriveShare(id) },
-					{ label: "打开下载", open: this.gdriveDirect(id) }
+					{ label: lscT("act.uc"), text: this.gdriveUc(id) },
+					{ label: lscT("act.share"), text: this.gdriveShare(id) },
+					{ label: lscT("act.open"), open: this.gdriveDirect(id) }
 				])];
 			}
 			let list = [];
@@ -9152,7 +9479,7 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 				seen.add(fid);
 				list.push(this.item(name, this.gdriveDirect(fid)));
 			});
-			if (!list.length) message.info("未找到文件列表，请在文件夹页打开后再试");
+			if (!list.length) message.info(lscT("msg.noList"));
 			return list;
 		},
 		async onedriveItems() {
@@ -9166,36 +9493,36 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 					finalUrl = "";
 				}
 				if (!finalUrl) {
-					message.warning("1drv.ms 短链解析失败，请等待页面跳转到分享页后再点「直链」");
+					message.warning(lscT("msg.shortFail"));
 					return items;
 				}
 				let direct = this.oneDriveToDownload(finalUrl);
-				if (direct) items.push(this.item(document.title || "OneDrive 文件", direct));
+				if (direct) items.push(this.item(document.title || lscT("file.onedrive"), direct));
 				return items;
 			}
 			let direct = this.oneDriveToDownload(pageUrl);
-			if (direct) items.push(this.item((document.title || "OneDrive 文件").trim(), direct, [{ label: "打开下载", open: direct }]));
+			if (direct) items.push(this.item((document.title || lscT("file.onedrive")).trim(), direct, [{ label: lscT("act.open"), open: direct }]));
 			let seen = new Set([pageUrl]);
 			document.querySelectorAll("a[href]").forEach((a) => {
 				if (items.length >= 41) return;
 				let href = a.href || "";
 				if (!href || seen.has(href) || !/download/i.test(href)) return;
 				seen.add(href);
-				let name = String(a.textContent || a.getAttribute("aria-label") || "下载链接").trim();
+				let name = String(a.textContent || a.getAttribute("aria-label") || lscT("act.downloadLink")).trim();
 				items.push(this.item(name, href));
 			});
 			return items;
 		},
 		dropboxItems() {
 			let pageUrl = location.href.split("#")[0];
-			let name = String(document.title || "Dropbox 文件").replace(/\s*-\s*Dropbox\s*$/i, "").trim();
+			let name = String(document.title || lscT("file.dropbox")).replace(/\s*-\s*Dropbox\s*$/i, "").trim();
 			let direct = this.dropboxDirect(pageUrl);
 			let raw = this.dropboxRaw(pageUrl);
 			let items = [];
 			if (direct) {
 				items.push(this.item(name, direct, [
-					raw && raw !== direct ? { label: "raw 直链", text: raw } : null,
-					{ label: "打开下载", open: direct }
+					raw && raw !== direct ? { label: lscT("act.raw"), text: raw } : null,
+					{ label: lscT("act.open"), open: direct }
 				].filter(Boolean)));
 			}
 			let seen = new Set([pageUrl]);
@@ -9206,7 +9533,7 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 				let next = this.dropboxDirect(href);
 				if (!next) return;
 				seen.add(href);
-				items.push(this.item(String(a.textContent || "链接").trim(), next));
+				items.push(this.item(String(a.textContent || lscT("file.link")).trim(), next));
 			});
 			return items;
 		},
@@ -9222,7 +9549,7 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 				else if (platform === "dropbox") items = this.dropboxItems();
 			} catch (err) {
 				base.console.error(err);
-				message.error("解析失败：" + (err && err.message ? err.message : err));
+				message.error(lscT("msg.parseFail", { err: err && err.message ? err.message : err }));
 				return;
 			}
 			this.showPanel(this.titleOf(platform), items);
@@ -9254,7 +9581,7 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 				let text = this.textMap.get(key);
 				if (!text) return;
 				base.setClipboard(text);
-				key === "all" ? message.success("已复制全部链接") : message.success("已复制");
+				key === "all" ? message.success(lscT("msg.copiedAll")) : message.success(lscT("msg.copied"));
 			});
 			$doc.on("click", "[data-plc-open]", (e) => {
 				let url = $(e.currentTarget).attr("data-plc-open");
@@ -9264,7 +9591,7 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 		addFab() {
 			base.waitForKeyElements("body", () => {
 				if ($(".plc-fab").length || !document.body) return;
-				let $fab = $('<button type="button" class="plc-fab">直链</button>');
+				let $fab = $('<button type="button" class="plc-fab">' + lscT("fab") + "</button>");
 				$fab.on("click", () => this.openPanel());
 				$(document.body).append($fab);
 				return true;
@@ -9286,7 +9613,7 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 			let page = this.detectPage();
 			if (!this.tipShown && (page === "file" || page === "list")) {
 				this.tipShown = true;
-				setTimeout(() => message.info("已识别当前网盘，点右下角「直链」复制下载链接"), 900);
+				setTimeout(() => message.info(lscT("msg.tip")), 900);
 			}
 		},
 	};

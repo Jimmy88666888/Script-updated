@@ -155,6 +155,208 @@
    - 真实菜单固定两项：「🧰 面板：开启」「🧰 面板：关闭」，直接开/关脚本自己的面板（不再多套一层）；
    - 登记了 MP.attachFab 时，菜单再多一项悬浮按钮显隐开关，文案随状态变化（🙈 显示中 / 👁 已隐藏），真隐藏为 display:none 由脚本自身实现。
    面板行直接复用原来菜单项的同一函数，脚本业务逻辑一行不动。 */
+/* ===== 面板多语言（中 / EN / FR）：只翻脚本自己的面板与它弹出的提示，网页正文一律不动 =====
+   - 字典键＝中文原文（zh 直接用键本身），{0}/{1} 为动态片段占位；
+   - 语言存 GM 存储，无 GM 时退回 localStorage，键名 edgedl-lang。 */
+var __edgedlLang = (function () {
+  var KEY = 'edgedl-lang';
+  var LANGS = ['zh', 'en', 'fr'];
+  var LABELS = { zh: '中', en: 'EN', fr: 'FR' };
+  var TITLES = { zh: '中文', en: 'English', fr: 'Français' };
+  var DICT = {
+    en: {
+      // —— 面板框架 ——
+      '🧰 工具': '🧰 Tools',
+      'EdgeDL 下载接管 设置': 'EdgeDL Download Handler settings',
+      'EdgeDL 下载接管 v{0}': 'EdgeDL Download Handler v{0}',
+      '：{0}': ': {0}',
+      // —— 面板行 ——
+      '更改默认下载器': 'Change default downloader',
+      '切换本站接管状态': 'Toggle site takeover',
+      '控制当前站点是否由 EdgeDL 接管下载': 'Controls whether EdgeDL takes over downloads on this site',
+      '检测本页媒体并接管': 'Detect page media and take over',
+      '嗅探视频与图片后交给下载器': 'Sniff videos and images, then hand them to a downloader',
+      '检测本页媒体并用 VLC 播放': 'Detect page media and play in VLC',
+      '只取视频流（含 m3u8）': 'Video streams only (including m3u8)',
+      '提取本页链接并用 YTDLnis 下载': 'Extract page link and download with YTDLnis',
+      '适合 YouTube / Bilibili / TikTok 等页面': 'Best for YouTube / Bilibili / TikTok pages',
+      '复制视频链接': 'Copy video link',
+      '复制检测到的视频地址到剪贴板': 'Copy the detected video URL to the clipboard',
+      '切换悬浮下载按钮': 'Toggle floating download button',
+      '悬浮下载按钮：{0}': 'Floating download button: {0}',
+      '点击切换（图片 / 视频角标），开启后需刷新页面生效': 'Tap to toggle (image / video badges); reload the page after enabling',
+      '已开启': 'on',
+      '已关闭': 'off',
+      '🔒 设置按钮已锁定': '🔒 Settings button locked',
+      '🔓 设置按钮可拖动': '🔓 Settings button draggable',
+      '长按按钮 0.6 秒也可切换；锁定后不会误拖': 'Long-press the button for 0.6 s to toggle; locking prevents accidental drags',
+      '隐藏悬浮设置按钮': 'Hide floating settings button',
+      '之后可用 Tampermonkey 菜单「显示悬浮设置按钮」恢复': 'Restore it later from the Tampermonkey menu (floating settings button)',
+      'EdgeDL 2.4.1-fab · 与 Tampermonkey 菜单命令一致': 'EdgeDL 2.4.1-fab · Same actions as the Tampermonkey menu',
+      '已禁止接管本站': 'Takeover disabled on this site',
+      '已允许接管本站': 'Takeover enabled on this site',
+      '已隐藏悬浮设置按钮，可从 Tampermonkey 菜单恢复': 'Floating settings button hidden; restore it from the Tampermonkey menu',
+      // —— 选择下载器 ——
+      '选择下载器': 'Choose a downloader',
+      '设为默认下载器': 'Set as default downloader',
+      // —— YTDLnis 面板 ——
+      '发送到 YTDLnis': 'Send to YTDLnis',
+      '提示：YTDLnis 不在 Play 商店。若点「尝试打开」跳到商店，请改用下面「系统分享」或「复制链接」。': 'Note: YTDLnis is not on the Play Store. If "Try to open" sends you to the store, use "Share via system" or "Copy link" below instead.',
+      '系统分享 → 选 YTDLnis': 'Share via system → pick YTDLnis',
+      '尝试直接打开': 'Try to open directly',
+      '复制链接，打开 App 粘贴': 'Copy link and paste it in the app',
+      '取消': 'Cancel',
+      // —— 动作结果提示 ——
+      '当前为敏感页面（登录/支付/购物等），已禁止媒体嗅探': 'This is a sensitive page (login/payment/shopping); media sniffing is disabled',
+      '未检测到可接管的媒体链接': 'No media link to take over was detected',
+      '检测到 {0} 个媒体源，正在接管{1}{2}': 'Detected {0} media sources, taking over {1}{2}',
+      '本页只有图片，请用「检测本页媒体并接管」下载': 'This page only has images; use "Detect page media and take over" to download',
+      '未检测到可播放的视频链接': 'No playable video link was detected',
+      '正在用 VLC 播放{0}': 'Playing in VLC{0}',
+      '图片': 'image',
+      '视频': 'video',
+      '已关闭悬浮下载按钮': 'Floating download button turned off',
+      '已开启悬浮下载按钮，请刷新页面生效': 'Floating download button turned on; reload the page to apply',
+      '设置按钮已锁定位置': 'Settings button position locked',
+      '设置按钮已解锁，可拖动': 'Settings button unlocked, draggable',
+      '无效的媒体链接': 'Invalid media link',
+      '正在用 VLC 打开…': 'Opening in VLC…',
+      '打开 VLC 失败，请确认已安装 VLC': 'Failed to open VLC; make sure VLC is installed',
+      '{0} 正在唤起': 'Launching {0}',
+      'Edge 内置下载': 'Edge built-in download',
+      '没有可复制的有效链接': 'No valid link to copy',
+      '已复制{0}：{1}': 'Copied {0}: {1}',
+      '复制失败，请手动选择地址栏复制': 'Copy failed; select and copy from the address bar',
+      '复制失败': 'Copy failed',
+      '本页链接': 'page link',
+      '视频链接': 'video link',
+      '当前页面没有有效链接': 'This page has no valid link',
+      '已取消分享': 'Share cancelled',
+      '已复制链接，请打开 YTDLnis 粘贴': 'Link copied; open YTDLnis and paste it',
+      '正在尝试打开…若跳到商店请改用系统分享': 'Trying to open… if it goes to the store, use Share via system instead',
+      '已复制，打开 YTDLnis 粘贴即可': 'Copied; open YTDLnis and paste it',
+      '下载视频（EdgeDL）': 'Download video (EdgeDL)',
+      '下载图片（EdgeDL）': 'Download image (EdgeDL)',
+      '未找到可下载地址': 'No downloadable address found',
+      '已跳过接管': 'Takeover skipped'
+    },
+    fr: {
+      // —— 框架 ——
+      '🧰 工具': '🧰 Outils',
+      'EdgeDL 下载接管 设置': 'Réglages EdgeDL',
+      'EdgeDL 下载接管 v{0}': 'EdgeDL Gestionnaire de téléchargements v{0}',
+      '：{0}': ' : {0}',
+      // —— 面板行 ——
+      '更改默认下载器': 'Changer le gestionnaire par défaut',
+      '切换本站接管状态': 'Activer/désactiver la prise en charge du site',
+      '控制当前站点是否由 EdgeDL 接管下载': 'Indique si EdgeDL prend en charge les téléchargements de ce site',
+      '检测本页媒体并接管': 'Détecter les médias et prendre en charge',
+      '嗅探视频与图片后交给下载器': 'Détecte les vidéos et images puis les confie à un gestionnaire',
+      '检测本页媒体并用 VLC 播放': 'Détecter les médias et lire dans VLC',
+      '只取视频流（含 m3u8）': 'Flux vidéo uniquement (m3u8 inclus)',
+      '提取本页链接并用 YTDLnis 下载': 'Extraire le lien de la page et télécharger avec YTDLnis',
+      '适合 YouTube / Bilibili / TikTok 等页面': 'Idéal pour les pages YouTube / Bilibili / TikTok',
+      '复制视频链接': 'Copier le lien vidéo',
+      '复制检测到的视频地址到剪贴板': 'Copie l’adresse vidéo détectée dans le presse-papiers',
+      '切换悬浮下载按钮': 'Activer/désactiver le bouton flottant',
+      '悬浮下载按钮：{0}': 'Bouton flottant de téléchargement : {0}',
+      '点击切换（图片 / 视频角标），开启后需刷新页面生效': 'Touchez pour basculer (badges image / vidéo) ; rechargez la page après activation',
+      '已开启': 'activé',
+      '已关闭': 'désactivé',
+      '🔒 设置按钮已锁定': '🔒 Bouton de réglages verrouillé',
+      '🔓 设置按钮可拖动': '🔓 Bouton de réglages déplaçable',
+      '长按按钮 0.6 秒也可切换；锁定后不会误拖': 'Un appui long de 0,6 s bascule aussi ; le verrouillage évite les déplacements accidentels',
+      '隐藏悬浮设置按钮': 'Masquer le bouton de réglages flottant',
+      '之后可用 Tampermonkey 菜单「显示悬浮设置按钮」恢复': 'Restaurez-le ensuite via le menu Tampermonkey (bouton de réglages flottant)',
+      'EdgeDL 2.4.1-fab · 与 Tampermonkey 菜单命令一致': 'EdgeDL 2.4.1-fab · Mêmes actions que le menu Tampermonkey',
+      '已禁止接管本站': 'Prise en charge désactivée sur ce site',
+      '已允许接管本站': 'Prise en charge activée sur ce site',
+      '已隐藏悬浮设置按钮，可从 Tampermonkey 菜单恢复': 'Bouton de réglages flottant masqué ; restaurez-le depuis le menu Tampermonkey',
+      // —— 选择下载器 ——
+      '选择下载器': 'Choisir un gestionnaire',
+      '设为默认下载器': 'Définir par défaut',
+      // —— YTDLnis 面板 ——
+      '发送到 YTDLnis': 'Envoyer à YTDLnis',
+      '提示：YTDLnis 不在 Play 商店。若点「尝试打开」跳到商店，请改用下面「系统分享」或「复制链接」。': 'Remarque : YTDLnis n’est pas sur le Play Store. Si « Essayer d’ouvrir » vous envoie sur le store, utilisez « Partager via le système » ou « Copier le lien » ci-dessous.',
+      '系统分享 → 选 YTDLnis': 'Partager via le système → choisir YTDLnis',
+      '尝试直接打开': 'Essayer d’ouvrir directement',
+      '复制链接，打开 App 粘贴': 'Copier le lien et le coller dans l’app',
+      '取消': 'Annuler',
+      // —— 动作结果提示 ——
+      '当前为敏感页面（登录/支付/购物等），已禁止媒体嗅探': 'Page sensible (connexion / paiement / achat) : détection des médias désactivée',
+      '未检测到可接管的媒体链接': 'Aucun lien média à prendre en charge détecté',
+      '检测到 {0} 个媒体源，正在接管{1}{2}': 'Détecté : {0} sources média, prise en charge {1}{2}',
+      '本页只有图片，请用「检测本页媒体并接管」下载': 'Cette page ne contient que des images ; utilisez « Détecter les médias et prendre en charge »',
+      '未检测到可播放的视频链接': 'Aucun lien vidéo lisible détecté',
+      '正在用 VLC 播放{0}': 'Lecture dans VLC{0}',
+      '图片': 'image',
+      '视频': 'vidéo',
+      '已关闭悬浮下载按钮': 'Bouton flottant de téléchargement désactivé',
+      '已开启悬浮下载按钮，请刷新页面生效': 'Bouton flottant de téléchargement activé ; rechargez la page pour l’appliquer',
+      '设置按钮已锁定位置': 'Position du bouton de réglages verrouillée',
+      '设置按钮已解锁，可拖动': 'Bouton de réglages déverrouillé, déplaçable',
+      '无效的媒体链接': 'Lien média invalide',
+      '正在用 VLC 打开…': 'Ouverture dans VLC…',
+      '打开 VLC 失败，请确认已安装 VLC': 'Échec de l’ouverture de VLC ; vérifiez que VLC est installé',
+      '{0} 正在唤起': 'Lancement de {0}',
+      'Edge 内置下载': 'Téléchargement intégré d’Edge',
+      '没有可复制的有效链接': 'Aucun lien valide à copier',
+      '已复制{0}：{1}': 'Copié {0} : {1}',
+      '复制失败，请手动选择地址栏复制': 'Échec de la copie ; sélectionnez et copiez depuis la barre d’adresse',
+      '复制失败': 'Échec de la copie',
+      '本页链接': 'lien de la page',
+      '视频链接': 'lien vidéo',
+      '当前页面没有有效链接': 'Cette page n’a aucun lien valide',
+      '已取消分享': 'Partage annulé',
+      '已复制链接，请打开 YTDLnis 粘贴': 'Lien copié ; ouvrez YTDLnis et collez-le',
+      '正在尝试打开…若跳到商店请改用系统分享': 'Tentative d’ouverture… si le store s’ouvre, utilisez « Partager via le système »',
+      '已复制，打开 YTDLnis 粘贴即可': 'Copié ; ouvrez YTDLnis et collez-le',
+      '下载视频（EdgeDL）': 'Télécharger la vidéo (EdgeDL)',
+      '下载图片（EdgeDL）': 'Télécharger l’image (EdgeDL)',
+      '未找到可下载地址': 'Aucune adresse téléchargeable trouvée',
+      '已跳过接管': 'Prise en charge ignorée'
+    }
+  };
+  var cur = (function () {
+    var v = null;
+    try { if (typeof GM_getValue === 'function') v = GM_getValue(KEY); } catch (_) {}
+    if (v === null || v === undefined) { try { v = localStorage.getItem(KEY); } catch (_) {} }
+    return LANGS.indexOf(v) >= 0 ? v : 'zh';
+  })();
+
+  function t(s) {
+    var out = s;
+    if (cur !== 'zh' && DICT[cur] && Object.prototype.hasOwnProperty.call(DICT[cur], s)) out = DICT[cur][s];
+    if (typeof out === 'string') {
+      var args = Array.prototype.slice.call(arguments, 1);
+      out = out.replace(/\{(\d+)\}/g, function (m, i) {
+        var v = args[Number(i)];
+        return v === undefined || v === null ? m : String(v);
+      });
+    }
+    return out;
+  }
+
+  function setLang(v) {
+    if (LANGS.indexOf(v) < 0 || v === cur) return false;
+    cur = v;
+    try {
+      if (typeof GM_setValue === 'function') GM_setValue(KEY, v);
+      else localStorage.setItem(KEY, v);
+    } catch (_) {}
+    return true;
+  }
+
+  return {
+    get lang() { return cur; },
+    langs: LANGS,
+    labels: LABELS,
+    titles: TITLES,
+    set: setLang,
+    t: t
+  };
+})();
+
 function __mkMPanel(key, titleText) {
   var entries = [];      // 全部登记项
   var tools = [];        // 需要进面板「工具」区的项
@@ -179,13 +381,14 @@ function __mkMPanel(key, titleText) {
     box.style.cssText = 'margin:14px 0 4px;padding-top:10px;border-top:1px dashed rgba(127,127,127,.45);'
       + 'font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;';
     var hd = document.createElement('div');
-    hd.textContent = '🧰 工具';
+    hd.textContent = __edgedlLang.t('🧰 工具');
     hd.style.cssText = 'font-size:12px;opacity:.7;margin:0 0 8px 2px;';
     box.appendChild(hd);
     tools.forEach(function (t) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.textContent = t.label;
+      // 登记时用中文标签做判断，渲染时再换成当前语言
+      b.textContent = __edgedlLang.t(t.label);
       b.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:0 0 6px;padding:11px 12px;min-height:42px;'
         + 'text-align:left;font:inherit;color:inherit;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.4);'
         + 'border-radius:9px;cursor:pointer;-webkit-tap-highlight-color:transparent;';
@@ -485,6 +688,9 @@ const INLINE_ICONS = {
 (function () {
     'use strict';
 
+    // 面板多语言取词（模块定义在文件前面的 __edgedlLang）
+    const T = __edgedlLang.t;
+
     const DOWNLOADERS={IDM: 'idm.internet.download.manager',IDM_PLUS: 'idm.internet.download.manager.plus',ADM: 'com.dv.adm',ABDM: 'com.abdownloadmanager',FDM: 'org.freedownloadmanager.fdm',BITCOMET: 'com.bitcomet.android',YTDLNIS: 'com.deniscerri.ytdl',};
     const DOWNLOADER_LABELS = { IDM: '1DM', IDM_PLUS: '1DM+', ADM: 'ADM', ABDM: 'ABDM', FDM: 'FDM', BITCOMET: 'BitComet', YTDLNIS: 'YTDLnis', EDGE: 'Edge' };
     // 默认下载器
@@ -669,7 +875,7 @@ const INLINE_ICONS = {
         picker.id = 'edgedl-picker';
         picker.classList.add('initializing');
         const shadow = picker.attachShadow({ mode: 'open' });
-        shadow.innerHTML = `<div class="edgedl-bg"></div><div class="edgedl-card"><h3>选择下载器</h3><div class="edgedl-version-tag">EdgeDL 下载接管 v${getEdgeDLVersion()}</div><div class="edgedl-options"><button data-pkg="${DOWNLOADERS.IDM}"><img src="${downloaderIcons.IDM}" />1DM </button><button data-pkg="${DOWNLOADERS.IDM_PLUS}"><img src="${downloaderIcons.IDM_PLUS}" />1DM+ </button><button data-pkg="${DOWNLOADERS.ADM}"><img src="${downloaderIcons.ADM}" />ADM </button><button data-pkg="${DOWNLOADERS.ABDM}"><img src="${downloaderIcons.ABDM}" />ABDM </button><button data-pkg="${DOWNLOADERS.FDM}"><img src="${downloaderIcons.FDM}" />FDM </button><button data-pkg="${DOWNLOADERS.BITCOMET}"><img src="${downloaderIcons.BITCOMET}" />BitComet </button><button data-pkg="${DOWNLOADERS.YTDLNIS}"><img src="${downloaderIcons.YTDLNIS}" />YTDLnis </button><button data-pkg="edge"><img src="${downloaderIcons.EDGE}" />Edge </button></div><label style="margin-top:12px;display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="edgedl-set-default" />设为默认下载器 </label></div>`;
+        shadow.innerHTML = `<div class="edgedl-bg"></div><div class="edgedl-card"><h3>${T('选择下载器')}</h3><div class="edgedl-version-tag">${T('EdgeDL 下载接管 v{0}', getEdgeDLVersion())}</div><div class="edgedl-options"><button data-pkg="${DOWNLOADERS.IDM}"><img src="${downloaderIcons.IDM}" />1DM </button><button data-pkg="${DOWNLOADERS.IDM_PLUS}"><img src="${downloaderIcons.IDM_PLUS}" />1DM+ </button><button data-pkg="${DOWNLOADERS.ADM}"><img src="${downloaderIcons.ADM}" />ADM </button><button data-pkg="${DOWNLOADERS.ABDM}"><img src="${downloaderIcons.ABDM}" />ABDM </button><button data-pkg="${DOWNLOADERS.FDM}"><img src="${downloaderIcons.FDM}" />FDM </button><button data-pkg="${DOWNLOADERS.BITCOMET}"><img src="${downloaderIcons.BITCOMET}" />BitComet </button><button data-pkg="${DOWNLOADERS.YTDLNIS}"><img src="${downloaderIcons.YTDLNIS}" />YTDLnis </button><button data-pkg="edge"><img src="${downloaderIcons.EDGE}" />Edge </button></div><label style="margin-top:12px;display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="edgedl-set-default" />${T('设为默认下载器')} </label></div>`;
         document.documentElement.appendChild(picker);
         const layoutPicker = () => {
             const vvp = window.visualViewport;
@@ -838,7 +1044,7 @@ const INLINE_ICONS = {
     // 用 VLC 打开媒体链接播放（支持 m3u8 / mp4 等流）
     function openInVLC(url) {
         if (!url || typeof url !== 'string') {
-            showToast('无效的媒体链接', { type: 'error' });
+            showToast(T('无效的媒体链接'), { type: 'error' });
             return;
         }
         // VLC Android 官方包名
@@ -858,11 +1064,11 @@ const INLINE_ICONS = {
                 `S.title=${encodeURIComponent(extractMediaTitle() || 'EdgeDL Stream')};` +
                 `end`;
             console.log('[EdgeDL] 唤起 VLC 播放', url);
-            showToast('正在用 VLC 打开…');
+            showToast(T('正在用 VLC 打开…'));
             window.location.href = intentUrl;
         } catch (err) {
             console.warn('[EdgeDL] 打开 VLC 失败', err);
-            showToast('打开 VLC 失败，请确认已安装 VLC', { type: 'error', duration: 2500 });
+            showToast(T('打开 VLC 失败，请确认已安装 VLC'), { type: 'error', duration: 2500 });
         }
     }
 
@@ -918,11 +1124,11 @@ const INLINE_ICONS = {
             .find((key) => DOWNLOADERS[key] === downloader);
         if (launcherKey) {
             const name = filename || sanitizeFilename(extractMediaTitle(), url);
-            showToast(`${DOWNLOADER_LABELS[launcherKey] || launcherKey} 正在唤起`);
+            showToast(T('{0} 正在唤起', DOWNLOADER_LABELS[launcherKey] || launcherKey));
             openDownloader(url, launcherKey, name);
             return;
         }
-        showToast('Edge 内置下载');
+        showToast(T('Edge 内置下载'));
         // 交还浏览器时让 Navigation 守卫放过这一次，否则会再次弹选择器形成死循环
         bypassNavigationUntil = Date.now() + 2500;
         setTimeout(() => {
@@ -1238,7 +1444,7 @@ const INLINE_ICONS = {
             if (!interceptStateReady)
                 return;
             if (!interceptEnabled) {
-                showToast('已跳过接管', { type: 'info', duration: 1500 });
+                showToast(T('已跳过接管'), { type: 'info', duration: 1500 });
                 return;
             }
             e.preventDefault();
@@ -1270,7 +1476,7 @@ const INLINE_ICONS = {
             return;
         // 命中接管排除策略：跳过 EdgeDL 接管并提示，交还浏览器默认行为
         if (!interceptEnabled) {
-            showToast('已跳过接管', { type: 'info', duration: 1500 });
+            showToast(T('已跳过接管'), { type: 'info', duration: 1500 });
             return;
         }
         // 阻止浏览器原生下载与页面跳转
@@ -1677,7 +1883,7 @@ const INLINE_ICONS = {
         // 切换站点接管状态
         MP.reg('切换本站接管状态', async () => {
             const added = await toggleSiteIntercept();
-            showToast(added ? '已禁止接管本站' : '已允许接管本站', { type: 'info', duration: 1500 });
+            showToast(added ? T('已禁止接管本站') : T('已允许接管本站'), { type: 'info', duration: 1500 });
         });
 // 检测本页媒体（视频 + 图片）并接管下载（实现见 actionDetectAndDownload）
         MP.reg('检测本页媒体并接管', () => {
@@ -1714,7 +1920,7 @@ const INLINE_ICONS = {
      */
     function openInYTDLnis(pageUrl) {
         if (!pageUrl || !/^https?:\/\//i.test(pageUrl)) {
-            showToast('当前页面没有有效链接', { type: 'error', duration: 1500 });
+            showToast(T('当前页面没有有效链接'), { type: 'error', duration: 1500 });
             return;
         }
         const title = extractMediaTitle() || document.title || '视频';
@@ -1768,13 +1974,13 @@ const INLINE_ICONS = {
         const safeTitle = String(title || '').slice(0, 60).replace(/[<>&]/g, '');
         host.innerHTML = `
             <div style="background:#1e1e1e;color:#fff;border-radius:16px;padding:20px 18px;width:min(320px,90vw);box-shadow:0 12px 40px rgba(0,0,0,.5);">
-                <div style="font-size:16px;font-weight:600;margin-bottom:6px;">发送到 YTDLnis</div>
+                <div style="font-size:16px;font-weight:600;margin-bottom:6px;">${T('发送到 YTDLnis')}</div>
                 <div style="font-size:12px;opacity:.75;margin-bottom:14px;word-break:break-all;line-height:1.4;">${safeTitle}${title && title.length > 60 ? '…' : ''}</div>
-                <div style="font-size:11px;color:#f0c14b;margin-bottom:12px;line-height:1.45;">提示：YTDLnis 不在 Play 商店。若点「尝试打开」跳到商店，请改用下面「系统分享」或「复制链接」。</div>
-                <button id="edgedl-ytdlnis-share" type="button" style="display:block;width:100%;background:#1a73e8;color:#fff;border:none;padding:12px;border-radius:10px;font-size:15px;font-weight:600;margin-bottom:10px;">系统分享 → 选 YTDLnis</button>
-                <a id="edgedl-ytdlnis-open" href="${intents[0] || '#'}" style="display:block;text-align:center;background:#333;color:#fff;text-decoration:none;padding:11px;border-radius:10px;font-size:14px;margin-bottom:8px;">尝试直接打开</a>
-                <button id="edgedl-ytdlnis-copy" type="button" style="display:block;width:100%;background:transparent;color:#9ecbff;border:1px solid #444;padding:10px;border-radius:10px;font-size:13px;margin-bottom:8px;">复制链接，打开 App 粘贴</button>
-                <button id="edgedl-ytdlnis-close" type="button" style="display:block;width:100%;background:transparent;color:#aaa;border:none;padding:8px;font-size:13px;">取消</button>
+                <div style="font-size:11px;color:#f0c14b;margin-bottom:12px;line-height:1.45;">${T('提示：YTDLnis 不在 Play 商店。若点「尝试打开」跳到商店，请改用下面「系统分享」或「复制链接」。')}</div>
+                <button id="edgedl-ytdlnis-share" type="button" style="display:block;width:100%;background:#1a73e8;color:#fff;border:none;padding:12px;border-radius:10px;font-size:15px;font-weight:600;margin-bottom:10px;">${T('系统分享 → 选 YTDLnis')}</button>
+                <a id="edgedl-ytdlnis-open" href="${intents[0] || '#'}" style="display:block;text-align:center;background:#333;color:#fff;text-decoration:none;padding:11px;border-radius:10px;font-size:14px;margin-bottom:8px;">${T('尝试直接打开')}</a>
+                <button id="edgedl-ytdlnis-copy" type="button" style="display:block;width:100%;background:transparent;color:#9ecbff;border:1px solid #444;padding:10px;border-radius:10px;font-size:13px;margin-bottom:8px;">${T('复制链接，打开 App 粘贴')}</button>
+                <button id="edgedl-ytdlnis-close" type="button" style="display:block;width:100%;background:transparent;color:#aaa;border:none;padding:8px;font-size:13px;">${T('取消')}</button>
             </div>`;
         document.body.appendChild(host);
 
@@ -1793,18 +1999,18 @@ const INLINE_ICONS = {
                     });
                     close();
                 } catch (_) {
-                    showToast('已取消分享', { type: 'info', duration: 1200 });
+                    showToast(T('已取消分享'), { type: 'info', duration: 1200 });
                 }
             } else {
                 const ok = setClipboardText(pageUrl);
                 close();
-                showToast(ok ? '已复制链接，请打开 YTDLnis 粘贴' : '复制失败', { type: ok ? 'info' : 'error', duration: 2500 });
+                showToast(ok ? T('已复制链接，请打开 YTDLnis 粘贴') : T('复制失败'), { type: ok ? 'info' : 'error', duration: 2500 });
             }
         });
 
         // 次按钮：用户主动点再试 Intent（仍可能被 Edge 送去商店）
         host.querySelector('#edgedl-ytdlnis-open')?.addEventListener('click', () => {
-            showToast('正在尝试打开…若跳到商店请改用系统分享', { type: 'info', duration: 2800 });
+            showToast(T('正在尝试打开…若跳到商店请改用系统分享'), { type: 'info', duration: 2800 });
             (intents || []).slice(1).forEach((u, i) => {
                 setTimeout(() => launchIntentUrl(u), 350 * (i + 1));
             });
@@ -1814,7 +2020,7 @@ const INLINE_ICONS = {
         host.querySelector('#edgedl-ytdlnis-copy')?.addEventListener('click', () => {
             const ok = setClipboardText(pageUrl);
             close();
-            showToast(ok ? '已复制，打开 YTDLnis 粘贴即可' : '复制失败', { type: ok ? 'info' : 'error', duration: 2500 });
+            showToast(ok ? T('已复制，打开 YTDLnis 粘贴即可') : T('复制失败'), { type: ok ? 'info' : 'error', duration: 2500 });
         });
     }
 
@@ -1822,33 +2028,33 @@ const INLINE_ICONS = {
     function copyVideoLink() {
         try {
             let link = location.href;
-            let label = '本页链接';
+            let label = T('本页链接');
             if (!isSensitivePage()) {
                 const found = detectPageMedia();
                 const videos = found.filter(u => isVideoUrl(u) || /\.m3u8/i.test(u));
                 if (videos.length) {
                     link = videos.find(u => /\.m3u8/i.test(u)) || videos[0];
-                    label = '视频链接';
+                    label = T('视频链接');
                 } else if (found.length && isImageUrl(found[0])) {
                     // 仅图片时仍复制本页 URL 更实用（YTDLnis 等按页面解析）
                     link = location.href;
-                    label = '本页链接';
+                    label = T('本页链接');
                 }
             }
             if (!link || !/^https?:\/\//i.test(link)) {
-                showToast('没有可复制的有效链接', { type: 'error', duration: 1500 });
+                showToast(T('没有可复制的有效链接'), { type: 'error', duration: 1500 });
                 return;
             }
             const ok = setClipboardText(link);
             if (ok) {
                 const short = link.length > 42 ? link.slice(0, 40) + '…' : link;
-                showToast(`已复制${label}：${short}`, { type: 'info', duration: 2200 });
+                showToast(T('已复制{0}：{1}', label, short), { type: 'info', duration: 2200 });
             } else {
-                showToast('复制失败，请手动选择地址栏复制', { type: 'error', duration: 2500 });
+                showToast(T('复制失败，请手动选择地址栏复制'), { type: 'error', duration: 2500 });
             }
         } catch (err) {
             console.warn('[EdgeDL] 复制链接失败', err);
-            showToast('复制失败', { type: 'error', duration: 2000 });
+            showToast(T('复制失败'), { type: 'error', duration: 2000 });
         }
     }
 
@@ -2134,7 +2340,7 @@ const INLINE_ICONS = {
 
                 let url = isVideo ? getBestVideoUrl(target) : getBestImageUrl(target);
                 if (!url) {
-                    showToast('未找到可下载地址', { type: 'error', duration: 1800 });
+                    showToast(T('未找到可下载地址'), { type: 'error', duration: 1800 });
                     return;
                 }
                 if (!isVideo && typeof upgradeImageUrl === 'function') {
@@ -2208,7 +2414,7 @@ const INLINE_ICONS = {
 
                 const btn = document.createElement('div');
                 btn.className = 'edgedl-float-btn edgedl-float-video';
-                btn.title = '下载视频（EdgeDL）';
+                btn.title = T('下载视频（EdgeDL）');
                 const svgSize = isMobile ? 18 : 15;
                 btn.innerHTML = `<svg width="${svgSize}" height="${svgSize}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
                 styleBtn(btn, true);
@@ -2265,7 +2471,7 @@ const INLINE_ICONS = {
 
             const btn = document.createElement('div');
             btn.className = 'edgedl-float-btn';
-            btn.title = '下载图片（EdgeDL）';
+            btn.title = T('下载图片（EdgeDL）');
             const svgSize = isMobile ? 18 : 15;
             btn.innerHTML = `<svg width="${svgSize}" height="${svgSize}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
             styleBtn(btn, false);
@@ -2371,12 +2577,12 @@ const INLINE_ICONS = {
     /** 检测本页媒体（视频 + 图片）并接管下载（菜单与设置面板共用） */
     function actionDetectAndDownload() {
         if (isSensitivePage()) {
-            showToast('当前为敏感页面（登录/支付/购物等），已禁止媒体嗅探', { type: 'info', duration: 2500 });
+            showToast(T('当前为敏感页面（登录/支付/购物等），已禁止媒体嗅探'), { type: 'info', duration: 2500 });
             return;
         }
         const found = detectPageMedia();
         if (!found.length) {
-            showToast('未检测到可接管的媒体链接', { type: 'info', duration: 1500 });
+            showToast(T('未检测到可接管的媒体链接'), { type: 'info', duration: 1500 });
             return;
         }
         const target = found.find((u) => /\.m3u8/i.test(u))
@@ -2385,29 +2591,29 @@ const INLINE_ICONS = {
         const title = extractMediaTitle();
         const filename = sanitizeFilename(title, target);
         const isImg = isImageUrl(target) && !isVideoUrl(target);
-        showToast('检测到 ' + found.length + ' 个媒体源，正在接管' + (isImg ? '图片' : '视频') + (title ? '：' + title.slice(0, 18) : ''), { type: 'info', duration: 1800 });
+        showToast(T('检测到 {0} 个媒体源，正在接管{1}{2}', found.length, T(isImg ? '图片' : '视频'), (title ? T('：{0}', title.slice(0, 18)) : '')), { type: 'info', duration: 1800 });
         void requestDownload(target, filename);
     }
 
     /** 检测本页媒体并用 VLC 播放（菜单与设置面板共用） */
     function actionDetectVLC() {
         if (isSensitivePage()) {
-            showToast('当前为敏感页面（登录/支付/购物等），已禁止媒体嗅探', { type: 'info', duration: 2500 });
+            showToast(T('当前为敏感页面（登录/支付/购物等），已禁止媒体嗅探'), { type: 'info', duration: 2500 });
             return;
         }
         const found = detectPageMedia();
         const videos = found.filter((u) => isVideoUrl(u) || /\.m3u8/i.test(u));
         if (!videos.length) {
             if (found.length) {
-                showToast('本页只有图片，请用「检测本页媒体并接管」下载', { type: 'info', duration: 2200 });
+                showToast(T('本页只有图片，请用「检测本页媒体并接管」下载'), { type: 'info', duration: 2200 });
             } else {
-                showToast('未检测到可播放的视频链接', { type: 'info', duration: 1500 });
+                showToast(T('未检测到可播放的视频链接'), { type: 'info', duration: 1500 });
             }
             return;
         }
         const target = videos.find((u) => /\.m3u8/i.test(u)) || videos[0];
         const title = extractMediaTitle();
-        showToast('正在用 VLC 播放' + (title ? '：' + title.slice(0, 18) : ''), { type: 'info', duration: 1800 });
+        showToast(T('正在用 VLC 播放{0}', (title ? T('：{0}', title.slice(0, 18)) : '')), { type: 'info', duration: 1800 });
         openInVLC(target);
     }
 
@@ -2434,9 +2640,9 @@ const INLINE_ICONS = {
             } catch (e) {
                 console.warn('[EdgeDL] 移除悬浮按钮失败', e);
             }
-            showToast('已关闭悬浮下载按钮', { type: 'info', duration: 1800 });
+            showToast(T('已关闭悬浮下载按钮'), { type: 'info', duration: 1800 });
         } else {
-            showToast('已开启悬浮下载按钮，请刷新页面生效', { type: 'info', duration: 2200 });
+            showToast(T('已开启悬浮下载按钮，请刷新页面生效'), { type: 'info', duration: 2200 });
         }
         return next;
     }
@@ -2458,7 +2664,7 @@ const INLINE_ICONS = {
         const btn = document.getElementById(FAB_ELEM_ID);
         if (btn) applyFabLockVisual(btn, next);
         if (!silent) {
-            showToast(next ? '设置按钮已锁定位置' : '设置按钮已解锁，可拖动', { type: 'info', duration: 1600 });
+            showToast(next ? T('设置按钮已锁定位置') : T('设置按钮已解锁，可拖动'), { type: 'info', duration: 1600 });
         }
         return next;
     }
@@ -2568,7 +2774,7 @@ const INLINE_ICONS = {
         const btn = document.createElement('button');
         btn.id = FAB_ELEM_ID;
         btn.type = 'button';
-        btn.setAttribute('aria-label', 'EdgeDL 下载接管 设置');
+        btn.setAttribute('aria-label', T('EdgeDL 下载接管 设置'));
         btn.style.cssText = [
             'position:fixed',
             'z-index:2147483645',
@@ -2623,6 +2829,14 @@ const INLINE_ICONS = {
         document.getElementById(PANEL_ELEM_ID)?.remove();
     }
 
+    /** 切面板语言：写回存储后整块重开面板，行文案 / 工具区 / 标题一次换完 */
+    function switchPanelLang(k) {
+        if (!__edgedlLang.set(k)) return;
+        if (!document.getElementById(PANEL_ELEM_ID)) return;
+        try { MP.open(); return; } catch (_) { /* 落到直接重开 */ }
+        try { void showSettingsPanel(); } catch (_) { }
+    }
+
     /** 页面内设置面板：动作与 Tampermonkey 菜单命令一一对应 */
     async function showSettingsPanel() {
         closeSettingsPanel();
@@ -2647,14 +2861,30 @@ const INLINE_ICONS = {
         const header = document.createElement('div');
         header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;';
         const title = document.createElement('div');
-        title.style.cssText = 'font-size:16px;font-weight:600;';
-        title.textContent = 'EdgeDL 下载接管 设置';
+        title.style.cssText = 'font-size:16px;font-weight:600;min-width:0;flex:1 1 auto;';
+        title.textContent = T('EdgeDL 下载接管 设置');
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.textContent = '✕';
         closeBtn.style.cssText = 'border:none;background:transparent;font-size:18px;line-height:1;color:#6b7280;padding:4px 8px;cursor:pointer;';
         closeBtn.addEventListener('click', closeSettingsPanel);
+
+        // 标题栏语言切换：中 / EN / FR，当前语言高亮
+        const langBox = document.createElement('div');
+        langBox.style.cssText = 'display:flex;gap:4px;align-items:center;margin-left:auto;margin-right:8px;flex:0 0 auto;';
+        __edgedlLang.langs.forEach((k) => {
+            const on = __edgedlLang.lang === k;
+            const lb = document.createElement('button');
+            lb.type = 'button';
+            lb.textContent = __edgedlLang.labels[k];
+            lb.title = __edgedlLang.titles[k];
+            lb.style.cssText = 'border:1px solid ' + (on ? '#2563eb' : '#e5e7eb') + ';background:' + (on ? '#2563eb' : '#fff') + ';color:' + (on ? '#fff' : '#4b5563') + ';border-radius:8px;padding:3px 7px;font-size:12px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;';
+            lb.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); switchPanelLang(k); });
+            langBox.appendChild(lb);
+        });
+
         header.appendChild(title);
+        header.appendChild(langBox);
         header.appendChild(closeBtn);
         card.appendChild(header);
 
@@ -2680,54 +2910,54 @@ const INLINE_ICONS = {
             return b;
         };
 
-        addRow('更改默认下载器', '', () => {
+        addRow(T('更改默认下载器'), '', () => {
             closeSettingsPanel();
             void showDownloadPicker(() => { });
         });
-        addRow('切换本站接管状态', '控制当前站点是否由 EdgeDL 接管下载', async () => {
+        addRow(T('切换本站接管状态'), T('控制当前站点是否由 EdgeDL 接管下载'), async () => {
             const added = await toggleSiteIntercept();
             closeSettingsPanel();
-            showToast(added ? '已禁止接管本站' : '已允许接管本站', { type: 'info', duration: 1500 });
+            showToast(added ? T('已禁止接管本站') : T('已允许接管本站'), { type: 'info', duration: 1500 });
         });
-        addRow('检测本页媒体并接管', '嗅探视频与图片后交给下载器', () => {
+        addRow(T('检测本页媒体并接管'), T('嗅探视频与图片后交给下载器'), () => {
             closeSettingsPanel();
             actionDetectAndDownload();
         });
-        addRow('检测本页媒体并用 VLC 播放', '只取视频流（含 m3u8）', () => {
+        addRow(T('检测本页媒体并用 VLC 播放'), T('只取视频流（含 m3u8）'), () => {
             closeSettingsPanel();
             actionDetectVLC();
         });
-        addRow('提取本页链接并用 YTDLnis 下载', '适合 YouTube / Bilibili / TikTok 等页面', () => {
+        addRow(T('提取本页链接并用 YTDLnis 下载'), T('适合 YouTube / Bilibili / TikTok 等页面'), () => {
             closeSettingsPanel();
             openInYTDLnis(location.href);
         });
-        addRow('复制视频链接', '复制检测到的视频地址到剪贴板', () => {
+        addRow(T('复制视频链接'), T('复制检测到的视频地址到剪贴板'), () => {
             closeSettingsPanel();
             copyVideoLink();
         });
-        addRow('悬浮下载按钮：' + (floatOn ? '已开启' : '已关闭'), '点击切换（图片 / 视频角标），开启后需刷新页面生效', () => {
+        addRow(T('悬浮下载按钮：{0}', T(floatOn ? '已开启' : '已关闭')), T('点击切换（图片 / 视频角标），开启后需刷新页面生效'), () => {
             void toggleFloatButtons();
             closeSettingsPanel();
         });
 
-        const lockRow = addRow(locked ? '🔒 设置按钮已锁定' : '🔓 设置按钮可拖动', '长按按钮 0.6 秒也可切换；锁定后不会误拖', async () => {
+        const lockRow = addRow(T(locked ? '🔒 设置按钮已锁定' : '🔓 设置按钮可拖动'), T('长按按钮 0.6 秒也可切换；锁定后不会误拖'), async () => {
             const next = await setFabLocked(!(await getFabLocked()), false);
             const labelEl = lockRow.firstElementChild;
-            if (labelEl) labelEl.textContent = next ? '🔒 设置按钮已锁定' : '🔓 设置按钮可拖动';
+            if (labelEl) labelEl.textContent = T(next ? '🔒 设置按钮已锁定' : '🔓 设置按钮可拖动');
         });
 
-        addRow('隐藏悬浮设置按钮', '之后可用 Tampermonkey 菜单「显示悬浮设置按钮」恢复', () => {
+        addRow(T('隐藏悬浮设置按钮'), T('之后可用 Tampermonkey 菜单「显示悬浮设置按钮」恢复'), () => {
             void (async () => {
                 await GM_setValue(FAB_ENABLED_KEY, false);
                 document.getElementById(FAB_ELEM_ID)?.remove();
                 closeSettingsPanel();
-                showToast('已隐藏悬浮设置按钮，可从 Tampermonkey 菜单恢复', { type: 'info', duration: 2200 });
+                showToast(T('已隐藏悬浮设置按钮，可从 Tampermonkey 菜单恢复'), { type: 'info', duration: 2200 });
             })();
         });
 
         const foot = document.createElement('div');
         foot.style.cssText = 'margin-top:10px;font-size:12px;color:#9ca3af;text-align:center;';
-        foot.textContent = 'EdgeDL 2.4.1-fab · 与 Tampermonkey 菜单命令一致';
+        foot.textContent = T('EdgeDL 2.4.1-fab · 与 Tampermonkey 菜单命令一致');
         card.appendChild(foot);
 
         host.appendChild(card);

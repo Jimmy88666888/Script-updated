@@ -7658,14 +7658,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     <div class="ets-section-title">⑦ 快捷键</div>
                     <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
                     <label>打开设置: <span id="ets-hotkeySettings" class="ets-kbd">${config.hotkeySettings}</span> <button id="ets-setSettingsKey" class="ets-mini-btn">修改</button></label>
-                    <div class="ets-subhead">全部快捷键</div>
-                    <label><span class="ets-kbd" data-hk="toggle">${config.hotkeyToggle}</span>　显示 / 隐藏剧名标题（可在上面改键）</label>
-                    <label><span class="ets-kbd" data-hk="settings">${config.hotkeySettings}</span>　打开 / 关闭本设置面板（可在上面改键）</label>
-                    <label><span class="ets-kbd">Ctrl+Alt+I</span>　打开 / 关闭本设置面板（固定快捷键，不可改）</label>
-                    <label><span class="ets-kbd">Esc</span>　关闭本面板；改键时取消录入；退出 CSS 全屏</label>
-                    <label><span class="ets-kbd">数字区 *</span>　面板内容上移一段</label>
-                    <label><span class="ets-kbd">数字区 /</span>　面板内容下移一段</label>
-                    <div class="ets-hint">点「修改」后按任意组合键即录入（Esc 取消）；数字区 * / 仅在面板打开时生效，也可直接用鼠标滚轮。</div>
+                    <div class="ets-hint">面板滚动：数字小键盘 <span class="ets-kbd">*</span> 上移　<span class="ets-kbd">/</span> 下移</div>
                 </section>
 
                 <section class="ets-section">
@@ -8347,15 +8340,6 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         header.addEventListener('touchend', end);
     }
 
-    // 快捷键清单：改键后把「全部快捷键」里的显示同步成当前组合
-    function syncHotkeyLabels() {
-        if (!panelEl) return;
-        try {
-            panelEl.querySelectorAll('[data-hk="toggle"]').forEach(function (el) { el.textContent = config.hotkeyToggle; });
-            panelEl.querySelectorAll('[data-hk="settings"]').forEach(function (el) { el.textContent = config.hotkeySettings; });
-        } catch (e) {}
-    }
-
     // 快捷键捕获
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -8388,7 +8372,6 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     panelEl.querySelector('#ets-hotkeySettings').textContent = combo;
                 }
                 saveConfig();
-                syncHotkeyLabels();
                 waitingForKey = null;
             }
             return;

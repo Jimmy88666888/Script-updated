@@ -129,13 +129,13 @@ function __mkMPanel(key, titleText) {
     box.style.cssText = 'margin:14px 0 4px;padding-top:10px;border-top:1px dashed rgba(127,127,127,.45);'
       + 'font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;';
     var hd = document.createElement('div');
-    hd.textContent = '🧰 工具';
+    hd.textContent = T('🧰 工具');
     hd.style.cssText = 'font-size:12px;opacity:.7;margin:0 0 8px 2px;';
     box.appendChild(hd);
     tools.forEach(function (t) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.textContent = t.label;
+      b.textContent = T(t.label);
       b.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:0 0 6px;padding:11px 12px;min-height:42px;'
         + 'text-align:left;font:inherit;color:inherit;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.4);'
         + 'border-radius:9px;cursor:pointer;-webkit-tap-highlight-color:transparent;';
@@ -335,6 +335,637 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   const K_BL = 'gt_hosts_bl';           // 与剧集 / 字幕 / 手势三套脚本共用的黑名单
   const K_LEGACY_OFF = 'sg:off';        // 旧版「停用本站」，启动时并入黑名单
   const K_SITES = 'sg.sites';           // 有规则的站点索引，导出「全部」时按它遍历
+
+  /* ===================== 界面语言：中 / EN / FR =====================
+     lang 存 GM 存储（key sg-lang），GM 读写不可用时回落 localStorage；默认中文。
+     字典以中文原文为键：T() 取译文，TF() 再替换 {占位} 里的动态值；
+     规则里保存的类别、模式仍是中文内部值，只在显示时翻译。 */
+  const K_LANG = 'sg-lang';              // 面板语言偏好键（zh / en / fr）
+  const LANGS = ['zh', 'en', 'fr'];      // 支持的语言，首个为默认中文
+  const LANG_LABEL = { zh: '中', en: 'EN', fr: 'FR' };  // 切换控件上的三段标签
+
+  // 读语言偏好：GM 存储优先，其次 localStorage；空值或非法值回落 zh
+  function readLang() {
+    let v = '';
+    try { v = String(GM_getValue(K_LANG, '') || ''); } catch (e) { v = ''; }
+    if (!v) { try { v = String(localStorage.getItem(K_LANG) || ''); } catch (e) { v = ''; } }
+    v = String(v).trim().toLowerCase().slice(0, 2);
+    return LANGS.indexOf(v) === -1 ? 'zh' : v;
+  }
+
+  // 写语言偏好：GM 与 localStorage 双写，任一处失败不影响另一处
+  function saveLang(v) {
+    LANG = LANGS.indexOf(v) === -1 ? 'zh' : v;
+    try { GM_setValue(K_LANG, LANG); } catch (e) {}
+    try { localStorage.setItem(K_LANG, LANG); } catch (e) {}
+  }
+
+  let LANG = readLang();                 // 当前界面语言（zh / en / fr）
+
+  const I18N = {
+    en: {
+      "站点设置守护": "Settings Guard",
+      "未知站点": "Unknown site",
+      "规则": "Rules",
+      "记录": "Record",
+      "名单": "Lists",
+      "备份": "Backup",
+      "说明": "About",
+      "中文": "Chinese",
+      "英文": "English",
+      "法文": "French",
+      "未知": "Unknown",
+      "(空)": "(empty)",
+      "（空）": "(empty)",
+      "其他": "Other",
+      "其他设置": "Other settings",
+      "开": "On",
+      "关": "Off",
+      "已静音": "Muted",
+      "有声": "Sound on",
+      "自动": "Auto",
+      "最高": "Highest",
+      "杜比视界": "Dolby Vision",
+      "简体中文": "Simplified Chinese",
+      "繁体中文": "Traditional Chinese",
+      "日文": "Japanese",
+      "韩文": "Korean",
+      "关闭": "Off",
+      "隐藏": "Hidden",
+      "铺满": "Fill",
+      "适应": "Fit",
+      "拉伸": "Stretch",
+      "默认": "Default",
+      "宽屏": "Wide",
+      "标准": "Normal",
+      "高": "High",
+      "中": "Medium",
+      "低": "Low",
+      "已启用": "Enabled",
+      "（cookie）": " (cookie)",
+      "、": ", ",
+      "；": "; ",
+      "黑名单": "Blacklist",
+      "整页不启用，脚本不装任何拦截": "Whole page disabled, no guards installed",
+      "白名单（自定义）": "Whitelist (custom)",
+      "白名单（内置默认）": "Whitelist (built-in)",
+      "未列入": "Not listed",
+      "不启用，可从下方一键加入白名单": "Disabled; add it to the whitelist below",
+      "保持": "Hold",
+      "强制": "Force",
+      "仅观察": "Observe",
+      "点击切换：保持（站点写不进来）/ 强制（替它改写）/ 仅观察": "Click to cycle: Hold (site cannot write) / Force (rewrite with yours) / Observe",
+      "自动识别": "Auto-detect",
+      "保存": "Save",
+      "取消": "Cancel",
+      "改": "Edit",
+      "改这一项的值": "Edit this value",
+      "删": "Del",
+      "已删除": "Deleted",
+      "已改值，刷新后完整生效": "Value changed; reload to apply fully",
+      "原始值：{v}": "Raw value: {v}",
+      "模式：{m}{c}": "Mode: {m}{c}",
+      "类别：未识别": "Category: unrecognized",
+      "原始 key：{k}": "Raw key: {k}",
+      "页面回纠正": "UI fix",
+      "JSON 数组 · {n} 项": "JSON array · {n} items",
+      "JSON 对象 · {n} 项": "JSON object · {n} keys",
+      "1 倍（正常）": "1x (normal)",
+      "{n} 倍": "{n}x",
+      "{n}（秒）": "{n} s",
+      "已保存的设置 · {n}": "Saved settings · {n}",
+      "storage 规则 · {n}": "storage rules · {n}",
+      "cookie 规则 · {n}": "cookie rules · {n}",
+      "ui 回纠正 · {n}": "UI fixes · {n}",
+      "{cat}（页面回纠正）": "{cat} · UI fix",
+      " ｜应为 {v}": " | expected {v}",
+      " ｜不应含 {v}": " | must not contain {v}",
+      "点 {q}{d}": "Click {q}{d}",
+      "限 {v}": "Only {v}",
+      "读属性 {v}": "Read attr {v}",
+      "{n} 天": "{n} days",
+      "手动添加 storage 规则": "Add a storage rule manually",
+      "key，例如 player_quality": "key, e.g. player_quality",
+      "value（可留空），例如 1080": "value (optional), e.g. 1080",
+      "添加": "Add",
+      "key 不能为空": "Key cannot be empty",
+      "刷新页面": "Reload page",
+      "已添加": "Added",
+      "手动添加 cookie 规则": "Add a cookie rule manually",
+      "cookie 名，例如 quality": "cookie name, e.g. quality",
+      "值（可留空），例如 1080p": "value (optional), e.g. 1080p",
+      "path，默认 /": "path, default /",
+      "有效天数，默认 365": "days valid, default 365",
+      "添加 cookie 规则": "Add cookie rule",
+      "cookie 名不能为空": "Cookie name cannot be empty",
+      "已添加 cookie 规则，刷新后生效": "Cookie rule added; reload to apply",
+      "手动添加 ui 回纠正": "Add a UI fix manually",
+      "检测选择器，例如 .quality-btn": "check selector, e.g. .quality-btn",
+      "要点的选择器，例如 .quality-list li[data-q=\"1080\"]": "click selector, e.g. .quality-list li[data-q=\"1080\"]",
+      "期望文本（检测元素里应含），可留空": "expected text (must appear in the checked element), optional",
+      "不应含的文本，可留空（填了优先按它判断）": "text that must not appear, optional (takes priority)",
+      "限定页面正则，可留空": "page URL regex, optional",
+      "添加 ui 规则": "Add UI rule",
+      "检测选择器和点击选择器都要填": "Both check and click selectors are required",
+      "检测选择器写法不合法": "Invalid check selector",
+      "点击选择器写法不合法": "Invalid click selector",
+      "限定页面正则不合法": "Invalid page regex",
+      "已添加 ui 规则，刷新后生效": "UI rule added; reload to apply",
+      "清空": "Clear",
+      "清空本站全部规则": "Clear all rules for this site",
+      "再点一次确认清空": "Click again to confirm",
+      "已清空本站规则（storage / cookie / ui）": "Cleared all rules for this site (storage / cookie / ui)",
+      "规则按主域保存（{site}），同主域的页面与 iframe 共用一份。「保持」= 站点怎么写都无效；「强制」= 替它改写成你的值；「仅观察」= 只记录不干预。": "Rules are saved per main domain ({site}); pages and iframes of that domain share them. Hold = the site cannot write new values; Force = rewrite with your value; Observe = record only, never interfere.",
+      "想停用本站或加进名单，去「名单」页。": "To disable this site or list it, open the Lists tab.",
+      "记录窗口已到，数据仍在，点「结束并分析」": "Recording window closed; data is kept — click Finish & analyze",
+      "已记录 {u} 秒（窗口还剩 {l} 秒，到时只是提醒，不会丢数据）": "Recorded {u} s (window left: {l} s; it is only a reminder, no data is lost)",
+      "已记录 {u} 秒（窗口已到，数据保留中）": "Recorded {u} s (window reached; data is kept)",
+      "第一步 · 抓取": "Step 1 · Capture",
+      "正在记录「{h}」。现在去把要记住的设置改一遍，改完回来点结束。": "Recording on \"{h}\". Change the settings you want kept, then come back and click Finish.",
+      "结束并分析": "Finish & analyze",
+      "放弃": "Discard",
+      "开始记录": "Start recording",
+      "记录窗口": "Record window",
+      "{n} 秒": "{n} s",
+      "窗口：{n} 秒": "Window: {n} s",
+      "本次改动 · {n} 项（点 chip 勾选 / 取消）": "Changes · {n} (tap a chip to toggle)",
+      "本次改动 · 0": "Changes · 0",
+      "结束记录后，这里只列出识别为主要设置的项；日志、设备指纹、播放统计等运行态数据已自动排除。\n分数 = 变没变 + 写入次数 + 值形态。": "After recording, only items detected as main settings are listed; runtime data such as logs, device fingerprints and playback stats is excluded automatically.\nScore = changed or not + write count + value shape.",
+      "{cat} · {n} 项": "{cat} · {n}",
+      "分数 {n}（{lv}）": "Score {n} ({lv})",
+      "类别：{cat}": "Category: {cat}",
+      "记录前没有这一项": "Absent before recording",
+      "原值：{v}": "Before: {v}",
+      "写入 {n} 次": "Writes: {n}",
+      "取值 {n} 种": "Distinct values: {n}",
+      "应用选中": "Apply selected",
+      "全选": "Select all",
+      "全不选": "Select none",
+      "还没勾选任何项：勾好再点「应用选中」": "Nothing is ticked yet: tick some items, then click Apply selected",
+      "已启用 {n} 条规则（强制写回，稍后还会自动再刷几次）": "Enabled {n} rules (forced write-back; will re-apply a few more times)",
+      "值相对记录前确实变了": "Value really changed since baseline",
+      "记录期间新出现": "Appeared during recording",
+      "key 名像设置项": "Key name looks like a setting",
+      "站点下发配置参数，不是你的设置": "Player-pushed config, not your setting",
+      "key 名像运行态数据（日志/指纹/统计等）": "Key name looks like runtime data (logs/fingerprint/stats)",
+      "取值 {n} 种，像枚举": "{n} distinct values, looks enumerable",
+      "取值 {n} 种，过于发散": "{n} distinct values, too scattered",
+      "写入 {n} 次，像进度/心跳": "{n} writes, looks like progress/heartbeat",
+      "值像 UUID/时间戳/缓存": "Value looks like UUID/timestamp/cache",
+      "还没有保存任何设置。\n在「记录」页改一次设置，或在下面手动添加。": "Nothing saved yet.\nChange a setting on the Record tab, or add a rule manually below.",
+      "还没有 storage 规则。\n切到「记录」页，改一次设置让脚本自己找。": "No storage rules yet.\nSwitch to the Record tab and change a setting so the script can find it.",
+      "还没有 cookie 规则。\n站点把设置写进 cookie 时才用得上，也可以在下面手动加。": "No cookie rules yet.\nNeeded only when a site stores settings in cookies; you can also add one below.",
+      "还没有 ui 规则。\n给「接口下发、存储里看不到」的设置用：检测到选项不对就替它点一下。": "No UI fixes yet.\nFor settings pushed by an API and invisible in storage: if the option looks wrong, the script clicks it for you.",
+      "抓不到东西，通常是三种情况：设置写进 IndexedDB；设置由接口参数下发；设置写在本页的另一个 iframe 里——那种情况要打开那个帧的菜单（带 ·域名）单独记录一次。": "If nothing is captured, it is usually one of three cases: the setting is written to IndexedDB; it is pushed via API params; it lives in another iframe of this page — then open that frame's panel (labelled ·domain) and record there separately.",
+      "已自动排除日志、指纹、统计等运行态项；列出的主要设置默认已勾（亮边）。点 chip 勾选 / 取消，或先「全选」，勾好后点「应用选中」；悬停 / 长按 chip 看原始 key。": "Runtime items (logs, fingerprints, stats) are excluded automatically; listed main settings are pre-ticked (bright border). Tap a chip to toggle, or Select all, then Apply selected; hover / long-press a chip for the raw key.",
+      "已在白名单": "In whitelist",
+      "加入白名单": "Add to whitelist",
+      "已在黑名单": "In blacklist",
+      "加入黑名单": "Add to blacklist",
+      "移出名单": "Remove from lists",
+      "已加入白名单，同时移出黑名单；刷新后生效": "Added to whitelist and removed from blacklist; reload to apply",
+      "已加入黑名单，同时移出白名单；刷新后生效": "Added to blacklist and removed from whitelist; reload to apply",
+      "已移出名单；刷新后生效": "Removed from lists; reload to apply",
+      "手动添加域名": "Add a domain manually",
+      "域名，例如 example.com（带子域会自动归一到主域）": "domain, e.g. example.com (subdomains collapse to the main domain)",
+      "把该域名加入白名单": "Add domain to whitelist",
+      "把该域名加入黑名单": "Add domain to blacklist",
+      "先填域名": "Enter a domain first",
+      "已加入白名单：{h}（刷新后生效）": "Added to whitelist: {h} (reload to apply)",
+      "已加入黑名单：{h}（刷新后生效）": "Added to blacklist: {h} (reload to apply)",
+      "自定义白名单 · {n}": "Custom whitelist · {n}",
+      "还没有自定义白名单。\n内置默认白名单已覆盖主流视频站，陌生站用上面的「加入白名单」。": "No custom whitelist entries yet.\nThe built-in list covers major video sites; for an unfamiliar site use Add to whitelist above.",
+      "通配：所有站点都启用": "Wildcard: enabled on all sites",
+      "已移出白名单": "Removed from whitelist",
+      "所有站点启用（*）": "Enable on all sites (*)",
+      "取消全站启用": "Disable on all sites",
+      "已更新，刷新后生效": "Updated; reload to apply",
+      "黑名单 · {n}": "Blacklist · {n}",
+      "黑名单为空。\n黑名单优先于白名单，命中的站点整页不启用。": "Blacklist is empty.\nThe blacklist overrides the whitelist: a matching site stays fully disabled.",
+      "已移出黑名单": "Removed from blacklist",
+      "内置默认白名单 · {n}": "Built-in whitelist · {n}",
+      "导出": "Export",
+      "导出本页": "Export this page",
+      "{how}：{n} 个站点规则 + 名单 {m} 条": "{how}: {n} site rule set(s) + {m} list entries",
+      "{how}：{n} 个站点{l}": "{how}: {n} site(s){l}",
+      "（{list}…）": " ({list}…)",
+      "导出全部站点": "Export all sites",
+      "复制全部到剪贴板": "Copy all to clipboard",
+      "已复制 {n} 字符": "Copied {n} characters",
+      "复制失败，改用导出": "Copy failed; use export instead",
+      "导入": "Import",
+      "把备份 JSON 粘到这里，或点下面的「选择文件」": "Paste backup JSON here, or choose a file below",
+      "选择文件…": "Choose file…",
+      "已读入 {f}，点「导入」确认": "Loaded {f}; click Import to confirm",
+      "读取文件失败": "Failed to read file",
+      "先粘贴 JSON 或选择文件": "Paste JSON or choose a file first",
+      "JSON 解析失败：{e}": "JSON parse failed: {e}",
+      "不是有效的 JSON 对象": "Not a valid JSON object",
+      "不是本脚本的备份（app = {a}）": "Not a backup from this script (app = {a})",
+      "备份里既没有 sites 也没有 hosts": "Backup has neither sites nor hosts",
+      "导入完成：{s} 站，新增 {a} 项 / 覆盖 {r} 项，名单 +{n} 条（刷新后生效）": "Import done: {s} site(s), {a} added / {r} replaced, {n} list entries added (reload to apply)",
+      "云盘同步": "Cloud sync",
+      "另存到 OneDrive 文件夹…": "Save into a OneDrive folder…",
+      "已取消": "Cancelled",
+      "已下载，请手动移到 OneDrive 同步文件夹": "Downloaded; move it to your OneDrive sync folder",
+      "已保存到所选文件夹（选 OneDrive 目录即自动同步）": "Saved to the chosen folder (pick a OneDrive folder to sync automatically)",
+      "下载": "Downloaded",
+      "失败": "Failed",
+      "已保存": "Saved",
+      "JSON 备份": "JSON backup",
+      "快捷键": "Shortcuts",
+      "打开 / 关闭本面板": "Open / close this panel",
+      "关闭本面板（改值输入框里为取消本次修改）": "Close panel (in the value box: cancel the edit)",
+      "改值输入框里保存新值": "Save the new value in the value box",
+      "NumpadMultiply（兼容 *）": "NumpadMultiply (or *)",
+      "NumpadDivide（兼容 /）": "NumpadDivide (or /)",
+      "面板内容上滚": "Scroll panel up",
+      "面板内容下滚": "Scroll panel down",
+      "当前帧": "Current frame",
+      "完整主机名": "Full hostname",
+      "主域": "Main domain",
+      "规则存储键": "Rules storage key",
+      "规则数": "Rules count",
+      "本站状态": "Site status",
+      "白名单键": "Whitelist key",
+      "黑名单键": "Blacklist key",
+      "运行平台": "Platform",
+      " · 顶层": " · top frame",
+      " · iframe": " · iframe",
+      "（共用）": " (shared)",
+      "手机版": "Mobile",
+      "电脑版": "Desktop",
+      "storage {s} ／ cookie {c} ／ ui {u}": "storage {s} / cookie {c} / ui {u}",
+      "三步用法": "Three steps",
+      "能管什么": "What it covers",
+      "启用范围": "Where it runs",
+      "备份与迁移": "Backup & migration",
+      "注意": "Notes",
+      "切换为全高": "Switch to full height",
+      "切换为半高": "Switch to half height",
+      "🧰 工具": "🧰 Tools",
+      "⏺ 开始记录设置变化": "⏺ Start recording changes",
+      "✅ 结束并分析": "✅ Finish & analyze",
+      "💾 备份 / 导入设置": "💾 Backup / import settings",
+      "开始记录，改完设置回面板点「结束并分析」": "Recording started; change settings, then click Finish & analyze in the panel",
+      "已加入白名单并移出黑名单，刷新生效": "Added to whitelist and removed from blacklist; reload to apply",
+      "已加入黑名单并移出白名单，刷新生效": "Added to blacklist and removed from whitelist; reload to apply",
+      "已移出名单，刷新生效": "Removed from lists; reload to apply",
+      "清晰度": "Quality",
+      "音量": "Volume",
+      "静音": "Mute",
+      "倍速": "Speed",
+      "弹幕开关": "Danmaku on/off",
+      "弹幕透明度": "Danmaku opacity",
+      "弹幕速度": "Danmaku speed",
+      "弹幕字号": "Danmaku font size",
+      "弹幕区域": "Danmaku area",
+      "弹幕屏蔽": "Danmaku filter",
+      "弹幕": "Danmaku",
+      "字幕开关": "Subtitles on/off",
+      "字幕": "Subtitles",
+      "画面比例": "Aspect ratio",
+      "镜像翻转": "Mirror/flip",
+      "自动连播": "Autoplay next",
+      "记忆播放": "Resume position",
+      "循环": "Loop",
+      "画中画": "Picture-in-picture",
+      "音轨": "Audio track",
+      "亮度": "Brightness",
+      "对比度": "Contrast",
+      "HDR": "HDR",
+      "跳过片头": "Skip intro",
+      "全屏": "Fullscreen",
+      "音量增强": "Volume boost",
+      "存储变更记录": "Storage change log",
+      "日志记录": "Log records",
+      "站点配置": "Site config",
+      "播放器下发配置": "Player-pushed config",
+      "偏好开关": "Preference flags",
+      "播放器设置": "Player settings",
+      "还没有开始记录": "Recording has not started",
+      "本站未启用（{s}）：没装任何拦截，规则改了也不生效；去「名单」页加入白名单，刷新后生效。": "Not enabled on this site ({s}): no guards installed, rule changes do nothing. Add the site to the whitelist on the Lists tab, then reload.",
+      "模式：{m}": "Mode: {m}",
+      "1. 打开站点，点「记录」→「开始记录」；\n2. 把要记住的设置改一遍（清晰度、弹幕、倍速……），别刷新页面；\n3. 点「结束并分析」，勾选候选 →「应用选中」→ 刷新验证。": "1. Open the site, go to Record → Start recording;\n2. Change the settings you want kept (quality, danmaku, speed…); do not reload the page;\n3. Click Finish & analyze, tick the candidates → Apply selected → reload to verify.",
+      "能管：localStorage / sessionStorage / cookie 里的设置项，以及页面上可见的选项控件。\n管不了：IndexedDB、请求参数下发的设置（这类改用 ui 回纠正，每次进页面点回去）。\n规则按主域存，同主域的主站、移动站、播放器 iframe 共用一份。": "Covers: settings in localStorage / sessionStorage / cookies, plus visible option controls on the page.\nCannot cover: IndexedDB, or settings pushed via request params (use a UI fix instead, re-clicked on each page load).\nRules are stored per main domain and shared by the desktop site, mobile site and player iframes of that domain.",
+      "只在白名单站点运行，内置默认白名单已覆盖国内外主流视频站。\n陌生站点从油猴菜单「名单：一键加入白名单」启用，或在「名单」页操作。\n黑名单优先于白名单，键 gt_hosts_bl 与剧集 / 字幕 / 手势三套脚本共用。": "Runs only on whitelisted sites; the built-in list already covers major video sites worldwide.\nFor other sites, enable it from the userscript menu (Lists: add this site to whitelist) or on the Lists tab.\nThe blacklist overrides the whitelist; its key gt_hosts_bl is shared with the episodes / subtitles / gestures scripts.",
+      "「备份」页可以把名单和规则导出成 JSON，或把别处的备份合并进来。\n云同步走「导出到网盘文件夹」，脚本不内置网盘登录：自动同步 OneDrive 需要 Azure 应用注册和 OAuth，浏览器脚本做不成免配置的静默同步。": "The Backup tab exports lists and rules as JSON, or merges a backup made elsewhere.\nFor cloud sync, export into a cloud-drive folder; the script has no built-in account login: silent OneDrive sync needs an Azure app registration and OAuth, which a browser script cannot do without configuration.",
+      "「保持」模式下站点永远写不进新值，换清晰度可能无效——那正是要的效果，不接受就切「仅观察」。\n记录期间不要刷新页面，基线快照在内存里。": "In Hold mode the site can never write a new value, so changing quality may do nothing — that is the point; switch to Observe if you do not want it.\nDo not reload while recording: the baseline snapshot lives in memory.",
+      "自动同步到 OneDrive 需要你先在 Azure 注册应用、拿 client_id 走 OAuth 授权，浏览器脚本做不到「免配置静默同步」，所以脚本不内置账号登录。\n能用的做法是「导出文件 + 网盘客户端同步」：点「导出」时把保存位置选到 OneDrive 同步文件夹（如 C:\\Users\\你\\OneDrive\\Backup），文件就会被 OneDrive 自动传上去；换机器后从那个文件夹选文件导入即可。\n手机会直接走浏览器下载，把文件放进 OneDrive / 坚果云 / 微云 的同步目录也行。": "Silent OneDrive sync needs an Azure app registration, a client_id and OAuth consent; a browser script cannot do zero-config silent sync, so there is no built-in account login.\nWhat works is export file + drive client sync: save into your OneDrive sync folder (e.g. C:\\Users\\you\\OneDrive\\Backup) and OneDrive uploads it automatically; on another machine, import from that folder.\nOn mobile the file is downloaded by the browser; putting it into OneDrive / Nutstore / Weiyun sync folders works too.",
+      "导出会把「名单（白/黑）+ 规则（storage / cookie / ui）」打包成一个 JSON。导入是合并：同站同项以文件里的为准，其余保留，不会清空你现有的东西。": "Export packs the lists (white/black) and rules (storage / cookie / ui) into one JSON. Import merges: for the same site and item the file wins, everything else is kept — nothing is wiped.",
+      "内置清单只读，随脚本更新；想强制启用内置站以外的站点，用「加入白名单」。黑名单键与剧集 / 字幕 / 手势三套脚本共用（gt_hosts_bl），在任一处拉黑都会同步生效。": "The built-in list is read-only and ships with the script; to force-enable any other site, use Add to whitelist. The blacklist key gt_hosts_bl is shared with the episodes / subtitles / gestures scripts, so blocking in any of them applies everywhere."
+},
+    fr: {
+      "站点设置守护": "Garde des réglages",
+      "未知站点": "Site inconnu",
+      "规则": "Règles",
+      "记录": "Capture",
+      "名单": "Listes",
+      "备份": "Sauvegarde",
+      "说明": "À propos",
+      "中文": "Chinois",
+      "英文": "Anglais",
+      "法文": "Français",
+      "未知": "Inconnu",
+      "(空)": "(vide)",
+      "（空）": "(vide)",
+      "其他": "Autre",
+      "其他设置": "Autres réglages",
+      "开": "Activé",
+      "关": "Désactivé",
+      "已静音": "En sourdine",
+      "有声": "Son actif",
+      "自动": "Auto",
+      "最高": "Max",
+      "杜比视界": "Dolby Vision",
+      "简体中文": "Chinois simplifié",
+      "繁体中文": "Chinois traditionnel",
+      "日文": "Japonais",
+      "韩文": "Coréen",
+      "关闭": "Désactivé",
+      "隐藏": "Masqué",
+      "铺满": "Remplir",
+      "适应": "Ajuster",
+      "拉伸": "Étirer",
+      "默认": "Par défaut",
+      "宽屏": "Large",
+      "标准": "Normal",
+      "高": "Élevé",
+      "中": "Moyen",
+      "低": "Faible",
+      "已启用": "Activé",
+      "（cookie）": " (cookie)",
+      "、": ", ",
+      "；": " ; ",
+      "黑名单": "Liste noire",
+      "整页不启用，脚本不装任何拦截": "Page entière désactivée, aucun garde installé",
+      "白名单（自定义）": "Liste blanche (perso)",
+      "白名单（内置默认）": "Liste blanche (intégrée)",
+      "未列入": "Non listée",
+      "不启用，可从下方一键加入白名单": "Désactivé ; ajoutez-le à la liste blanche ci-dessous",
+      "保持": "Conserver",
+      "强制": "Forcer",
+      "仅观察": "Observer",
+      "点击切换：保持（站点写不进来）/ 强制（替它改写）/ 仅观察": "Cliquer pour changer : Conserver (le site ne peut pas écrire) / Forcer (réécrit avec la vôtre) / Observer",
+      "自动识别": "Détection auto",
+      "保存": "Enregistrer",
+      "取消": "Annuler",
+      "改": "Modif.",
+      "改这一项的值": "Modifier cette valeur",
+      "删": "Suppr.",
+      "已删除": "Supprimé",
+      "已改值，刷新后完整生效": "Valeur modifiée ; rechargez pour appliquer",
+      "原始值：{v}": "Valeur brute : {v}",
+      "模式：{m}{c}": "Mode : {m}{c}",
+      "类别：未识别": "Catégorie : non reconnue",
+      "原始 key：{k}": "Clé brute : {k}",
+      "页面回纠正": "Correc. UI",
+      "JSON 数组 · {n} 项": "Tableau JSON · {n} éléments",
+      "JSON 对象 · {n} 项": "Objet JSON · {n} clés",
+      "1 倍（正常）": "1x (normal)",
+      "{n} 倍": "{n}x",
+      "{n}（秒）": "{n} s",
+      "已保存的设置 · {n}": "Réglages enregistrés · {n}",
+      "storage 规则 · {n}": "règles storage · {n}",
+      "cookie 规则 · {n}": "règles cookie · {n}",
+      "ui 回纠正 · {n}": "correc. UI · {n}",
+      "{cat}（页面回纠正）": "{cat} · correc. UI",
+      " ｜应为 {v}": " | attendu {v}",
+      " ｜不应含 {v}": " | ne doit pas contenir {v}",
+      "点 {q}{d}": "Cliquer {q}{d}",
+      "限 {v}": "Limite {v}",
+      "读属性 {v}": "Lit attribut {v}",
+      "{n} 天": "{n} jours",
+      "手动添加 storage 规则": "Ajouter une règle storage",
+      "key，例如 player_quality": "clé, p. ex. player_quality",
+      "value（可留空），例如 1080": "valeur (facultatif), p. ex. 1080",
+      "添加": "Ajouter",
+      "key 不能为空": "La clé ne peut pas être vide",
+      "刷新页面": "Recharger la page",
+      "已添加": "Ajouté",
+      "手动添加 cookie 规则": "Ajouter une règle cookie",
+      "cookie 名，例如 quality": "nom du cookie, p. ex. quality",
+      "值（可留空），例如 1080p": "valeur (facultatif), p. ex. 1080p",
+      "path，默认 /": "path, par défaut /",
+      "有效天数，默认 365": "jours de validité, par défaut 365",
+      "添加 cookie 规则": "Ajouter la règle cookie",
+      "cookie 名不能为空": "Le nom du cookie ne peut pas être vide",
+      "已添加 cookie 规则，刷新后生效": "Règle cookie ajoutée ; rechargez pour appliquer",
+      "手动添加 ui 回纠正": "Ajouter une correc. UI",
+      "检测选择器，例如 .quality-btn": "sélecteur de vérification, p. ex. .quality-btn",
+      "要点的选择器，例如 .quality-list li[data-q=\"1080\"]": "sélecteur à cliquer, p. ex. .quality-list li[data-q=\"1080\"]",
+      "期望文本（检测元素里应含），可留空": "texte attendu (présent dans l'élément vérifié), facultatif",
+      "不应含的文本，可留空（填了优先按它判断）": "texte interdit, facultatif (prioritaire)",
+      "限定页面正则，可留空": "regex d'URL, facultatif",
+      "添加 ui 规则": "Ajouter la règle UI",
+      "检测选择器和点击选择器都要填": "Les deux sélecteurs sont obligatoires",
+      "检测选择器写法不合法": "Sélecteur de vérification invalide",
+      "点击选择器写法不合法": "Sélecteur de clic invalide",
+      "限定页面正则不合法": "Regex d'URL invalide",
+      "已添加 ui 规则，刷新后生效": "Règle UI ajoutée ; rechargez pour appliquer",
+      "清空": "Vider",
+      "清空本站全部规则": "Effacer toutes les règles du site",
+      "再点一次确认清空": "Cliquez encore pour confirmer",
+      "已清空本站规则（storage / cookie / ui）": "Règles du site effacées (storage / cookie / ui)",
+      "规则按主域保存（{site}），同主域的页面与 iframe 共用一份。「保持」= 站点怎么写都无效；「强制」= 替它改写成你的值；「仅观察」= 只记录不干预。": "Règles enregistrées par domaine principal ({site}) ; les pages et iframes de ce domaine les partagent. Conserver = le site ne peut rien écrire ; Forcer = réécrit avec votre valeur ; Observer = enregistre sans intervenir.",
+      "想停用本站或加进名单，去「名单」页。": "Pour désactiver ce site ou l'ajouter à une liste, ouvrez l'onglet Listes.",
+      "记录窗口已到，数据仍在，点「结束并分析」": "Fenêtre terminée ; les données restent — cliquez sur Terminer et analyser",
+      "已记录 {u} 秒（窗口还剩 {l} 秒，到时只是提醒，不会丢数据）": "Enregistré {u} s (reste {l} s ; simple rappel, aucune donnée perdue)",
+      "已记录 {u} 秒（窗口已到，数据保留中）": "Enregistré {u} s (fenêtre atteinte ; données conservées)",
+      "第一步 · 抓取": "Étape 1 · Capture",
+      "正在记录「{h}」。现在去把要记住的设置改一遍，改完回来点结束。": "Enregistrement sur « {h} ». Modifiez les réglages à conserver, puis revenez cliquer sur Terminer.",
+      "结束并分析": "Terminer et analyser",
+      "放弃": "Abandonner",
+      "开始记录": "Démarrer l'enregistrement",
+      "记录窗口": "Fenêtre d'enregistrement",
+      "{n} 秒": "{n} s",
+      "窗口：{n} 秒": "Fenêtre : {n} s",
+      "本次改动 · {n} 项（点 chip 勾选 / 取消）": "Changements · {n} (touchez une puce)",
+      "本次改动 · 0": "Changements · 0",
+      "结束记录后，这里只列出识别为主要设置的项；日志、设备指纹、播放统计等运行态数据已自动排除。\n分数 = 变没变 + 写入次数 + 值形态。": "Après l'enregistrement, seuls les éléments détectés comme réglages principaux sont listés ; les données d'exécution (journaux, empreintes, statistiques) sont exclues.\nScore = changement + nombre d'écritures + forme de la valeur.",
+      "{cat} · {n} 项": "{cat} · {n}",
+      "分数 {n}（{lv}）": "Score {n} ({lv})",
+      "类别：{cat}": "Catégorie : {cat}",
+      "记录前没有这一项": "Absent avant l'enregistrement",
+      "原值：{v}": "Avant : {v}",
+      "写入 {n} 次": "Écritures : {n}",
+      "取值 {n} 种": "Valeurs distinctes : {n}",
+      "应用选中": "Appliquer la sélection",
+      "全选": "Tout sélectionner",
+      "全不选": "Tout désélectionner",
+      "还没勾选任何项：勾好再点「应用选中」": "Aucun élément coché : cochez-en, puis Appliquer la sélection",
+      "已启用 {n} 条规则（强制写回，稍后还会自动再刷几次）": "{n} règles activées (réécriture forcée ; quelques réapplications suivront)",
+      "值相对记录前确实变了": "La valeur a bien changé depuis la référence",
+      "记录期间新出现": "Apparu pendant l'enregistrement",
+      "key 名像设置项": "Le nom de clé ressemble à un réglage",
+      "站点下发配置参数，不是你的设置": "Config poussée par le site, pas votre réglage",
+      "key 名像运行态数据（日志/指纹/统计等）": "Le nom de clé ressemble à des données d'exécution (journaux/empreinte/stats)",
+      "取值 {n} 种，像枚举": "{n} valeurs distinctes, semble énumérable",
+      "取值 {n} 种，过于发散": "{n} valeurs distinctes, trop dispersées",
+      "写入 {n} 次，像进度/心跳": "{n} écritures, ressemble à une progression/un heartbeat",
+      "值像 UUID/时间戳/缓存": "Valeur type UUID/horodatage/cache",
+      "还没有保存任何设置。\n在「记录」页改一次设置，或在下面手动添加。": "Rien d'enregistré.\nModifiez un réglage dans l'onglet Capture, ou ajoutez une règle ci-dessous.",
+      "还没有 storage 规则。\n切到「记录」页，改一次设置让脚本自己找。": "Aucune règle storage.\nOuvrez l'onglet Capture et modifiez un réglage pour que le script le détecte.",
+      "还没有 cookie 规则。\n站点把设置写进 cookie 时才用得上，也可以在下面手动加。": "Aucune règle cookie.\nUtile seulement si le site stocke ses réglages en cookie ; vous pouvez aussi en ajouter ci-dessous.",
+      "还没有 ui 规则。\n给「接口下发、存储里看不到」的设置用：检测到选项不对就替它点一下。": "Aucune correction UI.\nPour les réglages poussés par une API et invisibles dans le stockage : si l'option est fausse, le script clique à votre place.",
+      "抓不到东西，通常是三种情况：设置写进 IndexedDB；设置由接口参数下发；设置写在本页的另一个 iframe 里——那种情况要打开那个帧的菜单（带 ·域名）单独记录一次。": "Si rien n'est capturé, c'est en général l'un de ces trois cas : le réglage est écrit dans IndexedDB ; il est poussé via des paramètres d'API ; il vit dans une autre iframe de la page — ouvrez alors le panneau de cette frame (marquée ·domaine) et enregistrez séparément.",
+      "已自动排除日志、指纹、统计等运行态项；列出的主要设置默认已勾（亮边）。点 chip 勾选 / 取消，或先「全选」，勾好后点「应用选中」；悬停 / 长按 chip 看原始 key。": "Les éléments d'exécution (journaux, empreintes, stats) sont exclus automatiquement ; les réglages principaux sont cochés d'office (bordure vive). Touchez une puce pour basculer, ou Tout sélectionner, puis Appliquer la sélection ; survolez / appuyez longuement pour la clé brute.",
+      "已在白名单": "En liste blanche",
+      "加入白名单": "Ajouter à la liste blanche",
+      "已在黑名单": "En liste noire",
+      "加入黑名单": "Ajouter à la liste noire",
+      "移出名单": "Retirer des listes",
+      "已加入白名单，同时移出黑名单；刷新后生效": "Ajouté à la liste blanche, retiré de la liste noire ; rechargez pour appliquer",
+      "已加入黑名单，同时移出白名单；刷新后生效": "Ajouté à la liste noire, retiré de la liste blanche ; rechargez pour appliquer",
+      "已移出名单；刷新后生效": "Retiré des listes ; rechargez pour appliquer",
+      "手动添加域名": "Ajouter un domaine",
+      "域名，例如 example.com（带子域会自动归一到主域）": "domaine, p. ex. example.com (les sous-domaines sont ramenés au domaine principal)",
+      "把该域名加入白名单": "Ajouter ce domaine à la liste blanche",
+      "把该域名加入黑名单": "Ajouter ce domaine à la liste noire",
+      "先填域名": "Renseignez d'abord un domaine",
+      "已加入白名单：{h}（刷新后生效）": "Ajouté à la liste blanche : {h} (rechargez pour appliquer)",
+      "已加入黑名单：{h}（刷新后生效）": "Ajouté à la liste noire : {h} (rechargez pour appliquer)",
+      "自定义白名单 · {n}": "Liste blanche perso · {n}",
+      "还没有自定义白名单。\n内置默认白名单已覆盖主流视频站，陌生站用上面的「加入白名单」。": "Aucune entrée perso.\nLa liste intégrée couvre les principaux sites vidéo ; pour un site inconnu, utilisez Ajouter à la liste blanche ci-dessus.",
+      "通配：所有站点都启用": "Joker : activé sur tous les sites",
+      "已移出白名单": "Retiré de la liste blanche",
+      "所有站点启用（*）": "Activer sur tous les sites (*)",
+      "取消全站启用": "Désactiver partout",
+      "已更新，刷新后生效": "Mis à jour ; rechargez pour appliquer",
+      "黑名单 · {n}": "Liste noire · {n}",
+      "黑名单为空。\n黑名单优先于白名单，命中的站点整页不启用。": "Liste noire vide.\nLa liste noire prime sur la liste blanche : un site correspondant reste désactivé.",
+      "已移出黑名单": "Retiré de la liste noire",
+      "内置默认白名单 · {n}": "Liste blanche intégrée · {n}",
+      "导出": "Exporter",
+      "导出本页": "Exporter cette page",
+      "{how}：{n} 个站点规则 + 名单 {m} 条": "{how} : {n} jeu(x) de règles + {m} entrées de liste",
+      "{how}：{n} 个站点{l}": "{how} : {n} site(s){l}",
+      "（{list}…）": " ({list}…)",
+      "导出全部站点": "Exporter tous les sites",
+      "复制全部到剪贴板": "Tout copier",
+      "已复制 {n} 字符": "{n} caractères copiés",
+      "复制失败，改用导出": "Copie impossible ; utilisez l'export",
+      "导入": "Importer",
+      "把备份 JSON 粘到这里，或点下面的「选择文件」": "Collez le JSON ici, ou choisissez un fichier ci-dessous",
+      "选择文件…": "Choisir un fichier…",
+      "已读入 {f}，点「导入」确认": "{f} chargé ; cliquez sur Importer pour confirmer",
+      "读取文件失败": "Lecture du fichier impossible",
+      "先粘贴 JSON 或选择文件": "Collez un JSON ou choisissez un fichier",
+      "JSON 解析失败：{e}": "Échec d'analyse JSON : {e}",
+      "不是有效的 JSON 对象": "Objet JSON invalide",
+      "不是本脚本的备份（app = {a}）": "Sauvegarde d'un autre script (app = {a})",
+      "备份里既没有 sites 也没有 hosts": "La sauvegarde n'a ni sites ni hosts",
+      "导入完成：{s} 站，新增 {a} 项 / 覆盖 {r} 项，名单 +{n} 条（刷新后生效）": "Import terminé : {s} site(s), {a} ajout(s) / {r} remplacement(s), {n} entrées de liste (rechargez pour appliquer)",
+      "云盘同步": "Synchro cloud",
+      "另存到 OneDrive 文件夹…": "Enregistrer dans un dossier OneDrive…",
+      "已取消": "Annulé",
+      "已下载，请手动移到 OneDrive 同步文件夹": "Téléchargé ; déplacez-le dans votre dossier OneDrive",
+      "已保存到所选文件夹（选 OneDrive 目录即自动同步）": "Enregistré dans le dossier choisi (choisissez OneDrive pour une synchro auto)",
+      "下载": "Téléchargé",
+      "失败": "Échec",
+      "已保存": "Enregistré",
+      "JSON 备份": "Sauvegarde JSON",
+      "快捷键": "Raccourcis",
+      "打开 / 关闭本面板": "Ouvrir / fermer le panneau",
+      "关闭本面板（改值输入框里为取消本次修改）": "Fermer le panneau (dans la zone de valeur : annuler)",
+      "改值输入框里保存新值": "Enregistrer la nouvelle valeur",
+      "NumpadMultiply（兼容 *）": "NumpadMultiply (ou *)",
+      "NumpadDivide（兼容 /）": "NumpadDivide (ou /)",
+      "面板内容上滚": "Défiler le panneau vers le haut",
+      "面板内容下滚": "Défiler le panneau vers le bas",
+      "当前帧": "Frame actuelle",
+      "完整主机名": "Hôte complet",
+      "主域": "Domaine principal",
+      "规则存储键": "Clé de stockage des règles",
+      "规则数": "Nombre de règles",
+      "本站状态": "État du site",
+      "白名单键": "Clé liste blanche",
+      "黑名单键": "Clé liste noire",
+      "运行平台": "Plateforme",
+      " · 顶层": " · frame principale",
+      " · iframe": " · iframe",
+      "（共用）": " (partagée)",
+      "手机版": "Mobile",
+      "电脑版": "Bureau",
+      "storage {s} ／ cookie {c} ／ ui {u}": "storage {s} / cookie {c} / ui {u}",
+      "三步用法": "Trois étapes",
+      "能管什么": "Ce qu'il gère",
+      "启用范围": "Où il s'exécute",
+      "备份与迁移": "Sauvegarde et migration",
+      "注意": "Remarques",
+      "切换为全高": "Passer en pleine hauteur",
+      "切换为半高": "Passer en demi-hauteur",
+      "🧰 工具": "🧰 Outils",
+      "⏺ 开始记录设置变化": "⏺ Démarrer la capture",
+      "✅ 结束并分析": "✅ Terminer et analyser",
+      "💾 备份 / 导入设置": "💾 Sauvegarde / import",
+      "开始记录，改完设置回面板点「结束并分析」": "Capture lancée ; modifiez les réglages puis cliquez sur Terminer et analyser",
+      "已加入白名单并移出黑名单，刷新生效": "Ajouté à la liste blanche, retiré de la liste noire ; rechargez",
+      "已加入黑名单并移出白名单，刷新生效": "Ajouté à la liste noire, retiré de la liste blanche ; rechargez",
+      "已移出名单，刷新生效": "Retiré des listes ; rechargez",
+      "清晰度": "Qualité",
+      "音量": "Volume",
+      "静音": "Muet",
+      "倍速": "Vitesse",
+      "弹幕开关": "Danmaku on/off",
+      "弹幕透明度": "Opacité danmaku",
+      "弹幕速度": "Vitesse danmaku",
+      "弹幕字号": "Taille danmaku",
+      "弹幕区域": "Zone danmaku",
+      "弹幕屏蔽": "Filtre danmaku",
+      "弹幕": "Danmaku",
+      "字幕开关": "Sous-titres on/off",
+      "字幕": "Sous-titres",
+      "画面比例": "Format d'image",
+      "镜像翻转": "Miroir/inverser",
+      "自动连播": "Lecture auto",
+      "记忆播放": "Reprise",
+      "循环": "Boucle",
+      "画中画": "Image dans l'image",
+      "音轨": "Piste audio",
+      "亮度": "Luminosité",
+      "对比度": "Contraste",
+      "HDR": "HDR",
+      "跳过片头": "Sauter l'intro",
+      "全屏": "Plein écran",
+      "音量增强": "Boost volume",
+      "存储变更记录": "Journal de stockage",
+      "日志记录": "Journaux",
+      "站点配置": "Config du site",
+      "播放器下发配置": "Config poussée",
+      "偏好开关": "Indicateurs de préférence",
+      "播放器设置": "Réglages du lecteur",
+      "还没有开始记录": "Aucun enregistrement en cours",
+      "本站未启用（{s}）：没装任何拦截，规则改了也不生效；去「名单」页加入白名单，刷新后生效。": "Non activé sur ce site ({s}) : aucun garde installé, les règles ne s'appliquent pas. Ajoutez le site à la liste blanche (onglet Listes), puis rechargez.",
+      "模式：{m}": "Mode : {m}",
+      "1. 打开站点，点「记录」→「开始记录」；\n2. 把要记住的设置改一遍（清晰度、弹幕、倍速……），别刷新页面；\n3. 点「结束并分析」，勾选候选 →「应用选中」→ 刷新验证。": "1. Ouvrez le site, onglet Capture → Démarrer l'enregistrement ;\n2. Modifiez les réglages à conserver (qualité, danmaku, vitesse…) sans recharger la page ;\n3. Cliquez sur Terminer et analyser, cochez les candidats → Appliquer la sélection → rechargez pour vérifier.",
+      "能管：localStorage / sessionStorage / cookie 里的设置项，以及页面上可见的选项控件。\n管不了：IndexedDB、请求参数下发的设置（这类改用 ui 回纠正，每次进页面点回去）。\n规则按主域存，同主域的主站、移动站、播放器 iframe 共用一份。": "Couvre : les réglages dans localStorage / sessionStorage / cookies, et les contrôles d'options visibles.\nNe couvre pas : IndexedDB ni les réglages poussés via des paramètres de requête (utilisez une correction UI, recliquée à chaque chargement).\nLes règles sont stockées par domaine principal et partagées par le site principal, le site mobile et les iframes du lecteur.",
+      "只在白名单站点运行，内置默认白名单已覆盖国内外主流视频站。\n陌生站点从油猴菜单「名单：一键加入白名单」启用，或在「名单」页操作。\n黑名单优先于白名单，键 gt_hosts_bl 与剧集 / 字幕 / 手势三套脚本共用。": "Ne s'exécute que sur les sites en liste blanche ; la liste intégrée couvre déjà les principaux sites vidéo.\nPour un autre site, activez-le depuis le menu du gestionnaire (Listes : ajouter ce site à la liste blanche) ou dans l'onglet Listes.\nLa liste noire prime ; sa clé gt_hosts_bl est partagée avec les scripts épisodes / sous-titres / gestes.",
+      "「备份」页可以把名单和规则导出成 JSON，或把别处的备份合并进来。\n云同步走「导出到网盘文件夹」，脚本不内置网盘登录：自动同步 OneDrive 需要 Azure 应用注册和 OAuth，浏览器脚本做不成免配置的静默同步。": "L'onglet Sauvegarde exporte listes et règles en JSON, ou fusionne une sauvegarde externe.\nPour la synchro cloud, exportez dans un dossier de drive ; le script n'intègre aucun compte : la synchro silencieuse OneDrive exige une app Azure et OAuth, impossible sans configuration dans un script navigateur.",
+      "「保持」模式下站点永远写不进新值，换清晰度可能无效——那正是要的效果，不接受就切「仅观察」。\n记录期间不要刷新页面，基线快照在内存里。": "En mode Conserver, le site ne peut jamais écrire de nouvelle valeur : changer la qualité peut rester sans effet — c'est voulu ; passez en Observer sinon.\nNe rechargez pas la page pendant l'enregistrement : l'instantané de référence est en mémoire.",
+      "自动同步到 OneDrive 需要你先在 Azure 注册应用、拿 client_id 走 OAuth 授权，浏览器脚本做不到「免配置静默同步」，所以脚本不内置账号登录。\n能用的做法是「导出文件 + 网盘客户端同步」：点「导出」时把保存位置选到 OneDrive 同步文件夹（如 C:\\Users\\你\\OneDrive\\Backup），文件就会被 OneDrive 自动传上去；换机器后从那个文件夹选文件导入即可。\n手机会直接走浏览器下载，把文件放进 OneDrive / 坚果云 / 微云 的同步目录也行。": "La synchro silencieuse OneDrive exige une app Azure, un client_id et un consentement OAuth ; un script navigateur ne peut pas faire de synchro silencieuse sans configuration, d'où l'absence de compte intégré.\nLa solution qui marche : exporter un fichier + laisser le client du drive le synchroniser. À l'export, choisissez votre dossier OneDrive (p. ex. C:\\Users\\vous\\OneDrive\\Backup) : OneDrive l'envoie automatiquement ; sur une autre machine, importez depuis ce dossier.\nSur mobile, le fichier est téléchargé par le navigateur ; le placer dans un dossier synchronisé OneDrive / Nutstore / Weiyun fonctionne aussi.",
+      "导出会把「名单（白/黑）+ 规则（storage / cookie / ui）」打包成一个 JSON。导入是合并：同站同项以文件里的为准，其余保留，不会清空你现有的东西。": "L'export regroupe les listes (blanche/noire) et les règles (storage / cookie / ui) dans un seul JSON. L'import fusionne : pour un même site et un même élément, le fichier gagne, le reste est conservé — rien n'est effacé.",
+      "内置清单只读，随脚本更新；想强制启用内置站以外的站点，用「加入白名单」。黑名单键与剧集 / 字幕 / 手势三套脚本共用（gt_hosts_bl），在任一处拉黑都会同步生效。": "La liste intégrée est en lecture seule et suit les mises à jour ; pour forcer un autre site, utilisez Ajouter à la liste blanche. La clé gt_hosts_bl est partagée avec les scripts épisodes / sous-titres / gestes : un blocage dans l'un s'applique partout."
+}
+  };
+
+  // 取译文：中文直接返回原文；未收录的字符串回落中文，避免出现空白
+  function T(s) {
+    const text = String(s == null ? '' : s);
+    if (LANG === 'zh') return text;
+    const d = I18N[LANG];
+    return (d && Object.prototype.hasOwnProperty.call(d, text)) ? d[text] : text;
+  }
+
+  // 取译文并替换 {name} 占位（域名、计数、类别等动态部分）
+  function TF(s, vars) {
+    let out = T(s);
+    if (vars) Object.keys(vars).forEach(function (k) {
+      out = out.split('{' + k + '}').join(String(vars[k]));
+    });
+    return out;
+  }
+
 
   /* 内置默认白名单：国内外主流视频站 + 小众站，命中即启用，不需要手动维护。
      条目写裸域即可，匹配时自动包含子域（m.iyf.tv 命中 iyf.tv）。 */
@@ -858,25 +1489,25 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const isNoise = HINT_NOISE.test(c.key);                 // 是否运行态/噪声键
     const isProbe = /^(qp|qc)\d{2,}$/i.test(c.key);         // 站点下发配置编号（QP/QC 开头）
 
-    if (c.changedFromBaseline) { s += 4; why.push('值相对记录前确实变了'); }
-    else { s += 1; why.push('记录期间新出现'); }
+    if (c.changedFromBaseline) { s += 4; why.push(T('值相对记录前确实变了')); }
+    else { s += 1; why.push(T('记录期间新出现')); }
 
-    if (HINT_SETTING.test(c.key) && !isNoise) { s += 2; why.push('key 名像设置项'); }
-    if (isProbe) { s -= 3; why.push('站点下发配置参数，不是你的设置'); }
-    else if (isNoise) { s -= 3; why.push('key 名像运行态数据（日志/指纹/统计等）'); }
+    if (HINT_SETTING.test(c.key) && !isNoise) { s += 2; why.push(T('key 名像设置项')); }
+    if (isProbe) { s -= 3; why.push(T('站点下发配置参数，不是你的设置')); }
+    else if (isNoise) { s -= 3; why.push(T('key 名像运行态数据（日志/指纹/统计等）')); }
 
     // 噪声键不按「取值枚举 / 写入次数 / 值长短」加分，避免运行态数据被误判成设置项
     if (!isNoise) {
-      if (c.distinct >= 2 && c.distinct <= 6) { s += 2; why.push('取值 ' + c.distinct + ' 种，像枚举'); }
-      else if (c.distinct > 6) { s -= 1; why.push('取值 ' + c.distinct + ' 种，过于发散'); }
+      if (c.distinct >= 2 && c.distinct <= 6) { s += 2; why.push(TF('取值 {n} 种，像枚举', { n: c.distinct })); }
+      else if (c.distinct > 6) { s -= 1; why.push(TF('取值 {n} 种，过于发散', { n: c.distinct })); }
 
       if (c.count >= 1 && c.count <= 10) s += 1;
-      else if (c.count > 20) { s -= 3; why.push('写入 ' + c.count + ' 次，像进度/心跳'); }
+      else if (c.count > 20) { s -= 3; why.push(TF('写入 {n} 次，像进度/心跳', { n: c.count })); }
 
       if (typeof c.value === 'string' && c.value.length > 0 && c.value.length <= 40) s += 1;
     }
 
-    if (looksNoisyValue(c.value)) { s -= 4; why.push('值像 UUID/时间戳/缓存'); }
+    if (looksNoisyValue(c.value)) { s -= 4; why.push(T('值像 UUID/时间戳/缓存')); }
 
     return { score: s, why: why };
   }
@@ -1034,7 +1665,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       added++;
     });
     if (!added) {
-      toast('还没勾选任何项：勾好再点「应用选中」');
+      toast(T('还没勾选任何项：勾好再点「应用选中」'));
       return;
     }
     saveCfg();
@@ -1042,7 +1673,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     state.cands = [];
     state.tab = 'rules';
     renderPanel();
-    toast('已启用 ' + added + ' 条规则（强制写回，稍后还会自动再刷几次）');
+    toast(TF('已启用 {n} 条规则（强制写回，稍后还会自动再刷几次）', { n: added }));
   }
 
   /* ===================== 面板 ===================== */
@@ -1078,6 +1709,12 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 .title{flex:1;font-size:${IS_MOBILE ? '15px' : '13px'};font-weight:700;color:#eaf3ff;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{font-size:11px;color:#7f90b0;font-weight:400;margin-left:6px}
+.lang{display:flex;gap:2px;flex:0 0 auto;background:rgba(255,255,255,.06);
+  border-radius:8px;padding:2px;margin-right:2px}
+.lang button{border:0;background:transparent;color:#93a3c2;font-size:11px;font-weight:700;
+  padding:3px 6px;min-width:24px;border-radius:6px;cursor:pointer;line-height:1.2;font-family:inherit}
+@media (pointer:coarse){.lang button{padding:5px 7px;min-width:30px}}
+.lang button.on{background:linear-gradient(140deg,#22d3ee,#818cf8);color:#06121f}
 .tabs{display:flex;gap:5px;padding:10px 12px 8px}
 .tab{flex:1;text-align:center;padding:${IS_MOBILE ? '10px 2px' : '7px 2px'};border-radius:9px;cursor:pointer;
   background:rgba(255,255,255,.05);color:#93a3c2;font-size:${IS_MOBILE ? '12px' : '11.5px'};font-weight:600;
@@ -1160,7 +1797,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
-    if (text != null) n.textContent = text;
+    if (text != null) n.textContent = T(text);
     return n;
   }
 
@@ -1171,7 +1808,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     // 面板开着就弹面板里的，面板关着就弹根节点上的：菜单 / 工具区收起面板后的提示也要看得见
     const t = (ui.panel && ui.toast) ? ui.toast : ui.toastRoot;
     if (!t) return;
-    t.textContent = msg;
+    t.textContent = T(msg);
     t.classList.add('on');
     clearTimeout(state.toastTimer);
     state.toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2200);
@@ -1195,7 +1832,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     shadow.appendChild(wrap);
 
     const fab = el('div', 'fab', '设');
-    fab.title = '站点设置守护';
+    fab.title = T('站点设置守护');
     wrap.appendChild(fab);
     // 悬浮按钮显隐（真隐藏 display:none，不是贴边缩起）
     try { if (jget('sg.fabHidden', false) || !enabled()) fab.style.display = 'none'; } catch (e) {}
@@ -1277,8 +1914,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   function renderFab() {
     if (!state.ui) return;
     state.ui.fab.classList.remove('off');
-    state.ui.fab.textContent = '设';
-    state.ui.fab.title = '站点设置守护';
+    state.ui.fab.textContent = LANG === 'zh' ? '设' : 'SG';
+    state.ui.fab.title = T('站点设置守护');
   }
 
   // 切换面板：开着就关，关着就开
@@ -1314,7 +1951,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     ui.panel.classList.toggle('half', half);
     if (ui.halfBtn) {
       ui.halfBtn.textContent = half ? '⛶' : '▤';
-      ui.halfBtn.title = half ? '切换为全高' : '切换为半高';
+      ui.halfBtn.title = half ? T('切换为全高') : T('切换为半高');
     }
   }
 
@@ -1336,6 +1973,19 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const sub = el('span', 'sub', HOST || '未知站点');
     title.appendChild(sub);
     hd.appendChild(title);
+    const langBox = el('div', 'lang');
+    LANGS.forEach(function (code) {
+      const lb = el('button', LANG === code ? 'on' : '');
+      lb.textContent = LANG_LABEL[code];   // 语言按钮写固定文案，不经过 T()
+      lb.title = T(code === 'zh' ? '中文' : (code === 'en' ? '英文' : '法文'));
+      lb.addEventListener('click', function () {
+        if (LANG === code) return;
+        saveLang(code);
+        renderPanel(true);
+      });
+      langBox.appendChild(lb);
+    });
+    hd.appendChild(langBox);
     let btnH = null;
     if (IS_MOBILE) {
       btnH = el('button', 'hs', '▤');
@@ -1365,7 +2015,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const bd = el('div', 'bd');
     if (!enabled()) {
       bd.appendChild(el('div', 'warn',
-        '本站未启用（' + stateInfo().t + '）：没装任何拦截，规则改了也不生效；去「名单」页加入白名单，刷新后生效。'));
+        TF('本站未启用（{s}）：没装任何拦截，规则改了也不生效；去「名单」页加入白名单，刷新后生效。',
+          { s: T(stateInfo().t) })));
     }
     if (state.tab === 'rules') buildRules(bd);
     else if (state.tab === 'record') buildRecord(bd);
@@ -1449,12 +2100,12 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const sel = el('select', 'inp');
     const auto = document.createElement('option');
     auto.value = '';
-    auto.textContent = '自动识别';
+    auto.textContent = T('自动识别');
     sel.appendChild(auto);
     CUSTOM_CATS.forEach(function (cat) {
       const op = document.createElement('option');
       op.value = cat;
-      op.textContent = cat;
+      op.textContent = T(cat);
       sel.appendChild(op);
     });
     sel.value = '';   // 显式选中首项，别指望浏览器默认值
@@ -1464,7 +2115,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   /* 认不出类别时用 key 本身当标签：别只写「其他」，不然分不清是哪一项 */
   function shortKey(key) {
     const s = String(key || '').replace(/^(?:sg[:.])/, '');
-    if (!s) return '其他';
+    if (!s) return T('其他');
     return s.length > 16 ? s.slice(0, 15) + '…' : s;
   }
 
@@ -1505,18 +2156,18 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       try {
         const j = JSON.parse(v);
         const n = Array.isArray(j) ? j.length : Object.keys(j).length;
-        return (Array.isArray(j) ? 'JSON 数组 · ' : 'JSON 对象 · ') + n + ' 项';
+        return TF(Array.isArray(j) ? 'JSON 数组 · {n} 项' : 'JSON 对象 · {n} 项', { n: n });
       } catch (e) { return v.slice(0, 40) + '…'; }
     }
     if (/volume|(^|[^a-z])vol([^a-z]|$)|sound_?level|音量/i.test(k) && numeric) {
       return (num <= 1 ? Math.round(num * 100) : Math.round(num)) + '%';
     }
-    if (/mute|silent|静音/i.test(k) && /^(0|1|true|false|on|off)$/i.test(low)) return truthyVal(v) ? '静音' : '有声';
+    if (/mute|silent|静音/i.test(k) && /^(0|1|true|false|on|off)$/i.test(low)) return truthyVal(v) ? T('已静音') : T('有声');
     if (/quality|definition|resolution|clarity|video_?qn|(^|[^a-z])qn([^a-z]|$)|清晰度/i.test(k) && QUALITY_NAMES[low]) {
       return QUALITY_NAMES[low];
     }
     if (/playback_?rate|(^|[^a-z])speed([^a-z]|$)|倍速|播放速度/i.test(k) && numeric && num > 0) {
-      return (num === 1 ? '1 倍（正常）' : num + ' 倍');
+      return num === 1 ? T('1 倍（正常）') : TF('{n} 倍', { n: num });
     }
     if (/aspect|screen_?mode|display_?mode|fill_?mode|player_?ratio|画面比例/i.test(k)) {
       // 画面比例对照：0/auto=自动 1/cover=铺满 2/contain=适应 3/fill=拉伸 4=16:9 5=4:3 default=默认 wide=宽屏 normal=标准 fit=适应
@@ -1529,19 +2180,19 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     }
     if (/subtitle|caption|sub_?lang|字幕/i.test(k)) {
       // 字幕语言对照：zh=中文 zh-cn/zh-hans=简体中文 zh-tw=繁体中文 en=英文 ja=日文 ko=韩文 off/none/hidden=关闭/隐藏
-      const LANG = {
+      const SUBLANG = {
         'zh': '中文', 'zh-cn': '简体中文', 'zh-tw': '繁体中文', 'zh-hans': '简体中文',
         'en': '英文', 'ja': '日文', 'ko': '韩文', 'off': '关闭', 'none': '隐藏', 'hidden': '隐藏',
         '0': '关闭', '1': '中文'
       };
-      if (LANG[low]) return LANG[low];
+      if (SUBLANG[low]) return T(SUBLANG[low]);
     }
     if (/danmaku|danmu|barrage|弹幕|autoplay|auto_?next|next_?play|连播|loop|repeat|循环|pip|画中画|fullscreen|全屏|mute|静音/i.test(k)
       && /^(0|1|true|false|on|off)$/i.test(low)) {
       return truthyVal(v) ? '开' : '关';
     }
     if (/resume|remember|playback_?progress|watched|last_?time|记忆/i.test(k) && numeric) {
-      return Math.round(num) + '（秒）';
+      return TF('{n}（秒）', { n: Math.round(num) });
     }
     return v.length > 40 ? v.slice(0, 40) + '…' : v;
   }
@@ -1555,9 +2206,9 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       chip.appendChild(el('b', '', it.cat || shortKey(it.key)));
       chip.appendChild(el('span', '', prettyValue(it.key, it.value)));
       const bits = [];
-      if (!it.cat) bits.push('类别：未识别');
-      if (it.key) bits.push('原始 key：' + it.key);
-      if (it.mode) bits.push('模式：' + modeLabel(it.mode));
+      if (!it.cat) bits.push(T('类别：未识别'));
+      if (it.key) bits.push(TF('原始 key：{k}', { k: it.key }));
+      if (it.mode) bits.push(TF('模式：{m}', { m: modeLabel(it.mode) }));
       if (it.note) bits.push(it.note);
       chip.title = bits.join(' ｜ ');
       box.appendChild(chip);
@@ -1572,13 +2223,13 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const order = ['hold', 'force', 'passive'];
     const label = { hold: '保持', force: '强制', passive: '仅观察' };
     const b = el('button', 'btn sm gho', label[rule.mode || 'hold']);
-    b.title = '点击切换：保持（站点写不进来）/ 强制（替它改写）/ 仅观察';
+    b.title = T('点击切换：保持（站点写不进来）/ 强制（替它改写）/ 仅观察');
     b.addEventListener('click', function () {
       const cur = order.indexOf(rule.mode || 'hold');
       rule.mode = order[(cur + 1) % order.length];
       saveCfg();
-      b.textContent = label[rule.mode];
-      toast('模式：' + label[rule.mode] + (isCookie ? '（cookie）' : ''));
+      b.textContent = T(label[rule.mode]);
+      toast(TF('模式：{m}{c}', { m: T(label[rule.mode]), c: isCookie ? T('（cookie）') : '' }));
     });
     return b;
   }
@@ -1625,14 +2276,14 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     col.appendChild(v);
     if (opts.meta) col.appendChild(el('div', 'meta', opts.meta(rule)));
     if (shown !== String(rule.value == null ? '' : rule.value)) {
-      col.appendChild(el('div', 'meta', '原始值：' + String(rule.value == null ? '' : rule.value).slice(0, 80)));
+      col.appendChild(el('div', 'meta', TF('原始值：{v}', { v: String(rule.value == null ? '' : rule.value).slice(0, 80) })));
     }
     row.appendChild(col);
 
     row.appendChild(modeBtn(rule, opts.isCookie));
     let editing = false;
     const ed = el('button', 'btn sm gho', '改');
-    ed.title = '改这一项的值';
+    ed.title = T('改这一项的值');
     ed.addEventListener('click', function () {
       if (editing) return;
       editing = true;
@@ -1658,18 +2309,18 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const ui = state.cfg.ui || [];
 
     /* 直白一览：先看类别与人话值，下面才是原始规则 */
-    bd.appendChild(el('div', 'sec', '已保存的设置 · ' + (st.length + ck.length + ui.length)));
+    bd.appendChild(el('div', 'sec', TF('已保存的设置 · {n}', { n: st.length + ck.length + ui.length })));
     if (!st.length && !ck.length && !ui.length) {
       bd.appendChild(el('div', 'empty', '还没有保存任何设置。\n在「记录」页改一次设置，或在下面手动添加。'));
     } else {
       const chips = [];
       st.forEach(function (r) { chips.push({ cat: r.cat || friendlyOf(r.key), key: r.key, value: r.value, mode: r.mode }); });
       ck.forEach(function (r) { chips.push({ cat: r.cat || friendlyOf(r.name), key: r.name, value: r.value, mode: r.mode }); });
-      ui.forEach(function (r) { chips.push({ cat: r.cat || friendlyOf(r.check + ' ' + r.click), key: r.check, value: '页面回纠正', kind: 'ui' }); });
+      ui.forEach(function (r) { chips.push({ cat: r.cat || friendlyOf(r.check + ' ' + r.click), key: r.check, value: T('页面回纠正'), kind: 'ui' }); });
       bd.appendChild(chipList(chips));
     }
 
-    bd.appendChild(el('div', 'sec', 'storage 规则 · ' + st.length));
+    bd.appendChild(el('div', 'sec', TF('storage 规则 · {n}', { n: st.length })));
     if (!st.length) {
       bd.appendChild(el('div', 'empty', '还没有 storage 规则。\n切到「记录」页，改一次设置让脚本自己找。'));
     }
@@ -1681,7 +2332,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       }));
     });
 
-    bd.appendChild(el('div', 'sec', 'cookie 规则 · ' + ck.length));
+    bd.appendChild(el('div', 'sec', TF('cookie 规则 · {n}', { n: ck.length })));
     if (!ck.length) {
       bd.appendChild(el('div', 'empty', '还没有 cookie 规则。\n站点把设置写进 cookie 时才用得上，也可以在下面手动加。'));
     }
@@ -1693,14 +2344,14 @@ var MP = __mkMPanel('setguard', '设置守护面板');
         meta: function (r) {
           const bits = ['path ' + (r.path || '/')];
           if (r.domain) bits.push('domain ' + r.domain);
-          if (r.days) bits.push(r.days + ' 天');
+          if (r.days) bits.push(TF('{n} 天', { n: r.days }));
           return bits.join(' ｜ ');
         },
         remove: function () { state.cfg.cookie.splice(idx, 1); }
       }));
     });
 
-    bd.appendChild(el('div', 'sec', 'ui 回纠正 · ' + ui.length));
+    bd.appendChild(el('div', 'sec', TF('ui 回纠正 · {n}', { n: ui.length })));
     if (!ui.length) {
       bd.appendChild(el('div', 'empty', '还没有 ui 规则。\n给「接口下发、存储里看不到」的设置用：检测到选项不对就替它点一下。'));
     }
@@ -1708,13 +2359,13 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const row = el('div', 'row');
       const col = el('div', 'col');
       const ucat = rule.cat || friendlyOf(rule.check + ' ' + rule.click);
-      if (ucat) col.appendChild(el('div', 'cat', ucat + '（页面回纠正）'));
+      if (ucat) col.appendChild(el('div', 'cat', TF('{cat}（页面回纠正）', { cat: T(ucat) })));
       col.appendChild(el('div', 'k', rule.check));
-      const d = rule.expect ? ' ｜应为 ' + rule.expect : (rule.expectNot ? ' ｜不应含 ' + rule.expectNot : '');
-      col.appendChild(el('div', 'v', '点 ' + rule.click + d));
+      const d = rule.expect ? TF(' ｜应为 {v}', { v: rule.expect }) : (rule.expectNot ? TF(' ｜不应含 {v}', { v: rule.expectNot }) : '');
+      col.appendChild(el('div', 'v', TF('点 {q}{d}', { q: rule.click, d: d })));
       const meta = [];
-      if (rule.url) meta.push('限 ' + rule.url);
-      if (rule.attr) meta.push('读属性 ' + rule.attr);
+      if (rule.url) meta.push(TF('限 {v}', { v: rule.url }));
+      if (rule.attr) meta.push(TF('读属性 {v}', { v: rule.attr }));
       if (meta.length) col.appendChild(el('div', 'meta', meta.join(' ｜ ')));
       row.appendChild(col);
       const del = el('button', 'btn sm dan', '删');
@@ -1740,9 +2391,9 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     fType.value = 'local';   // 显式选中第一项，别指望浏览器默认值
     const fCat = catSelect();
     const fKey = el('input', 'inp');
-    fKey.placeholder = 'key，例如 player_quality';
+    fKey.placeholder = T("key，例如 player_quality");
     const fVal = el('input', 'inp');
-    fVal.placeholder = 'value（可留空），例如 1080';
+    fVal.placeholder = T("value（可留空），例如 1080");
 
     [fType, fCat, fKey, fVal].forEach(function (f) {
       const w = el('div', 'field');
@@ -1774,14 +2425,14 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     /* 手动添加 cookie */
     bd.appendChild(el('div', 'sec', '手动添加 cookie 规则'));
     const cName = el('input', 'inp');
-    cName.placeholder = 'cookie 名，例如 quality';
+    cName.placeholder = T("cookie 名，例如 quality");
     const cCat = catSelect();
     const cVal = el('input', 'inp');
-    cVal.placeholder = '值（可留空），例如 1080p';
+    cVal.placeholder = T("值（可留空），例如 1080p");
     const cPath = el('input', 'inp');
-    cPath.placeholder = 'path，默认 /';
+    cPath.placeholder = T("path，默认 /");
     const cDays = el('input', 'inp');
-    cDays.placeholder = '有效天数，默认 365';
+    cDays.placeholder = T("有效天数，默认 365");
 
     [cName, cCat, cVal, cPath, cDays].forEach(function (f) {
       const w = el('div', 'field');
@@ -1815,16 +2466,16 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     /* 手动添加 ui 回纠正 */
     bd.appendChild(el('div', 'sec', '手动添加 ui 回纠正'));
     const uCheck = el('input', 'inp');
-    uCheck.placeholder = '检测选择器，例如 .quality-btn';
+    uCheck.placeholder = T("检测选择器，例如 .quality-btn");
     const uCat = catSelect();
     const uClick = el('input', 'inp');
-    uClick.placeholder = '要点的选择器，例如 .quality-list li[data-q="1080"]';
+    uClick.placeholder = T("要点的选择器，例如 .quality-list li[data-q=\"1080\"]");
     const uExpect = el('input', 'inp');
-    uExpect.placeholder = '期望文本（检测元素里应含），可留空';
+    uExpect.placeholder = T("期望文本（检测元素里应含），可留空");
     const uNot = el('input', 'inp');
-    uNot.placeholder = '不应含的文本，可留空（填了优先按它判断）';
+    uNot.placeholder = T("不应含的文本，可留空（填了优先按它判断）");
     const uUrl = el('input', 'inp');
-    uUrl.placeholder = '限定页面正则，可留空';
+    uUrl.placeholder = T("限定页面正则，可留空");
 
     [uCheck, uCat, uClick, uExpect, uNot, uUrl].forEach(function (f) {
       const w = el('div', 'field');
@@ -1865,10 +2516,10 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     clear.addEventListener('click', function () {
       if (!armed) {
         armed = true;
-        clear.textContent = '再点一次确认清空';
+        clear.textContent = T('再点一次确认清空');
         armTimer = setTimeout(function () {
           armed = false;
-          clear.textContent = '清空本站全部规则';
+          clear.textContent = T('清空本站全部规则');
         }, 4000);
         return;
       }
@@ -1884,8 +2535,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     bd.appendChild(clearBar);
 
     const tip = el('div', 'hint',
-      '规则按主域保存（' + SITE + '），同主域的页面与 iframe 共用一份。' +
-      '「保持」= 站点怎么写都无效；「强制」= 替它改写成你的值；「仅观察」= 只记录不干预。');
+      TF('规则按主域保存（{site}），同主域的页面与 iframe 共用一份。「保持」= 站点怎么写都无效；「强制」= 替它改写成你的值；「仅观察」= 只记录不干预。', { site: SITE }));
     bd.appendChild(tip);
 
     const listTip = el('div', 'hint', '想停用本站或加进名单，去「名单」页。');
@@ -1901,10 +2551,12 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     if (!state.rec) { node.textContent = ''; return; }
     const left = Math.max(0, Math.round((state.rec.deadline - Date.now()) / 1000));
     const used = Math.round((Date.now() - state.rec.startedAt) / 1000);
-    node.textContent = '已记录 ' + used + ' 秒' + (left > 0 ? '（窗口还剩 ' + left + ' 秒，到时只是提醒，不会丢数据）' : '（窗口已到，数据保留中）');
+    node.textContent = left > 0
+      ? TF('已记录 {u} 秒（窗口还剩 {l} 秒，到时只是提醒，不会丢数据）', { u: used, l: left })
+      : TF('已记录 {u} 秒（窗口已到，数据保留中）', { u: used });
     if (left <= 0 && !state.rec.warned) {
       state.rec.warned = true;
-      toast('记录窗口已到，数据仍在，点「结束并分析」');
+      toast(T('记录窗口已到，数据仍在，点「结束并分析」'));
     }
   }
 
@@ -1914,7 +2566,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
     if (state.rec) {
       const info = el('div', 'hint');
-      info.textContent = '正在记录「' + (HOST || '未知') + '」。现在去把要记住的设置改一遍，改完回来点结束。';
+      info.textContent = TF('正在记录「{h}」。现在去把要记住的设置改一遍，改完回来点结束。', { h: HOST || T('未知') });
       bd.appendChild(info);
 
       const t = el('div', 'meta');
@@ -1944,12 +2596,12 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     bd.appendChild(wsec);
     const wrow = el('div', 'bar');
     WIN_OPTS.forEach(function (ms) {
-      const b = el('button', 'btn gho' + (WIN_MS === ms ? ' pri' : ''), (ms / 1000) + ' 秒');
+      const b = el('button', 'btn gho' + (WIN_MS === ms ? ' pri' : ''), TF('{n} 秒', { n: ms / 1000 }));
       b.addEventListener('click', function () {
         WIN_MS = ms;
         GM_setValue(K_WIN, String(ms));
         renderPanel();
-        toast('窗口：' + (ms / 1000) + ' 秒');
+        toast(TF('窗口：{n} 秒', { n: ms / 1000 }));
       });
       wrow.appendChild(b);
     });
@@ -1957,8 +2609,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
     /* 候选 */
     const sec = el('div', 'sec', state.cands.length
-      ? ('本次改动 · ' + state.cands.length + ' 项（点 chip 勾选 / 取消）')
-      : '本次改动 · 0');
+      ? TF('本次改动 · {n} 项（点 chip 勾选 / 取消）', { n: state.cands.length })
+      : T('本次改动 · 0'));
     bd.appendChild(sec);
 
     if (!state.cands.length) {
@@ -1986,16 +2638,16 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       order.forEach(function (cat) {
         const list = groups[cat] || [];
         if (!list.length) return;
-        bd.appendChild(el('div', 'meta', cat + ' · ' + list.length + ' 项'));
+        bd.appendChild(el('div', 'meta', TF('{cat} · {n} 项', { cat: T(cat), n: list.length })));
         const chips = el('div', 'chips pick');
         list.forEach(function (c) {
           const lv = levelOf(c.score);
           const chip = el('span', 'chip pick ' + lv.c + (c.pick ? ' on' : ''));
           chip.appendChild(el('b', '', cat));
           chip.appendChild(el('span', '', prettyValue(c.key, c.value)));
-          const bits = ['分数 ' + c.score + '（' + lv.t + '）', '类别：' + cat, '原始 key：' + c.key,
-            c.before == null ? '记录前没有这一项' : ('原值：' + prettyValue(c.key, c.before)),
-            '写入 ' + c.count + ' 次', '取值 ' + c.distinct + ' 种', (c.why || []).join('；')];
+          const bits = [TF('分数 {n}（{lv}）', { n: c.score, lv: T(lv.t) }), TF('类别：{cat}', { cat: T(cat) }), TF('原始 key：{k}', { k: c.key }),
+            c.before == null ? T('记录前没有这一项') : TF('原值：{v}', { v: prettyValue(c.key, c.before) }),
+            TF('写入 {n} 次', { n: c.count }), TF('取值 {n} 种', { n: c.distinct }), (c.why || []).join(T('；'))];
           chip.title = bits.join(' ｜ ');
           chip.addEventListener('click', function () {
             c.pick = !c.pick;
@@ -2104,7 +2756,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       wlAdd(h2);
       fHost.value = '';
       renderPanel();
-      toast('已加入白名单：' + h2 + '（刷新后生效）');
+      toast(TF('已加入白名单：{h}（刷新后生效）', { h: h2 }));
     });
     addBar.appendChild(addW);
 
@@ -2116,14 +2768,14 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       blAdd(h2);
       fHost.value = '';
       renderPanel();
-      toast('已加入黑名单：' + h2 + '（刷新后生效）');
+      toast(TF('已加入黑名单：{h}（刷新后生效）', { h: h2 }));
     });
     addBar.appendChild(addB);
     bd.appendChild(addBar);
 
     /* 自定义白名单 */
     const wl = wlCustom();
-    bd.appendChild(el('div', 'sec', '自定义白名单 · ' + wl.length));
+    bd.appendChild(el('div', 'sec', TF('自定义白名单 · {n}', { n: wl.length })));
     if (!wl.length) {
       bd.appendChild(el('div', 'empty', '还没有自定义白名单。\n内置默认白名单已覆盖主流视频站，陌生站用上面的「加入白名单」。'));
     }
@@ -2155,7 +2807,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
     /* 黑名单 */
     const bl = blCustom();
-    bd.appendChild(el('div', 'sec', '黑名单 · ' + bl.length));
+    bd.appendChild(el('div', 'sec', TF('黑名单 · {n}', { n: bl.length })));
     if (!bl.length) {
       bd.appendChild(el('div', 'empty', '黑名单为空。\n黑名单优先于白名单，命中的站点整页不启用。'));
     }
@@ -2175,16 +2827,16 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     });
 
     /* 内置清单 */
-    bd.appendChild(el('div', 'sec', '内置默认白名单 · ' + DEFAULT_WL.length));
+    bd.appendChild(el('div', 'sec', TF('内置默认白名单 · {n}', { n: DEFAULT_WL.length })));
     const box = el('div', 'hint');
     box.style.maxHeight = '132px';
     box.style.overflowY = 'auto';
     box.textContent = DEFAULT_WL.join('、');
     bd.appendChild(box);
 
-    const note = el('div', 'hint',
+    const note = el('div', 'hint',T(
       '内置清单只读，随脚本更新；想强制启用内置站以外的站点，用「加入白名单」。' +
-      '黑名单键与剧集 / 字幕 / 手势三套脚本共用（gt_hosts_bl），在任一处拉黑都会同步生效。');
+      '黑名单键与剧集 / 字幕 / 手势三套脚本共用（gt_hosts_bl），在任一处拉黑都会同步生效。'));
     bd.appendChild(note);
   }
 
@@ -2248,7 +2900,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       try {
         W.showSaveFilePicker({
           suggestedName: name,
-          types: [{ description: 'JSON 备份', accept: { 'application/json': ['.json'] } }]
+          types: [{ description: T('JSON 备份'), accept: { 'application/json': ['.json'] } }]
         }).then(function (handle) {
           return handle.createWritable().then(function (w) {
             return w.write(blob).then(function () { return w.close(); });
@@ -2312,9 +2964,9 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   // 导入备份：校验对象类型与 app 标识，合并黑白名单与各站规则，返回统计（站点数/新增/替换/名单增减/错误信息）
   function mergeImport(obj) {
     const res = { sites: 0, added: 0, replaced: 0, wl: 0, bl: 0, err: '' };
-    if (!obj || typeof obj !== 'object') { res.err = '不是有效的 JSON 对象'; return res; }
-    if (obj.app && obj.app !== BK_APP) { res.err = '不是本脚本的备份（app = ' + obj.app + '）'; return res; }
-    if (!obj.sites && !obj.hosts) { res.err = '备份里既没有 sites 也没有 hosts'; return res; }
+    if (!obj || typeof obj !== 'object') { res.err = T('不是有效的 JSON 对象'); return res; }
+    if (obj.app && obj.app !== BK_APP) { res.err = TF('不是本脚本的备份（app = {a}）', { a: obj.app }); return res; }
+    if (!obj.sites && !obj.hosts) { res.err = T('备份里既没有 sites 也没有 hosts'); return res; }
 
     const hosts = obj.hosts || {};
     if (Array.isArray(hosts.wl)) {
@@ -2348,9 +3000,9 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
   // 备份页：在 bd 主体节点提供导出（本站/全部）、复制、下载与导入合并，展示导入结果统计
   function buildBackup(bd) {
-    const tip0 = el('div', 'hint',
+    const tip0 = el('div', 'hint',T(
       '导出会把「名单（白/黑）+ 规则（storage / cookie / ui）」打包成一个 JSON。' +
-      '导入是合并：同站同项以文件里的为准，其余保留，不会清空你现有的东西。');
+      '导入是合并：同站同项以文件里的为准，其余保留，不会清空你现有的东西。'));
     bd.appendChild(tip0);
 
     /* 导出 */
@@ -2363,7 +3015,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const name = 'settings-guard-' + normHost(HOST) + '-' + stamp() + '.json';
       const n = Object.keys(bd2.sites).length;
       saveText(name, JSON.stringify(bd2, null, 2)).then(function (how) {
-        toast(how + '：' + n + ' 个站点规则 + 名单 ' + (bd2.hosts.wl.length + bd2.hosts.bl.length) + ' 条');
+        toast(TF('{how}：{n} 个站点规则 + 名单 {m} 条',
+          { how: T(how), n: n, m: bd2.hosts.wl.length + bd2.hosts.bl.length }));
       });
     });
     b1.appendChild(expCur);
@@ -2374,7 +3027,10 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const name = 'settings-guard-all-' + stamp() + '.json';
       const keys = Object.keys(bd2.sites);
       saveText(name, JSON.stringify(bd2, null, 2)).then(function (how) {
-        toast(how + '：' + keys.length + ' 个站点' + (keys.length ? '（' + keys.join('、').slice(0, 40) + '…）' : ''));
+        toast(TF('{how}：{n} 个站点{l}', {
+          how: T(how), n: keys.length,
+          l: keys.length ? TF('（{list}…）', { list: keys.join(T('、')).slice(0, 40) }) : ''
+        }));
       });
     });
     b1.appendChild(expAll);
@@ -2385,7 +3041,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     cp.addEventListener('click', function () {
       const text = JSON.stringify(buildBundle(true), null, 2);
       copyText(text).then(function (ok) {
-        toast(ok ? '已复制 ' + text.length + ' 字符' : '复制失败，改用导出');
+        toast(ok ? TF('已复制 {n} 字符', { n: text.length }) : T('复制失败，改用导出'));
       });
     });
     b2.appendChild(cp);
@@ -2394,7 +3050,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     /* 导入 */
     bd.appendChild(el('div', 'sec', '导入'));
     const ta = el('textarea', 'inp ta');
-    ta.placeholder = '把备份 JSON 粘到这里，或点下面的「选择文件」';
+    ta.placeholder = T("把备份 JSON 粘到这里，或点下面的「选择文件」");
     ta.spellcheck = false;
     bd.appendChild(ta);
 
@@ -2408,7 +3064,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const f = fi.files && fi.files[0];
       if (!f) return;
       const fr = new FileReader();
-      fr.onload = function () { ta.value = String(fr.result || ''); toast('已读入 ' + f.name + '，点「导入」确认'); };
+      fr.onload = function () { ta.value = String(fr.result || ''); toast(TF('已读入 {f}，点「导入」确认', { f: f.name })); };
       fr.onerror = function () { toast('读取文件失败'); };
       fr.readAsText(f);
       fi.value = '';
@@ -2421,13 +3077,14 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const text = (ta.value || '').trim();
       if (!text) { toast('先粘贴 JSON 或选择文件'); return; }
       let obj = null;
-      try { obj = JSON.parse(text); } catch (e) { toast('JSON 解析失败：' + e.message); return; }
+      try { obj = JSON.parse(text); } catch (e) { toast(TF('JSON 解析失败：{e}', { e: e.message })); return; }
       const r = mergeImport(obj);
       if (r.err) { toast(r.err); return; }
       ta.value = '';
       renderPanel();
-      toast('导入完成：' + r.sites + ' 站，新增 ' + r.added + ' 项 / 覆盖 ' + r.replaced +
-        ' 项，名单 +' + (r.wl + r.bl) + ' 条（刷新后生效）');
+      toast(TF('导入完成：{s} 站，新增 {a} 项 / 覆盖 {r} 项，名单 +{n} 条（刷新后生效）', {
+        s: r.sites, a: r.added, r: r.replaced, n: r.wl + r.bl
+      }));
     });
     fileRow.appendChild(doImport);
     bd.appendChild(fileRow);
@@ -2436,13 +3093,13 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     /* 云盘 */
     bd.appendChild(el('div', 'sec', '云盘同步'));
     const cloud = el('div', 'hint');
-    cloud.textContent =
+    cloud.textContent = T(
       '自动同步到 OneDrive 需要你先在 Azure 注册应用、拿 client_id 走 OAuth 授权，' +
       '浏览器脚本做不到「免配置静默同步」，所以脚本不内置账号登录。\n' +
       '能用的做法是「导出文件 + 网盘客户端同步」：点「导出」时把保存位置选到 OneDrive 同步文件夹' +
       '（如 C:\\Users\\你\\OneDrive\\Backup），文件就会被 OneDrive 自动传上去；换机器后从那个文件夹' +
       '选文件导入即可。\n' +
-      '手机会直接走浏览器下载，把文件放进 OneDrive / 坚果云 / 微云 的同步目录也行。';
+      '手机会直接走浏览器下载，把文件放进 OneDrive / 坚果云 / 微云 的同步目录也行。');
     bd.appendChild(cloud);
 
     const b3 = el('div', 'bar');
@@ -2450,8 +3107,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     toCloud.addEventListener('click', function () {
       const bd2 = buildBundle(true);
       saveText('settings-guard-all-' + stamp() + '.json', JSON.stringify(bd2, null, 2)).then(function (how) {
-        if (how === '已取消') { toast('已取消'); return; }
-        toast(how === '下载' ? '已下载，请手动移到 OneDrive 同步文件夹' : '已保存到所选文件夹（选 OneDrive 目录即自动同步）');
+        if (how === '已取消') { toast(T('已取消')); return; }
+        toast(how === '下载' ? T('已下载，请手动移到 OneDrive 同步文件夹') : T('已保存到所选文件夹（选 OneDrive 目录即自动同步）'));
       });
     });
     b3.appendChild(toCloud);
@@ -2463,16 +3120,18 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   // 说明页：在 bd 主体节点展示脚本用途、三档模式含义、数据存储与名单规则等说明文字
   function buildAbout(bd) {
     const rows = [
-      ['当前帧', (HOST || '(空)') + (IS_TOP ? ' · 顶层' : ' · iframe')],
+      ['当前帧', TF('{h}{f}', { h: HOST || T('(空)'), f: IS_TOP ? T(' · 顶层') : T(' · iframe') })],
       ['完整主机名', RAW_HOST || '(空)'],
       ['主域', SITE],
       ['规则存储键', K_RULES],
-      ['规则数', 'storage ' + (state.cfg.storage || []).length +
-        ' ／ cookie ' + (state.cfg.cookie || []).length +
-        ' ／ ui ' + (state.cfg.ui || []).length],
-      ['本站状态', stateInfo().t + ' · ' + stateInfo().d],
+      ['规则数', TF('storage {s} ／ cookie {c} ／ ui {u}', {
+        s: (state.cfg.storage || []).length,
+        c: (state.cfg.cookie || []).length,
+        u: (state.cfg.ui || []).length
+      })],
+      ['本站状态', T(stateInfo().t) + ' · ' + T(stateInfo().d)],
       ['白名单键', K_WL],
-      ['黑名单键', K_BL + '（共用）'],
+      ['黑名单键', K_BL + T('（共用）')],
       ['运行平台', IS_MOBILE ? '手机版' : '电脑版']
     ];
     rows.forEach(function (r) {
@@ -2485,41 +3144,41 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
     bd.appendChild(el('div', 'sec', '三步用法'));
     const steps = el('div', 'hint');
-    steps.textContent =
+    steps.textContent = T(
       '1. 打开站点，点「记录」→「开始记录」；\n' +
       '2. 把要记住的设置改一遍（清晰度、弹幕、倍速……），别刷新页面；\n' +
-      '3. 点「结束并分析」，勾选候选 →「应用选中」→ 刷新验证。';
+      '3. 点「结束并分析」，勾选候选 →「应用选中」→ 刷新验证。');
     bd.appendChild(steps);
 
     bd.appendChild(el('div', 'sec', '能管什么'));
     const scope = el('div', 'hint');
-    scope.textContent =
+    scope.textContent = T(
       '能管：localStorage / sessionStorage / cookie 里的设置项，以及页面上可见的选项控件。\n' +
       '管不了：IndexedDB、请求参数下发的设置（这类改用 ui 回纠正，每次进页面点回去）。\n' +
-      '规则按主域存，同主域的主站、移动站、播放器 iframe 共用一份。';
+      '规则按主域存，同主域的主站、移动站、播放器 iframe 共用一份。');
     bd.appendChild(scope);
 
     bd.appendChild(el('div', 'sec', '启用范围'));
     const wlNote = el('div', 'hint');
-    wlNote.textContent =
+    wlNote.textContent = T(
       '只在白名单站点运行，内置默认白名单已覆盖国内外主流视频站。\n' +
       '陌生站点从油猴菜单「名单：一键加入白名单」启用，或在「名单」页操作。\n' +
-      '黑名单优先于白名单，键 gt_hosts_bl 与剧集 / 字幕 / 手势三套脚本共用。';
+      '黑名单优先于白名单，键 gt_hosts_bl 与剧集 / 字幕 / 手势三套脚本共用。');
     bd.appendChild(wlNote);
 
     bd.appendChild(el('div', 'sec', '备份与迁移'));
     const bkNote = el('div', 'hint');
-    bkNote.textContent =
+    bkNote.textContent = T(
       '「备份」页可以把名单和规则导出成 JSON，或把别处的备份合并进来。\n' +
       '云同步走「导出到网盘文件夹」，脚本不内置网盘登录：自动同步 OneDrive 需要 Azure 应用注册和 OAuth，' +
-      '浏览器脚本做不成免配置的静默同步。';
+      '浏览器脚本做不成免配置的静默同步。');
     bd.appendChild(bkNote);
 
     bd.appendChild(el('div', 'sec', '注意'));
     const note = el('div', 'hint');
-    note.textContent =
+    note.textContent = T(
       '「保持」模式下站点永远写不进新值，换清晰度可能无效——那正是要的效果，不接受就切「仅观察」。\n' +
-      '记录期间不要刷新页面，基线快照在内存里。';
+      '记录期间不要刷新页面，基线快照在内存里。');
     bd.appendChild(note);
   }
 
@@ -2554,7 +3213,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
 
     MP.reg('⏺ 开始记录设置变化', function () {
       startRecord();
-      toast('开始记录，改完设置回面板点「结束并分析」');
+      toast(T('开始记录，改完设置回面板点「结束并分析」'));
     }, { close: true });
 
     MP.reg('✅ 结束并分析', function () {
