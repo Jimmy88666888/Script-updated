@@ -9289,18 +9289,45 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     // ============ 初始化 ============
     // v11.8.5.3：只读诊断出口，控制台调用 __etsDebug() 回传配置与悬浮钮状态，便于定位「隐藏后刷新复现」
+    // v11.8.5.4：补充显示层快照（参照框/宿主/标题几何与可见性），用于定位「全屏显示、非全屏不显示」
     try {
         window.__etsDebug = function () {
             try {
+                let hostEl = null;
+                try { hostEl = (typeof frameHostFor === 'function') ? frameHostFor() : null; } catch (e) {}
+                let hostRect = null;
+                try { if (hostEl) { const hr = hostEl.getBoundingClientRect(); hostRect = { left: Math.round(hr.left), top: Math.round(hr.top), width: Math.round(hr.width), height: Math.round(hr.height) }; } } catch (e) {}
+                let hostMark = null;
+                try { if (hostEl) hostMark = (hostEl.tagName || '') + '#' + (hostEl.id || '') + '.' + (typeof hostEl.className === 'string' ? hostEl.className : ''); } catch (e) {}
+                let tRect = null;
+                try { if (titleEl) { const tr = titleEl.getBoundingClientRect(); tRect = { left: Math.round(tr.left), top: Math.round(tr.top), width: Math.round(tr.width), height: Math.round(tr.height) }; } } catch (e) {}
+                let tStyle = null;
+                try { if (titleEl) { const cs = getComputedStyle(titleEl); tStyle = { display: cs.display, visibility: cs.visibility, opacity: cs.opacity, position: cs.position, top: cs.top, left: cs.left, zIndex: cs.zIndex, maxHeight: cs.maxHeight, overflow: cs.overflow }; } } catch (e) {}
+                let vCount = 0, vRect = null;
+                try { const vids = document.querySelectorAll('video'); vCount = vids.length; const v0 = vids[0]; if (v0) { const vr = v0.getBoundingClientRect(); vRect = { left: Math.round(vr.left), top: Math.round(vr.top), width: Math.round(vr.width), height: Math.round(vr.height) }; } } catch (e) {}
+                let box = null;
+                try { box = refBox(); box = { left: Math.round(box.left), top: Math.round(box.top), width: Math.round(box.width), height: Math.round(box.height), fs: box.fs }; } catch (e) {}
                 return {
                     version: (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '',
+                    url: String(location.href || ''),
                     config: {
                         perSite: config.perSite,
+                        enabled: config.enabled,
+                        fullscreenOnly: config.fullscreenOnly,
+                        autoHideFullscreen: config.autoHideFullscreen,
                         showFloatingSettings: config.showFloatingSettings,
                         floatingSettingsLocked: config.floatingSettingsLocked
                     },
                     globalRaw: rawGet(KV_GLOBAL),
                     siteRaw: rawGet(siteStoreKey(config.perSite)),
+                    visible: isTitleVisibleNow(),
+                    isFs: isFullscreen(),
+                    overlayHasText: overlayHasText,
+                    box: box,
+                    host: { mark: hostMark, rect: hostRect },
+                    frame: (typeof boxFrame !== 'undefined' && boxFrame) ? { connected: boxFrame.isConnected, parent: boxFrame.parentElement ? (boxFrame.parentElement.tagName + '#' + boxFrame.parentElement.id) : null } : null,
+                    title: titleEl ? { text: (titleEl.textContent || '').trim().slice(0, 60), connected: titleEl.isConnected, parent: titleEl.parentElement ? (titleEl.parentElement.tagName + '#' + titleEl.parentElement.id) : null, rect: tRect, style: tStyle } : null,
+                    video: { count: vCount, rect: vRect },
                     gear: {
                         connected: !!(gearEl && gearEl.isConnected),
                         display: gearEl ? gearEl.style.display : null
