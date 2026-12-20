@@ -74,7 +74,9 @@ function normText(value) {
 
 /** 解析 userscript 头部注释里的 @key value */
 function parseHeader(text) {
-  const head = text.slice(0, 40000);
+  // 头部窗口放宽到 200k：内嵌 @icon（base64 PNG，可达数十 KB）体积大，
+  // 若窗口太小会把 @icon 之后的 @version / @namespace 截掉，导致清单版本不刷新
+  const head = text.slice(0, 200000);
   const meta = { match: [] };
   const re = /^\/\/\s*@([\w:-]+)[ \t]+(.*)$/gm;
   let m;
