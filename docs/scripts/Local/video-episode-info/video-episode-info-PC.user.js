@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.3.0
+// @version      11.9.0.4.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.9.0.4.0 修复 frame 定位回落到 0,0：removeProperty('inset') 会连带清掉分解出的 left/top/right/bottom，改为先删 inset/right/bottom 再写 left/top/宽高；此前刚写入的 left/top 被误移除，框内联 left/top 为空、定位落到视口原点
 // @changelog   2026-12-20 11.9.0.3.0 修复全屏标题不显示：参照框仅在有原生 fullscreenElement（或 DPlayer 网页全屏容器）时挂进 top layer，伪全屏不挂播放器容器、统一挂 body，对齐移动版；诊断补充 frame 内联 left/top/宽高与 contain/overflow
 // @changelog   2026-12-20 11.9.0.2.0 修复非全屏 frame 仍被排到播放器框下方：参照框非全屏改为直接挂 document.body，避开宿主内部 flex/静态布局与祖先 transform/contain 对 fixed 定位上下文的劫持；全屏仍挂进 fullscreenElement 进入 top layer
 // @changelog   2026-12-20 11.9.0.1.6.0 诊断快照补充祖先链扫描：列出会让 fixed 脱离视口、改相对祖先定位的 transform/filter/perspective/backdrop-filter/contain/will-change 元素，用于核实非全屏 frame 是否被宿主布局劫持定位
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
-// @changelog   2026-12-20 11.9.0.1.4.0 诊断快照补充：frame 几何与定位方式、标题 offsetParent、宿主 position、每个 video 的矩形与静音/循环/控制态，用于定位非全屏标题被裁到播放器外
 // @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.9.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-20 11.9.0.0.0 面板文案中英法三语 + 面板内语言切换（中/EN/FR）；新增「快捷键 / Shortcuts / Raccourcis」一览；面板 / 上移、* 下移滚动；@name 加平台 Emoji
@@ -3108,17 +3108,18 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const T = Math.round(Number(b.top)) || 0;
         const W = Math.round(Number(b.width)) || 0;
         const H = Math.round(Number(b.height)) || 0;
+        // 先清 inset 简写及其分解长写：removeProperty('inset') 会连带清掉 left/top/right/bottom，
+        // 必须在写 left/top 之前执行，否则刚写入的 left/top 会被一并移除（表现为 inline left/top 空、定位回落到 0,0）
+        st.removeProperty('inset');
+        st.removeProperty('right');
+        st.removeProperty('bottom');
         st.setProperty('position', 'fixed', 'important');
         st.setProperty('left', L + 'px', 'important');
         st.setProperty('top', T + 'px', 'important');
         st.setProperty('width', W + 'px', 'important');
         st.setProperty('height', H + 'px', 'important');
-        // 普通属性双写兜底：个别情况下 setProperty 对非法/0 值会被丢弃，导致 left/top 回落到 auto(0,0)
         st.left = L + 'px'; st.top = T + 'px';
         st.width = W + 'px'; st.height = H + 'px';
-        st.removeProperty('right');
-        st.removeProperty('bottom');
-        st.removeProperty('inset');
         st.setProperty('overflow', winFrame ? 'visible' : 'hidden', 'important');
         st.setProperty('pointer-events', 'none', 'important');
         st.setProperty('margin', '0', 'important');
