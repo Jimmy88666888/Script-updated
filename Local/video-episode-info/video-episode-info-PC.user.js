@@ -9307,8 +9307,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 try { if (titleEl) { const tr = titleEl.getBoundingClientRect(); tRect = { left: Math.round(tr.left), top: Math.round(tr.top), width: Math.round(tr.width), height: Math.round(tr.height) }; } } catch (e) {}
                 let tStyle = null;
                 try { if (titleEl) { const cs = getComputedStyle(titleEl); tStyle = { display: cs.display, visibility: cs.visibility, opacity: cs.opacity, position: cs.position, top: cs.top, left: cs.left, zIndex: cs.zIndex, maxHeight: cs.maxHeight, overflow: cs.overflow }; } } catch (e) {}
-                let vCount = 0, vRect = null;
-                try { const vids = document.querySelectorAll('video'); vCount = vids.length; const v0 = vids[0]; if (v0) { const vr = v0.getBoundingClientRect(); vRect = { left: Math.round(vr.left), top: Math.round(vr.top), width: Math.round(vr.width), height: Math.round(vr.height) }; } } catch (e) {}
+                let hostPos = null;
+                try { if (hostEl) hostPos = getComputedStyle(hostEl).position; } catch (e) {}
+                let vCount = 0, vids = [];
+                try { const all = document.querySelectorAll('video'); vCount = all.length; for (const v of all) { const vr = v.getBoundingClientRect(); vids.push({ left: Math.round(vr.left), top: Math.round(vr.top), width: Math.round(vr.width), height: Math.round(vr.height), muted: v.muted, loop: v.loop, controls: v.controls }); } } catch (e) {}
+                let fRect = null, fPos = null;
+                try { if (typeof boxFrame !== 'undefined' && boxFrame) { const fr = boxFrame.getBoundingClientRect(); fRect = { left: Math.round(fr.left), top: Math.round(fr.top), width: Math.round(fr.width), height: Math.round(fr.height) }; fPos = getComputedStyle(boxFrame).position; } } catch (e) {}
+                let tOff = null;
+                try { if (titleEl && titleEl.offsetParent) { const o = titleEl.offsetParent; tOff = (o.tagName || '') + '#' + (o.id || '') + '.' + String(o.className || '').slice(0, 60); } } catch (e) {}
                 let box = null;
                 try { box = refBox(); box = { left: Math.round(box.left), top: Math.round(box.top), width: Math.round(box.width), height: Math.round(box.height), fs: box.fs }; } catch (e) {}
                 return {
@@ -9328,10 +9334,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     isFs: isFullscreen(),
                     overlayHasText: overlayHasText,
                     box: box,
-                    host: { mark: hostMark, rect: hostRect },
-                    frame: (typeof boxFrame !== 'undefined' && boxFrame) ? { connected: boxFrame.isConnected, parent: boxFrame.parentElement ? (boxFrame.parentElement.tagName + '#' + boxFrame.parentElement.id) : null } : null,
-                    title: titleEl ? { text: (titleEl.textContent || '').trim().slice(0, 60), connected: titleEl.isConnected, parent: titleEl.parentElement ? (titleEl.parentElement.tagName + '#' + titleEl.parentElement.id) : null, rect: tRect, style: tStyle } : null,
-                    video: { count: vCount, rect: vRect },
+                    host: { mark: hostMark, position: hostPos, rect: hostRect },
+                    frame: (typeof boxFrame !== 'undefined' && boxFrame) ? { connected: boxFrame.isConnected, parent: boxFrame.parentElement ? (boxFrame.parentElement.tagName + '#' + boxFrame.parentElement.id) : null, position: fPos, rect: fRect } : null,
+                    title: titleEl ? { text: (titleEl.textContent || '').trim().slice(0, 60), connected: titleEl.isConnected, parent: titleEl.parentElement ? (titleEl.parentElement.tagName + '#' + titleEl.parentElement.id) : null, offsetParent: tOff, rect: tRect, style: tStyle } : null,
+                    video: { count: vCount, items: vids },
                     gear: {
                         connected: !!(gearEl && gearEl.isConnected),
                         display: gearEl ? gearEl.style.display : null
