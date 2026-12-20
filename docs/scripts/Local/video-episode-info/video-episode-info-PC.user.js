@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.11
+// @version      11.9.0.4.2.12
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.12 诊断增强：详情扫描改为纯文本叶子节点枚举（不依赖 class 关键词），记录标签/class/href，结果挂到 __etsDebug().detailScan，用于定位未被任何选择器命中的腾讯简介标题元素
 // @changelog   2026-12-21 11.9.0.4.2.11 腾讯剧名补专辑链接候选：a[href*="/x/cover/"] 文本即作品名，排序最前（专辑链接 → 区外简介 → 播内当期标题），解决嘉宾直拍/纯享版片段页把当期小标题当作品名（如现在就出发4误取「白敬亭直拍：…」）
 // @changelog   2026-12-21 11.9.0.4.2.10 剧名识别修正：标题按 _ | ｜ 丨 分段取首段作品名并剥尾部集/季号；播内当期小标题（纯享版/《剧目》/解说/预告/花絮/片段等）让位给标题首段解析出的作品名，避免综艺把当期剧目名当作品名（如喜人奇妙夜误取《伪装着》）
 // @changelog   2026-12-21 11.9.0.4.2.9 诊断增强：详情扫描补 album/head/video-name/info-title 等简介区 class，放宽候选长度与数量，并过滤导航/嘉宾/类型/年份等噪声行，便于定位未被标题选择器覆盖的腾讯简介剧名
 // @changelog   2026-12-21 11.9.0.4.2.8 竖排左右两端分列：双列时容器撑满播放器宽度，剧名列贴左、集数/小标题列贴右，跳过单侧钉位；列盒两端对齐、垂直居中对齐跟随首列
-// @changelog   2026-12-21 11.9.0.4.2.6 竖排集数/期数独立成右列：剧名单列时不再把集数追加进剧名列，集数单独占一列排在剧名右侧；剧名多列布局保持原样
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
 // @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.9.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
@@ -4216,6 +4216,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     // 标题区候选元信息（标签/class/是否落在播放器根内），仅供面板诊断定位选择器用
     let lastHeadCands = [];
+    // 详情扫描枚举结果（标签/class/href=文本），供 __etsDebug 导出定位简介标题元素
+    let lastDetailScan = [];
     // 播放器标题区原文（剧名和集数常常写在同一行）
     function readHeadTexts() {
         const sels = SITE_TITLE_SELECTORS[pickSiteKey()] || [];
@@ -5820,22 +5822,30 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             iq = (s && s.title) ? clip(String(s.title) + ' ' + String(s.episode || ''), 22) : '';
         } catch (e) {}
         out.push('JSON-LD：' + (ld || '—') + '　爱奇艺专用：' + (iq || '—'));
-        // 诊断：扫描详情/简介区短中文标题元素，补出未被标题选择器覆盖的候选及其 class
+        // 诊断：枚举简介区短中文标题元素（不依赖 class 关键词），补出未被选择器覆盖的候选及其标签/class/href
         try {
             const root = (typeof findPlayerRoot === 'function') ? findPlayerRoot() : null;
+            const directText = (el) => {
+                let s = '';
+                for (const n of el.childNodes) { if (n.nodeType === 3) s += n.textContent; }
+                return s.replace(/\s+/g, ' ').trim();
+            };
             const cand = [];
-            const nodes = document.querySelectorAll('h1,h2,h3,[class*="title" i],[class*="intro" i],[class*="detail" i],[class*="info-name" i],[class*="album" i],[class*="head" i],[class*="video-name" i],[class*="info-title" i]');
+            const nodes = document.querySelectorAll('div,span,a,h1,h2,h3,p,em,strong,b,label');
             for (const el of nodes) {
                 if (root && root.contains(el)) continue;
-                const txt = String(el.textContent || '').replace(/\s+/g, ' ').trim();
-                if (txt.length < 2 || txt.length > 24) continue;
-                if (!/[一-鿿A-Za-z]/.test(txt)) continue;
+                const dt = directText(el);
+                const txt = (dt || String(el.textContent || '')).replace(/\s+/g, ' ').trim();
+                if (txt.length < 2 || txt.length > 20) continue;
+                if (!/[一-鿿]/.test(txt)) continue;
                 if (/^\d{1,2}:\d{2}/.test(txt)) continue;
-                if (/登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|综艺|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|20\d{2}/.test(txt)) continue;
-                const cls = String(el.className || '').slice(0, 30);
-                cand.push(el.tagName.toLowerCase() + '.' + cls + '=' + clip(txt, 12));
-                if (cand.length >= 8) break;
+                if (/登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|20\d{2}|人已评|已评|SVIP|开通|抢先看|选集|播放列表|相关推荐|关注|加追|收藏|下载|客户端/.test(txt)) continue;
+                const cls = String(el.className || '').slice(0, 26);
+                const href = el.tagName === 'A' ? String(el.getAttribute('href') || '').slice(0, 24) : '';
+                cand.push(el.tagName.toLowerCase() + '.' + cls + (href ? '@' + href : '') + '=' + clip(txt, 12));
+                if (cand.length >= 12) break;
             }
+            lastDetailScan = cand.slice(0, 12);
             out.push('详情扫描：' + (cand.length ? cand.join(' / ') : '—'));
         } catch (e) { out.push('详情扫描：err'); }
         out.push('旧覆盖：' + (purgeReport && purgeReport.hit ? ('已清 ' + purgeReport.hit + ' 条') : '无'));
@@ -9478,6 +9488,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     inBlocklist: (typeof __gtHostInBl === 'function') ? (function(){ try { return __gtHostInBl((location.hostname || '').toLowerCase().replace(/^www\./, '')); } catch (e) { return 'err'; } })() : null,
                     detect: (typeof detectState !== 'undefined') ? { title: detectState.title, episode: detectState.episode, source: detectState.source } : null,
                     heads: (typeof lastHeadCands !== 'undefined') ? lastHeadCands.slice(0, 5) : null,
+                    detailScan: (typeof lastDetailScan !== 'undefined') ? lastDetailScan.slice(0, 12) : null,
                     box: box,
                     host: { mark: hostMark, position: hostPos, rect: hostRect },
                     frame: (typeof boxFrame !== 'undefined' && boxFrame) ? { connected: boxFrame.isConnected, count: fCount, parent: boxFrame.parentElement ? (boxFrame.parentElement.tagName + '#' + boxFrame.parentElement.id) : null, position: fPos, rect: fRect, inline: fInline, blockers: fBlockers } : null,
