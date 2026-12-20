@@ -4,12 +4,14 @@
 // @name:en      🖥️ Post to Markdown (Desktop)
 // @name:fr      🖥️ Publication vers Markdown (ordinateur)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      11.3.2.1.0
+// @version      11.3.3.0.0
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下。
 // @description:en  Export posts across sites as Markdown with images/videos (X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/Weibo/Xiaohongshu/CSDN/Zhihu); per-site video mining and multi-video merge; Reddit keeps audio and video together; author-title filenames; direct browser download.
 // @description:fr  Exporte les publications en Markdown avec images et vidéos (X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/Weibo/Xiaohongshu/CSDN/Zhihu) ; extraction vidéo par site et fusion de plusieurs vidéos ; Reddit conserve l'audio et la vidéo ensemble ; nom de fichier « auteur - titre » ; téléchargement direct depuis le navigateur.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.3.3.0.0 Facebook 长视频专用长超时多候选拉取；面板去掉 zip/local-all/local-md 等重复项
+// @changelog   2026-12-20 11.3.2.1.0 修复本机文件夹选择框不弹出：点击后先选目录再解析
 // @changelog   2026-12-20 11.3.2.0.0 修复非 Threads 站「本机文件夹 / Markdown+媒体打包」失败：分站 CDN Referer 拉取、打包前补齐视频、媒体全失败仍产出 MD+清单并回退浏览器直下
 // @changelog   2026-12-20 11.3.1.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-20 11.3.1.0.0 补 @name:zh-CN（带 🖥️ 前缀），中文界面下显示与英文名一致；其余不变
@@ -1039,7 +1041,7 @@ try {
             "h.fab": "设置 · 帖子旁悬浮",
             "h.master": "设置 · 总开关",
             "h.keys": "快捷键",
-            "m.saveFolder": "保存成本机文件夹（图片+视频+MD）",
+            "m.saveFolder": "保存成本机文件夹（选目录写入）",
             "m.diag": "打包自检（看卡在哪一步）",
             "m.zip": "打包同名文件夹（MD + 媒体 + 清单）",
             "m.md": "仅下载 Markdown",
@@ -1047,7 +1049,7 @@ try {
             "m.copy": "复制 Markdown",
             "m.pdf": "打印 / 存 PDF",
             "m.localAll": "下载全部媒体到本机",
-            "m.localPack": "Markdown + 媒体打包 ZIP（含清单）",
+            "m.localPack": "打包 ZIP（Markdown + 媒体）",
             "m.localMd": "Markdown 另存到本机",
             "m.dlSettings": "下载器设置（Aria2 / MDM / yt-dlp）",
             "m.dlAria2": "全部媒体 → Aria2",
@@ -1130,7 +1132,7 @@ try {
             "h.fab": "Settings · inline button by posts",
             "h.master": "Settings · master switch",
             "h.keys": "Keyboard shortcuts",
-            "m.saveFolder": "Save as a folder on this device (images + videos + MD)",
+            "m.saveFolder": "Save into a local folder (pick directory)",
             "m.diag": "Packaging self-check (see where it stalls)",
             "m.zip": "Package folder with the same name (MD + media + manifest)",
             "m.md": "Download Markdown only",
@@ -1639,16 +1641,12 @@ try {
         ${langBarHTML(true)}
         ${secHTML("h.local", true)}
         <button data-action="save-folder">📁 ${upmdT("m.saveFolder")}</button>
-        <button data-action="diag-pack">🩺 ${upmdT("m.diag")}</button>
-        <button data-action="zip">📦 ${upmdT("m.zip")}</button>
-        <button data-action="md">📝 ${upmdT("m.md")}</button>
+        <button data-action="local-pack">🗜️ ${upmdT("m.localPack")}</button>
         <button data-action="imgs">🖼️ ${upmdT("m.imgs")}</button>
+        <button data-action="md">📝 ${upmdT("m.md")}</button>
         <button data-action="copy">📋 ${upmdT("m.copy")}</button>
         <button data-action="pdf">🖨️ ${upmdT("m.pdf")}</button>
-        ${secHTML("h.localDl")}
-        <button data-action="local-all">📥 ${upmdT("m.localAll")}</button>
-        <button data-action="local-pack">🗜️ ${upmdT("m.localPack")}</button>
-        <button data-action="local-md">💾 ${upmdT("m.localMd")}</button>
+        <button data-action="diag-pack">🩺 ${upmdT("m.diag")}</button>
         ${secHTML("h.ext")}
         <button data-action="dl-settings">⚙️ ${upmdT("m.dlSettings")}</button>
         <button data-action="dl-aria2">📤 ${upmdT("m.dlAria2")}</button>
@@ -7271,13 +7269,44 @@ ${webHTML}
                 reject(new Error("无 GM_xmlhttpRequest"));
                 return;
             }
+            // 长视频：用进度续命，避免固定 timeout 在传完前被杀掉
+            const baseMs = Math.max(15000, Number(timeoutMs) || 15000);
             let done = false;
-            const timer = setTimeout(() => { if (!done) { done = true; reject(new Error("GM 超时")); } }, timeoutMs);
-            const finish = (fn) => (arg) => { if (done) return; done = true; clearTimeout(timer); fn(arg); };
+            let lastProg = Date.now();
+            let hardTimer = null;
+            const armHard = () => {
+                if (hardTimer) clearTimeout(hardTimer);
+                // 距上次进度超过 baseMs 才判超时；硬上限 baseMs * 4（最长约 4× 预算）
+                const remain = Math.max(5000, baseMs - (Date.now() - lastProg));
+                hardTimer = setTimeout(() => {
+                    if (done) return;
+                    // 若近期有进度，再续一次
+                    if (Date.now() - lastProg < baseMs) {
+                        armHard();
+                        return;
+                    }
+                    done = true;
+                    reject(new Error("GM 超时"));
+                }, remain);
+            };
+            armHard();
+            const finish = (fn) => (arg) => {
+                if (done) return;
+                done = true;
+                if (hardTimer) clearTimeout(hardTimer);
+                fn(arg);
+            };
             const opt = {
-                method: "GET", url, responseType: "blob", timeout: timeoutMs,
-                // 允许携带该域 cookie（部分 CDN 会话绑定）
+                method: "GET",
+                url,
+                responseType: "blob",
+                // GM 自身 timeout 设为预算的 4 倍，真正卡死才由它兜底
+                timeout: Math.min(baseMs * 4, 20 * 60 * 1000),
                 anonymous: false,
+                onprogress: function (e) {
+                    lastProg = Date.now();
+                    armHard();
+                },
                 onload: finish((res) => {
                     if (!(res.status >= 200 && res.status < 300 && res.response)) {
                         if (res.status === 403 || res.status === 401) {
@@ -7289,9 +7318,7 @@ ${webHTML}
                     }
                     const blob = res.response;
                     const ct = String((res.responseHeaders || "").match(/content-type:\s*([^;\s]+)/i)?.[1] || blob.type || "").toLowerCase();
-                    // v.redd.it AccessDenied 常返回 XML
                     if (ct.indexOf("xml") >= 0 || ct.indexOf("text/html") >= 0 || ct.indexOf("text/plain") >= 0) {
-                        // 小体积文本基本是错误页
                         if (!blob.size || blob.size < 50000) {
                             reject(new Error("GM 非媒体 " + ct + " " + blob.size));
                             return;
@@ -7302,7 +7329,6 @@ ${webHTML}
                 onerror: finish(() => reject(new Error("GM 网络错误"))),
                 ontimeout: finish(() => reject(new Error("GM 超时")))
             };
-            // 实测：同一张 scontent 图，不带 Referer 会 GM 超时 12s，带上后 3.4s 就回（IG/FB CDN 校验来源）
             opt.headers = headers || { "Referer": location.href, "Accept": "*/*" };
             GM_xmlhttpRequest(opt);
         });
@@ -7349,6 +7375,74 @@ ${webHTML}
     let gmFailStreak = 0;      // GM 连续失败次数（网络挂了就别每张图都等超时）
     let pageFailStreak = 0;    // 页面 fetch 连续失败次数（多是不支持 CORS 的站点）
     const DEAD_STREAK = 3;
+
+    
+    /** Facebook 长视频：多候选 + 长超时 + 正确 Referer；>30s 常见 50–200MB，默认给 10 分钟预算 */
+    async function fetchFacebookVideoBlob(v, timeoutMs) {
+        const ms = Math.max(Number(timeoutMs) || 0, 10 * 60 * 1000);
+        const isFbUrl = (u) => /fbcdn\.net|scontent|fbsbx|video\.xx|video-.*\.fbcdn|video\.f[0-9]/i.test(String(u || ""));
+        const tryUrls = [];
+        const pushU = (u) => {
+            if (!u || typeof u !== "string" || /^blob:/i.test(u)) return;
+            if (/audio_only|_audio|\/audio\/|AUDIO_ONLY|dash_audio/i.test(u) && !/\/video/i.test(u)) return;
+            if (tryUrls.indexOf(u) < 0) tryUrls.push(u);
+        };
+        pushU(v && v.url);
+        (v && v._fbCandidates ? v._fbCandidates : []).forEach(pushU);
+        (v && v._redditCandidates ? v._redditCandidates : []).forEach(pushU);
+        try {
+            if (typeof fbBestUrlForPath === "function" && v && v.url) {
+                const better = fbBestUrlForPath(v.url);
+                if (better) pushU(better);
+            }
+            // 扫描页面缓存里同 path 的更长签名链
+            if (typeof FB_VIDEO_CACHE !== "undefined" && FB_VIDEO_CACHE && FB_VIDEO_CACHE.byPath) {
+                FB_VIDEO_CACHE.byPath.forEach(function (hit) {
+                    if (hit && hit.url) pushU(hit.url);
+                });
+            }
+        } catch (_) {}
+        // 优先：带 oe/oh 签名、更长的 progressive mp4
+        tryUrls.sort((a, b) => {
+            const score = (u) => {
+                let s = 0;
+                if (/[?&]oe=/i.test(u)) s += 20;
+                if (/[?&]oh=/i.test(u)) s += 10;
+                if (/browser_native|hd_src|playable_url_quality_hd|quality_label=hd/i.test(u)) s += 15;
+                if (/sd_src|quality_label=sd|480|360/i.test(u)) s -= 5;
+                if (/\.mp4/i.test(u)) s += 5;
+                s += Math.min(10, (u.length / 100) | 0);
+                return s;
+            };
+            return score(b) - score(a);
+        });
+        const headerSets = [
+            { "Referer": "https://www.facebook.com/", "Origin": "https://www.facebook.com", "Accept": "video/mp4,video/*;q=0.9,*/*;q=0.5", "User-Agent": navigator.userAgent },
+            { "Referer": "https://www.facebook.com/", "Origin": "https://www.facebook.com", "Accept": "*/*", "User-Agent": navigator.userAgent },
+            { "Referer": location.href.split("#")[0], "Origin": location.origin || "https://www.facebook.com", "Accept": "*/*" },
+            { "Referer": "https://m.facebook.com/", "Origin": "https://m.facebook.com", "Accept": "video/mp4,*/*;q=0.8" }
+        ];
+        let lastErr = null;
+        for (let i = 0; i < tryUrls.length; i++) {
+            const u = tryUrls[i];
+            if (!isFbUrl(u) && !/\.mp4/i.test(u)) continue;
+            showToast("Facebook 视频拉取 " + (i + 1) + "/" + tryUrls.length + "（长视频可能需数分钟）…", 4000);
+            for (const hdrs of headerSets) {
+                try {
+                    const blob = await fetchViaGm(u, ms, hdrs);
+                    if (blob && blob.size > 200000) {
+                        const ct = (blob.type || "").toLowerCase();
+                        if (ct.indexOf("audio/") === 0) continue;
+                        if (ct.indexOf("text/") === 0 || ct.indexOf("html") >= 0) continue;
+                        return { blob: blob, url: u };
+                    }
+                } catch (e) {
+                    lastErr = e;
+                }
+            }
+        }
+        throw lastErr || new Error("Facebook 视频候选均失败");
+    }
 
     function fetchBlob(url, timeoutMs = 12000) {
         // 3.0.32：原来这里把预算硬砍成 GM 8s / 页面 fetch 12s，视频（20–50MB）必然超时，
@@ -7661,10 +7755,15 @@ ${webHTML}
                     const got = await fetchRedditVideoBlob(v, 180000, data);
                     if (got && got.blob) { blob = got.blob; fromUrl = got.url || v.url; }
                 }
+                const isFb = platform === "facebook" || /fbcdn\.net|scontent|fbsbx|video\.xx|video-.*\.fbcdn/i.test(String(v.url || ""));
+                if (!blob && isFb) {
+                    const got = await fetchFacebookVideoBlob(v, 10 * 60 * 1000);
+                    if (got && got.blob) { blob = got.blob; fromUrl = got.url || v.url; }
+                }
                 if (!blob) {
-                    // 非 Reddit 或 API 失败：禁止对已知低清预览再直下
                     if (isRedditLowQualityUrl(v.url)) throw new Error("仅预览流，已跳过");
-                    blob = await fetchBlob(v.url, 90000);
+                    // 长视频统一给足时间（默认 3 分钟，FB 已在上面 10 分钟）
+                    blob = await fetchBlob(v.url, isFb ? 10 * 60 * 1000 : 3 * 60 * 1000);
                 }
                 // Reddit：拒绝过小文件（预览/错误页）
                 if (/v\.redd\.it/i.test(String(fromUrl)) && blob && blob.size < 400000) {
@@ -8171,9 +8270,14 @@ ${webHTML}
                     const got = await fetchRedditVideoBlob(v, 180000, data);
                     if (got && got.blob) { blob = got.blob; fromUrl = got.url || v.url; }
                 }
+                const isFb = platform === "facebook" || /fbcdn\.net|scontent|fbsbx|video\.xx|video-.*\.fbcdn/i.test(String(v.url || ""));
+                if (!blob && isFb) {
+                    const got = await fetchFacebookVideoBlob(v, 10 * 60 * 1000);
+                    if (got && got.blob) { blob = got.blob; fromUrl = got.url || v.url; }
+                }
                 if (!blob) {
                     if (isRedditLowQualityUrl(v.url)) throw new Error("仅预览流，已跳过");
-                    blob = await fetchBlob(v.url, 90000);
+                    blob = await fetchBlob(v.url, isFb ? 10 * 60 * 1000 : 3 * 60 * 1000);
                 }
                 if (/v\.redd\.it/i.test(String(fromUrl)) && blob && blob.size < 400000) {
                     throw new Error("视频过小 " + blob.size + "（疑似预览）");
@@ -9510,6 +9614,13 @@ async function ensureVideosForDownload(data) {
                         fromUrl = got.url || v.url;
                         if (got.url) pushU(got.url);
                     }
+                }
+                // Facebook 长视频：专用多候选长超时
+                if (!blob && (platform === "facebook" || /fbcdn\.net|scontent|fbsbx/i.test(String(v.url || "")))) {
+                    try {
+                        const got = await fetchFacebookVideoBlob(v, 10 * 60 * 1000);
+                        if (got && got.blob) { blob = got.blob; fromUrl = got.url || v.url; }
+                    } catch (e) { console.warn("[UPMD] fetchFacebookVideoBlob", e); }
                 }
                 // Facebook：逐个候选用多种 GM 头组合拉字节（page fetch 必 CORS 失败）
                 if (!blob) {
