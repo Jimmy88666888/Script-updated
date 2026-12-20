@@ -1170,6 +1170,12 @@ PCP.bindHotkey('Ctrl+Alt+G');
 .edit .bar{margin-top:6px}
 .warn{background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.25);border-radius:9px;
   padding:9px 10px;font-size:11px;color:#fde68a;line-height:1.6;margin-top:8px}
+.keys{border-top:1px solid rgba(120,180,255,.14);margin-top:12px;padding-top:8px}
+.keys .khd{font-size:11px;color:#7688a8;letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px}
+.keys .krow{display:flex;gap:8px;align-items:baseline;font-size:12px;padding:2px 0;line-height:1.5}
+.keys .krow b{flex:0 0 auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:#9fe8ff;font-weight:600}
+.keys .krow span{color:#93a3c2}
 `;
 
   // 建 DOM 元素：tag 标签名、cls 类名、text 文本内容，返回节点
@@ -1233,6 +1239,22 @@ PCP.bindHotkey('Ctrl+Alt+G');
     root.appendChild(host);
 
     state.ui = { host: host, shadow: shadow, wrap: wrap, fab: fab, panel: null, toast: toastEl, toastRoot: toastEl, recTimer: null };
+
+    /* 面板快捷键：Esc 关闭面板；数字区 * / 滚动面板内容区 .bd
+       只在面板打开时生效，焦点在输入控件里时让给控件自身（如改值框的 Enter / Esc） */
+    document.addEventListener('keydown', function (e) {
+      if (!state.ui || !state.ui.panel) return;
+      const path = e.composedPath ? e.composedPath() : [];
+      const t = path[0] || e.target;
+      if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName || ''))) return;
+      if (e.key === 'Escape') { closePanel(); return; }
+      const up = e.code === 'NumpadMultiply' || e.key === '*';
+      const down = e.code === 'NumpadDivide' || e.key === '/';
+      if (!up && !down) return;
+      e.preventDefault();
+      const bd = state.ui.panel.querySelector('.bd');
+      if (bd) bd.scrollTop += up ? -80 : 80;
+    }, true);
 
     /* 齿轮拖动 + 位置记忆 */
     const pos = jget(K_POS, null);
@@ -1458,6 +1480,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     })();
 
     try { PCP.mount(bd); } catch (e) {}
+    buildShortcuts(bd);
     if (state.tab === 'record' && state.rec) paintRecTime();
 
     renderFab();
@@ -2529,6 +2552,27 @@ PCP.bindHotkey('Ctrl+Alt+G');
     });
     b3.appendChild(toCloud);
     bd.appendChild(b3);
+  }
+
+  /* ---------- 快捷键清单 ---------- */
+
+  /* 面板底部快捷键清单：列出本脚本实际生效的键盘操作，静态渲染在面板里随时可查 */
+  function buildShortcuts(bd) {
+    const box = el('div', 'keys');
+    box.appendChild(el('div', 'khd', '快捷键'));
+    [
+      ['Ctrl+Alt+G', '打开 / 关闭本面板'],
+      ['Esc', '关闭本面板（改值输入框里为取消本次修改）'],
+      ['Enter', '改值输入框里保存新值'],
+      ['NumpadMultiply（兼容 *）', '面板内容上滚'],
+      ['NumpadDivide（兼容 /）', '面板内容下滚']
+    ].forEach(function (it) {
+      const row = el('div', 'krow');
+      row.appendChild(el('b', '', it[0]));
+      row.appendChild(el('span', '', it[1]));
+      box.appendChild(row);
+    });
+    bd.appendChild(box);
   }
 
   /* ---------- 说明页 ---------- */

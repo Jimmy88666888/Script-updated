@@ -1,8 +1,11 @@
 // ==UserScript==
-// @name         Markdown（电脑版）
+// @name         🖥️ Markdown（电脑版）
 // @name:en      Post to Markdown (Desktop)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
 // @version      11.2.0.0.0
+// @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下。
+// @description:en  Export posts across sites as Markdown with images/videos (X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/Weibo/Xiaohongshu/CSDN/Zhihu); per-site video mining and multi-video merge; Reddit keeps audio and video together; author-title filenames; direct browser download.
+// @description:fr  Exporte les publications en Markdown avec images/videos (X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/Weibo/Xiaohongshu/CSDN/Zhihu) ; extraction video par site et fusion multi-videos ; Reddit conserve l'audio et la video ; nom de fichier « auteur - titre » ; telechargement direct.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-16 11.2.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+M 直接开 / 关页面上的工具菜单；菜单里那 6 项（帖子旁悬浮开关、总开关显隐 / 锁定 / 重置）页面菜单本来就有，不再重复；插件菜单新增「帖子旁悬浮」开关
@@ -369,7 +372,6 @@ function __mkPCPanel(key, titleText) {
 
 var PCP = __mkPCPanel('upmd-pc', 'Markdown 面板');
 PCP.bindHotkey('Ctrl+Alt+M');
-
 
 /* =============================================================================
  * 脚本简介
@@ -811,9 +813,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     try { installFbNetworkHooks(); } catch (e) { console.warn("[UPMD] installFbNetworkHooks", e); }
 
-
-
-
     GM_addStyle(`
         /* 内联悬浮按钮（帖子旁）—— 默认可见；关闭时由 body.upmd-fab-off 隐藏 */
         .upmd-inline-btn {
@@ -1020,6 +1019,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <button data-action="master-lock">${(typeof isMasterLocked === "function" && (() => { try { return isMasterLocked(); } catch (_) { return false; } })()) ? "🔓 解锁总开关位置" : "🔒 锁定总开关位置"}</button>
         <button data-action="master-hide">${(typeof isMasterHidden === "function" && (() => { try { return isMasterHidden(); } catch (_) { return false; } })()) ? "📌 显示总开关按钮" : "👻 隐藏总开关按钮"}</button>
         <button data-action="master-reset-pos">↺ 重置总开关位置</button>
+        <div style="padding:8px 12px 4px;font-size:11px;color:#94a3b8;user-select:none;border-top:1px solid #1e293b;margin-top:4px">快捷键</div>
+        <div style="padding:2px 12px 8px;font-size:11.5px;line-height:1.65;color:#cbd5e1;user-select:none">
+            <div><b style="color:#f8fafc">Alt+M</b> 打开 / 关闭本面板</div>
+            <div><b style="color:#f8fafc">Alt+Shift+M</b> 显示 / 隐藏帖子旁悬浮按钮</div>
+            <div><b style="color:#f8fafc">Ctrl+Alt+M</b> 全局打开 / 关闭本面板</div>
+            <div><b style="color:#f8fafc">Esc</b> 关闭本面板</div>
+            <div><b style="color:#f8fafc">数字区 *</b> 面板内容上移</div>
+            <div><b style="color:#f8fafc">数字区 /</b> 面板内容下移</div>
+        </div>
     `;
         menu.querySelectorAll("button").forEach(bindMenuButton);
     }
@@ -1427,7 +1435,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     // 独立 FAB 已移除；菜单通过帖子旁内联按钮或快捷键打开
 
-
     function findBestPost() {
         if (platform === "x") {
             const list = [...document.querySelectorAll('article[data-testid="tweet"], article, div[data-testid="cellInnerDiv"]')];
@@ -1636,7 +1643,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             post.appendChild(btn);
         });
     }
-
 
     // Instagram: inject next to author avatar / header as posts scroll
     function injectInstagram() {
@@ -1886,7 +1892,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         });
     }
 
-
     // Generic floating corner buttons for Pinterest / Dailymotion
 
     /** 给卡片右上角挂导出按钮（与 X/Threads 一致） */
@@ -2052,7 +2057,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (post && post.getBoundingClientRect().height > 150) pinInlineBtn(post, false);
     }
 
-
     function injectSimple(kind) {
         const roots = [];
         if (kind === "pinterest") {
@@ -2166,6 +2170,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         currentPostEl = post || document.body;
         currentData = null;
         openMenuNear(post || document.body);
+    }, true);
+
+    // 数字区 * / 滚动面板（只在面板打开时生效，滚动目标为面板自身的滚动容器）
+    document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.altKey || e.metaKey) return;
+        const isUp = e.code === "NumpadMultiply" || e.key === "*";
+        const isDown = e.code === "NumpadDivide" || e.key === "/";
+        if (!isUp && !isDown) return;
+        const dlg = document.getElementById("upmd-dl-settings");
+        const card = dlg ? dlg.querySelector(".upmd-dls-card") : null;
+        const scroller = card || (menu.classList.contains("show") ? menu : null);
+        if (!scroller) return;
+        if (isTextEntry(e.target)) return;
+        const step = Math.max(60, Math.round(scroller.clientHeight * 0.4));
+        scroller.scrollTop += isDown ? step : -step;
+        e.preventDefault();
+        e.stopPropagation();
     }, true);
 
     function isHomeLikeUrl(u) {
@@ -2681,7 +2702,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         });
     }
 
-
     // ---------- helpers ----------
     function textOf(el) {
         if (!el) return "";
@@ -2981,7 +3001,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
         return "";
     }
-
 
     /** 从文本中尽量列出多条 progressive MP4（用于一帖多视频） */
     function pickAllVideoUrlsFromText(text, limit) {
@@ -3448,7 +3467,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         return data;
     }
 
-
     async function upgradeBlobVideos(data) {
         if (!data || !Array.isArray(data.videos) || !data.videos.length) return data;
         const needIdx = [];
@@ -3529,7 +3547,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         console.log("[UPMD] upgradeBlobVideos → " + reals.length + " 条", reals.map(r => r.slice(0, 80)));
         return data;
     }
-
 
     /**
      * 本机下载（浏览器 / GM_download），不依赖任何外部下载器。
@@ -4944,7 +4961,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         return out;
     }
 
-
     /**
      * 将点击元素收束到「单帖卡片」根节点，避免信息流相邻帖的图/视频被一并收录。
      */
@@ -5383,7 +5399,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
         return data;
     }
-
 
     async function extractInstagram(el) {
         // Scope strictly to the clicked post card — never whole page
@@ -6219,7 +6234,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             title: String(title).slice(0, 80)
         };
     }
-
 
     // ---------- 微博 / 小红书 / CSDN / 知乎 ----------
     function extractWeibo(el) {
@@ -7992,6 +8006,17 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 <button data-dls="cancel">取消</button>
                 <button data-dls="save" class="primary">保存</button>
             </div>
+
+            <hr>
+            <div class="upmd-dls-tip" style="margin:2px 0 4px">快捷键</div>
+            <div style="font-size:11.5px;line-height:1.65;color:#cbd5e1">
+                <div><b style="color:#f8fafc">Alt+M</b> 打开 / 关闭工具面板</div>
+                <div><b style="color:#f8fafc">Alt+Shift+M</b> 显示 / 隐藏帖子旁悬浮按钮</div>
+                <div><b style="color:#f8fafc">Ctrl+Alt+M</b> 全局打开 / 关闭工具面板</div>
+                <div><b style="color:#f8fafc">Esc</b> 关闭本窗口</div>
+                <div><b style="color:#f8fafc">数字区 *</b> 面板内容上移</div>
+                <div><b style="color:#f8fafc">数字区 /</b> 面板内容下移</div>
+            </div>
         </div>`;
 
         const close = () => { try { dlg.remove(); } catch (_) {} };
@@ -8918,7 +8943,6 @@ async function ensureVideosForDownload(data) {
         );
         console.log("[UPMD] browser direct media", { ok, vok, fail, imgs: imgs.length, vids: vids.length });
     }
-
 
     function openPrintView(data) {
         const w = window.open("", "_blank");

@@ -1,8 +1,11 @@
 // ==UserScript==
-// @name         EdgeDL 下载接管（电脑版）
+// @name         🖥️ EdgeDL 下载接管（电脑版）
 // @name:en      EdgeDL Download Handler (Desktop)
 // @namespace    local.edge-userscripts/edge-dl
 // @version      11.4.0.0.0
+// @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。3.0.0 起更名「EdgeDL 下载接管（电脑版）」，与手机版共用 3.x 版本线。
+// @description:en  Hand downloads in Edge/Chrome over to Mister Download Manager / IDM / aria2 / BitComet, sniff page media, floating image download, resolve page videos via yt-dlp and push to a local player.
+// @description:fr  Confie les telechargements d'Edge/Chrome a Mister Download Manager / IDM / aria2 / BitComet, detecte les medias de la page, telecharge les images en flottant, analyse les videos via yt-dlp et les envoie au lecteur local, avec retour de progression.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-16 11.4.0.0.0 插件菜单新增「悬浮按钮」开关一项：显示中 / 已隐藏，点一下即切并写回 FLOAT_KEY，文案跟着状态刷新；其余菜单仍是「⚙️ 工具面板：开启 / 关闭」两项
@@ -13,8 +16,7 @@
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-PC.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-PC.user.js
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/icon.svg
-// @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。3.0.0 起更名「EdgeDL 下载接管（电脑版）」，与手机版共用 3.x 版本线。
-// @description:en Hand downloads in Edge/Chrome over to Mister Download Manager / IDM / aria2 / BitComet, sniff page media, floating image download, resolve page videos via yt-dlp and push to a local player.
+
 // @author       Jackson Smith
 // @match        *://*/*
 // @grant        GM_registerMenuCommand
@@ -258,8 +260,6 @@
             });
         } catch (_) {}
     })();
-
-
 
     /* =====================================================================
      * 0. 常量与配置
@@ -834,6 +834,11 @@
             '.edgedlpc-fp .edgedlpc-sbtn.primary{background:linear-gradient(135deg,#2563eb,#0891b2)!important;border-color:transparent!important;}',
             '.edgedlpc-fp-act{display:flex!important;width:100%!important;margin-top:6px!important;justify-content:flex-start!important;text-align:left!important;padding:8px 10px!important;}',
             '.edgedlpc-fp-note{margin-top:8px;padding-top:7px;border-top:1px dashed rgba(255,255,255,.12);font-size:11px;color:#8b8b95;line-height:1.55;}',
+            '.edgedlpc-fp-keys{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);}',
+            '.edgedlpc-fp-keys-h{margin-bottom:5px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#93c5fd;}',
+            '.edgedlpc-fp-keys dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 8px;font-size:11px;line-height:1.45;}',
+            '.edgedlpc-fp-keys dt{justify-self:start;padding:0 5px;border:1px solid #3f3f46;border-radius:6px;background:#27272a;color:#f4f4f5;font:600 10.5px/1.5 ui-monospace,Consolas,monospace;white-space:nowrap;}',
+            '.edgedlpc-fp-keys dd{margin:0;min-width:0;color:#a1a1aa;word-break:break-word;}',
             '.edgedlpc-float{position:fixed;width:26px;height:26px;border-radius:50%;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:2147483640;box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto;-webkit-user-select:none;user-select:none;}',
             '#edgedlpc-panel{position:fixed;right:16px;bottom:16px;z-index:2147483645;width:322px;max-height:52vh;overflow:auto;background:rgba(24,24,26,.95);color:#fff;border-radius:14px;padding:11px 12px 8px;font:12.5px/1.5 system-ui,-apple-system,"Microsoft YaHei",sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.4);backdrop-filter:blur(12px);}',
             '#edgedlpc-panel h4{margin:0 0 8px;font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;}',
@@ -1229,6 +1234,38 @@
         return d;
     }
 
+    /* 面板底部固定的快捷键清单：与 bindShortcuts / registerMenu / bindPanelScrollKeys 里的实现一一对应 */
+    const FP_KEYS = [
+        ['Ctrl + Alt + E', '打开工具面板（关闭请点面板右上角 ×）'],
+        ['Ctrl + Alt + D', '嗅探本页媒体并下载'],
+        ['Ctrl + Alt + C', '复制本页最佳媒体直链'],
+        ['Ctrl + Alt + V', '解析本页视频（yt-dlp / MDM）'],
+        ['Esc', '关闭「选择下载方式」弹窗（取消本次下载）'],
+        ['数字区 *', '面板内容上移'],
+        ['数字区 /', '面板内容下移'],
+    ];
+
+    function appendShortcutList(body) {
+        const box = document.createElement('div');
+        box.className = 'edgedlpc-fp-keys';
+        const h = document.createElement('div');
+        h.className = 'edgedlpc-fp-keys-h';
+        h.textContent = '快捷键';
+        box.appendChild(h);
+        const dl = document.createElement('dl');
+        FP_KEYS.forEach((pair) => {
+            const dt = document.createElement('dt');
+            dt.textContent = pair[0];
+            const dd = document.createElement('dd');
+            dd.textContent = pair[1];
+            dl.appendChild(dt);
+            dl.appendChild(dd);
+        });
+        box.appendChild(dl);
+        body.appendChild(box);
+        return box;
+    }
+
     const ORD_LEGACY = ['actions', 'helper', 'settings'];
 
     /* 一个总面板 + 分区（标签栏切换），不再是三块独立面板 */
@@ -1356,6 +1393,7 @@
             } catch (e) {
                 body.textContent = '面板渲染失败：' + (e && e.message);
             }
+            appendShortcutList(body);
         },
         render() { this.show(fpLive.cur); },
         close() {
@@ -1381,7 +1419,7 @@
             b.classList.add('edgedlpc-fp-act');
             body.appendChild(b);
         };
-        act('嗅探本页媒体并下载（Alt+Shift+D）', () => sniffAndDownload());
+        act('嗅探本页媒体并下载（Ctrl+Alt+D）', () => sniffAndDownload());
         act('解析本页视频（yt-dlp / MDM）', () => detectVideo(''));
         act('解析本页视频 → 只下音频 MP3', () => detectVideo('audio'));
         act('用本机播放器打开本页媒体', () => {
@@ -1391,7 +1429,7 @@
             playMedia(t, extractMediaTitle(), '');
         });
         act('嗅探视频链接 → PotPlayer 播放', () => sniffVideoToPotPlayer());
-        act('复制本页最佳媒体直链（Alt+Shift+C）', () => copyBestLink());
+        act('复制本页最佳媒体直链（Ctrl+Alt+C）', () => copyBestLink());
         body.appendChild(fpNote('下载方式、本站接管在「设置」分区；进度在「下载任务」面板。'));
     }
 
@@ -1503,7 +1541,7 @@
         body.appendChild(acts);
         body.appendChild(fpBtn('下载任务面板（开 / 关）', () => (panelEl ? closePanel() : openPanel())));
         body.appendChild(fpBtn('锁定 / 解锁设置悬浮按钮位置', () => toggleFabLock()));
-        body.appendChild(fpNote('拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。快捷键 Ctrl+Alt+E 开 / 关本面板。'));
+        body.appendChild(fpNote('拖动标题栏移动面板，× 关闭；助手地址在「助手」分区。快捷键 Ctrl+Alt+E 打开本面板（关闭点 ×）。'));
     }
 
     function registerPanels() {
@@ -1596,7 +1634,6 @@
 
         window.addEventListener('resize', () => { if (fabEl) applyFabPos(); }, true);
     }
-
 
     /* =====================================================================
      * 7. 动作：下载 / 视频解析 / 播放 / 复制
@@ -2272,6 +2309,34 @@
         }, true);
     }
 
+    /* 面板打开时：数字区 * 上移、/ 下移面板内容区
+     * 目标容器：工具面板内容区（.edgedlpc-fp-b，max-height:60vh + overflow-y:auto）；
+     * 工具面板没开而下载任务面板（#edgedlpc-panel，max-height:52vh + overflow:auto）在时，滚它。
+     * 键位取 NumpadMultiply / NumpadDivide，兼容主键盘的 '*' 与 '/'。
+     */
+    function fpScrollBox() {
+        if (fpLive.body) return fpLive.body;
+        return document.getElementById('edgedlpc-panel');
+    }
+
+    function bindPanelScrollKeys() {
+        document.addEventListener('keydown', (e) => {
+            if (e.repeat || e.isTrusted === false) return;
+            if (e.ctrlKey || e.altKey || e.metaKey) return;
+            const t = e.target;
+            if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName || ''))) return;
+            const up = e.code === 'NumpadMultiply' || e.key === '*';
+            const down = e.code === 'NumpadDivide' || e.key === '/';
+            if (!up && !down) return;
+            const box = fpScrollBox();
+            if (!box || box.scrollHeight <= box.clientHeight + 1) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const step = Math.max(60, Math.round(box.clientHeight * 0.8));
+            box.scrollTop += up ? -step : step;
+        }, true);
+    }
+
     function init() {
         injectStyle();
         document.addEventListener('click', handleClick, true);
@@ -2281,6 +2346,7 @@
         try { registerPanels(); } catch (err) { console.warn('[EdgeDL] panels', err); }
         try { registerMenu(); } catch (err) { console.warn('[EdgeDL] menu', err); }
         try { bindShortcuts(); } catch (err) { console.warn('[EdgeDL] shortcuts', err); }
+        try { bindPanelScrollKeys(); } catch (err) { console.warn('[EdgeDL] panel scroll keys', err); }
         // 上次留着的面板按记忆恢复（gt/edgedlpc-fpanel-on-*）
         try { fpanel.restore(); } catch (err) { console.warn('[EdgeDL] panels restore', err); }
         // 预热握手，让第一次下载不用等；失败时静默

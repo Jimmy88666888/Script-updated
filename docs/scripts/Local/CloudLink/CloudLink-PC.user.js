@@ -1,9 +1,12 @@
 // ==UserScript==
-// @name              CloudLink PC
+// @name              🖥️ CloudLink PC
 // @name:en      CloudLink PC
 // @name:zh-CN     国际网盘直链助手（电脑版）
 // @namespace         local.edge-userscripts/CloudLink
 // @version      11.2.0.0.0
+// @description  国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。
+// @description:en  Direct-link helper for international cloud drives: Google Drive / OneDrive / Dropbox. Copy direct links; export to IDM (.ef2), Mister Download Manager (MDM), Aria2 RPC, curl/aria2c.
+// @description:fr  Assistant de liens directs pour les services cloud internationaux : Google Drive / OneDrive / Dropbox. Copie de liens directs, export IDM (.ef2), Mister Download Manager, Aria2 RPC, curl/aria2c.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-16 11.2.0.0.0 去掉多出来的第二层面板：插件菜单「⚙️ 工具面板：开启 / 关闭」和 Ctrl+Alt+K 直接开 / 关 CloudLink 自己的总面板；插件菜单新增「悬浮按钮」开关一项（显示中 / 已隐藏，点了即切，真 display:none）；面板里的收集链接、隐藏按钮等重复项清理掉
@@ -11,9 +14,7 @@
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.1.0.7.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 0.1.0.7 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
-// @description       国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。
-// @description:en Direct-link helper for international cloud drives: Google Drive / OneDrive / Dropbox. Copy direct links; export to IDM (.ef2), Mister Download Manager (MDM), Aria2 RPC, curl/aria2c.
-// @description:zh-CN 国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。
+
 // @author       Jackson Smith
 // @license           MIT
 // @icon             https://jimmy88666888.github.io/Script-updated/scripts/Local/CloudLink/icon.svg
@@ -323,7 +324,6 @@ function __mkPCPanel(key, titleText) {
 var PCP = __mkPCPanel('cloudlink-pc', 'CloudLink 工具面板');
 PCP.bindHotkey('Ctrl+Alt+K');
 
-
 (function () {
   "use strict";
 
@@ -562,6 +562,14 @@ PCP.bindHotkey('Ctrl+Alt+K');
       width:100%;box-sizing:border-box;border:1px solid #374151;border-radius:8px;
       background:#111827;color:#e5e7eb;padding:8px 10px;
     }
+    #cld-panel .keys{
+      flex:0 0 auto;padding:10px 12px 14px;border-top:1px solid #1f2937;
+      font-size:12px;line-height:1.6;
+    }
+    #cld-panel .keys .keys-hd{font-weight:700;color:#f9fafb;margin-bottom:6px}
+    #cld-panel .keys .keys-row{display:flex;gap:8px;align-items:baseline}
+    #cld-panel .keys .keys-row b{flex:0 0 auto;color:#93c5fd;font-weight:600}
+    #cld-panel .keys .keys-row span{color:#9ca3af}
     #cld-toast{
       position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);
       z-index:2147483647;background:#111827;color:#fff;padding:10px 16px;border-radius:10px;
@@ -616,9 +624,38 @@ PCP.bindHotkey('Ctrl+Alt+K');
           · 或「导出 MDM 文本」→ 任务 → 导入 → 从文本文件
         </p>
       </div>
+      <div class="keys" id="cld-keys">
+        <div class="keys-hd">快捷键</div>
+        <div class="keys-row"><b>Ctrl+Alt+K</b><span>打开 / 关闭本面板</span></div>
+        <div class="keys-row"><b>Esc</b><span>关闭本面板</span></div>
+        <div class="keys-row"><b>NumpadMultiply（兼容 *）</b><span>文件列表上滚</span></div>
+        <div class="keys-row"><b>NumpadDivide（兼容 /）</b><span>文件列表下滚</span></div>
+      </div>
     `;
     document.documentElement.appendChild(box);
     try { PCP.mount(box); } catch (e) {}
+
+    /* 面板快捷键：Esc 关闭；数字区 * / 滚动文件列表（只在面板打开、焦点不在输入框时生效） */
+    const keyList = box.querySelector(".list");
+    const onPanelKey = (e) => {
+      if (!document.contains(box)) {
+        document.removeEventListener("keydown", onPanelKey, true);
+        return;
+      }
+      const t = e.target;
+      if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName || ""))) return;
+      if (e.key === "Escape") {
+        document.removeEventListener("keydown", onPanelKey, true);
+        box.remove();
+        return;
+      }
+      const up = e.code === "NumpadMultiply" || e.key === "*";
+      const down = e.code === "NumpadDivide" || e.key === "/";
+      if (!up && !down) return;
+      e.preventDefault();
+      if (keyList) keyList.scrollTop += up ? -80 : 80;
+    };
+    document.addEventListener("keydown", onPanelKey, true);
 
     const list = box.querySelector(".list");
     currentItems.forEach((it) => {

@@ -1,8 +1,11 @@
 // ==UserScript==
-// @name         Markdown（手机版）
+// @name         📱 Markdown（手机版）
 // @name:en      Post to Markdown (Mobile)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
 // @version      12.2.0.0.0
+// @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。手机端帖旁悬浮/总开关；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下 + 可选 1DM/1DM+。
+// @description:en  Mobile build: floating export button on each post plus a master switch; per-site video mining and multi-video merge; Reddit keeps audio and video together.
+// @description:fr  Version mobile : bouton d'export flottant sur chaque publication et interrupteur general ; extraction video par site et fusion multi-videos ; Reddit conserve l'audio et la video ensemble ; nom de fichier « auteur - titre » ; telechargement direct et 1DM/1DM+ optionnel.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-17 12.2.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 总开关按钮」显隐，面板开关直接打开帖子旁的导出菜单（悬浮开启/关闭、锁定、重置位置都在该菜单里，不再重复注册菜单项）
@@ -10,8 +13,7 @@
 // @changelog   2026-12-16 12.1.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
 // @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 1.3.2.15.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
-// @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。手机端帖旁悬浮/总开关；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下 + 可选 1DM/1DM+。
-// @description:en Mobile build: floating export button on each post plus a master switch; per-site video mining and multi-video merge; Reddit keeps audio and video together.
+
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*

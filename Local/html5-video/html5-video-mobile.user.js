@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         HTML5视频播放工具（手机版）
+// @name         📱 HTML5视频播放工具（手机版）
 // @name:zh-CN   HTML5视频播放工具（手机版）
 // @name:zh-TW   HTML5 影片播放工具（手機版）
 // @name:en      HTML5 Video Gestures
@@ -7,6 +7,9 @@
 // @name:ko      HTML5 비디오 제스처
 // @namespace    local.edge-userscripts/html5-video
 // @version      112.7.4.1.0
+// @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
+// @description:en  A mobile browser touch gesture plugin for video sites. (PiP enhanced, sensitive pages restricted)
+// @description:fr  Extension de gestes tactiles pour navigateurs mobiles (image dans l'image renforcee), limitee aux sites video et excluant les fils sociaux, videos courtes, musique, forums, documents collaboratifs, e-mails, paiements et chats IA.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-19 112.7.4.1.0 两类按钮组均支持自定义调位：功能钮组可调距左/距右/距顶，右侧信息竖列可调距右/距顶，面板滑杆实时调节并持久保存
@@ -14,12 +17,7 @@
 // @changelog   2026-12-19 112.7.4.0.1 底部功能钮行脱离底部进度条，改为画面垂直居中、围绕原生中央播放钮排列；单列镶嵌优先，放不下自动多列换行
 // @changelog   2026-12-19 112.7.4.0.0 收纳重构：原左右两套下拉收纳改为底部功能钮组 + 右侧信息竖列；底部全部功能钮逐条显隐、可调距左/距右边距，排列支持多列换行/单行镶嵌切换；右侧极简/倍速/剩余/进度/时间五项逐条显隐、可调距右边距；取消旧展开开关钮
 // @changelog   2026-12-19 112.7.3.1.0 修面板拖不动：顶栏 touch-action 放开、拖拽 move/end 改捕获阶段规避面板事件截断；信息类收纳（极简/倍速/剩余/进度/时间）只归右侧，左侧仅不收缩/经典；底部功能钮改波浪上下交替排列、各钮分多彩背景；按钮行以播放条为基准上移、留 5px 间隙不压进度条
-// @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
-// @description:zh-CN 手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探）
-// @description:zh-TW 手機瀏覽器觸摸手勢插件（含畫中畫增強）
-// @description:en    A mobile browser touch gesture plugin for video sites. (PiP enhanced, sensitive pages restricted)
-// @description:ja    モバイルブラウザ向けのタッチジェスチャープラグイン。
-// @description:ko    모바일 브라우저용 터치 제스처 플러그인입니다。
+
 // @author       Jackson Smith
 // @license      MIT
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FF6699'/%3E%3Cstop offset='100%25' stop-color='%23FF3366'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='3' opacity='0.9'/%3E%3Cpolygon points='28,22 28,42 44,32' fill='white'/%3E%3Cpath d='M14 50 Q20 44 28 48' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' opacity='0.85'/%3E%3C/svg%3E

@@ -1,8 +1,11 @@
 // ==UserScript==
-// @name         多引擎搜索（手机版）
+// @name         📱 多引擎搜索（手机版）
 // @name:en      Multi-Engine Search (Mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
 // @version      12.2.1.0.0
+// @description  多引擎搜索（手机版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
+// @description:en  Multi-engine search (mobile): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
+// @description:fr  Recherche multi-moteurs (mobile) : envoie un mot-cle a Google / Bing / Baidu / Sogou / 360 / DuckDuckGo, moteurs personnalises, blocage des publicites, surlignage des mots-cles, restauration des liens, blocage de domaines suspects, mode sombre, colonnes multiples et copie debloquee.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-19 12.2.1.0.0 移动端面板支持拖拽贴边收纳：标题栏按住即可拖动面板（鼠标/触摸通用），位置记忆；边界放宽允许面板部分移出屏幕四周以减少遮挡，仅留 24px 一条在屏内方便拖回；锁定位置时不可拖动
@@ -12,8 +15,7 @@
 // @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
-// @description  多引擎搜索（手机版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
-// @description:en Multi-engine search (mobile): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
+
 // @author       Jackson Smith
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/icon.svg
 // @icon64       https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/icon.svg
@@ -237,7 +239,6 @@ function __mkMPanel(key, titleText) {
 
 var MP = __mkMPanel('mesearch', '多引擎搜索面板');
 
-
 // 更新日志 / Changelog（仅保留最近 5 次）
 // 10.9.2 2026-12-14  修掉脚本菜单不显示：补上 GM_registerMenuCommand 的 @grant 声明；
 //                    不支持注销菜单项的管理器退化为固定文案，开关照样可用
@@ -261,7 +262,6 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
 // 10.4.1 2026-12-13  脚本名区分平台：电脑版「多引擎搜索（电脑版）」、手机版「多引擎搜索（手机版）」，中英文名与说明同步
 // 10.4.0 2026-12-13  屏蔽规则覆盖自有聚合结果（命中折叠为「已屏蔽 · 域名」一行，可点显示还原，规则/订阅改动即时重算）；
 //                    手机版新增「仅 WiFi 下更新订阅」，移动网络下跳过自动拉取，手动「更新订阅」仍强制刷新
-
 
 (function () {
   'use strict';
@@ -3396,7 +3396,6 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     }
   }
 
-
   function hexToRgba(hex, alpha) {
     var h = String(hex || '').replace('#', '');
     if (h.length === 3) h = h.replace(/(.)/g, '$1$1');
@@ -3523,7 +3522,6 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     head.addEventListener('pointerup', endDrag);
     head.addEventListener('pointercancel', endDrag);
   }
-
 
   function clampCols(v) {
     var n = parseInt(v, 10);

@@ -1,8 +1,11 @@
 // ==UserScript==
-// @name              云链直链助手 手机版
+// @name              📱 云链直链助手 手机版
 // @name:en           CloudLink Direct Link (Mobile)
 // @namespace         local.edge-userscripts/LinkSwift-CloudLink
 // @version      12.2.0.0.0
+// @description  [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis 格式｜自用版
+// @description:en  Download the Android version from the cloud storage. Multi-cloud direct link helper: Baidu / Aliyun / 139 / 189 / Xunlei / Quark / UC / 123 + Google Drive / OneDrive / SharePoint / Dropbox.
+// @description:fr  Version mobile fusionnee : liens directs pour huit clouds chinois (Baidu / Aliyun / 139 / 189 / Xunlei / Quark / UC / 123) et trois internationaux (Google Drive / OneDrive / SharePoint / Dropbox), copie au format 1DM+ / ytdlnis.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-17 12.2.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 直链悬浮按钮」显隐 + 名单项，面板开关直接开自带设置对话框；美化、更新、调试、获取直链并入该对话框底部「🧰 工具」区
@@ -14,11 +17,7 @@
 // @downloadURL       https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
 // @author            Jackson Smith
 // @icon              data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzOEJERjgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyNTYzRUIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjMwIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0iI2ZmZiI+PGNpcmNsZSBjeD0iNTIiIGN5PSI1MiIgcj0iMTgiLz48Y2lyY2xlIGN4PSI3NCIgY3k9IjQ2IiByPSIxNCIvPjxjaXJjbGUgY3g9Ijg4IiBjeT0iNTgiIHI9IjE2Ii8+PHJlY3QgeD0iNDAiIHk9IjUyIiB3aWR0aD0iNTIiIGhlaWdodD0iMjAiIHJ4PSIxMCIvPjwvZz48ZyBzdHJva2U9IiMyNTYzRUIiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIj48cGF0aCBkPSJNNjQgNTh2MzQiLz48cGF0aCBkPSJNNTIgODBsMTIgMTIgMTItMTIiLz48L2c+PC9zdmc+
-// @description         [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis 格式｜自用版
-// @description:zh-CN   [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis 格式｜自用版
-// @description:en   Download the Android version from the cloud storage. Multi-cloud direct link helper: Baidu / Aliyun / 139 / 189 / Xunlei / Quark / UC / 123 + Google Drive / OneDrive / SharePoint / Dropbox.
-// @description:zh-TW   [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis 格式｜自用版
-// @description:zh-HK   [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis 格式｜自用版
+
 // @copyright         © 2022 hmjz100
 // @license           AGPL-3.0-or-later
 // @source            https://github.com/Jimmy88666888/Script-updated/tree/main/LinkSwift-CloudLink-Mobile/

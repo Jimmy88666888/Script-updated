@@ -1,8 +1,11 @@
 // ==UserScript==
-// @name         视频全屏显示时间（电脑版）
+// @name         🖥️ 视频全屏显示时间（电脑版）
 // @name:en      Fullscreen Clock (Desktop)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
 // @version      11.1.1.0.0
+// @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整。
+// @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
+// @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-17 11.1.1.0.0 各分类（名称 / 日期 / 阴历 / 周几 / 时间 / 天气）之间改用「·」分格符代替空格；农历十一月→冬月、十二月→腊月、一月→正月
@@ -11,11 +14,6 @@
 // @changelog   2026-12-16 0.1.1.0.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @changelog   2026-12-16 0.1.1.0 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 
-// @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整。
-// @description:en Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
-// @description  因为大多数视频全屏后就看不到时间了，要看时间还得退出全屏，看到有的播放器全屏播放时可以在右上角显示一个系统当前时间，这种方式很不错，所以决定给视频网站也做一个这样的增强。这个脚本的作用只有一个，就是在视频左上角显示一个系统时间，方便全屏看视频期间随时了解时间。
-// @description        带「☁」的字体按需联网加载（只下载当前选中那一款，失败自动回退系统字体），可切换字体源、可填自定义字体名与自定义字体CSS
-// @description        新增「填入常用三时区」按钮；设置窗口打开时底部条不再隐藏，可实时预览
 // @author       Jackson Smith
 // @match        *://*/*
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzAiIGZpbGw9IiMxYTFhMmUiIHN0cm9rZT0iI2ZmZTEwMCIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMjYiIGZpbGw9IiMxNjIxM2UiLz4KICA8ZyBzdHJva2U9IiNmZmUxMDAiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPGxpbmUgeDE9IjMyIiB5MT0iMTAiIHgyPSIzMiIgeTI9IjE0Ii8+CiAgICA8bGluZSB4MT0iMzIiIHkxPSI1MCIgeDI9IjMyIiB5Mj0iNTQiLz4KICAgIDxsaW5lIHgxPSIxMCIgeTE9IjMyIiB4Mj0iMTQiIHkyPSIzMiIvPgogICAgPGxpbmUgeDE9IjUwIiB5MT0iMzIiIHgyPSI1NCIgeTI9IjMyIi8+CiAgPC9nPgogIDxsaW5lIHgxPSIzMiIgeTE9IjMyIiB4Mj0iMzIiIHkyPSIxOCIgc3Ryb2tlPSIjZmZlMTAwIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxsaW5lIHgxPSIzMiIgeTE9IjMyIiB4Mj0iNDQiIHkyPSIzMiIgc3Ryb2tlPSIjZmZjYzAwIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMyIgZmlsbD0iI2ZmZTEwMCIvPgo8L3N2Zz4=
@@ -198,7 +196,6 @@
         }
         if (!el.classList.contains("vtc-rainbow")) el.classList.add("vtc-rainbow");
     }
-
 
     // Your code here...
     // let timerInterval = 0;
@@ -524,6 +521,29 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         }, true);
     })();
 
+    // 数字区 * / 滚动设置面板（只在面板打开时生效，滚动目标为面板自身的滚动容器）
+    (function bindClockPanelScroll() {
+        document.addEventListener("keydown", function (e) {
+            if (e.ctrlKey || e.altKey || e.metaKey) return;
+            var isUp = e.code === "NumpadMultiply" || e.key === "*";
+            var isDown = e.code === "NumpadDivide" || e.key === "/";
+            if (!isUp && !isDown) return;
+            // 面板在 shadow DOM 里，document 上的监听拿不到真实 target，用 composedPath 判断焦点
+            var host = document.getElementById("vt-setting-shadow");
+            var box = (host && host.shadowRoot) ? host.shadowRoot.getElementById("vt-setting") : null;
+            if (!box) return;
+            var path = (typeof e.composedPath === "function") ? e.composedPath() : [e.target];
+            for (var i = 0; i < path.length; i++) {
+                var el = path[i];
+                if (el && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName || ""))) return;
+            }
+            var step = Math.max(60, Math.round(box.clientHeight * 0.4));
+            box.scrollTop += isDown ? step : -step;
+            e.preventDefault();
+            e.stopPropagation();
+        }, true);
+    })();
+
     // 手机端入口：Tampermonkey 菜单在手机上不好点（iOS 还得先进扩展弹窗），
     // 给一个半透明的悬浮小按钮，点一下直接开设置面板；桌面端不出现。
     function createMobileEntry() {
@@ -741,6 +761,22 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             color: green;
             margin: 10px auto 5px 10px;
         }
+        #vts-keys {
+            margin: 8px 10px 6px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(128,128,128,.45);
+            font-size: 11px;
+            line-height: 1.65;
+            color: inherit;
+            opacity: .85;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #vts-keys-title {
+            color: #888;
+            margin-bottom: 2px;
+        }
+        #vts-keys div b { font-weight: 600; }
         .vts-textarea {
             width: 100%;
             box-sizing: border-box;
@@ -916,7 +952,13 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         <input id="vts-restore" type="button" value="恢复配置">
         <input id="vts-backup-input" type="file" accept=".json" style="display:none">
     </div>
-    <div id="vts-tips">Tips：点击保存记住设置</div>`;
+    <div id="vts-tips">Tips：点击保存记住设置</div>
+    <div id="vts-keys">
+        <div id="vts-keys-title">快捷键</div>
+        <div><b>Ctrl+Alt+T</b> 打开设置面板</div>
+        <div><b>数字区 *</b> 面板内容上移</div>
+        <div><b>数字区 /</b> 面板内容下移</div>
+    </div>`;
 
         rootBox = document.createElement('div');
         rootBox.id = "vt-setting-shadow";

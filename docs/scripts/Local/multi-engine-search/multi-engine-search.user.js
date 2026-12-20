@@ -1,8 +1,11 @@
 // ==UserScript==
-// @name         多引擎搜索（电脑版）
+// @name         🖥️ 多引擎搜索（电脑版）
 // @name:en      Multi-Engine Search (PC)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
 // @version      11.2.0.1.0
+// @description  多引擎搜索（电脑版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
+// @description:en  Multi-engine search (PC): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
+// @description:fr  Recherche multi-moteurs (PC) : envoie un mot-cle a Google / Bing / Baidu / Sogou / 360 / DuckDuckGo, moteurs personnalises, blocage des publicites, surlignage des mots-cles, restauration des liens, blocage de domaines suspects, mode sombre, colonnes multiples et copie debloquee.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-19 11.2.0.1.0 面板拖拽改 Pointer Events（鼠标/触摸通用、指针捕获与指针校验）；边界放宽允许部分移出屏幕、四周留 24px 一条方便拖回，位置记忆不变；锁定位置时不可拖动
@@ -12,8 +15,7 @@
 // @changelog   2026-12-16 0.10.9.2.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
-// @description  多引擎搜索（电脑版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
-// @description:en Multi-engine search (PC): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
+
 // @author       Jackson Smith
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/icon.svg
 // @icon64       https://jimmy88666888.github.io/Script-updated/scripts/Local/multi-engine-search/icon.svg
@@ -260,7 +262,6 @@ function __mkPCPanel(key, titleText) {
 var PCP = __mkPCPanel('mesearch-pc', '多引擎搜索面板');
 PCP.bindHotkey('Ctrl+Alt+S');
 
-
 // 更新日志 / Changelog（仅保留最近 5 次）
 // 10.9.2 2026-12-14  修掉脚本菜单不显示：补上 GM_registerMenuCommand 的 @grant 声明；
 //                    不支持注销菜单项的管理器退化为固定文案，开关照样可用
@@ -284,7 +285,6 @@ PCP.bindHotkey('Ctrl+Alt+S');
 // 10.4.1 2026-12-13  脚本名区分平台：电脑版「多引擎搜索（电脑版）」、手机版「多引擎搜索（手机版）」，中英文名与说明同步
 // 10.4.0 2026-12-13  屏蔽规则覆盖自有聚合结果（命中折叠为「已屏蔽 · 域名」一行，可点显示还原，规则/订阅改动即时重算）；
 //                    手机版新增「仅 WiFi 下更新订阅」，移动网络下跳过自动拉取，手动「更新订阅」仍强制刷新
-
 
 (function () {
   'use strict';
@@ -3419,7 +3419,6 @@ PCP.bindHotkey('Ctrl+Alt+S');
     }
   }
 
-
   function hexToRgba(hex, alpha) {
     var h = String(hex || '').replace('#', '');
     if (h.length === 3) h = h.replace(/(.)/g, '$1$1');
@@ -3548,7 +3547,6 @@ PCP.bindHotkey('Ctrl+Alt+S');
     head.addEventListener('pointerup', endDrag);
     head.addEventListener('pointercancel', endDrag);
   }
-
 
   function clampCols(v) {
     var n = parseInt(v, 10);
@@ -4847,17 +4845,6 @@ PCP.bindHotkey('Ctrl+Alt+S');
       toggleRow('全站通用翻页', '任意带“下一页”的页面都自动续页，不只搜索页', 'pagerAll'),
       toggleRow('翻页面板', '右侧贴边翻页按钮，可暂停/上下页/回顶回底', 'railOn'),
       toggleRow('聚合结果按引擎分区', '聚合时把各引擎结果分块展示，块头标注引擎与条数', 'aggGroup'),
-      el('div', { class: 'mes-sec', text: '快捷键' }),
-      el('div', { class: 'mes-keys' }, [
-        keyRow(cfg.hotkey + ' / Alt+S', L('打开或关闭面板', 'Open / close panel')),
-        keyRow('Esc', L('关闭面板', 'Close panel')),
-        keyRow('Alt+Shift+G', L('搜索 / 设置视图互换', 'Toggle search & settings')),
-        keyRow('Alt+Shift+P', L('暂停或继续自动翻页', 'Pause / resume auto-paging')),
-        keyRow('Alt+Shift+↑ / ↓', L('上一页 / 下一页', 'Previous / next page')),
-        keyRow('Alt+Shift+Home / End', L('回到顶部 / 底部', 'Top / bottom')),
-        keyRow('Alt+Shift+L', L('面板深浅主题互换', 'Toggle panel theme')),
-        keyRow('Alt+Shift+0', L('面板回到右下角', 'Reset panel position'))
-      ]),
       el('div', { class: 'mes-sec', text: '页面工具' }),
       toggleRow('外链直达', '知乎/CSDN/掘金/微博等中继页直接跳转', 'directJump'),
       toggleRow('解除复制限制', '放开选中，放行复制/剪切/右键', 'freeCopy'),
@@ -4868,6 +4855,28 @@ PCP.bindHotkey('Ctrl+Alt+S');
       el('div', {
         class: 'mes-note',
         text: '地址模板用 {q} 占位，例如 https://www.qwant.com/?q={q}；已内置的引擎不必重复添加。自定义引擎的聚合结果按通用规则抓取，版面复杂时可能只取到部分结果。'
+      }),
+      el('div', { class: 'mes-sec', text: '快捷键' }),
+      el('div', { class: 'mes-keys' }, [
+        keyRow(cfg.hotkey, L('打开 / 关闭面板（「快捷键开关」关掉后不生效）', 'Open / close panel (needs hotkey switch on)')),
+        keyRow('Esc', L('关闭面板', 'Close panel')),
+        keyRow('Alt+Shift+G', L('搜索 / 设置视图互换', 'Toggle search & settings')),
+        keyRow('Alt+Shift+P', L('暂停或继续自动翻页', 'Pause / resume auto-paging')),
+        keyRow('Alt+Shift+↑ / ↓', L('上一页 / 下一页', 'Previous / next page')),
+        keyRow('Alt+Shift+Home / End', L('回到页面顶部 / 底部', 'Top / bottom')),
+        keyRow('Alt+Shift+L', L('面板深浅主题互换', 'Toggle panel theme')),
+        keyRow('Alt+Shift+0', L('面板位置复位（回右下角）', 'Reset panel position')),
+        keyRow('小键盘 *', L('面板内容上移', 'Scroll panel up')),
+        keyRow('小键盘 /', L('面板内容下移', 'Scroll panel down')),
+        keyRow('Ctrl+Alt+S', L('工具面板开关（PCP）', 'Tool panel toggle (PCP)')),
+        keyRow('Enter', L('光标在搜索框里：直接搜索', 'In the query box: search')),
+        keyRow('Ctrl+Enter', L('光标在搜索框里：聚合搜索', 'In the query box: aggregate search')),
+        keyRow('Enter', L('光标在翻页面板页码框里：跳到该页', 'In the pager page box: jump to that page'))
+      ]),
+      el('div', {
+        class: 'mes-note',
+        text: L('Alt+Shift 的方向键 / Home / End 在输入框里打字时不触发；小键盘 * 与 / 只在面板打开时滚动面板内容。',
+          'Arrow / Home / End combos are muted while typing in a field; numpad * and / scroll the panel only while it is open.')
       })
     ]);
 
@@ -5423,6 +5432,17 @@ PCP.bindHotkey('Ctrl+Alt+S');
     return String(ev.key || '').toLowerCase() === key;
   }
 
+  /* 面板里可滚动的容器：设置视图（.mes-settings，overflow:auto）或搜索结果列表（.mes-list，overflow:auto） */
+  function panelScrollBox() {
+    if (!ui || !ui.panel || !ui.panel.classList.contains('open')) return null;
+    var box = null;
+    if (ui.settingsView && ui.settingsView.classList.contains('on')) box = ui.settingsView;
+    else if (ui.list && ui.list.isConnected) box = ui.list;
+    if (!box) return null;
+    try { if (box.scrollHeight - box.clientHeight <= 1) return null; } catch (e) { return null; }
+    return box;
+  }
+
   function onKeydown(ev) {
     if (!ui) return;
     var path = ev.composedPath ? ev.composedPath() : [];
@@ -5431,6 +5451,22 @@ PCP.bindHotkey('Ctrl+Alt+S');
 
     if (ev.key === 'Escape' && ui.panel.classList.contains('open')) {
       closePanel();
+      return;
+    }
+    // 数字小键盘 * 上移 / / 下移：滚动当前面板内容（只在面板打开时生效）
+    var numCode = ev.code || '';
+    var numKey = ev.key || '';
+    var isNumpad = ev.location === 3;   // 只认数字小键盘，主键盘上的 * / 照常输入
+    var scrollUp = numCode === 'NumpadMultiply' || (isNumpad && numKey === '*') || numKey === 'Multiply';
+    var scrollDown = numCode === 'NumpadDivide' || (isNumpad && numKey === '/') || numKey === 'Divide';
+    if (scrollUp || scrollDown) {
+      var box = panelScrollBox();
+      if (box) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var delta = Math.max(48, Math.round((box.clientHeight || 240) * 0.2));
+        box.scrollBy({ top: (scrollUp ? -1 : 1) * delta, left: 0, behavior: 'smooth' });
+      }
       return;
     }
     // Alt+Shift 组合：面板/翻页快捷操作（输入框内不拦截方向键）
