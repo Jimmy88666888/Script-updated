@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.19
+// @version      11.9.0.4.2.20
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.20 诊断新增「内嵌数据」专项：枚举 window.__VINFO_DATA__ 全局对象里的中文字段，定位未渲染进 DOM 的腾讯作品名
 // @changelog   2026-12-21 11.9.0.4.2.19 诊断新增「标题容器」专项枚举：h1-h6 与 title/head/album/series/cover 类元素单列，不受导航 header 黑名单误杀；可见文本反查优先标题容器，定位右栏主标题真实节点
 // @changelog   2026-12-21 11.9.0.4.2.18 诊断可见文本反查来源元素：每条已渲染文本标注标签/class，定位腾讯右栏作品名挂载的真实 DOM 节点与选择器
 // @changelog   2026-12-21 11.9.0.4.2.17 诊断枚举优化：剔除快捷/创作/应用类弹窗噪声并按短标题优先排序、上限放宽到 30；新增「可见文本」行直接读页面已渲染 innerText，兜底暴露 class 探测不到的腾讯简介标题
 // @changelog   2026-12-21 11.9.0.4.2.16 诊断全元素枚举：详情扫描改为遍历所有元素（跳过 svg/script 等），文本去重截断，补过滤搜索/快捷/创作类噪声，确认作品名是否已挂载到 DOM
-// @changelog   2026-12-21 11.9.0.4.2.15 诊断标注帧来源：环境区列出各 iframe 地址与同域/跨域，详情扫描每条前缀标注 页/帧N/影，定位作品名所在文档
 // @changelog   2026-12-21 11.9.0.4.2.13 标题读取与诊断穿透同域 iframe：部分站点右侧信息侧栏放在 iframe 内；__etsDebug 暴露 iframes 列表（src/是否同域可访问），定位简介标题是否落在跨域帧
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
 // @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
@@ -5912,6 +5912,20 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     headCands.push(tag + '.' + cls0.slice(0, 22) + '=' + clip(t, 12));
                 });
                 if (headCands.length) out.push('标题容器：' + headCands.slice(0, 20).join(' / '));
+            } catch (e) {}
+            // 内嵌数据专项：枚举 window.__VINFO_DATA__ 等全局对象里的中文字段，定位未渲染进 DOM 的作品名
+            try {
+                const vd = window.__VINFO_DATA__ || null;
+                const arr = [];
+                const walk = (o, depth) => {
+                    if (!o || depth > 3) return;
+                    if (typeof o === 'string') { if (/[一-鿿]/.test(o) && o.length <= 16) arr.push(o); return; }
+                    if (typeof o !== 'object') return;
+                    for (const kk in o) { try { walk(o[kk], depth + 1); } catch (e) {} }
+                };
+                walk(vd, 0);
+                const uniq = [...new Set(arr)].slice(0, 12);
+                if (uniq.length) out.push('内嵌数据：' + uniq.join(' / '));
             } catch (e) {}
             // 可见文本兜底：直接读页面已渲染文本块，暴露 class 探测不到的简介标题
             try {
