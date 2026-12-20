@@ -9411,6 +9411,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     overlayHasText: overlayHasText,
                     inBlocklist: (typeof __gtHostInBl === 'function') ? (function(){ try { return __gtHostInBl((location.hostname || '').toLowerCase().replace(/^www\./, '')); } catch (e) { return 'err'; } })() : null,
                     detect: (typeof detectState !== 'undefined') ? { title: detectState.title, episode: detectState.episode, source: detectState.source } : null,
+                    heads: (typeof lastHeadCands !== 'undefined') ? lastHeadCands.slice(0, 5) : null,
                     box: box,
                     host: { mark: hostMark, position: hostPos, rect: hostRect },
                     frame: (typeof boxFrame !== 'undefined' && boxFrame) ? { connected: boxFrame.isConnected, count: fCount, parent: boxFrame.parentElement ? (boxFrame.parentElement.tagName + '#' + boxFrame.parentElement.id) : null, position: fPos, rect: fRect, inline: fInline, blockers: fBlockers } : null,
