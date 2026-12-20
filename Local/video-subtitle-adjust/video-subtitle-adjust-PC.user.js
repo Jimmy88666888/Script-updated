@@ -4,14 +4,13 @@
 // @name:en      🖥️ Subtitle Adjuster (Desktop)
 // @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.1.0
+// @version      11.6.1.1.1
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.6.1.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.6.1.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-20 11.6.1.0.0 补 @name:zh-CN（带 🖥️ 前缀），中英法三个语种名齐全；其余不变
 // @changelog   2026-12-20 11.6.0.0.0 面板文案中英法三语 + 标题栏语言切换（键 sub-lang，GM_setValue/localStorage 双存，切回中文按原文还原）；面板内新增「快捷键」清单；面板打开时 / 上移一屏、* 下移一屏（含小键盘 *）；@name 加平台 Emoji
-// @changelog   2026-12-19 11.5.3.8.0 设置面板归类分区；位置微调分档：非全屏/影院 -30～130、全屏 -50～140；小键盘➕上移➖下移滚动面板；快捷键列表展示
-// @changelog   2026-12-19 11.5.3.7.0 定位/夹紧/黑区/兜底基准改为以播放窗口为准：页面模式按活动 video（播放器容器兜底）矩形计算，不再按整屏视口；仅全屏/PiP 退回整屏视口
 
 
 
@@ -768,31 +767,59 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (window.__gtListMenusDone) return;           // SPA 反复注入只注册一次
         window.__gtListMenusDone = true;
         const here = () => __gtBlNorm(location.hostname);
-        PCP.reg('名单：一键加入白名单（本站）', () => {
+        // 本站名单状态：白名单在册 → 白名单项后 ✅；黑名单在册 → 黑名单项后 ✅；都不在 → 两项 ❌
+        const state = () => {
             const h = here();
-            if (!h) return;
-            __gtBlDrop(h);                              // 互斥：先移出黑名单
-            try { if (wlAdd) wlAdd(h); } catch (e) {}
-            try { alert('已加入白名单：' + h + '\n（同时移出黑名单）刷新页面后生效'); } catch (e) {}
-        });
-        PCP.reg('名单：一键加入黑名单（本站）', () => {
-            const h = here();
-            if (!h) return;
-            __gtBlWrite(__gtBlRead().concat([h]));
-            try { if (wlDrop) wlDrop(h); } catch (e) {}  // 互斥：移出白名单
-            try { alert('已加入黑名单：' + h + '\n（同时移出白名单）刷新页面后生效'); } catch (e) {}
-        });
-        PCP.reg('名单：本站移出白名单/黑名单', () => {
-            const h = here();
-            if (!h) return;
             let inWl = false;
-            try { inWl = !!(wlHas && wlHas(h)); } catch (e) {}
-            const inBl = __gtHostInBl(h);
-            if (!inWl && !inBl) { try { alert('本站不在任何名单里：' + h); } catch (e) {} return; }
-            if (inBl) __gtBlDrop(h);
-            if (inWl) { try { if (wlDrop) wlDrop(h); } catch (e) {} }
-            try { alert('已移出名单：' + h + '\n刷新页面后生效'); } catch (e) {}
-        });
+            try { inWl = !!(h && wlHas && wlHas(h)); } catch (e) {}
+            return { h: h, inWl: inWl, inBl: !!(h && __gtHostInBl(h)) };
+        };
+        const ids = [];
+        let shown = '';
+        const dropAll = () => { while (ids.length) { try { PCP.unreg(ids.pop()); } catch (e) {} } };
+        const sync = (force) => {
+            const st = state();
+            const key = (st.inWl ? 'wl' : '-') + '|' + (st.inBl ? 'bl' : '-');
+            if (!force && key === shown) return;
+            shown = key;
+            dropAll();
+            try {
+                ids.push(PCP.reg('名单：一键加入白名单（本站）' + (st.inWl ? '✅' : '❌'), () => {
+                    const h = here();
+                    if (!h) return;
+                    __gtBlDrop(h);                              // 互斥：先移出黑名单
+                    try { if (wlAdd) wlAdd(h); } catch (e) {}
+                    sync(true);
+                    try { alert('已加入白名单：' + h + '\n（同时移出黑名单）刷新页面后生效'); } catch (e) {}
+                }));
+            } catch (e) {}
+            try {
+                ids.push(PCP.reg('名单：一键加入黑名单（本站）' + (st.inBl ? '✅' : '❌'), () => {
+                    const h = here();
+                    if (!h) return;
+                    __gtBlWrite(__gtBlRead().concat([h]));
+                    try { if (wlDrop) wlDrop(h); } catch (e) {}  // 互斥：移出白名单
+                    sync(true);
+                    try { alert('已加入黑名单：' + h + '\n（同时移出白名单）刷新页面后生效'); } catch (e) {}
+                }));
+            } catch (e) {}
+            try {
+                ids.push(PCP.reg('名单：本站移出白名单/黑名单', () => {
+                    const h = here();
+                    if (!h) return;
+                    const cur = state();
+                    if (!cur.inWl && !cur.inBl) { try { alert('本站不在任何名单里：' + h); } catch (e) {} return; }
+                    if (cur.inBl) __gtBlDrop(h);
+                    if (cur.inWl) { try { if (wlDrop) wlDrop(h); } catch (e) {} }
+                    sync(true);
+                    try { alert('已移出名单：' + h + '\n刷新页面后生效'); } catch (e) {}
+                }));
+            } catch (e) {}
+        };
+        sync(true);
+        try { setInterval(() => sync(false), 1500); } catch (e) {}
+        try { window.addEventListener('focus', () => sync(false)); } catch (e) {}
+        try { window.addEventListener('storage', () => sync(false)); } catch (e) {}
     } catch (e) {}
 };    // 从面板配置里摘掉一个域名（白名单移除共用）
     function vsaWlRemove(h) {

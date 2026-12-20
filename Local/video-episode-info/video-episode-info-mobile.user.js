@@ -3,17 +3,15 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.1.0
+// @version      12.8.0.1.1
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 12.8.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 12.8.0.1.0 三种语言 @name 统一加 📱 前缀（原只有中文名带）
 // @changelog   2026-12-20 12.8.0.0.0 面板文案中英法三语 + 面板内语言切换（中/EN/FR）；新增「手势 / Gestures / Gestes」一览；@name 补三语名；语言键统一 vei-lang
-// @changelog   2026-12-19 12.7.5.3.0 营销剧情型标题：剥除【FULL MOVIE · 谍战】等标签后整句保留剧情介绍，不再按逗号断成半截题
-// @changelog   2026-12-19 12.7.5.1.3 修 YouTube 站内换集/换页标题残留上一部：静态播放器数据按 videoId 过期后，先取实时页面 h1，og:title 静态 meta（SPA 跳转不刷新、滞后于上一部）降到最后兜底；电脑版同步
-// @changelog   2026-12-19 12.7.5.1.2 标题简介分隔补充汉字竖线「丨」：「【谍战剧】惊变湘江 02丨剧情简介…」这类标题只取剧名+集数，竖线后的剧情简介不再被带进剧名；电脑版同步
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
@@ -667,31 +665,59 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (window.__gtListMenusDone) return;           // SPA 反复注入只注册一次
         window.__gtListMenusDone = true;
         const here = () => __gtBlNorm(location.hostname);
-        MP.reg('名单：一键加入白名单（本站）', () => {
+        // 本站名单状态：白名单在册 → 白名单项后 ✅；黑名单在册 → 黑名单项后 ✅；都不在 → 两项 ❌
+        const state = () => {
             const h = here();
-            if (!h) return;
-            __gtBlDrop(h);                              // 互斥：先移出黑名单
-            try { if (wlAdd) wlAdd(h); } catch (e) {}
-            try { alert('已加入白名单：' + h + '\n（同时移出黑名单）刷新页面后生效'); } catch (e) {}
-        });
-        MP.reg('名单：一键加入黑名单（本站）', () => {
-            const h = here();
-            if (!h) return;
-            __gtBlWrite(__gtBlRead().concat([h]));
-            try { if (wlDrop) wlDrop(h); } catch (e) {}  // 互斥：移出白名单
-            try { alert('已加入黑名单：' + h + '\n（同时移出白名单）刷新页面后生效'); } catch (e) {}
-        });
-        MP.reg('名单：本站移出白名单/黑名单', () => {
-            const h = here();
-            if (!h) return;
             let inWl = false;
-            try { inWl = !!(wlHas && wlHas(h)); } catch (e) {}
-            const inBl = __gtHostInBl(h);
-            if (!inWl && !inBl) { try { alert('本站不在任何名单里：' + h); } catch (e) {} return; }
-            if (inBl) __gtBlDrop(h);
-            if (inWl) { try { if (wlDrop) wlDrop(h); } catch (e) {} }
-            try { alert('已移出名单：' + h + '\n刷新页面后生效'); } catch (e) {}
-        });
+            try { inWl = !!(h && wlHas && wlHas(h)); } catch (e) {}
+            return { h: h, inWl: inWl, inBl: !!(h && __gtHostInBl(h)) };
+        };
+        const ids = [];
+        let shown = '';
+        const dropAll = () => { while (ids.length) { try { MP.unreg(ids.pop()); } catch (e) {} } };
+        const sync = (force) => {
+            const st = state();
+            const key = (st.inWl ? 'wl' : '-') + '|' + (st.inBl ? 'bl' : '-');
+            if (!force && key === shown) return;
+            shown = key;
+            dropAll();
+            try {
+                ids.push(MP.reg('名单：一键加入白名单（本站）' + (st.inWl ? '✅' : '❌'), () => {
+                    const h = here();
+                    if (!h) return;
+                    __gtBlDrop(h);                              // 互斥：先移出黑名单
+                    try { if (wlAdd) wlAdd(h); } catch (e) {}
+                    sync(true);
+                    try { alert('已加入白名单：' + h + '\n（同时移出黑名单）刷新页面后生效'); } catch (e) {}
+                }));
+            } catch (e) {}
+            try {
+                ids.push(MP.reg('名单：一键加入黑名单（本站）' + (st.inBl ? '✅' : '❌'), () => {
+                    const h = here();
+                    if (!h) return;
+                    __gtBlWrite(__gtBlRead().concat([h]));
+                    try { if (wlDrop) wlDrop(h); } catch (e) {}  // 互斥：移出白名单
+                    sync(true);
+                    try { alert('已加入黑名单：' + h + '\n（同时移出白名单）刷新页面后生效'); } catch (e) {}
+                }));
+            } catch (e) {}
+            try {
+                ids.push(MP.reg('名单：本站移出白名单/黑名单', () => {
+                    const h = here();
+                    if (!h) return;
+                    const cur = state();
+                    if (!cur.inWl && !cur.inBl) { try { alert('本站不在任何名单里：' + h); } catch (e) {} return; }
+                    if (cur.inBl) __gtBlDrop(h);
+                    if (cur.inWl) { try { if (wlDrop) wlDrop(h); } catch (e) {} }
+                    sync(true);
+                    try { alert('已移出名单：' + h + '\n刷新页面后生效'); } catch (e) {}
+                }));
+            } catch (e) {}
+        };
+        sync(true);
+        try { setInterval(() => sync(false), 1500); } catch (e) {}
+        try { window.addEventListener('focus', () => sync(false)); } catch (e) {}
+        try { window.addEventListener('storage', () => sync(false)); } catch (e) {}
     } catch (e) {}
 };
     __gtListMenus(hostInCustomList, addHostToCustomList, (h) => { writeCustomHosts(customHostsList().filter((x) => x !== h)); });

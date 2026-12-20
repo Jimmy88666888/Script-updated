@@ -4,17 +4,16 @@
 // @name:en      📱 HTML5 Video Gestures
 // @name:fr      📱 Gestes vidéo HTML5 (mobile)
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.7.4.2.0
+// @version      112.7.4.2.1
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:en  A mobile browser touch gesture plugin for video sites. (PiP enhanced, sensitive pages restricted)
 // @description:fr  Extension de gestes tactiles pour navigateurs mobiles (image dans l'image renforcee), limitee aux sites video et excluant les fils sociaux, videos courtes, musique, forums, documents collaboratifs, e-mails, paiements et chats IA.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 112.7.4.2.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 112.7.4.2.0 三种语言 @name 统一加 📱 前缀，补法文名，删掉多余的 zh-TW / ja / ko 名称
 // @changelog   2026-12-19 112.7.4.1.0 两类按钮组均支持自定义调位：功能钮组可调距左/距右/距顶，右侧信息竖列可调距右/距顶，面板滑杆实时调节并持久保存
 // @changelog   2026-12-19 112.7.4.0.2 功能钮行移到画面上半部，避开原生中央播放/暂停钮，不再遮挡原生按钮点击；单列镶嵌优先、溢出多列换行
-// @changelog   2026-12-19 112.7.4.0.1 底部功能钮行脱离底部进度条，改为画面垂直居中、围绕原生中央播放钮排列；单列镶嵌优先，放不下自动多列换行
-// @changelog   2026-12-19 112.7.4.0.0 收纳重构：原左右两套下拉收纳改为底部功能钮组 + 右侧信息竖列；底部全部功能钮逐条显隐、可调距左/距右边距，排列支持多列换行/单行镶嵌切换；右侧极简/倍速/剩余/进度/时间五项逐条显隐、可调距右边距；取消旧展开开关钮
 // @author       Jackson Smith
 // @license      MIT
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FF6699'/%3E%3Cstop offset='100%25' stop-color='%23FF3366'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='3' opacity='0.9'/%3E%3Cpolygon points='28,22 28,42 44,32' fill='white'/%3E%3Cpath d='M14 50 Q20 44 28 48' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' opacity='0.85'/%3E%3C/svg%3E
@@ -840,31 +839,59 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (window.__gtListMenusDone) return;           // SPA 反复注入只注册一次
         window.__gtListMenusDone = true;
         const here = () => __gtBlNorm(location.hostname);
-        MP.reg('名单：一键加入白名单（本站）', () => {
+        // 本站名单状态：白名单在册 → 白名单项后 ✅；黑名单在册 → 黑名单项后 ✅；都不在 → 两项 ❌
+        const state = () => {
             const h = here();
-            if (!h) return;
-            __gtBlDrop(h);                              // 互斥：先移出黑名单
-            try { if (wlAdd) wlAdd(h); } catch (e) {}
-            try { alert('已加入白名单：' + h + '\n（同时移出黑名单）刷新页面后生效'); } catch (e) {}
-        });
-        MP.reg('名单：一键加入黑名单（本站）', () => {
-            const h = here();
-            if (!h) return;
-            __gtBlWrite(__gtBlRead().concat([h]));
-            try { if (wlDrop) wlDrop(h); } catch (e) {}  // 互斥：移出白名单
-            try { alert('已加入黑名单：' + h + '\n（同时移出白名单）刷新页面后生效'); } catch (e) {}
-        });
-        MP.reg('名单：本站移出白名单/黑名单', () => {
-            const h = here();
-            if (!h) return;
             let inWl = false;
-            try { inWl = !!(wlHas && wlHas(h)); } catch (e) {}
-            const inBl = __gtHostInBl(h);
-            if (!inWl && !inBl) { try { alert('本站不在任何名单里：' + h); } catch (e) {} return; }
-            if (inBl) __gtBlDrop(h);
-            if (inWl) { try { if (wlDrop) wlDrop(h); } catch (e) {} }
-            try { alert('已移出名单：' + h + '\n刷新页面后生效'); } catch (e) {}
-        });
+            try { inWl = !!(h && wlHas && wlHas(h)); } catch (e) {}
+            return { h: h, inWl: inWl, inBl: !!(h && __gtHostInBl(h)) };
+        };
+        const ids = [];
+        let shown = '';
+        const dropAll = () => { while (ids.length) { try { MP.unreg(ids.pop()); } catch (e) {} } };
+        const sync = (force) => {
+            const st = state();
+            const key = (st.inWl ? 'wl' : '-') + '|' + (st.inBl ? 'bl' : '-');
+            if (!force && key === shown) return;
+            shown = key;
+            dropAll();
+            try {
+                ids.push(MP.reg('名单：一键加入白名单（本站）' + (st.inWl ? '✅' : '❌'), () => {
+                    const h = here();
+                    if (!h) return;
+                    __gtBlDrop(h);                              // 互斥：先移出黑名单
+                    try { if (wlAdd) wlAdd(h); } catch (e) {}
+                    sync(true);
+                    try { alert('已加入白名单：' + h + '\n（同时移出黑名单）刷新页面后生效'); } catch (e) {}
+                }));
+            } catch (e) {}
+            try {
+                ids.push(MP.reg('名单：一键加入黑名单（本站）' + (st.inBl ? '✅' : '❌'), () => {
+                    const h = here();
+                    if (!h) return;
+                    __gtBlWrite(__gtBlRead().concat([h]));
+                    try { if (wlDrop) wlDrop(h); } catch (e) {}  // 互斥：移出白名单
+                    sync(true);
+                    try { alert('已加入黑名单：' + h + '\n（同时移出白名单）刷新页面后生效'); } catch (e) {}
+                }));
+            } catch (e) {}
+            try {
+                ids.push(MP.reg('名单：本站移出白名单/黑名单', () => {
+                    const h = here();
+                    if (!h) return;
+                    const cur = state();
+                    if (!cur.inWl && !cur.inBl) { try { alert('本站不在任何名单里：' + h); } catch (e) {} return; }
+                    if (cur.inBl) __gtBlDrop(h);
+                    if (cur.inWl) { try { if (wlDrop) wlDrop(h); } catch (e) {} }
+                    sync(true);
+                    try { alert('已移出名单：' + h + '\n刷新页面后生效'); } catch (e) {}
+                }));
+            } catch (e) {}
+        };
+        sync(true);
+        try { setInterval(() => sync(false), 1500); } catch (e) {}
+        try { window.addEventListener('focus', () => sync(false)); } catch (e) {}
+        try { window.addEventListener('storage', () => sync(false)); } catch (e) {}
     } catch (e) {}
 };
 __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().filter((x) => x !== h)); });

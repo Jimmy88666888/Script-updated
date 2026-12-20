@@ -3,16 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.1.0
+// @version      11.9.0.1.1
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.9.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-20 11.9.0.0.0 面板文案中英法三语 + 面板内语言切换（中/EN/FR）；新增「快捷键 / Shortcuts / Raccourcis」一览；面板 / 上移、* 下移滚动；@name 加平台 Emoji
 // @changelog   2026-12-19 11.8.5.9.0 面板滚动快捷键改用数字小键盘 *（上移）/（下移），修复原加减键无反应
-// @changelog   2026-12-19 11.8.5.8.0 设置面板归类分区：总开关/布局内容/外观字号/排版列/位置定位/显示行为/快捷键/悬浮入口/站点白名单/备份诊断，分区卡片样式
-// @changelog   2026-12-19 11.8.5.7.0 设置面板滚动条支持数字小键盘快捷键：➕（NumpadAdd）上移、➖（NumpadSubtract）下移，面板打开时滚动 .ets-body
 
-// @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
 
@@ -633,31 +631,59 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (window.__gtListMenusDone) return;           // SPA 反复注入只注册一次
         window.__gtListMenusDone = true;
         const here = () => __gtBlNorm(location.hostname);
-        PCP.reg('名单：一键加入白名单（本站）', () => {
+        // 本站名单状态：白名单在册 → 白名单项后 ✅；黑名单在册 → 黑名单项后 ✅；都不在 → 两项 ❌
+        const state = () => {
             const h = here();
-            if (!h) return;
-            __gtBlDrop(h);                              // 互斥：先移出黑名单
-            try { if (wlAdd) wlAdd(h); } catch (e) {}
-            try { alert(xiT('已加入白名单：') + h + '\n' + xiT('（同时移出黑名单）刷新页面后生效')); } catch (e) {}
-        });
-        PCP.reg('名单：一键加入黑名单（本站）', () => {
-            const h = here();
-            if (!h) return;
-            __gtBlWrite(__gtBlRead().concat([h]));
-            try { if (wlDrop) wlDrop(h); } catch (e) {}  // 互斥：移出白名单
-            try { alert(xiT('已加入黑名单：') + h + '\n' + xiT('（同时移出白名单）刷新页面后生效')); } catch (e) {}
-        });
-        PCP.reg('名单：本站移出白名单/黑名单', () => {
-            const h = here();
-            if (!h) return;
             let inWl = false;
-            try { inWl = !!(wlHas && wlHas(h)); } catch (e) {}
-            const inBl = __gtHostInBl(h);
-            if (!inWl && !inBl) { try { alert(xiT('本站不在任何名单里：') + h); } catch (e) {} return; }
-            if (inBl) __gtBlDrop(h);
-            if (inWl) { try { if (wlDrop) wlDrop(h); } catch (e) {} }
-            try { alert(xiT('已移出名单：') + h + '\n' + xiT('刷新页面后生效')); } catch (e) {}
-        });
+            try { inWl = !!(h && wlHas && wlHas(h)); } catch (e) {}
+            return { h: h, inWl: inWl, inBl: !!(h && __gtHostInBl(h)) };
+        };
+        const ids = [];
+        let shown = '';
+        const dropAll = () => { while (ids.length) { try { PCP.unreg(ids.pop()); } catch (e) {} } };
+        const sync = (force) => {
+            const st = state();
+            const key = (st.inWl ? 'wl' : '-') + '|' + (st.inBl ? 'bl' : '-');
+            if (!force && key === shown) return;
+            shown = key;
+            dropAll();
+            try {
+                ids.push(PCP.reg('名单：一键加入白名单（本站）' + (st.inWl ? '✅' : '❌'), () => {
+                    const h = here();
+                    if (!h) return;
+                    __gtBlDrop(h);                              // 互斥：先移出黑名单
+                    try { if (wlAdd) wlAdd(h); } catch (e) {}
+                    sync(true);
+                    try { alert(xiT('已加入白名单：') + h + '\n' + xiT('（同时移出黑名单）刷新页面后生效')); } catch (e) {}
+                }));
+            } catch (e) {}
+            try {
+                ids.push(PCP.reg('名单：一键加入黑名单（本站）' + (st.inBl ? '✅' : '❌'), () => {
+                    const h = here();
+                    if (!h) return;
+                    __gtBlWrite(__gtBlRead().concat([h]));
+                    try { if (wlDrop) wlDrop(h); } catch (e) {}  // 互斥：移出白名单
+                    sync(true);
+                    try { alert(xiT('已加入黑名单：') + h + '\n' + xiT('（同时移出白名单）刷新页面后生效')); } catch (e) {}
+                }));
+            } catch (e) {}
+            try {
+                ids.push(PCP.reg('名单：本站移出白名单/黑名单', () => {
+                    const h = here();
+                    if (!h) return;
+                    const cur = state();
+                    if (!cur.inWl && !cur.inBl) { try { alert(xiT('本站不在任何名单里：') + h); } catch (e) {} return; }
+                    if (cur.inBl) __gtBlDrop(h);
+                    if (cur.inWl) { try { if (wlDrop) wlDrop(h); } catch (e) {} }
+                    sync(true);
+                    try { alert(xiT('已移出名单：') + h + '\n' + xiT('刷新页面后生效')); } catch (e) {}
+                }));
+            } catch (e) {}
+        };
+        sync(true);
+        try { setInterval(() => sync(false), 1500); } catch (e) {}
+        try { window.addEventListener('focus', () => sync(false)); } catch (e) {}
+        try { window.addEventListener('storage', () => sync(false)); } catch (e) {}
     } catch (e) {}
 };
     __gtListMenus(hostInCustomList, addHostToCustomList, (h) => { writeCustomHosts(customHostsList().filter((x) => x !== h)); });

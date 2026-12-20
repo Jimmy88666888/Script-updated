@@ -3544,21 +3544,33 @@ PCP.bindHotkey('Ctrl+Alt+G');
     if (window.__sgListMenusDone) return;
     window.__sgListMenusDone = true;
     const h = normHost(HOST);
-
-    PCP.reg('⬜ 名单：一键加入白名单（本站）', function () {
-      blDrop(h); wlAdd(h);
-      toast('已加入白名单并移出黑名单，刷新生效');
-    });
-
-    PCP.reg('⬛ 名单：一键加入黑名单（本站）', function () {
-      wlDrop(h); blAdd(h);
-      toast('已加入黑名单并移出白名单，刷新生效');
-    });
-
-    PCP.reg('↩️ 名单：本站移出黑白名单', function () {
-      wlDrop(h); blDrop(h);
-      toast('已移出名单，刷新生效');
-    });
+    /* 菜单文字后实时显示本站名单状态：白名单在册 → 白名单 ✅、黑名单在册 → 黑名单 ✅、都不在 → 两项 ❌ */
+    const ids = [];
+    let shown = '';
+    const dropAll = function () { while (ids.length) { try { PCP.unreg(ids.pop()); } catch (e) {} } };
+    const sync = function (force) {
+      const inWlState = !!(inCustomWl(h) || inBuiltinWl(h));
+      const inBlState = !!inBl(h);
+      const key = (inWlState ? 'wl' : '-') + '|' + (inBlState ? 'bl' : '-');
+      if (!force && key === shown) return;
+      shown = key;
+      dropAll();
+      ids.push(PCP.reg('⬜ 名单：一键加入白名单（本站）' + (inWlState ? ' ✅' : ' ❌'), function () {
+        blDrop(h); wlAdd(h); sync(true);
+        toast('已加入白名单并移出黑名单，刷新生效');
+      }));
+      ids.push(PCP.reg('⬛ 名单：一键加入黑名单（本站）' + (inBlState ? ' ✅' : ' ❌'), function () {
+        wlDrop(h); blAdd(h); sync(true);
+        toast('已加入黑名单并移出白名单，刷新生效');
+      }));
+      ids.push(PCP.reg('↩️ 名单：本站移出黑白名单', function () {
+        wlDrop(h); blDrop(h); sync(true);
+        toast('已移出名单，刷新生效');
+      }));
+    };
+    sync(true);
+    try { setInterval(function () { sync(false); }, 1500); } catch (e) {}
+    try { window.addEventListener('focus', function () { sync(false); }); } catch (e) {}
   }
 
   /* 打开面板 / 悬浮按钮显隐 / 记录 / 备份 全部由面板自身和插件菜单承担，这里不再重复挂菜单项 */
