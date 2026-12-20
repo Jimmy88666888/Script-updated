@@ -4204,6 +4204,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return /^(第\s*\d{1,8}\s*[集话期]|P?\d{1,4})$/i.test(String(txt || '').trim());
     }
 
+    // 片名是否含有效文字（中文/字母）：纯数字、时长(mm:ss)、选集编号、符号串不算片名，
+    // 避免把播放器里的编号/时长数字竖排铺满整个画面。
+    function hasMeaningfulTitle(s) {
+        return /[一-鿿A-Za-z]/.test(String(s || ''));
+    }
+
     // 播放器标题区原文（剧名和集数常常写在同一行）
     function readHeadTexts() {
         const sels = SITE_TITLE_SELECTORS[pickSiteKey()] || [];
