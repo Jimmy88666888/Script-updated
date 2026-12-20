@@ -5712,6 +5712,22 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } catch (e) {}
 
+        // 剧名只保留作品名：集数由独立的 episode 列承载。cleanTitle 会把窗口标题自带的
+        // 集数标记（「伟大的长征 第01集」）挂回剧名尾部，右侧选集又会单独读一份集数，
+        // 两份叠加会在集数列重复出现；这里剥掉 title 尾部残留的集数标记。
+        // episode 为空（集数唯一来源就是标题）时不剥，避免把集数一起丢掉。
+        try {
+            if (title && episode) {
+                let t = String(title)
+                    .replace(/\s*第\s*[0-9零一二两三四五六七八九十百]{1,7}\s*[集话期章]\s*$/, '')
+                    .replace(/\s*S\d{1,2}\s*E\d{1,3}\s*$/i, '')
+                    .replace(/\s*EP\s*\d{1,4}([上下])?\s*$/i, '')
+                    .replace(/\s*P\s*0*\d{1,4}\s*$/i, '')
+                    .trim();
+                if (hasMeaningfulTitle(t) && t.length >= 2) title = t;
+            }
+        } catch (e) {}
+
         return { title, episode };
     }
 
