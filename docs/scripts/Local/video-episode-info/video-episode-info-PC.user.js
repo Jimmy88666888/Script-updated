@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.14
+// @version      11.9.0.4.2.15
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.15 诊断标注帧来源：环境区列出各 iframe 地址与同域/跨域，详情扫描每条前缀标注 页/帧N/影，定位作品名所在文档
 // @changelog   2026-12-21 11.9.0.4.2.14 诊断与读取穿透 open shadowRoot；详情扫描按导航/菜单/页眉 class 过滤并补频道/综艺等噪声词，上限放宽到 18；新增「环境」行（iframe 同域/跨域数、阴影节点数）定位简介 DOM 落点
 // @changelog   2026-12-21 11.9.0.4.2.13 标题读取与诊断穿透同域 iframe：部分站点右侧信息侧栏放在 iframe 内；__etsDebug 暴露 iframes 列表（src/是否同域可访问），定位简介标题是否落在跨域帧
 // @changelog   2026-12-21 11.9.0.4.2.12 诊断增强：详情扫描纯文本叶子节点枚举（不依赖 class 关键词），记录标签/class/href，结果挂到 __etsDebug().detailScan，用于定位未被任何选择器命中的腾讯简介标题元素
 // @changelog   2026-12-21 11.9.0.4.2.11 腾讯剧名补专辑链接候选：a[href*="/x/cover/"] 文本即作品名，排序最前（专辑链接 → 区外简介 → 播内当期标题），解决嘉宾直拍/纯享版片段页把当期小标题当作品名（如现在就出发4误取「白敬亭直拍：…」）
-// @changelog   2026-12-21 11.9.0.4.2.10 剧名识别修正：标题按 _ | ｜ 丨 分段取首段作品名并剥尾部集/季号；播内当期小标题（纯享版/《剧目》/解说/预告/花絮/片段等）让位给标题首段解析出的作品名，避免综艺把当期剧目名当作品名（如喜人奇妙夜误取《伪装着》）
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
 // @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.9.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
@@ -5852,25 +5852,26 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 return s.replace(/\s+/g, ' ').trim();
             };
             const cand = [];
-            const docs = [document];
+            const docs = [{ doc: document, tag: '页' }];
             try {
-                document.querySelectorAll('iframe').forEach((ifr) => {
+                document.querySelectorAll('iframe').forEach((ifr, i) => {
                     const idoc = getSameOriginIframeDoc(ifr);
-                    if (idoc) docs.push(idoc);
+                    if (idoc) docs.push({ doc: idoc, tag: '帧' + i });
                 });
                 const walkShDocs = (root, acc) => {
                     Array.from(root.children || []).forEach((el) => {
-                        if (el.shadowRoot) { acc.push(el.shadowRoot); walkShDocs(el.shadowRoot, acc); }
+                        if (el.shadowRoot) { acc.push({ doc: el.shadowRoot, tag: '影' }); walkShDocs(el.shadowRoot, acc); }
                         else walkShDocs(el, acc);
                     });
                 };
                 walkShDocs(document, docs);
             } catch (e) {}
-            for (const doc of docs) {
+            for (const entry of docs) {
+                const doc = entry.doc;
                 let nodes;
                 try { nodes = doc.querySelectorAll('div,span,a,h1,h2,h3,p,em,strong,b,label'); } catch (e) { continue; }
                 for (const el of nodes) {
-                    if (doc === document && root && root.contains(el)) continue;
+                    if (entry.doc === document && root && root.contains(el)) continue;
                     const cls0 = String(el.className || '');
                     // 导航/频道/菜单/页眉类元素直接跳过，避免挤占候选位置
                     if (/nav|channel|menu|header|breadcrumb|sidebar|sub-nav|all-text|logo/i.test(cls0)) continue;
@@ -5882,7 +5883,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     if (/登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|综艺|短剧|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|首页|会员|频道|宠物|20\d{2}|人已评|已评|SVIP|VIP|开通|抢先看|选集|播放列表|相关推荐|关注|加追|收藏|下载|客户端/.test(txt)) continue;
                     const cls = cls0.slice(0, 26);
                     const href = el.tagName === 'A' ? String(el.getAttribute('href') || '').slice(0, 24) : '';
-                    cand.push(el.tagName.toLowerCase() + '.' + cls + (href ? '@' + href : '') + '=' + clip(txt, 12));
+                    cand.push('[' + entry.tag + ']' + el.tagName.toLowerCase() + '.' + cls + (href ? '@' + href : '') + '=' + clip(txt, 12));
                     if (cand.length >= 18) break;
                 }
                 if (cand.length >= 18) break;
@@ -5893,11 +5894,18 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         try {
             const ifrs = Array.from(document.querySelectorAll('iframe'));
             let same = 0, cross = 0;
-            ifrs.forEach((f) => { try { if (f.contentDocument || (f.contentWindow && f.contentWindow.document)) same++; else cross++; } catch (e) { cross++; } });
+            const frames = ifrs.map((f, i) => {
+                let ok = false;
+                try { ok = !!(f.contentDocument || (f.contentWindow && f.contentWindow.document)); } catch (e) { ok = false; }
+                if (ok) same++; else cross++;
+                const src = (f.getAttribute('src') || '').replace(/^https?:\/\//, '').slice(0, 22);
+                return '#' + i + (ok ? '同' : '跨') + ':' + src;
+            });
             let shadows = 0;
             const walkSh = (root) => { Array.from(root.children || []).forEach((el) => { if (el.shadowRoot) { shadows++; walkSh(el.shadowRoot); } else walkSh(el); }); };
             walkSh(document);
             out.push('环境：iframe ' + ifrs.length + '（同域' + same + '/跨域' + cross + '） 阴影节点 ' + shadows);
+            if (frames.length) out.push('帧地址：' + frames.join('  '));
         } catch (e) { out.push('环境：err'); }
         out.push('旧覆盖：' + (purgeReport && purgeReport.hit ? ('已清 ' + purgeReport.hit + ' 条') : '无'));
         const d = layoutDbg || {};
