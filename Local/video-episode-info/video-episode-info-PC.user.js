@@ -6458,9 +6458,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             layoutDbg.cols = colTexts.length;
 
             const restColAlign = config.centerRestCols !== false && isVert;
-            // v6.8.64：集数不再单独起列。仅当剧名本身需要多列时才走列盒；
-            // 压缩后的 EP/数字追加到最后一列，避免集数独自占一列。
-            if (restColAlign && colTexts.length >= 2) {
+            // 竖排：剧名多列，或带集数/期数/季数时都走列盒；集数独立成右列，不挤在剧名列里。
+            if (restColAlign && colTexts.length >= 1 && (epRaw || colTexts.length >= 2)) {
                 // 多列竖排：列盒 + padding-top 物理落底（爱奇艺/iq.com 会定时重写样式，transform 易被冲掉）
                 layoutColsMode = true;
                 const colEls = [];
@@ -6471,9 +6470,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 colWrap.className = 'evt-cols';
                 colWrap.style.cssText = 'display:flex !important;flex-direction:column !important;align-items:flex-end !important;gap:' +
                     Math.max(0, Number(config.columnGap) || 0) + 'px !important;width:fit-content;';
-                colTexts.forEach((ct, i) => {
+                colTexts.forEach((ct) => {
                     const col = document.createElement('span');
-                    col.className = 'evt-col' + (i === 0 ? ' evt-col-first' : ' evt-col-rest');
+                    col.className = 'evt-col evt-col-first';
                     col.style.cssText = [
                         'display:block',
                         'flex:0 0 auto',
@@ -6482,17 +6481,26 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         'text-align:inherit',
                         'box-sizing:content-box',
                     ].join(';');
-                    if (i === colTexts.length - 1 && epRaw) {
-                        if (ct) {
-                            if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.appendChild(document.createTextNode(ct));
-                        }
-                        appendEpCell(col, epRaw, epKind);
-                    } else {
-                        if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.textContent = ct;
-                    }
+                    if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.textContent = ct;
                     colWrap.appendChild(col);
                     colEls.push(col);
                 });
+                // 集数/期数/季数独立成右列，不并入剧名列
+                if (epRaw) {
+                    const epCol = document.createElement('span');
+                    epCol.className = 'evt-col evt-col-rest';
+                    epCol.style.cssText = [
+                        'display:block',
+                        'flex:0 0 auto',
+                        'min-width:1.05em',
+                        'white-space:pre',
+                        'text-align:inherit',
+                        'box-sizing:content-box',
+                    ].join(';');
+                    appendEpCell(epCol, epRaw, epKind);
+                    colWrap.appendChild(epCol);
+                    colEls.push(epCol);
+                }
                 titleEl.appendChild(colWrap);
                 try { titleEl._etsColWrap = colWrap; } catch (e) {}
                 alignVerticalColumnsBottom(titleEl, colEls);
