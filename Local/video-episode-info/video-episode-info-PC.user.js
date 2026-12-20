@@ -3,7 +3,7 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.1.0
+// @version      11.9.0.4.2.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-20 11.9.0.4.1.0 诊断补充：回传本站黑名单命中状态与当前识别到的剧名/集数/来源，用于定位 B 站等站点「完全不显示」是开关、名单还是识别失败
@@ -5696,6 +5696,18 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 const durNear = /\d{1,4}\s*(?:分钟|小时|秒钟|秒)/.test(ctx);
                 const isMovie = /电影|影片/.test(String(document.title || '') + ' ' + String(page || ''));
                 if (durNear || isMovie) episode = '';
+            }
+        } catch (e) {}
+
+        // 集数归一化：集数串混进剧名/符号/重复编号时（如「01集 第01集 第」），按严格模式
+        // 重新提取规范集号；提不到规范格式就置空，避免整段污染竖排集数列。
+        try {
+            if (episode) {
+                const epNorm = extractEpisode(episode, unit, true);
+                if (epNorm) episode = epNorm;
+                else if (!/^(第\s*\d{1,4}\s*[集话期章]|第\s*\d{1,3}\s*季(第\s*\d{1,4}\s*[集话期章])?|EP\s*\d{1,4}([上下])?|S\d{1,2}E\d{1,3}|\d{1,4})$/.test(String(episode).trim())) {
+                    episode = '';
+                }
             }
         } catch (e) {}
 
