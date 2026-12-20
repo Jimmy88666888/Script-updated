@@ -3104,14 +3104,22 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 落到宿主静态位置（宿主末尾），frame 被推到播放器框下方，标题随之被裁掉看不见。
         const winFrame = !b.fs;
         const st = boxFrame.style;
-        st.setProperty('position', 'fixed', 'important');
-        st.setProperty('left', Math.round(b.left) + 'px', 'important');
-        st.setProperty('top', Math.round(b.top) + 'px', 'important');
-        st.setProperty('width', Math.round(b.width) + 'px', 'important');
-        st.setProperty('height', Math.round(b.height) + 'px', 'important');
+        const L = Math.round(Number(b.left)) || 0;
+        const T = Math.round(Number(b.top)) || 0;
+        const W = Math.round(Number(b.width)) || 0;
+        const H = Math.round(Number(b.height)) || 0;
+        // 先清 inset 简写及其分解长写：removeProperty('inset') 会连带清掉 left/top/right/bottom，
+        // 必须在写 left/top 之前执行，否则刚写入的 left/top 会被一并移除（表现为 inline left/top 空、定位回落到 0,0）
+        st.removeProperty('inset');
         st.removeProperty('right');
         st.removeProperty('bottom');
-        st.removeProperty('inset');
+        st.setProperty('position', 'fixed', 'important');
+        st.setProperty('left', L + 'px', 'important');
+        st.setProperty('top', T + 'px', 'important');
+        st.setProperty('width', W + 'px', 'important');
+        st.setProperty('height', H + 'px', 'important');
+        st.left = L + 'px'; st.top = T + 'px';
+        st.width = W + 'px'; st.height = H + 'px';
         st.setProperty('overflow', winFrame ? 'visible' : 'hidden', 'important');
         st.setProperty('pointer-events', 'none', 'important');
         st.setProperty('margin', '0', 'important');
@@ -9302,8 +9310,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 try { if (hostEl) hostPos = getComputedStyle(hostEl).position; } catch (e) {}
                 let vCount = 0, vids = [];
                 try { const all = document.querySelectorAll('video'); vCount = all.length; for (const v of all) { const vr = v.getBoundingClientRect(); vids.push({ left: Math.round(vr.left), top: Math.round(vr.top), width: Math.round(vr.width), height: Math.round(vr.height), muted: v.muted, loop: v.loop, controls: v.controls }); } } catch (e) {}
-                let fRect = null, fPos = null, fBlockers = null, fInline = null;
-                try { if (typeof boxFrame !== 'undefined' && boxFrame) { const fr = boxFrame.getBoundingClientRect(); fRect = { left: Math.round(fr.left), top: Math.round(fr.top), width: Math.round(fr.width), height: Math.round(fr.height) }; fPos = getComputedStyle(boxFrame).position; fInline = { left: boxFrame.style.left, top: boxFrame.style.top, width: boxFrame.style.width, height: boxFrame.style.height, contain: boxFrame.style.contain, overflow: boxFrame.style.overflow }; } } catch (e) {}
+                let fRect = null, fPos = null, fBlockers = null, fInline = null, fCount = 0;
+                try { if (typeof boxFrame !== 'undefined' && boxFrame) { const fr = boxFrame.getBoundingClientRect(); fRect = { left: Math.round(fr.left), top: Math.round(fr.top), width: Math.round(fr.width), height: Math.round(fr.height) }; fPos = getComputedStyle(boxFrame).position; fInline = { attr: boxFrame.getAttribute('style'), left: boxFrame.style.left, top: boxFrame.style.top, width: boxFrame.style.width, height: boxFrame.style.height, cLeft: getComputedStyle(boxFrame).left, cTop: getComputedStyle(boxFrame).top, contain: boxFrame.style.contain, overflow: boxFrame.style.overflow }; fCount = document.querySelectorAll('#evt-box-frame').length; } } catch (e) {}
                 // 扫描祖先链：transform/filter/perspective/backdrop-filter/contain/will-change 会让 fixed 脱离视口、相对该祖先定位
                 try {
                     if (typeof boxFrame !== 'undefined' && boxFrame) {
@@ -9345,7 +9353,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     overlayHasText: overlayHasText,
                     box: box,
                     host: { mark: hostMark, position: hostPos, rect: hostRect },
-                    frame: (typeof boxFrame !== 'undefined' && boxFrame) ? { connected: boxFrame.isConnected, parent: boxFrame.parentElement ? (boxFrame.parentElement.tagName + '#' + boxFrame.parentElement.id) : null, position: fPos, rect: fRect, inline: fInline, blockers: fBlockers } : null,
+                    frame: (typeof boxFrame !== 'undefined' && boxFrame) ? { connected: boxFrame.isConnected, count: fCount, parent: boxFrame.parentElement ? (boxFrame.parentElement.tagName + '#' + boxFrame.parentElement.id) : null, position: fPos, rect: fRect, inline: fInline, blockers: fBlockers } : null,
                     title: titleEl ? { text: (titleEl.textContent || '').trim().slice(0, 60), connected: titleEl.isConnected, parent: titleEl.parentElement ? (titleEl.parentElement.tagName + '#' + titleEl.parentElement.id) : null, offsetParent: tOff, rect: tRect, style: tStyle } : null,
                     video: { count: vCount, items: vids },
                     gear: {
