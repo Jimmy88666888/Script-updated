@@ -1,19 +1,20 @@
 // ==UserScript==
 // @name         📱 站点设置守护（手机版）
+// @name:zh-CN   📱 站点设置守护（手机版）
 // @name:en      Site Settings Guard (Mobile)
+// @name:fr      Garde des réglages de site (mobile)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      12.7.4.3.0
+// @version      12.8.0.0.0
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理。
 // @description:en  Mobile build: bottom-sheet panel with large touch targets. Same per-site settings guard — storage/cookie write protection in three modes, UI re-apply, snapshot-diff auto-detection, per-domain rules and iframe support. Ships a built-in whitelist of major video sites plus custom black/white lists.
-// @description:fr  Version mobile/tablette : panneau en tiroir inferieur et grands controles. Meme protection des reglages par site, avec les trois modes d'ecriture, la reapplication des choix visibles et la detection automatique.
+// @description:fr  Version mobile/tablette : panneau en tiroir inférieur et grandes cibles tactiles. Même protection des réglages par site que la version bureau, avec les trois modes d'écriture, la réapplication des choix visibles et la détection automatique des clés modifiées.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 12.8.0.0.0 面板文案中英法三语 + 标题栏语言切换（中 / EN / FR，选择记入 sg-lang）；面板「说明」页新增手势与按钮清单；补齐字典并加 MutationObserver 兜底补译；@name 带平台 Emoji
 // @changelog   2026-12-19 12.7.4.3.0 应用选中后立即强制写回并分时重放（解决保存后仍需手动再调）；播放器设置类别更细、记录按类别分组；scope 归一修复 session 规则错绑 local
 // @changelog   2026-12-19 12.7.4.2.0 面板加半高/全高切换：标题栏按钮在两档间切换，半高约 45vh 减少对页面遮挡，内容区随高度滚动；偏好跨站记忆，重建面板后保持所选档位
 // @changelog   2026-12-17 12.7.4.1.0 规则页手动添加区（storage / cookie / 页面回纠正三类表单）各加类别下拉：可选清晰度/音量/弹幕/字幕/倍速等全部设置类别，首项「自动识别」留空即按 key 自动归类；所选类别存入规则并优先展示，旧规则无类别仍自动识别；值输入框允许留空
 // @changelog   2026-12-17 12.7.4.0.0 记录页只保留识别为主要设置的项：日志、设备指纹、播放统计、心跳、登录账号等运行态/噪声键，QP/QC 站点下发配置编号，以及 UUID/时间戳/缓存类噪声值，连同分数未达阈值的低置信项直接排除，不再列进记录清单；记录页文案同步说明已自动排除运行态数据
-// @changelog   2026-12-17 12.7.3.0.0 以爱奇艺实测加固识别：噪声关键词扩充到日志/设备指纹/AB 实验/平台探测/播放器下发配置/登录账号/播放统计/心跳指标/本地库清理/首次使用时间等，噪声键不再按取值枚举、写入次数、值长短凑分，指纹 hex@时间戳与 UA 串也判为噪声；字幕补 CC 驼峰后缀识别，新增「日志记录 / 站点配置 / 播放器下发配置 / 偏好开关」归类，QC 编号并入站点配置；同时为脚本内英文名称（关键词、枚举、标识符、界面值）补中文注释
-// @changelog   2026-12-16 12.7.2.0.0 识别爱奇艺这类键：QP 数字键标成「站点配置」、qydsk-storage-changed 标成「存储变更记录」，两类都计入噪声、QP 再扣 3 分，记录时默认不勾
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url(%23g)%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2229%22%20r%3D%229.5%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%223%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2229%22%20r%3D%223%22%20fill%3D%22%2367e8f9%22%2F%3E%3Cpath%20d%3D%22M32%2012.5v6M32%2039.5v6M15.5%2029h6M42.5%2029h6%22%20stroke%3D%22%2367e8f9%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M20%2022l4%204M44%2022l-4%204M20%2036l4-4M44%2036l-4-4%22%20stroke%3D%22%23a78bfa%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.85%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2257%22%20text-anchor%3D%22middle%22%20font-size%3D%228.5%22%20font-weight%3D%22700%22%20fill%3D%22%23a8b6d4%22%20font-family%3D%22system-ui%2Csans-serif%22%3ESETTINGS%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -357,7 +358,12 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   function saveLang(v) {
     LANG = LANGS.indexOf(v) === -1 ? 'zh' : v;
     try { GM_setValue(K_LANG, LANG); } catch (e) {}
-    try { localStorage.setItem(K_LANG, LANG); } catch (e) {}
+    // 写 localStorage 也算脚本自身写入：临时置 bypass，免得被记录页当成站点改动的设置项
+    try {
+      const prev = bypass;
+      bypass = true;
+      try { localStorage.setItem(K_LANG, LANG); } catch (e2) {} finally { bypass = prev; }
+    } catch (e) {}
   }
 
   let LANG = readLang();                 // 当前界面语言（zh / en / fr）
@@ -653,8 +659,31 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       "「保持」模式下站点永远写不进新值，换清晰度可能无效——那正是要的效果，不接受就切「仅观察」。\n记录期间不要刷新页面，基线快照在内存里。": "In Hold mode the site can never write a new value, so changing quality may do nothing — that is the point; switch to Observe if you do not want it.\nDo not reload while recording: the baseline snapshot lives in memory.",
       "自动同步到 OneDrive 需要你先在 Azure 注册应用、拿 client_id 走 OAuth 授权，浏览器脚本做不到「免配置静默同步」，所以脚本不内置账号登录。\n能用的做法是「导出文件 + 网盘客户端同步」：点「导出」时把保存位置选到 OneDrive 同步文件夹（如 C:\\Users\\你\\OneDrive\\Backup），文件就会被 OneDrive 自动传上去；换机器后从那个文件夹选文件导入即可。\n手机会直接走浏览器下载，把文件放进 OneDrive / 坚果云 / 微云 的同步目录也行。": "Silent OneDrive sync needs an Azure app registration, a client_id and OAuth consent; a browser script cannot do zero-config silent sync, so there is no built-in account login.\nWhat works is export file + drive client sync: save into your OneDrive sync folder (e.g. C:\\Users\\you\\OneDrive\\Backup) and OneDrive uploads it automatically; on another machine, import from that folder.\nOn mobile the file is downloaded by the browser; putting it into OneDrive / Nutstore / Weiyun sync folders works too.",
       "导出会把「名单（白/黑）+ 规则（storage / cookie / ui）」打包成一个 JSON。导入是合并：同站同项以文件里的为准，其余保留，不会清空你现有的东西。": "Export packs the lists (white/black) and rules (storage / cookie / ui) into one JSON. Import merges: for the same site and item the file wins, everything else is kept — nothing is wiped.",
-      "内置清单只读，随脚本更新；想强制启用内置站以外的站点，用「加入白名单」。黑名单键与剧集 / 字幕 / 手势三套脚本共用（gt_hosts_bl），在任一处拉黑都会同步生效。": "The built-in list is read-only and ships with the script; to force-enable any other site, use Add to whitelist. The blacklist key gt_hosts_bl is shared with the episodes / subtitles / gestures scripts, so blocking in any of them applies everywhere."
-},
+      "内置清单只读，随脚本更新；想强制启用内置站以外的站点，用「加入白名单」。黑名单键与剧集 / 字幕 / 手势三套脚本共用（gt_hosts_bl），在任一处拉黑都会同步生效。": "The built-in list is read-only and ships with the script; to force-enable any other site, use Add to whitelist. The blacklist key gt_hosts_bl is shared with the episodes / subtitles / gestures scripts, so blocking in any of them applies everywhere.",
+      "工具（设置守护面板）": "Tools (Settings Guard panel)",
+      "设置": "Settings",
+      "操作": "Actions",
+      "没有额外工具项。": "No extra tools.",
+      "设置守护面板": "Settings Guard panel",
+      "打开 / 关闭面板": "Open / close the panel",
+      "面板上移一屏": "Scroll the panel up one screen",
+      "面板下移一屏": "Scroll the panel down one screen",
+      "改值输入框内：回车保存，Esc 取消": "In the value editor: Enter saves, Esc cancels",
+      "滚动快捷键只在面板打开、焦点不在输入框、未按 Ctrl / Alt 时生效": "Scroll keys work only while the panel is open, focus is outside an input, and Ctrl / Alt are not held",
+      "语言": "Language",
+      "手势与按钮": "Gestures & buttons",
+      "拖动悬浮按钮": "Drag the floating button",
+      "改变位置，位置按站点记忆": "Moves it; the position is remembered per site",
+      "点按悬浮按钮": "Tap the floating button",
+      "打开或关闭面板": "Opens or closes the panel",
+      "切换半高 / 全高（标题栏按钮）": "Toggles half / full height (header button)",
+      "关闭面板": "Closes the panel",
+      "页签": "Tabs",
+      "切换规则 / 记录 / 名单 / 备份 / 说明": "Switches between Rules / Record / Lists / Backup / About",
+      "候选 chip": "Candidate chip",
+      "点按勾选或取消": "Tap to select or clear",
+      "面板本身不响应滑动手势：关闭请点 × 按钮": "The panel has no swipe gesture: use the × button to close it"
+    },
     fr: {
       "站点设置守护": "Garde des réglages",
       "未知站点": "Site inconnu",
@@ -945,8 +974,31 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       "「保持」模式下站点永远写不进新值，换清晰度可能无效——那正是要的效果，不接受就切「仅观察」。\n记录期间不要刷新页面，基线快照在内存里。": "En mode Conserver, le site ne peut jamais écrire de nouvelle valeur : changer la qualité peut rester sans effet — c'est voulu ; passez en Observer sinon.\nNe rechargez pas la page pendant l'enregistrement : l'instantané de référence est en mémoire.",
       "自动同步到 OneDrive 需要你先在 Azure 注册应用、拿 client_id 走 OAuth 授权，浏览器脚本做不到「免配置静默同步」，所以脚本不内置账号登录。\n能用的做法是「导出文件 + 网盘客户端同步」：点「导出」时把保存位置选到 OneDrive 同步文件夹（如 C:\\Users\\你\\OneDrive\\Backup），文件就会被 OneDrive 自动传上去；换机器后从那个文件夹选文件导入即可。\n手机会直接走浏览器下载，把文件放进 OneDrive / 坚果云 / 微云 的同步目录也行。": "La synchro silencieuse OneDrive exige une app Azure, un client_id et un consentement OAuth ; un script navigateur ne peut pas faire de synchro silencieuse sans configuration, d'où l'absence de compte intégré.\nLa solution qui marche : exporter un fichier + laisser le client du drive le synchroniser. À l'export, choisissez votre dossier OneDrive (p. ex. C:\\Users\\vous\\OneDrive\\Backup) : OneDrive l'envoie automatiquement ; sur une autre machine, importez depuis ce dossier.\nSur mobile, le fichier est téléchargé par le navigateur ; le placer dans un dossier synchronisé OneDrive / Nutstore / Weiyun fonctionne aussi.",
       "导出会把「名单（白/黑）+ 规则（storage / cookie / ui）」打包成一个 JSON。导入是合并：同站同项以文件里的为准，其余保留，不会清空你现有的东西。": "L'export regroupe les listes (blanche/noire) et les règles (storage / cookie / ui) dans un seul JSON. L'import fusionne : pour un même site et un même élément, le fichier gagne, le reste est conservé — rien n'est effacé.",
-      "内置清单只读，随脚本更新；想强制启用内置站以外的站点，用「加入白名单」。黑名单键与剧集 / 字幕 / 手势三套脚本共用（gt_hosts_bl），在任一处拉黑都会同步生效。": "La liste intégrée est en lecture seule et suit les mises à jour ; pour forcer un autre site, utilisez Ajouter à la liste blanche. La clé gt_hosts_bl est partagée avec les scripts épisodes / sous-titres / gestes : un blocage dans l'un s'applique partout."
-}
+      "内置清单只读，随脚本更新；想强制启用内置站以外的站点，用「加入白名单」。黑名单键与剧集 / 字幕 / 手势三套脚本共用（gt_hosts_bl），在任一处拉黑都会同步生效。": "La liste intégrée est en lecture seule et suit les mises à jour ; pour forcer un autre site, utilisez Ajouter à la liste blanche. La clé gt_hosts_bl est partagée avec les scripts épisodes / sous-titres / gestes : un blocage dans l'un s'applique partout.",
+      "工具（设置守护面板）": "Outils (panneau du garde de réglages)",
+      "设置": "Paramètres",
+      "操作": "Actions",
+      "没有额外工具项。": "Aucun outil supplémentaire.",
+      "设置守护面板": "Panneau du garde de réglages",
+      "打开 / 关闭面板": "Ouvrir / fermer le panneau",
+      "面板上移一屏": "Défiler le panneau d'un écran vers le haut",
+      "面板下移一屏": "Défiler le panneau d'un écran vers le bas",
+      "改值输入框内：回车保存，Esc 取消": "Dans l'éditeur de valeur : Entrée enregistre, Échap annule",
+      "滚动快捷键只在面板打开、焦点不在输入框、未按 Ctrl / Alt 时生效": "Les touches de défilement n'agissent que si le panneau est ouvert, que le focus n'est pas dans un champ et que Ctrl / Alt ne sont pas enfoncés",
+      "语言": "Langue",
+      "手势与按钮": "Gestes et boutons",
+      "拖动悬浮按钮": "Faire glisser le bouton flottant",
+      "改变位置，位置按站点记忆": "Le déplace ; la position est mémorisée par site",
+      "点按悬浮按钮": "Toucher le bouton flottant",
+      "打开或关闭面板": "Ouvre ou ferme le panneau",
+      "切换半高 / 全高（标题栏按钮）": "Bascule demi-hauteur / pleine hauteur (bouton d'en-tête)",
+      "关闭面板": "Ferme le panneau",
+      "页签": "Onglets",
+      "切换规则 / 记录 / 名单 / 备份 / 说明": "Passe entre Règles / Enregistrement / Listes / Sauvegarde / À propos",
+      "候选 chip": "Puce candidate",
+      "点按勾选或取消": "Toucher pour cocher ou décocher",
+      "面板本身不响应滑动手势：关闭请点 × 按钮": "Le panneau ne réagit pas au balayage : utilisez le bouton × pour le fermer"
+    }
   };
 
   // 取译文：中文直接返回原文；未收录的字符串回落中文，避免出现空白
@@ -964,6 +1016,123 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       out = out.split('{' + k + '}').join(String(vars[k]));
     });
     return out;
+  }
+
+
+  /* ---------- 补译：面板重建后兜底翻译漏网文本与属性 ----------
+     面板文案在建造时已由 T()/TF() 译好，这里只补两类：动态插入 / 重建后的节点，以及
+     title、placeholder、aria-label、alt 等属性。原文与上次写入的译文一起记进 WeakMap：
+     切回中文时按原文还原；节点被别处改过（倒计时、状态行这类动态文本）就丢掉旧记录，
+     绝不用旧值覆盖新内容。 */
+  const i18nTextOrig = new WeakMap();    // 文本节点 -> { orig: 中文原文, out: 上次写入的译文 }
+  const i18nAttrOrig = new WeakMap();    // 元素 -> { 属性名: { orig, out } }
+  const I18N_ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
+  let i18nBusy = false;                  // 正在改写的标记，避免 observer 自激
+
+  // 当前语言下 core 的译文；没有对应词条时返回 null（表示这段文案不归字典管）
+  function i18nHit(core) {
+    if (LANG === 'zh') return null;
+    const d = I18N[LANG];
+    return (d && Object.prototype.hasOwnProperty.call(d, core)) ? d[core] : null;
+  }
+
+  // 文本节点：整段精确命中字典才替换，首尾空白原样保留
+  function i18nTextNode(node) {
+    const cur = node.nodeValue;
+    if (!cur || !String(cur).trim()) return;
+    const rec = i18nTextOrig.get(node);
+    if (rec && rec.out === cur) {
+      // 上次写入的译文还在：切回中文就还原原文，其它情况不动
+      if (LANG === 'zh') node.nodeValue = rec.orig;
+      return;
+    }
+    // 节点被别处改过（动态文本）：旧记录作废，按当前内容重新判定
+    const core = String(cur).trim();
+    const hit = i18nHit(core);
+    if (hit == null) { i18nTextOrig.delete(node); return; }
+    const at = String(cur).indexOf(core);
+    const out = String(cur).slice(0, at) + hit + String(cur).slice(at + core.length);
+    i18nTextOrig.set(node, { orig: cur, out: out });
+    node.nodeValue = out;
+  }
+
+  // 元素属性：title / placeholder / aria-label / alt 整段精确命中才替换
+  function i18nAttrs(el) {
+    if (!el || el.nodeType !== 1 || !el.getAttribute) return;
+    let rec = i18nAttrOrig.get(el);
+    for (let i = 0; i < I18N_ATTRS.length; i++) {
+      const name = I18N_ATTRS[i];
+      const val = el.getAttribute(name);
+      if (val == null || !String(val).trim()) continue;
+      if (!rec) { rec = {}; i18nAttrOrig.set(el, rec); }
+      const saved = rec[name];
+      if (saved && saved.out === val) {
+        if (LANG === 'zh') el.setAttribute(name, saved.orig);
+        continue;
+      }
+      const hit = i18nHit(String(val).trim());
+      if (hit == null) { if (saved) delete rec[name]; continue; }
+      rec[name] = { orig: val, out: hit };
+      el.setAttribute(name, hit);
+    }
+  }
+
+  // 深度遍历 root 的文本节点与属性；不增删节点、不改结构，跳过脚本 / 样式 / 输入框 / 代码块
+  function i18nApply(root) {
+    if (!root || !root.childNodes) return;
+    i18nBusy = true;
+    try {
+      const walk = function (node) {
+        if (!node) return;
+        if (node.nodeType === 3) { i18nTextNode(node); return; }
+        if (node.nodeType !== 1) return;
+        const tag = String(node.nodeName || '').toUpperCase();
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'CODE' || tag === 'PRE') return;
+        i18nAttrs(node);
+        const kids = node.childNodes;
+        if (!kids) return;
+        for (let i = 0; i < kids.length; i++) walk(kids[i]);
+      };
+      const kids = root.childNodes;
+      for (let i = 0; i < kids.length; i++) walk(kids[i]);
+    } finally { i18nBusy = false; }
+  }
+
+  // 语言按钮选中态：按当前 LANG 给 data-lang 对应的按钮加 .on，其余去掉
+  function i18nSyncLangBtns() {
+    try {
+      if (!state.ui || !state.ui.shadow) return;
+      const btns = state.ui.shadow.querySelectorAll('[data-lang]');
+      for (let i = 0; i < btns.length; i++) {
+        const on = btns[i].getAttribute('data-lang') === LANG;
+        if (on) btns[i].classList.add('on'); else btns[i].classList.remove('on');
+      }
+    } catch (e) {}
+  }
+
+  // 补译脚本自己的 UI（阴影根里的面板 / 悬浮按钮 / 提示），并同步语言按钮状态
+  function i18nApplyAll() {
+    try { if (state.ui && state.ui.shadow) i18nApply(state.ui.shadow); } catch (e) {}
+    i18nSyncLangBtns();
+  }
+
+  /* MutationObserver 兜底：面板重建或动态插入节点后自动补译；
+     childList + characterData + 属性，rAF 去抖，回调只改文本 / 属性，不改结构。 */
+  let i18nObs = null;
+  let i18nRaf = 0;
+  function i18nObserve(root) {
+    if (!root || i18nObs || typeof MutationObserver !== 'function') return;
+    const raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+    i18nObs = new MutationObserver(function () {
+      if (i18nBusy || i18nRaf) return;   // 自己改写触发的回调直接跳过，避免自激
+      i18nRaf = raf(function () { i18nRaf = 0; i18nApplyAll(); });
+    });
+    try {
+      i18nObs.observe(root, {
+        childList: true, characterData: true, subtree: true,
+        attributes: true, attributeFilter: I18N_ATTRS
+      });
+    } catch (e) {}
   }
 
 
@@ -1489,25 +1658,26 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const isNoise = HINT_NOISE.test(c.key);                 // 是否运行态/噪声键
     const isProbe = /^(qp|qc)\d{2,}$/i.test(c.key);         // 站点下发配置编号（QP/QC 开头）
 
-    if (c.changedFromBaseline) { s += 4; why.push(T('值相对记录前确实变了')); }
-    else { s += 1; why.push(T('记录期间新出现')); }
+    // why 存「模板键 + 参数」，显示时才译（buildRecord 里 TF），切换语言后旧记录也跟得上
+    if (c.changedFromBaseline) { s += 4; why.push(['值相对记录前确实变了']); }
+    else { s += 1; why.push(['记录期间新出现']); }
 
-    if (HINT_SETTING.test(c.key) && !isNoise) { s += 2; why.push(T('key 名像设置项')); }
-    if (isProbe) { s -= 3; why.push(T('站点下发配置参数，不是你的设置')); }
-    else if (isNoise) { s -= 3; why.push(T('key 名像运行态数据（日志/指纹/统计等）')); }
+    if (HINT_SETTING.test(c.key) && !isNoise) { s += 2; why.push(['key 名像设置项']); }
+    if (isProbe) { s -= 3; why.push(['站点下发配置参数，不是你的设置']); }
+    else if (isNoise) { s -= 3; why.push(['key 名像运行态数据（日志/指纹/统计等）']); }
 
     // 噪声键不按「取值枚举 / 写入次数 / 值长短」加分，避免运行态数据被误判成设置项
     if (!isNoise) {
-      if (c.distinct >= 2 && c.distinct <= 6) { s += 2; why.push(TF('取值 {n} 种，像枚举', { n: c.distinct })); }
-      else if (c.distinct > 6) { s -= 1; why.push(TF('取值 {n} 种，过于发散', { n: c.distinct })); }
+      if (c.distinct >= 2 && c.distinct <= 6) { s += 2; why.push(['取值 {n} 种，像枚举', { n: c.distinct }]); }
+      else if (c.distinct > 6) { s -= 1; why.push(['取值 {n} 种，过于发散', { n: c.distinct }]); }
 
       if (c.count >= 1 && c.count <= 10) s += 1;
-      else if (c.count > 20) { s -= 3; why.push(TF('写入 {n} 次，像进度/心跳', { n: c.count })); }
+      else if (c.count > 20) { s -= 3; why.push(['写入 {n} 次，像进度/心跳', { n: c.count }]); }
 
       if (typeof c.value === 'string' && c.value.length > 0 && c.value.length <= 40) s += 1;
     }
 
-    if (looksNoisyValue(c.value)) { s -= 4; why.push(T('值像 UUID/时间戳/缓存')); }
+    if (looksNoisyValue(c.value)) { s -= 4; why.push(['值像 UUID/时间戳/缓存']); }
 
     return { score: s, why: why };
   }
@@ -1907,6 +2077,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     });
 
     renderFab();
+    i18nObserve(shadow);   // 面板反复重建 / 动态插入节点时自动补译
     return state.ui;
   }
 
@@ -1974,14 +2145,18 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     title.appendChild(sub);
     hd.appendChild(title);
     const langBox = el('div', 'lang');
+    langBox.setAttribute('aria-label', T('语言'));
     LANGS.forEach(function (code) {
       const lb = el('button', LANG === code ? 'on' : '');
+      lb.type = 'button';
+      lb.setAttribute('data-lang', code);   // 语言切换按钮：中 / EN / FR
       lb.textContent = LANG_LABEL[code];   // 语言按钮写固定文案，不经过 T()
       lb.title = T(code === 'zh' ? '中文' : (code === 'en' ? '英文' : '法文'));
       lb.addEventListener('click', function () {
         if (LANG === code) return;
         saveLang(code);
-        renderPanel(true);
+        renderPanel(true);     // 按新语言重建面板
+        i18nApplyAll();        // 兜底补译属性 / 工具区等非本文件模板生成的文本
       });
       langBox.appendChild(lb);
     });
@@ -1993,6 +2168,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
         jset(K_PANEL_HALF, !jget(K_PANEL_HALF, false));
         applyPanelHalf();
       });
+      btnH.title = T('切换为半高');
       hd.appendChild(btnH);
     }
     const btnX = el('button', 'x', '×');
@@ -2038,6 +2214,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     try { MP.mount(bd); } catch (e) {}
     if (state.tab === 'record' && state.rec) paintRecTime();
 
+    i18nApplyAll();   // 面板重建后补译一遍（属性、工具区文案等）
     renderFab();
   }
 
@@ -2647,7 +2824,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
           chip.appendChild(el('span', '', prettyValue(c.key, c.value)));
           const bits = [TF('分数 {n}（{lv}）', { n: c.score, lv: T(lv.t) }), TF('类别：{cat}', { cat: T(cat) }), TF('原始 key：{k}', { k: c.key }),
             c.before == null ? T('记录前没有这一项') : TF('原值：{v}', { v: prettyValue(c.key, c.before) }),
-            TF('写入 {n} 次', { n: c.count }), TF('取值 {n} 种', { n: c.distinct }), (c.why || []).join(T('；'))];
+            TF('写入 {n} 次', { n: c.count }), TF('取值 {n} 种', { n: c.distinct }),
+            (c.why || []).map(function (w) { return Array.isArray(w) ? TF(w[0], w[1]) : T(w); }).join(T('；'))];
           chip.title = bits.join(' ｜ ');
           chip.addEventListener('click', function () {
             c.pick = !c.pick;
@@ -3180,7 +3358,26 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       '「保持」模式下站点永远写不进新值，换清晰度可能无效——那正是要的效果，不接受就切「仅观察」。\n' +
       '记录期间不要刷新页面，基线快照在内存里。');
     bd.appendChild(note);
+
+    /* 手势清单：只列代码里真实绑定的操作（悬浮按钮 Pointer 拖动 / 点按、标题栏与页签按钮点按） */
+    bd.appendChild(el('div', 'sec', '手势与按钮'));
+    const gestureRows = [
+      ['拖动悬浮按钮', '改变位置，位置按站点记忆'],
+      ['点按悬浮按钮', '打开或关闭面板'],
+      ['▤ / ⛶', '切换半高 / 全高（标题栏按钮）'],
+      ['×', '关闭面板'],
+      ['页签', '切换规则 / 记录 / 名单 / 备份 / 说明'],
+      ['候选 chip', '点按勾选或取消']
+    ];
+    gestureRows.forEach(function (g) {
+      const kv = el('div', 'kv');
+      kv.appendChild(el('b', '', g[0]));
+      kv.appendChild(el('span', '', g[1]));
+      bd.appendChild(kv);
+    });
+    bd.appendChild(el('div', 'hint', '面板本身不响应滑动手势：关闭请点 × 按钮'));
   }
+
 
   /* ===================== 菜单 ===================== */
 

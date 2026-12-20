@@ -1,18 +1,19 @@
 // ==UserScript==
 // @name         📱 视频字幕外挂调节（手机版）
 // @name:en      Subtitle Adjuster (Mobile)
+// @name:fr      Réglage des sous-titres vidéo (version mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.6.0.6.0
+// @version      12.7.0.0.0
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
 // @description:en  Mobile build: bottom-sheet panel with large touch targets; same subtitle size/color/outline/background/position/opacity controls; ignores danmaku and overlays.
-// @description:fr  Version mobile/tablette : panneau en tiroir inferieur et grands controles ; memes reglages de taille/couleur/contour/fond/position/opacite des sous-titres ; ignore les danmaku et les superpositions.
+// @description:fr  Version mobile/tablette : panneau en tiroir inférieur et grands contrôles ; mêmes réglages de taille, couleur, contour, fond, position et opacité des sous-titres ; ignore les danmaku et les superpositions.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 12.7.0.0.0 面板文案中英法三语补齐 + 标题栏语言切换（键 sub-lang，GM_setValue/localStorage 双存，切回中文按原文还原）；新增「手势」分区（只列真实绑定的手势）；@name 保留 📱 并补 @name:fr，@description:fr 改用带重音的法文
 // @changelog   2026-12-19 12.6.0.6.0 撤销翻译/双语插件（沉浸式翻译等）字幕接管：移除「插件字幕实时外挂」开关及其抄录/隐藏/穿透样式链路，不再套用面板外观、不纳入字幕源、不镜像抄录、外挂启用时不再隐藏插件译文层；插件字幕保持插件自身样式
 // @changelog   2026-12-17 12.5.3.1.0 新增「镜像字幕 → 本地字幕」：面板勾选后边播边记录当前这句镜像字幕，按播放时间轴整理成标准 SRT，可一键导出 .srt 或清空记录；同一句连续显示只算一条、闪断 1.6 秒内续接、换句/换视频收束分段；电脑版同步
 // @changelog   2026-12-18 12.6.0.2.0 修面板拖不动/只能挪一点：拖动 event 改挂 document（原来挂在标题栏上，手指一滑出标题栏就中断），并在按下时阻止页面滚动
 // @changelog   2026-12-18 12.6.0.1.0 面板可拖出屏幕：任意方向都能拖到只剩 48px 可见（看视频时少挡画面），重新打开面板自动回原位
-// @changelog   2026-12-18 12.6.0.0.0 手机版面板改为剧集移动端同款：顶栏分区标签（基础/白名单/在线字幕/OpenSubtitles/镜像导出/本地外挂）横滑切换、一列一分区；标题栏可拖动移动面板、可收起只剩标题栏；电脑版不变
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22ring%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22bar%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c4b5fd%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23ring%29%22%20stroke-width%3D%222.2%22/%3E%20%3C%21--%20subtitle%20bars%20--%3E%20%3Crect%20x%3D%2214%22%20y%3D%2216%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.95%22/%3E%20%3Crect%20x%3D%2218%22%20y%3D%2225%22%20width%3D%2228%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.7%22/%3E%20%3C%21--%20big%20%E5%AD%97%20--%3E%20%3Ctext%20x%3D%2232%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2222%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%AD%97%3C/text%3E%20%3C/svg%3E
@@ -946,8 +947,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     // ==================== 面板多语言（中 / EN / FR） ====================
     // 只翻译面板自有文案：标题、分区、选项、按钮、提示、状态；字幕内容、站点名、文件名等一律不动。
-    // 语言是界面偏好，与字幕配置分开存（key: vsa-lang），恢复默认 / 按站配置都不会重置它。
-    const LANG_STORAGE_KEY = 'vsa-lang';
+    // 语言是界面偏好，与字幕配置分开存（key: sub-lang，电脑版同名），恢复默认 / 按站配置都不会重置它。
+    const LANG_STORAGE_KEY = 'sub-lang';
+    const LANG_LEGACY_KEY = 'vsa-lang';   // 旧键：读过一次就迁到 sub-lang
     const LANGS = ['zh', 'en', 'fr'];
     const LANG_TAGS = { zh: '中', en: 'EN', fr: 'FR' };
     const I18N = {
@@ -957,6 +959,23 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             foldExpand: '展开', foldCollapse: '收起',
             secBasic: '基础', secHosts: '视频站白名单（自定义）', secOnline: '在线字幕',
             secOs: 'OpenSubtitles API', secMirror: '镜像字幕 → 本地字幕', secLocal: '本地外挂字幕',
+            badgeOn: '开', badgeOff: '关', badgeOverlay: '外挂', badgeSubs: '字幕',
+            badgeNoSoft: '无软字幕', badgeHard: '硬字幕',
+            badgeTitleLocked: '外挂字幕状态（位置已锁定，面板内可解锁）',
+            badgeTitleFree: '外挂字幕状态（可拖动，面板内可锁定）',
+            secGestures: '手势',
+            gTapFab: '点悬浮按钮', gTapFabDesc: '打开 / 关闭面板',
+            gDragHead: '拖标题栏', gDragHeadDesc: '移动面板（任意方向，至少留 48px 在屏幕内）',
+            gFold: '点 ⌄ / ⌃', gFoldDesc: '收起 / 展开面板（只留标题栏）',
+            gTab: '横滑顶栏标签', gTabDesc: '切换分区（标签栏本身可左右滑）',
+            gDragFab: '拖悬浮按钮', gDragFabDesc: '换位置（面板里锁定后不可拖）',
+            gDragBadge: '拖状态角标', gDragBadgeDesc: '换位置（仅全屏显示，锁定后不可拖）',
+            gLock: '点 🔓 / 🔒', gLockDesc: '锁定 / 解锁滑块，防止误触',
+            gScroll: '面板内上下滑', gScrollDesc: '滚动当前分区的设置项',
+            lockAriaSize: '锁定字号', lockAriaSizeWindow: '锁定非全屏字号',
+            lockAriaBottom: '锁定距底部', lockAriaBottomOffset: '锁定位置微调',
+            lockAriaOpacity: '锁定透明度', lockAriaStroke: '锁定描边粗细',
+            lockAriaBgOpacity: '锁定背景透明度', lockAriaMaxWidth: '锁定最大宽度',
             enableOverride: '启用样式覆盖', onSuffix: '（开）', offSuffix: '（关）', btnRedetect: '重判',
             fsOnly: '仅全屏时启用',
             cropBars: '去四周黑边·裁切铺满（上下/左右黑边均生效，外圈空隙一并压掉）',
@@ -1015,6 +1034,23 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             foldExpand: 'Expand', foldCollapse: 'Collapse',
             secBasic: 'Basic', secHosts: 'Video whitelist (custom)', secOnline: 'Online subtitles',
             secOs: 'OpenSubtitles API', secMirror: 'Mirror → local subtitles', secLocal: 'Local subtitle file',
+            badgeOn: 'On', badgeOff: 'Off', badgeOverlay: 'Overlay', badgeSubs: 'Subs',
+            badgeNoSoft: 'no soft subs', badgeHard: 'hard subs',
+            badgeTitleLocked: 'Overlay subtitle status (position locked — unlock it in the panel)',
+            badgeTitleFree: 'Overlay subtitle status (draggable — lock it in the panel)',
+            secGestures: 'Gestures',
+            gTapFab: 'Tap the floating button', gTapFabDesc: 'Open / close the panel',
+            gDragHead: 'Drag the title bar', gDragHeadDesc: 'Move the panel (any direction, at least 48px stays on screen)',
+            gFold: 'Tap ⌄ / ⌃', gFoldDesc: 'Collapse / expand the panel (title bar only)',
+            gTab: 'Swipe the top tabs', gTabDesc: 'Switch sections (the tab bar itself scrolls sideways)',
+            gDragFab: 'Drag the floating button', gDragFabDesc: 'Move it (not draggable once locked in the panel)',
+            gDragBadge: 'Drag the status badge', gDragBadgeDesc: 'Move it (fullscreen only; not draggable once locked)',
+            gLock: 'Tap 🔓 / 🔒', gLockDesc: 'Lock / unlock a slider to prevent accidental changes',
+            gScroll: 'Swipe inside the panel', gScrollDesc: 'Scroll the settings of the current section',
+            lockAriaSize: 'Lock the size slider', lockAriaSizeWindow: 'Lock the windowed-size slider',
+            lockAriaBottom: 'Lock the bottom-distance slider', lockAriaBottomOffset: 'Lock the position fine-tune slider',
+            lockAriaOpacity: 'Lock the opacity slider', lockAriaStroke: 'Lock the outline-width slider',
+            lockAriaBgOpacity: 'Lock the background-opacity slider', lockAriaMaxWidth: 'Lock the max-width slider',
             enableOverride: 'Enable style override', onSuffix: ' (on)', offSuffix: ' (off)', btnRedetect: 'Re-check',
             fsOnly: 'Only when fullscreen',
             cropBars: 'Crop black bars to fill (top/bottom and left/right bars, outer gaps included)',
@@ -1073,6 +1109,23 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             foldExpand: 'Développer', foldCollapse: 'Réduire',
             secBasic: 'Général', secHosts: 'Liste blanche de sites (perso.)', secOnline: 'Sous-titres en ligne',
             secOs: 'OpenSubtitles API', secMirror: 'Miroir → sous-titres locaux', secLocal: 'Sous-titres locaux',
+            badgeOn: 'Oui', badgeOff: 'Non', badgeOverlay: 'Calque', badgeSubs: 'S.-titres',
+            badgeNoSoft: 'aucun ST souple', badgeHard: 'ST incrustés',
+            badgeTitleLocked: 'État des sous-titres superposés (position verrouillée — à déverrouiller dans le panneau)',
+            badgeTitleFree: 'État des sous-titres superposés (déplaçable — à verrouiller dans le panneau)',
+            secGestures: 'Gestes',
+            gTapFab: 'Touchez le bouton flottant', gTapFabDesc: 'Ouvrir / fermer le panneau',
+            gDragHead: 'Faites glisser la barre de titre', gDragHeadDesc: 'Déplacer le panneau (toutes directions, au moins 48 px restent visibles)',
+            gFold: 'Touchez ⌄ / ⌃', gFoldDesc: 'Réduire / développer le panneau (barre de titre seule)',
+            gTab: 'Balayez les onglets du haut', gTabDesc: 'Changer de section (la barre d’onglets défile horizontalement)',
+            gDragFab: 'Faites glisser le bouton flottant', gDragFabDesc: 'Le déplacer (immobile une fois verrouillé dans le panneau)',
+            gDragBadge: 'Faites glisser le badge d’état', gDragBadgeDesc: 'Le déplacer (plein écran uniquement ; immobile une fois verrouillé)',
+            gLock: 'Touchez 🔓 / 🔒', gLockDesc: 'Verrouiller / déverrouiller un curseur contre les fausses manipulations',
+            gScroll: 'Balayez dans le panneau', gScrollDesc: 'Faire défiler les réglages de la section courante',
+            lockAriaSize: 'Verrouiller le curseur de taille', lockAriaSizeWindow: 'Verrouiller le curseur de taille hors plein écran',
+            lockAriaBottom: 'Verrouiller le curseur de distance depuis le bas', lockAriaBottomOffset: 'Verrouiller le curseur d’ajustement fin',
+            lockAriaOpacity: 'Verrouiller le curseur d’opacité', lockAriaStroke: 'Verrouiller le curseur d’épaisseur du contour',
+            lockAriaBgOpacity: 'Verrouiller le curseur d’opacité du fond', lockAriaMaxWidth: 'Verrouiller le curseur de largeur max',
             enableOverride: 'Activer le remplacement de style', onSuffix: ' (activé)', offSuffix: ' (désactivé)', btnRedetect: 'Revérifier',
             fsOnly: 'Uniquement en plein écran',
             cropBars: 'Rogner les bandes noires (haut/bas et gauche/droite, marges comprises)',
@@ -1131,6 +1184,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         let raw = null;
         try { raw = (typeof GM_getValue === 'function') ? GM_getValue(LANG_STORAGE_KEY, null) : null; } catch (e) { raw = null; }
         if (!raw) { try { raw = localStorage.getItem(LANG_STORAGE_KEY); } catch (e) { raw = null; } }
+        if (!raw) {
+            // 兼容旧键 vsa-lang（老版本存过语言偏好）
+            try { raw = (typeof GM_getValue === 'function') ? GM_getValue(LANG_LEGACY_KEY, null) : null; } catch (e) { raw = null; }
+            if (!raw) { try { raw = localStorage.getItem(LANG_LEGACY_KEY); } catch (e) { raw = null; } }
+        }
         const code = String(raw || '').trim().toLowerCase();
         return LANGS.indexOf(code) >= 0 ? code : 'zh';
     }
@@ -1201,6 +1259,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 面板静态文案：首次渲染时记下中文原文，切语言时按原文重翻（否则翻过一次就找不到原文了）
     let panelZhTexts = [];
     let panelZhAttrs = [];
+    const panelTextOrig = new WeakMap();   // textNode -> 中文原文
+    const panelAttrOrig = new WeakMap();   // element -> { attr: 中文原文 }
     // 这些节点的文字由刷新函数按 t() 现取，值会随状态变，不能走原文缓存
     const PANEL_DYN_SEL = '#vsa-onoff, .vsa-status-text, .vsa-subtype-pill, #vsa-subtypedetail, #vsa-mirrorstat, #vsa-substat, #vsa-osstat, #vsa-querystat, #vsa-host-list, #vsa-oslist, #vsa-sitekey, #vsa-belowbar-label';
     const PANEL_ATTRS = ['title', 'placeholder', 'aria-label'];
@@ -1217,6 +1277,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             const raw = node.nodeValue;
             if (!raw || !/\S/.test(raw)) return;
             panelZhTexts.push({ node: node, zh: raw });
+            try { panelTextOrig.set(node, raw); } catch (e) { /* ignore */ }
             const out = trText(raw);
             if (out !== raw) { try { node.nodeValue = out; } catch (e) { /* ignore */ } }
         };
@@ -1229,11 +1290,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             }
         }
         root.querySelectorAll('*').forEach((el) => {
-            if (el.closest(PANEL_DYN_SEL) || el.closest('.vsa-lock') || el.closest('.vsa-fold')) return;
+            if (el.closest(PANEL_DYN_SEL) || el.closest('.vsa-fold')) return;
             PANEL_ATTRS.forEach((attr) => {
                 const val = el.getAttribute ? el.getAttribute(attr) : '';
                 if (!val || !/\S/.test(val)) return;
                 panelZhAttrs.push({ el: el, attr: attr, zh: val });
+                try {
+                    const bag = panelAttrOrig.get(el) || {};
+                    bag[attr] = val;
+                    panelAttrOrig.set(el, bag);
+                } catch (e) { /* ignore */ }
                 const out = trText(val);
                 if (out !== val) { try { el.setAttribute(attr, out); } catch (e) { /* ignore */ } }
             });
@@ -1243,12 +1309,21 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     /** 切语言后不重建面板：静态文案按缓存原文重翻，动态文案交给各刷新函数按 t() 重取 */
     function refreshPanelLangUi() {
         if (!panelEl || !panelEl.isConnected) return;
-        panelZhTexts.forEach((it) => { try { it.node.nodeValue = trText(it.zh); } catch (e) { /* ignore */ } });
-        panelZhAttrs.forEach((it) => { try { it.el.setAttribute(it.attr, trText(it.zh)); } catch (e) { /* ignore */ } });
+        // 原文一律从 WeakMap 取（DOM 里当前是上一个语言的译文）
+        panelZhTexts.forEach((it) => {
+            const zh = panelTextOrig.get(it.node) || it.zh;
+            try { it.node.nodeValue = trText(zh); } catch (e) { /* ignore */ }
+        });
+        panelZhAttrs.forEach((it) => {
+            const bag = panelAttrOrig.get(it.el) || {};
+            const zh = bag[it.attr] || it.zh;
+            try { it.el.setAttribute(it.attr, trText(zh)); } catch (e) { /* ignore */ }
+        });
         try { refreshPanelStatus(); } catch (e) { /* ignore */ }
         try { refreshPanelSubType(); } catch (e) { /* ignore */ }
         try { refreshPanelSubstatus(); } catch (e) { /* ignore */ }
         try { mirrorRefreshStat(); } catch (e) { /* ignore */ }
+        try { refreshSubStateBadge(); } catch (e) { /* ignore */ }
         const osStat = panelEl.querySelector('#vsa-osstat');
         if (osStat) osStat.textContent = t(config.osApiKey ? 'osSaved' : 'osEmpty');
         const below = panelEl.querySelector('#vsa-belowbar-label');
@@ -1258,9 +1333,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         panelEl.querySelectorAll('.vsa-lang [data-lang]').forEach((b) => {
             const on = b.getAttribute('data-lang') === uiLang;
             b.classList.toggle('is-active', on);
+            b.classList.toggle('on', on);
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
             b.title = t('langTitle');
         });
+        // 锁头 title 随锁定状态变化：原文缓存恢复后按当前状态重刷
+        try {
+            panelEl.querySelectorAll('.vsa-lock[data-lock]').forEach((b) => {
+                b.title = b.classList.contains('is-locked') ? t('lockTitleLocked') : t('lockTitle');
+            });
+        } catch (e) { /* ignore */ }
         const foldBtn = panelEl.querySelector('.vsa-fold');
         if (foldBtn) {
             foldBtn.title = panelEl.classList.contains('is-collapsed') ? t('foldExpand') : t('foldTitle');
@@ -5843,9 +5925,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         const locked = !!config.subStateLocked;
         el.style.cursor = locked ? 'default' : 'grab';
         el.style.pointerEvents = 'auto';
-        el.title = locked
-            ? '外挂字幕状态（位置已锁定，面板内可解锁）'
-            : '外挂字幕状态（可拖动，面板内可锁定）';
+        el.title = t(locked ? 'badgeTitleLocked' : 'badgeTitleFree');
     }
 
     function bindSubStateDrag(el) {
@@ -6011,8 +6091,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         const info = subStateInfo();
         const on = info.on;
         const reason = info.reason || '';
-        const statusMain = on ? '开' : '关';
-        const statusSub = (!on && reason) ? reason : '';
+        const statusMain = t(on ? 'badgeOn' : 'badgeOff');
+        const statusSub = (!on && reason) ? (reason === '硬字幕' ? t('badgeHard') : t('badgeNoSoft')) : '';
         const key = statusMain + '|' + statusSub + '|' + (on ? '1' : '0');
         if (el.__vsaLabel !== key) {
             el.__vsaLabel = key;
@@ -6022,8 +6102,8 @@ aa-videoplayer .vjs-text-track-cue > div,
                 + '<div style="display:flex;flex-direction:column;justify-content:center;align-items:center;'
                 + 'padding:6px 7px;min-width:28px;border-right:1px solid rgba(255,255,255,.14);'
                 + 'background:rgba(255,255,255,.04);line-height:1.2">'
-                + '<span style="opacity:.9">外挂</span>'
-                + '<span style="opacity:.9">字幕</span>'
+                + '<span style="opacity:.9">' + t('badgeOverlay') + '</span>'
+                + '<span style="opacity:.9">' + t('badgeSubs') + '</span>'
                 + '</div>'
                 + '<div style="display:flex;flex-direction:column;justify-content:center;align-items:center;'
                 + 'padding:6px 8px;min-width:34px;gap:2px">'
@@ -6039,7 +6119,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                     : '')
                 + '</div>';
             try { el.innerHTML = html; } catch (e) {
-                el.textContent = '外挂字幕 ' + statusMain + (statusSub ? ' ' + statusSub : '');
+                el.textContent = t('badgeOverlay') + ' ' + t('badgeSubs') + ' ' + statusMain + (statusSub ? ' ' + statusSub : '');
             }
         }
         // 透明风格：开/关只改点颜色与微弱描边，不换实心底
@@ -6178,6 +6258,16 @@ aa-videoplayer .vjs-text-track-cue > div,
 }
 #vsa-settings-panel .vsa-pane { display: flex; flex-direction: column; gap: 10px; }
 #vsa-settings-panel .vsa-pane[hidden] { display: none; }
+/* 「手势」分区：左边手势名、右边说明，窄屏也可换行 */
+#vsa-settings-panel .vsa-gesture-list { list-style: none; margin: 2px 0 0; padding: 0; }
+#vsa-settings-panel .vsa-gesture-list li {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
+    padding: 7px 0; border-bottom: 1px dashed rgba(255,255,255,.08);
+    font-size: 13px; line-height: 1.45;
+}
+#vsa-settings-panel .vsa-gesture-list li:last-child { border-bottom: 0; }
+#vsa-settings-panel .vsa-gesture-list li b { flex: none; color: #93c5fd; font-weight: 700; }
+#vsa-settings-panel .vsa-gesture-list li span { flex: 1 1 auto; min-width: 0; color: #ddd; }
 #vsa-settings-panel.is-collapsed .vsa-bd,
 #vsa-settings-panel.is-collapsed .vsa-tabs { display: none; }
 `;
@@ -6192,8 +6282,9 @@ aa-videoplayer .vjs-text-track-cue > div,
         panelEl.dataset.panes = '1';
         // 按 .vsa-sep 切分区：第一个 sep 之前是「基础」
         const groups = [[]];
-        const titles = [t('secBasic')];
-        const shortNames = [t('secBasic')];
+        // 标签文案留中文原文，交给 applyPanelLang 按词典翻（这样切语言时才找得到原文）
+        const titles = ['基础'];
+        const shortNames = ['基础'];
         Array.from(bd.childNodes).forEach((node) => {
             if (node.nodeType === 1 && node.classList.contains('vsa-sep')) {
                 const raw = (node.textContent || '').trim();
@@ -6578,6 +6669,18 @@ aa-videoplayer .vjs-text-track-cue > div,
                 <input type="file" id="vsa-backup-input" accept=".json" style="display:none">
                 <p class="vsa-hint">${IS_MOBILE ? '手机操作：点悬浮按钮打开面板，拖动按钮可换位置。' : '快捷键：' + config.hotkeyPanel + ' 面板 · ' + config.hotkeyToggle + ' 开关样式'}<br>
                 已适配：B站 / YouTube / 爱奇艺 / 优酷 / 腾讯 / 芒果 / 西瓜 / Tubi / OnDemandChina / 酷播及 DPlayer·Video.js 等。<br>硬字幕是烧进画面的文字，CSS 调不到；面板顶部会标出当前是硬字幕还是软字幕。</p>
+
+                <div class="vsa-sep">手势</div>
+                <ul class="vsa-gesture-list">
+                    <li><b>点悬浮按钮</b><span>打开 / 关闭面板</span></li>
+                    <li><b>拖标题栏</b><span>移动面板（任意方向，至少留 48px 在屏幕内）</span></li>
+                    <li><b>点 ⌄ / ⌃</b><span>收起 / 展开面板（只留标题栏）</span></li>
+                    <li><b>横滑顶栏标签</b><span>切换分区（标签栏本身可左右滑）</span></li>
+                    <li><b>拖悬浮按钮</b><span>换位置（面板里锁定后不可拖）</span></li>
+                    <li><b>拖状态角标</b><span>换位置（仅全屏显示，锁定后不可拖）</span></li>
+                    <li><b>点 🔓 / 🔒</b><span>锁定 / 解锁滑块，防止误触</span></li>
+                    <li><b>面板内上下滑</b><span>滚动当前分区的设置项</span></li>
+                </ul>
             </div>
         `;
         if (!vsaSetHTML(panelEl, panelHTML)) {
@@ -6594,7 +6697,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 LANGS.forEach((code) => {
                     const b = document.createElement('button');
                     b.type = 'button';
-                    b.className = 'vsa-lang-btn' + (code === uiLang ? ' is-active' : '');
+                    b.className = 'vsa-lang-btn' + (code === uiLang ? ' is-active on' : '');
                     b.setAttribute('data-lang', code);
                     b.setAttribute('aria-pressed', code === uiLang ? 'true' : 'false');
                     b.title = t('langTitle');
@@ -6904,7 +7007,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             if (btn) {
                 btn.classList.toggle('is-locked', locked);
                 btn.textContent = locked ? '🔒' : '🔓';
-                btn.title = locked ? '已锁定，点按解锁' : '锁定滑块防误触';
+                btn.title = locked ? t('lockTitleLocked') : t('lockTitle');
             }
         };
         const bindRange = (id, key, parse = (v) => parseFloat(v)) => {

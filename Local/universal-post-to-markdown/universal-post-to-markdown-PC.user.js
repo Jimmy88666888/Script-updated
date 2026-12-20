@@ -1,18 +1,19 @@
 // ==UserScript==
 // @name         🖥️ Markdown（电脑版）
 // @name:en      Post to Markdown (Desktop)
+// @name:fr      Publication vers Markdown (ordinateur)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      11.2.0.0.0
+// @version      11.3.0.0.0
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下。
 // @description:en  Export posts across sites as Markdown with images/videos (X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/Weibo/Xiaohongshu/CSDN/Zhihu); per-site video mining and multi-video merge; Reddit keeps audio and video together; author-title filenames; direct browser download.
-// @description:fr  Exporte les publications en Markdown avec images/videos (X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/Weibo/Xiaohongshu/CSDN/Zhihu) ; extraction video par site et fusion multi-videos ; Reddit conserve l'audio et la video ; nom de fichier « auteur - titre » ; telechargement direct.
+// @description:fr  Exporte les publications en Markdown avec images et vidéos (X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/Weibo/Xiaohongshu/CSDN/Zhihu) ; extraction vidéo par site et fusion de plusieurs vidéos ; Reddit conserve l'audio et la vidéo ensemble ; nom de fichier « auteur - titre » ; téléchargement direct depuis le navigateur.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.3.0.0.0 面板文案中英法三语 + 面板内语言切换（中 / EN / FR，键 upm-lang，改完立即生效）；新增面板内快捷键清单（Alt+M / Alt+Shift+M / Ctrl+Alt+M / Esc / 与 *）；面板 / 上移一屏、* 下移一屏（含数字区，0.6 屏平滑滚动）；@name 平台 Emoji
 // @changelog   2026-12-16 11.2.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+M 直接开 / 关页面上的工具菜单；菜单里那 6 项（帖子旁悬浮开关、总开关显隐 / 锁定 / 重置）页面菜单本来就有，不再重复；插件菜单新增「帖子旁悬浮」开关
 // @changelog   2026-12-16 11.1.0.0.0 菜单项并入悬浮面板，只留面板开 / 关；悬浮按钮隐藏保持 display:none 真隐藏；新增 Ctrl+Alt+M 开关面板
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @changelog   2026-12-16 0.3.2.15.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
-// @changelog   2026-12-16 0.3.2.15 版本号改为四段式（平台位.大变动.小变动.补丁），仅改号，功能与上一版一致
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
 // @match        *://x.com/*
@@ -971,11 +972,22 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     // —— 面板语言（中 / EN / FR）——
     // 只翻译面板自有文案（菜单项 / 设置项 / 按钮 / 提示 / 快捷键清单）；导出内容（Markdown、文件名、.bat）保持原样。
-    const LANG_KEY = "upmd-lang";
+    const LANG_KEY = "upm-lang";            // 主键：GM_setValue + localStorage 双写
+    const LANG_KEY_LEGACY = "upmd-lang";    // 旧键：读到就迁移，用户不必重选
     const UPMD_LANGS = ["zh", "en", "fr"];
     const LANG_BTN = { zh: "中", en: "EN", fr: "FR" };
 
     let upmdLang = "";
+    function normLang(v) {
+        var s = String(v === null || v === undefined ? "" : v).trim().toLowerCase();
+        return UPMD_LANGS.indexOf(s) >= 0 ? s : "";
+    }
+    function persistLang(lang) {
+        try {
+            if (typeof GM_setValue === "function") GM_setValue(LANG_KEY, lang);
+        } catch (_) {}
+        try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+    }
     function langStored() {
         var v = null;
         try {
@@ -984,23 +996,28 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (v === null || v === undefined || v === "") {
             try { v = localStorage.getItem(LANG_KEY); } catch (_) {}
         }
-        v = String(v || "").trim().toLowerCase();
-        return UPMD_LANGS.indexOf(v) >= 0 ? v : "zh";
+        var hit = normLang(v);
+        if (hit) return hit;
+        // 兼容旧键 upmd-lang
+        try {
+            if (typeof GM_getValue === "function") v = GM_getValue(LANG_KEY_LEGACY, null);
+        } catch (_) { v = null; }
+        if (v === null || v === undefined || v === "") {
+            try { v = localStorage.getItem(LANG_KEY_LEGACY); } catch (_) {}
+        }
+        hit = normLang(v);
+        if (hit) { persistLang(hit); return hit; }
+        return "zh";
     }
     function getLang() {
         if (!upmdLang) upmdLang = langStored();
         return upmdLang;
     }
     function setLang(lang) {
-        if (UPMD_LANGS.indexOf(lang) < 0) return;
-        upmdLang = lang;
-        var saved = false;
-        try {
-            if (typeof GM_setValue === "function") { GM_setValue(LANG_KEY, lang); saved = true; }
-        } catch (_) { saved = false; }
-        if (!saved) {
-            try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
-        }
+        var hit = normLang(lang);
+        if (!hit) return;
+        upmdLang = hit;
+        persistLang(hit);
     }
 
     const UPMD_TEXT = {
@@ -1052,10 +1069,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             "s.fabToggle": "显示 / 隐藏帖子旁悬浮按钮",
             "s.global": "全局打开 / 关闭本面板",
             "s.close": "关闭本面板",
-            "s.up": "面板内容上移",
-            "s.down": "面板内容下移",
-            "key.numpadStar": "数字区 *",
-            "key.numpadSlash": "数字区 /",
+            "s.scrollUp": "面板上移一屏（数字区 / 同效）",
+            "s.scrollDown": "面板下移一屏（数字区 * 同效）",
+            "s.closeBoth": "关闭本面板 / 本窗口",
+            "s.keysCond": "面板打开、焦点不在输入框、未按 Ctrl / ⌘ / Alt 时生效",
             "d.title": "下载器设置",
             "d.tip": "都可选，只填你要用的那个。密钥留空表示对方未设。",
             "d.aria2Url": "Aria2 RPC 地址",
@@ -1075,8 +1092,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             "d.btnTestMdm": "测试 MDM",
             "d.btnCancel": "取消",
             "d.btnSave": "保存",
-            "d.keysOpenClose": "打开 / 关闭工具面板",
-            "d.keysCloseWin": "关闭本窗口",
             "toast.fabOn": "已开启帖子旁悬浮按钮",
             "toast.fabOff": "已关闭帖子旁悬浮按钮",
             "toast.fabOnAlt": "已开启悬浮按钮",
@@ -1094,7 +1109,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             "tip.unlocked": "未锁定，可拖动",
             "tip.longPress": "长按可切换锁定",
             "btn.inline": "导出 Markdown",
-            "btn.inlineOpen": "导出 Markdown（点击打开菜单）"
+            "btn.inlineOpen": "导出 Markdown（点击打开菜单）",
+            "p.media": "媒体"
         },
         en: {
             "lang.label": "Language",
@@ -1144,10 +1160,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             "s.fabToggle": "Show / hide the inline button by posts",
             "s.global": "Open / close this panel globally",
             "s.close": "Close this panel",
-            "s.up": "Scroll panel content up",
-            "s.down": "Scroll panel content down",
-            "key.numpadStar": "Numpad *",
-            "key.numpadSlash": "Numpad /",
+            "s.scrollUp": "Scroll the panel up one screen (numpad / too)",
+            "s.scrollDown": "Scroll the panel down one screen (numpad * too)",
+            "s.closeBoth": "Close this panel / window",
+            "s.keysCond": "Active while the panel is open, focus outside text fields, no Ctrl / ⌘ / Alt",
             "d.title": "Downloader settings",
             "d.tip": "All optional — fill in only what you use. Leave a secret blank if the other side has none.",
             "d.aria2Url": "Aria2 RPC address",
@@ -1167,8 +1183,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             "d.btnTestMdm": "Test MDM",
             "d.btnCancel": "Cancel",
             "d.btnSave": "Save",
-            "d.keysOpenClose": "Open / close the tool panel",
-            "d.keysCloseWin": "Close this window",
             "toast.fabOn": "Inline button by posts enabled",
             "toast.fabOff": "Inline button by posts disabled",
             "toast.fabOnAlt": "Inline button enabled",
@@ -1186,7 +1200,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             "tip.unlocked": "Not locked — draggable",
             "tip.longPress": "Long press to toggle lock",
             "btn.inline": "Export Markdown",
-            "btn.inlineOpen": "Export Markdown (click to open the menu)"
+            "btn.inlineOpen": "Export Markdown (click to open the menu)",
+            "p.media": "media"
         },
         fr: {
             "lang.label": "Langue",
@@ -1236,10 +1251,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             "s.fabToggle": "Afficher / masquer le bouton à côté des posts",
             "s.global": "Ouvrir / fermer ce panneau partout",
             "s.close": "Fermer ce panneau",
-            "s.up": "Faire défiler le panneau vers le haut",
-            "s.down": "Faire défiler le panneau vers le bas",
-            "key.numpadStar": "Pavé num. *",
-            "key.numpadSlash": "Pavé num. /",
+            "s.scrollUp": "Faire défiler le panneau d'un écran vers le haut (pavé num. / aussi)",
+            "s.scrollDown": "Faire défiler le panneau d'un écran vers le bas (pavé num. * aussi)",
+            "s.closeBoth": "Fermer ce panneau / cette fenêtre",
+            "s.keysCond": "Actifs quand le panneau est ouvert, le focus hors d'un champ de saisie et sans Ctrl / ⌘ / Alt",
             "d.title": "Réglages des téléchargeurs",
             "d.tip": "Tous facultatifs — ne remplissez que ce que vous utilisez. Laissez le secret vide si l'autre partie n'en a pas.",
             "d.aria2Url": "Adresse RPC Aria2",
@@ -1259,8 +1274,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             "d.btnTestMdm": "Tester MDM",
             "d.btnCancel": "Annuler",
             "d.btnSave": "Enregistrer",
-            "d.keysOpenClose": "Ouvrir / fermer le panneau d'outils",
-            "d.keysCloseWin": "Fermer cette fenêtre",
             "toast.fabOn": "Bouton à côté des posts activé",
             "toast.fabOff": "Bouton à côté des posts désactivé",
             "toast.fabOnAlt": "Bouton flottant activé",
@@ -1278,7 +1291,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             "tip.unlocked": "Non verrouillé, déplaçable",
             "tip.longPress": "Appui long pour verrouiller/déverrouiller",
             "btn.inline": "Exporter en Markdown",
-            "btn.inlineOpen": "Exporter en Markdown (cliquer pour ouvrir le menu)"
+            "btn.inlineOpen": "Exporter en Markdown (cliquer pour ouvrir le menu)",
+            "p.media": "média"
         }
     };
 
@@ -1288,6 +1302,261 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (typeof v === "string") return v;
         const fb = UPMD_TEXT.zh[key];
         return typeof fb === "string" ? fb : String(key);
+    }
+
+    /* ===== 面板提示（toast）三语 =====
+       键 = 中文原文（整句完全一致）或锚定正则（动态数字 / 文件名 / 计数用 $1..$n 保留）；
+       只翻面板与提示，不碰帖子正文、文件名、作者名、站点名、导出内容。 */
+    const UPMD_MSG = [
+        // —— 开关 / 悬浮 ——
+        ["已保存总开关位置", "Master switch position saved", "Position du bouton principal enregistrée"],
+        ["已关闭悬浮按钮", "Inline button turned off", "Bouton flottant désactivé"],
+        ["已锁定位置", "Position locked", "Position verrouillée"],
+        ["已解锁，可拖动", "Unlocked — draggable", "Déverrouillé — déplaçable"],
+        ["已恢复默认位置", "Default position restored", "Position par défaut rétablie"],
+        // —— 外部网站 / 复制链接 ——
+        ["已打开外部网站，请在新标签完成下载", "External site opened — finish the download in the new tab", "Site externe ouvert — terminez le téléchargement dans le nouvel onglet"],
+        ["链接已复制，若网站未自动填入请粘贴", "Link copied — paste it in if the site doesn't fill it automatically", "Lien copié — collez-le si le site ne le remplit pas automatiquement"],
+        ["帖子链接已复制，请在网站粘贴", "Post link copied — paste it on the site", "Lien de la publication copié — collez-le sur le site"],
+        ["链接已复制，请粘贴到下载站", "Link copied — paste it into the download site", "Lien copié — collez-le sur le site de téléchargement"],
+        ["链接已复制，若未自动填入请粘贴", "Link copied — paste it if it isn't filled in automatically", "Lien copié — collez-le s'il n'est pas rempli automatiquement"],
+        ["链接已复制，请粘贴到 PinSuite", "Link copied — paste it into PinSuite", "Lien copié — collez-le dans PinSuite"],
+        ["未解析到媒体，已复制页面链接", "No media detected — page link copied", "Aucun média détecté — lien de la page copié"],
+        // —— 解析 ——
+        ["正在解析…", "Parsing…", "Analyse en cours…"],
+        ["解析失败", "Parsing failed", "Échec de l'analyse"],
+        ["提取失败：请打开单条帖子详情再试", "Extraction failed — open the single post page and try again", "Échec de l'extraction — ouvrez la page de la publication seule et réessayez"],
+        ["解析轮播（图/视频）…", "Parsing the carousel (images/videos)…", "Analyse du carrousel (images/vidéos)…"],
+        // —— 导出 / 复制 ——
+        ["✅ 已复制", "✅ Copied", "✅ Copié"],
+        ["已复制", "Copied", "Copié"],
+        ["复制失败，请用仅下载 Markdown", "Copy failed — use “Markdown only” instead", "Échec de la copie — utilisez plutôt « Markdown seulement »"],
+        // —— 打包 / 文件夹 ——
+        ["JSZip 未加载，改为直接保存 Markdown", "JSZip didn't load — saving the Markdown directly", "JSZip non chargé — enregistrement direct du Markdown"],
+        ["JSZip 未加载，改为逐个下载媒体", "JSZip didn't load — downloading the media one by one", "JSZip non chargé — téléchargement des médias un par un"],
+        ["没有检测到图片或视频", "No images or videos detected", "Aucune image ni vidéo détectée"],
+        ["没有检测到图片或视频，改为只保存 Markdown", "No images or videos detected — saving the Markdown only", "Aucune image ni vidéo détectée — enregistrement du Markdown uniquement"],
+        ["已取消保存（内容仍在剪贴板）", "Save cancelled (the content is still in the clipboard)", "Enregistrement annulé (le contenu reste dans le presse-papiers)"],
+        ["✅ Markdown 已开始下载（剪贴板也有内容）", "✅ Markdown download started (also copied to the clipboard)", "✅ Téléchargement du Markdown lancé (également copié dans le presse-papiers)"],
+        ["✅ Markdown 已按浏览器默认路径下载（剪贴板也有）", "✅ Markdown saved to the browser's default folder (also in the clipboard)", "✅ Markdown enregistré dans le dossier par défaut du navigateur (aussi dans le presse-papiers)"],
+        ["当前浏览器不支持直写文件夹（需 Chrome/Edge 电脑版），改用 ZIP 打包", "This browser can't write into a folder directly (desktop Chrome/Edge required) — packing a ZIP instead", "Ce navigateur ne peut pas écrire directement dans un dossier (Chrome/Edge pour ordinateur requis) — création d'un ZIP à la place"],
+        ["已取消选择文件夹", "Folder selection cancelled", "Sélection du dossier annulée"],
+        // —— 下载器 ——
+        ["没有可交付的媒体（多为网页链接，Aria2 下不了）", "Nothing downloadable here (mostly web-page links Aria2 can't fetch)", "Rien de téléchargeable ici (surtout des liens de pages qu'Aria2 ne peut pas récupérer)"],
+        ["没有可导入的链接", "No links to import", "Aucun lien à importer"],
+        // —— 顺序导出（① ~ ④）——
+        ["① 已复制 Markdown，媒体后再保存文件…", "① Markdown copied — the file is saved after the media…", "① Markdown copié — le fichier sera enregistré après les médias…"],
+        ["① 下载 Markdown…", "① Downloading the Markdown…", "① Téléchargement du Markdown…"],
+        ["MD 触发失败，将继续下媒体（可点「复制 Markdown」）", "Couldn't save the MD file — the media download continues (try “Copy Markdown”)", "Échec de l'enregistrement du MD — le téléchargement des médias continue (essayez « Copier le Markdown »)"],
+        ["视频为 blob，无法直接保存", "This video is a blob and can't be saved directly", "Cette vidéo est un blob et ne peut pas être enregistrée directement"],
+        ["④ 尝试生成 ZIP（可选）…", "④ Trying to build a ZIP (optional)…", "④ Tentative de création d'un ZIP (facultatif)…"],
+        ["保存 Markdown 文件…", "Saving the Markdown file…", "Enregistrement du fichier Markdown…"],
+        ["MD 文件可能未写入，请用「复制 Markdown」", "The MD file may not have been written — use “Copy Markdown”", "Le fichier MD n'a peut-être pas été écrit — utilisez « Copier le Markdown »"],
+        ["✅ 已下载 MD（无媒体）", "✅ Markdown downloaded (no media)", "✅ Markdown téléchargé (sans média)"],
+        // —— 打印 / 媒体兜底 ——
+        ["请允许弹出窗口", "Please allow pop-ups", "Veuillez autoriser les fenêtres surgissantes"],
+        ["Reddit 视频被 CDN 拒绝（需 Referer）。请在已登录的帖子页重试，或检查控制台", "The Reddit CDN refused this video (a Referer is required). Retry on the post page while signed in, or check the console", "Le CDN de Reddit a refusé cette vidéo (un Referer est requis). Réessayez sur la page de la publication en étant connecté, ou vérifiez la console"],
+        ["Facebook 视频 CDN 拒绝下载（403）。请打开帖子详情页重试，或改用 yt-dlp", "The Facebook CDN refused the download (403). Open the post page and retry, or use yt-dlp", "Le CDN de Facebook a refusé le téléchargement (403). Ouvrez la page de la publication et réessayez, ou utilisez yt-dlp"],
+        // —— 失败 / 触发（动态部分）——
+        [/^失败: (.+)$/, "Failed: $1", "Échec : $1"],
+        [/^✅ Markdown 已触发（\.md \+ 一份\.txt）\+ 已复制剪贴板：(.+)$/, "✅ Markdown saved (.md + one .txt) and copied to the clipboard: $1", "✅ Markdown enregistré (.md + un .txt) et copié dans le presse-papiers : $1"],
+        [/^✅ Markdown 已触发（\.md）\+ 已复制剪贴板：(.+)$/, "✅ Markdown saved (.md) and copied to the clipboard: $1", "✅ Markdown enregistré (.md) et copié dans le presse-papiers : $1"],
+        // —— 进度 ——
+        [/^打包中 (\d+)%…$/, "Packing $1%…", "Compression $1 %…"],
+        [/^正在打包同名文件夹：(.+)（图片 (\d+) · 视频 (\d+)）$/, "Packing the folder “$1” (images $2 · videos $3)…", "Compression du dossier « $1 » (images $2 · vidéos $3)…"],
+        [/^打包图片 (\d+)\/(\d+)…$/, "Packing images $1/$2…", "Compression des images $1/$2…"],
+        [/^打包视频 (\d+)\/(\d+)…$/, "Packing videos $1/$2…", "Compression des vidéos $1/$2…"],
+        [/^写入图片 (\d+)\/(\d+)…$/, "Writing images $1/$2…", "Écriture des images $1/$2…"],
+        [/^写入视频 (\d+)\/(\d+)…$/, "Writing videos $1/$2…", "Écriture des vidéos $1/$2…"],
+        [/^收纳图片 (\d+)\/(\d+)…$/, "Collecting images $1/$2…", "Collecte des images $1/$2…"],
+        [/^收纳视频 (\d+)\/(\d+)…$/, "Collecting videos $1/$2…", "Collecte des vidéos $1/$2…"],
+        [/^② 下载图片 (\d+)\/(\d+)…$/, "② Downloading images $1/$2…", "② Téléchargement des images $1/$2…"],
+        [/^③ 下载视频 (\d+)\/(\d+)…$/, "③ Downloading videos $1/$2…", "③ Téléchargement des vidéos $1/$2…"],
+        [/^下载图片 (\d+)\/(\d+)…$/, "Downloading images $1/$2…", "Téléchargement des images $1/$2…"],
+        [/^下载视频 (\d+)\/(\d+)…$/, "Downloading videos $1/$2…", "Téléchargement des vidéos $1/$2…"],
+        [/^本机下载开始：图片 (\d+) · 视频 (\d+)$/, "Local download started: images $1 · videos $2", "Téléchargement local lancé : images $1 · vidéos $2"],
+        [/^正在分类打包媒体：(.+)（图 (\d+) · 视频 (\d+)）$/, "Packing media by type: $1 (images $2 · videos $3)", "Compression des médias par type : $1 (images $2 · vidéos $3)"],
+        [/^发送 (\d+)\/(\d+)：(.+)$/, "Sending $1/$2: $3", "Envoi $1/$2 : $3"],
+        [/^打包没成功（体积\/内存）：已改为逐文件保存 (\d+) 个 \+ MD \+ 清单$/, "Packing failed (size/memory) — saved $1 files one by one instead, plus the MD and manifest", "Échec de la compression (taille/mémoire) — $1 fichiers enregistrés un par un, avec le MD et le manifeste"],
+        // —— 保存到本机 / 文件夹 ——
+        [/^✅ 已保存到本机：(.+)（剪贴板也有）$/, "✅ Saved to this device: $1 (also in the clipboard)", "✅ Enregistré sur cet appareil : $1 (aussi dans le presse-papiers)"],
+        [/^打开文件夹选择器失败（(.*)）；改用 ZIP 打包$/, "Couldn't open the folder picker ($1) — packing a ZIP instead", "Impossible d'ouvrir le sélecteur de dossier ($1) — création d'un ZIP à la place"],
+        [/^创建目录失败：(.+)$/, "Couldn't create the folder: $1", "Impossible de créer le dossier : $1"],
+        [/^浏览器直下 (\d+) 个媒体到「下载」目录；若弹「下载多个文件」请点允许$/, "Downloading $1 files straight to your Downloads folder; if the browser asks about multiple downloads, click Allow", "Téléchargement direct de $1 fichiers dans « Téléchargements » ; si le navigateur demande l'autorisation pour plusieurs fichiers, cliquez sur Autoriser"],
+        // —— 下载器连通 / 提交 ——
+        [/^MDM 的 aria2 RPC 没开\/连不上（(.+)），改用导入清单$/, "MDM's aria2 RPC is off or unreachable ($1) — using the import list instead", "Le RPC aria2 de MDM est désactivé ou injoignable ($1) — liste d'import utilisée à la place"],
+        [/^Aria2 连不上：(.+)$/, "Can't reach Aria2: $1", "Aria2 injoignable : $1"],
+        [/^已导出 (\d+) 条：MDM 里「任务 → 导入 → 链接文件」，或直接 Ctrl\+N 粘贴$/, "Exported $1 links — in MDM open Tasks → Import → link file, or press Ctrl+N and paste", "Export de $1 liens — dans MDM : Tâches → Importer → fichier de liens, ou Ctrl+N puis coller"],
+        [/^✅ 已提交 (\d+)\/(\d+) 到 (.+)；失败 (\d+)（见清单）$/, "✅ Sent $1/$2 to $3; $4 failed (see the list)", "✅ $1/$2 envoyés à $3 ; en échec : $4 (voir la liste)"],
+        [/^✅ 已提交 (\d+)\/(\d+) 到 (.+)$/, "✅ Sent $1/$2 to $3", "✅ $1/$2 envoyés à $3"],
+        [/^✅ (Aria2|MDM) 已连通：v(.+)（Mister Download Manager）$/, "✅ $1 connected: v$2 (Mister Download Manager)", "✅ $1 connecté : v$2 (Mister Download Manager)"],
+        [/^✅ (Aria2|MDM) 已连通：v(.+)$/, "✅ $1 connected: v$2", "✅ $1 connecté : v$2"],
+        [/^❌ (Aria2|MDM) 连接失败：(.+)$/, "❌ Can't connect to $1: $2", "❌ Échec de la connexion à $1 : $2"],
+        [/^已导出 (.+)_yt-dlp\.bat（(\d+) 条命令），命令也在剪贴板$/, "Exported $1_yt-dlp.bat ($2 commands) — they're in the clipboard too", "Export de $1_yt-dlp.bat ($2 commandes) — aussi dans le presse-papiers"],
+        // —— 复合结果（多分支，长规则在前）——
+        [/^✅ 完成：(.+) \+ (.+)；内容已在剪贴板$/, "✅ Done: $1 + $2; everything is in the clipboard", "✅ Terminé : $1 + $2 ; le contenu est dans le presse-papiers"],
+        [/^✅ 已生成 (.+)\.zip；解压即按格式分目录（(.+)）$/, "✅ Created $1.zip — unzip it to get the folders by type ($2)", "✅ $1.zip créé — décompressez pour obtenir les dossiers par type ($2)"],
+        [/^浏览器直下媒体（图 (\d+) · 视频 (\d+)）…$/, "Downloading media in the browser (images $1 · videos $2)…", "Téléchargement des médias via le navigateur (images $1 · vidéos $2)…"],
+        [/^✅ 已触发下载：(.+)（部分失败：FB 视频若 403 已复制直链到剪贴板）$/, "✅ Downloads started: $1 (partly failed: FB videos returning 403 had their direct link copied)", "✅ Téléchargements lancés : $1 (échec partiel : les vidéos FB en 403 ont leur lien direct copié)"],
+        [/^✅ 已触发下载：(.+)$/, "✅ Downloads started: $1", "✅ Téléchargements lancés : $1"],
+        [/^未下到媒体（(\d+) 个失败；FB 可到详情页重试或用剪贴板直链）$/, "No media downloaded ($1 failed; for FB retry from the post page or use the copied direct link)", "Aucun média téléchargé (en échec : $1 ; pour FB, réessayez depuis la page de la publication ou utilisez le lien copié)"],
+        [/^未下到媒体$/, "No media downloaded", "Aucun média téléchargé"],
+        [/^✅ 已生成 (.+)\.zip（(\d+) KB，(\d+)s）；解压即得同名文件夹（(.*)）；失败 (\d+)（清单里有外链）$/, "✅ Created $1.zip ($2 KB, $3s); unzip to get the same-named folder ($4); $5 failed (external links are in the manifest)", "✅ $1.zip créé ($2 Ko, $3 s) ; décompressez pour obtenir le dossier du même nom ($4) ; en échec : $5 (liens externes dans le manifeste)"],
+        [/^✅ 已生成 (.+)\.zip（(\d+) KB，(\d+)s）；解压即得同名文件夹（(.*)）$/, "✅ Created $1.zip ($2 KB, $3s); unzip to get the same-named folder ($4)", "✅ $1.zip créé ($2 Ko, $3 s) ; décompressez pour obtenir le dossier du même nom ($4)"],
+        [/^✅ 本机下载：图片 (\d+)\/(\d+) · 视频 (\d+)\/(\d+)；失败 (\d+)（外链已在 MD 里）；MD 与清单已落盘$/, "✅ Local download: images $1/$2 · videos $3/$4; $5 failed (external links are in the MD); MD and manifest saved", "✅ Téléchargement local : images $1/$2 · vidéos $3/$4 ; en échec : $5 (liens externes dans le MD) ; MD et manifeste enregistrés"],
+        [/^✅ 本机下载：图片 (\d+)\/(\d+) · 视频 (\d+)\/(\d+)；MD 与清单已落盘$/, "✅ Local download: images $1/$2 · videos $3/$4; MD and manifest saved", "✅ Téléchargement local : images $1/$2 · vidéos $3/$4 ; MD et manifeste enregistrés"],
+        [/^文件夹里只写了 MD 与清单：(.*)；已改为浏览器直下 (\d+) 个到「下载」目录$/, "Only the MD and manifest went into the folder ($1) — $2 files were downloaded to your Downloads folder instead", "Seuls le MD et le manifeste ont été écrits dans le dossier ($1) — $2 fichiers ont été téléchargés dans « Téléchargements » à la place"],
+        [/^文件夹里只写了 MD 与清单：(.*)$/, "Only the MD and manifest went into the folder ($1)", "Seuls le MD et le manifeste ont été écrits dans le dossier ($1)"],
+        [/^✅ 已写入文件夹 (.+)\/（(.*)）；失败 (\d+)（清单有外链）$/, "✅ Written to the folder $1/ ($2); $3 failed (external links are in the manifest)", "✅ Écrit dans le dossier $1/ ($2) ; en échec : $3 (liens externes dans le manifeste)"],
+        [/^✅ 已写入文件夹 (.+)\/（(.*)）$/, "✅ Written to the folder $1/ ($2)", "✅ Écrit dans le dossier $1/ ($2)"],
+        [/^字节取不到（(.*)）：已改为浏览器直下 (\d+) 个媒体 \+ MD；长期建议在直写文件夹前把代理设为全局\/TUN$/, "Couldn't fetch the bytes ($1) — $2 media files downloaded in the browser + the MD; in the long run, set the proxy to global/TUN before writing folders directly", "Octets inaccessibles ($1) — $2 médias téléchargés via le navigateur + le MD ; à terme, passez le proxy en global/TUN avant d'écrire directement dans un dossier"],
+        [/^字节取不到（(.*)）：已保存 MD 与清单；长期建议在直写文件夹前把代理设为全局\/TUN$/, "Couldn't fetch the bytes ($1) — the MD and manifest were saved; in the long run, set the proxy to global/TUN before writing folders directly", "Octets inaccessibles ($1) — le MD et le manifeste ont été enregistrés ; à terme, passez le proxy en global/TUN avant d'écrire directement dans un dossier"],
+        [/^媒体字节取不到（(.*)）：已改为浏览器直下 (\d+) 个（本次不会只留 MD）$/, "Media bytes unreachable ($1) — $2 files downloaded in the browser instead (this time you won't be left with only the MD)", "Octets des médias inaccessibles ($1) — $2 fichiers téléchargés via le navigateur à la place (vous ne restez pas avec le seul MD)"],
+        [/^媒体字节取不到（(.*)）：请到帖子详情页再试或用 yt-dlp（本次不会只留 MD）$/, "Media bytes unreachable ($1) — retry from the post page or use yt-dlp (this time you won't be left with only the MD)", "Octets des médias inaccessibles ($1) — réessayez depuis la page de la publication ou utilisez yt-dlp (vous ne restez pas avec le seul MD)"],
+        [/^ZIP 生成失败：已改为逐文件保存 (\d+) 个媒体（图 (\d+) · 视频 (\d+)）$/, "ZIP creation failed — $1 media files were saved one by one (images $2 · videos $3)", "Échec de la création du ZIP — $1 médias enregistrés un par un (images $2 · vidéos $3)"],
+        [/^Facebook CDN 403（链接缺少 oe 签名）：已复制直链并尝试新标签打开。可另存为或改用 yt-dlp$/, "Facebook CDN 403 (the link lacks the oe signature): the direct link was copied and opened in a new tab. Save it from there or use yt-dlp", "CDN Facebook 403 (le lien n'a pas la signature oe) : le lien direct a été copié et ouvert dans un nouvel onglet. Enregistrez-le depuis là ou utilisez yt-dlp"],
+        [/^Facebook CDN 403：已复制直链并尝试新标签打开。可另存为或改用 yt-dlp$/, "Facebook CDN 403: the direct link was copied and opened in a new tab. Save it from there or use yt-dlp", "CDN Facebook 403 : le lien direct a été copié et ouvert dans un nouvel onglet. Enregistrez-le depuis là ou utilisez yt-dlp"]
+    ];
+
+    /* 整句里残留的中文碎片（媒体计数、清单尾巴等固定模式）二次替换 */
+    const UPMD_PART = [
+        [/图片：/g, "image: ", "image : "],
+        [/视频：/g, "video: ", "vidéo : "],
+        [/打包：/g, "packing: ", "compression : "],
+        [/图片 (\d+)\/(\d+)/g, "images $1/$2", "images $1/$2"],
+        [/视频 (\d+)\/(\d+)/g, "videos $1/$2", "vidéos $1/$2"],
+        [/图片 (\d+)/g, "images $1", "images $1"],
+        [/视频 (\d+)/g, "videos $1", "vidéos $1"],
+        [/另存 (\d+)/g, "extra: $1", "en plus : $1"],
+        [/MD（\.md \+ 一份\.txt）/g, "MD (.md + one .txt)", "MD (.md + un .txt)"],
+        [/MD（\.md）/g, "MD (.md)", "MD (.md)"],
+        [/仅 Markdown/g, "Markdown only", "Markdown seul"],
+        [/无媒体/g, "no media", "aucun média"],
+        [/清单里有外链/g, "external links are in the manifest", "liens externes dans le manifeste"],
+        [/清单有外链/g, "external links are in the manifest", "liens externes dans le manifeste"],
+        [/未知原因/g, "unknown reason", "raison inconnue"],
+        [/下载失败/g, "download failed", "échec du téléchargement"],
+        [/无写权限/g, "no write permission", "aucun droit d'écriture"]
+    ];
+
+    /** 把中文提示换成当前语言；未登记的原文原样返回（宁可留中文，也不乱译） */
+    function upmdMsg(s) {
+        var lang = getLang();
+        if (lang === "zh" || s === null || s === undefined) return s;
+        var src = String(s);
+        var out = null;
+        for (var i = 0; i < UPMD_MSG.length; i++) {
+            var row = UPMD_MSG[i];
+            var tpl = (lang === "fr") ? row[2] : row[1];
+            if (!tpl) continue;
+            var k = row[0];
+            if (typeof k === "string") {
+                if (src === k) { out = tpl; break; }
+            } else {
+                k.lastIndex = 0;
+                if (k.test(src)) { k.lastIndex = 0; out = src.replace(k, tpl); break; }
+            }
+        }
+        if (out === null) out = src;
+        for (var j = 0; j < UPMD_PART.length; j++) {
+            var p = UPMD_PART[j];
+            p[0].lastIndex = 0;
+            if (p[0].test(out)) {
+                p[0].lastIndex = 0;
+                out = out.replace(p[0], (lang === "fr") ? p[2] : p[1]);
+            }
+        }
+        return out;
+    }
+
+    /* ===== 兜底补译：面板局部重建 / 后插入的节点漏译时补上；切回中文用 WeakMap 还原原文 ===== */
+    var xiZhIndexCache = null;
+    var xiTextOrig = new WeakMap();   // Text -> 原文
+    var xiAttrOrig = new WeakMap();   // Element -> { attr: 原文 }
+    var XI_ATTRS = ["title", "placeholder", "aria-label"];
+
+    function xiZhIndex() {
+        if (!xiZhIndexCache) {
+            xiZhIndexCache = {};
+            var zh = UPMD_TEXT.zh;
+            Object.keys(zh).forEach(function (k) {
+                var v = zh[k];
+                if (typeof v === "string") xiZhIndexCache[v.trim()] = k;
+            });
+        }
+        return xiZhIndexCache;
+    }
+    function xiKeyOf(str) {
+        var hit = xiZhIndex()[String(str === null || str === undefined ? "" : str).trim()];
+        return hit || "";
+    }
+    function xiText(node) {
+        var raw = node.nodeValue;
+        if (raw === null || raw === undefined) return;
+        var lead = raw.match(/^\s*/)[0];
+        var trail = raw.match(/\s*$/)[0];
+        var core = raw.slice(lead.length, raw.length - trail.length);
+        if (!core) return;
+        var key = xiKeyOf(core);
+        if (!key) return;
+        if (getLang() === "zh") {
+            var orig = xiTextOrig.get(node);
+            if (typeof orig === "string" && orig !== raw) node.nodeValue = orig;
+            return;
+        }
+        if (!xiTextOrig.has(node)) xiTextOrig.set(node, raw);
+        var t = upmdT(key);
+        if (t !== core) node.nodeValue = lead + t + trail;
+    }
+    function xiAttr(el) {
+        if (!el || !el.getAttribute) return;
+        for (var i = 0; i < XI_ATTRS.length; i++) {
+            var a = XI_ATTRS[i];
+            if (!el.hasAttribute(a)) continue;
+            var cur = el.getAttribute(a);
+            if (!cur) continue;
+            var key = xiKeyOf(cur);
+            if (!key) continue;
+            var store = xiAttrOrig.get(el);
+            if (!store) { store = {}; xiAttrOrig.set(el, store); }
+            if (store[a] === undefined) store[a] = cur;
+            el.setAttribute(a, (getLang() === "zh") ? (store[a] || cur) : upmdT(key));
+        }
+    }
+    function xiApply(root) {
+        if (!root) return;
+        try {
+            var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+            var n;
+            while ((n = walker.nextNode())) {
+                var p = n.parentNode;
+                var tag = (p && p.nodeType === 1 && p.tagName) ? p.tagName : "";
+                if (/^(SCRIPT|STYLE|TEXTAREA|CODE|PRE)$/.test(tag)) continue;
+                xiText(n);
+            }
+            var els = root.querySelectorAll ? root.querySelectorAll("[title],[placeholder],[aria-label]") : [];
+            for (var i = 0; i < els.length; i++) xiAttr(els[i]);
+            if (root.getAttribute) xiAttr(root);
+        } catch (_) {}
+    }
+    function xiObserve(root) {
+        if (!root || typeof MutationObserver !== "function") return;
+        try { if (root.__upmdXiObs) return; } catch (_) { return; }
+        var raf = 0;
+        var ob = new MutationObserver(function () {
+            if (raf) return;
+            var run = function () { raf = 0; xiApply(root); };
+            raf = (typeof window.requestAnimationFrame === "function") ? window.requestAnimationFrame(run) : setTimeout(run, 16);
+        });
+        try {
+            ob.observe(root, { childList: true, characterData: true, subtree: true });
+            root.__upmdXiObs = ob;
+        } catch (_) {}
+    }
+    function xiApplyAll() {
+        try { xiApply(menu); } catch (_) {}
+        var dlg = document.getElementById("upmd-dl-settings");
+        if (dlg) xiApply(dlg);
     }
 
     function secHTML(key, first) {
@@ -1331,6 +1600,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             try { preset = readDlForm(dlg); } catch (_) {}
             try { openDlSettings(preset); } catch (_) {}
         }
+        try { xiApplyAll(); } catch (_) {}
     }
 
     const menu = document.createElement("div");
@@ -1391,13 +1661,16 @@ ${webHTML}
             <div><b style="color:#f8fafc">Alt+M</b> ${upmdT("s.openClose")}</div>
             <div><b style="color:#f8fafc">Alt+Shift+M</b> ${upmdT("s.fabToggle")}</div>
             <div><b style="color:#f8fafc">Ctrl+Alt+M</b> ${upmdT("s.global")}</div>
-            <div><b style="color:#f8fafc">Esc</b> ${upmdT("s.close")}</div>
-            <div><b style="color:#f8fafc">${upmdT("key.numpadStar")}</b> ${upmdT("s.up")}</div>
-            <div><b style="color:#f8fafc">${upmdT("key.numpadSlash")}</b> ${upmdT("s.down")}</div>
+            <div><b style="color:#f8fafc">Esc</b> ${upmdT("s.closeBoth")}</div>
+            <div><b style="color:#f8fafc">/</b> ${upmdT("s.scrollUp")}</div>
+            <div><b style="color:#f8fafc">*</b> ${upmdT("s.scrollDown")}</div>
+            <div style="opacity:.72;margin-top:3px">${upmdT("s.keysCond")}</div>
         </div>
     `;
         menu.querySelectorAll("button[data-action]").forEach(bindMenuButton);
         bindLangBar(menu);
+        try { xiApply(menu); } catch (_) {}
+        try { xiObserve(menu); } catch (_) {}
     }
 
     // 注意：不可在 MASTER_* / isMasterLocked 初始化前调用 rebuildMenu（会 TDZ 崩掉整脚本）
@@ -1697,7 +1970,7 @@ ${webHTML}
     } catch (_) {}
 
     function showToast(msg, ms = 3000) {
-        toast.textContent = msg;
+        toast.textContent = upmdMsg(msg);
         toast.classList.add("show");
         clearTimeout(showToast._t);
         showToast._t = setTimeout(() => toast.classList.remove("show"), ms);
@@ -2540,19 +2813,29 @@ ${webHTML}
         openMenuNear(post || document.body);
     }, true);
 
-    // 数字区 * / 滚动面板（只在面板打开时生效，滚动目标为面板自身的滚动容器）
+    // 面板滚动：/ 上移一屏、* 下移一屏（含数字区 NumpadDivide / NumpadMultiply 与 Shift+8）
+    // 条件：面板（或下载器设置卡片）打开、焦点不在输入类控件、未按 Ctrl / Meta / Alt、事件未被别处处理；约 0.6 屏平滑滚动
     document.addEventListener("keydown", (e) => {
+        if (e.defaultPrevented) return;
         if (e.ctrlKey || e.altKey || e.metaKey) return;
-        const isUp = e.code === "NumpadMultiply" || e.key === "*";
-        const isDown = e.code === "NumpadDivide" || e.key === "/";
+        const isUp = e.key === "/" || e.code === "NumpadDivide";
+        const isDown = e.key === "*" || e.code === "NumpadMultiply";
         if (!isUp && !isDown) return;
         const dlg = document.getElementById("upmd-dl-settings");
         const card = dlg ? dlg.querySelector(".upmd-dls-card") : null;
-        const scroller = card || (menu.classList.contains("show") ? menu : null);
+        const menuOpen = menu.classList.contains("show");
+        const scroller = card || (menuOpen ? menu : null);
         if (!scroller) return;
         if (isTextEntry(e.target)) return;
-        const step = Math.max(60, Math.round(scroller.clientHeight * 0.4));
-        scroller.scrollTop += isDown ? step : -step;
+        const step = Math.max(60, Math.round(scroller.clientHeight * 0.6));
+        const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+        const top = Math.max(0, Math.min(max, scroller.scrollTop + (isDown ? step : -step)));
+        try {
+            if (typeof scroller.scrollTo === "function") scroller.scrollTo({ top: top, behavior: "smooth" });
+            else scroller.scrollTop = top;
+        } catch (_) {
+            scroller.scrollTop = top;
+        }
         e.preventDefault();
         e.stopPropagation();
     }, true);
@@ -8404,12 +8687,13 @@ ${webHTML}
             <hr>
             <div class="upmd-dls-tip" style="margin:2px 0 4px">${upmdT("h.keys")}</div>
             <div style="font-size:11.5px;line-height:1.65;color:#cbd5e1">
-                <div><b style="color:#f8fafc">Alt+M</b> ${upmdT("d.keysOpenClose")}</div>
+                <div><b style="color:#f8fafc">Alt+M</b> ${upmdT("s.openClose")}</div>
                 <div><b style="color:#f8fafc">Alt+Shift+M</b> ${upmdT("s.fabToggle")}</div>
                 <div><b style="color:#f8fafc">Ctrl+Alt+M</b> ${upmdT("s.global")}</div>
-                <div><b style="color:#f8fafc">Esc</b> ${upmdT("d.keysCloseWin")}</div>
-                <div><b style="color:#f8fafc">${upmdT("key.numpadStar")}</b> ${upmdT("s.up")}</div>
-                <div><b style="color:#f8fafc">${upmdT("key.numpadSlash")}</b> ${upmdT("s.down")}</div>
+                <div><b style="color:#f8fafc">Esc</b> ${upmdT("s.closeBoth")}</div>
+                <div><b style="color:#f8fafc">/</b> ${upmdT("s.scrollUp")}</div>
+                <div><b style="color:#f8fafc">*</b> ${upmdT("s.scrollDown")}</div>
+                <div style="opacity:.72;margin-top:3px">${upmdT("s.keysCond")}</div>
             </div>
         </div>`;
 
@@ -8439,6 +8723,8 @@ ${webHTML}
 
         document.body.appendChild(dlg);
         bindLangBar(dlg);
+        try { xiApply(dlg); } catch (_) {}
+        try { xiObserve(dlg); } catch (_) {}
     }
 
     async function downloadMediaPackage(data) {
@@ -8790,7 +9076,7 @@ ${webHTML}
         } else {
             const mdHint = (isAndroid() || platform === "facebook") ? "MD（.md + 一份.txt）" : "MD（.md）";
             showToast(
-                `✅ 完成：${parts.join(" · ") || "媒体"} + ${mdHint}；内容已在剪贴板`,
+                `✅ 完成：${parts.join(" · ") || upmdT("p.media")} + ${mdHint}；内容已在剪贴板`,
                 5500
             );
         }

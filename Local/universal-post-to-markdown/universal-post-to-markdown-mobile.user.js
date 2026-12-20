@@ -1,18 +1,19 @@
 // ==UserScript==
 // @name         📱 Markdown（手机版）
 // @name:en      Post to Markdown (Mobile)
+// @name:fr      Publication vers Markdown (mobile)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      12.2.0.0.0
+// @version      12.3.0.0.0
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。手机端帖旁悬浮/总开关；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下 + 可选 1DM/1DM+。
 // @description:en  Mobile build: floating export button on each post plus a master switch; per-site video mining and multi-video merge; Reddit keeps audio and video together.
-// @description:fr  Version mobile : bouton d'export flottant sur chaque publication et interrupteur general ; extraction video par site et fusion multi-videos ; Reddit conserve l'audio et la video ensemble ; nom de fichier « auteur - titre » ; telechargement direct et 1DM/1DM+ optionnel.
+// @description:fr  Version mobile : bouton d'export flottant sur chaque publication et interrupteur principal ; extraction vidéo par site et fusion de plusieurs vidéos ; Reddit conserve l'audio et la vidéo ensemble ; nom de fichier « auteur - titre » ; téléchargement direct et 1DM/1DM+ en option.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 12.3.0.0.0 面板文案中英法三语 + 面板内语言切换（中 / EN / FR，键 upm-lang，改完立即生效）；新增面板内手势清单（帖旁 ⬇ 按钮轻点打开、总开关轻点 / 拖动 / 长按锁定、点面板外关闭）；面板内容可上下滑动；@name 平台 Emoji
 // @changelog   2026-12-17 12.2.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 总开关按钮」显隐，面板开关直接打开帖子旁的导出菜单（悬浮开启/关闭、锁定、重置位置都在该菜单里，不再重复注册菜单项）
 // @changelog   2026-12-16 12.1.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关），触屏取点做兜底
 // @changelog   2026-12-16 12.1.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
 // @changelog   2026-12-16 12.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 12 便于已装脚本自动更新，仅改号功能不变
-// @changelog   2026-12-16 1.3.2.15.0 版本号加第五位（同一大变动内的补丁数），仅改号，功能不变
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M18 16h10.5c5.2 0 8.5 2.8 8.5 7.2 0 3.2-1.7 5.5-4.4 6.6L38 48h-7.2l-4.6-16.2H24.5V48H18V16zm6.5 6.2v9.2h3.3c2.8 0 4.4-1.4 4.4-3.6s-1.6-3.6-4.4-3.6h-3.3z'/%3E%3Cpath fill='%23fff' opacity='.9' d='M42 28v8h-3.5l4.5 8 4.5-8H44v-8h-2z'/%3E%3C/svg%3E
@@ -499,6 +500,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             position: fixed; z-index: 2147483646; background: #0f172a; color: #e2e8f0;
             border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.55); padding: 6px;
             min-width: 230px; display: none; flex-direction: column; gap: 2px;
+            max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px;
         }
         #upmd-menu.show { display: flex; }
@@ -537,11 +540,22 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     // —— 面板语言（中 / EN / FR）——
     // 只翻译面板自有文案（菜单项 / 设置项 / 按钮 / 提示）；导出内容（Markdown、文件名）保持原样。
-    const LANG_KEY = "upmd-lang";
+    const LANG_KEY = "upm-lang";            // 主键：GM_setValue + localStorage 双写
+    const LANG_KEY_LEGACY = "upmd-lang";    // 旧键：读到就迁移，用户不必重选
     const UPMD_LANGS = ["zh", "en", "fr"];
     const LANG_BTN = { zh: "中", en: "EN", fr: "FR" };
 
     let upmdLang = "";
+    function normLang(v) {
+        var s = String(v === null || v === undefined ? "" : v).trim().toLowerCase();
+        return UPMD_LANGS.indexOf(s) >= 0 ? s : "";
+    }
+    function persistLang(lang) {
+        try {
+            if (typeof GM_setValue === "function") GM_setValue(LANG_KEY, lang);
+        } catch (_) {}
+        try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+    }
     function langStored() {
         var v = null;
         try {
@@ -550,23 +564,28 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (v === null || v === undefined || v === "") {
             try { v = localStorage.getItem(LANG_KEY); } catch (_) {}
         }
-        v = String(v || "").trim().toLowerCase();
-        return UPMD_LANGS.indexOf(v) >= 0 ? v : "zh";
+        var hit = normLang(v);
+        if (hit) return hit;
+        // 兼容旧键 upmd-lang
+        try {
+            if (typeof GM_getValue === "function") v = GM_getValue(LANG_KEY_LEGACY, null);
+        } catch (_) { v = null; }
+        if (v === null || v === undefined || v === "") {
+            try { v = localStorage.getItem(LANG_KEY_LEGACY); } catch (_) {}
+        }
+        hit = normLang(v);
+        if (hit) { persistLang(hit); return hit; }
+        return "zh";
     }
     function getLang() {
         if (!upmdLang) upmdLang = langStored();
         return upmdLang;
     }
     function setLang(lang) {
-        if (UPMD_LANGS.indexOf(lang) < 0) return;
-        upmdLang = lang;
-        var saved = false;
-        try {
-            if (typeof GM_setValue === "function") { GM_setValue(LANG_KEY, lang); saved = true; }
-        } catch (_) { saved = false; }
-        if (!saved) {
-            try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
-        }
+        var hit = normLang(lang);
+        if (!hit) return;
+        upmdLang = hit;
+        persistLang(hit);
     }
 
     const UPMD_TEXT = {
@@ -617,7 +636,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             "tip.locked": "已锁定位置",
             "tip.unlocked": "未锁定，可拖动",
             "tip.longPress": "长按可切换锁定",
-            "btn.inline": "导出 Markdown"
+            "btn.inline": "导出 Markdown",
+            "h.gestures": "手势",
+            "g.inline": "轻点帖子旁的 ⬇ 按钮：打开本面板",
+            "g.masterTap": "轻点总开关 ⚡ / 🚫：开 / 关帖子旁悬浮按钮",
+            "g.masterDrag": "拖动总开关：移动位置（锁定时不可拖动）",
+            "g.masterLong": "长按总开关约 0.65 秒：锁定 / 解锁位置",
+            "g.outside": "点面板外的空白处：关闭本面板",
+            "g.scroll": "上下滑动面板内容：查看更多项",
+            "p.media": "媒体"
         },
         en: {
             "lang.label": "Language",
@@ -666,7 +693,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             "tip.locked": "Position locked",
             "tip.unlocked": "Not locked — draggable",
             "tip.longPress": "Long press to toggle lock",
-            "btn.inline": "Export Markdown"
+            "btn.inline": "Export Markdown",
+            "h.gestures": "Gestures",
+            "g.inline": "Tap the ⬇ button next to a post: opens this panel",
+            "g.masterTap": "Tap the master switch ⚡ / 🚫: turns the inline button by posts on / off",
+            "g.masterDrag": "Drag the master switch: moves it (locked = it stays put)",
+            "g.masterLong": "Long-press the master switch for ~0.65 s: locks / unlocks its position",
+            "g.outside": "Tap outside the panel: closes it",
+            "g.scroll": "Swipe up / down inside the panel: see more items",
+            "p.media": "media"
         },
         fr: {
             "lang.label": "Langue",
@@ -715,7 +750,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             "tip.locked": "Position verrouillée",
             "tip.unlocked": "Non verrouillé, déplaçable",
             "tip.longPress": "Appui long pour verrouiller/déverrouiller",
-            "btn.inline": "Exporter en Markdown"
+            "btn.inline": "Exporter en Markdown",
+            "h.gestures": "Gestes",
+            "g.inline": "Toucher le bouton ⬇ à côté d'une publication : ouvre ce panneau",
+            "g.masterTap": "Toucher l'interrupteur principal ⚡ / 🚫 : active / désactive le bouton à côté des posts",
+            "g.masterDrag": "Faire glisser l'interrupteur principal : le déplace (verrouillé = immobile)",
+            "g.masterLong": "Appui long (~0,65 s) sur l'interrupteur principal : verrouille / déverrouille sa position",
+            "g.outside": "Toucher en dehors du panneau : le ferme",
+            "g.scroll": "Faire glisser le contenu du panneau : voir plus d'éléments",
+            "p.media": "média"
         }
     };
 
@@ -725,6 +768,202 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (typeof v === "string") return v;
         const fb = UPMD_TEXT.zh[key];
         return typeof fb === "string" ? fb : String(key);
+    }
+
+    /* ===== 面板提示（toast）三语 =====
+       键 = 中文原文（整句完全一致）或锚定正则（动态数字 / 文件名 / 计数用 $1..$n 保留）；
+       只翻面板与提示，不碰帖子正文、文件名、作者名、站点名、导出内容。 */
+    const UPMD_MSG = [
+        // —— 开关 / 悬浮 ——
+        ["已保存总开关位置", "Master switch position saved", "Position du bouton principal enregistrée"],
+        ["已关闭悬浮按钮", "Inline button turned off", "Bouton flottant désactivé"],
+        ["已锁定位置", "Position locked", "Position verrouillée"],
+        ["已解锁，可拖动", "Unlocked — draggable", "Déverrouillé — déplaçable"],
+        ["已恢复默认位置", "Default position restored", "Position par défaut rétablie"],
+        // —— 外部网站 / 复制链接 ——
+        ["已打开外部网站，请在新标签完成下载", "External site opened — finish the download in the new tab", "Site externe ouvert — terminez le téléchargement dans le nouvel onglet"],
+        ["链接已复制，若网站未自动填入请粘贴", "Link copied — paste it in if the site doesn't fill it automatically", "Lien copié — collez-le si le site ne le remplit pas automatiquement"],
+        ["帖子链接已复制，请在网站粘贴", "Post link copied — paste it on the site", "Lien de la publication copié — collez-le sur le site"],
+        ["链接已复制，请粘贴到下载站", "Link copied — paste it into the download site", "Lien copié — collez-le sur le site de téléchargement"],
+        ["链接已复制，若未自动填入请粘贴", "Link copied — paste it if it isn't filled in automatically", "Lien copié — collez-le s'il n'est pas rempli automatiquement"],
+        ["链接已复制，请粘贴到 PinSuite", "Link copied — paste it into PinSuite", "Lien copié — collez-le dans PinSuite"],
+        ["链接已复制。请打开 YTDLnis 从剪贴板下载", "Link copied — open YTDLnis and download from the clipboard", "Lien copié — ouvrez YTDLnis et téléchargez depuis le presse-papiers"],
+        ["未解析到媒体，已复制页面链接", "No media detected — page link copied", "Aucun média détecté — lien de la page copié"],
+        // —— 解析 ——
+        ["正在解析…", "Parsing…", "Analyse en cours…"],
+        ["解析失败", "Parsing failed", "Échec de l'analyse"],
+        ["解析轮播图片…", "Parsing the image carousel…", "Analyse du carrousel d'images…"],
+        ["提取失败：请打开单条帖子详情再试", "Extraction failed — open the single post page and try again", "Échec de l'extraction — ouvrez la page de la publication seule et réessayez"],
+        // —— 导出 / 复制 ——
+        ["✅ 已复制", "✅ Copied", "✅ Copié"],
+        ["复制失败，请用仅下载 Markdown", "Copy failed — use “Markdown only” instead", "Échec de la copie — utilisez plutôt « Markdown seulement »"],
+        ["已触发 MD 下载…", "Markdown download started…", "Téléchargement du Markdown lancé…"],
+        // —— 1DM / YTDLnis ——
+        ["1DM 仅支持 Android。直链已复制到剪贴板", "1DM runs on Android only — the direct link is in the clipboard", "1DM n'existe que sur Android — le lien direct est dans le presse-papiers"],
+        ["没有媒体直链可给 1DM（不会发送帖子网页，以免报错）", "No direct media link to hand to 1DM (the post page isn't sent, to avoid errors)", "Aucun lien média direct à donner à 1DM (la page de la publication n'est pas envoyée, pour éviter les erreurs)"],
+        ["没有可交给 1DM 的媒体直链", "No direct media link for 1DM", "Aucun lien média direct pour 1DM"],
+        ["请在分享列表中选择 YTDLnis", "Pick YTDLnis in the share sheet", "Choisissez YTDLnis dans la feuille de partage"],
+        ["请在系统分享中选择 YTDLnis", "Choose YTDLnis in the system share sheet", "Choisissez YTDLnis dans le partage système"],
+        ["已取消分享（链接仍在剪贴板）", "Share cancelled (the link is still in the clipboard)", "Partage annulé (le lien reste dans le presse-papiers)"],
+        // —— 顺序导出（① ~ ④）——
+        ["① 已复制 Markdown，媒体后再保存文件…", "① Markdown copied — the file is saved after the media…", "① Markdown copié — le fichier sera enregistré après les médias…"],
+        ["① 下载 Markdown…", "① Downloading the Markdown…", "① Téléchargement du Markdown…"],
+        ["MD 触发失败，将继续下媒体（可点「复制 Markdown」）", "Couldn't save the MD file — the media download continues (try “Copy Markdown”)", "Échec de l'enregistrement du MD — le téléchargement des médias continue (essayez « Copier le Markdown »)"],
+        ["视频为 blob，无法直接保存", "This video is a blob and can't be saved directly", "Cette vidéo est un blob et ne peut pas être enregistrée directement"],
+        ["Reddit 视频过小/非完整文件，已跳过", "The Reddit video was too small or incomplete — skipped", "La vidéo Reddit était trop petite ou incomplète — ignorée"],
+        ["④ 尝试生成 ZIP（可选）…", "④ Trying to build a ZIP (optional)…", "④ Tentative de création d'un ZIP (facultatif)…"],
+        ["保存 Markdown 文件…", "Saving the Markdown file…", "Enregistrement du fichier Markdown…"],
+        ["MD 文件可能未写入，请用「复制 Markdown」", "The MD file may not have been written — use “Copy Markdown”", "Le fichier MD n'a peut-être pas été écrit — utilisez « Copier le Markdown »"],
+        ["✅ 已下载 MD（无媒体）", "✅ Markdown downloaded (no media)", "✅ Markdown téléchargé (sans média)"],
+        ["没有检测到图片或视频", "No images or videos detected", "Aucune image ni vidéo détectée"],
+        // —— 兜底提示 ——
+        ["请允许弹出窗口", "Please allow pop-ups", "Veuillez autoriser les fenêtres surgissantes"],
+        ["Reddit 视频被 CDN 拒绝（需 Referer）。请在已登录的帖子页重试，或检查控制台", "The Reddit CDN refused this video (a Referer is required). Retry on the post page while signed in, or check the console", "Le CDN de Reddit a refusé cette vidéo (un Referer est requis). Réessayez sur la page de la publication en étant connecté, ou vérifiez la console"],
+        // —— 动态部分 ——
+        [/^失败: (.+)$/, "Failed: $1", "Échec : $1"],
+        [/^✅ Markdown 已触发（\.md \+ 一份\.txt）\+ 已复制剪贴板：(.+)$/, "✅ Markdown saved (.md + one .txt) and copied to the clipboard: $1", "✅ Markdown enregistré (.md + un .txt) et copié dans le presse-papiers : $1"],
+        [/^✅ Markdown 已触发（\.md）\+ 已复制剪贴板：(.+)$/, "✅ Markdown saved (.md) and copied to the clipboard: $1", "✅ Markdown enregistré (.md) et copié dans le presse-papiers : $1"],
+        [/^没有媒体直链可给 1DM（多为网页链接，已跳过 (\d+) 条）$/, "No direct media link for 1DM ($1 web-page links were skipped)", "Aucun lien média direct pour 1DM ($1 liens de pages ignorés)"],
+        [/^1DM 媒体直链 (\d+)\/(\d+)…$/, "1DM direct media link $1/$2…", "Lien média direct 1DM $1/$2…"],
+        [/^已向 1DM 发送 (\d+)\/(\d+) 条媒体直链（跳过网页 (\d+)）$/, "Sent $1/$2 direct media links to 1DM ($3 web pages skipped)", "$1/$2 liens médias directs envoyés à 1DM ($3 pages ignorées)"],
+        [/^已向 1DM 发送 (\d+)\/(\d+) 条媒体直链$/, "Sent $1/$2 direct media links to 1DM", "$1/$2 liens médias directs envoyés à 1DM"],
+        [/^② 下载图片 (\d+)\/(\d+)…$/, "② Downloading images $1/$2…", "② Téléchargement des images $1/$2…"],
+        [/^③ 下载视频 (\d+)\/(\d+)…$/, "③ Downloading videos $1/$2…", "③ Téléchargement des vidéos $1/$2…"],
+        [/^下载图片 (\d+)\/(\d+)…$/, "Downloading images $1/$2…", "Téléchargement des images $1/$2…"],
+        [/^下载视频 (\d+)\/(\d+)…$/, "Downloading videos $1/$2…", "Téléchargement des vidéos $1/$2…"],
+        [/^✅ 完成：(.+) \+ (.+)；内容已在剪贴板$/, "✅ Done: $1 + $2; everything is in the clipboard", "✅ Terminé : $1 + $2 ; le contenu est dans le presse-papiers"],
+        [/^✅ (.+) 已浏览器直下$/, "✅ Downloaded in the browser: $1", "✅ Téléchargé via le navigateur : $1"]
+    ];
+
+    /* 整句里残留的中文碎片（媒体计数、清单尾巴等固定模式）二次替换 */
+    const UPMD_PART = [
+        [/图片：/g, "image: ", "image : "],
+        [/视频：/g, "video: ", "vidéo : "],
+        [/图片 (\d+)\/(\d+)/g, "images $1/$2", "images $1/$2"],
+        [/视频 (\d+)\/(\d+)/g, "videos $1/$2", "vidéos $1/$2"],
+        [/图片 (\d+)/g, "images $1", "images $1"],
+        [/视频 (\d+)/g, "videos $1", "vidéos $1"],
+        [/MD（\.md \+ 一份\.txt）/g, "MD (.md + one .txt)", "MD (.md + un .txt)"],
+        [/MD（\.md）/g, "MD (.md)", "MD (.md)"],
+        [/无媒体/g, "no media", "aucun média"]
+    ];
+
+    /** 把中文提示换成当前语言；未登记的原文原样返回（宁可留中文，也不乱译） */
+    function upmdMsg(s) {
+        var lang = getLang();
+        if (lang === "zh" || s === null || s === undefined) return s;
+        var src = String(s);
+        var out = null;
+        for (var i = 0; i < UPMD_MSG.length; i++) {
+            var row = UPMD_MSG[i];
+            var tpl = (lang === "fr") ? row[2] : row[1];
+            if (!tpl) continue;
+            var k = row[0];
+            if (typeof k === "string") {
+                if (src === k) { out = tpl; break; }
+            } else {
+                k.lastIndex = 0;
+                if (k.test(src)) { k.lastIndex = 0; out = src.replace(k, tpl); break; }
+            }
+        }
+        if (out === null) out = src;
+        for (var j = 0; j < UPMD_PART.length; j++) {
+            var p = UPMD_PART[j];
+            p[0].lastIndex = 0;
+            if (p[0].test(out)) {
+                p[0].lastIndex = 0;
+                out = out.replace(p[0], (lang === "fr") ? p[2] : p[1]);
+            }
+        }
+        return out;
+    }
+
+    /* ===== 兜底补译：面板局部重建 / 后插入的节点漏译时补上；切回中文用 WeakMap 还原原文 ===== */
+    var xiZhIndexCache = null;
+    var xiTextOrig = new WeakMap();   // Text -> 原文
+    var xiAttrOrig = new WeakMap();   // Element -> { attr: 原文 }
+    var XI_ATTRS = ["title", "placeholder", "aria-label"];
+
+    function xiZhIndex() {
+        if (!xiZhIndexCache) {
+            xiZhIndexCache = {};
+            var zh = UPMD_TEXT.zh;
+            Object.keys(zh).forEach(function (k) {
+                var v = zh[k];
+                if (typeof v === "string") xiZhIndexCache[v.trim()] = k;
+            });
+        }
+        return xiZhIndexCache;
+    }
+    function xiKeyOf(str) {
+        var hit = xiZhIndex()[String(str === null || str === undefined ? "" : str).trim()];
+        return hit || "";
+    }
+    function xiText(node) {
+        var raw = node.nodeValue;
+        if (raw === null || raw === undefined) return;
+        var lead = raw.match(/^\s*/)[0];
+        var trail = raw.match(/\s*$/)[0];
+        var core = raw.slice(lead.length, raw.length - trail.length);
+        if (!core) return;
+        var key = xiKeyOf(core);
+        if (!key) return;
+        if (getLang() === "zh") {
+            var orig = xiTextOrig.get(node);
+            if (typeof orig === "string" && orig !== raw) node.nodeValue = orig;
+            return;
+        }
+        if (!xiTextOrig.has(node)) xiTextOrig.set(node, raw);
+        var t = upmdT(key);
+        if (t !== core) node.nodeValue = lead + t + trail;
+    }
+    function xiAttr(el) {
+        if (!el || !el.getAttribute) return;
+        for (var i = 0; i < XI_ATTRS.length; i++) {
+            var a = XI_ATTRS[i];
+            if (!el.hasAttribute(a)) continue;
+            var cur = el.getAttribute(a);
+            if (!cur) continue;
+            var key = xiKeyOf(cur);
+            if (!key) continue;
+            var store = xiAttrOrig.get(el);
+            if (!store) { store = {}; xiAttrOrig.set(el, store); }
+            if (store[a] === undefined) store[a] = cur;
+            el.setAttribute(a, (getLang() === "zh") ? (store[a] || cur) : upmdT(key));
+        }
+    }
+    function xiApply(root) {
+        if (!root) return;
+        try {
+            var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+            var n;
+            while ((n = walker.nextNode())) {
+                var p = n.parentNode;
+                var tag = (p && p.nodeType === 1 && p.tagName) ? p.tagName : "";
+                if (/^(SCRIPT|STYLE|TEXTAREA|CODE|PRE)$/.test(tag)) continue;
+                xiText(n);
+            }
+            var els = root.querySelectorAll ? root.querySelectorAll("[title],[placeholder],[aria-label]") : [];
+            for (var i = 0; i < els.length; i++) xiAttr(els[i]);
+            if (root.getAttribute) xiAttr(root);
+        } catch (_) {}
+    }
+    function xiObserve(root) {
+        if (!root || typeof MutationObserver !== "function") return;
+        try { if (root.__upmdXiObs) return; } catch (_) { return; }
+        var raf = 0;
+        var ob = new MutationObserver(function () {
+            if (raf) return;
+            var run = function () { raf = 0; xiApply(root); };
+            raf = (typeof window.requestAnimationFrame === "function") ? window.requestAnimationFrame(run) : setTimeout(run, 16);
+        });
+        try {
+            ob.observe(root, { childList: true, characterData: true, subtree: true });
+            root.__upmdXiObs = ob;
+        } catch (_) {}
+    }
+    function xiApplyAll() {
+        try { xiApply(menu); } catch (_) {}
     }
 
     function secHTML(key, first) {
@@ -762,6 +1001,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             document.querySelectorAll(".upmd-inline-btn").forEach(function (b) { b.title = upmdT("btn.inline"); });
         } catch (_) {}
         try { rebuildMenu(); } catch (_) {}
+        try { xiApplyAll(); } catch (_) {}
     }
 
     const menu = document.createElement("div");
@@ -808,9 +1048,20 @@ ${webHTML}
         <button data-action="master-lock">${masterLocked ? "🔓 " + upmdT("m.masterUnlock") : "🔒 " + upmdT("m.masterLock")}</button>
         <button data-action="master-hide">${masterHidden ? "📌 " + upmdT("m.masterShow") : "👻 " + upmdT("m.masterHide")}</button>
         <button data-action="master-reset-pos">↺ ${upmdT("m.masterReset")}</button>
+        ${secHTML("h.gestures")}
+        <div style="padding:2px 12px 10px;font-size:11.5px;line-height:1.7;color:#cbd5e1;user-select:none">
+            <div><b style="color:#f8fafc">⬇</b> ${upmdT("g.inline")}</div>
+            <div><b style="color:#f8fafc">⚡ / 🚫</b> ${upmdT("g.masterTap")}</div>
+            <div><b style="color:#f8fafc">↕</b> ${upmdT("g.masterDrag")}</div>
+            <div><b style="color:#f8fafc">⏱ 0.65s</b> ${upmdT("g.masterLong")}</div>
+            <div><b style="color:#f8fafc">✕</b> ${upmdT("g.outside")}</div>
+            <div><b style="color:#f8fafc">⇅</b> ${upmdT("g.scroll")}</div>
+        </div>
     `;
         menu.querySelectorAll("button[data-action]").forEach(bindMenuButton);
         bindLangBar(menu);
+        try { xiApply(menu); } catch (_) {}
+        try { xiObserve(menu); } catch (_) {}
     }
 
     // 注意：不可在 MASTER_* / isMasterLocked 初始化前调用 rebuildMenu（会 TDZ 崩掉整脚本）
@@ -1067,7 +1318,7 @@ ${webHTML}
     } catch (_) {}
 
     function showToast(msg, ms = 3000) {
-        toast.textContent = msg;
+        toast.textContent = upmdMsg(msg);
         toast.classList.add("show");
         clearTimeout(showToast._t);
         showToast._t = setTimeout(() => toast.classList.remove("show"), ms);
@@ -5258,7 +5509,7 @@ ${webHTML}
         } else {
             const mdHint = (isAndroid() || platform === "facebook") ? "MD（.md + 一份.txt）" : "MD（.md）";
             showToast(
-                `✅ 完成：${parts.join(" · ") || "媒体"} + ${mdHint}；内容已在剪贴板` +
+                `✅ 完成：${parts.join(" · ") || upmdT("p.media")} + ${mdHint}；内容已在剪贴板` +
                 "",
                 5500
             );
