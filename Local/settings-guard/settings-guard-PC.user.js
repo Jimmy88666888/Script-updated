@@ -3056,7 +3056,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
     /* 手动添加任意域名 */
     bd.appendChild(el('div', 'sec', '手动添加域名'));
     const fHost = el('input', 'inp');
-    fHost.placeholder = '域名，例如 example.com（带子域会自动归一到主域）';
+    fHost.placeholder = T('域名，例如 example.com（带子域会自动归一到主域）');
     const fWrap = el('div', 'field');
     fWrap.appendChild(fHost);
     bd.appendChild(fWrap);
