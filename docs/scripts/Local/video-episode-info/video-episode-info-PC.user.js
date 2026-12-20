@@ -5858,20 +5858,23 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 try { nodes = doc.querySelectorAll('div,span,a,h1,h2,h3,p,em,strong,b,label'); } catch (e) { continue; }
                 for (const el of nodes) {
                     if (doc === document && root && root.contains(el)) continue;
+                    const cls0 = String(el.className || '');
+                    // 导航/频道/菜单/页眉类元素直接跳过，避免挤占候选位置
+                    if (/nav|channel|menu|header|breadcrumb|sidebar|sub-nav|all-text|logo/i.test(cls0)) continue;
                     const dt = directText(el);
                     const txt = (dt || String(el.textContent || '')).replace(/\s+/g, ' ').trim();
                     if (txt.length < 2 || txt.length > 20) continue;
                     if (!/[一-鿿]/.test(txt)) continue;
                     if (/^\d{1,2}:\d{2}/.test(txt)) continue;
-                    if (/登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|20\d{2}|人已评|已评|SVIP|开通|抢先看|选集|播放列表|相关推荐|关注|加追|收藏|下载|客户端/.test(txt)) continue;
-                    const cls = String(el.className || '').slice(0, 26);
+                    if (/登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|综艺|短剧|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|首页|会员|频道|宠物|20\d{2}|人已评|已评|SVIP|VIP|开通|抢先看|选集|播放列表|相关推荐|关注|加追|收藏|下载|客户端/.test(txt)) continue;
+                    const cls = cls0.slice(0, 26);
                     const href = el.tagName === 'A' ? String(el.getAttribute('href') || '').slice(0, 24) : '';
                     cand.push(el.tagName.toLowerCase() + '.' + cls + (href ? '@' + href : '') + '=' + clip(txt, 12));
-                    if (cand.length >= 12) break;
+                    if (cand.length >= 18) break;
                 }
-                if (cand.length >= 12) break;
+                if (cand.length >= 18) break;
             }
-            lastDetailScan = cand.slice(0, 12);
+            lastDetailScan = cand.slice(0, 18);
             out.push('详情扫描：' + (cand.length ? cand.join(' / ') : '—'));
         } catch (e) { out.push('详情扫描：err'); }
         out.push('旧覆盖：' + (purgeReport && purgeReport.hit ? ('已清 ' + purgeReport.hit + ' 条') : '无'));
