@@ -9,7 +9,7 @@
 // @version      11.3.0.0.0
 // @description  电脑版：屏幕/标签页录制、仅视频画面录制（不含悬浮层）、真实像素截图、单文件下载，画质与帧率可调。
 // @description:en  PC edition: screen/tab recording, video-only recording without overlays, real-pixel screenshots, single-file download with adjustable quality and frame rate.
-// @description:fr  Version PC : enregistrement d'ecran/onglet, enregistrement de la seule video (sans superpositions), captures en pixels reels, telechargement en fichier unique avec qualite et frequence d'images reglables.
+// @description:fr  Version PC : enregistrement d'écran/onglet, enregistrement de la seule vidéo (sans superpositions), captures en pixels réels, téléchargement en fichier unique avec qualité et fréquence d'images réglables.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-20 11.3.0.0.0 面板文案中英法三语 + 面板标题栏语言切换（中 / EN / FR，uwr-lang 持久化）；面板底部新增快捷键清单；'/' 上移、'*' 下移面板内容（约 0.6 屏平滑滚动）；@name 补平台 Emoji 与 en / fr 译名
@@ -3515,7 +3515,8 @@
 
   // PC keyboard shortcuts. Ignore typing fields and editable page elements.
   function isTypingTarget(target) {
-    if (!target) return false;
+    // 事件 target 可能是 document / 文本节点（合成事件），只有元素节点才谈得上输入框。
+    if (!target || target.nodeType !== 1) return false;
     const tag = (target.tagName || '').toLowerCase();
     return tag === 'input' || tag === 'textarea' || tag === 'select' ||
       target.isContentEditable || !!target.closest('[contenteditable="true"]');
