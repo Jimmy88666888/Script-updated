@@ -3,13 +3,13 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.10
+// @version      11.9.0.4.2.11
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.11 腾讯剧名补专辑链接候选：a[href*="/x/cover/"] 文本即作品名，排序最前（专辑链接 → 区外简介 → 播内当期标题），解决嘉宾直拍/纯享版片段页把当期小标题当作品名（如现在就出发4误取「白敬亭直拍：…」）
 // @changelog   2026-12-21 11.9.0.4.2.10 剧名识别修正：标题按 _ | ｜ 丨 分段取首段作品名并剥尾部集/季号；播内当期小标题（纯享版/《剧目》/解说/预告/花絮/片段等）让位给标题首段解析出的作品名，避免综艺把当期剧目名当作品名（如喜人奇妙夜误取《伪装着》）
 // @changelog   2026-12-21 11.9.0.4.2.9 诊断增强：详情扫描补 album/head/video-name/info-title 等简介区 class，放宽候选长度与数量，并过滤导航/嘉宾/类型/年份等噪声行，便于定位未被标题选择器覆盖的腾讯简介剧名
 // @changelog   2026-12-21 11.9.0.4.2.8 竖排左右两端分列：双列时容器撑满播放器宽度，剧名列贴左、集数/小标题列贴右，跳过单侧钉位；列盒两端对齐、垂直居中对齐跟随首列
-// @changelog   2026-12-21 11.9.0.4.2.7 竖排右列对齐跟随首列：右列（含集数列）垂直居中/顶对齐与左列一致，不再单独靠列底；面板对应文案改为「右列对齐跟随首列」
 // @changelog   2026-12-21 11.9.0.4.2.6 竖排集数/期数独立成右列：剧名单列时不再把集数追加进剧名列，集数单独占一列排在剧名右侧；剧名多列布局保持原样
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
 // @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
@@ -3848,6 +3848,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             '[class*="title" i] h1', 'h1',
         ],
         qq: [
+            'a[href*="/x/cover/"]',
             '.player-play-title', '[class*="player-play-title" i]', '[class*="play-title" i]',
             '[class*="title_text" i]', '[class*="title-label" i] h2',
             '[class*="title" i] h1', '[class*="title" i] h2', 'h1',
@@ -4240,8 +4241,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 if (t && t.length <= 160 && !isJunkSource(t) && out.indexOf(t) < 0) {
                     out.push(t);
                     let inPlayer = false;
-                    try { inPlayer = !!(root && root.contains(el)); } catch (e) {}
-                    meta.push({ tag: el.tagName.toLowerCase(), cls: String(el.className || '').slice(0, 42), inPlayer });
+                    let link = false;
+                    try {
+                        inPlayer = !!(root && root.contains(el));
+                        if (el.tagName === 'A' && /\/x\/cover\//.test(String(el.getAttribute('href') || ''))) link = true;
+                    } catch (e) {}
+                    meta.push({ tag: el.tagName.toLowerCase(), cls: String(el.className || '').slice(0, 42), inPlayer, link });
                 }
             }
         }
@@ -4250,13 +4255,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             const t = String(og.getAttribute('content') || '').trim();
             if (t && t.length <= 160 && !isJunkSource(t)) {
                 out.push(t);
-                meta.push({ tag: 'meta', cls: 'og:title', inPlayer: false });
+                meta.push({ tag: 'meta', cls: 'og:title', inPlayer: false, link: false });
             }
         }
-        // 稳定排序：播放器区外（右侧简介/详情区）的作品名优先，播放器播内的当期小节目标题降级，
-        // 避免综艺把「纯享版：xxx《剧目》」这类当期标题当成作品名。
+        // 稳定排序：专辑链接（作品名）最前 → 播放器区外简介标题 → 播内当期小节目标题；
+        // 避免综艺把「纯享版：xxx《剧目》」「嘉宾直拍：…」这类当期标题当成作品名。
+        const rank = (m) => (m.link ? 0 : (m.inPlayer ? 2 : 1));
         const idx = out.map((_, i) => i);
-        idx.sort((a, b) => (meta[a].inPlayer ? 1 : 0) - (meta[b].inPlayer ? 1 : 0));
+        idx.sort((a, b) => rank(meta[a]) - rank(meta[b]));
         out = idx.map((i) => out[i]);
         lastHeadCands = idx.map((i) => meta[i]);
         return out;
