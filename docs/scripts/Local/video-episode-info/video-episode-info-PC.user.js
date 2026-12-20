@@ -4210,10 +4210,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return /[一-鿿A-Za-z]/.test(String(s || ''));
     }
 
+    // 标题区候选元信息（标签/class/是否落在播放器根内），仅供面板诊断定位选择器用
+    let lastHeadCands = [];
     // 播放器标题区原文（剧名和集数常常写在同一行）
     function readHeadTexts() {
         const sels = SITE_TITLE_SELECTORS[pickSiteKey()] || [];
         const out = [];
+        const meta = [];
+        let root = null;
+        try { root = findPlayerRoot(); } catch (e) { root = null; }
         for (const sel of sels) {
             let nodes = [];
             try { nodes = Array.from(document.querySelectorAll(sel)).slice(0, 6); } catch (e) { continue; }
@@ -4226,14 +4231,23 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     if (el.getAttribute('aria-hidden') === 'true') continue;
                 } catch (e) {}
                 const t = (titleTextWithoutNoise(el) || String(el.getAttribute('title') || '')).replace(/\s+/g, ' ').trim();
-                if (t && t.length <= 160 && !isJunkSource(t) && out.indexOf(t) < 0) out.push(t);
+                if (t && t.length <= 160 && !isJunkSource(t) && out.indexOf(t) < 0) {
+                    out.push(t);
+                    let inPlayer = false;
+                    try { inPlayer = !!(root && root.contains(el)); } catch (e) {}
+                    meta.push({ tag: el.tagName.toLowerCase(), cls: String(el.className || '').slice(0, 42), inPlayer });
+                }
             }
         }
         const og = document.querySelector('meta[property="og:title"], meta[name="twitter:title"]');
         if (og) {
             const t = String(og.getAttribute('content') || '').trim();
-            if (t && t.length <= 160 && !isJunkSource(t)) out.push(t);
+            if (t && t.length <= 160 && !isJunkSource(t)) {
+                out.push(t);
+                meta.push({ tag: 'meta', cls: 'og:title', inPlayer: false });
+            }
         }
+        lastHeadCands = meta;
         return out;
     }
 
@@ -5751,7 +5765,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const out = [];
         out.push('诊断 v' + (function(){ try { return (GM_info && GM_info.script && GM_info.script.version) || '10.1.18'; } catch (e) { return '10.1.18'; } })() + '｜标签标题：' + clip(document.title, 38));
         let heads = [];
-        try { heads = readHeadTexts().slice(0, 3).map((h) => clip(h, 22)).filter(Boolean); } catch (e) {}
+        try {
+            const raw = readHeadTexts().slice(0, 3);
+            heads = raw.map((h, i) => {
+                const m = lastHeadCands[i] || {};
+                const tag = m.tag ? (m.tag + (m.cls ? '.' + m.cls : '')) : '';
+                const zone = m.inPlayer === true ? '播内' : '区外';
+                return clip(h, 20) + (tag ? '〔' + tag + '·' + zone + '〕' : '');
+            }).filter(Boolean);
+        } catch (e) {}
         out.push('标题区：' + (heads.length ? heads.join(' / ') : '—'));
         let ld = '';
         let iq = '';
