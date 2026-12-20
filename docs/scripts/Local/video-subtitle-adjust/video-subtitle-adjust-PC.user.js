@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         🖥️ 视频字幕外挂调节（电脑版）
 // @name:zh-CN   🖥️ 视频字幕外挂调节（电脑版）
-// @name:en      Subtitle Adjuster (Desktop)
-// @name:fr      Réglage des sous-titres vidéo (version PC)
+// @name:en      🖥️ Subtitle Adjuster (Desktop)
+// @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.0.0
+// @version      11.6.1.1.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.6.1.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-20 11.6.1.0.0 补 @name:zh-CN（带 🖥️ 前缀），中英法三个语种名齐全；其余不变
 // @changelog   2026-12-20 11.6.0.0.0 面板文案中英法三语 + 标题栏语言切换（键 sub-lang，GM_setValue/localStorage 双存，切回中文按原文还原）；面板内新增「快捷键」清单；面板打开时 / 上移一屏、* 下移一屏（含小键盘 *）；@name 加平台 Emoji
 // @changelog   2026-12-19 11.5.3.8.0 设置面板归类分区；位置微调分档：非全屏/影院 -30～130、全屏 -50～140；小键盘➕上移➖下移滚动面板；快捷键列表展示

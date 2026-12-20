@@ -1,15 +1,16 @@
 // ==UserScript==
 // @name         🖥️ Markdown（电脑版）
 // @name:zh-CN   🖥️ Markdown（电脑版）
-// @name:en      Post to Markdown (Desktop)
-// @name:fr      Publication vers Markdown (ordinateur)
+// @name:en      🖥️ Post to Markdown (Desktop)
+// @name:fr      🖥️ Publication vers Markdown (ordinateur)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      11.3.1.0.0
+// @version      11.3.1.1.0
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下。
 // @description:en  Export posts across sites as Markdown with images/videos (X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/Weibo/Xiaohongshu/CSDN/Zhihu); per-site video mining and multi-video merge; Reddit keeps audio and video together; author-title filenames; direct browser download.
 // @description:fr  Exporte les publications en Markdown avec images et vidéos (X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/Weibo/Xiaohongshu/CSDN/Zhihu) ; extraction vidéo par site et fusion de plusieurs vidéos ; Reddit conserve l'audio et la vidéo ensemble ; nom de fichier « auteur - titre » ; téléchargement direct depuis le navigateur.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 11.3.1.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-20 11.3.1.0.0 补 @name:zh-CN（带 🖥️ 前缀），中文界面下显示与英文名一致；其余不变
 // @changelog   2026-12-20 11.3.0.0.0 面板文案中英法三语 + 面板内语言切换（中 / EN / FR，键 upm-lang，改完立即生效）；新增面板内快捷键清单（Alt+M / Alt+Shift+M / Ctrl+Alt+M / Esc / 与 *）；面板 / 上移一屏、* 下移一屏（含数字区，0.6 屏平滑滚动）；@name 平台 Emoji
 // @changelog   2026-12-16 11.2.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+M 直接开 / 关页面上的工具菜单；菜单里那 6 项（帖子旁悬浮开关、总开关显隐 / 锁定 / 重置）页面菜单本来就有，不再重复；插件菜单新增「帖子旁悬浮」开关

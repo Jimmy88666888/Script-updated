@@ -1,23 +1,21 @@
 // ==UserScript==
 // @name         📱 HTML5视频播放工具（手机版）
-// @name:zh-CN   HTML5视频播放工具（手机版）
-// @name:zh-TW   HTML5 影片播放工具（手機版）
-// @name:en      HTML5 Video Gestures
-// @name:ja      HTML5ビデオジェスチャー
-// @name:ko      HTML5 비디오 제스처
+// @name:zh-CN   📱 HTML5视频播放工具（手机版）
+// @name:en      📱 HTML5 Video Gestures
+// @name:fr      📱 Gestes vidéo HTML5 (mobile)
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.7.4.1.0
+// @version      112.7.4.2.0
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:en  A mobile browser touch gesture plugin for video sites. (PiP enhanced, sensitive pages restricted)
 // @description:fr  Extension de gestes tactiles pour navigateurs mobiles (image dans l'image renforcee), limitee aux sites video et excluant les fils sociaux, videos courtes, musique, forums, documents collaboratifs, e-mails, paiements et chats IA.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 112.7.4.2.0 三种语言 @name 统一加 📱 前缀，补法文名，删掉多余的 zh-TW / ja / ko 名称
 // @changelog   2026-12-19 112.7.4.1.0 两类按钮组均支持自定义调位：功能钮组可调距左/距右/距顶，右侧信息竖列可调距右/距顶，面板滑杆实时调节并持久保存
 // @changelog   2026-12-19 112.7.4.0.2 功能钮行移到画面上半部，避开原生中央播放/暂停钮，不再遮挡原生按钮点击；单列镶嵌优先、溢出多列换行
 // @changelog   2026-12-19 112.7.4.0.1 底部功能钮行脱离底部进度条，改为画面垂直居中、围绕原生中央播放钮排列；单列镶嵌优先，放不下自动多列换行
 // @changelog   2026-12-19 112.7.4.0.0 收纳重构：原左右两套下拉收纳改为底部功能钮组 + 右侧信息竖列；底部全部功能钮逐条显隐、可调距左/距右边距，排列支持多列换行/单行镶嵌切换；右侧极简/倍速/剩余/进度/时间五项逐条显隐、可调距右边距；取消旧展开开关钮
 // @changelog   2026-12-19 112.7.3.1.0 修面板拖不动：顶栏 touch-action 放开、拖拽 move/end 改捕获阶段规避面板事件截断；信息类收纳（极简/倍速/剩余/进度/时间）只归右侧，左侧仅不收缩/经典；底部功能钮改波浪上下交替排列、各钮分多彩背景；按钮行以播放条为基准上移、留 5px 间隙不压进度条
-
 // @author       Jackson Smith
 // @license      MIT
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FF6699'/%3E%3Cstop offset='100%25' stop-color='%23FF3366'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='3' opacity='0.9'/%3E%3Cpolygon points='28,22 28,42 44,32' fill='white'/%3E%3Cpath d='M14 50 Q20 44 28 48' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' opacity='0.85'/%3E%3C/svg%3E
@@ -221,7 +219,6 @@
 // @exclude      *://*.baike.baidu.com/*
 // @exclude      *://*.moegirl.org*
 // ==/UserScript==
-
 /* ===== 移动端工具面板（MP v2）：只做路由，不再自带窗口 =====
    规则：
    - 标签含「名单 / 白名单 / 黑名单」的项照旧注册到真实插件菜单（脚本必要项，必须独立可点）；
@@ -238,15 +235,12 @@ function __mkMPanel(key, titleText) {
   var fab = null;        // 悬浮按钮适配器 {label, isHidden, setHidden}
   var ids = {};          // 固定菜单项 id
   var loc = null;        // 面板文案（语言切换时由脚本注入）
-
   var realReg = (typeof GM_registerMenuCommand === 'function') ? GM_registerMenuCommand : null;
   var realUnreg = (typeof GM_unregisterMenuCommand === 'function') ? GM_unregisterMenuCommand : null;
-
   function isMenuBound(label) { return /名单|白名单|黑名单/.test(String(label)); }
   function later(fn) {
     try { Promise.resolve().then(fn).catch(function (e) { try { console.warn('[MP]', e); } catch (_) {} }); } catch (e) {}
   }
-
   /* ---------- 工具区 ---------- */
   function buildBox() {
     var box = document.createElement('div');
@@ -274,7 +268,6 @@ function __mkMPanel(key, titleText) {
     });
     return box;
   }
-
   function mount(el) {
     if (!el || !tools.length) return;
     if (el.__mpTools && el.__mpTools.parentNode === el) return;
@@ -283,7 +276,6 @@ function __mkMPanel(key, titleText) {
     el.__mpTools = box;
     if (surf.indexOf(el) < 0) surf.push(el);
   }
-
   function remountAll() {
     surf.forEach(function (el) {
       if (!el || !el.isConnected) return;
@@ -293,7 +285,6 @@ function __mkMPanel(key, titleText) {
       mount(el);
     });
   }
-
   /* ---------- 面板开关（委派给脚本自己的面板） ---------- */
   function isOn() {
     if (!ad) return false;
@@ -316,7 +307,6 @@ function __mkMPanel(key, titleText) {
     setTimeout(refresh, 300);
   }
   function toggle() { if (isOn()) close(); else open(); }
-
   function attach(a) { ad = a || {}; refresh(); }
   function attachFab(o) {
     fab = o || null;
@@ -324,7 +314,6 @@ function __mkMPanel(key, titleText) {
     // 部分脚本的悬浮按钮是异步建出来的（或页面加载后才出现），过一会儿按真实状态校正一次菜单文案
     [80, 600, 2000].forEach(function (d) { setTimeout(refresh, d); });
   }
-
   function fabHidden() {
     if (!fab) return false;
     try { return !!fab.isHidden(); } catch (e) { return false; }
@@ -336,7 +325,6 @@ function __mkMPanel(key, titleText) {
     setTimeout(refresh, 60);
     refresh();
   }
-
   /* ---------- 菜单 ---------- */
   function setItem(name, label, fn) {
     if (!realReg) return;
@@ -345,7 +333,6 @@ function __mkMPanel(key, titleText) {
     try { id = realReg(label, fn); } catch (e) { try { id = realReg(label, fn, ''); } catch (e2) {} }
     ids[name] = id;
   }
-
   var panelMenuReady = false;
   function refresh(force) {
     if (!realReg) return;
@@ -359,7 +346,6 @@ function __mkMPanel(key, titleText) {
       setItem('fab', (h ? '👁 ' : '🙈 ') + (fab.label || '悬浮按钮') + (h ? '：已隐藏（点击显示）' : '：显示中（点击隐藏）'), toggleFab);
     }
   }
-
   /* ---------- 登记 ---------- */
   function reg(label, fn) {
     var item = { id: 'mp' + (++seq), label: label, fn: fn };
@@ -376,7 +362,6 @@ function __mkMPanel(key, titleText) {
     entries.push(item);
     return item.id;
   }
-
   function unreg(id) {
     for (var i = 0; i < entries.length; i++) {
       if (entries[i].id !== id) continue;
@@ -390,11 +375,8 @@ function __mkMPanel(key, titleText) {
     }
     return false;
   }
-
   refresh();
-
   function setLocale(o) { loc = o || null; refresh(true); remountAll(); }
-
   return {
     reg: reg, unreg: unreg,
     open: open, close: close, toggle: toggle, isOn: isOn,
@@ -406,17 +388,13 @@ function __mkMPanel(key, titleText) {
     hasMenu: !!realReg
   };
 }
-
 var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
-
 (function() {
     'use strict';
-
     const currentProto = window.location.protocol;
     if (currentProto === 'devtools:' || currentProto === 'chrome-extension:' || currentProto === 'chrome:') {
         return;
     }
-
     const TT = (() => {
         let p;
         if (window.trustedTypes && window.trustedTypes.createPolicy) {
@@ -424,12 +402,10 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
         }
         return (html) => p ? p.createHTML(html) : html;
     })();
-
     const CFG = { 
         minDist: 10, longPress: 500, rateBase: 2.0, senseX: 0.25, senseY: 1.0, 
         progressBarColor: '#FF6699', uiTimeout: 2500, maxScale: 8.0, senseRate: 0.015 
     };
-
     const getComplementaryColor = (hex) => {
         if (!hex || hex.length < 7) return '#00FFCC';
         let r = parseInt(hex.slice(1,3), 16) / 255, g = parseInt(hex.slice(3,5), 16) / 255, b = parseInt(hex.slice(5,7), 16) / 255;
@@ -462,9 +438,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
         let bb = Math.round(hue2rgb(p, q, h - 1/3) * 255).toString(16).padStart(2,'0');
         return `#${rr}${gg}${bb}`;
     };
-
     let isAmbientEnabled = false; 
-
     // ===== 面板语言：中 / EN / FR（默认中文，选择存 GM 的 h5v-lang，没有 GM 时退回 localStorage）=====
     const GT_LANG_KEY = 'h5v-lang';
     const gtNormLang = (v) => {
@@ -486,7 +460,6 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
     };
     const gtDictKey = (l) => (l === 'en' ? 'en' : l === 'fr' ? 'fr' : 'zh-cn');
     let gtLang = gtReadLang();
-
     const i18n = (() => {
         const dicts = {
             'zh-cn': {
@@ -596,7 +569,6 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
         };
         return obj;
     })();
-
     // 🍔 工具区与插件菜单开关的文案跟随语言切换（getter 每次取当前语言）
     try {
         MP.setLocale({
@@ -605,7 +577,6 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
             get menuClose() { return i18n.gtMenuClose; }
         });
     } catch (e) {}
-
     const formatTime = (t) => {
         if (!t || isNaN(t)) return '00:00';
         let h = Math.floor(t / 3600).toString().padStart(2, '0');
@@ -613,7 +584,6 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
         let s = Math.floor(t % 60).toString().padStart(2, '0');
         return h !== '00' ? `${h}:${m}:${s}` : `${m}:${s}`;
     };
-
     // 解析时间输入：支持 1:23 / 01:23 / 1:23:45 / 83 / +1:30 / -0:45 / +30
     const parseTimeInput = (str) => {
         if (!str || typeof str !== 'string') return null;
@@ -641,12 +611,10 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
         if (isNaN(seconds) || seconds < 0) return null;
         return { relative, seconds };
     };
-
     const VIP_SELECTORS = '.mgp_container, .playerFlvContainer, .video-js, .vjs-custom-skin, .player-container, .art-video-player, .xgplayer, .tcplayer, .prism-player, .mui-player, [data-testid="videoComponent"], [data-testid="video-container"], [data-testid="player-root"], .player-wrapper, .one-video-player_display-w, .one-video-player, vk-video-player, [aria-label="Видео плеер"], [aria-label="Video Player"], .plyr, #html5video, #movie_player, .html5-video-player, .bpx-player-container, .dplayer, .artplayer-app, .MacPlayer, .ckplayer, #playleft, iframe';
     const FS_BTN_SELECTORS = '.art-icon-fullscreenOn, .art-control-fullscreen, .dplayer-full-icon, .plyr__control[data-plyr="fullscreen"], .vjs-fullscreen-control, .xgplayer-fullscreen, .tcplayer-fullscreen-btn, .prism-fullscreen-btn, [aria-label*="全屏"], [title*="全屏"], .fullscreen-btn, .bilibili-player-video-btn-fullscreen, [data-testid="btn-fullscreen"], [aria-label="На весь экран"], .fullscreen_toggle_button, [data-testid="fullscreen-toggle-button"], .mgp_fullscreen, .mgp_expand, .ytp-fullscreen-button, .mVideoPlay-fullscreen';
     
     const IGNORE_TOUCH_SELECTORS = '#gt-settings-overlay, .gt-panel, .gt-scroll-area, .gt-btn-base, .gt-float-bar, .ytp-chrome-bottom, .ytp-chrome-top, .ytp-button, .dplayer-controller, .dplayer-bar-wrap, .vjs-control-bar, .art-bottom, .art-controls, .bpx-player-control-wrap, .plyr__controls, .xgplayer-controls, .tcplayer-controls, .prism-controlbar, .mui-player-controls, .wrapper-bottom, [data-testid="player_controls"], [data-testid="progress_bar"], [data-testid="volume-slider"], input[type="range"], .buttons-bar, .progress-bar-container, .controls_layer_1, .layout_top, .layout_bottom, .mgp_controls, .mgp_controlBar';
-
     let seekSec = GM_getValue('gt_seek_sec', 10);
     let seekMode = GM_getValue('gt_seek_mode', 'sec');
     let fpsMode = GM_getValue('gt_fps', 30);
@@ -656,7 +624,6 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
     let initPinchDist = 0, initScale = 1.0, initPanX = 0, initPanY = 0, initSpeed = 1.0, initCenterX = 0, initCenterY = 0, originDx = 0, originDy = 0;
     let blockGestureUntil = 0; let enforceStateUntil = 0; let enforceTarget = null; let isSimulatingFS = false;
     let virtualTime = null; let lastThrottledTime = 0;
-
     const getVideoKey = (v, isStrict = true) => {
         let searchParams = window.location.search.replace(/&?(t|time|start)=[^&]+/ig, ''); if (searchParams === '?') searchParams = ''; 
         let hashParams = window.location.hash.replace(/&?(t|time|start)=[^&]+/ig, ''); if (hashParams === '#') hashParams = '';
@@ -672,7 +639,6 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
         if (isStrict && v.duration && !isNaN(v.duration) && v.duration !== Infinity) key += '_' + Math.floor(v.duration);
         return key;
     };
-
     const saveProgress = (v) => {
         if (!v || isNaN(v.duration) || v.duration <= 5 || v.currentTime < 2) return;
         if (v.dataset.gtIsPreview === 'true') return; 
@@ -683,7 +649,6 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
         if (keys.length > 1000) { keys.sort((a, b) => history[b].ts - history[a].ts); let newHistory = {}; for (let i = 0; i < 1000; i++) newHistory[keys[i]] = history[keys[i]]; history = newHistory; }
         GM_setValue('gt_video_history', history);
     };
-
     // ========== 同名剧集自动跳过片头/片尾 ==========
     // 从页面标题提取剧集名（去掉集数、季数等）
     const getSeriesKey = () => {
@@ -708,14 +673,12 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
             return host + '|' + title.slice(0, 80);
         } catch (e) { return null; }
     };
-
     const getSeriesSkip = () => {
         const key = getSeriesKey();
         if (!key) return null;
         const all = GM_getValue('gt_series_skip', {});
         return all[key] || null;
     };
-
     const setSeriesSkip = (field, seconds) => {
         const key = getSeriesKey();
         if (!key) return false;
@@ -734,7 +697,6 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
         GM_setValue('gt_series_skip', all);
         return true;
     };
-
     // 清除某剧的某一条记录（intro=片头 / outro=片尾）；两条都清完则整部剧从列表删除
     const clearSeriesSkipField = (key, field) => {
         if (!key) return false;
@@ -746,7 +708,6 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
         GM_setValue('gt_series_skip', all);
         return true;
     };
-
     // 自动跳过逻辑（片头：开播附近跳过；片尾：到点跳到结尾）
     const tryAutoSkip = (video) => {
         if (!video || video.dataset.gtIsPreview === 'true') return;
@@ -755,7 +716,6 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
         const dur = video.duration;
         if (!dur || isNaN(dur) || dur < 60) return;
         const t = video.currentTime;
-
         // 片头：仅在开播前 20 秒内且尚未跳过时生效
         if (conf.intro > 5 && t < 20 && t < conf.intro - 1 && !video.dataset.gtIntroSkipped) {
             video.currentTime = conf.intro;
@@ -770,7 +730,6 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
             showMsg(i18n.skipOutro || '已跳过片尾', video);
         }
     };
-
     // ===== 自定义视频站白名单（v100.2.4）：面板可增删/导入导出，命中则无视门户黑名单，子域自动包含 =====
     const WL_KEY = 'gt_hosts_wl';
     const normHost = (v) => String(v || '').trim().toLowerCase()
@@ -833,7 +792,6 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
         document.body.appendChild(a); a.click();
         setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
     };
-
 /* ==== 名单：一键加入白名单 / 黑名单（常驻菜单）====
  * 陌生站点的悬浮面板打不开、或整站被默认规则挡住时，仍可从油猴/扩展菜单一键把本站
  * 加进白名单（强制启用）或黑名单（强制不启用）；只有这三个名单菜单常驻，其余功能照旧按站点条件启动。
@@ -911,7 +869,6 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     } catch (e) {}
 };
 __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().filter((x) => x !== h)); });
-
     let sniffedUrl = ''; const mediaReg = /\.(m3u8|mpd|mp4|webm|flv)(\?|$)/i;
     // 敏感域名/路径：不挂钩 fetch/XHR，避免在登录/支付/银行页做网络嗅探
     const SENSITIVE_HOST_RE = /(?:alipay\.|tenpay\.|paypal\.|stripe\.|unionpay\.|icbc\.|ccb\.com|boc\.cn|abchina\.|cmbchina\.|bankcomm\.|spdb\.|cmbc\.|cebbank\.|psbc\.|accounts\.google|login\.microsoftonline|login\.live\.com|id\.apple\.com|passport\.|signin\.|checkout\.|pay\.weixin|facebook\.com|\.fb\.com|instagram\.com|threads\.net|reddit\.com|zhihu\.com|csdn\.net|xiaohongshu\.com|pinterest\.com|weibo\.com|tieba\.baidu\.com|douyin\.com|iesdouyin\.com|kuaishou\.com|gifshow\.com|tiktok\.com|ixigua\.com|weishi\.qq\.com|haokan\.baidu\.com|huoshan\.com|pipix\.com|kwai\.com|snackvideo\.com|likee\.video|x\.com$|twitter\.com|spotify\.com|soundcloud\.com|tidal\.com|deezer\.com|pandora\.com|mixcloud\.com|audiomack\.com|music\.youtube\.com|music\.apple\.com|music\.amazon\.com|music\.163\.com|y\.qq\.com|kugou\.com|kuwo\.cn|music\.migu\.cn|linkedin\.com|tumblr\.com|discord\.com|discordapp\.com|slack\.com|whatsapp\.com|telegram\.org|^t\.me$|v2ex\.com|juejin\.cn|segmentfault\.com|jianshu\.com|cnblogs\.com|oschina\.net|stackoverflow\.com|stackexchange\.com|quora\.com|medium\.com|sspai\.com|hupu\.com|ngabbs\.com|nga\.cn|chat\.openai\.com|chatgpt\.com|claude\.ai|gemini\.google\.com|tongyi\.aliyun\.com|yiyan\.baidu\.com|xinghuo\.xfyun\.cn|kimi\.moonshot\.cn|doubao\.com|yuanbao\.tencent\.com|docs\.google\.com|sheets\.google\.com|slides\.google\.com|drive\.google\.com|dropbox\.com|evernote\.com|yinxiang\.com|wolai\.com|flowus\.cn|notion\.so|yuque\.com|feishu\.cn|larksuite\.com|dingtalk\.com|office\.com|office365\.com|sharepoint\.com|onedrive\.com|gmail\.com|mail\.google\.com|outlook\.com|outlook\.live\.com|mail\.163\.com|mail\.126\.com|mail\.qq\.com|mail\.sina\.com\.cn|proton\.me|protonmail\.com|1password\.com|lastpass\.com|bitwarden\.com|dashlane\.com|recaptcha\.|hcaptcha\.com|geetest\.com|funcaptcha\.com|arkoselabs\.com|wikipedia\.org|wikimedia\.org|baike\.baidu\.com|gov\.cn$)/i;
@@ -977,9 +934,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         installNetworkHooks();
         if (typeof installGestureHooks === 'function') installGestureHooks();
     };
-
     const broadcastMsg = (msg) => { try { window.top.postMessage(msg, '*'); } catch(e){} try { document.querySelectorAll('iframe').forEach(f => { try { f.contentWindow.postMessage(msg, '*'); } catch(e){} }); } catch(e){} };
-
     let _cachedTopHost = null;
     const getTopHost = () => {
         if (_cachedTopHost) return _cachedTopHost;
@@ -989,7 +944,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             return _cachedTopHost = window.location.host; 
         } catch(e) { return _cachedTopHost = window.location.host; }
     };
-
     const getSiteMargin = () => { const margins = GM_getValue('gt_ui_margins', {}); return margins[getTopHost()] || 0; };
     const setSiteMargin = (val) => { const margins = GM_getValue('gt_ui_margins', {}); const host = getTopHost(); if (val === 0) delete margins[host]; else margins[host] = val; GM_setValue('gt_ui_margins', margins); };
     const getSiteXMode = () => { const modes = GM_getValue('gt_x_mode_sites', {}); const val = modes[getTopHost()]; if (val === true) return 1; if (val === false || val === undefined) return 0; return parseInt(val) || 0; };
@@ -1001,7 +955,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
     // --- 悬浮窗控制钩子 ---
     const getActiveFloatIcons = () => { const sMap = GM_getValue('gt_float_sites', {}); if (sMap[getTopHost()]) return sMap[getTopHost()]; return GM_getValue('gt_float_global', []); };
     const floatMap = { 'shot': 'gt-shot-btn', 'fit': 'gt-fit-btn', 'pip': 'gt-pip-btn', 'lock': 'gt-lock-btn', 'mode': 'gt-mode-btn', 'copy': 'gt-copy-btn' };
-
     // v112.7.4：底部功能钮 / 右侧信息项 清单
     const BTN_LIST = [
         { key: 'rotate', cls: 'gt-rotate-btn' },
@@ -1023,20 +976,17 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         { key: 'copy', cls: 'gt-copy-btn' },
     ];
     const INFO_LIST = ['minimal', 'speed', 'remain', 'progress', 'clock'];
-
     const readObj = (k, def) => { try { const v = GM_getValue(k, def); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : def; } catch(e){ return def; } };
     const defaultBtnVis = () => { const o = {}; BTN_LIST.forEach(b => o[b.key] = b.key !== 'copy'); return o; };
     const defaultInfoVis = () => ({ minimal: false, speed: false, remain: false, progress: false, clock: true });
     const readBtnVis = () => Object.assign({}, defaultBtnVis(), readObj('gt_btn_vis', {}));
     const readInfoVis = () => Object.assign({}, defaultInfoVis(), readObj('gt_info_vis', {}));
     const readNum = (k, def) => { const v = Number(GM_getValue(k, def)); return isFinite(v) ? v : def; };
-
     const applyXModeCss = () => {
         const mode = getSiteXMode(); const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement || document.querySelector('.gt-fullscreen-active'));
         const allow = (mode === 3) || (mode === 1 && !isFS) || (mode === 2 && isFS);
         document.documentElement.style.setProperty('--gt-touch-action', allow ? 'pan-y' : 'none', 'important');
     };
-
     // v112.5：进度条自定义（渐变色 / 第二色 / 宽度）。统一走 CSS 变量，跨帧用 postMessage 同步
     const PB_HEIGHT_MIN = 1, PB_HEIGHT_MAX = 12, PB_HEIGHT_DEF = 3, PB_COLOR2_DEF = '#7C4DFF';
     const pbCssVars = (root, o) => {
@@ -1068,7 +1018,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             siteOnly: !!s,
         };
     };
-
     if (document.documentElement) {
         document.documentElement.style.setProperty('--gt-margin-x', getSiteMargin() + 'px', 'important'); applyXModeCss();
         const _pbLook = readPbLook();
@@ -1077,10 +1026,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         pbCssVars(document.documentElement, _pbLook);
         document.documentElement.style.setProperty('--gt-pb-opacity', initPbOpacity, 'important'); document.documentElement.style.setProperty('--gt-pb-display-w', GM_getValue('gt_pb_windowed', true) ? 'block' : 'none', 'important'); document.documentElement.style.setProperty('--gt-pb-display-f', GM_getValue('gt_pb_fullscreen', true) ? 'block' : 'none', 'important');
     }
-
     function applyBufferSetting() { const val = GM_getValue('gt_buffer_sec', 0); if (val === 0) return; try { if (window.Hls && window.Hls.DefaultConfig) { window.Hls.DefaultConfig.maxBufferLength = val; window.Hls.DefaultConfig.maxMaxBufferLength = val * 2; } } catch(e){} }
     applyBufferSetting();
-
     const checkNativeMediaPage = () => {
         if (!document.body) return null; const vids = document.querySelectorAll('video');
         if (vids.length === 1 && vids[0].parentNode === document.body) {
@@ -1093,7 +1040,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         } return null;
     };
     let nativeVideoEl = checkNativeMediaPage();
-
     const isPreviewVideo = (v) => {
         if (!v) return false;
         if (!v.hasAttribute('controls') && (v.loop || v.hasAttribute('loop')) && (v.muted || v.hasAttribute('muted'))) return true;
@@ -1109,7 +1055,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const isSilentAuto = !v.hasAttribute('controls') && (v.muted || v.hasAttribute('muted')) && (v.autoplay || v.hasAttribute('autoplay'));
         if (isSilentAuto && rect.width > 0 && rect.width < 640) return true; return false;
     };
-
     const getDeviceScale = (containerH, isPreview, isNativeFull = false) => {
         if (isPreview) return 0.5; let logicalW = GM_getValue('gt_logical_w', 0); let innerW = window.innerWidth, screenW = Math.min(window.screen.width, window.screen.height);
         if ('ontouchstart' in window || navigator.maxTouchPoints > 0) { if (logicalW === 0 || Math.abs(logicalW - screenW) > 50) { if (screenW < 600) { logicalW = screenW; GM_setValue('gt_logical_w', logicalW); } else if (logicalW === 0) logicalW = 400; } }
@@ -1117,7 +1062,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         if (isMobileHW && innerW >= 800) { let fullScale = innerW / logicalW; if (containerH > 0 && !isNativeFull) { let maxAllowedScale = (containerH - 40) / 180; scale = Math.min(fullScale, Math.max(1.0, maxAllowedScale)); } else scale = fullScale; }
         return scale;
     };
-
     const applyFixedScale = (root, video, uiLayer, forceFixed = false) => {
         if (!uiLayer || !uiLayer.id) return;
         const containerH = (root ? root.clientHeight : 0) || video.clientHeight || window.innerHeight;
@@ -1129,7 +1073,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             styleEl.textContent = newCss;
         }
     };
-
     window.addEventListener('message', (e) => {
         if (e.data && e.data.type === 'gt_lock_orientation') { if (screen.orientation && screen.orientation.lock) screen.orientation.lock(e.data.dir).catch(()=>{}); } 
         else if (e.data && e.data.type === 'gt_unlock_orientation') { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } 
@@ -1154,10 +1097,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             } else document.querySelectorAll('.gt-ui-layer').forEach(el => el.classList.remove('gt-force-show'));
         }
     });
-
     const findUp = (el, selector) => { while (el && el !== document.body && el !== document.documentElement) { if (el.matches && el.matches(selector)) return el; el = el.parentNode || el.host; } return null; };
     const isExcludedZone = (e) => { const path = (typeof e.composedPath === 'function') ? e.composedPath() : []; if (path.length > 0) { for (let el of path) { if (el.matches && el.matches(IGNORE_TOUCH_SELECTORS)) return true; } return false; } return !!findUp(e.target, IGNORE_TOUCH_SELECTORS); };
-
     const getValidPlayerRoot = (video) => {
         let current = video.parentNode || (video.getRootNode && video.getRootNode().host) || video;
         let bestMatch = null, fallbackMatch = null, depth = 0;
@@ -1177,7 +1118,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         if (fsEl && fsEl !== document.body && fsEl !== document.documentElement) { if (fsEl.contains(video) || fsEl === video) return fsEl; }
         return root;
     };
-
     const isNakedForumVideo = (video) => {
         if (findUp(video, VIP_SELECTORS.replace(', iframe', ''))) return false;
         let p = video.parentNode; if (!p || p === document.body || p === document.documentElement) return true;
@@ -1185,13 +1125,11 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const pRect = p.getBoundingClientRect(), vRect = video.getBoundingClientRect();
         if (pRect.height - vRect.height > 50 || pRect.width - vRect.width > 50) return true; return false;
     };
-
     const findDeepVid = (root) => {
         if (!root) return null; let v = root.querySelector ? root.querySelector('video') : null; if (v) return v;
         let els = root.querySelectorAll ? root.querySelectorAll('*') : [];
         for (let el of els) { if (el.shadowRoot) { v = findDeepVid(el.shadowRoot); if (v) return v; } } return null;
     };
-
     const hijackFullscreenAPI = () => {
         const fsMethods = ['requestFullscreen', 'webkitRequestFullscreen', 'mozRequestFullScreen', 'msRequestFullscreen'];
         fsMethods.forEach(method => {
@@ -1214,7 +1152,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         });
     };
     hijackFullscreenAPI();
-
     // 引擎：悬浮窗动态排版与节点跨界回收
     const updateFloatBarPos = (video) => {
         if (!video || !video.gtFloatBar) return;
@@ -1226,14 +1163,12 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             bar.style.display = 'none';
             return;
         }
-
         // 【修复2b】：参照物改为视频外部包裹容器，防止视频 transform 形变时导致胶囊错位乱跑
         const baseEl = (video.gtRoot && video.gtRoot !== document.body && video.gtRoot !== document.documentElement) ? video.gtRoot : video.parentNode || video;
         const rect = baseEl.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) {
             bar.style.display = 'none'; return;
         }
-
         bar.style.display = 'flex';
         const spaceBelow = window.innerHeight - rect.bottom;
         const spaceAbove = rect.top;
@@ -1248,15 +1183,12 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         } else {
             top = rect.bottom - barHeight - gap; 
         }
-
         let rightEdge = Math.min(rect.right, window.innerWidth);
         let rightDist = window.innerWidth - rightEdge;
         rightDist = Math.max(0, rightDist) + gap;
-
         bar.style.top = `${top}px`;
         bar.style.right = `${rightDist}px`;
     };
-
     let isTrackingLayout = false;
     const syncAllFloatBars = () => {
         if (isTrackingLayout) return;
@@ -1272,7 +1204,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
     };
     window.addEventListener('scroll', syncAllFloatBars, { passive: true });
     window.addEventListener('resize', syncAllFloatBars, { passive: true });
-
     const forceSyncFullscreenUI = () => {
         const sync = () => {
             const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
@@ -1293,7 +1224,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
     };
     
     document.addEventListener('fullscreenchange', forceSyncFullscreenUI); document.addEventListener('webkitfullscreenchange', forceSyncFullscreenUI); document.addEventListener('mozfullscreenchange', forceSyncFullscreenUI); document.addEventListener('MSFullscreenChange', forceSyncFullscreenUI); window.addEventListener('orientationchange', forceSyncFullscreenUI);
-
     // 离开页面 / 切后台时强制保存所有视频进度
     const flushAllProgress = () => {
         document.querySelectorAll('video').forEach(v => {
@@ -1307,7 +1237,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') flushAllProgress();
     });
-
     const toggleNativeFullscreen = (container, video) => {
         const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement) || container.classList.contains('gt-fullscreen-active');
         const fsBtn = container.querySelector(FS_BTN_SELECTORS);
@@ -1331,7 +1260,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         }
         setTimeout(() => { isSimulatingFS = false; }, 100);
     };
-
     const showMsg = (txt, video = null, duration = 800) => {
         let uiLayer = (video && video.gtUI) ? video.gtUI : (targetV ? targetV.gtUI : null); let t;
         if (uiLayer) {
@@ -1349,7 +1277,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         t.innerText = txt; t.classList.add('show');
         if (t.gtTimer) clearTimeout(t.gtTimer); t.gtTimer = setTimeout(() => t.classList.remove('show'), duration);
     };
-
     const applyTogglePos = (btn, side, cw, ch) => {
         const host = getTopHost();
         const posMap = GM_getValue('gt_btn_pos_sites', {});
@@ -1378,7 +1305,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const minY = edgeGapY;
         const maxY = ch - bHeight - edgeGapY;
         currentY = Math.max(minY, Math.min(maxY, currentY));
-
         let currentX = 0;
         let currentRight = 0;
         
@@ -1401,7 +1327,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         btn.style.setProperty('top', `${currentY}px`, 'important');
         btn.style.setProperty('margin', '0', 'important');
     };
-
     const refreshInfoChips = (v) => {
         if (!v || !v.gtUI) return;
         const infoCol = v.gtUI.querySelector('.gt-info-col');
@@ -1416,13 +1341,11 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         };
         INFO_LIST.forEach(k => { const chip = infoCol.querySelector('[data-info="' + k + '"]'); if (chip) chip.innerHTML = fmt(k); });
     };
-
     setInterval(() => {
         document.querySelectorAll('video').forEach(v => {
             if (v.gtUI && v.gtRoot) refreshInfoChips(v);
         });
     }, 1000);
-
     const makeToggleDraggable = (btn, side) => {
         let isDragging = false, dragHasMoved = false, startX, startY, initLeft, initTop;
         const inRow = () => !!(btn.parentNode && btn.parentNode.classList && btn.parentNode.classList.contains('gt-action-row'));
@@ -1491,11 +1414,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 isDragging = false; dragHasMoved = false;
             }
         }, {passive: false, capture: true});
-
         ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'contextmenu', 'dblclick'].forEach(evt => {
             btn.addEventListener(evt, e => { e.stopPropagation(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
         });
-
         btn.addEventListener('click', e => {
             e.stopPropagation(); e.stopImmediatePropagation();
             if (isDragging || dragHasMoved) { e.preventDefault(); return; }
@@ -1509,19 +1430,16 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             }
         }, {capture: true});
     };
-
     MP.reg(() => i18n.menuCopy, () => {
         const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || document.querySelector('.gt-fullscreen-active');
         if (window.top !== window && !fsEl) return;
         if (window.top === window && fsEl && fsEl.tagName === 'IFRAME') return;
-
         if (sniffedUrl) { GM_setClipboard(sniffedUrl); showMsg(i18n.copySniffed); return; }
         let v = targetV || findDeepVid(document);
         if (!v) { showMsg(i18n.noVideo); return; }
         let src = v.src; if (!src || src.startsWith('blob:')) { const s = v.querySelector('source'); if (s && s.src) src = s.src; }
         if (src && !src.startsWith('blob:')) { GM_setClipboard(src); showMsg(i18n.copyVid); } else { GM_setClipboard(window.location.href); showMsg(i18n.copyWeb); }
     });
-
     const toggleAdBlockStyles = (enable) => {
         let styleEl = document.getElementById('gt-adblock-style');
         if (enable) {
@@ -1569,18 +1487,14 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         }
     };
     let hasInjectedAdblock = false;
-
     // 切语言重建面板时保留未保存的草稿与当前页签
     let gtKeepDraft = null;
     let gtKeepView = 'main';
-
     const openSettingsPanel = () => {
         if (document.getElementById('gt-settings-overlay')) return;
-
         const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || document.querySelector('.gt-fullscreen-active');
         if (window.top !== window && !fsEl) return; 
         if (window.top === window && fsEl && fsEl.tagName === 'IFRAME') return; 
-
         const host = getTopHost();
         const pbSites = GM_getValue('gt_pb_sites', {});
         const isPbSpec = !!pbSites[host];
@@ -1591,7 +1505,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const sGesMap = GM_getValue('gt_gestures_sites', {});
         const isGesSpec = !!sGesMap[host];
         const activeGes = isGesSpec ? sGesMap[host] : gGes;
-
         const originalState = {
             resume: GM_getValue('gt_resume_playback', true),
             adblock: GM_getValue('gt_block_ads', true),
@@ -1620,23 +1533,19 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             infoMR: readNum('gt_info_mr', 10),
             infoMT: readNum('gt_info_mt', 10)
         };
-
         const sFloatMap = GM_getValue('gt_float_sites', {});
         const isFloatSpec = !!sFloatMap[host];
         originalState.floatSiteOnly = isFloatSpec;
         originalState.floatIcons = [...getActiveFloatIcons()];
-
         let draftState = { ...originalState };
         draftState.ges = { ...originalState.ges };
         draftState.btnVis = { ...originalState.btnVis };
         draftState.infoVis = { ...originalState.infoVis };
         draftState.floatIcons = [...originalState.floatIcons];
         if (gtKeepDraft) { draftState = gtKeepDraft; gtKeepDraft = null; }
-
         const overlay = document.createElement('div');
         overlay.id = 'gt-settings-overlay';
         overlay.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:2147483647;background:rgba(0,0,0,0.1);display:flex;align-items:center;justify-content:center;';
-
         const style = document.createElement('style');
         style.textContent = `
             .gt-panel { background: rgba(20,20,20,0.25); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff; width: 90%; max-width: 360px; border-radius: 16px; font-family: system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15); display: flex; flex-direction: column; overflow: hidden; height: 78vh; max-height: 550px; min-height: 350px; }
@@ -1656,14 +1565,12 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             .gt-fold { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #cbd5e1; font-size: 17px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
             .gt-panel.is-collapsed { height: auto; min-height: 0; max-height: none; }
             .gt-panel.is-collapsed .gt-view-container { display: none; }
-
             .gt-view-header { padding: 20px 20px 10px; flex-shrink: 0; }
             .gt-panel-title { font-size: 18px; font-weight: 700; text-align: center; letter-spacing: 0.5px; margin: 0; }
             .gt-scroll-area { flex: 1; overflow-y: auto; padding: 0 20px; overscroll-behavior: contain; min-height: 0; }
             .gt-scroll-area::-webkit-scrollbar { width: 4px; }
             .gt-scroll-area::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
             .gt-footer { padding: 15px 20px; flex-shrink: 0; background: rgba(0,0,0,0.2); border-top: 1px solid rgba(255,255,255,0.05); }
-
             .gt-group { background: rgba(0,0,0,0.25); border-radius: 12px; padding: 10px 15px; margin-bottom: 16px; }
             .gt-group-lbl { font-size: 13px; color: var(--gt-pb-color, ${CFG.progressBarColor}); font-weight: 600; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 6px; transition: color 0.2s; }
             .gt-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 15px; }
@@ -1676,39 +1583,30 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             .gt-toggle input:checked + .gt-slider { background-color: var(--gt-pb-color, ${CFG.progressBarColor}); }
             .gt-toggle input:checked + .gt-slider:before { transform: translateX(20px); }
             .gt-toggle input:disabled + .gt-slider { opacity: 0.4; cursor: not-allowed; }
-
             .gt-select { background: rgba(255,255,255,0.1); color: #fff; border: none; padding: 4px 8px; border-radius: 6px; font-size: 14px; outline: none; }
             .gt-select option { background: #333; color: #fff; }
-
             .gt-range { -webkit-appearance: none; width: 100px; background: transparent; }
             .gt-range::-webkit-slider-runnable-track { width: 100%; height: 4px; background: rgba(255,255,255,0.2); border-radius: 4px; }
             .gt-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--gt-pb-color, ${CFG.progressBarColor}); margin-top: -6px; }
-
             .gt-btn { width: 100%; padding: 12px; border-radius: 10px; color: #fff; text-align: center; font-size: 16px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; user-select: none; touch-action: manipulation; }
             .gt-btn-primary { background: linear-gradient(135deg, var(--gt-pb-color, ${CFG.progressBarColor}), #ff4081); box-shadow: 0 4px 15px rgba(255,102,153,0.3); }
             .gt-btn-nav { background: rgba(255,255,255,0.1); margin-bottom: 12px; display: flex; justify-content: space-between; padding: 12px 15px; }
             .gt-btn-secondary { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.1); }
             .gt-btn:active { opacity: 0.8; }
-
             .gt-color-picker { -webkit-appearance: none; border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; padding: 0; background: transparent; overflow: hidden; }
             .gt-color-picker::-webkit-color-swatch-wrapper { padding: 0; }
             .gt-color-picker::-webkit-color-swatch { border: 2px solid rgba(255,255,255,0.6); border-radius: 50%; }
-
             .gt-swatch-container { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
             .gt-swatch { width: 26px; height: 26px; border-radius: 50%; cursor: pointer; transition: transform 0.2s; position: relative; box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
             .gt-swatch:active { transform: scale(0.85); }
             .gt-swatch.active::after { content: ""; position: absolute; top: -3px; left: -3px; right: -3px; bottom: -3px; border: 2px solid #fff; border-radius: 50%; }
         `;
-
         const bufOptions = [0, 30, 60, 180, 300, 600, 900, 1800];
         const bufSelectHTML = bufOptions.map(v => `<option value="${v}" ${v === draftState.buf ? 'selected' : ''}>${v === 0 ? i18n.bufDefault : v + 's'}</option>`).join('');
-
         const xModeOptions = [0, 1, 2, 3];
         const xModeSelectHTML = xModeOptions.map(v => `<option value="${v}" ${v === draftState.xmode ? 'selected' : ''}>${i18n['xOpt' + v]}</option>`).join('');
-
         const btnVisHTML = BTN_LIST.map(b => `<div class="gt-row"><span>${i18n['bOpt_'+b.key]}</span><label class="gt-toggle"><input type="checkbox" class="gt-btn-vis-cb" value="${b.key}" ${draftState.btnVis[b.key] ? 'checked' : ''}><span class="gt-slider"></span></label></div>`).join('');
         const infoVisHTML = INFO_LIST.map(k => `<div class="gt-row"><span>${i18n['iOpt_'+k]}</span><label class="gt-toggle"><input type="checkbox" class="gt-info-vis-cb" value="${k}" ${draftState.infoVis[k] ? 'checked' : ''}><span class="gt-slider"></span></label></div>`).join('');
-
         const renderSwatches = () => {
             const defaultPreset = { c: CFG.progressBarColor.toUpperCase(), o: 0.9 };
             const allSwatches = [defaultPreset, ...pbHistory];
@@ -1718,7 +1616,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 return `<div class="gt-swatch ${isActive ? 'active' : ''}" data-color="${h.c}" data-opacity="${h.o}" style="background:${h.c}; opacity:${h.o};"></div>`;
             }).join('');
         };
-
         const dialog = document.createElement('div');
         dialog.className = 'gt-panel';
         
@@ -1806,7 +1703,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     </div>
                     <div class="gt-footer"><div class="gt-btn gt-btn-primary ui-close-btn">${i18n.btnClose}</div></div>
                 </div>
-
                 <div class="gt-view" id="view-pb">
                     <div class="gt-view-header"><div class="gt-panel-title">${i18n.lblPbSettings.replace('🎨 ', '')}</div></div>
                     <div class="gt-scroll-area">
@@ -1815,7 +1711,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                             <div class="gt-row"><span>${i18n.lblPbWindowed}</span><label class="gt-toggle"><input type="checkbox" id="ui-pb-win" ${draftState.pbWin ? 'checked' : ''}><span class="gt-slider"></span></label></div>
                             <div class="gt-row" style="margin-bottom: 0;"><span>${i18n.lblPbFullscreen}</span><label class="gt-toggle"><input type="checkbox" id="ui-pb-fs" ${draftState.pbFs ? 'checked' : ''}><span class="gt-slider"></span></label></div>
                         </div>
-
                         <div class="gt-group" style="margin-bottom: 10px;">
                             <div class="gt-row"><span>${i18n.lblPbPos}</span><select class="gt-select" id="ui-pb-pos"><option value="bottom" ${draftState.pbPos === 'top' ? '' : 'selected'}>${i18n.posBottom}</option><option value="top" ${draftState.pbPos === 'top' ? 'selected' : ''}>${i18n.posTop}</option></select></div>
                             <div class="gt-row"><span>${i18n.lblPbColor}</span><input type="color" class="gt-color-picker" id="ui-pb-color" value="${draftState.pbColor}"></div>
@@ -1826,7 +1721,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                             <div style="font-size:12px; color:rgba(255,255,255,0.6); margin-top:12px; border-top:1px dashed rgba(255,255,255,0.1); padding-top:10px;">${i18n.lblPbHistory}</div>
                             <div class="gt-swatch-container" id="ui-pb-swatches">${renderSwatches()}</div>
                         </div>
-
                         <div class="gt-group" style="margin-bottom: 20px;">
                             <div class="gt-group-lbl">${i18n.groupSite}</div>
                             <div class="gt-row" style="margin-bottom: 0;"><span>${i18n.lblPbSiteOnly}</span><label class="gt-toggle"><input type="checkbox" id="ui-pb-site" ${draftState.pbSiteOnly ? 'checked' : ''}><span class="gt-slider"></span></label></div>
@@ -1839,7 +1733,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         </div>
                     </div>
                 </div>
-
                 <div class="gt-view" id="view-ges">
                     <div class="gt-view-header"><div class="gt-panel-title">${i18n.lblGesSettings.replace('✋ ', '')}</div></div>
                     <div class="gt-scroll-area">
@@ -1864,7 +1757,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         </div>
                     </div>
                 </div>
-
                 <div class="gt-view" id="view-float">
                     <div class="gt-view-header"><div class="gt-panel-title">${i18n.lblFloatSettings.replace('🪟 ', '')}</div></div>
                     <div class="gt-scroll-area">
@@ -1886,10 +1778,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         </div>
                     </div>
                 </div>
-
             </div>
         `);
-
         overlay.style.cssText = 'position:fixed !important; top:0 !important; left:0 !important; width:100vw !important; height:100vh !important; z-index:2147483647 !important; background:rgba(0,0,0,0.4) !important; display:flex !important; align-items:center !important; justify-content:center !important; margin:0 !important; padding:0 !important;';
         
         overlay.appendChild(style);
@@ -1897,9 +1787,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         
         const topEl = document.fullscreenElement || document.webkitFullscreenElement || document.querySelector('.gt-fullscreen-active') || document.documentElement || document.body;
         topEl.appendChild(overlay);
-
         broadcastMsg({ type: 'gt_force_show_ui', show: true });
-
         const gtTabs = Array.from(dialog.querySelectorAll('.gt-tab'));
         const setGtView = (v) => {
             dialog.classList.toggle('show-pb', v === 'pb');
@@ -1994,7 +1882,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             }, { passive: false });
             document.addEventListener('pointerup', () => { if (drag && drag.decided) dialog.__gtJustDragged = Date.now(); drag = null; }, true);
         })();
-
         const btnPb = dialog.querySelector('#btn-goto-pb');
         const btnGes = dialog.querySelector('#btn-goto-ges');
         const btnFloat = dialog.querySelector('#btn-goto-float');
@@ -2042,7 +1929,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     });
                 });
             };
-
             // 剧集片头/片尾记录列表：按剧名分组，每条可单条清除
             const seriesListEl = dialog.querySelector('#ui-series-list');
             if (seriesListEl) {
@@ -2080,7 +1966,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 };
                 renderSeries();
             }
-
             const add = (raw) => {
                 const incoming = wlParseHostsText(raw);
                 if (!incoming.length) { try { showMsg(i18n.wlBad); } catch (err) {} return; }
@@ -2130,13 +2015,11 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             });
             render();
         })();
-
         dialog.querySelectorAll('.btn-back-main').forEach(btn => {
             const handler = (e) => { e.preventDefault(); e.stopPropagation(); dialog.classList.remove('show-pb', 'show-ges', 'show-float'); setGtView('main'); };
             btn.addEventListener('click', handler);
             btn.addEventListener('touchend', handler);
         });
-
         const floatCbs = dialog.querySelectorAll('.gt-float-cb');
         const updateFloatCbState = () => {
             let checkedCount = Array.from(floatCbs).filter(c => c.checked).length;
@@ -2146,7 +2029,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         floatCbs.forEach(cb => cb.addEventListener('change', updateFloatCbState));
         updateFloatCbState();
         dialog.querySelector('#ui-float-site').addEventListener('change', e => { draftState.floatSiteOnly = e.target.checked; });
-
         const pushPbState = () => {
             pbCssVars(dialog, { color: draftState.pbColor, color2: draftState.pbColor2, grad: draftState.pbGrad, height: draftState.pbHeight });
             dialog.style.setProperty('--gt-pb-color', draftState.pbColor);
@@ -2156,7 +2038,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             bindSwatchEvents(); 
             broadcastMsg({ type: 'gt_pb_update', win: draftState.pbWin, fs: draftState.pbFs, color: draftState.pbColor, color2: draftState.pbColor2, grad: draftState.pbGrad, height: draftState.pbHeight, opacity: draftState.pbOpacity, pos: draftState.pbPos });
         };
-
         const applyArr = () => { broadcastMsg({ type: 'gt_col_update' }); };
         dialog.querySelector('#ui-btn-layout').addEventListener('change', e => { draftState.btnLayout = parseInt(e.target.value, 10) || 0; applyArr(); });
         const bindMargin = (id, valId, key) => { const el = dialog.querySelector('#' + id); const val = dialog.querySelector('#' + valId); if (!el) return; el.addEventListener('input', e => { draftState[key] = parseInt(e.target.value, 10) || 0; if (val) val.innerText = draftState[key]; applyArr(); }); };
@@ -2174,7 +2055,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         
         const pbColorInput = dialog.querySelector('#ui-pb-color');
         pbColorInput.addEventListener('input', (e) => { draftState.pbColor = e.target.value; pushPbState(); });
-
         const pbOpaInput = dialog.querySelector('#ui-pb-opacity');
         const pbOpaVal = dialog.querySelector('#ui-pb-opa-val');
         pbOpaInput.addEventListener('input', (e) => {
@@ -2182,7 +2062,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             pbOpaVal.innerText = Math.round(draftState.pbOpacity * 100);
             pushPbState();
         });
-
         // v112.5：渐变色开关 / 渐变第二色 / 进度条宽度
         dialog.querySelector('#ui-pb-grad').addEventListener('change', (e) => {
             draftState.pbGrad = e.target.checked;
@@ -2202,7 +2081,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             pbHVal.innerText = v;
             pushPbState();
         });
-
         const bindSwatchEvents = () => {
             dialog.querySelectorAll('.gt-swatch').forEach(sw => {
                 sw.addEventListener('click', (e) => {
@@ -2216,7 +2094,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             });
         };
         bindSwatchEvents();
-
         dialog.querySelector('#ui-resume').addEventListener('change', (e) => { draftState.resume = e.target.checked; });
         dialog.querySelector('#ui-adblock').addEventListener('change', (e) => { draftState.adblock = e.target.checked; toggleAdBlockStyles(draftState.adblock); });
         dialog.querySelector('#ui-boost').addEventListener('change', (e) => { draftState.boost = e.target.checked; });
@@ -2226,7 +2103,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             draftState.xmode = parseInt(e.target.value); 
             broadcastMsg({ type: 'gt_xmode_update', val: draftState.xmode }); 
         });
-
         const marginSlider = dialog.querySelector('#ui-margin');
         const marginVal = dialog.querySelector('#ui-margin-val');
         marginSlider.addEventListener('input', (e) => {
@@ -2235,12 +2111,10 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             document.documentElement.style.setProperty('--gt-margin-x', draftState.margin + 'px', 'important');
             broadcastMsg({ type: 'gt_margin_update', val: draftState.margin, save: false });
         });
-
         ['dblSeek', 'dblFs', 'long', 'swpSeek', 'swpVol', 'swpBri', 'pinch'].forEach(k => {
             dialog.querySelector(`#ui-ges-${k}`).addEventListener('change', e => { draftState.ges[k] = e.target.checked; });
         });
         dialog.querySelector('#ui-ges-site').addEventListener('change', e => { draftState.gesSiteOnly = e.target.checked; });
-
         const closeAndRevert = () => {
             toggleAdBlockStyles(originalState.adblock);
             broadcastMsg({ type: 'gt_xmode_update', val: originalState.xmode });
@@ -2262,7 +2136,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             broadcastMsg({ type: 'gt_force_show_ui', show: false });
             overlay.remove();
         };
-
         const saveAndClose = () => {
             GM_setValue('gt_resume_playback', draftState.resume);
             GM_setValue('gt_block_ads', draftState.adblock);
@@ -2283,7 +2156,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             GM_setValue('gt_btn_mt', draftState.btnMT);
             GM_setValue('gt_info_mr', draftState.infoMR);
             GM_setValue('gt_info_mt', draftState.infoMT);
-
             if (draftState.pbSiteOnly) {
                 pbSites[host] = { color: draftState.pbColor, opacity: draftState.pbOpacity, grad: draftState.pbGrad !== false, color2: draftState.pbColor2, height: draftState.pbHeight };
                 GM_setValue('gt_pb_sites', pbSites);
@@ -2296,7 +2168,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 GM_setValue('gt_pb_color2', draftState.pbColor2);
                 GM_setValue('gt_pb_height', draftState.pbHeight);
             }
-
             if (draftState.gesSiteOnly) {
                 sGesMap[host] = draftState.ges;
                 GM_setValue('gt_gestures_sites', sGesMap);
@@ -2305,7 +2176,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 GM_setValue('gt_gestures_sites', sGesMap);
                 GM_setValue('gt_gestures_global', draftState.ges);
             }
-
             if (draftState.floatSiteOnly) {
                 sFloatMap[host] = draftState.floatIcons;
                 GM_setValue('gt_float_sites', sFloatMap);
@@ -2314,7 +2184,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 GM_setValue('gt_float_sites', sFloatMap);
                 GM_setValue('gt_float_global', draftState.floatIcons);
             }
-
             const defaultPreset = { c: CFG.progressBarColor.toUpperCase(), o: 0.9 };
             let newHist = { c: draftState.pbColor.toUpperCase(), o: draftState.pbOpacity };
             
@@ -2324,7 +2193,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 if (pbHistory.length > 7) pbHistory.pop(); 
             }
             GM_setValue('gt_pb_history', pbHistory);
-
             applyBufferSetting();
             isAmbientEnabled = draftState.ambient;
             applyXModeCss(); 
@@ -2338,7 +2206,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             
             showMsg(i18n.btnClose, targetV);
         };
-
         dialog.querySelectorAll('.ui-close-btn').forEach(btn => {
             btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); saveAndClose(); });
             btn.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); saveAndClose(); });
@@ -2351,7 +2218,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             }, { capture: true, passive: false });
         });
     };
-
     // 剧集片头/片尾菜单
     const getActiveVideoForMenu = () => {
         if (targetV && document.contains(targetV)) return targetV;
@@ -2380,7 +2246,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             showMsg((i18n.setOutroOk || '已记录片尾开始: ') + formatTime(v.currentTime), v);
         }
     });
-
     const toggleOrientation = () => { 
         if (!screen.orientation) { showMsg('Rotation not supported', targetV); return; }
         const dir = screen.orientation.type.startsWith('landscape') ? 'portrait' : 'landscape';
@@ -2392,15 +2257,12 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             showMsg('Lock API missing', targetV);
         }
     };
-
     const getUICss = (S, uid, isNativeFull = false) => {
         const TS = S > 1.0 ? S * 0.75 : S;  
         const FS = S > 1.0 ? S * 0.5 : 1.0; 
         const nativeProgStyle = isNativeFull ? `height: 6px !important; bottom: env(safe-area-inset-bottom, 2px) !important;` : ``;
-
         const offX = `calc(${10 * S}px + var(--gt-margin-x, 0px))`;
         const fsOffX = `calc(20px + var(--gt-margin-x, 0px))`;
-
         return `
         #${uid} { position: absolute !important; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none !important; z-index: 2147483647 !important; }
         #${uid} .gt-mini-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: var(--gt-pb-h, 3px); background: rgba(255,255,255,0.15); z-index: 2147483640; pointer-events: none; overflow: hidden; transition: height 0.2s, opacity 0.3s; box-shadow: 0 -1px 1px rgba(0,0,0,0.2); ${nativeProgStyle} opacity: var(--gt-pb-opacity, 0.9) !important; display: var(--gt-pb-display-w, block) !important; }
@@ -2409,7 +2271,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         #${uid} .gt-mini-progress .gt-buffer { position: absolute; height: 100%; left: 0; top: 0; width: 0%; transition: width 0.2s linear; z-index: 15; background: rgba(255,255,255,0.4) !important; border-right: 1px solid rgba(255,255,255,0.9); box-shadow: 1px 0 3px rgba(0,0,0,0.5); pointer-events: none; }
         #${uid} .gt-mini-progress .gt-fill { position: relative; height: 100%; width: 0%; transition: width 0.1s linear; z-index: 20; background-image: var(--gt-pb-fill, linear-gradient(90deg, var(--gt-pb-color, ${CFG.progressBarColor}) 0%, var(--gt-pb-color-2, ${PB_COLOR2_DEF}) 100%)) !important; background-color: var(--gt-pb-solid, transparent) !important; background-size: 100vw 100% !important; background-repeat: no-repeat !important; box-shadow: 0 0 4px var(--gt-pb-color, ${CFG.progressBarColor}) !important; }
         #${uid} .gt-mini-progress .gt-seek-marker { position: absolute; top: -1px; width: 2px; height: calc(100% + 2px); background: #fff !important; z-index: 25; pointer-events: none; box-shadow: 0 0 6px #fff !important; transition: left 0.1s, opacity 0.2s; }
-
         :fullscreen #${uid} .gt-mini-progress, .gt-fullscreen-active #${uid} .gt-mini-progress { height: calc(var(--gt-pb-h, 3px) * 1.5) !important; display: var(--gt-pb-display-f, block) !important; }
         #${uid} .gt-mini-progress.gt-pos-top { top: 0 !important; bottom: auto !important; box-shadow: 0 1px 1px rgba(0,0,0,0.2) !important; }
         
@@ -2443,7 +2304,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         #${uid} .gt-toggle-btn span { font-size: ${11 * S}px; font-weight: 800; font-family: system-ui; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap !important; padding: 0 !important; }
         #${uid} .gt-info-mode { background: transparent !important; color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.8); border: none !important; }
         #${uid} .gt-classic-mode { background: transparent !important; color: #fff !important; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8)); border: none !important; }
-
         /* 多彩功能钮：各钮分色背景，图标保持白色 */
         #${uid} .gt-rotate-btn { background: rgba(74,144,226,.78) !important; }
         #${uid} .gt-seek-mode-btn { background: rgba(23,184,166,.78) !important; }
@@ -2462,13 +2322,11 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         #${uid} .gt-reset-zoom-btn { background: rgba(78,141,156,.78) !important; }
         #${uid} .gt-xmode-btn { background: rgba(111,177,232,.78) !important; }
         #${uid} .gt-copy-btn { background: rgba(138,148,166,.78) !important; }
-
         /* 波浪排列：横排状态下功能钮上下交替错开（开关钮不参与） */
         #${uid} .gt-action-row .gt-btn-base:not(.gt-toggle-btn) { transform: none; }
         #${uid} .gt-action-row .gt-btn-base:not(.gt-toggle-btn):nth-child(odd) { transform: translateY(-5px); }
         #${uid} .gt-action-row .gt-btn-base:not(.gt-toggle-btn):nth-child(even) { transform: translateY(5px); }
         #${uid} .gt-action-row.gt-btn-single .gt-btn-base:not(.gt-toggle-btn) { transform: none !important; }
-
         /* 右侧信息竖列 */
         #${uid} .gt-info-col { position: absolute; top: var(--gt-info-mt, 10px); right: var(--gt-info-mr, 10px); display: flex; flex-direction: column; gap: 6px; align-items: flex-end; z-index: 2147483647; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
         #${uid}.gt-ui-visible .gt-info-col { opacity: 1; }
@@ -2489,7 +2347,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         #${uid} .gt-reset-speed-btn { top: ${(10 + 140) * S}px; left: ${offX}; width: auto !important; padding: 0 ${4 * S}px; }
         #${uid} .gt-ab-btn { top: ${10 * S}px; left: calc(${offX} + ${36 * S}px); width: ${36 * S}px !important; padding: 0 !important; }
         #${uid} .gt-abc-btn { top: ${10 * S}px; left: calc(${offX} + ${(36 + 40) * S}px); width: ${28 * S}px !important; padding: 0 !important; }
-
         #${uid} .gt-xmode-btn { display: none; }
         #${uid} .gt-shot-btn { top: ${10 * S}px; right: ${offX}; }
         #${uid} .gt-pip-btn { top: ${(10 + 28) * S}px; right: ${offX}; }
@@ -2516,7 +2373,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         :fullscreen #${uid} .gt-reset-speed-btn, .gt-fullscreen-active #${uid} .gt-reset-speed-btn { top: calc(20px + ${336 * FS}px) !important; left: ${fsOffX} !important; padding: 0 8px !important; }
         :fullscreen #${uid} .gt-ab-btn, .gt-fullscreen-active #${uid} .gt-ab-btn { top: 20px !important; left: calc(${fsOffX} + ${48 * FS}px) !important; width: ${48 * FS}px !important; padding: 0 !important; }
         :fullscreen #${uid} .gt-abc-btn, .gt-fullscreen-active #${uid} .gt-abc-btn { top: 20px !important; left: calc(${fsOffX} + ${(48 + 54) * FS}px) !important; width: ${36 * FS}px !important; padding: 0 !important; }
-
         :fullscreen #${uid} .gt-shot-btn, .gt-fullscreen-active #${uid} .gt-shot-btn { top: 20px !important; right: ${fsOffX} !important; }
         :fullscreen #${uid} .gt-pip-btn, .gt-fullscreen-active #${uid} .gt-pip-btn { top: calc(20px + ${48 * FS}px) !important; right: ${fsOffX} !important; }
         :fullscreen #${uid} .gt-xmode-btn, .gt-fullscreen-active #${uid} .gt-xmode-btn { display: flex !important; top: calc(20px + ${96 * FS}px) !important; right: ${fsOffX} !important; }
@@ -2595,7 +2451,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         #${uid} .gt-col-hidden, :fullscreen #${uid} .gt-col-hidden, .gt-fullscreen-active #${uid} .gt-col-hidden { display: none !important; opacity: 0 !important; pointer-events: none !important; transform: scale(0) !important; z-index: -999 !important; }
         `;
     };
-
     GM_addStyle(`
         :fullscreen { background-color: #000 !important; --gt-touch-action: none !important; }
         .gt-fullscreen-active { --gt-touch-action: none !important; }
@@ -2676,7 +2531,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             transform: scale(0.85) !important;
         }
     `);
-
     const SVG_LOCK = `<svg viewBox="0 0 24 24" width="100%" height="100%"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`;
     const SVG_UNLOCK = `<svg viewBox="0 0 24 24" width="100%" height="100%"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>`;
     const SVG_SPEED = `<svg viewBox="0 0 24 24" width="100%" height="100%"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>`;
@@ -2694,9 +2548,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
     const SVG_INTRO = `<svg viewBox="0 0 24 24" width="100%" height="100%"><line x1="5" y1="19" x2="5" y2="5"></line><polygon points="19 20 9 12 19 4"></polygon></svg>`;
     // 片尾开始点（终点标记）：右竖线 + 左向三角
     const SVG_OUTRO = `<svg viewBox="0 0 24 24" width="100%" height="100%"><line x1="19" y1="19" x2="19" y2="5"></line><polygon points="5 20 15 12 5 4"></polygon></svg>`;
-
     const getFS = () => document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
-
     const identify = (e) => {
         let targetVideo = null;
         let rootContainer = null;
@@ -2709,7 +2561,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         for (let el of path) {
             if (el.tagName === 'VIDEO') { targetVideo = el; break; }
         }
-
         if (!targetVideo && cx !== undefined && cy !== undefined) {
             const elements = document.elementsFromPoint(cx, cy) || [];
             for (let el of elements) {
@@ -2731,7 +2582,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         }
         
         if (!targetVideo) return null;
-
         if (targetVideo.gtRoot && document.contains(targetVideo.gtRoot)) {
             rootContainer = targetVideo.gtRoot;
         } else {
@@ -2740,16 +2590,12 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 targetVideo.gtRoot = rootContainer;
             }
         }
-
         if (!rootContainer || rootContainer === document.body || rootContainer === document.documentElement) return null;
-
         return { root: rootContainer, video: targetVideo };
     };
-
     const updateUIState = (root, video) => {
         if(!video || !video.gtUI) return;
         let uiLayer = video.gtUI;
-
         // 【修复2a】：扩充按钮查找范围，跨视频层和悬浮层双向寻址
         const getBtn = (cls) => uiLayer.querySelector(cls) || (video.gtFloatBar ? video.gtFloatBar.querySelector(cls) : null);
         const btnLock = getBtn('.gt-lock-btn'), btnMode = getBtn('.gt-mode-btn'), btnRot = getBtn('.gt-rotate-btn'), btnRst = getBtn('.gt-reset-speed-btn'), btnZoomRst = getBtn('.gt-reset-zoom-btn'), btnSeekMode = getBtn('.gt-seek-mode-btn'), btnSeekVal = getBtn('.gt-seek-val-btn'), btnJump = getBtn('.gt-jump-btn'), btnFit = getBtn('.gt-fit-btn'), btnShot = getBtn('.gt-shot-btn'), btnCopy = getBtn('.gt-copy-btn'), btnPip = getBtn('.gt-pip-btn');
@@ -2760,7 +2606,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const isFS = !!getFS() || root.classList.contains('gt-fullscreen-active');
         
         const vState = video.gtState;
-
         if(btnLock) btnLock.innerHTML = TT(vState.isScreenLocked ? SVG_LOCK : SVG_UNLOCK);
         if(btnMode) btnMode.innerHTML = TT(vState.pinchMode === 'speed' ? SVG_SPEED : SVG_ZOOM);
         if(btnSeekMode) btnSeekMode.innerHTML = TT(seekMode === 'sec' ? SVG_SEC : SVG_FRAME);
@@ -2795,7 +2640,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 btnAbc.classList.add('hidden-by-state');
             }
         }
-
         if (btnXMode) {
             const xMode = getSiteXMode();
             const isFsXModeOn = (xMode === 2 || xMode === 3);
@@ -2813,7 +2657,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             if(btnRst) { if(video && Math.abs((video.playbackRate || 1.0) - 1.0) > 0.05) btnRst.classList.remove('hidden-by-state'); else btnRst.classList.add('hidden-by-state'); }
             if(btnZoomRst) { if(vState && vState.scale > 1.0) btnZoomRst.classList.remove('hidden-by-state'); else btnZoomRst.classList.add('hidden-by-state'); }
         }
-
         const activeFloats = getActiveFloatIcons();
         
         // 【动画闪烁修复】：精准判定是否需要转移节点，避免反复插拔 DOM 导致动画重置
@@ -2846,14 +2689,11 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 }
             }
         });
-
         if (!isFS && activeFloats.length > 0 && video.gtFloatBar) {
             updateFloatBarPos(video);
         }
-
         const row = video.gtActionRow || uiLayer.querySelector('.gt-action-row');
         const isFloated = (clsName) => (!isFS && activeFloats.some(key => floatMap[key] === clsName));
-
         const btnVis = readBtnVis();
         const infoVis = readInfoVis();
         const btnLayout = readNum('gt_btn_layout', 0);
@@ -2862,12 +2702,10 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const btnMT = readNum('gt_btn_mt', 40);
         const infoMR = readNum('gt_info_mr', 10);
         const infoMT = readNum('gt_info_mt', 10);
-
         const tglL = uiLayer.querySelector('.gt-toggle-l');
         const tglR = uiLayer.querySelector('.gt-toggle-r');
         if (tglL) tglL.style.display = 'none';
         if (tglR) tglR.style.display = 'none';
-
         if (row) {
             row.style.setProperty('--gt-btn-ml', btnML + 'px');
             row.style.setProperty('--gt-btn-mr', btnMR + 'px');
@@ -2886,7 +2724,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 else el.style.removeProperty('display');
             });
         }
-
         // 右侧信息竖列
         let infoCol = uiLayer.querySelector('.gt-info-col');
         if (!infoCol) {
@@ -2902,7 +2739,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             chip.classList.toggle('gt-col-hidden', !infoVis[k]);
         });
         refreshInfoChips(video);
-
         try {
             const ctrlSel = '.ytp-chrome-bottom, .dplayer-controller, .vjs-control-bar, .bpx-player-control-wrap, .xgplayer-controls, .art-bottom, .plyr__controls, .prism-controlbar, .mui-player-controls, .tcplayer-controls, .controls_layer_1, .layout_bottom, .mgp_controls, .wrapper-bottom';
             let ctrl = null;
@@ -2912,17 +2748,14 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             uiLayer.style.setProperty('--gt-ctrl-h', (ctrlH > 0 ? Math.min(ctrlH, 120) : 46) + 'px');
         } catch (e) {}
     };
-
     const wakeUpUI = (root, video) => {
         if (!video || !video.gtUI) return; 
         const uiLayer = video.gtUI;
-
         uiLayer.classList.add('gt-ui-visible');
         if (video.gtFloatBar) {
             video.gtFloatBar.classList.add('gt-ui-visible');
             updateFloatBarPos(video);
         }
-
         updateUIState(root, video);
         
         if (video.gtUITimer) clearTimeout(video.gtUITimer); 
@@ -2942,7 +2775,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             if (video.gtUITimer) clearTimeout(video.gtUITimer); 
         }
     };
-
     // ===== 画面比例（cover / fill / contain）= v100.2.1 =====
     // 普通站点：脚本已经把 video 撑满自建 wrapper，直接改 object-fit 就好。
     // YouTube 这类站点：video 元素的盒子本身就贴着画面内容的比例，object-fit 再改也看不出来，
@@ -2954,7 +2786,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                       video.closest('.html5-video-player'));
         } catch (e) { return false; }
     };
-
     const getFitContainer = (video) => {
         try {
             const hvc = video.closest('.html5-video-container');
@@ -2964,7 +2795,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         } catch (e) {}
         return video.parentElement || null;
     };
-
     // 播放器画面区（真正显示画面的那块），YouTube 用它当目标框
     const getFitTarget = (video) => {
         try {
@@ -2973,7 +2803,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         } catch (e) {}
         return getFitContainer(video);
     };
-
     // 我们的 transform 走样式表（带 !important），站点用 style.transform=... 覆盖不掉，
     // 数值放在自定义属性 --gt-tf 里
     try {
@@ -2984,7 +2813,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             (document.head || document.documentElement).appendChild(st);
         }
     } catch (e) {}
-
     // 读站点自己原来的 transform（临时摘掉我们的规则，同一帧内立刻放回，不会闪）
     const readBaseTransform = (video) => {
         if (video.dataset.gtBase !== undefined) return video.dataset.gtBase || '';
@@ -2999,7 +2827,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         video.dataset.gtBase = base;
         return base;
     };
-
     // 只改 transform，不碰 width/height/position：站点自己按内容比例排版时不会互相拆台，
     // 也就不会再出现「拉伸 / 原样」来回跳。原始比例 = 不缩放，等于站点原生画面。
     const renderVideoTransform = (video, allowAdjust) => {
@@ -3070,7 +2897,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         }
         if (mode === 'contain') { try { delete video.dataset.gtFix; } catch (e) {} }
     };
-
     const applyVideoFit = (video, mode) => {
         if (!video) return;
         mode = (mode === 'cover' || mode === 'fill') ? mode : 'contain';
@@ -3082,7 +2908,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         if (mode === 'contain') { try { delete video.dataset.gtFix; } catch (e) {} }
         renderVideoTransform(video);
     };
-
     // 站点点尺寸/进全屏后重新算一次（只在算法结果变了才会真的写，不会来回抖）
     const reapplyFit = () => {
         try {
@@ -3093,7 +2918,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             }
         } catch (e) {}
     };
-
     const applyTransform = (video) => {
         if(!video || !video.gtState) return;
         const vState = video.gtState;
@@ -3112,10 +2936,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         video.style.setProperty('will-change', 'transform', 'important');
         video.style.transform = `translate(${vState.panX}px, ${vState.panY}px) scale(${vState.scale})`;
     };
-
     let pendingRate = null; let lastRateUpdateTime = 0;
     const setRateThrottled = (v, rate) => { pendingRate = rate; const now = Date.now(); if (now - lastRateUpdateTime > 150) { v.playbackRate = pendingRate; lastRateUpdateTime = now; pendingRate = null; } };
-
     const bindTap = (btn, handler) => {
         let lastExec = 0;
         const wrap = (e) => {
@@ -3127,7 +2949,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         btn.addEventListener('touchend', wrap, {passive: false, capture: true}); btn.addEventListener('click', wrap, {capture: true});
         ['touchstart', 'mousedown', 'pointerdown', 'mouseup', 'pointerup', 'contextmenu', 'dblclick'].forEach(evt => { btn.addEventListener(evt, (e)=>{e.stopPropagation(); e.stopImmediatePropagation();}, { capture: true, passive: false }); });
     };
-
     const buildUI = (root, video) => {
         const uid = 'gt-ui-' + Math.random().toString(36).substr(2, 9);
         let uiLayer = document.createElement('div');
@@ -3148,7 +2969,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         styleEl.textContent = initialCss;
         
         uiLayer.appendChild(styleEl);
-
         const bar = document.createElement('div'); bar.className = 'gt-mini-progress'; 
         bar.innerHTML = TT('<div class="gt-ab-marker-a" style="display:none;"></div><div class="gt-ab-marker-b" style="display:none;"></div><div class="gt-buffer"></div><div class="gt-fill"></div><div class="gt-seek-marker" style="opacity:0;"></div>');
         if (GM_getValue('gt_pb_pos', 'bottom') === 'top') bar.classList.add('gt-pos-top');
@@ -3158,14 +2978,12 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const blk = (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); wakeUpUI(root, video); };
         ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'dblclick', 'touchstart', 'touchend'].forEach(evt => shield.addEventListener(evt, blk, {capture:true, passive:false}));
         uiLayer.appendChild(shield);
-
         const rBtn = document.createElement('div'); rBtn.className = 'gt-btn-base gt-rotate-btn'; rBtn.innerHTML = TT(`<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>`);
         bindTap(rBtn, () => { toggleOrientation(); wakeUpUI(root, video); }); uiLayer.appendChild(rBtn);
         const smBtn = document.createElement('div'); smBtn.className = 'gt-btn-base gt-seek-mode-btn';
         bindTap(smBtn, () => { seekMode = seekMode === 'sec' ? 'frame' : 'sec'; GM_setValue('gt_seek_mode', seekMode); updateUIState(root, video); showMsg(seekMode==='sec'?i18n.switchSec:i18n.switchFrame, video); wakeUpUI(root, video); }); uiLayer.appendChild(smBtn);
         const svBtn = document.createElement('div'); svBtn.className = 'gt-btn-base gt-seek-val-btn';
         bindTap(svBtn, () => { if(seekMode==='sec'){ const a=[10,15,30,1,5]; seekSec=a[(a.indexOf(seekSec)+1)%a.length]; GM_setValue('gt_seek_sec', seekSec); showMsg(`${i18n.step}: ${seekSec}s`, video);} else { fpsMode=fpsMode===30?60:30; GM_setValue('gt_fps', fpsMode); showMsg(`${i18n.fps}: ${fpsMode}`, video); } updateUIState(root, video); wakeUpUI(root, video); }); uiLayer.appendChild(svBtn);
-
         // 跳转到指定时间（支持绝对 / 相对）
         const jumpBtn = document.createElement('div'); jumpBtn.className = 'gt-btn-base gt-jump-btn'; jumpBtn.innerHTML = TT(SVG_JUMP);
         bindTap(jumpBtn, () => {
@@ -3207,7 +3025,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             wakeUpUI(root, video);
         });
         uiLayer.appendChild(fitBtn);
-
         const shotBtn = document.createElement('div'); shotBtn.className = 'gt-btn-base gt-shot-btn'; shotBtn.innerHTML = TT(SVG_SHOT);
         bindTap(shotBtn, () => {
             try {
@@ -3227,7 +3044,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             wakeUpUI(root, video);
         });
         uiLayer.appendChild(shotBtn);
-
         const copyBtn = document.createElement('div'); copyBtn.className = 'gt-btn-base gt-copy-btn gt-col-hidden'; copyBtn.style.display = 'none'; copyBtn.innerHTML = TT(SVG_COPY);
         bindTap(copyBtn, () => {
             let src = video.src; if (!src || src.startsWith('blob:')) { const s = video.querySelector('source'); if (s && s.src) src = s.src; }
@@ -3235,7 +3051,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             wakeUpUI(root, video);
         });
         uiLayer.appendChild(copyBtn);
-
         // 记录片头结束点按钮（左列）：把当前时间记为本剧片头结束位置
         const introBtn = document.createElement('div'); introBtn.className = 'gt-btn-base gt-intro-btn'; introBtn.innerHTML = TT(SVG_INTRO); introBtn.title = i18n.menuSetIntro || '📌 记录片头结束点';
         bindTap(introBtn, () => {
@@ -3244,7 +3059,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             wakeUpUI(root, video);
         });
         uiLayer.appendChild(introBtn);
-
         // 记录片尾开始点按钮（右列）：把当前时间记为本剧片尾开始位置
         const outroBtn = document.createElement('div'); outroBtn.className = 'gt-btn-base gt-outro-btn'; outroBtn.innerHTML = TT(SVG_OUTRO); outroBtn.title = i18n.menuSetOutro || '📌 记录片尾开始点';
         bindTap(outroBtn, () => {
@@ -3253,7 +3067,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             wakeUpUI(root, video);
         });
         uiLayer.appendChild(outroBtn);
-
         const abBtn = document.createElement('div'); abBtn.className = 'gt-btn-base gt-ab-btn';
         bindTap(abBtn, () => {
             if (!video.gtState || !video.gtState.abLoop) return;
@@ -3277,7 +3090,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             updateUIState(root, video); wakeUpUI(root, video);
         });
         uiLayer.appendChild(abBtn);
-
         const abcBtn = document.createElement('div'); abcBtn.className = 'gt-btn-base gt-abc-btn hidden-by-state';
         bindTap(abcBtn, () => {
             if (!video.gtState || !video.gtState.abLoop) return;
@@ -3292,7 +3104,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             updateUIState(root, video); wakeUpUI(root, video);
         });
         uiLayer.appendChild(abcBtn);
-
         const xBtn = document.createElement('div'); xBtn.className = 'gt-btn-base gt-xmode-btn';
         xBtn.innerHTML = TT(SVG_XMODE); 
         bindTap(xBtn, () => {
@@ -3309,7 +3120,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             wakeUpUI(root, video);
         });
         uiLayer.appendChild(xBtn);
-
         if (document.pictureInPictureEnabled) {
             const pipBtn = document.createElement('div'); pipBtn.className = 'gt-btn-base gt-pip-btn'; pipBtn.innerHTML = TT(SVG_PIP);
             // 合并自「手机浏览器触摸手势」：去掉 disablePictureInPicture 限制，退出时恢复播放状态
@@ -3334,7 +3144,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             });
             uiLayer.appendChild(pipBtn);
         }
-
         const lBtn = document.createElement('div'); lBtn.className = 'gt-btn-base gt-lock-btn';
         bindTap(lBtn, () => { if(!video.gtState)return; video.gtState.isScreenLocked = !video.gtState.isScreenLocked; if(video.gtState.isScreenLocked){ const r=video.getBoundingClientRect(); const clk=new MouseEvent('click', {bubbles:true, cancelable:true, clientX:r.left+r.width/2, clientY:r.top+r.height/2}); video.dispatchEvent(clk); } wakeUpUI(root, video); }); uiLayer.appendChild(lBtn);
         const mBtn = document.createElement('div'); mBtn.className = 'gt-btn-base gt-mode-btn';
@@ -3348,7 +3157,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         video.gtActionRow = actionRow;
         const tglL = document.createElement('div'); tglL.className = 'gt-btn-base gt-toggle-btn gt-toggle-l hidden-by-state'; makeToggleDraggable(tglL, 'l'); actionRow.appendChild(tglL);
         const tglR = document.createElement('div'); tglR.className = 'gt-btn-base gt-toggle-btn gt-toggle-r hidden-by-state'; makeToggleDraggable(tglR, 'r'); actionRow.appendChild(tglR);
-
         if (root.shadowRoot) {
             root.shadowRoot.appendChild(uiLayer);
         } else {
@@ -3358,7 +3166,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         }
         return uiLayer;
     };
-
     const checkAndBuildUI = (root, video) => {
         if (!video.gtState) {
             video.gtState = { isScreenLocked: false, pinchMode: 'speed', scale: 1.0, panX: 0, panY: 0, looseKey: null, abLoop: { state: 0, a: -1, b: -1 }, expL: false, expR: false };
@@ -3367,7 +3174,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             video.gtState.abLoop = { state: 0, a: -1, b: -1 };
         }
         if (root && root.classList) root.classList.add('gt-player-root');
-
         const container = root.shadowRoot || root;
         
         Array.from(container.children).forEach(child => {
@@ -3375,7 +3181,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 child.remove();
             }
         });
-
         if (video.gtUI) {
             if (video.gtUI.parentNode !== container) {
                 container.appendChild(video.gtUI);
@@ -3389,10 +3194,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         
         return video.gtUI;
     };
-
     const initAmbient = (v) => {
         if (isPreviewVideo(v) || v.dataset.gtIsPreview === 'true') return;
-
         const isYouTube = v.parentNode && v.parentNode.classList && v.parentNode.classList.contains('html5-video-container');
         const phWrapper = v.closest ? v.closest('.mgp_videoWrapper') : null;
         const isPH = !!phWrapper;
@@ -3437,9 +3240,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             `;
             document.documentElement.appendChild(style);
         }
-
         if (!targetParent) return;
-
         const cvs = document.createElement('canvas');
         cvs.className = 'gt-ambient-canvas';
         
@@ -3466,7 +3267,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 v.gtAmbientLoop = null;
                 return;
             }
-
             if (!document.contains(v) || !getSiteAmbient() || v.paused || v.ended || !v.videoWidth || !v.videoHeight) {
                 cvs.style.opacity = '0';
                 document.documentElement.classList.remove('gt-ambient-active');
@@ -3485,16 +3285,13 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             } else {
                 cvs.style.transform = 'none';
             }
-
             const vRect = v.getBoundingClientRect();
             if (vRect.width === 0 || vRect.height === 0) return;
-
             cvs.style.opacity = CFG_AMB.opacity.toString();
             
             const S = 4;
             cvs.width = Math.max(1, vRect.width / S);
             cvs.height = Math.max(1, vRect.height / S);
-
             const ctx = v.gtAmbientCtx;
             try { 
                 ctx.fillStyle = '#000';
@@ -3505,7 +3302,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 const drawH = cvs.height * spread;
                 const drawX = (cvs.width - drawW) / 2;
                 const drawY = (cvs.height - drawH) / 2;
-
                 ctx.drawImage(v, drawX, drawY, drawW, drawH); 
             } catch(e) {}
         };
@@ -3514,7 +3310,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         v.addEventListener('pause', () => { cvs.style.opacity = '0'; });
         v.addEventListener('seeked', () => { if(!v.paused && getSiteAmbient() && !v.gtAmbientLoop) requestAnimationFrame(draw); });
     };
-
     const initVideoCore = (video) => {
         if (video.clientWidth === 0 && video.clientHeight === 0 && video.videoWidth === 0) return;
         
@@ -3522,19 +3317,16 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         // 首次碰到真实 video 时激活全局挂钩（非视频站此前零注入）
         try { ensureActivated('initVideoCore'); } catch (e) {}
         video.dataset.gtCoreInit = 'true';
-
         // v100.2.1：把上次选的画面比例套回来（YouTube 这类需要强制撑满才生效的站）
         try {
             const savedFit = GM_getValue('gt_fit', 'contain');
             if (savedFit && savedFit !== 'contain' && needsForcedFit(video)) applyVideoFit(video, savedFit);
         } catch (e) {}
-
         // 【按需加载】捕获到播放器组件后，才激活去广告模块
         if (!hasInjectedAdblock) {
             hasInjectedAdblock = true;
             toggleAdBlockStyles(GM_getValue('gt_block_ads', true));
         }
-
         if (!video.gtState) video.gtState = { isScreenLocked: false, pinchMode: 'speed', scale: 1.0, panX: 0, panY: 0, looseKey: null, abLoop: { state: 0, a: -1, b: -1 }, expL: false, expR: false };
         if (!video.gtState.abLoop) video.gtState.abLoop = { state: 0, a: -1, b: -1 };
         
@@ -3544,7 +3336,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             document.body.appendChild(fBar);
             video.gtFloatBar = fBar;
         }
-
         if (nativeVideoEl === video) {
             video.dataset.gtIsPreview = 'false';
         } else {
@@ -3557,13 +3348,11 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         }
         
         setTimeout(() => initAmbient(video), 100);
-
         if (video.dataset.gtIsPreview !== 'true') {
             let savedVol = GM_getValue('gt_volume', null);
             let savedMuted = GM_getValue('gt_is_muted', null);
             if (savedVol !== null && !isNaN(savedVol)) video.volume = savedVol;
             if (savedMuted === false && video.muted) video.muted = false;
-
             const checkAndRestore = () => {
                 if (video.currentTime >= 2) return;
                 
@@ -3571,7 +3360,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 const looseKey = getVideoKey(video, false);
                 const history = GM_getValue('gt_video_history', {});
                 let targetT = 0;
-
                 if (history[exactKey] && history[exactKey].t > 3) {
                     targetT = history[exactKey].t;
                 } else {
@@ -3583,7 +3371,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         }
                     }
                 }
-
                 if (targetT > 3) {
                     let hasToasted = false;
                     const formatTime = (t) => {
@@ -3592,7 +3379,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         let s = Math.floor(t % 60).toString().padStart(2, '0');
                         return h !== '00' ? `${h}:${m}:${s}` : `${m}:${s}`;
                     };
-
                     const doRestore = () => {
                         applyFixedScale(video.gtRoot, video, video.gtUI, nativeVideoEl === video);
                         if (Math.abs(video.currentTime - targetT) > 2) {
@@ -3603,7 +3389,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                             showMsg(`${i18n.resumedTo} ${formatTime(targetT)}`, video);
                         }
                     };
-
                     if (video.currentTime < 2) doRestore();
                     
                     let defenseTicks = 0;
@@ -3612,7 +3397,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         defenseTicks++;
                         if (defenseTicks > 20) clearInterval(defenseInterval); 
                     }, 250);
-
                     const clearDefense = () => {
                         if (video.currentTime > 2 && video.currentTime >= targetT - 2) {
                             video.removeEventListener('timeupdate', clearDefense);
@@ -3621,7 +3405,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     video.addEventListener('timeupdate', clearDefense);
                 }
             };
-
             if (GM_getValue('gt_resume_playback', true)) {
                 if (video.readyState >= 1) checkAndRestore();
                 video.addEventListener('loadedmetadata', () => {
@@ -3630,12 +3413,10 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     checkAndRestore();
                 });
             }
-
             video.addEventListener('emptied', () => {
                 if (video.currentTime > 2) saveProgress(video);
                 if (video.gtState) video.gtState.looseKey = null; 
             });
-
             // 暂停时立即保存进度
             video.addEventListener('pause', () => {
                 if (video.currentTime > 2 && !video.ended) saveProgress(video);
@@ -3652,7 +3433,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     }
                 }
             });
-
             const restoreVol = () => {
                 let savedVol = GM_getValue('gt_volume', null);
                 let savedMuted = GM_getValue('gt_is_muted', null);
@@ -3664,7 +3444,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             video.addEventListener('play', restoreVol);
             video.addEventListener('touchstart', restoreVol, {capture: true, passive: true});
         }
-
         const updateBufferVisual = () => {
             if (video.gtUI && video.duration > 0 && video.buffered && video.buffered.length > 0) {
                 const bufBar = video.gtUI.querySelector('.gt-mini-progress .gt-buffer');
@@ -3680,9 +3459,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 }
             }
         };
-
         video.addEventListener('progress', updateBufferVisual);
-
         let lastSaveTime = 0;
         video.addEventListener('timeupdate', () => {
             if (video.gtState && video.gtState.abLoop && video.gtState.abLoop.state === 2) {
@@ -3690,10 +3467,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     video.currentTime = video.gtState.abLoop.a;
                 }
             }
-
             // 同名剧集自动跳过片头/片尾
             tryAutoSkip(video);
-
             if (video.dataset.gtIsPreview !== 'true' && Math.abs(video.currentTime - lastSaveTime) > 5) {
                 saveProgress(video);
                 lastSaveTime = video.currentTime;
@@ -3701,7 +3476,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             if (video.gtUI && video.duration) {
                 const fill = video.gtUI.querySelector('.gt-mini-progress .gt-fill');
                 if (fill) fill.style.width = `${(video.currentTime / video.duration) * 100}%`;
-
                 const markerA = video.gtUI.querySelector('.gt-mini-progress .gt-ab-marker-a');
                 const markerB = video.gtUI.querySelector('.gt-mini-progress .gt-ab-marker-b');
                 if (markerA && markerB && video.gtState && video.gtState.abLoop) {
@@ -3721,12 +3495,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     }
                 }
             }
-
             updateBufferVisual();
-
             refreshInfoChips(video);
         });
-
         video.addEventListener('pause', () => { if (Date.now() < enforceStateUntil && enforceTarget === 'playing') video.play().catch(()=>{}); });
         video.addEventListener('play', () => {
             if (Date.now() < enforceStateUntil && enforceTarget === 'paused') video.pause();
@@ -3740,14 +3511,12 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             setTimeout(() => tryAutoSkip(video), 600);
         });
     };
-
     if (nativeVideoEl) {
         nativeVideoEl.dataset.gtIsNaked = 'false';
         nativeVideoEl.gtRoot = document.body;
         document.body.style.setProperty('touch-action', 'var(--gt-touch-action, none)', 'important');
         nativeVideoEl.style.setProperty('touch-action', 'var(--gt-touch-action, none)', 'important');
         nativeVideoEl.style.setProperty('overscroll-behavior', 'none', 'important');
-
         let uiLayer = buildUI(document.body, nativeVideoEl);
         nativeVideoEl.gtUI = uiLayer;
         initVideoCore(nativeVideoEl);
@@ -3778,7 +3547,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 clearInterval(__gtScanTimer);
             }
         }, 1500);
-
         // 进/退全屏、转屏后站点会重排，基准位移与缩放都要重算
         ['fullscreenchange', 'webkitfullscreenchange', 'orientationchange', 'resize'].forEach((evt) => {
             document.addEventListener(evt, () => {
@@ -3793,7 +3561,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 } catch (e) {}
             }, { capture: true, passive: true });
         });
-
         ['play', 'loadedmetadata'].forEach(evt => {
             document.addEventListener(evt, (e) => {
                 if (e.target && e.target.tagName === 'VIDEO') {
@@ -3802,20 +3569,16 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 }
             }, { capture: true, passive: true });
         });
-
         scanAndInitCore();
     }
-
     const setupPlayer = (video) => {
         if (!video) return false;
-
         if (isPreviewVideo(video)) {
             video.dataset.gtIsPreview = 'true';
             video.dataset.gtSetupDone = 'true';
             return false;
         }
         video.dataset.gtIsPreview = 'false';
-
         let root = getValidPlayerRoot(video);
         if (!root || root === document.body || root === document.documentElement) return false; 
         
@@ -3826,7 +3589,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         
         const isNaked = isNakedForumVideo(video);
         video.dataset.gtIsNaked = isNaked ? 'true' : 'false';
-
         if (isNaked && video.parentNode && !video.parentNode.classList.contains('gt-video-wrapper')) {
             const wrapper = document.createElement('div');
             wrapper.className = 'gt-video-wrapper';
@@ -3856,22 +3618,18 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             root = wrapper;
             video.setAttribute('controlslist', 'nofullscreen');
         }
-
         if (!isNaked) {
             root.style.setProperty('touch-action', 'var(--gt-touch-action, none)', 'important');
             root.style.setProperty('overscroll-behavior', 'none', 'important');
         }
-
         if (!video.dataset.gtSetupDone || video.gtRoot !== root) {
             video.dataset.gtSetupDone = 'true';
             video.gtRoot = root; 
             initVideoCore(video); 
         }
-
         checkAndBuildUI(root, video);
         return true;
     };
-
     const handleAccumulatedSeek = (dir, uiLayer, video) => {
         activeSeekSide = dir; const stepVal = seekMode === 'sec' ? seekSec : (1 / fpsMode); seekAccumulator += stepVal;
         
@@ -3899,7 +3657,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             textNode.classList.add('gt-pop-anim');
             textNode.innerText = (dir === 'left' ? '-' : '+') + (seekMode === 'sec' ? seekAccumulator : Math.round(seekAccumulator * fpsMode)) + (seekMode === 'sec' ? '' : i18n.frameUnit);
         }
-
         t.classList.add('show'); clearTimeout(seekSessionTimer);
         
         seekSessionTimer = setTimeout(() => { 
@@ -3909,19 +3666,16 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             setTimeout(() => { if (t && t.parentNode && !t.classList.contains('show')) t.innerHTML = ''; }, 200); 
         }, 800); 
     };
-
     const getPinchData = (touches) => {
         const dx = touches[0].clientX - touches[1].clientX, dy = touches[0].clientY - touches[1].clientY;
         return { dist: Math.hypot(dx, dy), cx: (touches[0].clientX + touches[1].clientX) / 2, cy: (touches[0].clientY + touches[1].clientY) / 2 };
     };
-
     const onStart = (e) => {
         const isEx = isExcludedZone(e);
         // 【修复1】：如果触摸点在悬浮窗等排除区域内(!isEx)，才允许清空 UI 显示状态
         if (!getFS() && !isEx) { document.querySelectorAll('.plyr--fullscreen-active, .jw-flag-fullscreen, .gt-fullscreen-active, .gt-ui-visible').forEach(el => { el.classList.remove('plyr--fullscreen-active', 'jw-flag-fullscreen', 'gt-fullscreen-active', 'gt-ui-visible'); el.style.cssText = ''; }); }
         
         const isFS = !!getFS() || (targetP && targetP.classList.contains('gt-fullscreen-active'));
-
         if (isFS && !isEx && e.touches && e.touches.length > 0) {
             const ty = e.touches[0].clientY;
             if (ty < 50 || ty > window.innerHeight - 50) return;
@@ -3943,10 +3697,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             setupPlayer(targetV);
             targetP = targetV.gtRoot; 
         }
-
         if (!targetV || !targetP) return;
         if (!targetV.gtState) targetV.gtState = { isScreenLocked: false, pinchMode: 'speed', scale: 1.0, panX: 0, panY: 0, looseKey: null, abLoop: { state: 0, a: -1, b: -1 }, expL: false, expR: false };
-
         if (targetV.gtState.isScreenLocked && !isEx) {
             if (isFS || (targetP && (e.composedPath().includes(targetP) || targetP.contains(e.target)))) {
                 if (e.cancelable) e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
@@ -3956,11 +3708,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         
         let uiLayer = targetV.gtUI || (targetP.shadowRoot ? targetP.shadowRoot.querySelector('.gt-ui-layer') : targetP.querySelector('.gt-ui-layer'));
         if (!uiLayer) return;
-
         clearTimeout(lpTimer); 
         const now = Date.now();
         const actGes = getActiveGestures();
-
         const isRapid = (now - lastTapTime < 350);
         if (!isRapid) {
             tapCount = 1;
@@ -3970,7 +3720,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             tapCount++;
         }
         lastTapTime = now;
-
         if (e.touches && e.touches.length > 1) {
             if (e.cancelable) e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
             tapCount = 0;
@@ -3978,7 +3727,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             if (enforceTarget === 'playing' && targetV.paused) targetV.play().catch(()=>{});
             else if (enforceTarget === 'paused' && !targetV.paused) targetV.pause();
         }
-
         if (tapCount >= 2) {
             blockGestureUntil = now + 500; 
             if (e.cancelable) e.preventDefault(); 
@@ -3995,7 +3743,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             else if (tapCount === 2 && targetV.dataset.gtIsPreview !== 'true') {
                 if(actGes.dblFs) toggleNativeFullscreen(targetP, targetV);
             }
-
             if (r < 0.3 || r > 0.7) {
                 enforceTarget = wasPlayingBeforeSequence ? 'playing' : 'paused'; enforceStateUntil = now + 800;
                 if (enforceTarget === 'playing' && targetV.paused) targetV.play().catch(()=>{});
@@ -4011,12 +3758,10 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 setTimeout(safeRestore, 150);
                 setTimeout(safeRestore, 400);
             }
-
             isTouch = false;
             if (getFS()) hideUI(targetV); 
             return; 
         }
-
         isTouch = true; action = null; startX = e.touches[0].clientX; startY = e.touches[0].clientY;
         
         initVol = targetV.muted ? 0 : targetV.volume;
@@ -4026,10 +3771,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         
         initTime = targetV.currentTime; initRate = targetV.playbackRate;
         virtualTime = null;
-
         const bMatch = targetV.style.filter ? targetV.style.filter.match(/brightness\(([\d.]+)\)/) : null;
         initBri = bMatch ? parseFloat(bMatch[1]) : 1.0;
-
         if (e.touches.length === 2) {
             if (actGes.pinch) {
                 const p = getPinchData(e.touches); initPinchDist = p.dist; initCenterX = p.cx; initCenterY = p.cy;
@@ -4048,26 +3791,21 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             }
         }
     };
-
     const onMove = (e) => {
         if (!targetV || !targetV.gtState) return;
         const vState = targetV.gtState;
-
         if (vState.isScreenLocked) {
             if (!isExcludedZone(e) && (!!getFS() || (targetP && (e.composedPath().includes(targetP) || targetP.contains(e.target))))) {
                 if (e.cancelable) e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
             } return;
         }
-
         if (!isTouch) return;
-
         if (e.touches && e.touches.length > 1) clearTimeout(lpTimer);
         
         if (action === 'pinch' || action === 'rate' || action === 'seek' || action === 'vol' || action === 'bri') {
             if (e.cancelable) e.preventDefault();
             e.stopPropagation(); e.stopImmediatePropagation();
         }
-
         if (action === 'pinch' && e.touches.length === 2) {
             const p = getPinchData(e.touches);
             if (vState.pinchMode === 'zoom') {
@@ -4083,15 +3821,11 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 showMsg(finalSpeed === 1.0 ? '1.0x' : `${finalSpeed.toFixed(2)}x`, targetV);
             } return;
         }
-
         if (action === 'pinch' || action === 'pinch_wait') return; 
-
         const dx = e.touches[0].clientX - startX, dy = startY - e.touches[0].clientY;
-
         if (action === 'rate') { targetV.playbackRate = Math.max(0.1, Math.min(initRate + 5.0, initRate + (CFG.rateBase + dx * CFG.senseRate) - 1.0)); showMsg(`${targetV.playbackRate.toFixed(1)}x`, targetV); return; }
         
         const actGes = getActiveGestures();
-
         if (!action) { 
             if (Math.abs(dx) > CFG.minDist || Math.abs(dy) > CFG.minDist) { 
                 clearTimeout(lpTimer); 
@@ -4111,7 +3845,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     if (detAct === 'seek' && !actGes.swpSeek) return;
                     if (detAct === 'vol' && !actGes.swpVol) return;
                     if (detAct === 'bri' && !actGes.swpBri) return;
-
                     action = detAct; 
                     enforceTarget = wasPlayingBeforeSequence ? 'playing' : 'paused'; 
                     enforceStateUntil = Date.now() + 800;
@@ -4127,10 +3860,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 return; 
             }
         }
-
         const now = Date.now();
         const canUpdateVisual = (now - lastThrottledTime > 32);
-
         if (action === 'seek') { 
             virtualTime = Math.max(0, Math.min(targetV.duration||0, initTime + dx * CFG.senseX)); 
             if (canUpdateVisual) {
@@ -4156,7 +3887,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 if (boostActive) {
                     totalVol = Math.max(safeZero, Math.min(2.0, totalVol));
                     if (totalVol > safeZero && targetV.muted) targetV.muted = false;
-
                     if (totalVol <= 1.0) {
                         targetV.volume = totalVol;
                         if (targetV.gtGainNode) targetV.gtGainNode.gain.value = 1.0;
@@ -4210,7 +3940,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             }
         }
     };
-
     const onEnd = (e) => {
         const now = Date.now();
         const isEx = isExcludedZone(e);
@@ -4221,7 +3950,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             isTouch = false;
             return;
         }
-
         if (targetV && targetV.gtState && targetV.gtState.isScreenLocked) {
             if (!isEx && (!!getFS() || (targetP && (e.composedPath().includes(targetP) || targetP.contains(e.target))))) { e.stopPropagation(); e.stopImmediatePropagation(); }
             isTouch = false; return;
@@ -4230,7 +3958,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         if (e.touches.length > 0) { if (action === 'pinch') action = 'pinch_wait'; return; }
         
         if (pendingRate !== null && targetV) { targetV.playbackRate = pendingRate; pendingRate = null; }
-
         if (action === 'seek' && virtualTime !== null && targetV) {
             targetV.currentTime = virtualTime;
             virtualTime = null;
@@ -4239,7 +3966,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 if (sm) sm.style.opacity = '0';
             }
         }
-
         clearTimeout(lpTimer); 
         if (action === 'rate' && targetV) { targetV.playbackRate = initRate; showMsg('', targetV); wakeUpUI(targetP, targetV); }
         if ((action === 'pinch' || action === 'pinch_wait' || action === 'pan') && targetV) { wakeUpUI(targetP, targetV); }
@@ -4251,10 +3977,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         } else { 
             blockGestureUntil = now + 500; 
         }
-
         isTouch = false; targetV = null; action = null;
     };
-
     const installGestureHooks = () => {
         if (__gtGestureHooked) return;
         __gtGestureHooked = true;
@@ -4263,11 +3987,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         document.addEventListener('touchmove', onMove, pOpt);
         document.addEventListener('touchend', onEnd, pOpt);
         document.addEventListener('touchcancel', onEnd, pOpt);
-
         ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click', 'dblclick'].forEach(evt => {
             document.addEventListener(evt, (e) => {
                 const isEx = isExcludedZone(e);
-
                 if (evt === 'pointermove' && isTouch && action) {
                     if (action !== 'scroll') {
                         if (e.cancelable) e.preventDefault();
@@ -4276,12 +3998,10 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     }
                     return;
                 }
-
                 if (evt === 'dblclick' && !isEx && (nativeVideoEl || identify(e))) {
                     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
                     return;
                 }
-
                 if (Date.now() < blockGestureUntil) {
                     if (!isEx) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); }
                 } else if (evt === 'click') {
@@ -4291,7 +4011,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             }, { capture: true, passive: false });
         });
     };
-
     // 非视频页：不立刻挂全局触摸/网络；仅轻量探测播放器
     // 已知视频站也要真的在播放器页才立即激活（首页/详情页的预览小视频不算）
     const __gtHasRealPlayer = () => {
@@ -4319,7 +4038,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         } catch (e) { /* ignore */ }
         return false;
     };
-
     if (isKnownVideoSite() && __gtHasRealPlayer()) {
         ensureActivated('known-video-site');
     } else {
@@ -4359,7 +4077,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             } catch (e) {}
         }
     }
-
   /* ===== MP v2 接线：面板开启/关闭直接开关脚本自带的综合控制面板；工具项挂到基本页底部 ===== */
   MP.attach({
     open: function () { try { openSettingsPanel(); } catch (e) {} },

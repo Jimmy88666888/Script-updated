@@ -1,14 +1,16 @@
 // ==UserScript==
 // @name         📱 视频字幕外挂调节（手机版）
-// @name:en      Subtitle Adjuster (Mobile)
-// @name:fr      Réglage des sous-titres vidéo (version mobile)
+// @name:zh-CN   📱 视频字幕外挂调节（手机版）
+// @name:en      📱 Subtitle Adjuster (Mobile)
+// @name:fr      📱 Réglage des sous-titres vidéo (version mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.7.0.0.0
+// @version      12.7.0.1.0
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
 // @description:en  Mobile build: bottom-sheet panel with large touch targets; same subtitle size/color/outline/background/position/opacity controls; ignores danmaku and overlays.
 // @description:fr  Version mobile/tablette : panneau en tiroir inférieur et grands contrôles ; mêmes réglages de taille, couleur, contour, fond, position et opacité des sous-titres ; ignore les danmaku et les superpositions.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 12.7.0.1.0 三种语言 @name 统一加 📱 前缀，补 @name:zh-CN
 // @changelog   2026-12-20 12.7.0.0.0 面板文案中英法三语补齐 + 标题栏语言切换（键 sub-lang，GM_setValue/localStorage 双存，切回中文按原文还原）；新增「手势」分区（只列真实绑定的手势）；@name 保留 📱 并补 @name:fr，@description:fr 改用带重音的法文
 // @changelog   2026-12-19 12.6.0.6.0 撤销翻译/双语插件（沉浸式翻译等）字幕接管：移除「插件字幕实时外挂」开关及其抄录/隐藏/穿透样式链路，不再套用面板外观、不纳入字幕源、不镜像抄录、外挂启用时不再隐藏插件译文层；插件字幕保持插件自身样式
 // @changelog   2026-12-17 12.5.3.1.0 新增「镜像字幕 → 本地字幕」：面板勾选后边播边记录当前这句镜像字幕，按播放时间轴整理成标准 SRT，可一键导出 .srt 或清空记录；同一句连续显示只算一条、闪断 1.6 秒内续接、换句/换视频收束分段；电脑版同步

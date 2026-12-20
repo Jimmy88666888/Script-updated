@@ -1,15 +1,16 @@
 // ==UserScript==
 // @name         📱 EdgeDL 下载接管（手机版）
-// @name:en      EdgeDL Download Handler (Mobile)
-// @name:zh-CN   EdgeDL 下载接管（手机版）
-// @name:fr      EdgeDL Gestionnaire de téléchargements (mobile)
+// @name:en      📱 EdgeDL Download Handler (Mobile)
+// @name:zh-CN   📱 EdgeDL 下载接管（手机版）
+// @name:fr      📱 EdgeDL Gestionnaire de téléchargements (mobile)
 // @namespace    local.edge-userscripts/edge-dl
-// @version      12.3.0.0.0
+// @version      12.3.0.1.0
 // @description  让 Android Edge 支持调用外部下载器接管下载任务（1DM/1DM+/ADM/ABDM/FDM/BitComet/YTDLnis + 标题/图片/VLC + 敏感页排除 + 复制链接）+ 图片悬浮下载。3.0.0 起更名「EdgeDL 下载接管（手机版）」，与电脑版共用 3.x 版本线。
 // @description:en  Let Android Edge hand downloads to external downloaders (1DM / 1DM+ / ADM / ABDM / FDM / BitComet / YTDLnis, with title/image/VLC + sensitive-page exclusion + copy link) plus floating image download.
 // @description:fr  Permet a Edge Android de confier les telechargements a des gestionnaires externes (1DM / 1DM+ / ADM / ABDM / FDM / BitComet / YTDLnis) avec titre/image/VLC, exclusion des pages sensibles et copie de lien, plus telechargement flottant des images.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 12.3.0.1.0 三种语言 @name 统一加 📱 前缀（原只有中文名带）
 // @changelog   2026-12-20 12.3.0.0.0 面板文案中 / 英 / 法三语，标题栏「中 / EN / FR」切换即时生效并记在 edgedl-lang；面板底部新增手势清单；头部补 @name:zh-CN 与 @name:fr
 // @changelog   2026-12-17 12.2.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 悬浮设置按钮」显隐 + 名单项，点面板开关直接开脚本自带的 EdgeDL 设置面板；改默认下载器、接管本站、检测媒体、VLC、YTDLnis、复制链接、悬浮下载按钮并入面板底部「🧰 工具」区
 // @changelog   2026-12-16 12.1.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关），触屏取点做兜底

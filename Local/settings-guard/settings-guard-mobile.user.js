@@ -1,15 +1,16 @@
 // ==UserScript==
 // @name         📱 站点设置守护（手机版）
 // @name:zh-CN   📱 站点设置守护（手机版）
-// @name:en      Site Settings Guard (Mobile)
-// @name:fr      Garde des réglages de site (mobile)
+// @name:en      📱 Site Settings Guard (Mobile)
+// @name:fr      📱 Garde des réglages de site (mobile)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      12.8.0.0.0
+// @version      12.8.0.1.0
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理。
 // @description:en  Mobile build: bottom-sheet panel with large touch targets. Same per-site settings guard — storage/cookie write protection in three modes, UI re-apply, snapshot-diff auto-detection, per-domain rules and iframe support. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @description:fr  Version mobile/tablette : panneau en tiroir inférieur et grandes cibles tactiles. Même protection des réglages par site que la version bureau, avec les trois modes d'écriture, la réapplication des choix visibles et la détection automatique des clés modifiées.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 12.8.0.1.0 三种语言 @name 统一加 📱 前缀（原只有中文名带）
 // @changelog   2026-12-20 12.8.0.0.0 面板文案中英法三语 + 标题栏语言切换（中 / EN / FR，选择记入 sg-lang）；面板「说明」页新增手势与按钮清单；补齐字典并加 MutationObserver 兜底补译；@name 带平台 Emoji
 // @changelog   2026-12-19 12.7.4.3.0 应用选中后立即强制写回并分时重放（解决保存后仍需手动再调）；播放器设置类别更细、记录按类别分组；scope 归一修复 session 规则错绑 local
 // @changelog   2026-12-19 12.7.4.2.0 面板加半高/全高切换：标题栏按钮在两档间切换，半高约 45vh 减少对页面遮挡，内容区随高度滚动；偏好跨站记忆，重建面板后保持所选档位

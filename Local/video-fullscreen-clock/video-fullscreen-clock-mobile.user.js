@@ -1,13 +1,16 @@
 // ==UserScript==
 // @name         📱 视频全屏显示时间（手机版）
-// @name:en      Fullscreen Clock (Mobile)
+// @name:zh-CN   📱 视频全屏显示时间（手机版）
+// @name:en      📱 Fullscreen Clock (Mobile)
+// @name:fr      📱 视频全屏显示时间（手机版）
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.1.1.0.0
+// @version      12.1.1.1.0
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-20 12.1.1.1.0 三种语言 @name 统一加 📱 前缀，补中文 / 法文名与手势说明
 // @changelog   2026-12-17 12.1.1.0.0 各分类（名称 / 日期 / 阴历 / 周几 / 时间 / 天气）之间改用「·」分格符代替空格；农历十一月→冬月、十二月→腊月、一月→正月
 // @changelog   2026-12-17 12.1.0.0.0 菜单接入统一的「🧰 面板：开启 / 关闭」：直接开关脚本自带的全屏时钟设置面板（关闭=隐藏，重开不再叠层），原「设置」单项被这两项取代
 // @changelog   2026-12-16 12.0.1.0.0 删除手机端 ⏱ 悬浮入口按钮，设置面板统一从插件菜单「设置」打开
