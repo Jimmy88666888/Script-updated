@@ -4218,10 +4218,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             let nodes = [];
             try { nodes = Array.from(document.querySelectorAll(sel)).slice(0, 6); } catch (e) { continue; }
             for (const el of nodes) {
-                // 跳过无障碍/视觉隐藏占位，避免 ODC「观看剧集」之类抢占剧名
+                // 跳过无障碍/视觉隐藏占位，避免 ODC「观看剧集」之类抢占剧名；
+                // 同时跳过演员表/嘉宾/职员/角色类元素，避免把嘉宾名、口号当剧名
                 try {
                     const cls = String(el.className || '');
-                    if (/screen-reader|sr-only|visually-hidden|aria-hidden/i.test(cls)) continue;
+                    if (/screen-reader|sr-only|visually-hidden|aria-hidden|actor|cast|performer|staff|role|credit|guest|celebrity|star-name|starName|actor-name|cast-name/i.test(cls)) continue;
                     if (el.getAttribute('aria-hidden') === 'true') continue;
                 } catch (e) {}
                 const t = (titleTextWithoutNoise(el) || String(el.getAttribute('title') || '')).replace(/\s+/g, ' ').trim();
