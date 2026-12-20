@@ -895,7 +895,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         columnGap: 8, // 两列之间的额外间距(px)。竖排下 line-height 即列宽，用它拉开列间距
         // v6.8.0：列数模式。auto=按可用高度自动折列（旧行为）；1/2/3=固定列数，超长剧名按列数均分
         columns: 'auto',
-        // v6.8.55：竖排多列时，首列垂直居中，其余列（含集数列）靠列底对齐、与首列末字平行；false=全部沿用旧的顶对齐
+        // v6.8.55：竖排多列走列盒；右列（含集数列）垂直对齐跟随首列，首列居中则右列居中、首列顶对齐则右列顶对齐；false=关闭列盒沿用旧的顶对齐
         centerRestCols: true,
         // v6.0：设置入口改为头像按钮。头像图片地址留空时用内置 SVG 头像；
         // 默认仅在全屏显示，避免普通页面上多出一个悬浮球。
@@ -7042,7 +7042,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         "从左到右": { en: "Left to right", fr: "De gauche à droite" },
         "从右到左": { en: "Right to left", fr: "De droite à gauche" },
         "数字/字母竖立（关闭时仅符号可横躺，文字数字仍直立）": { en: "Upright digits/letters (off: only symbols lie down)", fr: "Chiffres et lettres debout (désactivé : seuls les symboles se couchent)" },
-        "首列居中，其余列靠列底对齐": { en: "First column centered, others bottom-aligned", fr: "Première colonne centrée, les autres alignées en bas" },
+        "右列对齐跟随首列（左右一致）": { en: "Rest columns follow first column alignment", fr: "Les colonnes suivantes suivent l'alignement de la première" },
         "⑤ 位置 · 定位": { en: "⑤ Position · Placement", fr: "⑤ Position · Placement" },
         "垂直位置:": { en: "Vertical position:", fr: "Position verticale :" },
         "垂直偏移:": { en: "Vertical offset:", fr: "Décalage vertical :" },
@@ -8194,7 +8194,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         <option value="rl">从右到左</option>
                     </select>
                     <label><input type="checkbox" id="ets-uprightDigits"> 数字/字母竖立（关闭时仅符号可横躺，文字数字仍直立）</label>
-                    <label><input type="checkbox" id="ets-centerRestCols"> 首列居中，其余列靠列底对齐</label>
+                    <label><input type="checkbox" id="ets-centerRestCols"> 右列对齐跟随首列（左右一致）</label>
                 </section>
 
                 <section class="ets-section">
