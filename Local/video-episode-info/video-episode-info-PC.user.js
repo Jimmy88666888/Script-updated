@@ -6317,6 +6317,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } catch (e) {}
 
+        // 兜底：纯按钮/噪声词（简介/详情/选集/画质…）或纯集数串，不当副标题（优酷简介区「简介」展开按钮曾被当成副标）
+        try {
+            const subClean = String(subtitle || '').trim();
+            if (!subClean || SUB_TITLE_NOISE_RE.test(subClean) || isPureEpisodeLike(subClean)) subtitle = '';
+        } catch (e) {}
+
         return { title, episode, subtitle };
     }
     let lastRenderedText = null;
