@@ -6275,7 +6275,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         tail = tail.slice(tail.length - (rn.length - tn.length)).trim();
                     }
                 }
-                const ok = !!(tail && tail.length >= 2 && !isPureEpisodeLike(tail) && !PLACEHOLDER_TITLE_RE.test(tail));
+                const ok = !!(tail && tail.length >= 2 && !isPureEpisodeLike(tail) && !PLACEHOLDER_TITLE_RE.test(tail) && !SUB_TITLE_NOISE_RE.test(tail));
                 subProbe.push({ raw: raw.slice(0, 30), hit: last ? last[0] : null, tail: tail.slice(0, 30), ok });
                 if (ok) {
                     picked = tail;
