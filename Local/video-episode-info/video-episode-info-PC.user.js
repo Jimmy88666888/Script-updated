@@ -5642,6 +5642,25 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 }
             } catch (e) {}
         }
+        // 回退：播放器顶部当期标题（.bpx-player-top-title）与 document.title 里的「第N集」。
+        // 剧名节点（a.mediainfo_mediaTitle）本身不带集数，集数常只出现在播内标题/标签标题。
+        if (!episode) {
+            try {
+                const topTitle = document.querySelector('.bpx-player-top-title, [class*="player-top-title" i]');
+                const topText = topTitle ? String(topTitle.textContent || '').replace(/\s+/g, ' ').trim() : '';
+                const epUnit = unitHintOf(document.title) || '集';
+                for (const s of [topText, String(document.title || '')]) {
+                    if (!s) continue;
+                    const e = extractEpisode(s, epUnit, true);
+                    if (e) { episode = e; break; }
+                }
+                // 播内当期标题去掉集数标记后的叙述句，补为副标（如「第51集 百年孤独」→「百年孤独」）
+                if (topText && !subtitle) {
+                    const rest = topText.replace(/第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章][上下]?/g, '').trim();
+                    if (rest && rest.replace(/[？?！!。\s]/g, '').length >= 4) subtitle = rest;
+                }
+            } catch (e) {}
+        }
         return { title, episode, subtitle };
     }
 
