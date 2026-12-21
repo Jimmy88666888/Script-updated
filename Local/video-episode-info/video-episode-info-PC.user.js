@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.56
+// @version      11.9.0.4.2.57
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.57 近满快照补 DOM 明细：缓存里带出各子节点高度/文本、各文本节点长度与矩形、直接量到的真实字步，定位整块超高被哪段撑高、实测字步采不到的原因
 // @changelog   2026-12-21 11.9.0.4.2.56 大字号折列诊断缓存：竖排整块高度逼近/超出可用高度（≥92%）时把当时布局快照（含应折列数 need、字步、容量、各列高度、剧名）缓存进 lastOverflow；开 DevTools 挤压视口复现不了时，事后回读缓存的抖动态，不受开控制台后视口变化覆盖
 // @changelog   2026-12-21 11.9.0.4.2.55 抖动诊断埋点：把爱奇艺播放器容器 MutationObserver、resize 回调、落底对齐测量回调纳入 __etsDebug().timers 计数（count/avgMs/maxMs），切换页面时据此定位哪一路在高频重排，行为未改
 // @changelog   2026-12-21 11.9.0.4.2.54 长标题按句末符号均匀分两列：撤销上一版 YouTube 临时调试旁路（取词/折列上限/超屏缩字号全部恢复原规则）；两句以上且 ≥10 格的长标题按句号、感叹问号及 ❗ 等句末标点切句，无真实副标时左段进主组、右段进右侧副组两侧铺开，有真实副标时沿用原归属规则两段并进主组；句末切分补入 ❗❕⁉❓
 // @changelog   2026-12-21 11.9.0.4.2.51 长标题长句均分分支崩溃修复：两句以上且 ≥10 格的中文长标题（YouTube 等）原先把两侧均分返回的数组直接当字符串 split，抛错后标题被清空、0 列不显示；现统一为数组，两侧句段各自再按单列容量折列，超长不再挤成单列出屏
-// @changelog   2026-12-21 11.9.0.4.2.50 切页抖动闸门：记住被替换的那一版，A→B→A 来回翻要连稳三拍才切回；同轮切页 1.2 秒内的连续改写不再重播入场动画；落底对齐签名带上 host 内联 min-height，站点/自身重写 cssText 清掉补偿后重贴一次即收敛，不再让左右两侧列抖
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -3457,6 +3457,30 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     // 实测兜底：字格估算与真实字体度量有偏差时，整块仍可能高过可用高度；
     // 每列少排一格（最多 3 次）重排，保证列底停在屏幕底，绝不溢出。
+    // 采集标题层真实 DOM 明细：各子节点高度/文本、各文本节点长度与矩形、直接量到的真实字步，
+    // 供近满快照回读，定位整块高度被哪段撑高、实测字步为何采不到。
+    function dumpOverlayDbg() {
+        const out = { text: '', kids: [], nodes: [], realStep: 0 };
+        try {
+            out.text = String(titleEl.textContent || '').replace(/\s+/g, ' ').trim();
+            Array.from(titleEl.children).forEach((c, i) => {
+                const r = c.getBoundingClientRect();
+                out.kids.push({ i, cls: String(c.className || ''), text: String(c.textContent || '').slice(0, 24), h: Math.round(r.height), w: Math.round(r.width), top: Math.round(r.top) });
+            });
+            const walker = document.createTreeWalker(titleEl, NodeFilter.SHOW_TEXT);
+            let n, k = 0;
+            while ((n = walker.nextNode()) && k < 14) {
+                const v = n.nodeValue || '';
+                if (!v.trim()) continue;
+                const r = n.getBoundingClientRect();
+                out.nodes.push({ v: v.slice(0, 14), len: v.length, h: Math.round(r.height), top: Math.round(r.top) });
+                k++;
+            }
+            out.realStep = measureRenderedStep(titleEl);
+        } catch (e) { out.err = String(e); }
+        return out;
+    }
+
     function verifyVerticalFit(fs) {
         if (!titleEl || verifyGuard) return;
         const vh = viewportHeight();
@@ -3472,7 +3496,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     layout: Object.assign({}, layoutDbg),
                     title: detectState ? detectState.title : '',
                     episode: detectState ? detectState.episode : '',
-                    subtitle: detectState ? detectState.subtitle : ''
+                    subtitle: detectState ? detectState.subtitle : '',
+                    dbg: dumpOverlayDbg()
                 };
             } catch (e) {}
         }
