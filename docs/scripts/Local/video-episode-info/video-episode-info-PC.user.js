@@ -3849,6 +3849,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             '[class*="title" i] h1', 'h1',
         ],
         qq: [
+            // 右侧简介标题区才是作品名：<div class="intro-title" title="2026腾讯视频星光大赏"
+            // data-mvp-identifier="intro">，播放器上方 .player-play-title 写的是当期小标题
+            // （「星光大赏（上）：《兰香》剧组合唱…」），旧选择器一条都命不中 .intro-title。
+            'div[class*="intro-title" i][title]', '[data-mvp-identifier="intro"]',
+            '[class*="video-detail-intro" i] [class*="intro-title" i]',
             'a[href*="/x/cover/"]',
             '.player-play-title', '[class*="player-play-title" i]', '[class*="play-title" i]',
             '[class*="title_text" i]', '[class*="title-label" i] h2',
@@ -4219,6 +4224,19 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     let lastHeadCands = [];
     // 详情扫描枚举结果（标签/class/href=文本），供 __etsDebug 导出定位简介标题元素
     let lastDetailScan = [];
+    // 右侧简介标题区常把「简介 / 详情 / 语言」按钮词拼进正文
+    // （腾讯 <div class="intro-title" title="神奇动物：邓布利多之谜"> 的 textContent 是
+    // 「神奇动物：邓布利多之谜英语简介」）。这类元素 title 属性才是干净作品名，
+    // 仅在正文确实以 title 属性开头且更长（= 作品名 + 噪声尾巴）时才改用属性，
+    // 避免把 title 写成完整长标题的站点带偏。
+    function pickCleanerTitleAttr(el, raw) {
+        if (!raw) return raw;
+        let attr = '';
+        try { attr = String(el.getAttribute('title') || '').replace(/\s+/g, ' ').trim(); } catch (e) { return raw; }
+        if (attr.length < 2 || attr.length >= raw.length) return raw;
+        return raw.indexOf(attr) === 0 ? attr : raw;
+    }
+
     // 播放器标题区原文（剧名和集数常常写在同一行）
     function readHeadTexts() {
         const sels = SITE_TITLE_SELECTORS[pickSiteKey()] || [];
