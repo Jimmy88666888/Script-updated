@@ -6506,6 +6506,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 记下当前列，供 applyTitleStyle / ResizeObserver 复用
         try { host._etsColEls = colEls.slice(); } catch (e) {}
 
+        // 收敛门控状态：各列自然高度签名一致时不再重写补偿，避免重复回流；
+        // RO 重入 guard 与上轮 host 高度，阻断「写 min-height → 尺寸变 → RO 回调 → 再对齐」自激。
+        let lastAlignSig = '';
+        let alignRoGuard = false;
+        let lastAlignHostH = 0;
+
         const measureAndAlign = () => {
             try {
                 if (!host.isConnected) return;
@@ -6552,10 +6558,6 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 layoutDbg.heights = heights.slice();
                 try { layoutDbg.top = Math.round(host.getBoundingClientRect().top); } catch (e) {}
 
-                host.style.setProperty('min-height', maxH + 'px', 'important');
-                // 爱奇艺等站会改写父级 height，再钉一次
-                host.style.setProperty('height', 'auto', 'important');
-
                 // v10.1.14：优先看自建列容器的 display —— 它的样式由我们全权掌控，
                 // 不会像宿主那样被站点 CSS 改成 block，导致 align-items/align-self 全部失效。
                 let alignOwner = host;
@@ -6564,6 +6566,17 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 } catch (e) {}
                 let hostIsFlex = false;
                 try { hostIsFlex = /flex/.test(String(getComputedStyle(alignOwner).display || '')); } catch (e) {}
+
+                // 收敛门控：各列自然高度与对齐模式和上一轮一致时，现有补偿仍然适用，
+                // 不再清零重写、不再回流，切断 RO 自激与切换期反复补 padding 的抖动。
+                const alignSig = heights.join(',') + '|' + maxH + '|' + (hostIsFlex ? 1 : 0);
+                if (alignSig === lastAlignSig) return;
+                lastAlignSig = alignSig;
+
+                host.style.setProperty('min-height', maxH + 'px', 'important');
+                // 爱奇艺等站会改写父级 height，再钉一次
+                host.style.setProperty('height', 'auto', 'important');
+
                 layoutDbg.flex = hostIsFlex;
                 layoutDbg.wrap = alignOwner !== host;
                 cols.forEach(function (c, i) {
@@ -6599,7 +6612,16 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     try { host._etsColRO.disconnect(); } catch (e) {}
                 }
                 const ro = new ResizeObserver(function () {
-                    measureAndAlign();
+                    // guard 阻断回调内写样式再次触发本 RO；高度差 ≤1px 视为未变，跳过对齐
+                    if (alignRoGuard || !host.isConnected) return;
+                    let h = 0;
+                    try { h = Math.round(host.getBoundingClientRect().height); } catch (e) {}
+                    if (!h || Math.abs(h - lastAlignHostH) <= 1) return;
+                    lastAlignHostH = h;
+                    alignRoGuard = true;
+                    requestAnimationFrame(function () {
+                        try { measureAndAlign(); } finally { alignRoGuard = false; }
+                    });
                 });
                 ro.observe(host);
                 host._etsColRO = ro;
