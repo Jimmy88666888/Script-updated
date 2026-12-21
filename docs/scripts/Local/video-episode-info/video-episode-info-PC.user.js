@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.68
+// @version      11.9.0.4.2.69
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.69 修酷播 kubb.tv 误取会员按钮：.title-text 是「开通VIP会员，享九大特权」这类开通/签到/上传推广按钮，被选择器当剧名候选；现选择器改用 h4 剧名节点并移除该按钮类，通用标题候选再加推广按钮文案过滤（开通VIP/会员特权/每日签到/上传小视频等），不再把推广语识别成剧名或副标
 // @changelog   2026-12-21 11.9.0.4.2.68 横排也按主/副两侧左右分列：原本因外文/长数字需要转横排的标题，复用竖排的主侧剧名、副侧集数/副标归属与镜像规则；组内容器方向跟随有效布局（竖排纵向堆叠、横排横向并排），竖排列底对齐/列自校正仅竖排跑，横排副标不再丢进单行单列分支
 // @changelog   2026-12-21 11.9.0.4.2.67 修优酷副标不渲染：集数标签里的 8 位日期号（第20240521期）被长数字规则命中，把剧名整块判成横排，竖排列盒分支被跳过、右侧副标那句没进 DOM；现剧名单独判横排，集数是否横排走 episodeForcesHorizontal（纯中文期号保持竖排），不再被期号日期号连带带到横排
 // @changelog   2026-12-21 11.9.0.4.2.66 修优酷副标误提前截断：首条标题候选「剧名+第四季+简介」被季号切出噪声尾巴「简介」，旧入选校验没排除纯按钮词，命中即 break，后面 og:title 真正的当期叙述句没遍历到；现入选校验与兜底过滤同口径排除简介/详情/选集等噪声词，跳过噪声候选继续往后找
 // @changelog   2026-12-21 11.9.0.4.2.64 长数字/日期号整段横排左右同口径：主列（剧名+集数）与副列（小标题）并入同一份 effectiveLayout 判定，任一侧命中 ≥4 位连续数字/日期串/外文单词即整段横排；渲染写入各列改跟随有效布局判定，不再只按手动竖排配置，主副两侧规则一致
-// @changelog   2026-12-21 11.9.0.4.2.63 优酷副标提取修复：集数界标正则原先只认 1-4 位数字，8 位日期号期号（第20261219期）匹配不上，界标后的当期叙述小标题切不出来、副标为空；现放宽到 8 位与集数提取一致。另 cleanTitle 剥掉粘在剧名尾巴上的简介/详情/选集按钮词（.new-title-name 文本常带「简介」尾词）
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -4069,11 +4069,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             'h1:not(.screen-reader-text)', 'h2:not(.screen-reader-text)',
         ],
         // 酷播 kubb.tv / m.kubb.tv：播放器标题区 .player-title / .player-title-bar（「多喜一家人01」），
-        // document.title 形如「多喜一家人-01-免费在线观看-酷播」
+        // document.title 形如「多喜一家人-01-免费在线观看-酷播」；真实剧名在 h4 剧名节点 / JSON-LD。
+        // 注意：.title-text 是「开通VIP会员，享九大特权」这类会员推广按钮，不能当剧名候选。
         kubb: [
             '.player-title', '.player-title-bar',
             '[class*="player-title" i]', '[class*="player-title-bar" i]',
-            '.title-text', '[class*="video-title" i]', 'h1',
+            'h4.d-inline', 'h4[class*="title"]', 'h2[class*="title"]',
+            '[class*="video-title" i]', 'h1',
         ],
         // v6.0 全站通用：未知站点没有专属选择器，用一组“播放页常见”的宽泛选择器兜底。
         // 误伤由 isJunkSource / cleanTitle 的噪音过滤收住；完全识别不到就整块隐藏，不留空框。
@@ -4113,6 +4115,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     const INFO_BTN_RE = /(更多信息|查看详情|查看更多|更多简介|简介详情|详情简介|more\s+info|more\s+details|see\s+more|view\s+more)/gi;
     const NOISE_SEG_EXACT = /^(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|youtube|netflix|ondemandchina|爱壹帆|酷播|kubb|iq|iq.com|iqiyi|iQIYI|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看|更多信息|查看详情|more\s+info)$/i;
     const NOISE_SEG_SUB = /(在线观看|在线播放|完整版|高清完整版|高清正版|高清免费|高清|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|综艺(节目)?|动漫|纪录片|花絮|预告|片花|剧场|全集|套装|视频在线观看)$/i;
+    // 会员开通 / 签到 / 上传等推广按钮文案（非剧名）：命中即不进标题候选，避免被宽泛选择器误取。
+    const PROMO_BTN_RE = /开通\s*(VIP|SVIP|会员)|会员特权|享[^，,。！!、：:]{0,8}特权|每日签到|日常任务|上传小视频|上传剧集|去广告·享高清|尊贵标识|畅享精彩内容|享精彩内容/;
 
     function isNoiseSeg(s) {
         return NOISE_SEG_EXACT.test(s) || NOISE_SEG_SUB.test(s);
@@ -4484,6 +4488,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     // 跳过纯时长（11:00）与时长节点，避免把播放器计时当成标题候选
                     if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(t)) continue;
                     if (/time\b|__time|duration|clock/i.test(String(el.className || ''))) continue;
+                    // 跳过会员开通/签到/上传等推广按钮文案，避免误当剧名
+                    if (PROMO_BTN_RE.test(t)) continue;
                     if (t && t.length <= 160 && !isJunkSource(t) && out.indexOf(t) < 0) {
                         out.push(t);
                         let inPlayer = false;
