@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.59
+// @version      11.9.0.4.2.60
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.60 修中文数字集数横排：「二十四」原先被压进横排合并格（text-combine-upright）横铺显示；现中文数字逐字随竖排流自上而下下行，不再横压；集数格数口径按「第＋数字字数＋单位」真实字数计（二十四→5 格），主列不再被多字位撑高
 // @changelog   2026-12-21 11.9.0.4.2.59 修大字号主列超高抖动：中文数字集数（第二十三集）压缩正则原先只认阿拉伯数字，整串 5 字平铺撑高主列、该折不折；现正则补中文数字类、数字串原样保留不 parseInt，按「第＋数字合一格＋集」3 字位压缩；tag 集数格数口径 2→3 对齐渲染，避免临界估小不折列
 // @changelog   2026-12-21 11.9.0.4.2.58 修近满快照采集：文本节点改用 Range 量矩形（原先误用节点 getBoundingClientRect 抛错，致文本节点/实测字步采空）；列盒明细递归下钻三层，可看到主组/副组/各列高度
 // @changelog   2026-12-21 11.9.0.4.2.57 近满快照补 DOM 明细：缓存里带出各子节点高度/文本、各文本节点长度与矩形、直接量到的真实字步，定位整块超高被哪段撑高、实测字步采不到的原因
 // @changelog   2026-12-21 11.9.0.4.2.56 大字号折列诊断缓存：竖排整块高度逼近/超出可用高度（≥92%）时把当时布局快照（含应折列数 need、字步、容量、各列高度、剧名）缓存进 lastOverflow；开 DevTools 挤压视口复现不了时，事后回读缓存的抖动态，不受开控制台后视口变化覆盖
-// @changelog   2026-12-21 11.9.0.4.2.55 抖动诊断埋点：把爱奇艺播放器容器 MutationObserver、resize 回调、落底对齐测量回调纳入 __etsDebug().timers 计数（count/avgMs/maxMs），切换页面时据此定位哪一路在高频重排，行为未改
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
