@@ -4,17 +4,17 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.2.3
+// @version      11.2.0.2.4
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，排满后 30 秒轮显。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.2.0.2.4 修列满后轮显不触发：量宽基准字号改用顶栏/底栏/网页时钟各自真实渲染字号，不再固定按 18/10px 偏小估算，大字号多时区单行装不下时正确进入 30 秒分页轮换
 // @changelog   2026-12-22 11.2.0.2.3 临时诊断出口：控制台 __vfcDebug() 导出轮显开关/可用宽度/各行量宽、分页分组与判定分支，及顶栏/底栏/网页时钟 DOM 溢出状态，定位列满后不轮换（验收后移除）
 // @changelog   2026-12-21 11.2.0.2.0 列满溢出时先自动缩字号（新增设置项，最低 55% / 9px），缩到下限仍放不下再 30 秒轮换
 // @changelog   2026-12-21 11.2.0.1.0 时区行改为「日期在列首、时间在列尾」，每个时区只占一列；中间分类排满后每 30 秒依次轮换
 // @changelog   2026-12-21 11.2.0.0.1 新增节日（公历 / 农历，随天气城市地区）、二十四节气、数九数伏；同一时区行时间固定，其余分类排满后 30 秒轮显
-// @changelog   2026-12-20 11.1.1.2.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-17 11.1.1.0.0 各分类（名称 / 日期 / 阴历 / 周几 / 时间 / 天气）之间改用「·」分格符代替空格；农历十一月→冬月、十二月→腊月、一月→正月
 // @changelog   2026-12-16 11.1.0.0.0 新增 Ctrl+Alt+T 打开时钟设置面板；菜单仍保留「设置」；避开 Alt+Shift 组合，防止和截录屏脚本抢键
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
@@ -2382,6 +2382,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         // v1.0.5：多时区横向单列、按锚点向两侧延伸；超宽先缩字号（下限基准 55%/9px），缩到下限才回多行
         const fitRes = fitTagSingleLine(timeBar, tagFontSize, Math.max(0, width - space * 2));
         tagFontSize = fitRes.fs;
+        vfcRenderFs = tagFontSize;
         timeBar.style.fontSize = tagFontSize + "px";
         timeBar.style.direction = "ltr";
         timeBar.style.color = fontColor;
@@ -3165,6 +3166,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     const VFC_CYCLE_MS = 30000;
     let vfcCycleShare = 1;
     let vfcMeasureCtx = null;
+    // 当前视图的真实基准字号：顶栏/底栏/网页时钟渲染时各自回填，zoneLineText 量宽据此判定，避免固定 18px 量宽偏小误判放得下
+    let vfcRenderFs = IS_MOBILE ? 15 : 18;
 
     function vfcTextWidth(text, fs) {
         try {
@@ -3702,7 +3705,9 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         clock.__vtSig = sig;
         // 0.6.18：网页时钟也用独立的「网页字号」
         var pageClockFs = Number(pageFontSize) || 0;
-        clock.style.fontSize = (pageClockFs > 0 ? pageClockFs : Math.min(fontSize_small, IS_MOBILE ? 18 : 26)) + "px";
+        var pageRealFs = pageClockFs > 0 ? pageClockFs : Math.min(fontSize_small, IS_MOBILE ? 18 : 26);
+        vfcRenderFs = pageRealFs;
+        clock.style.fontSize = pageRealFs + "px";
         // 窄屏上长文本（含农历/天气）会顶到屏幕外，限制宽度并允许换行
         clock.style.maxWidth = IS_MOBILE ? "calc(100vw - 24px)" : "80vw";
         clock.style.whiteSpace = IS_MOBILE ? "normal" : "pre";
@@ -3801,7 +3806,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         const staticText = [datePart].concat(mids, [clock]).filter(Boolean).join(" · ");
         // 轮显：每个时区只有一列，日期 / 时间固定；中间排满后每 30 秒换一组
         if (!catCycle || mids.length < 2) return staticText;
-        const fs = IS_MOBILE ? 15 : 18;
+        const fs = vfcRenderFs > 0 ? vfcRenderFs : (IS_MOBILE ? 15 : 18);
         const fsMin = Math.max(9, Math.round(fs * 0.55));
         const avail = vfcCycleAvail();
         // v11.2.0：列满溢出时先自动缩字号（交给顶栏 / 底栏的自动适配），缩到下限仍放不下才轮换
@@ -3849,6 +3854,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         if (bar.__vtSig !== sig) {
             bar.__vtSig = sig;
             bar.__vtBaseFs = Math.max(1, Math.round(bottomFontSize > 0 ? bottomFontSize : Math.min(fontSize_small, IS_MOBILE ? 15 : 20)));
+            vfcRenderFs = bar.__vtBaseFs;
             bar.style.fontSize = bar.__vtBaseFs + "px";
             bar.style.fontFamily = fontStack(fontStyle);
             bar.style.color = fontColor;
@@ -4165,7 +4171,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     function __vfcDebug() {
         const zones = getZones();
         const date = new Date();
-        const fs = IS_MOBILE ? 15 : 18;
+        const fs = vfcRenderFs > 0 ? vfcRenderFs : (IS_MOBILE ? 15 : 18);
         const fsMin = Math.max(9, Math.round(fs * 0.55));
         const avail = vfcCycleAvail();
         const rows = zones.map(function (z) {
