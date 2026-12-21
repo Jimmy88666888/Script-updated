@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.75
+// @version      11.9.0.4.2.76
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.76 横排判定按英文单词长度：少于 3 字母短词（up/pv/op/TV/Op 等）不算外文、不拖成横排，出现 ≥3 字母英文单词才转横排，横排左右仍按主/副分组；诊断面板非爱奇艺站点不再误跑 iq 专用函数、消除串台显示
 // @changelog   2026-12-21 11.9.0.4.2.75 修B站番剧集数丢失：epInfo 优先取含数字字段（index/i），不再被无数字的当期小标题顶掉；集数回退到播放器顶部标题与 document.title 提取，播内当期小标题补为副标
 // @changelog   2026-12-21 11.9.0.4.2.74 修华人直播副标误取播放器记录按钮：选集项整句读取补噪声/纯集数/噪声段校验，记录类按钮（本地记录/播放记录/历史记录/收藏等）不再落进副标
 // @changelog   2026-12-21 11.9.0.4.2.73 B站标题识别：冒号后叙述句整段保留为副标、尾部裸编号提为集数竖列，不再被影视站截头规则吞掉后半句；紧贴中文的拉丁缩写（up/pv/op 等）不再把整段中文拖成横排；诊断文本缓存纳入识别结果指纹，识别更新后面板不再显示旧的空结果
 // @changelog   2026-12-21 11.9.0.4.2.72 数字一律竖排：去掉长编号/日期号触发整段横排的规则，横排只留给外文单词与外文脚本；竖排压格改为 1~3 位数字合一个字位，≥4 位（含日期号 20260905、长编号）逐字竖列、单个数字一个字位，集数 num/第N集 两条写入路径同口径
-// @changelog   2026-12-21 11.9.0.4.2.71 补华人直播 huaren.live 专用剧名选择器：播内剧名在 a.player-title-link、标题区 h2.flex，此前走 generic 未优先命中；新增站点映射与专用选择器，避开推荐位 a.time-title 噪声
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
