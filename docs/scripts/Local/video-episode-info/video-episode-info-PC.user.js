@@ -6773,30 +6773,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     function episodeNumberText(ep) {
         const raw = String(ep || '').trim();
         if (!raw) return '';
-        // v6.8.67：
-        // - 仅「剧集数」（集/话/章、EP、SxxEyy 的 E）补零 → 第01集、EP01
-        // - 「季」「期」不补零，且完整保留 → 第1季、第1期
-        // - 其它规则不变
-
-        // 第N季第M集/话/章
-        const seTag = raw.match(/第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*([集话章])?/);
-        if (seTag) return '第' + parseInt(seTag[1], 10) + '季第' + parseInt(seTag[2], 10) + (seTag[3] || '集');
-
-        // 第N季第M期（期不补零）
-        const seQi = raw.match(/第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*期/);
-        if (seQi) return '第' + parseInt(seQi[1], 10) + '季第' + parseInt(seQi[2], 10) + '期';
-
-        // 单独第N季（不补零）
-        const soloSeason = raw.match(/^第\s*(\d{1,3})\s*季$/);
-        if (soloSeason) return '第' + parseInt(soloSeason[1], 10) + '季';
-
-        // 第N期（不补零，完整保留）
-        const qiTag = raw.match(/^第\s*(\d{1,4})\s*期$/);
-        if (qiTag) return '第' + parseInt(qiTag[1], 10) + '期';
-
-        // 第N集/话/章（补零）
-        const jiTag = raw.match(/^第\s*(\d{1,4})\s*([集话章])$/);
-        if (jiTag) return '第' + parseInt(jiTag[1], 10) + jiTag[2]; // v10.1.15：不补零，第6期就是第6期
+        // v6.8.67 / v11.9.0.4.2.35：集/话/期/章/季 统一按「集」的显示规则——去前导零、单位字保留、不补零；
+        // 不再为「期」「季」单独开分支。EP / SxxEyy 走外文标志规则。
 
         // EP7 / EP7上 / EP 07（补零，保留上/下）
         const epTag = raw.match(/^EP\s*(\d{1,4})\s*([上下])?$/i);
@@ -6810,13 +6788,21 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             return s;
         }
 
-        // 纯数字集数（补零）
+        // 第N季第M单位（集/话/期/章/季）
+        const seCn = raw.match(/^第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*([集话期章季])?$/);
+        if (seCn) return '第' + parseInt(seCn[1], 10) + '季第' + parseInt(seCn[2], 10) + (seCn[3] || '集');
+
+        // 第N单位：集/话/期/章/季 同一规则，parseInt 去前导零、单位保留（不补零）
+        const solo = raw.match(/^第\s*(\d{1,4})\s*([集话期章季])$/);
+        if (solo) return '第' + parseInt(solo[1], 10) + solo[2];
+
+        // 纯数字集数（不补零）
         const pure = raw.match(/^0*(\d{1,4})$/);
-        if (pure) return String(parseInt(pure[1], 10)); // v10.1.15：不补零
+        if (pure) return String(parseInt(pure[1], 10));
 
         // 中文数字集数：识别层 localizeEpisode 已按中文标题转成一/二…，这里原样保留，
-        // 不再压回阿拉伯数字（否则「第三期」会被显示成「第3期」）；中文单字本就占一字位。
-        const plain = raw.replace(/^第\s*/, '').replace(/\s*(集|话|期|章)\s*$/, '').trim();
+        // 不再压回阿拉伯数字（否则「第三期」会被显示成「第3期」）；中文单字本就占一字位。单位含季。
+        const plain = raw.replace(/^第\s*/, '').replace(/\s*(集|话|期|章|季)\s*$/, '').trim();
         if (/^[零一二两三四五六七八九十百]{1,4}$/.test(plain)) return raw;
 
         // 其它：原样返回（不强制补零）
