@@ -5961,9 +5961,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 若副标题前没有集数可切（head 未渲染期号），document.title 解析出的更短剧名
         // 且正好是它的前缀时，说明标题区被副标题污染，取更干净的那个。
         const pageOk = !isJunkSource(page);
-        // 腾讯/优酷等标题用 _ 拼接：作品名_当期小标题_平台；先取首段，再剥尾部集/季号
+        // 腾讯/优酷等标题用 _ 拼接：作品名_当期小标题_平台；先取首段，再剥尾部集号（季号归入剧名，不切）
         const pageSeg = String(page).split(/[_|｜丨]/)[0] || '';
-        const fromPageRaw = pageSeg.split(/第\s*\d{1,8}\s*[集话期章季]/)[0] || pageSeg;
+        const fromPageRaw = pageSeg.split(/第\s*\d{1,8}\s*[集话期章]/)[0] || pageSeg;
         const fromPage = pageOk ? cleanTitle(fromPageRaw) : '';
         const ld = readJsonLdInfo(); // v6.0 通用站结构化数据兜底
 
