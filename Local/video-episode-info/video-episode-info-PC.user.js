@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.54
+// @version      11.9.0.4.2.55
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.55 抖动诊断埋点：把爱奇艺播放器容器 MutationObserver、resize 回调、落底对齐测量回调纳入 __etsDebug().timers 计数（count/avgMs/maxMs），切换页面时据此定位哪一路在高频重排，行为未改
 // @changelog   2026-12-21 11.9.0.4.2.54 长标题按句末符号均匀分两列：撤销上一版 YouTube 临时调试旁路（取词/折列上限/超屏缩字号全部恢复原规则）；两句以上且 ≥10 格的长标题按句号、感叹问号及 ❗ 等句末标点切句，无真实副标时左段进主组、右段进右侧副组两侧铺开，有真实副标时沿用原归属规则两段并进主组；句末切分补入 ❗❕⁉❓
 // @changelog   2026-12-21 11.9.0.4.2.51 长标题长句均分分支崩溃修复：两句以上且 ≥10 格的中文长标题（YouTube 等）原先把两侧均分返回的数组直接当字符串 split，抛错后标题被清空、0 列不显示；现统一为数组，两侧句段各自再按单列容量折列，超长不再挤成单列出屏
 // @changelog   2026-12-21 11.9.0.4.2.50 切页抖动闸门：记住被替换的那一版，A→B→A 来回翻要连稳三拍才切回；同轮切页 1.2 秒内的连续改写不再重播入场动画；落底对齐签名带上 host 内联 min-height，站点/自身重写 cssText 清掉补偿后重贴一次即收敛，不再让左右两侧列抖
 // @changelog   2026-12-21 11.9.0.4.2.49 右侧折列落底对齐收敛：各列当前高度签名一致时保留现状、不再清零重写；对齐 RO 加重入 guard 与高度差门控，阻断「写 min-height→尺寸变→RO 再对齐」自激，消除切换页面时右侧折列上下抖动（全屏/尺寸稳定后不再重复回流）
-// @changelog   2026-12-21 11.9.0.4.2.47 整句小标题回退切分：无「第N期」界标时（名称+数字编号，如「游戏特辑17」），剥剧名前缀后按段取最后一个叙述句作小标题；窗口整句切出的叙述句覆盖选集残留的编号段，避免小标题被「游戏特辑」这类编号中文顶掉
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -6518,7 +6518,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         let alignRoGuard = false;
         let lastAlignHostH = 0;
 
-        const measureAndAlign = () => {
+        const measureAndAlign = timed('alignMeasure', () => {
             try {
                 if (!host.isConnected) return;
                 const cols = (host._etsColEls || colEls).filter(function (c) {
@@ -6614,7 +6614,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 // 写完补偿后记录当前状态签名，供下轮快速比对
                 lastStateSig = measureHeights().join(',') + '|' + (hostIsFlex ? 1 : 0) + '|' + String(host.style.minHeight || '');
             } catch (e) { /* ignore */ }
-        };
+        });
 
         requestAnimationFrame(function () {
             requestAnimationFrame(measureAndAlign);
@@ -7690,7 +7690,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     ['enterpictureinpicture', 'leavepictureinpicture', 'webkitpresentationmodechanged']
         .forEach(evt => document.addEventListener(evt, checkFullscreen));
     // 部分站点进入/退出伪全屏只触发 fullscreenerror 或不触发事件，靠下面的轮询兜底
-    window.addEventListener('resize', () => syncOverlay(true));
+    window.addEventListener('resize', timed('resizeSync', () => syncOverlay(true)));
     // 页面滚动时播放器可能随内容移动：只把「参照框」挪到位（剧名是框内的 absolute 子元素，
     // 框一动就跟着走），不重写字号/排版，滚动过程不会有额外开销
     let scrollTick = false;
@@ -7708,14 +7708,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     function watchIqiyiFullscreen() {
         let throttled = false;
-        const onMutate = () => {
+        const onMutate = timed('iqiyiMo', () => {
             if (throttled) return;
             throttled = true;
             requestAnimationFrame(() => {
                 throttled = false;
                 syncOverlay(true);
             });
-        };
+        });
 
         const obs = new MutationObserver(onMutate);
         const bindTargets = () => {
