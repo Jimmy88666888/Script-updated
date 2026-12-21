@@ -7565,8 +7565,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const frameOk = !!(boxFrame && boxFrame.isConnected
             && titleEl.parentElement === boxFrame
             && boxFrame.parentElement === frameHostFor());
-        const uiOk = !!(gearEl && gearEl.isConnected && gearEl.parentElement === uiHostFor())
-            && (!isPanelVisible() || !panelEl || panelEl.parentElement === uiHostFor());
+        const uiOk = !!(gearEl && gearEl.isConnected && gearEl.parentElement === panelHostFor())
+            && (!isPanelVisible() || !panelEl || panelEl.parentElement === panelHostFor());
         const hostChanged = !titleEl.isConnected || !frameOk || !uiOk;
         const fadeChanged = shouldFadeNow() !== lastFaded;
         // v11.1.0.0.1：参照框挪了（页面滚动、播放窗口改尺寸）也要重排，否则剧名停在旧位置
