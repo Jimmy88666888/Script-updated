@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.38
+// @version      11.9.0.4.2.39
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.39 ①全屏面板闪退：mountOverlays 每秒校准用 uiHostFor 把面板搬回页面层宿主，与打开面板的 getOverlayHost 不一致；两处统一复用 getOverlayHost；②腾讯副标剥残留集号前缀与上下集括号（「02:美人首(二)村妇…」「第3期下：李诞…」只留小标题）；③集数提取保留(上/下)后缀
 // @changelog   2026-12-21 11.9.0.4.2.38 ①SPA 换集/进页标题滞后：识别缓存指纹摘要改为复用各站标题节点扫描（readHeadTexts），覆盖腾讯 player-play-title/intro-title、爱奇艺 webHead_titleView，播放器头部整句一变即失效重扫，不再等 URL/标签标题刷新；②原生全屏下面板/齿轮挂回页面层不可见：宿主解析复用 getOverlayHost（原生全屏、网页全屏、video 父节点、容器兜底一致），与标题浮层同层
 // @changelog   2026-12-21 11.9.0.4.2.37 ①全屏快捷键唤面板：keydown 监听改捕获阶段，避免站点在捕获阶段拦截；②长副标按单列容量自动折第二列，不再单列长句撑出窗口；③全站排除短剧/竖屏短视频类型页（URL 专区段或详情页类型标签判定，导航/推荐位链接不计入），不挂剧集标题
 // @changelog   2026-12-21 11.9.0.4.2.36 副标去剧名前缀：整句小标题兜底改为以最后一个季/集号标记为界取其后文本（不再按剧名精确替换，避免零宽/空格导致剧名前缀残留，如「王牌对王牌 沈腾贾玲…」）；另加忽略零宽/空格的剧名前缀双保险剥离
 // @changelog   2026-12-21 11.9.0.4.2.35 集/季/期/话/章 显示规则统一按集：①document.title 首段切分不再剥季号，季号留在剧名；②整句小标题副标兜底改为遍历原始 heads（cleanTitle 会丢掉集数后的小标题）；③展示层集/话/期/章/季合并同一分支，去前导零、单位保留、中文数字原样不压回阿拉伯
-// @changelog   2026-12-21 11.9.0.4.2.34 季号归属剧名 + 整句副标：①「第N季第M期」季号归入剧名（如「王牌对王牌第7季」），集数只留集号，不再显示「第七季第四期」；②播放器整句标题（剧名+第M期(二)+当期小标题）剥掉剧名/季号/集号/上下集括号后，剩余当期小标题作副标题兜底
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -5907,12 +5907,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             // 只留当期小标题；集号/上下集标记归到左侧集数列。
             if (out.subtitle) {
                 let t = String(out.subtitle).trim();
+                const cn = '[零一二两三四五六七八九十百]{1,4}';
                 for (let i = 0; i < 3; i++) {
                     const before = t;
-                    t = t.replace(/^\s*(?:第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章季][上下]?|\bEP\s*0*\d{1,3}|\bS\s*\d{1,2}\s*[Eex]\s*0*\d{1,3})\s*[:：]?/, '');
-                    t = t.replace(/^\s*[（(][上下一二两三四五六七八九十0-9]{1,4}[)）]\s*/, '');
+                    t = t.replace(new RegExp('^\\s*(?:第\\s*(?:\\d{1,4}|' + cn + ')\\s*[集话期章季][上下]?|\\bEP\\s*0*\\d{1,3}|\\bS\\s*\\d{1,2}\\s*[Eex]\\s*0*\\d{1,3})\\s*[:：]?', ''), '');
                     t = t.replace(/^\s*\d{1,2}\s*[:：]\s*/, '');
-                    t = t.trim();
+                    t = t.replace(/^\s*[上下]\s*[:：]\s*/, '');
+                    t = t.replace(/[（(][上下一二两三四五六七八九十0-9]{1,4}[)）]/g, '');
+                    t = t.replace(new RegExp('\\s*第\\s*(?:\\d{1,4}|' + cn + ')\\s*[集话期章季][上下]?\\s*$', ''), '');
+                    t = t.replace(/\s+/g, ' ').trim();
                     if (t === before) break;
                 }
                 if (t && t.length >= 2) out.subtitle = t;
