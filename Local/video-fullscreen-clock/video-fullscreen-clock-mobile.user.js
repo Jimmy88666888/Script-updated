@@ -3300,8 +3300,9 @@ function __mkMPanel(key, titleText) {
     }
 
     function vfcCycleAvail() {
+        // 判定线：整行可用宽度 = 屏幕宽 − 左右各 5px；横排并排各时区都按这条边界各自判定，不按时区数均分
         const w = window.innerWidth || 1200;
-        return Math.max(220, (w - (IS_MOBILE ? 32 : 48)) / Math.max(1, vfcCycleShare));
+        return Math.max(0, w - 10);
     }
 
     const weatherState = {}; // tz -> {text, ts, pending}
@@ -3924,10 +3925,7 @@ function __mkMPanel(key, titleText) {
         // 轮显：每个时区只有一列，日期 / 时间固定；中间排满后每 30 秒换一组
         if (!catCycle || mids.length < 2) return staticText;
         const fs = vfcRenderFs > 0 ? vfcRenderFs : (IS_MOBILE ? 15 : 18);
-        const fsMin = Math.max(9, Math.round(fs * 0.55));
         const avail = vfcCycleAvail();
-        // v12.2.0：列满溢出时先自动缩字号（交给顶栏 / 底栏的自动适配），缩到下限仍放不下才轮换
-        if (autoShrink && vfcTextWidth(staticText, fsMin) <= avail) return staticText;
         const pages = [];
         let cur = [];
         for (let i = 0; i < mids.length; i++) {
