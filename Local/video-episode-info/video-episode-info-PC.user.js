@@ -5781,7 +5781,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
 
     function sanitizeDetect(info) {
-        const out = { title: (info && info.title) || '', episode: (info && info.episode) || '' };
+        const out = { title: (info && info.title) || '', episode: (info && info.episode) || '', subtitle: (info && info.subtitle) || '' };
         try {
             let page = String(document.title || '');
             // 剧名里残留的时长词一并剔掉
@@ -5816,6 +5816,18 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             out.title = norm.title;
             out.episode = norm.episode;
             out.episode = localizeEpisode(out.episode, out.title);
+        } catch (e) {}
+        // 主副标题去重：副标题与主标题相同、或以主标题开头时，剥掉重复部分，以主标题为准
+        try {
+            if (out.subtitle && out.title) {
+                const a = String(out.subtitle).replace(/\s+/g, '');
+                const b = String(out.title).replace(/\s+/g, '');
+                if (!b || a === b) out.subtitle = '';
+                else if (a.indexOf(b) === 0) {
+                    out.subtitle = String(out.subtitle).slice(String(out.title).length)
+                        .replace(/^[\s:：·|｜\-—–]+/, '').trim();
+                }
+            }
         } catch (e) {}
         return out;
     }
@@ -5886,6 +5898,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 命中这类的播内标题不是作品名，应让位于标题首段解析出的作品名。
         const CUR_TITLE_RE = /纯享版|纯享|完整版|全集|抢先|会员专享|剧情解说|解说|reaction|纯cut|预告|花絮|片段|看点|彩蛋|加更|抢先看|上集|下集|《[^》]{2,20}》/;
         let title = '';
+        let subtitle = '';
         let headTitle = '';
         for (const h of heads) {
             const c = cleanTitle(h);
@@ -5893,8 +5906,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         }
         const pageIsWork = fromPage.length >= 2 && !isPureEpisodeLike(fromPage) && !PLACEHOLDER_TITLE_RE.test(fromPage) && !CUR_TITLE_RE.test(fromPage);
         const headIsCurrent = !!headTitle && CUR_TITLE_RE.test(headTitle);
-        // 作品名优先：标题首段是干净作品名、而播内首条是当期小标题时，取作品名
-        if (pageIsWork && headIsCurrent) title = fromPage;
+        // 作品名优先：标题首段是干净作品名、而播内首条是当期小标题时，取作品名；播内标题落为副标题
+        if (pageIsWork && headIsCurrent) { title = fromPage; subtitle = headTitle; }
         else title = headTitle;
         if (!title && ld.name) {
             const c = cleanTitle(ld.name);
