@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.70
+// @version      11.9.0.4.2.71
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.71 补华人直播 huaren.live 专用剧名选择器：播内剧名在 a.player-title-link、标题区 h2.flex，此前走 generic 未优先命中；新增站点映射与专用选择器，避开推荐位 a.time-title 噪声
 // @changelog   2026-12-21 11.9.0.4.2.70 修酷播副标误取 og:title 营销尾巴：标题用 `-` 连接时回退分段只按空白切，整段「-20261118-免费在线观看-酷播」被当成叙述小标题；现分段分隔符补 `-_|｜丨`，叙述段判定排除纯数字/日期号段与营销词/站点名段，入选校验再补噪声段兜底，日期号与营销尾巴不再落进副标
 // @changelog   2026-12-21 11.9.0.4.2.69 修酷播 kubb.tv 误取会员按钮：.title-text 是「开通VIP会员，享九大特权」这类开通/签到/上传推广按钮，被选择器当剧名候选；现选择器改用 h4 剧名节点并移除该按钮类，通用标题候选再加推广按钮文案过滤（开通VIP/会员特权/每日签到/上传小视频等），不再把推广语识别成剧名或副标
 // @changelog   2026-12-21 11.9.0.4.2.68 横排也按主/副两侧左右分列：原本因外文/长数字需要转横排的标题，复用竖排的主侧剧名、副侧集数/副标归属与镜像规则；组内容器方向跟随有效布局（竖排纵向堆叠、横排横向并排），竖排列底对齐/列自校正仅竖排跑，横排副标不再丢进单行单列分支
 // @changelog   2026-12-21 11.9.0.4.2.67 修优酷副标不渲染：集数标签里的 8 位日期号（第20240521期）被长数字规则命中，把剧名整块判成横排，竖排列盒分支被跳过、右侧副标那句没进 DOM；现剧名单独判横排，集数是否横排走 episodeForcesHorizontal（纯中文期号保持竖排），不再被期号日期号连带带到横排
-// @changelog   2026-12-21 11.9.0.4.2.66 修优酷副标误提前截断：首条标题候选「剧名+第四季+简介」被季号切出噪声尾巴「简介」，旧入选校验没排除纯按钮词，命中即 break，后面 og:title 真正的当期叙述句没遍历到；现入选校验与兜底过滤同口径排除简介/详情/选集等噪声词，跳过噪声候选继续往后找
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
