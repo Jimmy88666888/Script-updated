@@ -6132,21 +6132,47 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // v11.9.0.4.2.36：整句标题「剧名 第5期(一) 当期小标题」（如爱奇艺 webHead_titleView）：
         // 直接遍历原始 heads（cleanTitle 会把集数后的小标题当尾巴丢掉）。以最后一个季/集号标记为界，
         // 取其后的文本作小标题（不依赖剧名精确匹配，避免零宽/空格导致剧名前缀残留）；再剥上下集括号与剧名残留前缀。
-        if (!subtitle) {
+        // v11.9.0.4.2.47：无「第N期」界标时（如「五哈游戏特辑 游戏特辑17 邓超战犬…！」），剥剧名前缀后按段取最后一个叙述句。
+        {
             const epRe = /第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章季][上下]?/g;
             const stripZero = (s) => String(s || '').replace(/[\u200B\u200C\u200D\u2060\u2009\u00A0\u3000\s]/g, '');
+            const isNarrSeg = (s) => {
+                s = String(s || '').trim();
+                if (s.length < 4) return false;
+                if (isPureEpisodeLike(s) || PLACEHOLDER_TITLE_RE.test(s)) return false;
+                if (/[！!？?]/.test(s)) return true;
+                const flat = s.replace(/\s+/g, '');
+                // 「名称+数字」编号段（如 游戏特辑17）：无叙述标点、末尾纯数字，不算小标题
+                if (/^\S{1,8}\d{1,3}$/.test(flat)) return false;
+                return s.length >= 6;
+            };
+            let picked = '';
             for (const h of heads) {
                 const raw = String(h || '').replace(/\s+/g, ' ').trim();
                 if (!raw || raw.length > 120) continue;
                 let m, last = null;
                 epRe.lastIndex = 0;
                 while ((m = epRe.exec(raw)) !== null) last = m;
-                if (!last) continue;
-                let tail = raw.slice(last.index + last[0].length)
-                    .replace(/[（(][上下一二两三四五六七八九十0-9]{1,4}[)）]/g, ' ')
-                    .replace(/\bEP\s*0*\d{1,3}\b/gi, ' ')
-                    .replace(/\bS\s*\d{1,2}\s*[Eex]\s*0*\d{1,3}\b/gi, ' ')
-                    .replace(/\s+/g, ' ').trim();
+                let tail = '';
+                if (last) {
+                    tail = raw.slice(last.index + last[0].length)
+                        .replace(/[（(][上下一二两三四五六七八九十0-9]{1,4}[)）]/g, ' ')
+                        .replace(/\bEP\s*0*\d{1,3}\b/gi, ' ')
+                        .replace(/\bS\s*\d{1,2}\s*[Eex]\s*0*\d{1,3}\b/gi, ' ')
+                        .replace(/\s+/g, ' ').trim();
+                } else {
+                    // 回退：剥剧名前缀，按空白分段，取最后一个叙述句
+                    let rest = raw;
+                    if (title) {
+                        const tn = stripZero(title);
+                        const rn0 = stripZero(rest);
+                        if (tn && rn0.indexOf(tn) === 0) rest = rest.slice(title.length).trim();
+                    }
+                    const segs = rest.split(/\s+/).filter(Boolean);
+                    for (let i = segs.length - 1; i >= 0; i--) {
+                        if (isNarrSeg(segs[i])) { tail = segs[i]; break; }
+                    }
+                }
                 // 双保险：容错剥掉仍残留的剧名前缀（忽略零宽/空格差异）
                 if (title && tail) {
                     const tn = stripZero(title);
@@ -6156,10 +6182,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     }
                 }
                 if (tail && tail.length >= 2 && !isPureEpisodeLike(tail) && !PLACEHOLDER_TITLE_RE.test(tail)) {
-                    subtitle = tail;
+                    picked = tail;
                     break;
                 }
             }
+            // 窗口整句切出的叙述小标题最可靠：缺副标时补上；现有副标若是编号残留（非叙述句）则覆盖
+            if (picked && (!subtitle || !isNarrSeg(subtitle))) subtitle = picked;
         }
 
         // v10.1.10：续集编号别丢。爱奇艺刷新后播放器标题区先挂系列名/上一部（辣警狂花），
