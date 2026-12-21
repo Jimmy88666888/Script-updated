@@ -6437,8 +6437,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         let iq = '';
         try { const j = readJsonLdInfo(); ld = j && j.name ? clip(j.name, 22) : ''; } catch (e) {}
         try {
-            const s = getIqSpecialInfo();
-            iq = (s && s.title) ? clip(String(s.title) + ' ' + String(s.episode || ''), 22) : '';
+            if (pickSiteKey() === 'iq' || pickSiteKey() === 'iqiyi') {
+                const s = getIqSpecialInfo();
+                iq = (s && s.title) ? clip(String(s.title) + ' ' + String(s.episode || ''), 22) : '';
+            }
         } catch (e) {}
         out.push('JSON-LD：' + (ld || '—') + '　爱奇艺专用：' + (iq || '—'));
         try {
