@@ -3,9 +3,10 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.64
+// @version      11.9.0.4.2.65
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.65 临时探针：副标切分逐 head 记录命中界标/tail/最终 picked，经 __etsDebug().subProbe 导出，定位优酷副标一直为空的拦截点（验收后移除）
 // @changelog   2026-12-21 11.9.0.4.2.64 长数字/日期号整段横排左右同口径：主列（剧名+集数）与副列（小标题）并入同一份 effectiveLayout 判定，任一侧命中 ≥4 位连续数字/日期串/外文单词即整段横排；渲染写入各列改跟随有效布局判定，不再只按手动竖排配置，主副两侧规则一致
 // @changelog   2026-12-21 11.9.0.4.2.63 优酷副标提取修复：集数界标正则原先只认 1-4 位数字，8 位日期号期号（第20261219期）匹配不上，界标后的当期叙述小标题切不出来、副标为空；现放宽到 8 位与集数提取一致。另 cleanTitle 剥掉粘在剧名尾巴上的简介/详情/选集按钮词（.new-title-name 文本常带「简介」尾词）
 // @changelog   2026-12-21 11.9.0.4.2.62 修优酷副标误取简介按钮：通用路径给副标赋值后兜底过滤纯按钮/噪声词（简介/详情/选集/画质…）与纯集数串，清空不当副标；标题采集跳过 unfold/intro-unfold 展开按钮节点；诊断 heads 候选补带文本，便于核对剧名/副标来源
@@ -4439,6 +4440,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     let lastHeadCands = [];
     // 标题区候选文本（与 lastHeadCands 同序），供诊断导出核对剧名/副标来源
     let lastHeadTexts = [];
+    // 临时探针：副标切分逐 head 的命中界标 / tail / 最终 picked，供真机定位副标为何为空
+    let lastSubtitleProbe = null;
     // 详情扫描枚举结果（标签/class/href=文本），供 __etsDebug 导出定位简介标题元素
     let lastDetailScan = [];
     // 腾讯右侧简介标题区把「简介 / 语言」按钮词拼进正文
@@ -6237,9 +6240,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 return s.length >= 6;
             };
             let picked = '';
+            const subProbe = [];
             for (const h of heads) {
                 const raw = String(h || '').replace(/\s+/g, ' ').trim();
-                if (!raw || raw.length > 120) continue;
+                if (!raw || raw.length > 120) { subProbe.push({ raw: raw.slice(0, 30), skip: 'len' }); continue; }
                 let m, last = null;
                 epRe.lastIndex = 0;
                 while ((m = epRe.exec(raw)) !== null) last = m;
@@ -6271,11 +6275,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         tail = tail.slice(tail.length - (rn.length - tn.length)).trim();
                     }
                 }
-                if (tail && tail.length >= 2 && !isPureEpisodeLike(tail) && !PLACEHOLDER_TITLE_RE.test(tail)) {
+                const ok = !!(tail && tail.length >= 2 && !isPureEpisodeLike(tail) && !PLACEHOLDER_TITLE_RE.test(tail));
+                subProbe.push({ raw: raw.slice(0, 30), hit: last ? last[0] : null, tail: tail.slice(0, 30), ok });
+                if (ok) {
                     picked = tail;
                     break;
                 }
             }
+            lastSubtitleProbe = { headsCount: heads.length, probes: subProbe, picked: picked.slice(0, 30) };
             // 窗口整句切出的叙述小标题最可靠：缺副标时补上；现有副标若是编号残留（非叙述句）则覆盖
             if (picked && (!subtitle || !isNarrSeg(subtitle))) subtitle = picked;
         }
@@ -10361,6 +10368,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     layout: (typeof layoutDbg !== 'undefined') ? { fs: layoutDbg.fs, vh: layoutDbg.vh, step: layoutDbg.step, perCol: layoutDbg.perCol, cells: layoutDbg.cells, cols: layoutDbg.cols, top: layoutDbg.top, fit: layoutDbg.fit, heights: layoutDbg.heights, colRects: layoutDbg.colRects, realStep: layoutDbg.realStep, need: layoutDbg.need } : null,
                     lastOverflow: lastOverflowSnap,
                     heads: (typeof lastHeadCands !== 'undefined') ? lastHeadCands.slice(0, 5).map((m, i) => ({ tag: m.tag, cls: m.cls, inPlayer: m.inPlayer, text: (typeof lastHeadTexts !== 'undefined' ? lastHeadTexts[i] : '') })) : null,
+                    subProbe: (typeof lastSubtitleProbe !== 'undefined') ? lastSubtitleProbe : null,
                     detailScan: (typeof lastDetailScan !== 'undefined') ? lastDetailScan.slice(0, 12) : null,
                     iframes: Array.from(document.querySelectorAll('iframe')).slice(0, 8).map((f) => {
                         let same = false;
