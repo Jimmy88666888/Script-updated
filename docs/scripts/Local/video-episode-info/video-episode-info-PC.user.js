@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.29
+// @version      11.9.0.4.2.30
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.30 性能：①两处标题钳制的常驻 rAF 永久自递归改为有限帧跟进后自停，消除 60fps 每帧读 getBoundingClientRect 写 top/transform 的空转强制布局；②加常驻定时器耗时埋点（次数/累计/峰值/均值），经 __etsDebug().timers 按累计耗时降序导出，用于定位最重的 interval 回调
 // @changelog   2026-12-21 11.9.0.4.2.29 性能：①识别结果按 URL+标签标题指纹缓存，静止页面跳过每轮 readHeadTexts/选集扫描/专用分支查询，消除周期性 CPU 锯齿；②DPlayer 文档级 observer 与播放器 class 变动回调做 rAF 节流，避免弹幕/推荐流高频变动时重复查询与强制重排
 // @changelog   2026-12-21 11.9.0.4.2.28 性能：标题位置钳制的两处 rAF 自递归加句柄去重，重复进入先取消上一个循环，避免每帧重复读布局写样式、循环叠加造成掉帧
 // @changelog   2026-12-21 11.9.0.4.2.27 修正独立副标时集数落到窗口中央：有独立副标题时集数并入主列首列与剧名同侧，不再独立成第二列被两端分列顶到中央；无独立副标时集数仍独立成副侧列
 // @changelog   2026-12-21 11.9.0.4.2.26 副标题取播内整句+列归属调整：①副标题取 player-play-title 容器完整当期标题（保留集号前缀与整句，排除 __title/__sub-title 子节点，不再只取后半段营销语）；②有独立副标题时集数跟主标题同侧、整句副标在对侧，主副一致（无独立副标）时集数移到对侧；靠右位置整体镜像
-// @changelog   2026-12-21 11.9.0.4.2.25 接通腾讯播内副标题：识别出简介区作品名后，调用现成 readSubTitleText 从 player-play-title 取当期小标题（sub-title / __title 去专辑名后缀）填入 subtitle；剥开头集号前缀(01:)，与主标题一致则丢弃；诊断识别结果行补副标字段
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -683,7 +683,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             } catch (e) {}
         };
         sync(true);
-        try { setInterval(() => sync(false), 1500); } catch (e) {}
+        try { setInterval(timed('listSync', () => sync(false)), 1500); } catch (e) {}
         try { window.addEventListener('focus', () => sync(false)); } catch (e) {}
         try { window.addEventListener('storage', () => sync(false)); } catch (e) {}
     } catch (e) {}
@@ -2060,7 +2060,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             runClamp();
             if (typeof requestAnimationFrame === 'function') {
                 if (clampRafId) cancelAnimationFrame(clampRafId);
-                const loop = function () { runClamp(); clampRafId = requestAnimationFrame(loop); };
+                // v11.9.0.4.2.30：原 loop 永久自递归，每一帧都读 getBoundingClientRect 写 top/transform，
+                // 常驻页面 60fps 强制布局测量是 CPU 高频空转主因。改为有限帧跟进（覆盖两帧稳定 + 微调）后自停；
+                // 视口/元素尺寸变化由 resize、scroll 与后续重绘触发重新钳制。
+                let frames = 6;
+                const loop = function () {
+                    runClamp();
+                    frames--;
+                    if (frames > 0) clampRafId = requestAnimationFrame(loop);
+                    else clampRafId = null;
+                };
                 clampRafId = requestAnimationFrame(loop);
             }
             setTimeout(runClamp, 120);
@@ -2409,7 +2418,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             run();
             if (typeof requestAnimationFrame === 'function') {
                 if (clampRafId) cancelAnimationFrame(clampRafId);
-                const loop = function () { run(); clampRafId = requestAnimationFrame(loop); };
+                let frames = 6;
+                const loop = function () {
+                    run();
+                    frames--;
+                    if (frames > 0) clampRafId = requestAnimationFrame(loop);
+                    else clampRafId = null;
+                };
                 clampRafId = requestAnimationFrame(loop);
             }
             setTimeout(run, 120);
@@ -3284,6 +3299,24 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             lastLayoutKey = '';
             applyTitleStyle(true);
         });
+    }
+
+    // v11.9.0.4.2.30：常驻定时器耗时埋点（诊断用），定位哪个 interval 回调最重。
+    // 记录每个回调的调用次数、累计耗时、单次峰值；结果随 __etsDebug() 导出。
+    const timerStats = {};
+    function timed(name, fn) {
+        return function () {
+            const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+            try { return fn.apply(this, arguments); }
+            finally {
+                const t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+                const ms = t1 - t0;
+                let s = timerStats[name];
+                if (!s) s = timerStats[name] = { count: 0, totalMs: 0, maxMs: 0 };
+                s.count++; s.totalMs += Math.round(ms * 10) / 10;
+                if (ms > s.maxMs) s.maxMs = Math.round(ms * 10) / 10;
+            }
+        };
     }
 
     function verticalMaxCols(fs) {
@@ -7152,7 +7185,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     function boostDetect(ms) {
         fastDetectUntil = Math.max(fastDetectUntil, Date.now() + (ms || 4000));
         if (fastDetectTimer) return;
-        fastDetectTimer = setInterval(function () {
+        fastDetectTimer = setInterval(timed('fastDetect', function () {
             if (!titleEl) return;
             if (Date.now() > fastDetectUntil) {
                 clearInterval(fastDetectTimer);
@@ -7160,7 +7193,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 return;
             }
             updateTitle();
-        }, 260);
+        }), 260);
     }
 
     let purgeLogged = false;
@@ -7289,7 +7322,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             } catch (e) {}
         };
         scan();
-        setInterval(scheduleScan, 2000);
+        setInterval(timed('dplayerScan', scheduleScan), 2000);
         try {
             const mo = new MutationObserver(scheduleScan);
             mo.observe(document.documentElement, { childList: true, subtree: true });
@@ -9935,7 +9968,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     gear: {
                         connected: !!(gearEl && gearEl.isConnected),
                         display: gearEl ? gearEl.style.display : null
-                    }
+                    },
+                    timers: Object.keys(timerStats).map(function (n) {
+                        var s = timerStats[n];
+                        return { name: n, count: s.count, totalMs: s.totalMs, maxMs: s.maxMs, avgMs: s.count ? Math.round(s.totalMs / s.count * 10) / 10 : 0 };
+                    }).sort(function (a, b) { return b.totalMs - a.totalMs; })
                 };
             } catch (e) { return { error: String(e) }; }
         };
@@ -10100,7 +10137,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         }, true);
 
         // 全屏期间持续刷新镜像（防止播放器重绘清掉节点）
-        setInterval(function () {
+        setInterval(timed('mirrorFsWatch', function () {
             try {
                 if (__etsSyncingMirror) return;
                 const fs = getNativeFullscreenElement();
@@ -10111,7 +10148,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     window.__etsHandleFsBusy = false;
                 }
             } catch (e) { window.__etsHandleFsBusy = false; }
-        }, 1500);
+        }), 1500);
     })();
 
     // 大全屏 iframe「设置」按钮 → 父页打开设置
@@ -10189,31 +10226,31 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             observer.observe(document.head, { subtree: true, childList: true, characterData: true });
         }
 
-        setInterval(updateTitle, 2000);
+        setInterval(timed('updateTitle', updateTitle), 2000);
         // 全屏 / 伪全屏兜底校准：事件丢失、播放器重建容器、iframe 抢焦点时都能自愈
-        setInterval(() => syncOverlay(false), 1000);
+        setInterval(timed('syncOverlay', () => syncOverlay(false)), 1000);
         if (!window.__etsFramePaintWatch) {
-            window.__etsFramePaintWatch = setInterval(function () {
+            window.__etsFramePaintWatch = setInterval(timed('framePaintWatch', function () {
                 try {
                     if (typeof isInPlayerFrame === 'function' && isInPlayerFrame()) {
                         if (typeof paintFrameLocalTitle === 'function') paintFrameLocalTitle();
                     }
                 } catch (e) {}
-            }, 1000);
+            }), 1000);
         }
         if (!window.__etsIframeMirrorWatch) {
-            window.__etsIframeMirrorWatch = setInterval(() => {
+            window.__etsIframeMirrorWatch = setInterval(timed('iframeMirrorWatch', () => {
                 try { syncTitleIntoFullscreenIframe(); } catch (e) {}
-            }, 1000);
+            }), 1000);
         }
         // YouTube SPA 可能摘掉悬浮头像：每 2 秒补回
         if (!window.__etsGearWatch) {
-            window.__etsGearWatch = setInterval(() => {
+            window.__etsGearWatch = setInterval(timed('gearWatch', () => {
                 try {
                     if (config.showFloatingSettings === false) return;
                     if (!gearEl || !gearEl.isConnected) createGearButton();
                 } catch (e) { /* ignore */ }
-            }, 2000);
+            }), 2000);
         }
     }
 
@@ -10306,7 +10343,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         ensureNoPlayerStyle();
         if (presenceTimer) return;
         // 全屏里 video 一定在，不重复判；切走页面（SPA 回首页）后两拍内收起 UI。
-        presenceTimer = setInterval(function () {
+        presenceTimer = setInterval(timed('presenceTimer', function () {
             if (document.fullscreenElement) { presenceMiss = 0; return; }
             if (hasRealPlayer()) {
                 presenceMiss = 0;
@@ -10321,7 +10358,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 setChromeVisible(false, presenceHadPlayer);
                 presenceHadPlayer = false;
             }
-        }, 1500);
+        }), 1500);
     }
 
     function start() {
