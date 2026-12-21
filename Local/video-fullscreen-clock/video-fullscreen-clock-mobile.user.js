@@ -2967,7 +2967,7 @@ function __mkMPanel(key, titleText) {
         return isChinaZone(zone) ? lunarText(date) : "";
     }
 
-    // ---- v11.2.0：节日 / 节气 / 数九 / 数伏（地区跟随天气城市）----
+    // ---- v12.2.0：节日 / 节气 / 数九 / 数伏（地区跟随天气城市）----
     // 节气用太阳视黄经求解（Meeus 低精度太阳位置公式），比“平气”分钟表准，误差约几分钟；
     // 已核对：2025 冬至 12-21、2026 芒种 06-05、2026 冬至 12-22。
     const TERM_NAMES = ["小寒", "大寒", "立春", "雨水", "惊蛰", "春分", "清明", "谷雨", "立夏", "小满", "芒种", "夏至",
@@ -3257,7 +3257,7 @@ function __mkMPanel(key, titleText) {
         return items.slice(0, 2).join("、");
     }
 
-    // ---- v11.2.0：同一时区行里时间固定，其余分类排满后 30 秒轮显 ----
+    // ---- v12.2.0：同一时区行里时间固定，其余分类排满后 30 秒轮显 ----
     const VFC_CYCLE_EPOCH = Date.now();
     const VFC_CYCLE_MS = 30000;
     let vfcCycleShare = 1;

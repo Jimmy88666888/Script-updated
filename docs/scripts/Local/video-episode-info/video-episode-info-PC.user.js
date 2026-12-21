@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.67
+// @version      11.9.0.4.2.68
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.68 横排也按主/副两侧左右分列：原本因外文/长数字需要转横排的标题，复用竖排的主侧剧名、副侧集数/副标归属与镜像规则；组内容器方向跟随有效布局（竖排纵向堆叠、横排横向并排），竖排列底对齐/列自校正仅竖排跑，横排副标不再丢进单行单列分支
 // @changelog   2026-12-21 11.9.0.4.2.67 修优酷副标不渲染：集数标签里的 8 位日期号（第20240521期）被长数字规则命中，把剧名整块判成横排，竖排列盒分支被跳过、右侧副标那句没进 DOM；现剧名单独判横排，集数是否横排走 episodeForcesHorizontal（纯中文期号保持竖排），不再被期号日期号连带带到横排
 // @changelog   2026-12-21 11.9.0.4.2.66 修优酷副标误提前截断：首条标题候选「剧名+第四季+简介」被季号切出噪声尾巴「简介」，旧入选校验没排除纯按钮词，命中即 break，后面 og:title 真正的当期叙述句没遍历到；现入选校验与兜底过滤同口径排除简介/详情/选集等噪声词，跳过噪声候选继续往后找
 // @changelog   2026-12-21 11.9.0.4.2.64 长数字/日期号整段横排左右同口径：主列（剧名+集数）与副列（小标题）并入同一份 effectiveLayout 判定，任一侧命中 ≥4 位连续数字/日期串/外文单词即整段横排；渲染写入各列改跟随有效布局判定，不再只按手动竖排配置，主副两侧规则一致
 // @changelog   2026-12-21 11.9.0.4.2.63 优酷副标提取修复：集数界标正则原先只认 1-4 位数字，8 位日期号期号（第20261219期）匹配不上，界标后的当期叙述小标题切不出来、副标为空；现放宽到 8 位与集数提取一致。另 cleanTitle 剥掉粘在剧名尾巴上的简介/详情/选集按钮词（.new-title-name 文本常带「简介」尾词）
-// @changelog   2026-12-21 11.9.0.4.2.62 修优酷副标误取简介按钮：通用路径给副标赋值后兜底过滤纯按钮/噪声词（简介/详情/选集/画质…）与纯集数串，清空不当副标；标题采集跳过 unfold/intro-unfold 展开按钮节点；诊断 heads 候选补带文本，便于核对剧名/副标来源
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -7349,24 +7349,28 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 // 外层：有副组时两端分列；仅主组时靠位置贴边，不再 width:100% + space-between 拉大列距
                 const mirror = config.position === 'right';
                 if (restGroupEl) {
-                    colWrap.style.cssText = 'display:flex !important;flex-direction:column !important;justify-content:space-between !important;align-items:center !important;gap:0 !important;width:100%;';
+                    colWrap.style.cssText = 'display:flex !important;flex-direction:' + colDir + ' !important;justify-content:space-between !important;align-items:center !important;gap:0 !important;width:100%;';
                     if (mirror) { colWrap.appendChild(restGroupEl); colWrap.appendChild(mainGroupEl); }
                     else { colWrap.appendChild(mainGroupEl); colWrap.appendChild(restGroupEl); }
                 } else {
-                    colWrap.style.cssText = 'display:flex !important;flex-direction:column !important;justify-content:flex-start !important;align-items:center !important;gap:' +
+                    colWrap.style.cssText = 'display:flex !important;flex-direction:' + colDir + ' !important;justify-content:flex-start !important;align-items:center !important;gap:' +
                         gapPx + 'px !important;width:auto;max-width:100%;';
                     colWrap.appendChild(mainGroupEl);
                 }
                 titleEl.appendChild(colWrap);
                 try { titleEl._etsColWrap = colWrap; } catch (e) {}
-                alignVerticalColumnsBottom(titleEl, colEls);
-                scheduleColumnAutofit(fsNow, text);
-                applyEpisodeFontSize();
-                try {
-                    // 字号落地后再对齐；爱奇艺约 800ms 一轮刷新，500ms 内多测几次
-                    requestAnimationFrame(function () { alignVerticalColumnsBottom(titleEl, colEls); });
-                    setTimeout(function () { alignVerticalColumnsBottom(titleEl, colEls); }, 350);
-                } catch (e) {}
+                if (isVert) {
+                    alignVerticalColumnsBottom(titleEl, colEls);
+                    scheduleColumnAutofit(fsNow, text);
+                    applyEpisodeFontSize();
+                    try {
+                        // 字号落地后再对齐；爱奇艺约 800ms 一轮刷新，500ms 内多测几次
+                        requestAnimationFrame(function () { alignVerticalColumnsBottom(titleEl, colEls); });
+                        setTimeout(function () { alignVerticalColumnsBottom(titleEl, colEls); }, 350);
+                    } catch (e) {}
+                } else {
+                    applyEpisodeFontSize();
+                }
                 return;
             }
             layoutColsMode = false;
