@@ -4,12 +4,13 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.1.1.2.0
-// @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整。
+// @version      11.2.0.0.0
+// @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，排满后 30 秒轮显。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.2.0.0.0 新增节日（公历 / 农历，随天气城市地区）、二十四节气、数九数伏；同一时区行时间固定，其余分类排满后 30 秒轮显
 // @changelog   2026-12-20 11.1.1.2.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-20 11.1.1.1.0 @name 补 zh-CN / fr 译名；面板滚动键统一为 / 上移、* 下移（含数字区），面板快捷键说明同步
 // @changelog   2026-12-17 11.1.1.0.0 各分类（名称 / 日期 / 阴历 / 周几 / 时间 / 天气）之间改用「·」分格符代替空格；农历十一月→冬月、十二月→腊月、一月→正月
@@ -233,6 +234,10 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
     let showDate = GM_getValue("show_date");//显示日期（年-月-日）
     let showWeekday = GM_getValue("show_weekday");//显示星期
     let showLunar = GM_getValue("show_lunar");//显示农历（北京时间）
+    let showFestival = GM_getValue("show_festival");//v11.2.0：节日（公历 / 农历，地区跟随天气城市）
+    let showTerm = GM_getValue("show_term");//v11.2.0：二十四节气
+    let showFu = GM_getValue("show_fu");//v11.2.0：数九 / 数伏
+    let catCycle = GM_getValue("cat_cycle");//v11.2.0：同一时区行排满后分类 30 秒轮显
     let hideZoneName = GM_getValue("hide_zone_name");//多时区隐藏城市/时区名称，只保留时间日期等
     let onlineFont = GM_getValue("online_font");//允许联网加载在线字体
     let fontCssSource = GM_getValue("font_css_source");//在线字体CSS源
@@ -286,6 +291,14 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.weekday.t": "是否显示周几",
             "g.lunar": "显示农历💬",
             "g.lunar.t": "北京时间额外显示农历日期",
+            "g.festival": "显示节日💬",
+            "g.festival.t": "公历 + 农历节日（春节、元宵、端午、七夕、中秋、重阳、腊八、除夕等），地区跟随「默认天气城市」/ 行尾 @城市：中国大陆 / 香港 / 台湾 / 国际",
+            "g.term": "显示节气💬",
+            "g.term.t": "二十四节气当天在对应时区行显示（如 冬至 / 清明）",
+            "g.fu": "显示数九 / 数伏💬",
+            "g.fu.t": "冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天",
+            "g.cycle": "排满后 30″ 轮显💬",
+            "g.cycle.t": "同一时区行里时间固定不动，其余分类（名称 / 日期 / 阴历 / 节日 / 星期 / 天气）排满一行后每 30 秒循环显示一组",
             "g.hideZoneName": "隐藏时区名称💬",
             "g.hideZoneName.t": "多时区时隐藏城市/时区名称，只保留时间、日期等实际内容",
             "z.legend": "多时区",
@@ -399,6 +412,14 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.weekday.t": "Show which day of the week it is",
             "g.lunar": "Show lunar date💬",
             "g.lunar.t": "Also show the lunar date for Beijing time",
+            "g.festival": "Show festivals💬",
+            "g.festival.t": "Solar and lunar festivals (Spring Festival, Lantern, Dragon Boat, Qixi, Mid-Autumn, Double Ninth, Laba, New Year’s Eve…); the region follows the default weather city / @city: mainland China / Hong Kong / Taiwan / international",
+            "g.term": "Show solar terms💬",
+            "g.term.t": "Show the 24 solar terms (e.g. 冬至 / 清明) on the day they fall",
+            "g.fu": "Show 数九 / 数伏💬",
+            "g.fu.t": "Show the 数九 cold spell (from the winter solstice) and the 三伏 hot spell (from the summer solstice), with the current day number",
+            "g.cycle": "Cycle every 30s when full💬",
+            "g.cycle.t": "The time stays fixed; after the other categories (name / date / lunar / festival / weekday / weather) fill the row, they cycle one group every 30 seconds",
             "g.hideZoneName": "Hide zone names💬",
             "g.hideZoneName.t": "With several zones, hide the city / zone name and keep only time, date and the rest",
             "z.legend": "Time zones",
@@ -512,6 +533,14 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.weekday.t": "Afficher le jour de la semaine",
             "g.lunar": "Calendrier lunaire💬",
             "g.lunar.t": "Ajouter la date lunaire pour l’heure de Pékin",
+            "g.festival": "Afficher les fêtes💬",
+            "g.festival.t": "Fêtes solaires et lunaires (Nouvel An chinois, Lanternes, Bateau-dragon, Qixi, Mi-Automne, Double Neuf, Laba, réveillon…) ; la région suit la ville météo par défaut / @ville : Chine continentale / Hong Kong / Taïwan / international",
+            "g.term": "Afficher les termes solaires💬",
+            "g.term.t": "Afficher les 24 termes solaires (ex. 冬至 / 清明) le jour où ils tombent",
+            "g.fu": "Afficher 数九 / 数伏💬",
+            "g.fu.t": "Afficher la période froide 数九 (dès le solstice d’hiver) et la période chaude 三伏 (dès le solstice d’été), avec le jour en cours",
+            "g.cycle": "Rotation 30 s si la ligne est pleine💬",
+            "g.cycle.t": "L’heure reste fixe ; quand les autres catégories (nom / date / lunaire / fête / jour / météo) remplissent la ligne, elles tournent par groupe toutes les 30 secondes",
             "g.hideZoneName": "Masquer les noms de fuseaux💬",
             "g.hideZoneName.t": "Avec plusieurs fuseaux, masquer la ville / le fuseau et ne garder que l’heure, la date, etc.",
             "z.legend": "Fuseaux horaires",
@@ -975,6 +1004,10 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     showDate = (showDate == undefined)?true:showDate;
     showWeekday = (showWeekday == undefined)?true:showWeekday;
     showLunar = (showLunar == undefined)?true:showLunar;
+    showFestival = (showFestival == undefined)?true:showFestival;
+    showTerm = (showTerm == undefined)?true:showTerm;
+    showFu = (showFu == undefined)?true:showFu;
+    catCycle = (catCycle == undefined)?true:catCycle;
     hideZoneName = (hideZoneName == undefined)?false:hideZoneName;
     onlineFont = (onlineFont == undefined)?true:onlineFont;
     fontCssSource = (fontCssSource == undefined || fontCssSource === "")?DEFAULT_FONT_CSS_SOURCE:fontCssSource;
@@ -1436,6 +1469,14 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             <label for="left" title="北京时间额外显示农历日期" data-i18n="g.lunar" data-i18n-title="g.lunar.t">显示农历💬</label>
             <input type="checkbox" name="hide-zone-name" id="vts-general-check10">
             <label for="left" title="多时区时隐藏城市/时区名称，只保留时间、日期等实际内容" data-i18n="g.hideZoneName" data-i18n-title="g.hideZoneName.t">隐藏时区名称💬</label><br>
+            <input type="checkbox" name="show-festival" id="vts-general-check13">
+            <label for="left" title="公历 + 农历节日（春节、元宵、端午、七夕、中秋、重阳、腊八、除夕等），地区跟随「默认天气城市」/ 行尾 @城市：中国大陆 / 香港 / 台湾 / 国际" data-i18n="g.festival" data-i18n-title="g.festival.t">显示节日💬</label>
+            <input type="checkbox" name="show-term" id="vts-general-check14">
+            <label for="left" title="二十四节气当天在对应时区行显示（如 冬至 / 清明）" data-i18n="g.term" data-i18n-title="g.term.t">显示节气💬</label><br>
+            <input type="checkbox" name="show-fu" id="vts-general-check15">
+            <label for="left" title="冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天" data-i18n="g.fu" data-i18n-title="g.fu.t">显示数九 / 数伏💬</label>
+            <input type="checkbox" name="cat-cycle" id="vts-general-check16">
+            <label for="left" title="同一时区行里时间固定不动，其余分类（名称 / 日期 / 阴历 / 节日 / 星期 / 天气）排满一行后每 30 秒循环显示一组" data-i18n="g.cycle" data-i18n-title="g.cycle.t">排满后 30″ 轮显💬</label><br>
         </fieldset>
     </div>
     <div id="vts-zone">
@@ -1594,6 +1635,10 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-general-check8").addEventListener("change",function(){radioChange(this.checked,'showweekday')});
         settingBox.querySelector("#vts-general-check9").addEventListener("change",function(){radioChange(this.checked,'showlunar')});
         settingBox.querySelector("#vts-general-check10").addEventListener("change",function(){radioChange(this.checked,'hidezonename')});
+        settingBox.querySelector("#vts-general-check13").addEventListener("change",function(){radioChange(this.checked,'showfestival')});
+        settingBox.querySelector("#vts-general-check14").addEventListener("change",function(){radioChange(this.checked,'showterm')});
+        settingBox.querySelector("#vts-general-check15").addEventListener("change",function(){radioChange(this.checked,'showfu')});
+        settingBox.querySelector("#vts-general-check16").addEventListener("change",function(){radioChange(this.checked,'catcycle')});
         settingBox.querySelector("#vts-zone-list").addEventListener("input",function(){radioChange(this.value,'zonelist')});
         settingBox.querySelector("#vts-zone-default").addEventListener("click",function(){
             var ta = settingBox.querySelector("#vts-zone-list");
@@ -1662,6 +1707,10 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-general-check8").checked = showWeekday;
         settingBox.querySelector("#vts-general-check9").checked = showLunar;
         settingBox.querySelector("#vts-general-check10").checked = hideZoneName;
+        settingBox.querySelector("#vts-general-check13").checked = showFestival;
+        settingBox.querySelector("#vts-general-check14").checked = showTerm;
+        settingBox.querySelector("#vts-general-check15").checked = showFu;
+        settingBox.querySelector("#vts-general-check16").checked = catCycle;
         settingBox.querySelector("#vts-general-check11").checked = inlineShow;
         settingBox.querySelector("#vts-general-check12").checked = zoneSplit;
         settingBox.querySelector("#vts-page-font-size").value = pageFontSize;
@@ -1761,6 +1810,22 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         }
         if(type=="hidezonename"){
             hideZoneName = params;
+            settingBox.querySelector("#vts-save").classList.remove("disable");
+        }
+        if(type=="showfestival"){
+            showFestival = params;
+            settingBox.querySelector("#vts-save").classList.remove("disable");
+        }
+        if(type=="showterm"){
+            showTerm = params;
+            settingBox.querySelector("#vts-save").classList.remove("disable");
+        }
+        if(type=="showfu"){
+            showFu = params;
+            settingBox.querySelector("#vts-save").classList.remove("disable");
+        }
+        if(type=="catcycle"){
+            catCycle = params;
             settingBox.querySelector("#vts-save").classList.remove("disable");
         }
         if(type=="zonelist"){
@@ -1941,6 +2006,10 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         GM_setValue("show_date",showDate);
         GM_setValue("show_weekday",showWeekday);
         GM_setValue("show_lunar",showLunar);
+        GM_setValue("show_festival",showFestival);
+        GM_setValue("show_term",showTerm);
+        GM_setValue("show_fu",showFu);
+        GM_setValue("cat_cycle",catCycle);
         GM_setValue("hide_zone_name",hideZoneName);
         GM_setValue("multi_zone",multiZone);
         GM_setValue("pos",pos);
@@ -1976,7 +2045,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu","cat_cycle"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2084,6 +2153,10 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         showDate = true;
         showWeekday = true;
         showLunar = true;
+        showFestival = true;
+        showTerm = true;
+        showFu = true;
+        catCycle = true;
         hideZoneName = false;
         multiZone = DEFAULT_ZONE_LIST;
         zoneCache.raw = null;
@@ -2775,6 +2848,320 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         return isChinaZone(zone) ? lunarText(date) : "";
     }
 
+    // ---- v11.2.0：节日 / 节气 / 数九 / 数伏（地区跟随天气城市）----
+    // 节气用太阳视黄经求解（Meeus 低精度太阳位置公式），比“平气”分钟表准，误差约几分钟；
+    // 已核对：2025 冬至 12-21、2026 芒种 06-05、2026 冬至 12-22。
+    const TERM_NAMES = ["小寒", "大寒", "立春", "雨水", "惊蛰", "春分", "清明", "谷雨", "立夏", "小满", "芒种", "夏至",
+        "小暑", "大暑", "立秋", "处暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪", "冬至"];
+    const VFC_MS_DAY = 86400000;
+    const termYearCache = {};
+
+    function vfcSunLongitude(jd) {
+        const T = (jd - 2451545.0) / 36525.0;
+        const r = Math.PI / 180;
+        const L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T;
+        const M = 357.52911 + 35999.05029 * T - 0.0001537 * T * T;
+        const C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(M * r) +
+            (0.019993 - 0.000101 * T) * Math.sin(2 * M * r) + 0.000289 * Math.sin(3 * M * r);
+        const Om = 125.04 - 1934.136 * T;
+        return (L0 + C - 0.00569 - 0.00478 * Math.sin(Om * r) + 720) % 360;
+    }
+
+    function vfcJdOfDate(y, m, d) {
+        let yy = y, mm = m;
+        if (mm <= 2) { yy -= 1; mm += 12; }
+        const A = Math.floor(yy / 100);
+        const B = 2 - A + Math.floor(A / 4);
+        return Math.floor(365.25 * (yy + 4716)) + Math.floor(30.6001 * (mm + 1)) + d + B - 1524.5;
+    }
+
+    // 儒略日 → 东八区民用日期
+    function vfcDateOfJd(jd) {
+        const x = jd + 0.5 + 8 / 24;
+        const Z = Math.floor(x), F = x - Z;
+        let A = Z;
+        if (Z >= 2299161) {
+            const al = Math.floor((Z - 1867216.25) / 36524.25);
+            A = Z + 1 + al - Math.floor(al / 4);
+        }
+        const B = A + 1524;
+        const C = Math.floor((B - 122.1) / 365.25);
+        const D = Math.floor(365.25 * C);
+        const E = Math.floor((B - D) / 30.6001);
+        const day = Math.floor(B - D - Math.floor(30.6001 * E) + F);
+        const month = E < 14 ? E - 1 : E - 13;
+        return { y: month > 2 ? C - 4716 : C - 4715, m: month, d: day };
+    }
+
+    // 第 idx 个节气（0=小寒 … 23=冬至）的当日 0 点毫秒（按东八区日期）
+    function vfcTermMs(year, idx) {
+        const cache = termYearCache[year] || (termYearCache[year] = []);
+        if (cache[idx]) return cache[idx];
+        const target = (285 + 15 * idx) % 360;
+        let jd = vfcJdOfDate(year, Math.floor(idx / 2) + 1, 6);
+        for (let i = 0; i < 8; i++) {
+            const diff = ((target - vfcSunLongitude(jd) + 540) % 360) - 180;
+            jd += diff * (365.2422 / 360);
+        }
+        const dt = vfcDateOfJd(jd);
+        cache[idx] = Date.UTC(dt.y, dt.m - 1, dt.d);
+        return cache[idx];
+    }
+
+    function vfcDayMs(y, m, d) { return Date.UTC(y, m - 1, d); }
+
+    // 某个 IANA 时区里“今天”的年月日
+    function vfcDatePartsIn(tz, date) {
+        const key = tz || "Asia/Shanghai";
+        const cache = vfcDatePartsIn.cache || (vfcDatePartsIn.cache = {});
+        let f = cache[key];
+        if (!f) {
+            try {
+                f = new Intl.DateTimeFormat("en-CA", { timeZone: key, year: "numeric", month: "2-digit", day: "2-digit" });
+            } catch (e) {
+                f = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" });
+            }
+            cache[key] = f;
+        }
+        const o = {};
+        const parts = f.formatToParts(date);
+        for (let i = 0; i < parts.length; i++) {
+            if (parts[i].type !== "literal") o[parts[i].type] = parts[i].value;
+        }
+        return { y: parseInt(o.year, 10), m: parseInt(o.month, 10), d: parseInt(o.day, 10) };
+    }
+
+    function vfcTermOn(y, m, d) {
+        const t = vfcDayMs(y, m, d);
+        for (let i = 0; i < 24; i++) {
+            if (vfcTermMs(y, i) === t) return TERM_NAMES[i];
+        }
+        return "";
+    }
+
+    // ---- 数九（冬至起，每九天一个九）----
+    const VFC_NUM_CN = ["一", "二", "三", "四", "五", "六", "七", "八", "九"];
+
+    function vfcSanjiu(y, m, d) {
+        const t = vfcDayMs(y, m, d);
+        const wsPrev = vfcTermMs(y - 1, 23);
+        const wsNow = vfcTermMs(y, 23);
+        const start = wsNow <= t ? wsNow : wsPrev;
+        const diff = Math.round((t - start) / VFC_MS_DAY);
+        if (!(diff >= 0 && diff < 81)) return "";
+        const n = Math.floor(diff / 9) + 1;
+        const dayN = diff % 9 + 1;
+        return VFC_NUM_CN[n - 1] + "九" + (dayN > 1 ? "第" + dayN + "天" : "");
+    }
+
+    // 干支纪日的庚日：儒略日编号 + 9 对 10 余 6（2025-07-20、2026-07-15 初伏已核对）
+    function vfcIsGeng(ms) {
+        return ((Math.floor(ms / VFC_MS_DAY) + 2440588 + 9) % 10) === 6;
+    }
+
+    // ---- 数伏（夏至三庚初伏、四庚中伏、立秋后首庚末伏）----
+    function vfcSanfu(y, m, d) {
+        const t = vfcDayMs(y, m, d);
+        const xz = vfcTermMs(y, 11); // 夏至
+        const lq = vfcTermMs(y, 14); // 立秋
+        const gengs = [];
+        for (let i = 1; i <= 45 && gengs.length < 5; i++) {
+            const ms = xz + i * VFC_MS_DAY;
+            if (vfcIsGeng(ms)) gengs.push(ms);
+        }
+        if (gengs.length < 4) return "";
+        const chu = gengs[2], zhong = gengs[3];
+        let mo = 0;
+        for (let i = 0; i <= 12; i++) {
+            const ms = lq + i * VFC_MS_DAY;
+            if (vfcIsGeng(ms)) { mo = ms; break; }
+        }
+        if (!mo) return "";
+        const dayOf = function (start) { return Math.round((t - start) / VFC_MS_DAY) + 1; };
+        if (t >= chu && t < chu + 10 * VFC_MS_DAY) return "初伏" + (t > chu ? "第" + dayOf(chu) + "天" : "");
+        if (t >= zhong && t < mo) return "中伏" + (t > zhong ? "第" + dayOf(zhong) + "天" : "");
+        if (t >= mo && t < mo + 10 * VFC_MS_DAY) return "末伏" + (t > mo ? "第" + dayOf(mo) + "天" : "");
+        if (t === mo + 10 * VFC_MS_DAY) return "出伏";
+        return "";
+    }
+
+    // ---- 节日地区：cn 中国大陆 / hk 香港（澳门同用）/ tw 台湾 / intl 国际 ----
+    function vfcCityRegion(city) {
+        const s = String(city || "").trim();
+        if (!s) return "";
+        if (/香港|澳门|hong\s*kong|macau|macao/i.test(s)) return "hk";
+        if (/台湾|台北|新北|桃园|台中|台南|高雄|基隆|新竹|嘉义|taiwan|taipei|kaohsiung/i.test(s)) return "tw";
+        if (/东京|大阪|京都|首尔|釜山|新加坡|曼谷|吉隆坡|雅加达|马尼拉|河内|孟买|新德里|迪拜|悉尼|墨尔本|奥克兰|纽约|洛杉矶|旧金山|西雅图|芝加哥|多伦多|温哥华|伦敦|巴黎|柏林|罗马|莫斯科|tokyo|osaka|seoul|singapore|bangkok|london|paris|berlin|rome|moscow|new\s*york|los\s*angeles|sydney|toronto|vancouver|dubai/i.test(s)) return "intl";
+        if (/中国|china|beijing|shanghai|shenzhen|guangzhou|hangzhou|chengdu|nanjing|wuhan|tianjin|chongqing|suzhou|qingdao|dalian|xiamen|changsha|zhengzhou|kunming|hefei|jinan|shenyang|harbin|urumqi/i.test(s)) return "cn";
+        if (/[\u4e00-\u9fa5]/.test(s)) return "cn";
+        return "intl";
+    }
+
+    function vfcRegionOf(zone) {
+        const city = (zone && zone.weatherCity) || weatherCity || "";
+        const byCity = vfcCityRegion(city);
+        if (byCity) return byCity;
+        const tz = String((zone && zone.tz) || "");
+        if (/Hong_Kong/i.test(tz)) return "hk";
+        if (/Taipei/i.test(tz)) return "tw";
+        if (/^Asia\/(Shanghai|Chongqing|Harbin|Urumqi)$/i.test(tz)) return "cn";
+        if (/北京|上海|中国|广州|深圳/.test(String((zone && zone.name) || ""))) return "cn";
+        return "intl";
+    }
+
+    function vfcRegionTz(zone) {
+        const reg = vfcRegionOf(zone);
+        if (reg === "cn") return "Asia/Shanghai";
+        if (reg === "hk") return "Asia/Hong_Kong";
+        if (reg === "tw") return "Asia/Taipei";
+        return String((zone && zone.tz) || "Asia/Shanghai");
+    }
+
+    // ---- 农历月日（用于节日匹配，闰月单独标记）----
+    const VFC_LUNAR_MONTH = { "正月": 1, "一月": 1, "二月": 2, "三月": 3, "四月": 4, "五月": 5, "六月": 6, "七月": 7, "八月": 8, "九月": 9, "十月": 10, "冬月": 11, "十一月": 11, "腊月": 12, "十二月": 12 };
+    const vfcLunarCache = {};
+
+    function vfcLunarMd(tz, date) {
+        if (!lunarFmt) return null;
+        const key = (tz || "Asia/Shanghai") + "#" + Math.floor(date.getTime() / 60000);
+        if (vfcLunarCache[key] !== undefined) return vfcLunarCache[key];
+        let out = null;
+        try {
+            const cache = vfcLunarMd.fmt || (vfcLunarMd.fmt = {});
+            let f = cache[tz];
+            if (!f) {
+                f = new Intl.DateTimeFormat("zh-CN-u-ca-chinese", { timeZone: tz || "Asia/Shanghai", year: "numeric", month: "long", day: "numeric" });
+                cache[tz] = f;
+            }
+            let month = "", day = "";
+            const parts = f.formatToParts(date);
+            for (let i = 0; i < parts.length; i++) {
+                if (parts[i].type === "month") month = parts[i].value;
+                else if (parts[i].type === "day") day = parts[i].value;
+            }
+            const leap = /^闰/.test(month);
+            const mn = VFC_LUNAR_MONTH[month.replace(/^闰/, "")] || 0;
+            const dn = parseInt(day, 10);
+            if (mn && dn) out = { m: mn, d: dn, leap: leap };
+        } catch (e) { out = null; }
+        if (Object.keys(vfcLunarCache).length > 300) {
+            for (const k in vfcLunarCache) delete vfcLunarCache[k];
+        }
+        vfcLunarCache[key] = out;
+        return out;
+    }
+
+    function vfcEasterMs(y) {
+        const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+        const d = Math.floor(b / 4), e = b % 4;
+        const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+        const h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4), k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const month = Math.floor((h + l - 7 * m + 114) / 31);
+        const day = ((h + l - 7 * m + 114) % 31) + 1;
+        return Date.UTC(y, month - 1, day);
+    }
+
+    // 第 n 个周几（0=周日 … 6=周六）
+    function vfcNthWeekdayMs(y, month, weekday, n) {
+        const first = Date.UTC(y, month - 1, 1);
+        const firstWd = new Date(first).getUTCDay();
+        return first + (((weekday - firstWd + 7) % 7) + (n - 1) * 7) * VFC_MS_DAY;
+    }
+
+    const VFC_SOLAR_FEST = { "1-1": "元旦", "2-14": "情人节", "5-1": "劳动节", "10-1": "国庆节", "12-24": "平安夜", "12-25": "圣诞节", "12-31": "跨年夜" };
+    const VFC_SOLAR_FEST_CN = { "3-8": "妇女节", "3-12": "植树节", "5-4": "青年节", "6-1": "儿童节", "7-1": "建党节", "8-1": "建军节", "9-10": "教师节" };
+    const VFC_SOLAR_FEST_HK = { "7-1": "香港回归纪念日", "10-1": "国庆日", "12-26": "圣诞节翌日" };
+    const VFC_SOLAR_FEST_TW = { "2-28": "和平纪念日", "4-4": "儿童节", "10-10": "双十节", "10-1": "国庆日" };
+    const VFC_LUNAR_FEST_CN = { "1-1": "春节", "1-15": "元宵节", "2-2": "龙抬头", "5-5": "端午节", "7-7": "七夕", "7-15": "中元节", "8-15": "中秋节", "9-9": "重阳节", "10-1": "寒衣节", "12-8": "腊八节", "12-23": "小年" };
+    const VFC_LUNAR_FEST_HK = { "1-1": "春节", "1-2": "农历年初二", "1-3": "农历年初三", "4-8": "佛诞", "5-5": "端午节", "8-16": "中秋节翌日", "9-9": "重阳节" };
+    const VFC_LUNAR_FEST_TW = { "1-1": "春节", "1-15": "元宵节", "5-5": "端午节", "7-15": "中元节", "8-15": "中秋节", "9-9": "重阳节" };
+
+    function vfcFestivalName(reg, ymd, date, tz) {
+        const md = ymd.m + "-" + ymd.d;
+        const t = vfcDayMs(ymd.y, ymd.m, ymd.d);
+        if (reg === "hk") {
+            if (VFC_SOLAR_FEST_HK[md]) return VFC_SOLAR_FEST_HK[md];
+            const easter = vfcEasterMs(ymd.y);
+            if (t === easter - 2 * VFC_MS_DAY) return "耶稣受难节";
+            if (t === easter + VFC_MS_DAY) return "复活节星期一";
+        } else if (reg === "tw") {
+            if (VFC_SOLAR_FEST_TW[md]) return VFC_SOLAR_FEST_TW[md];
+        } else if (reg === "cn") {
+            if (VFC_SOLAR_FEST_CN[md]) return VFC_SOLAR_FEST_CN[md];
+        } else if (reg === "intl") {
+            if (md === "2-14" || md === "10-31" || md === "12-24" || md === "12-25" || md === "12-31" || md === "1-1") {
+                return md === "10-31" ? "万圣节" : VFC_SOLAR_FEST[md] || "";
+            }
+            if (ymd.m === 5 && t === vfcNthWeekdayMs(ymd.y, 5, 0, 2)) return "母亲节";
+            if (ymd.m === 6 && t === vfcNthWeekdayMs(ymd.y, 6, 0, 3)) return "父亲节";
+            if (ymd.m === 11 && t === vfcNthWeekdayMs(ymd.y, 11, 4, 4)) return "感恩节";
+            return "";
+        }
+        if (reg === "tw" && md === "10-1") return "";
+        if (!VFC_SOLAR_FEST_CN[md] && VFC_SOLAR_FEST[md]) return VFC_SOLAR_FEST[md];
+        // 农历节日（闰月不算）
+        const lm = vfcLunarMd(tz, date);
+        if (lm && !lm.leap) {
+            const key = lm.m + "-" + lm.d;
+            const table = reg === "hk" ? VFC_LUNAR_FEST_HK : reg === "tw" ? VFC_LUNAR_FEST_TW : VFC_LUNAR_FEST_CN;
+            if (table[key]) return table[key];
+        }
+        // 除夕：明天是正月初一
+        const next = vfcLunarMd(tz, new Date(date.getTime() + VFC_MS_DAY));
+        if (next && next.m === 1 && next.d === 1 && !next.leap) return "除夕";
+        return "";
+    }
+
+    function vfcFestivalOf(zone, date) {
+        if (!showFestival && !showTerm && !showFu) return "";
+        const reg = vfcRegionOf(zone);
+        const tz = vfcRegionTz(zone);
+        const ymd = vfcDatePartsIn(tz, date);
+        const items = [];
+        if (showFestival) {
+            const f = vfcFestivalName(reg, ymd, date, tz);
+            if (f) items.push(f);
+        }
+        if (showTerm) {
+            const term = vfcTermOn(ymd.y, ymd.m, ymd.d);
+            if (term && items.indexOf(term) < 0) items.push(term);
+        }
+        if (showFu && reg !== "intl") {
+            const jiu = vfcSanjiu(ymd.y, ymd.m, ymd.d);
+            if (jiu) items.push(jiu);
+            const fu = vfcSanfu(ymd.y, ymd.m, ymd.d);
+            if (fu) items.push(fu);
+        }
+        return items.slice(0, 2).join("、");
+    }
+
+    // ---- v11.2.0：同一时区行里时间固定，其余分类排满后 30 秒轮显 ----
+    const VFC_CYCLE_EPOCH = Date.now();
+    const VFC_CYCLE_MS = 30000;
+    let vfcCycleShare = 1;
+    let vfcMeasureCtx = null;
+
+    function vfcTextWidth(text, fs) {
+        try {
+            if (!vfcMeasureCtx) {
+                const cv = document.createElement("canvas");
+                vfcMeasureCtx = cv.getContext("2d");
+            }
+            vfcMeasureCtx.font = fs + "px " + fontStack(fontStyle);
+            return vfcMeasureCtx.measureText(String(text)).width;
+        } catch (e) {
+            return String(text).length * fs * 0.6;
+        }
+    }
+
+    function vfcCycleAvail() {
+        const w = window.innerWidth || 1200;
+        return Math.max(220, (w - (IS_MOBILE ? 32 : 48)) / Math.max(1, vfcCycleShare));
+    }
+
     const weatherState = {}; // tz -> {text, ts, pending}
 
     function coordOf(tz) {
@@ -3240,6 +3627,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // 多时区时间文本：每一行都是「名称 年-月-日 周几 时:分:秒 天气」
     // 单行文本由 zoneLineText 统一生成，视频标签 / 网页时钟 / 底部条共用同一套格式
     function formatClock(date) {
+        vfcCycleShare = 1;
         return getZones().map(function (zone) { return zoneLineText(zone, date); }).join("\n");
     }
 
@@ -3247,7 +3635,9 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // 这样居中时从中心向两侧展开、靠右时向左延伸、靠左时向右延伸，字序仍是从左到右。
     // 网页悬浮时钟仍用 formatClock（多行），互不影响。
     function formatClockInline(date) {
-        return getZones().map(function (zone) { return zoneLineText(zone, date); }).join("　");
+        const zones = getZones();
+        vfcCycleShare = zones.length;
+        return zones.map(function (zone) { return zoneLineText(zone, date); }).join("　");
     }
 
     // ---- 网页悬浮时钟（没有视频时也能看时间）----
@@ -3375,21 +3765,46 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         const clock = o.hour + ":" + o.minute + (showSecond ? ":" + o.second : "");
         const w = weatherShow ? weatherOf(zone) : "";
         const lu = (showLunar ? lunarOf(zone, date) : "");
+        // v11.2.0：节日 / 节气 / 数九 / 数伏，地区跟随天气城市
+        const fest = vfcFestivalOf(zone, date);
         const namePart = hideZoneName ? "" : (zone.name || "");
-        let parts = [];
-        if (namePart) parts.push(namePart);
-        // v1.0.6：顺序统一为「名称 → 阳历日期 → 阴历 → 周几 → 时间 → 天气」
-        if (showDate) parts.push(o.year + "-" + o.month + "-" + o.day);
-        if (lu) parts.push(lu);
-        if (showWeekday) parts.push(o.weekday);
-        parts.push(clock);
-        if (w) parts.push(w);
-        return parts.filter(Boolean).join(" · ").trim();
+        let head = [], tail = [];
+        if (namePart) head.push(namePart);
+        // 顺序统一为「名称 → 阳历日期 → 阴历 → 节日 → 周几 → 时间 → 天气」
+        if (showDate) head.push(o.year + "-" + o.month + "-" + o.day);
+        if (lu) head.push(lu);
+        if (fest) head.push(fest);
+        if (showWeekday) head.push(o.weekday);
+        if (w) tail.push(w);
+        const staticText = head.concat([clock], tail).filter(Boolean).join(" · ").trim();
+        // 轮显：除时间固定外，其余分类排满一行后每 30 秒换一组；整行放得下就保持原样
+        if (!catCycle) return staticText;
+        const others = head.concat(tail).filter(Boolean);
+        if (!others.length) return clock;
+        const fs = IS_MOBILE ? 15 : 18;
+        const avail = vfcCycleAvail();
+        const pages = [];
+        let cur = [];
+        for (let i = 0; i < others.length; i++) {
+            const test = cur.concat([others[i]]);
+            const line = test.join(" · ") + " · " + clock;
+            if (cur.length && vfcTextWidth(line, fs) > avail) {
+                pages.push(cur);
+                cur = [others[i]];
+            } else {
+                cur = test;
+            }
+        }
+        if (cur.length) pages.push(cur);
+        if (pages.length <= 1) return staticText;
+        const idx = Math.floor((Date.now() - VFC_CYCLE_EPOCH) / VFC_CYCLE_MS) % pages.length;
+        return pages[idx].concat([clock]).join(" · ");
     }
 
     function paintBottomBar(bar, date, fontHookTarget) {
         if (!bar) return;
         const zones = getZones();
+        vfcCycleShare = zones.length;
         while (bar.childNodes.length > zones.length) bar.removeChild(bar.lastChild);
         zones.forEach((zone, i) => {
             let span = bar.childNodes[i];
