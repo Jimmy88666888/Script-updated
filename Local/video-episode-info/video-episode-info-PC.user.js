@@ -6011,7 +6011,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // v6.8.73：初值改 false —— 挂载时还没有文本，按「有内容」渲染会在画面中间闪一个空框
     let overlayHasText = false;
     let lastHasTextAt = Date.now(); // v6.8.60：最近一次识别到文本的时间，空结果宽限内不隐藏，防整条闪没
-    let detectState = { title: '', episode: '', source: '' };
+    let detectState = { title: '', episode: '', subtitle: '', source: '' };
 
     // 识别状态回显：爱奇艺改版导致选择器失配时，用户在面板上能直接看到“未识别到”，
     // 而不是对着一个空白框猜是脚本坏了还是网站变了。
@@ -7142,6 +7142,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const info = getEpisodeInfo();
         const title = cleanTitleSeason(info.title, info.episode);
         const episode = info.episode;
+        const subtitle = info.subtitle || '';
 
         // 降级链：两个都有 → 剧名+集数；只有一个 → 只显示那一个；都没有 → 整块隐藏
         const parts = [];
@@ -7151,6 +7152,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
         detectState.title = title;
         detectState.episode = episode;
+        detectState.subtitle = subtitle;
 
         const nowHasText = !!text.trim();
         if (nowHasText) {
@@ -9855,7 +9857,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     isFs: isFullscreen(),
                     overlayHasText: overlayHasText,
                     inBlocklist: (typeof __gtHostInBl === 'function') ? (function(){ try { return __gtHostInBl((location.hostname || '').toLowerCase().replace(/^www\./, '')); } catch (e) { return 'err'; } })() : null,
-                    detect: (typeof detectState !== 'undefined') ? { title: detectState.title, episode: detectState.episode, source: detectState.source } : null,
+                    detect: (typeof detectState !== 'undefined') ? { title: detectState.title, episode: detectState.episode, subtitle: detectState.subtitle, source: detectState.source } : null,
                     heads: (typeof lastHeadCands !== 'undefined') ? lastHeadCands.slice(0, 5) : null,
                     detailScan: (typeof lastDetailScan !== 'undefined') ? lastDetailScan.slice(0, 12) : null,
                     iframes: Array.from(document.querySelectorAll('iframe')).slice(0, 8).map((f) => {
