@@ -6,7 +6,7 @@
 // @version      11.9.0.4.2.37
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-21 11.9.0.4.2.37 ①全屏快捷键唤面板：keydown 监听改捕获阶段，避免站点在捕获阶段拦截；原生全屏送全屏元素是 video/canvas 时面板挂到播放器父容器，否则留在 documentElement 子树在 top layer 下不可见；②SPA 换集副标滞后：识别缓存指纹补轻量标题摘要，播放器头部整句一变即失效重扫（不再等 URL/标签标题刷新）
+// @changelog   2026-12-21 11.9.0.4.2.37 ①全屏快捷键唤面板：keydown 监听改捕获阶段，避免站点在捕获阶段拦截；原生全屏送全屏元素是 video/canvas 时面板挂到播放器父容器，否则留在 documentElement 子树在 top layer 下不可见；②SPA 换集副标滞后：识别缓存指纹补轻量标题摘要，播放器头部整句一变即失效重扫（不再等 URL/标签标题刷新）；③长副标按单列容量自动折第二列，不再单列长句撑出窗口；④全站排除短剧/竖屏短视频类型页（URL 专区段或详情页类型标签判定，导航/推荐位链接不计入），不挂剧集标题
 // @changelog   2026-12-21 11.9.0.4.2.36 副标去剧名前缀：整句小标题兜底改为以最后一个季/集号标记为界取其后文本（不再按剧名精确替换，避免零宽/空格导致剧名前缀残留，如「王牌对王牌 沈腾贾玲…」）；另加忽略零宽/空格的剧名前缀双保险剥离
 // @changelog   2026-12-21 11.9.0.4.2.35 集/季/期/话/章 显示规则统一按集：①document.title 首段切分不再剥季号，季号留在剧名；②整句小标题副标兜底改为遍历原始 heads（cleanTitle 会丢掉集数后的小标题）；③展示层集/话/期/章/季合并同一分支，去前导零、单位保留、中文数字原样不压回阿拉伯
 // @changelog   2026-12-21 11.9.0.4.2.34 季号归属剧名 + 整句副标：①「第N季第M期」季号归入剧名（如「王牌对王牌第7季」），集数只留集号，不再显示「第七季第四期」；②播放器整句标题（剧名+第M期(二)+当期小标题）剥掉剧名/季号/集号/上下集括号后，剩余当期小标题作副标题兜底
@@ -5772,7 +5772,34 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return String(config.customText || '').trim();
     }
 
+    // v11.9.0.4.2.37：全站排除短剧/竖屏短视频类型页（正片大站内的短剧专区、短视频内容页），不挂剧集标题。
+    // 仅依据 URL 专区路径段 或 详情页类型/分类标签判定；导航、推荐位里的短剧/短视频链接不计入，避免误伤正片。
+    function isShortVideoPage() {
+        try {
+            const u = String(location.href || '');
+            if (/\/(short|shorts|duanju|micro-?drama|vertical|duanju)\//i.test(u)) return true;
+            const tagSel = '[class*="genre" i],[class*="category" i],[class*="tag" i]';
+            const nodes = document.querySelectorAll(tagSel);
+            for (let i = 0; i < nodes.length && i < 30; i++) {
+                const el = nodes[i];
+                const t = (el.textContent || '').replace(/\s+/g, '').trim();
+                if (!/^(微?短剧|短视频)$/.test(t)) continue;
+                // 主导航/推荐容器通常含多个链接；向上三层内若有多链接容器，视为导航，跳过
+                let anc = el;
+                let navLike = false;
+                for (let j = 0; j < 3 && anc; j++) {
+                    if (anc.querySelectorAll && anc.querySelectorAll('a').length > 3) { navLike = true; break; }
+                    anc = anc.parentElement;
+                }
+                if (!navLike) return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
     function getEpisodeInfo() {
+        // v11.9.0.4.2.37：短剧/短视频类型页直接不显示剧集标题
+        if (isShortVideoPage()) return { title: '', episode: '', subtitle: '' };
         // v10.1.4：自定义文字只覆盖「剧名」，集数仍按页面识别并保留排版所需的集数标记。
         // 旧写法（非空即整体返回、episode 置空）会让竖排折列、集数补零等新规则整段失效。
         const info = getEpisodeInfoAuto();
@@ -7033,28 +7060,35 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     ].join(';');
                     appendEpCell(epCol, epRaw, epKind);
                 }
-                // 副标题整句独立成副侧列
-                let subCol = null;
+                // 副标题整句独立成副侧列；长副标按单列容量自动折第二列，不允许单列长句撑出窗口。
+                let subCols = [];
                 if (subtitle) {
-                    subCol = document.createElement('span');
-                    subCol.className = 'evt-col evt-col-rest';
-                    subCol.style.cssText = [
-                        'display:block',
-                        'flex:0 0 auto',
-                        'min-width:1.05em',
-                        'white-space:pre',
-                        'text-align:inherit',
-                        'box-sizing:content-box',
-                    ].join(';');
-                    if (config.layout === 'vertical') appendVerticalOrientedText(subCol, subtitle);
-                    else subCol.appendChild(document.createTextNode(subtitle));
+                    const subLines = (config.layout === 'vertical'
+                        ? String(splitTextIntoColumns(subtitle, maxAutoColumns(), perColNow) || '')
+                        : subtitle)
+                        .split('\n').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+                    subLines.forEach((s) => {
+                        const col = document.createElement('span');
+                        col.className = 'evt-col evt-col-rest';
+                        col.style.cssText = [
+                            'display:block',
+                            'flex:0 0 auto',
+                            'min-width:1.05em',
+                            'white-space:pre',
+                            'text-align:inherit',
+                            'box-sizing:content-box',
+                        ].join(';');
+                        if (config.layout === 'vertical') appendVerticalOrientedText(col, s);
+                        else col.textContent = s;
+                        subCols.push(col);
+                    });
                 }
                 // 有独立副标时，集数并入主列首列（与剧名同侧）
                 if (epRaw && hasSub && mainCols[0]) appendEpCell(mainCols[0], epRaw, epKind);
                 // 归属规则：有独立副标题时，剧名+集数在主侧、播内整句在对侧；
                 // 主副一致（无独立副标）时，集数移到对侧。靠右位置整体镜像。
                 const mainGroup = mainCols;
-                const restGroup = hasSub ? (subCol ? [subCol] : []) : (epCol ? [epCol] : []);
+                const restGroup = hasSub ? subCols : (epCol ? [epCol] : []);
                 const mirror = config.position === 'right';
                 const ordered = mirror ? restGroup.concat(mainGroup) : mainGroup.concat(restGroup);
                 ordered.forEach((c) => { colWrap.appendChild(c); colEls.push(c); });
