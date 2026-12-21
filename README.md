@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Install page](https://img.shields.io/badge/install-page-2ea44f)](https://jimmy88666888.github.io/Script-updated/)
 
-共 **36** 个用户脚本，顶层按作者归属分两层：`Local/` 收自建与本地改写，`Author/` 收第三方脚本。
+共 **35** 个用户脚本，顶层按作者归属分两层：`Local/` 收自建与本地改写，`Author/` 收第三方脚本。
 每个脚本一个**同名子目录**，目录内放电脑版 `<脚本名>.user.js` 与手机版 `<脚本名>-mobile.user.js`（该脚本没有手机版时就只放一份）。
 
 ## 快速安装
@@ -34,7 +34,7 @@ Author/                    # 第三方脚本收录（24 个，多数为电脑版
   …
 docs/index.html            # GitHub Pages 安装页
 tools/sync.mjs             # 上游同步器
-updates.json               # 机器可读清单（55 条：36 个脚本 × 电脑/手机）
+updates.json               # 机器可读清单（54 条：35 个脚本 × 电脑/手机）
 .github/workflows/sync.yml # 每日上游同步（03:17 UTC）
 auto-push.ps1              # 本地变动自动提交推送（含旧版归档与收件箱摄取）
 LICENSE
@@ -51,7 +51,7 @@ LICENSE
 
 ## 脚本清单
 
-### Local（12 个，自建与本地改写）
+### Local（11 个，自建与本地改写）
 
 | 脚本 | 电脑端版本 | 手机端版本 | 安装 | 位置 |
 | --- | --- | --- | --- | --- |
@@ -64,7 +64,6 @@ LICENSE
 | [🖥️ Markdown（电脑版）](Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js) | 11.3.3.1.0 | 12.3.0.1.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-post-to-markdown/universal-post-to-markdown-mobile.user.js ) | `Local/universal-post-to-markdown/` |
 | [🖥️ Universal Web Recorder - PC](Local/universal-web-recorder/universal-web-recorder-PC.user.js) | 11.3.1.0.1 | 12.3.0.1.1 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-mobile.user.js ) | `Local/universal-web-recorder/` |
 | [🖥️ 视频剧集信息显示（电脑版）](Local/video-episode-info/video-episode-info-PC.user.js) | 11.9.0.4.2.44 | 12.8.0.1.1 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js ) | `Local/video-episode-info/` |
-| [🖥️ 视频剧集信息显示（电脑版）](Local/video-episode-info-PC/video-episode-info-PC.user.js) | 11.9.0.4.2.39 | — | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info-PC/video-episode-info-PC.user.js ) | `Local/video-episode-info-PC/` |
 | [🖥️ 视频全屏显示时间（电脑版）](Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js) | 11.1.1.2.0 | 12.1.1.1.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js ) | `Local/video-fullscreen-clock/` |
 | [🖥️ 视频字幕外挂调节（电脑版）](Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js) | 11.6.1.1.1 | 12.7.0.1.1 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-mobile.user.js ) | `Local/video-subtitle-adjust/` |
 
