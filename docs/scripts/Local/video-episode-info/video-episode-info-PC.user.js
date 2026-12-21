@@ -5723,7 +5723,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const info = getEpisodeInfoAuto();
         const custom = activeCustomText();
         if (!custom) return info;
-        return { title: custom, episode: info.episode || '' };
+        return { title: custom, episode: info.episode || '', subtitle: info.subtitle || '' };
     }
 
     // v10.1.17：统一出口。爱奇艺/国际站走 getIqSpecialInfo 是**提前 return** 的，
@@ -6003,9 +6003,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } catch (e) {}
 
-        return { title, episode };
+        return { title, episode, subtitle };
     }
-
     let lastRenderedText = null;
     let lastRenderedDomText = null; // v6.8.69：列盒渲染后的 DOM 文本快照，用于判断“文本未变”，避免每 2 秒重排列盒
     let lastSeenUrl = ''; // v12.7.3：记录上次识别时的 URL，SPA 切视频/切页面时重置稳定度缓存，避免旧标题残留
