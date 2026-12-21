@@ -2622,12 +2622,33 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 横躺模式约 0.58 格；emoji 双格，其余半角符号 0.6 格。
     // 旧代码按 code point 计数，带符号的长标题（Spider-Man、S01E01、《…》）会被多算，
     // 没到 20px 限制就提前折列。clamp 与字号估算统一改走这里，保证同一把尺。
+    // v10.1.20：成对（对向）符号内只有一个字符时，整组压进一个汉字字位
+    // —— 如「（上）」「《兰》」「【2】」「(A)」「{夜}」，否则竖排里要占 3 格，
+    // 一个括号注记比正文还长。字格计数、切列单元、渲染三处都用这一条规则。
+    const BR_OPEN_CH = '《〈「『（(【[｛{“‘';
+    const BR_CLOSE_CH = '》〉」』）)】]｝}”’';
+    const BR_ONE_RE = new RegExp(
+        '^[' + BR_OPEN_CH.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') +
+        '][^' + (BR_OPEN_CH + BR_CLOSE_CH).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s\\u0001\\u3000\\u2060]{1}[' +
+        BR_CLOSE_CH.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ']');
+
+    // 返回从 i 起的括号组长度（固定 3 个码点），不构成括号组返回 0
+    function bracketRunAt(chars, i) {
+        if (!chars || i < 0 || i + 2 >= chars.length) return 0;
+        return BR_ONE_RE.test(chars.slice(i, i + 3).join('')) ? 3 : 0;
+    }
+
     function verticalCellCount(text) {
         // v6.8.20：合并模式下尾部两位集数（01/12…）整体按 1 字格计，与显示层压缩一致
         // v10.1.19：空白换成占位符而不是直接删 —— 否则「4K HD」会被粘成 5 个字符的长串，
         // 合成字位就判不出来，字格数也跟着算错。
-        let s = String(text == null ? '' : text)
-            .replace(/[\u200b-\u200f\u2060\ufeff]+/g, '')
+        // v11.9.0.4.2.23：副标题（\u2061 之后）独立成列，不计入剧名字格；
+        // 直接删标记会把副标题的字粘进剧名一起折列，必须按标记截断。
+        let s = String(text == null ? '' : text);
+        const subCut = s.indexOf('\u2061');
+        if (subCut >= 0) s = s.slice(0, subCut);
+        s = s
+            .replace(/[\u200b-\u200f\u2060\u2061\ufeff]+/g, '')
             .replace(/\s+/g, '\u0001');
         if (!s) return 0;
         // 剥离尾部「全角空格 + 纯数字集数」再单独加 1 格，避免 01 按两个数字格累加
@@ -2646,6 +2667,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         for (let ci = 0; ci < cellChars.length; ci++) {
             const ch = cellChars[ci];
             if (ch === '\u0001') continue; // 空白占位：0 格，只用来断开字母数字串
+            // v10.1.20：「（上）/《兰》/【2】」这类括号单字整体按 1 格计
+            if (combine && bracketRunAt(cellChars, ci)) {
+                cells += 1;
+                ci += 2;
+                continue;
+            }
             if (combine && /[A-Za-z0-9]/.test(ch)) {
                 let cj = ci;
                 while (cj < cellChars.length && /[A-Za-z0-9]/.test(cellChars[cj])) cj++;
@@ -2714,15 +2741,22 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     // v10.0.8：把「剧名主体 + 尾部集数（　\u2060EP02 / 第02集 / 02）」拆开。
     // 字号估算与折列渲染共用这一份，保证两处数的是同一把尺。
+    // v11.9.0.4.2.23：再剥出「　\u2061副标题」（浮层右侧独立列），
+    // 副标题不参与剧名折列容量，也不受「集数压成 1 格」影响；没有标记时行为与旧版一致。
     function splitMainAndEpisode(text) {
         const raw = String(text == null ? '' : text);
-        let mainText = raw, epRaw = '', epKind = '';
-        const mTag = raw.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*\d{1,4}\s*[集话期章季])$/i);
-        const mNum = !mTag && raw.match(/^(.*?)[\u2009\u00a0　]?\u2060(\d{1,4})$/);
+        let mainText = raw, epRaw = '', epKind = '', subRaw = '';
+        const si = raw.indexOf('\u2061');
+        if (si >= 0) {
+            subRaw = raw.slice(si + 1).replace(/[\u2009\u00a0　\s]+/g, ' ').trim();
+            mainText = raw.slice(0, si);
+        }
+        const mTag = mainText.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*\d{1,4}\s*[集话期章季])$/i);
+        const mNum = !mTag && mainText.match(/^(.*?)[\u2009\u00a0　]?\u2060(\d{1,4})$/);
         if (mTag) { mainText = mTag[1]; epRaw = mTag[2].replace(/\s+/g, ''); epKind = 'tag'; }
         else if (mNum) { mainText = mNum[1]; epRaw = mNum[2]; epKind = 'num'; }
         mainText = (mainText || '').replace(/[\u2009\u00a0　\u2060\s]+$/, '').trim();
-        return { mainText: mainText, epRaw: epRaw, epKind: epKind };
+        return { mainText: mainText, epRaw: epRaw, epKind: epKind, subRaw: subRaw };
     }
 
     // 整段显示文本占多少字格（剧名主体 + 集数：EP/第N集 按 2 格，纯数字按 1 格）
@@ -2855,7 +2889,27 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             buf = '';
             kind = '';
         };
-        for (const ch of Array.from(s)) {
+        const emitCombine = (txt) => {
+            const span = document.createElement('span');
+            span.className = 'evt-combine';
+            span.style.cssText = 'text-combine-upright:all;-webkit-text-combine:horizontal;' +
+                'white-space:nowrap;font-weight:inherit;color:inherit;font-size:0.92em;';
+            span.textContent = txt;
+            container.appendChild(span);
+        };
+        const chars = Array.from(s);
+        for (let ci = 0; ci < chars.length; ci++) {
+            const ch = chars[ci];
+            // v11.9.0.4.2.23：「（上）/《兰》/【2】」整组横压进一个汉字位（与 verticalCellCount / verticalUnits 同口径）
+            if (combine) {
+                const blen = bracketRunAt(chars, ci);
+                if (blen) {
+                    flush();
+                    emitCombine(chars.slice(ci, ci + blen).join(''));
+                    ci += blen - 1;
+                    continue;
+                }
+            }
             const k = /[A-Za-z0-9]/.test(ch) ? 'alnum' : (isPureSymbolChar(ch) ? 'sym' : 'text');
             if (!buf) { buf = ch; kind = k; continue; }
             if (k === kind) { buf += ch; continue; }
@@ -3955,6 +4009,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 播放时长尾巴（狂飙第1集12秒 / 黑亚当5分钟 / 腾讯「第01集15:18」）
     const RUNTIME_TAIL_RE = /(?:\d+\s*(?:分钟|秒钟|秒|小时)|\d{1,2}:\d{2}(?::\d{2})?)\s*$/;
 
+    // v11.9.0.4.2.23：副标题独立成右列的分隔标记。
+    // 与集数标记「\u2009\u2060」同族，这里用 INVISIBLE SEPARATOR（\u2061），站点正文不会出现；
+    // 取不到副标题或副标题与简介标题一致时不拼标记，显示文本与旧版逐字节一致。
+    const SUB_MARK = '\u2009\u2061';
+
     // v10.1.3：集数不再从片名里删掉，而是归一化成「　+ 集数」标记（\u2009\u2060）：
     // 数字补 0 成两位（-03 / _3 / 空格 03 / 多喜一家人01 → 03）、第N集 → 第01集、EP2 → EP02、S1E2 → S1E02。
     // 不带分隔符、也不补零的数字（某某某3 / 白夜追凶2 / 请回答1988）仍视为片名的一部分。
@@ -4307,6 +4366,70 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         out = idx.map((i) => out[i]);
         lastHeadCands = idx.map((i) => meta[i]);
         return out;
+    }
+
+    // ============ 当期副标题（浮层右侧列） ============
+    // 真实渲染实测三个腾讯播放页得到的结构：
+    //   动漫「仙逆」  ：h2.player-play-title__title =「仙逆 第01话」+ span.player-play-title__sub-title =「离乡」
+    //   晚会「星光大赏」：只有 __title =「星光大赏（上）：《兰香》剧组合唱梦回追剧时光」，没有 sub-title 节点
+    //   电影「神奇动物」：只有 __title =「神奇动物：邓布利多之谜(原声版)」
+    // 所以副标题两级来源：① 标题区自带的 sub-title 子节点；② 播内主标题里去掉专辑名后的剩余段
+    //（主标题不以专辑名开头时，整句当期标题即副标题）。
+    // 注意不能用宽泛的 [class*="sub-title"]：播放器设置面板里「弹幕展示 / 弹幕类型 / 通用工具」
+    // 也叫 .sub-title，必须锁在 player-play-title 之内。
+    const SUB_TITLE_NOISE_RE = /^(简介|详情|选集|弹幕|语言|清晰度|画质|音效|倍速|字幕|更多|收藏|下载|分享|客户端|登录|会员|VIP|SVIP|观看|播放)$/i;
+
+    // 主标题前缀里与专辑名（忽略空白）逐字对齐的字符数；对不齐返回 0
+    function albumPrefixLen(main, album) {
+        const a = Array.from(String(album || ''));
+        const m = String(main || '');
+        if (!a.length) return 0;
+        let ai = 0, used = 0;
+        for (let i = 0; i < m.length && ai < a.length; i++) {
+            if (/\s/.test(m[i])) continue;
+            if (m[i] !== a[ai]) return 0;
+            ai += 1;
+            used = i + 1;
+        }
+        return ai === a.length ? used : 0;
+    }
+
+    function readSubTitleText(album) {
+        const pick = (sel) => {
+            try {
+                const el = document.querySelector(sel);
+                if (!el) return '';
+                let own = '';
+                for (const n of el.childNodes) { if (n.nodeType === 3) own += n.textContent; }
+                if (!own) own = el.getAttribute('title') || el.textContent || '';
+                return String(own).replace(/\s+/g, ' ').trim();
+            } catch (e) { return ''; }
+        };
+        let sub = pick('[class*="player-play-title__sub-title" i]');
+        if (!sub) {
+            const main = pick('h2[class*="player-play-title__title" i]') ||
+                pick('[class*="player-play-title" i] [class*="__title" i]');
+            if (main) {
+                const head = albumPrefixLen(main, album);
+                // 主标题 =「专辑名 + 版本 / 当期名」→ 只取后面那段；否则整句当期标题就是副标题
+                sub = head > 0 ? main.slice(head) : main;
+            }
+        }
+        sub = String(sub || '').replace(RUNTIME_TAIL_RE, '').replace(/^[\s\-—–_|·：:，,]+/, '').replace(/[\s\-—–_|·]+$/, '').trim();
+        if (sub.length < 1 || sub.length > 40) return '';
+        if (SUB_TITLE_NOISE_RE.test(sub)) return '';
+        if (isPureEpisodeLike(sub)) return '';
+        return sub;
+    }
+
+    // 判「简介标题与副标题一致」：去空白 + 去成对/常见标点 + 忽略大小写（如「仙逆」与《仙逆》）
+    function sameTitleLoose(a, b) {
+        const norm = (s) => String(s || '')
+            .replace(/[\s\u200b-\u200f\u2060\ufeff]/g, '')
+            .replace(/[《》〈〉「」『』（）()【】\[\]｛｝{}·．.。、,，\-—–_~～!！?？:：;'"“”‘’]/g, '')
+            .toLowerCase();
+        const x = norm(a);
+        return !!x && x === norm(b);
     }
 
     // v6.0 通用站兜底：结构化数据（JSON-LD）里常带 name / headline / episodeNumber，
@@ -6173,14 +6296,24 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // v10.1.19：把竖排文本切成「字格单元」。2~3 个字母数字的短词算 1 格（与渲染的
     // .evt-combine 一一对应），其余每个字符各 1 格；空白直接吃掉（与 verticalCellCount 一致）。
     function verticalUnits(text) {
-        const flat = String(text || '')
-            .replace(/[\u200b-\u200f\u2060\ufeff]+/g, '')
+        // v11.9.0.4.2.23：副标题段（\u2061 之后）独立成列，不参与剧名切列
+        let src = String(text || '');
+        const subCut = src.indexOf('\u2061');
+        if (subCut >= 0) src = src.slice(0, subCut);
+        const flat = src
+            .replace(/[\u200b-\u200f\u2060\u2061\ufeff]+/g, '')
             .replace(/\s+/g, '');
         const chars = Array.from(flat);
         const out = [];
         const merge = config.combineShortWords !== false;
         for (let i = 0; i < chars.length; i++) {
             const ch = chars[i];
+            // v10.1.20：括号单字整组当一个字格单元，禁止把「（上）」切到两列
+            if (merge && bracketRunAt(chars, i)) {
+                out.push({ text: chars.slice(i, i + 3).join(''), cells: 1, bracket: true });
+                i += 2;
+                continue;
+            }
             if (merge && /[A-Za-z0-9]/.test(ch)) {
                 let j = i;
                 while (j < chars.length && /[A-Za-z0-9]/.test(chars[j])) j++;
