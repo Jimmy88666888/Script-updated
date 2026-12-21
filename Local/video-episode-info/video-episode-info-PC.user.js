@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.35
+// @version      11.9.0.4.2.36
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.36 副标去剧名前缀：整句小标题兜底改为以最后一个季/集号标记为界取其后文本（不再按剧名精确替换，避免零宽/空格导致剧名前缀残留，如「王牌对王牌 沈腾贾玲…」）；另加忽略零宽/空格的剧名前缀双保险剥离
 // @changelog   2026-12-21 11.9.0.4.2.35 集/季/期/话/章 显示规则统一按集：①document.title 首段切分不再剥季号，季号留在剧名；②整句小标题副标兜底改为遍历原始 heads（cleanTitle 会丢掉集数后的小标题）；③展示层集/话/期/章/季合并同一分支，去前导零、单位保留、中文数字原样不压回阿拉伯
 // @changelog   2026-12-21 11.9.0.4.2.34 季号归属剧名 + 整句副标：①「第N季第M期」季号归入剧名（如「王牌对王牌第7季」），集数只留集号，不再显示「第七季第四期」；②播放器整句标题（剧名+第M期(二)+当期小标题）剥掉剧名/季号/集号/上下集括号后，剩余当期小标题作副标题兜底
 // @changelog   2026-12-21 11.9.0.4.2.33 爱奇艺剧名/副标修正：①iqiyi 选择器前置简介区作品名节点(meta_titleTextBlock/titleTextBlock)，去掉播放器客户端按钮 webLongHead，选集项不再抢占剧名；②通用路径补选中选集项整句作为副标题兜底
 // @changelog   2026-12-21 11.9.0.4.2.32 爱奇艺补副标题入口：选中选集项整句（含当期小标题，如「第3期下 陈赫鹿晗上演陆地花泳」）作为副标题；去掉集数片段后为空则不填，复用选集盒子/选中态识别
-// @changelog   2026-12-21 11.9.0.4.2.31 集数中文数字保留：识别层已按中文标题把「第3期」本地化成「第三期」，展示层不再压回阿拉伯数字；剧名/集数拆分正则补中文数字分支，中文集数能独立成列（不再混进剧名列）
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
