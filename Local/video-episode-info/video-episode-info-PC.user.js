@@ -3,14 +3,13 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.48
+// @version      11.9.0.4.2.49
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-21 11.9.0.4.2.48 集数支持「名称+数字」编号：标签标题书名号之后的「中文+数字」段（如《五哈游戏特辑》游戏特辑18）提取为集数，排除片名尾数字、年份与时长；集数归一化白名单放行该格式
+// @changelog   2026-12-21 11.9.0.4.2.49 右侧折列落底对齐收敛：各列当前高度签名一致时保留现状、不再清零重写；对齐 RO 加重入 guard 与高度差门控，阻断「写 min-height→尺寸变→RO 再对齐」自激，消除切换页面时右侧折列上下抖动（全屏/尺寸稳定后不再重复回流）
 // @changelog   2026-12-21 11.9.0.4.2.47 整句小标题回退切分：无「第N期」界标时（名称+数字编号，如「游戏特辑17」），剥剧名前缀后按段取最后一个叙述句作小标题；窗口整句切出的叙述句覆盖选集残留的编号段，避免小标题被「游戏特辑」这类编号中文顶掉
 // @changelog   2026-12-21 11.9.0.4.2.46 诊断 JSON 出口补布局快照：字号/列数/每列字数/列矩形/顶部定位/每列高度，便于对比字号、列数或位置是否在两次识别间来回振荡（字体抖动定位用）
 // @changelog   2026-12-21 11.9.0.4.2.45 季号残留收口：清掉两个旧解析函数里残留的「纯季号→集数」分支，纯季号（第N季）不再误成集数或当期小标题，季号只留在剧名；纯季号片段过滤为非剧名候选，兜底拦截纯季号集数/副标
-// @changelog   2026-12-21 11.9.0.4.2.44 季号归入剧名：单独季号不再被当集数（「第2季」不再误成「第二季」），剧名里的季号不再剥除，集数兜底正则排除紧跟季号的数字；有独立小标题时期数并入剧名同侧、小标题落对侧列，位置居右整体镜像
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -6506,9 +6505,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 记下当前列，供 applyTitleStyle / ResizeObserver 复用
         try { host._etsColEls = colEls.slice(); } catch (e) {}
 
-        // 收敛门控状态：各列自然高度签名一致时不再重写补偿，避免重复回流；
+        // 收敛门控状态：各列当前高度签名一致时保留现状、不再清零重写；
         // RO 重入 guard 与上轮 host 高度，阻断「写 min-height → 尺寸变 → RO 回调 → 再对齐」自激。
-        let lastAlignSig = '';
+        let lastStateSig = '';
         let alignRoGuard = false;
         let lastAlignHostH = 0;
 
@@ -6520,7 +6519,29 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 });
                 if (cols.length < 2) return;
 
-                // 先清推底样式，按自然高度测量
+                // v10.1.14：优先看自建列容器的 display —— 它的样式由我们全权掌控，
+                // 不会像宿主那样被站点 CSS 改成 block，导致 align-items/align-self 全部失效。
+                let alignOwner = host;
+                try {
+                    if (host._etsColWrap && host._etsColWrap.isConnected) alignOwner = host._etsColWrap;
+                } catch (e) {}
+                let hostIsFlex = false;
+                try { hostIsFlex = /flex/.test(String(getComputedStyle(alignOwner).display || '')); } catch (e) {}
+
+                // 量当前各列高度（不清零、保留上轮补偿）做状态签名；布局没动过就直接保留现状，
+                // 既不清零擦掉补偿，也不回流重写，切断 RO 自激与切换期反复补 padding 的抖动。
+                const measureHeights = function () {
+                    return cols.map(function (c) {
+                        const inner = c.firstElementChild && c.classList.contains('evt-col-wrap')
+                            ? c.firstElementChild : c;
+                        try { return Math.round(inner.getBoundingClientRect().height); }
+                        catch (e) { return inner.offsetHeight || 0; }
+                    });
+                };
+                const stateSig = measureHeights().join(',') + '|' + (hostIsFlex ? 1 : 0);
+                if (stateSig === lastStateSig) return;
+
+                // 布局变了：先清推底样式，按自然高度测量
                 cols.forEach(function (c) {
                     // v10.1.11：父级若是 flex 且 stretch，各列会被拉成等高，测出来的 maxH - h 恒为 0，
                     // 于是第二列永远不落底。测高前先让每列按自身内容高度排版。
@@ -6558,21 +6579,6 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 layoutDbg.heights = heights.slice();
                 try { layoutDbg.top = Math.round(host.getBoundingClientRect().top); } catch (e) {}
 
-                // v10.1.14：优先看自建列容器的 display —— 它的样式由我们全权掌控，
-                // 不会像宿主那样被站点 CSS 改成 block，导致 align-items/align-self 全部失效。
-                let alignOwner = host;
-                try {
-                    if (host._etsColWrap && host._etsColWrap.isConnected) alignOwner = host._etsColWrap;
-                } catch (e) {}
-                let hostIsFlex = false;
-                try { hostIsFlex = /flex/.test(String(getComputedStyle(alignOwner).display || '')); } catch (e) {}
-
-                // 收敛门控：各列自然高度与对齐模式和上一轮一致时，现有补偿仍然适用，
-                // 不再清零重写、不再回流，切断 RO 自激与切换期反复补 padding 的抖动。
-                const alignSig = heights.join(',') + '|' + maxH + '|' + (hostIsFlex ? 1 : 0);
-                if (alignSig === lastAlignSig) return;
-                lastAlignSig = alignSig;
-
                 host.style.setProperty('min-height', maxH + 'px', 'important');
                 // 爱奇艺等站会改写父级 height，再钉一次
                 host.style.setProperty('height', 'auto', 'important');
@@ -6594,6 +6600,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         c.style.paddingTop = cols[0].style.paddingTop || Math.floor(gap / 2) + 'px';
                     }
                 });
+
+                // 写完补偿后记录当前状态签名，供下轮快速比对
+                lastStateSig = measureHeights().join(',') + '|' + (hostIsFlex ? 1 : 0);
             } catch (e) { /* ignore */ }
         };
 
