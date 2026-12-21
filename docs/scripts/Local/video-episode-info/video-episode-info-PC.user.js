@@ -7,17 +7,10 @@
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-22 11.9.0.4.2.22 修复腾讯视频识别不到右侧简介标题：新增 div[class*="intro-title"][title] / [data-mvp-identifier="intro"] 选择器并排在播内标题之前；该区块正文被拼入「简介/语言」按钮词，改取其干净的 title 属性（仅限该区且正文以属性开头时），专辑名不再被播放器当期小标题顶掉
-// @changelog   2026-12-21 11.9.0.4.2.21 诊断修正噪声误杀：简介/详情/选集/关注等按钮词先剥离再判噪声（主标题常与简介按钮同行被整行丢弃）；内嵌数据扫描扩到 window 顶层 data/state/info/cover/album 类对象并带字段名
-// @changelog   2026-12-21 11.9.0.4.2.20 诊断新增「内嵌数据」专项：枚举 window.__VINFO_DATA__ 全局对象里的中文字段，定位未渲染进 DOM 的腾讯作品名
-// @changelog   2026-12-21 11.9.0.4.2.19 诊断新增「标题容器」专项枚举：h1-h6 与 title/head/album/series/cover 类元素单列，不受导航 header 黑名单误杀；可见文本反查优先标题容器，定位右栏主标题真实节点
-// @changelog   2026-12-21 11.9.0.4.2.18 诊断可见文本反查来源元素：每条已渲染文本标注标签/class，定位腾讯右栏作品名挂载的真实 DOM 节点与选择器
-// @changelog   2026-12-21 11.9.0.4.2.17 诊断枚举优化：剔除快捷/创作/应用类弹窗噪声并按短标题优先排序、上限放宽到 30；新增「可见文本」行直接读页面已渲染 innerText，兜底暴露 class 探测不到的腾讯简介标题
-// @changelog   2026-12-21 11.9.0.4.2.13 标题读取与诊断穿透同域 iframe：部分站点右侧信息侧栏放在 iframe 内；__etsDebug 暴露 iframes 列表（src/是否同域可访问），定位简介标题是否落在跨域帧
+// @changelog   2026-12-21 11.9.0.4.2.17~21 诊断增强合并：标题读取与诊断穿透同域 iframe / open shadowRoot；新增「标题容器」「内嵌数据」「可见文本」专项枚举（含 __VINFO_DATA__ 中文字段、iframe 地址与同域标记），并先剥离简介/详情/选集等按钮词再判噪声，定位腾讯右栏作品名真实节点
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
 // @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.9.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
-// @changelog   2026-12-20 11.9.0.0.0 面板文案中英法三语 + 面板内语言切换（中/EN/FR）；新增「快捷键 / Shortcuts / Raccourcis」一览；面板 / 上移、* 下移滚动；@name 加平台 Emoji
-// @changelog   2026-12-19 11.8.5.9.0 面板滚动快捷键改用数字小键盘 *（上移）/（下移），修复原加减键无反应
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
