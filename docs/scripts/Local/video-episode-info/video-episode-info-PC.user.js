@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.51
+// @version      11.9.0.4.2.52
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.52 临时调试旁路（仅 YouTube）：取词跳过书名抽取/标签剥离/逗号截断，原始整句进浮层；折列上限放开到 10 列、不再因列数超屏宽缩字号，长标题完整铺开。开关 DEBUG_YT_RAW 改 false 即整体回退
 // @changelog   2026-12-21 11.9.0.4.2.51 长标题长句均分分支崩溃修复：两句以上且 ≥10 格的中文长标题（YouTube 等）原先把两侧均分返回的数组直接当字符串 split，抛错后标题被清空、0 列不显示；现统一为数组，两侧句段各自再按单列容量折列，超长不再挤成单列出屏
 // @changelog   2026-12-21 11.9.0.4.2.50 切页抖动闸门：记住被替换的那一版，A→B→A 来回翻要连稳三拍才切回；同轮切页 1.2 秒内的连续改写不再重播入场动画；落底对齐签名带上 host 内联 min-height，站点/自身重写 cssText 清掉补偿后重贴一次即收敛，不再让左右两侧列抖
 // @changelog   2026-12-21 11.9.0.4.2.49 右侧折列落底对齐收敛：各列当前高度签名一致时保留现状、不再清零重写；对齐 RO 加重入 guard 与高度差门控，阻断「写 min-height→尺寸变→RO 再对齐」自激，消除切换页面时右侧折列上下抖动（全屏/尺寸稳定后不再重复回流）
 // @changelog   2026-12-21 11.9.0.4.2.47 整句小标题回退切分：无「第N期」界标时（名称+数字编号，如「游戏特辑17」），剥剧名前缀后按段取最后一个叙述句作小标题；窗口整句切出的叙述句覆盖选集残留的编号段，避免小标题被「游戏特辑」这类编号中文顶掉
-// @changelog   2026-12-21 11.9.0.4.2.46 诊断 JSON 出口补布局快照：字号/列数/每列字数/列矩形/顶部定位/每列高度，便于对比字号、列数或位置是否在两次识别间来回振荡（字体抖动定位用）
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -5731,6 +5731,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return '';
     }
 
+    // === 临时调试旁路（测完把 DEBUG_YT_RAW 改回 false 即可整体回退）===
+    // 仅 YouTube：取词跳过书名抽取/标签剥离/逗号截断，布局放开折列上限、不再压字号，
+    // 长标题按整句完整铺开。
+    const DEBUG_YT_RAW = true;
+    function __isYtHost() {
+        return /(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(location.hostname || '');
+    }
+
     function getYoutubeSpecialInfo() {
         let raw = '';
         // 1) 播放器静态数据（readYtVideoTitle 已按 videoId 校验，过期返回空）；优先于 h1，
@@ -5775,6 +5783,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             page = page.replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
             if (!isJunkSource(page)) raw = page;
         }
+        // 临时旁路：YouTube 直接用原始整句，不抽书名/剥标签/截逗号，集数也保留在标题里
+        if (DEBUG_YT_RAW && __isYtHost()) return { title: raw, episode: '' };
         return extractWorkTitleAndEpisode(raw);
     }
 
@@ -6498,6 +6508,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     /** 自动折列时的硬上限：竖排 4 列、横排 6 列 */
     function maxAutoColumns() {
+        // 临时旁路：YouTube 长标题放开折列上限（默认竖排 4 / 横排 6）
+        if (DEBUG_YT_RAW && __isYtHost()) return 10;
         return (config.layout === 'horizontal') ? 6 : 4;
     }
 
@@ -6866,7 +6878,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 // v6.8.70：字号优先。先按用户字号铺开，装不下就继续多折列（第一列按屏幕底部满列切分）；
                 // 只有列数真正超出屏宽 78vw 时才逐轮缩字号，直到整块放得下——不会再出现「放大字号就溢出屏幕」。
                 const len = verticalCellCount(raw);
-                if (len > 0) {
+                // 临时旁路：YouTube 不再因列数超屏宽而缩字号，保留用户字号铺开
+                if (len > 0 && !(DEBUG_YT_RAW && __isYtHost())) {
                     let guard = 0;
                     while (guard++ < 16) {
                         const perCol = verticalColCapacity(fs, raw, 0);
