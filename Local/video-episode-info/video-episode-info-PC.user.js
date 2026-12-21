@@ -7369,7 +7369,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     if (mTag[1]) span.appendChild(document.createTextNode(mTag[1]));
                     span.appendChild(document.createTextNode('\u2009\u2060'));
                     const tag = mTag[2].replace(/\s+/g, '');
-                    const isVertTag = config.layout === 'vertical';
+                    const isVertTag = isVert;
                     // v6.8.67：EP / 第N集/期/季 完整显示与压缩
                     const epDigits = tag.match(/^EP\s*(\d{1,4})\s*([上下])?$/i);
                     const diMatch = tag.match(/^第\s*(\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*([集话期章季])$/);
@@ -7438,7 +7438,6 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     epSpan.className = 'evt-ep-digits';
                     epSpan.textContent = m[2];
                     // 两位（及三位）集数整体压成约 1 个汉字字位：固定宽 1em + 负字距
-                    const isVert = config.layout === 'vertical';
                     epSpan.style.cssText = [
                         'display:inline-block',
                         'width:1.05em',
@@ -7454,7 +7453,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     ].filter(Boolean).join(';');
                     span.appendChild(epSpan);
                 } else {
-                    if (config.layout === 'vertical') appendVerticalOrientedText(span, outText); else span.textContent = outText;
+                    if (isVert) appendVerticalOrientedText(span, outText); else span.textContent = outText;
                 }
                 titleEl.appendChild(span);
                 // v10.1.16：单段也跑一次自校正 —— 就是这条路径的字数估计偏大，
@@ -7470,7 +7469,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             const t = document.createElement('span');
             t.className = 'evt-title';
             const titleStr = tidyTitleSymbols(title);
-            if (config.layout === 'vertical') appendVerticalOrientedText(t, titleStr);
+            if (isVert) appendVerticalOrientedText(t, titleStr);
             else t.textContent = titleStr;
             titleEl.appendChild(t);
         }
@@ -7479,7 +7478,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             // v6.8.0：竖排单列时不另起一列，用一个空格接在剧名后面
             // v6.8.1：横排双列/三列改用换行分隔（折行显示），其余仍用间隔符
             const colsNow = columnCountResolved();
-            const sep = config.layout === 'horizontal'
+            const sep = !isVert
                 ? (colsNow >= 2 ? '\n' : ' · ')
                 : (colsNow === 1 ? ' ' : '\n');
             titleEl.appendChild(document.createTextNode(sep));
