@@ -5890,9 +5890,23 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // v11.9.0.4.2.29：识别结果按「URL + 标签标题」指纹缓存。播放页静止时（标题、集数不变）
     // 每 2s 轮询仍要跑 readHeadTexts / readDomEpisode / 专用分支查询，是周期性 CPU 锯齿主因；
     // 指纹未变直接复用上一轮识别结果，跳过整段 DOM 扫描。URL 或标签标题一变（切集/切页）指纹自动失效。
+    // v11.9.0.4.2.37：SPA 换集时播放器头部文字先变、URL/标签标题可能滞后刷新，仅靠前两者会命中旧副标；
+    // 补一段轻量标题摘要参与指纹，头部整句一变即失效重扫。
+    function quickHeadDigest() {
+        try {
+            const sel = '[class*="webHead_title" i],[class*="meta_titleTextBlock" i],[class*="titleTextBlock" i],.evt-title,h1';
+            const nodes = document.querySelectorAll(sel);
+            const parts = [];
+            for (let i = 0; i < nodes.length && i < 6; i++) {
+                const t = (nodes[i].textContent || '').replace(/\s+/g, ' ').trim();
+                if (t) parts.push(t.slice(0, 80));
+            }
+            return parts.join('|').slice(0, 300);
+        } catch (e) { return ''; }
+    }
     let detectCache = { key: '', info: null };
     function getEpisodeInfoAuto() {
-        const detectKey = String(location.href || '') + '||' + String(document.title || '');
+        const detectKey = String(location.href || '') + '||' + String(document.title || '') + '||' + quickHeadDigest();
         if (detectCache.info && detectCache.key === detectKey) return detectCache.info;
         const info = sanitizeDetect(getEpisodeInfoAutoRaw());
         detectCache = { key: detectKey, info: info };
@@ -9490,6 +9504,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     // 快捷键捕获
     document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
             if (waitingForKey) { // Esc 取消录入，把文案还原成原快捷键
                 const which = waitingForKey;
                 const span = panelEl && panelEl.querySelector(which === 'toggle' ? '#ets-hotkeyToggle' : '#ets-hotkeySettings');
@@ -9577,7 +9592,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 }
             }
         }
-    });
+    }, true);
 
     // ============ 设置头像按钮（v6.0 取代齿轮） ============
     // 头像图片：用户填的 http(s) / data:image 地址优先，留空或非法时用内置 SVG 头像。
