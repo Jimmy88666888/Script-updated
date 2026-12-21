@@ -4555,7 +4555,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     //（主标题不以专辑名开头时，整句当期标题即副标题）。
     // 注意不能用宽泛的 [class*="sub-title"]：播放器设置面板里「弹幕展示 / 弹幕类型 / 通用工具」
     // 也叫 .sub-title，必须锁在 player-play-title 之内。
-    const SUB_TITLE_NOISE_RE = /^(简介|详情|选集|弹幕|语言|清晰度|画质|音效|倍速|字幕|更多|收藏|下载|分享|客户端|登录|会员|VIP|SVIP|观看|播放)$/i;
+    const SUB_TITLE_NOISE_RE = /^(简介|详情|选集|弹幕|语言|清晰度|画质|音效|倍速|字幕|更多|收藏|下载|分享|客户端|登录|会员|VIP|SVIP|观看|播放|本地记录|播放记录|历史记录|观看记录|本地收藏|我的收藏|记录)$/i;
 
     // 主标题前缀里与专辑名（忽略空白）逐字对齐的字符数；对不齐返回 0
     function albumPrefixLen(main, album) {
@@ -6185,7 +6185,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 回退：选中选集项整句（含当期小标题，如「第4期(一) 沈腾岳云鹏遭淋雨惩罚暴击」）
         if (!subtitle) {
             const activeText = readActiveItemText();
-            if (activeText) {
+            if (activeText && !SUB_TITLE_NOISE_RE.test(activeText) && !isPureEpisodeLike(activeText) && !isNoiseSeg(activeText)) {
                 const rest = activeText
                     .replace(/第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章][上下]?/g, '')
                     .trim();
