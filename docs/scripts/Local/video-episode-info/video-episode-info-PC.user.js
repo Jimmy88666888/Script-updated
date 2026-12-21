@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.55
+// @version      11.9.0.4.2.56
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.56 大字号折列诊断缓存：竖排整块高度逼近/超出可用高度（≥92%）时把当时布局快照（含应折列数 need、字步、容量、各列高度、剧名）缓存进 lastOverflow；开 DevTools 挤压视口复现不了时，事后回读缓存的抖动态，不受开控制台后视口变化覆盖
 // @changelog   2026-12-21 11.9.0.4.2.55 抖动诊断埋点：把爱奇艺播放器容器 MutationObserver、resize 回调、落底对齐测量回调纳入 __etsDebug().timers 计数（count/avgMs/maxMs），切换页面时据此定位哪一路在高频重排，行为未改
 // @changelog   2026-12-21 11.9.0.4.2.54 长标题按句末符号均匀分两列：撤销上一版 YouTube 临时调试旁路（取词/折列上限/超屏缩字号全部恢复原规则）；两句以上且 ≥10 格的长标题按句号、感叹问号及 ❗ 等句末标点切句，无真实副标时左段进主组、右段进右侧副组两侧铺开，有真实副标时沿用原归属规则两段并进主组；句末切分补入 ❗❕⁉❓
 // @changelog   2026-12-21 11.9.0.4.2.51 长标题长句均分分支崩溃修复：两句以上且 ≥10 格的中文长标题（YouTube 等）原先把两侧均分返回的数组直接当字符串 split，抛错后标题被清空、0 列不显示；现统一为数组，两侧句段各自再按单列容量折列，超长不再挤成单列出屏
 // @changelog   2026-12-21 11.9.0.4.2.50 切页抖动闸门：记住被替换的那一版，A→B→A 来回翻要连稳三拍才切回；同轮切页 1.2 秒内的连续改写不再重播入场动画；落底对齐签名带上 host 内联 min-height，站点/自身重写 cssText 清掉补偿后重贴一次即收敛，不再让左右两侧列抖
-// @changelog   2026-12-21 11.9.0.4.2.49 右侧折列落底对齐收敛：各列当前高度签名一致时保留现状、不再清零重写；对齐 RO 加重入 guard 与高度差门控，阻断「写 min-height→尺寸变→RO 再对齐」自激，消除切换页面时右侧折列上下抖动（全屏/尺寸稳定后不再重复回流）
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -3356,7 +3356,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
 
     // v10.1.13：把最近一次竖排布局的真实数字摊到面板上，方便一眼定位偏差
-    let layoutDbg = { fs: 0, vh: 0, step: 0, perCol: 0, cells: 0, cols: 0, heights: null, top: 0, fit: 0, cells0: 0, realStep: 0 };
+    let layoutDbg = { fs: 0, vh: 0, step: 0, perCol: 0, cells: 0, cols: 0, heights: null, top: 0, fit: 0, cells0: 0, realStep: 0, need: 0 };
+    // 最近一次「整块高度逼近/超出可用高度」的快照缓存：开 DevTools 挤压视口会复现不了，
+    // 缓存把抖动态留在内存，事后在诊断出口回读，不受开控制台后视口变化覆盖。
+    let lastOverflowSnap = null;
 
     let lastLayoutKey = '';
     let layoutElRef = null;
@@ -3460,6 +3463,19 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (!vh) return;
         const avail = vh - VERT_MARGIN_TOP - VERT_MARGIN_BOTTOM;
         const h = titleEl.getBoundingClientRect().height || 0;
+        // 近满（≥92% 可用高度）就把当时布局快照存进缓存，供开控制台后回读抖动态
+        if (h > avail * 0.92) {
+            try {
+                lastOverflowSnap = {
+                    at: Date.now(), h: Math.round(h), avail: Math.round(avail),
+                    ratio: Math.round(h / avail * 100) / 100, vh,
+                    layout: Object.assign({}, layoutDbg),
+                    title: detectState ? detectState.title : '',
+                    episode: detectState ? detectState.episode : '',
+                    subtitle: detectState ? detectState.subtitle : ''
+                };
+            } catch (e) {}
+        }
         if (!h || h <= avail + 1) return;
         if (perColShrink >= 3) return;
         perColShrink += 1;
@@ -7091,7 +7107,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             // v6.8.70：单列容量以「屏幕底部」为折列线算，每列都排满到屏幕底再折下一列。
             // 旧写法把列宽（字号 + 列间距）当字格步进，列间距越大每列越短，折列点就落在播放条上方。
             const perColNow = verticalColCapacity(fsNow, text);
-            layoutDbg = { fs: fsNow, vh: viewportHeight(), step: verticalStep(fsNow, text), perCol: perColNow, cells: verticalPlanCells(text), cols: 0, heights: null, top: 0, fit: 0, cells0: 0, realStep: 0 };
+            layoutDbg = { fs: fsNow, vh: viewportHeight(), step: verticalStep(fsNow, text), perCol: perColNow, cells: verticalPlanCells(text), cols: 0, heights: null, top: 0, fit: 0, cells0: 0, realStep: 0, need: 0 };
 
             // v6.8.60：集数独立成列；剧名主体按列容量装满到底再换列，集数两位压成一个汉字字位
             // v10.0.8：与字号估算共用同一份拆分，保证「字格」口径一致（末列合并才靠得住）
@@ -7104,6 +7120,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             } else if (isVert) {
                 const cells = verticalPlanCells(text);
                 const need = Math.min(maxAutoColumns(), Math.max(1, Math.ceil(cells / perColNow)));
+                layoutDbg.need = need;
                 mainCols = need > 1 ? splitTextIntoColumns(mainText, need, perColNow) : mainText;
             } else {
                 mainCols = mainText;
@@ -10256,7 +10273,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     overlayHasText: overlayHasText,
                     inBlocklist: (typeof __gtHostInBl === 'function') ? (function(){ try { return __gtHostInBl((location.hostname || '').toLowerCase().replace(/^www\./, '')); } catch (e) { return 'err'; } })() : null,
                     detect: (typeof detectState !== 'undefined') ? { title: detectState.title, episode: detectState.episode, subtitle: detectState.subtitle, source: detectState.source } : null,
-                    layout: (typeof layoutDbg !== 'undefined') ? { fs: layoutDbg.fs, vh: layoutDbg.vh, step: layoutDbg.step, perCol: layoutDbg.perCol, cells: layoutDbg.cells, cols: layoutDbg.cols, top: layoutDbg.top, fit: layoutDbg.fit, heights: layoutDbg.heights, colRects: layoutDbg.colRects, realStep: layoutDbg.realStep } : null,
+                    layout: (typeof layoutDbg !== 'undefined') ? { fs: layoutDbg.fs, vh: layoutDbg.vh, step: layoutDbg.step, perCol: layoutDbg.perCol, cells: layoutDbg.cells, cols: layoutDbg.cols, top: layoutDbg.top, fit: layoutDbg.fit, heights: layoutDbg.heights, colRects: layoutDbg.colRects, realStep: layoutDbg.realStep, need: layoutDbg.need } : null,
+                    lastOverflow: lastOverflowSnap,
                     heads: (typeof lastHeadCands !== 'undefined') ? lastHeadCands.slice(0, 5) : null,
                     detailScan: (typeof lastDetailScan !== 'undefined') ? lastDetailScan.slice(0, 12) : null,
                     iframes: Array.from(document.querySelectorAll('iframe')).slice(0, 8).map((f) => {
