@@ -3300,7 +3300,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     function currentParts() {
         const ep = detectState ? detectState.episode : '';
         const ti = detectState ? detectState.title : '';
-        return { title: cleanTitleSeason(ti, ep), episode: ep };
+        return { title: cleanTitleSeason(ti, ep), episode: ep, subtitle: detectState ? detectState.subtitle : '' };
     }
 
     // v10.1.13：把最近一次竖排布局的真实数字摊到面板上，方便一眼定位偏差
@@ -6857,9 +6857,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
             layoutDbg.cols = colTexts.length;
 
+            const subtitle = (typeof currentParts === 'function') ? (currentParts().subtitle || '') : '';
             const restColAlign = config.centerRestCols !== false && isVert;
-            // 竖排：剧名多列，或带集数/期数/季数时都走列盒；集数独立成右列，不挤在剧名列里。
-            if (restColAlign && colTexts.length >= 1 && (epRaw || colTexts.length >= 2)) {
+            // 竖排：剧名多列，或带集数/小标题时都走列盒；集数/小标题独立成副列，不挤在剧名列里。
+            if (restColAlign && colTexts.length >= 1 && (epRaw || subtitle || colTexts.length >= 2)) {
                 // 多列竖排：列盒 + padding-top 物理落底（爱奇艺/iq.com 会定时重写样式，transform 易被冲掉）
                 layoutColsMode = true;
                 const colEls = [];
@@ -6886,9 +6887,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.textContent = ct;
                     mainCols.push(col);
                 });
-                // 集数/期数/季数独立成副信息列，不并入剧名列
+                // 集数/小标题独立成副信息列，与主标题对向侧
                 let epCol = null;
-                if (epRaw) {
+                if (epRaw || subtitle) {
                     epCol = document.createElement('span');
                     epCol.className = 'evt-col evt-col-rest';
                     epCol.style.cssText = [
@@ -6899,7 +6900,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         'text-align:inherit',
                         'box-sizing:content-box',
                     ].join(';');
-                    appendEpCell(epCol, epRaw, epKind);
+                    if (subtitle) {
+                        if (config.layout === 'vertical') appendVerticalOrientedText(epCol, subtitle);
+                        else epCol.appendChild(document.createTextNode(subtitle));
+                        if (epRaw) epCol.appendChild(document.createTextNode(' '));
+                    }
+                    if (epRaw) appendEpCell(epCol, epRaw, epKind);
                 }
                 // 位置归属：靠左=主标题(剧名)在左、副信息(集数/小标题)在右；靠右镜像对调
                 const mirror = config.position === 'right';
@@ -9857,7 +9863,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     isFs: isFullscreen(),
                     overlayHasText: overlayHasText,
                     inBlocklist: (typeof __gtHostInBl === 'function') ? (function(){ try { return __gtHostInBl((location.hostname || '').toLowerCase().replace(/^www\./, '')); } catch (e) { return 'err'; } })() : null,
-                    detect: (typeof detectState !== 'undefined') ? { title: detectState.title, episode: detectState.episode, source: detectState.source } : null,
+                    detect: (typeof detectState !== 'undefined') ? { title: detectState.title, episode: detectState.episode, subtitle: detectState.subtitle, source: detectState.source } : null,
                     heads: (typeof lastHeadCands !== 'undefined') ? lastHeadCands.slice(0, 5) : null,
                     detailScan: (typeof lastDetailScan !== 'undefined') ? lastDetailScan.slice(0, 12) : null,
                     iframes: Array.from(document.querySelectorAll('iframe')).slice(0, 8).map((f) => {
