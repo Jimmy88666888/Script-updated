@@ -5559,6 +5559,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     function getBilibiliSpecialInfo() {
         let title = '';
         let episode = '';
+        let subtitle = '';
         try {
             const st = (typeof window !== 'undefined') ? (window.__INITIAL_STATE__ || null) : null;
             if (st) {
@@ -5604,10 +5605,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 try {
                     const el = document.querySelector(sel);
                     if (!el) continue;
-                    const parsed = extractWorkTitleAndEpisode(String(el.textContent || '').replace(/\s+/g, ' ').trim());
+                    const parsed = parseBilibiliTitle(String(el.textContent || '').replace(/\s+/g, ' ').trim());
                     if (parsed.title && parsed.title.length <= 24 && !isPureEpisodeLike(parsed.title) && !isJunkSource(parsed.title)) {
                         title = parsed.title;
                         if (parsed.episode && !episode) episode = parsed.episode;
+                        if (parsed.subtitle) subtitle = parsed.subtitle;
                         break;
                     }
                 } catch (e) {}
@@ -6367,7 +6369,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 诊断扫描结果缓存：全文档 querySelectorAll('*') 较重，URL/标题不变就复用，避免面板开着时每 2 秒重扫一遍大页面
     let diagCache = { key: '', text: '' };
     function buildDiagText() {
-        const diagKey = String(location.href || '') + '|' + String(document.title || '');
+        const diagKey = String(location.href || '') + '|' + String(document.title || '') +
+            '|' + (detectState.title || '') + '|' + (detectState.episode || '') + '|' + (detectState.subtitle || '');
         if (diagCache.key === diagKey && diagCache.text) return diagCache.text;
         const clip = (s, n) => {
             s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
@@ -6864,9 +6867,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 拉丁字母：去掉 EP/ep + 数字 这类集数标记后再判断是否还有真正的拉丁单词
         // 例：「不为人知的故事 EP01」→ 去掉 EP01 后无拉丁 → 竖排
         // 例：「Spider-Man 02」「潜行 Sneak 01」→ 仍有拉丁单词 → 横排
-        const stripped = raw
+        const strippedEp = raw
             .replace(/\b[Ee][Pp]\s*\d{0,4}\b/g, ' ')
             .replace(/\b[Ee][Pp]\b/g, ' ');
+        // 紧贴中文的拉丁缩写（up/pv/op/ed 这类两侧无空格、与中文连成一片）视为中文标题成分，
+        // 不算独立外文单词，避免把整段中文解说标题拖成横排；两侧有空格/独立成段的英文词仍保留。
+        const stripped = strippedEp.replace(/[一-鿿][A-Za-z]{2,}|[A-Za-z]{2,}[一-鿿]/g, ' ');
         // 至少 2 个连续拉丁字母视为「单词」（避免单字母噪声）；含连字符/撇号的英文词也算
         if (/[A-Za-z]{2,}/.test(stripped)) return true;
         // 阿拉伯数字（含 ≥4 位长编号、日期号 20260905）一律竖排：不触发整段横排。
