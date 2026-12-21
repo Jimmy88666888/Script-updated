@@ -5921,14 +5921,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 补一段轻量标题摘要参与指纹，头部整句一变即失效重扫。
     function quickHeadDigest() {
         try {
-            const sel = '[class*="webHead_title" i],[class*="meta_titleTextBlock" i],[class*="titleTextBlock" i],.evt-title,h1';
-            const nodes = document.querySelectorAll(sel);
-            const parts = [];
-            for (let i = 0; i < nodes.length && i < 6; i++) {
-                const t = (nodes[i].textContent || '').replace(/\s+/g, ' ').trim();
-                if (t) parts.push(t.slice(0, 80));
-            }
-            return parts.join('|').slice(0, 300);
+            // 复用各站标题节点扫描：覆盖腾讯 player-play-title/intro-title、爱奇艺 webHead_titleView
+            // 等播放器内标题，换集/换页只要头部整句一变，摘要即失效重扫。
+            const heads = readHeadTexts();
+            return heads.slice(0, 8).join('|').slice(0, 300);
         } catch (e) { return ''; }
     }
     let detectCache = { key: '', info: null };
@@ -8552,16 +8548,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 // 尽量挂到 html，规避 player 容器 overflow/transform
                 let host = document.documentElement || document.body;
                 try {
-                    const fs = getNativeFullscreenElement();
-                    if (fs && fs !== document.documentElement && fs !== document.body) {
-                        if (!NO_CHILD_RENDER_TAGS.has(fs.tagName)) {
-                            host = fs;
-                        } else if (fs.parentElement && !NO_CHILD_RENDER_TAGS.has(fs.parentElement.tagName)) {
-                            // 全屏的是 <video>/<canvas> 这类不渲染子节点的元素：挂到它的播放器父容器，
-                            // 否则面板留在 documentElement 子树，原生全屏 top layer 下不可见
-                            host = fs.parentElement;
-                        }
-                    }
+                    // 与标题浮层/齿轮复用同一全屏宿主解析：原生全屏、DPlayer 网页全屏、
+                    // video 父节点、fsHostFor 容器兜底都覆盖，避免面板留在页面层在 top layer 下不可见。
+                    const oh = typeof getOverlayHost === 'function' ? getOverlayHost() : null;
+                    if (oh && oh !== document.documentElement && oh !== document.body) host = oh;
                 } catch (e) {}
                 try { host.appendChild(panelEl); } catch (e) {
                     try { document.body.appendChild(panelEl); } catch (e2) {}
@@ -8593,8 +8583,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 ].map(s => s + ' !important').join(';');
                 if (gearEl) {
                     try {
+                        host.appendChild(gearEl);
+                    } catch (e) {
                         (document.documentElement || document.body).appendChild(gearEl);
-                    } catch (e) {}
+                    }
                     gearEl.style.setProperty('display', 'flex', 'important');
                     gearEl.style.setProperty('z-index', '2147483646', 'important');
                     gearEl.style.setProperty('position', 'fixed', 'important');
