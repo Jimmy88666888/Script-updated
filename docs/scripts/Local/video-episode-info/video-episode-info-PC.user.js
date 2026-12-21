@@ -4077,6 +4077,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             'h4.d-inline', 'h4[class*="title"]', 'h2[class*="title"]',
             '[class*="video-title" i]', 'h1',
         ],
+        // 华人直播 huaren.live：播内剧名在 a.player-title-link，标题区 h2.flex；推荐位 a.time-title 是噪声，不选。
+        huaren: [
+            'a.player-title-link', '.player-title-link',
+            'h2.flex', 'h2[class*="items-center"]',
+            '[class*="player-title" i]', '[class*="video-title" i]', 'h1',
+        ],
         // v6.0 全站通用：未知站点没有专属选择器，用一组“播放页常见”的宽泛选择器兜底。
         // 误伤由 isJunkSource / cleanTitle 的噪音过滤收住；完全识别不到就整块隐藏，不留空框。
         generic: [
@@ -4104,6 +4110,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(h)) return 'youtube';
         if (/ondemandchina\.com$/i.test(h)) return 'ondemandchina';
         if (/(^|\.)kubb\.tv$/i.test(h)) return 'kubb';
+        if (/huaren\.live$/i.test(h)) return 'huaren';
         return 'generic';
     }
 
