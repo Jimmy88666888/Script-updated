@@ -5898,16 +5898,17 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const CUR_TITLE_RE = /纯享版|纯享|完整版|全集|抢先|会员专享|剧情解说|解说|reaction|纯cut|预告|花絮|片段|看点|彩蛋|加更|抢先看|上集|下集|《[^》]{2,20}》/;
         let title = '';
         let subtitle = '';
-        let headTitle = '';
-        for (const h of heads) {
-            const c = cleanTitle(h);
-            if (c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c)) { headTitle = c; break; }
-        }
+        const headsClean = heads.map(cleanTitle).filter((c) => c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c));
+        let headTitle = headsClean[0] || '';
+        // 播内当期小标题候选：heads 中命中当期特征、且不与作品名重复的条目
+        const currentHead = headsClean.find((c) => CUR_TITLE_RE.test(c) && c !== headTitle) || '';
         const pageIsWork = fromPage.length >= 2 && !isPureEpisodeLike(fromPage) && !PLACEHOLDER_TITLE_RE.test(fromPage) && !CUR_TITLE_RE.test(fromPage);
         const headIsCurrent = !!headTitle && CUR_TITLE_RE.test(headTitle);
         // 作品名优先：标题首段是干净作品名、而播内首条是当期小标题时，取作品名；播内标题落为副标题
         if (pageIsWork && headIsCurrent) { title = fromPage; subtitle = headTitle; }
         else title = headTitle;
+        // 作品名取自简介区/标签标题时，播内当期标题（非作品名）落为副标题
+        if (!subtitle && currentHead) subtitle = currentHead;
         if (!title && ld.name) {
             const c = cleanTitle(ld.name);
             if (c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c)) title = c;
@@ -6042,6 +6043,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             iq = (s && s.title) ? clip(String(s.title) + ' ' + String(s.episode || ''), 22) : '';
         } catch (e) {}
         out.push('JSON-LD：' + (ld || '—') + '　爱奇艺专用：' + (iq || '—'));
+        try {
+            out.push('识别结果：剧名：' + clip(detectState.title, 20) + '　集数：' + clip(detectState.episode, 12) + '　副标：' + clip(detectState.subtitle, 20));
+        } catch (e) {}
         // 诊断：枚举简介区短中文标题元素（不依赖 class 关键词），补出未被选择器覆盖的候选及其标签/class/href
         try {
             const root = (typeof findPlayerRoot === 'function') ? findPlayerRoot() : null;
