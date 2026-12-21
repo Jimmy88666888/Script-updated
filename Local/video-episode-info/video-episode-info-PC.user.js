@@ -2809,10 +2809,20 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return [s.slice(0, leftN).join(''), s.slice(leftN).join('')].filter(Boolean);
     }
 
+    // 集数占多少字格：阿拉伯数字 tag（第N集）第/数字/单位压成 3 格；中文数字 tag 逐字竖排，
+    // 按「第 + 数字字数 + 单位」真实字数计（二十四 → 第/二/十/四/集 共 5 格）。
+    function epCellCount(epRaw, epKind) {
+        if (!epRaw) return 0;
+        if (epKind !== 'tag') return 1;
+        const m = String(epRaw).match(/^第\s*(\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*([集话期章季])$/);
+        if (m && /[零一二两三四五六七八九十百]/.test(m[1])) return 1 + m[1].length + 1;
+        return 3;
+    }
+
     // 整段显示文本占多少字格（剧名主体 + 集数：EP/第N集 按 2 格，纯数字按 1 格）
     function verticalPlanCells(text) {
         const p = splitMainAndEpisode(text);
-        return verticalCellCount(p.mainText) + (p.epRaw ? (p.epKind === 'tag' ? 3 : 1) : 0);
+        return verticalCellCount(p.mainText) + epCellCount(p.epRaw, p.epKind);
     }
 
     // v10.0.8：竖排「末列短尾巴合并」。
@@ -7106,14 +7116,19 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             } else if (isVert && diMatch) {
                 // 第 + 数字(合一字位) + 单位
                 container.appendChild(document.createTextNode('第'));
-                const numCell = document.createElement('span');
-                numCell.className = 'evt-ep-digits';
-                // 集/话/章补零；季/期不补零；中文数字（二十三等）原样保留，不 parseInt
                 const unit = diMatch[2];
                 const numStr = diMatch[1];
-                numCell.textContent = numStr;
-                numCell.style.cssText = cellBase.join(';');
-                container.appendChild(numCell);
+                if (/[零一二两三四五六七八九十百]/.test(numStr)) {
+                    // 中文数字逐字竖排，不压进横排合并格（二十四 → 第/二/十/四/集 自上而下竖排）
+                    container.appendChild(document.createTextNode(numStr));
+                } else {
+                    const numCell = document.createElement('span');
+                    numCell.className = 'evt-ep-digits';
+                    // 集/话/章补零；季/期不补零；阿拉伯数字合一字位横压
+                    numCell.textContent = numStr;
+                    numCell.style.cssText = cellBase.join(';');
+                    container.appendChild(numCell);
+                }
                 container.appendChild(document.createTextNode(unit));
             } else {
                 container.appendChild(document.createTextNode(raw));
@@ -7183,7 +7198,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             // 单独跑到第二列顶上——就是末列排满后集数格再撑出去。这里先算一遍，
             // 末列字数 + 集数格数超过单列容量时，多切一列重排。
             if (epRaw && colTexts.length && !longMulti) {
-                const epCells = epKind === 'tag' ? 3 : 1;
+                const epCells = epCellCount(epRaw, epKind);
                 const lastCells = verticalCellCount(colTexts[colTexts.length - 1]);
                 if (lastCells + epCells > perColNow) {
                     const cols2 = Math.min(maxAutoColumns(), colTexts.length + 1);
@@ -7318,7 +7333,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 span.className = 'evt-title';
                 // 尾部「　\u2060 + 数字」拆出，数字单独占 1em 字位
                 // v6.8.50：EP 01 这类标签的「EP」两个字母合用一个汉字符宽，集数数字各占一个字位
-                const mTag = outText.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*\d{1,4}\s*[集话期章季])$/i);
+                const mTag = outText.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章季])$/i);
                 if (mTag) {
                     if (mTag[1]) span.appendChild(document.createTextNode(mTag[1]));
                     span.appendChild(document.createTextNode('\u2009\u2060'));
@@ -7326,7 +7341,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     const isVertTag = config.layout === 'vertical';
                     // v6.8.67：EP / 第N集/期/季 完整显示与压缩
                     const epDigits = tag.match(/^EP\s*(\d{1,4})\s*([上下])?$/i);
-                    const diMatch = tag.match(/^第\s*(\d{1,4})\s*([集话期章季])$/);
+                    const diMatch = tag.match(/^第\s*(\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*([集话期章季])$/);
                     const cellBase = [
                         'display:inline-block',
                         'width:1.05em',
@@ -7360,16 +7375,22 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         span.appendChild(numCell);
                     } else if (isVertTag && diMatch) {
                         span.appendChild(document.createTextNode('第'));
-                        const numCell = document.createElement('span');
-                        numCell.className = 'evt-ep-digits';
                         const unit = diMatch[2];
-                        numCell.textContent = /[集话章]/.test(unit) ? pad2(diMatch[1]) : String(parseInt(diMatch[1], 10));
-                        numCell.style.cssText = cellBase.concat([
-                            'writing-mode:horizontal-tb',
-                            'text-orientation:upright',
-                            'letter-spacing:-0.08em',
-                        ]).join(';');
-                        span.appendChild(numCell);
+                        const numStr = diMatch[1];
+                        if (/[零一二两三四五六七八九十百]/.test(numStr)) {
+                            // 中文数字逐字竖排，不压进横排合并格
+                            span.appendChild(document.createTextNode(numStr));
+                        } else {
+                            const numCell = document.createElement('span');
+                            numCell.className = 'evt-ep-digits';
+                            numCell.textContent = /[集话章]/.test(unit) ? pad2(numStr) : numStr;
+                            numCell.style.cssText = cellBase.concat([
+                                'writing-mode:horizontal-tb',
+                                'text-orientation:upright',
+                                'letter-spacing:-0.08em',
+                            ]).join(';');
+                            span.appendChild(numCell);
+                        }
                         span.appendChild(document.createTextNode(unit));
                     } else {
                         span.appendChild(document.createTextNode(tag));
