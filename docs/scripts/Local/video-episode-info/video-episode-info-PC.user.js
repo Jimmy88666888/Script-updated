@@ -4643,7 +4643,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             const n = parseInt(m[1], 10);
             if (n >= 1 && n <= 800) return `第${n}${unitHint || '集'}`;
         }
-        m = t.match(/第\s*(\d{1,8})(?![\d])/);
+        m = t.match(/第\s*(\d{1,8})(?![\d])(?!\s*季)/);
         if (m) return `第${m[1]}${unitHint || '集'}`;
         // 英文站常见：Episode 12 / Ep. 3 / EP 07 / S01E05 / S1E2
         m = t.match(/\b(?:Episode|Episodes?)\s*[.#:\-]?\s*(\d{1,4})\b/i);
