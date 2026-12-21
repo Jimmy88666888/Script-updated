@@ -2798,7 +2798,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     function splitSentences(title) {
         const raw = String(title || '').replace(/\s+/g, ' ').trim();
         if (!raw) return [];
-        return (raw.match(/[^：，！？、；。!?❗❕⁉❓]+[：，！？、；。!?❗❕⁉❓]?/g) || [raw]).map((s) => s.trim()).filter(Boolean);
+        // 句读标点 + 两侧空格的连字符（英文标题「A - B」）都作为分段界；词内连字符（Spider-Man）两侧无空格不切
+        return raw.split(/\s+[-–—]\s+|[：，！？、；。!?❗❕⁉❓]/).map((s) => s.trim()).filter(Boolean);
     }
 
     // 长标题按整句均分两侧：四句 2-2、三句 2-1（左 ceil(n/2)、右 floor(n/2)）；不足两句返回整段
