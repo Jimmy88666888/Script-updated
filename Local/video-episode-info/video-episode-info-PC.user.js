@@ -3,7 +3,7 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.45
+// @version      11.9.0.4.2.46
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-21 11.9.0.4.2.45 季号残留收口：清掉两个旧解析函数里残留的「纯季号→集数」分支，纯季号（第N季）不再误成集数或当期小标题，季号只留在剧名；纯季号片段过滤为非剧名候选，兜底拦截纯季号集数/副标
@@ -10146,6 +10146,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     overlayHasText: overlayHasText,
                     inBlocklist: (typeof __gtHostInBl === 'function') ? (function(){ try { return __gtHostInBl((location.hostname || '').toLowerCase().replace(/^www\./, '')); } catch (e) { return 'err'; } })() : null,
                     detect: (typeof detectState !== 'undefined') ? { title: detectState.title, episode: detectState.episode, subtitle: detectState.subtitle, source: detectState.source } : null,
+                    layout: (typeof layoutDbg !== 'undefined') ? { fs: layoutDbg.fs, vh: layoutDbg.vh, step: layoutDbg.step, perCol: layoutDbg.perCol, cells: layoutDbg.cells, cols: layoutDbg.cols, top: layoutDbg.top, fit: layoutDbg.fit, heights: layoutDbg.heights, colRects: layoutDbg.colRects, realStep: layoutDbg.realStep } : null,
                     heads: (typeof lastHeadCands !== 'undefined') ? lastHeadCands.slice(0, 5) : null,
                     detailScan: (typeof lastDetailScan !== 'undefined') ? lastDetailScan.slice(0, 12) : null,
                     iframes: Array.from(document.querySelectorAll('iframe')).slice(0, 8).map((f) => {
