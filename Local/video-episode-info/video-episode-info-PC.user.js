@@ -5907,7 +5907,17 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 作品名优先：标题首段是干净作品名、而播内首条是当期小标题时，取作品名；播内标题落为副标题
         if (pageIsWork && headIsCurrent) { title = fromPage; subtitle = headTitle; }
         else title = headTitle;
-        // 作品名取自简介区/标签标题时，播内当期标题（非作品名）落为副标题
+        // 副标题优先：播放器窗口内 player-play-title 容器的完整当期标题整句（保留集号前缀与整句，不拆段）；
+        // 排除 __title / __sub-title 子节点，避免只取到后半段营销语。
+        if (!subtitle) {
+            for (let i = 0; i < heads.length; i++) {
+                const c = cleanTitle(heads[i]);
+                const cls = String(((lastHeadCands[i] || {}).cls) || '');
+                if (!c || c.length > 120) continue;
+                if (/player-play-title/i.test(cls) && !/__title|__sub-title/i.test(cls)) { subtitle = c; break; }
+            }
+        }
+        // 回退：heads 中命中当期特征、非作品名的条目
         if (!subtitle && currentHead) subtitle = currentHead;
         if (!title && ld.name) {
             const c = cleanTitle(ld.name);
@@ -6002,16 +6012,6 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 if (durNear || isMovie) episode = '';
             }
         } catch (e) {}
-
-        // 副标题：播放器窗口内当期小标题（腾讯 player-play-title 的 sub-title / __title 去专辑名后缀）；
-        // 与主标题一致则丢弃，开头集号前缀（01:）剥离，集数由独立集数列承载。
-        if (!subtitle) {
-            try {
-                let st = readSubTitleText(title);
-                if (st && episode) st = st.replace(/^\d{1,2}\s*[:：.]\s*/, '').trim();
-                if (st && !sameTitleLoose(st, title)) subtitle = st;
-            } catch (e) {}
-        }
 
         return { title, episode, subtitle };
     }
@@ -6900,9 +6900,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.textContent = ct;
                     mainCols.push(col);
                 });
-                // 集数/小标题独立成副信息列，与主标题对向侧
+                // 集数列（只承载集数/期数/季数）
                 let epCol = null;
-                if (epRaw || subtitle) {
+                if (epRaw) {
                     epCol = document.createElement('span');
                     epCol.className = 'evt-col evt-col-rest';
                     epCol.style.cssText = [
@@ -6913,16 +6913,31 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         'text-align:inherit',
                         'box-sizing:content-box',
                     ].join(';');
-                    if (subtitle) {
-                        if (config.layout === 'vertical') appendVerticalOrientedText(epCol, subtitle);
-                        else epCol.appendChild(document.createTextNode(subtitle));
-                        if (epRaw) epCol.appendChild(document.createTextNode(' '));
-                    }
-                    if (epRaw) appendEpCell(epCol, epRaw, epKind);
+                    appendEpCell(epCol, epRaw, epKind);
                 }
-                // 位置归属：靠左=主标题(剧名)在左、副信息(集数/小标题)在右；靠右镜像对调
+                // 副标题整句独立成列
+                let subCol = null;
+                if (subtitle) {
+                    subCol = document.createElement('span');
+                    subCol.className = 'evt-col evt-col-rest';
+                    subCol.style.cssText = [
+                        'display:block',
+                        'flex:0 0 auto',
+                        'min-width:1.05em',
+                        'white-space:pre',
+                        'text-align:inherit',
+                        'box-sizing:content-box',
+                    ].join(';');
+                    if (config.layout === 'vertical') appendVerticalOrientedText(subCol, subtitle);
+                    else subCol.appendChild(document.createTextNode(subtitle));
+                }
+                // 归属规则：有独立副标题时，集数跟主标题同侧、播内整句在对侧；
+                // 主副一致（无独立副标）时，集数移到对侧。靠右位置整体镜像。
+                const hasSub = !!subtitle;
+                const mainGroup = mainCols.concat((hasSub && epCol) ? [epCol] : []);
+                const restGroup = hasSub ? (subCol ? [subCol] : []) : (epCol ? [epCol] : []);
                 const mirror = config.position === 'right';
-                const ordered = mirror && epCol ? [epCol].concat(mainCols) : mainCols.concat(epCol ? [epCol] : []);
+                const ordered = mirror ? restGroup.concat(mainGroup) : mainGroup.concat(restGroup);
                 ordered.forEach((c) => { colWrap.appendChild(c); colEls.push(c); });
                 titleEl.appendChild(colWrap);
                 try { titleEl._etsColWrap = colWrap; } catch (e) {}
