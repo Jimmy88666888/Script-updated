@@ -5933,6 +5933,17 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 });
                 if (headCands.length) out.push('标题容器：' + headCands.slice(0, 20).join(' / '));
             } catch (e) {}
+            // 简介标题专项：直接核验右侧简介区选择器命中情况与取到的文本
+            // （详情扫描的 NOISE 含 20\d{2}，会把「2026腾讯视频星光大赏」这类带年份专辑名整行误杀）
+            try {
+                const intro = [];
+                document.querySelectorAll('div[class*="intro-title" i][title], [data-mvp-identifier="intro"]').forEach((el) => {
+                    const attr = String(el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+                    const body = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+                    intro.push(clip(attr || body, 16) + '←attr' + (attr && body.indexOf(attr) === 0 && body.length > attr.length ? '+尾' + clip(body.slice(attr.length), 8) : ''));
+                });
+                out.push('简介标题：' + (intro.length ? intro.slice(0, 6).join(' / ') : '未命中'));
+            } catch (e) {}
             // 内嵌数据专项：枚举全局数据对象里的中文字段，定位未渲染进 DOM 的作品名
             try {
                 const arr = [];
