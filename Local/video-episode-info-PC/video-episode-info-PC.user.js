@@ -27,8 +27,8 @@
 // @grant        GM_listValues
 // @grant        unsafeWindow
 // @run-at       document-body
-// @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info-PC/video-episode-info-PC.user.js
-// @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info-PC/video-episode-info-PC.user.js
+// @updateURL    https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info-PC/video-episode-info-PC.user.js
+// @downloadURL  https://jimmy88666888.github.io/Script-updated/scripts/Local/video-episode-info-PC/video-episode-info-PC.user.js
 // @exclude      *://accounts.google.com/*
 // @exclude      *://login.microsoftonline.com/*
 // @exclude      *://login.live.com/*
