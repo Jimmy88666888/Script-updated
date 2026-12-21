@@ -3,9 +3,10 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.39
+// @version      11.9.0.4.2.41
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.40 收尾：①非全屏位置不再依赖「单独设置」开关，严格非全屏一律用窗口档 offset；②营销剧情标题剥【FULL MOVIE·类型】后整句保留，不再逗号断成半截；③面板滚动改回小键盘 *上 /下；④windowPos 默认开启
 // @changelog   2026-12-21 11.9.0.4.2.39 ①全屏面板闪退：mountOverlays 每秒校准用 uiHostFor 把面板搬回页面层宿主，与打开面板的 getOverlayHost 不一致；两处统一复用 getOverlayHost；②腾讯副标剥残留集号前缀与上下集括号（「02:美人首(二)村妇…」「第3期下：李诞…」只留小标题）；③集数提取保留(上/下)后缀
 // @changelog   2026-12-21 11.9.0.4.2.38 ①SPA 换集/进页标题滞后：识别缓存指纹摘要改为复用各站标题节点扫描（readHeadTexts），覆盖腾讯 player-play-title/intro-title、爱奇艺 webHead_titleView，播放器头部整句一变即失效重扫，不再等 URL/标签标题刷新；②原生全屏下面板/齿轮挂回页面层不可见：宿主解析复用 getOverlayHost（原生全屏、网页全屏、video 父节点、容器兜底一致），与标题浮层同层
 // @changelog   2026-12-21 11.9.0.4.2.37 ①全屏快捷键唤面板：keydown 监听改捕获阶段，避免站点在捕获阶段拦截；②长副标按单列容量自动折第二列，不再单列长句撑出窗口；③全站排除短剧/竖屏短视频类型页（URL 专区段或详情页类型标签判定，导航/推荐位链接不计入），不挂剧集标题
@@ -863,7 +864,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         offsetYPx: 0, // 垂直像素偏移，正数下移、负数上移；与百分比叠加，方便贴顶/贴底微调
         offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；横排相对居中位置，竖排相对贴边位置
         // v11.7.3.0.0：非全屏（页面模式）单独定位。不勾「非全屏单独设置位置」时这三项不生效、跟随上面三项
-        windowPos: false,
+        windowPos: true,
         offsetYWindow: 50,  // 非全屏垂直位置 %（0–100）
         offsetYPxWindow: 0, // 非全屏垂直像素偏移，正数下移
         offsetXPxWindow: 0, // 非全屏水平像素偏移，正数右移
@@ -1236,8 +1237,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function posParams(fs) {
         // v11.8.5.6：必须用严格全屏判定，避免页面模式被当成全屏而一直吃全局 offsetY
         const inFs = typeof fs === 'boolean' ? fs : isStrictFullscreen();
-        // 非全屏：勾了「单独设置」就用窗口档；未勾则仍用全局档（与面板文案一致）
-        const useWin = !inFs && !!(config && config.windowPos === true);
+        // 非全屏一律用窗口档位置（不再被 windowPos 开关挡住，避免「非全屏滑杆完全无效」）
+        const useWin = !inFs;
         const gv = (k, d) => (config && config[k] != null ? config[k] : d);
         const num = (v, d, lo, hi) => {
             const n = Number(v);
@@ -4185,9 +4186,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 : (/(\d{4}|最新|电影|電影|电视剧|预告|花絮|合集|HD|超清|4K|VIP|ENG\s*SUB|频道|影院|字幕|FULL\s*MOV)/i.test(tag) || isEnMarketingTag(tag));
             if (isMeta) {
                 src = rest || '';
-                if (src && typeof isPlotSynopsis === 'function' && isPlotSynopsis(src)) {
-                    const compact = (typeof compactPlotTitle === 'function') ? compactPlotTitle(src) : '';
-                    if (compact) themeName = compact;
+                // 标签后整段：剧情长句整句保留
+                if (src) {
+                    const compact = (typeof compactPlotTitle === 'function') ? compactPlotTitle(src) : src;
+                    if (compact && compact.length >= 2) themeName = compact;
                 }
             } else if (rest.length >= 4 && !/第\s*\d/.test(rest) && !/\bEP\s*\d/i.test(rest) && !/^[^\s|｜丨]{2,20}?\s*0*\d{1,3}\s*[|｜丨／/]/.test(rest)) {
                 if (!isGenreOrMarketing(tag)) themeName = tag;
@@ -4833,30 +4835,35 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return false;
     }
     function compactPlotTitle(s) {
+        // 营销标签剥除后整句保留剧情介绍，不在逗号处截成半截题
         let t = String(s || '').replace(/\s+/g, ' ').trim();
         if (!t) return '';
-        t = t.replace(/^[【\[][^】\]]{0,50}[】\]]\s*/, '').trim();
-        t = t.replace(/^(?:full\s*movies?|full\s*moive|complete\s*series)(?:\s*[·•・‧]\s*[\u4e00-\u9fff]{1,6})?\s*/i, '').trim();
-        let m = t.match(/^([\u4e00-\u9fffA-Za-z0-9·•]{2,24}?)[，,、。！？!?；;]/);
-        let head = m ? m[1].trim() : '';
-        if (!head) {
-            m = t.match(/^([\u4e00-\u9fff]{4,16})/);
-            head = m ? m[1] : t.slice(0, 12);
+        for (let n = 0; n < 4; n++) {
+            const mm = t.match(/^[【\[]\s*([^】\]]{1,50})\s*[】\]]\s*/);
+            if (!mm) break;
+            const inner = (mm[1] || '').trim();
+            let strip = false;
+            try {
+                if (typeof isMarketingBracketTag === 'function') strip = isMarketingBracketTag(inner);
+                else if (typeof isEnMarketingTag === 'function') strip = isEnMarketingTag(inner);
+            } catch (e) { strip = false; }
+            if (!strip) {
+                strip = /(?:\d{4}|最新|电影|電影|电视剧|FULL\s*MOV|HD|4K|预告|合集|全集|频道|影院|谍战|甜宠|霸总)/i.test(inner);
+            }
+            if (!strip) break;
+            t = t.slice(mm[0].length).trim();
         }
-        head = head
-            .replace(/(?:步步紧逼|身陷重重包围|重重包围|斗智斗勇|生死对决|惊险绝伦|隐藏真实身份|真实身份).*$/, '')
-            .replace(/(?:步步|身陷|紧逼|包围|对决|上演|隐藏|却|竟然)$/, '')
-            .replace(/[的了在与和是被把让]$/, '')
-            .trim();
-        if (head.length > 8) head = head.slice(0, 8);
-        if (head.length < 2) {
-            const fb = t.replace(/[，,、。！？!?；;].*$/, '').trim();
-            head = fb.slice(0, 8);
-        }
-        head = head.replace(/[\s\-—–_|·•]+$/g, '').trim();
-        return head.length >= 2 ? head : '';
+        t = t.replace(/^(?:full\s*movies?|full\s*moive|complete\s*series)(?:\s*[·•・‧]\s*[\u4e00-\u9fff]{1,8})?\s*/i, '').trim();
+        t = t.replace(/(?:\s*[【\[][^】\]]{0,40}[】\]])+\s*$/g, '').trim();
+        t = t.replace(/(?:\s*#[\w\u4e00-\u9fff]+)+\s*$/g, '').trim();
+        try {
+            t = t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]+/gu, ' ').replace(/\s+/g, ' ').trim();
+        } catch (e) {}
+        // 仅去掉句号后明显营销尾巴（关注/订阅/频道），正文整句不动
+        const cut = t.search(/[。！？](?=[^。！？]{0,10}(?:关注|订阅|点赞|转发|合集|全集|高清|频道|公众号))/);
+        if (cut > 8) t = t.slice(0, cut + 1).trim();
+        return t.length >= 2 ? t : '';
     }
-
     function isGenreOrMarketing(s) {
         const t = String(s || '').trim();
         if (!t) return true;
@@ -7102,11 +7109,34 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 if (epRaw && hasSub && mainCols[0]) appendEpCell(mainCols[0], epRaw, epKind);
                 // 归属规则：有独立副标题时，剧名+集数在主侧、播内整句在对侧；
                 // 主副一致（无独立副标）时，集数移到对侧。靠右位置整体镜像。
-                const mainGroup = mainCols;
+                // 主列（剧名折列）与副列（集数/小标题）分组：
+                // space-between 只拉开「主组 ↔ 副组」，组内多列仅用 columnGap，避免折列后被拉满整宽。
+                const gapPx = Math.max(0, Number(config.columnGap) || 0);
+                const groupStyle = 'display:flex !important;flex-direction:column !important;justify-content:flex-start !important;align-items:center !important;gap:' +
+                    gapPx + 'px !important;flex:0 0 auto !important;';
+                const mainGroupEl = document.createElement('span');
+                mainGroupEl.className = 'evt-cols-main';
+                mainGroupEl.style.cssText = groupStyle;
+                mainCols.forEach((c) => { mainGroupEl.appendChild(c); colEls.push(c); });
                 const restGroup = hasSub ? subCols : (epCol ? [epCol] : []);
+                let restGroupEl = null;
+                if (restGroup.length) {
+                    restGroupEl = document.createElement('span');
+                    restGroupEl.className = 'evt-cols-rest';
+                    restGroupEl.style.cssText = groupStyle;
+                    restGroup.forEach((c) => { restGroupEl.appendChild(c); colEls.push(c); });
+                }
+                // 外层：有副组时两端分列；仅主组时靠位置贴边，不再 width:100% + space-between 拉大列距
                 const mirror = config.position === 'right';
-                const ordered = mirror ? restGroup.concat(mainGroup) : mainGroup.concat(restGroup);
-                ordered.forEach((c) => { colWrap.appendChild(c); colEls.push(c); });
+                if (restGroupEl) {
+                    colWrap.style.cssText = 'display:flex !important;flex-direction:column !important;justify-content:space-between !important;align-items:center !important;gap:0 !important;width:100%;';
+                    if (mirror) { colWrap.appendChild(restGroupEl); colWrap.appendChild(mainGroupEl); }
+                    else { colWrap.appendChild(mainGroupEl); colWrap.appendChild(restGroupEl); }
+                } else {
+                    colWrap.style.cssText = 'display:flex !important;flex-direction:column !important;justify-content:flex-start !important;align-items:center !important;gap:' +
+                        gapPx + 'px !important;width:auto;max-width:100%;';
+                    colWrap.appendChild(mainGroupEl);
+                }
                 titleEl.appendChild(colWrap);
                 try { titleEl._etsColWrap = colWrap; } catch (e) {}
                 alignVerticalColumnsBottom(titleEl, colEls);
@@ -9547,8 +9577,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         header.addEventListener('touchend', end);
     }
 
-    // 快捷键捕获
-    document.addEventListener('keydown', (e) => {
+    // 快捷键捕获（捕获阶段；爱奇艺会在冒泡阶段吞键，必须 capture）
+    const __etsOnKeydown = (e) => {
         if (e.key === 'Escape') {
             if (waitingForKey) { // Esc 取消录入，把文案还原成原快捷键
                 const which = waitingForKey;
@@ -9588,23 +9618,46 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const setParts = config.hotkeySettings.split('+');
 
         function matchCombo(parts) {
-            return parts.includes('Ctrl') === e.ctrlKey &&
-                parts.includes('Alt') === e.altKey &&
-                parts.includes('Shift') === e.shiftKey &&
-                parts.includes('Meta') === e.metaKey &&
-                parts[parts.length - 1] === e.key.toUpperCase();
+            if (!parts || !parts.length) return false;
+            const needCtrl = parts.includes('Ctrl');
+            const needAlt = parts.includes('Alt');
+            const needShift = parts.includes('Shift');
+            const needMeta = parts.includes('Meta');
+            if (!!e.ctrlKey !== needCtrl || !!e.altKey !== needAlt ||
+                !!e.shiftKey !== needShift || !!e.metaKey !== needMeta) return false;
+            const keyPart = String(parts[parts.length - 1] || '').toUpperCase();
+            if (!keyPart) return false;
+            const code = String(e.code || '');
+            // 爱奇艺等站按住 Alt 时 e.key 常被改成特殊字符，优先用 e.code（KeyJ / Digit1）
+            if (/^Key[A-Z]$/i.test(code) && code.slice(3).toUpperCase() === keyPart) return true;
+            if (/^Digit[0-9]$/.test(code) && code.slice(5) === keyPart) return true;
+            if (/^Numpad[0-9]$/.test(code) && code.slice(6) === keyPart) return true;
+            const ek = String(e.key || '');
+            if (ek && ek.toUpperCase() === keyPart) return true;
+            if (ek.length === 1 && ek.toUpperCase() === keyPart) return true;
+            // 部分浏览器 Alt+J 给出 key='∆' 等，用 keyCode 兜底（J=74）
+            try {
+                const kc = e.keyCode || e.which || 0;
+                if (kc >= 65 && kc <= 90 && String.fromCharCode(kc) === keyPart) return true;
+                if (kc >= 48 && kc <= 57 && String.fromCharCode(kc) === keyPart) return true;
+            } catch (err) {}
+            return false;
         }
 
         if (matchCombo(toggleParts)) {
             e.preventDefault();
+            try { e.stopPropagation(); e.stopImmediatePropagation(); } catch (err) {}
             config.enabled = !config.enabled;
             saveConfig();
             applyTitleStyle();
+            return;
         }
         if (matchCombo(setParts)) {
             e.preventDefault();
+            try { e.stopPropagation(); e.stopImmediatePropagation(); } catch (err) {}
             if (isPanelVisible()) setPanelVisible(false);
             else openSettingsPanel(true);
+            return;
         }
 
         // v11.9.0.0.0：面板滚动 —— / 上移、* 下移（含数字小键盘 * 与 Shift+8 打出的 *），一次约 0.6 屏
@@ -9615,9 +9668,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             if (!typing && !e.ctrlKey && !e.altKey && !e.metaKey) {
                 const code = e.code || '';
                 const key = e.key || '';
-                // / = 主键盘 Slash / NumpadDivide；* = 主键盘 Shift+8 / NumpadMultiply
-                const isUp = code === 'NumpadDivide' || code === 'Slash' || key === '/' || key === 'Divide';
-                const isDown = code === 'NumpadMultiply' || key === '*' || key === 'Multiply';
+                // * = 上移；/ = 下移（数字小键盘优先，主键盘兼容）
+                const isUp = code === 'NumpadMultiply' || key === '*' || key === 'Multiply';
+                const isDown = code === 'NumpadDivide' || code === 'Slash' || key === '/' || key === 'Divide';
                 if (isUp || isDown) {
                     const body = panelEl && panelEl.querySelector('.ets-body');
                     if (body) {
@@ -9637,7 +9690,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 }
             }
         }
-    }, true);
+    };
+    document.addEventListener('keydown', __etsOnKeydown, true);
+    try { window.addEventListener('keydown', __etsOnKeydown, true); } catch (e) {}
 
     // ============ 设置头像按钮（v6.0 取代齿轮） ============
     // 头像图片：用户填的 http(s) / data:image 地址优先，留空或非法时用内置 SVG 头像。
