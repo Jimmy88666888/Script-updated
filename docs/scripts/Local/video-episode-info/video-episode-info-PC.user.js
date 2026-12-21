@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.71
+// @version      11.9.0.4.2.72
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.72 数字一律竖排：去掉长编号/日期号触发整段横排的规则，横排只留给外文单词与外文脚本；竖排压格改为 1~3 位数字合一个字位，≥4 位（含日期号 20260905、长编号）逐字竖列、单个数字一个字位，集数 num/第N集 两条写入路径同口径
 // @changelog   2026-12-21 11.9.0.4.2.71 补华人直播 huaren.live 专用剧名选择器：播内剧名在 a.player-title-link、标题区 h2.flex，此前走 generic 未优先命中；新增站点映射与专用选择器，避开推荐位 a.time-title 噪声
 // @changelog   2026-12-21 11.9.0.4.2.70 修酷播副标误取 og:title 营销尾巴：标题用 `-` 连接时回退分段只按空白切，整段「-20261118-免费在线观看-酷播」被当成叙述小标题；现分段分隔符补 `-_|｜丨`，叙述段判定排除纯数字/日期号段与营销词/站点名段，入选校验再补噪声段兜底，日期号与营销尾巴不再落进副标
 // @changelog   2026-12-21 11.9.0.4.2.69 修酷播 kubb.tv 误取会员按钮：.title-text 是「开通VIP会员，享九大特权」这类开通/签到/上传推广按钮，被选择器当剧名候选；现选择器改用 h4 剧名节点并移除该按钮类，通用标题候选再加推广按钮文案过滤（开通VIP/会员特权/每日签到/上传小视频等），不再把推广语识别成剧名或副标
-// @changelog   2026-12-21 11.9.0.4.2.68 横排也按主/副两侧左右分列：原本因外文/长数字需要转横排的标题，复用竖排的主侧剧名、副侧集数/副标归属与镜像规则；组内容器方向跟随有效布局（竖排纵向堆叠、横排横向并排），竖排列底对齐/列自校正仅竖排跑，横排副标不再丢进单行单列分支
-// @changelog   2026-12-21 11.9.0.4.2.67 修优酷副标不渲染：集数标签里的 8 位日期号（第20240521期）被长数字规则命中，把剧名整块判成横排，竖排列盒分支被跳过、右侧副标那句没进 DOM；现剧名单独判横排，集数是否横排走 episodeForcesHorizontal（纯中文期号保持竖排），不再被期号日期号连带带到横排
+// @changelog   2026-12-21 11.9.0.4.2.68 横排也按主/副两侧左右分列：原本因外文需要转横排的标题，复用竖排的主侧剧名、副侧集数/副标归属与镜像规则；组内容器方向跟随有效布局（竖排纵向堆叠、横排横向并排），竖排列底对齐/列自校正仅竖排跑，横排副标不再丢进单行单列分支
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -6869,12 +6869,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             .replace(/\b[Ee][Pp]\b/g, ' ');
         // 至少 2 个连续拉丁字母视为「单词」（避免单字母噪声）；含连字符/撇号的英文词也算
         if (/[A-Za-z]{2,}/.test(stripped)) return true;
-        // 长数字（超过三位数，即 ≥4 位连续数字）→ 横排（含第20240303期、日期串 20160205）
-        if (/\d{4,}/.test(raw)) return true;
-        // 日期形态：2024-03-03 / 2024.3.3 / 2024/03/03 / 2024年3月3日 / 11-17 / 03.15 等
-        // 不用 \b：中文紧邻时（如「11-17第2期」）词边界会失效
-        if (/(?:^|[^\d])\d{1,4}[.\/\-年]\d{1,2}(?:[.\/\-月]\d{1,2}日?)?(?=[^\d]|$)/.test(raw)) return true;
-        if (/(?:^|[^\d])\d{1,2}[.\/\-]\d{1,2}(?:[.\/\-]\d{2,4})?(?=[^\d]|$)/.test(raw)) return true;
+        // 阿拉伯数字（含 ≥4 位长编号、日期号 20260905）一律竖排：不触发整段横排。
+        // 压格规则见 appendVerticalOrientedText：1~3 位合一个字位，≥4 位逐字竖列、单个数字一个字位。
         return false;
     }
 
@@ -6909,10 +6905,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     function effectiveLayout(titleText) {
         const sample = titleText != null ? titleText : (titleEl && titleEl.textContent);
-        // v10.1.1：自动横排条件——拉丁（EP除外）/阿拉伯/希腊/斯拉夫/希伯来，或超过三位数的长数字/日期；
-        // 综艺「第N期/第N季」等普通短集数仍竖排。
-        // v11.9.0.4.2.64：主列（剧名+集数）与副列（小标题）用同一套判定，任一侧命中长数字/日期号/外文即整段横排，左右一致。
-        // v11.9.0.4.2.67：集数标签（第N期/集/季）里的日期号不再把剧名整块带到横排——剧名单独判，集数是否横排走 episodeForcesHorizontal（纯中文期号保持竖排），避免竖排列盒分支被跳过、副标不渲染。
+        // v10.1.1：自动横排条件——仅外文（拉丁单词 / 阿拉伯、希腊、斯拉夫、希伯来等外文脚本）；
+        // 阿拉伯数字（含 ≥4 位长编号、日期号）一律竖排，不触发整段横排。
+        // v11.9.0.4.2.64：主列（剧名+集数）与副列（小标题）用同一套判定，左右一致。
+        // v11.9.0.4.2.67：集数标签（第N期/集/季）单独判横排，纯中文期号保持竖排。
         let namePart = String(sample || '');
         let epPart = '';
         let subPart = '';
@@ -7135,12 +7131,23 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             cellBase.push('text-orientation:upright', 'writing-mode:horizontal-tb');
         }
         if (kind === 'num') {
-            // 三位数以下（含三位）数字整体压成约 1 个汉字字位
-            const epSpan = document.createElement('span');
-            epSpan.className = 'evt-ep-digits';
-            epSpan.textContent = raw;
-            epSpan.style.cssText = cellBase.join(';');
-            container.appendChild(epSpan);
+            // 1~3 位数字整体压成约 1 个汉字字位；≥4 位长编号/日期号逐字竖列、单个数字一个字位
+            const digits = String(raw).replace(/\D/g, '');
+            if (isVert && digits.length >= 4) {
+                digits.split('').forEach((d) => {
+                    const cell = document.createElement('span');
+                    cell.className = 'evt-ep-digits';
+                    cell.textContent = d;
+                    cell.style.cssText = cellBase.join(';');
+                    container.appendChild(cell);
+                });
+            } else {
+                const epSpan = document.createElement('span');
+                epSpan.className = 'evt-ep-digits';
+                epSpan.textContent = raw;
+                epSpan.style.cssText = cellBase.join(';');
+                container.appendChild(epSpan);
+            }
         } else if (kind === 'tag') {
             // v6.8.67：EP 合一字 + 数字合一字；第N集/期/季 完整显示，其中集数数字（集/话/章）补零并合一字位，季/期数字不补零也合一字位
             const epMatch = String(raw).match(/^EP\s*(\d{1,4})\s*([上下])?$/i);
@@ -7176,6 +7183,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 if (/[零一二两三四五六七八九十百]/.test(numStr)) {
                     // 中文数字逐字竖排，不压进横排合并格（二十四 → 第/二/十/四/集 自上而下竖排）
                     container.appendChild(document.createTextNode(numStr));
+                } else if (numStr.length >= 4) {
+                    // ≥4 位长编号逐字竖列、单个数字一个字位
+                    numStr.split('').forEach((d) => {
+                        const c = document.createElement('span');
+                        c.className = 'evt-ep-digits';
+                        c.textContent = d;
+                        c.style.cssText = cellBase.join(';');
+                        container.appendChild(c);
+                    });
                 } else {
                     const numCell = document.createElement('span');
                     numCell.className = 'evt-ep-digits';
