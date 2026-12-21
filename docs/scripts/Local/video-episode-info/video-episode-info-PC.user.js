@@ -4258,7 +4258,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         if (/screen-reader|sr-only|visually-hidden|aria-hidden|actor|cast|performer|staff|role|credit|guest|celebrity|star-name|starName|actor-name|cast-name/i.test(cls)) continue;
                         if (el.getAttribute('aria-hidden') === 'true') continue;
                     } catch (e) {}
-                    const t = (titleTextWithoutNoise(el) || String(el.getAttribute('title') || '')).replace(/\s+/g, ' ').trim();
+                    let t = (titleTextWithoutNoise(el) || String(el.getAttribute('title') || '')).replace(/\s+/g, ' ').trim();
+                    t = pickCleanerTitleAttr(el, t);
                     // 跳过纯时长（11:00）与时长节点，避免把播放器计时当成标题候选
                     if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(t)) continue;
                     if (/time\b|__time|duration|clock/i.test(String(el.className || ''))) continue;
