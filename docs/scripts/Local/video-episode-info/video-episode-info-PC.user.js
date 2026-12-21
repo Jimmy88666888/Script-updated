@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.73
+// @version      11.9.0.4.2.74
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.74 修华人直播副标误取播放器记录按钮：选集项整句读取补噪声/纯集数/噪声段校验，记录类按钮（本地记录/播放记录/历史记录/收藏等）不再落进副标
 // @changelog   2026-12-21 11.9.0.4.2.73 B站标题识别：冒号后叙述句整段保留为副标、尾部裸编号提为集数竖列，不再被影视站截头规则吞掉后半句；紧贴中文的拉丁缩写（up/pv/op 等）不再把整段中文拖成横排；诊断文本缓存纳入识别结果指纹，识别更新后面板不再显示旧的空结果
 // @changelog   2026-12-21 11.9.0.4.2.72 数字一律竖排：去掉长编号/日期号触发整段横排的规则，横排只留给外文单词与外文脚本；竖排压格改为 1~3 位数字合一个字位，≥4 位（含日期号 20260905、长编号）逐字竖列、单个数字一个字位，集数 num/第N集 两条写入路径同口径
 // @changelog   2026-12-21 11.9.0.4.2.71 补华人直播 huaren.live 专用剧名选择器：播内剧名在 a.player-title-link、标题区 h2.flex，此前走 generic 未优先命中；新增站点映射与专用选择器，避开推荐位 a.time-title 噪声
 // @changelog   2026-12-21 11.9.0.4.2.70 修酷播副标误取 og:title 营销尾巴：标题用 `-` 连接时回退分段只按空白切，整段「-20261118-免费在线观看-酷播」被当成叙述小标题；现分段分隔符补 `-_|｜丨`，叙述段判定排除纯数字/日期号段与营销词/站点名段，入选校验再补噪声段兜底，日期号与营销尾巴不再落进副标
-// @changelog   2026-12-21 11.9.0.4.2.69 修酷播 kubb.tv 误取会员按钮：.title-text 是「开通VIP会员，享九大特权」这类开通/签到/上传推广按钮，被选择器当剧名候选；现选择器改用 h4 剧名节点并移除该按钮类，通用标题候选再加推广按钮文案过滤（开通VIP/会员特权/每日签到/上传小视频等），不再把推广语识别成剧名或副标
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
