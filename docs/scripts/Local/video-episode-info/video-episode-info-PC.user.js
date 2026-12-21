@@ -5858,7 +5858,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             if (episode) {
                 const epNorm = extractEpisode(episode, unit, true);
                 if (epNorm) episode = epNorm;
-                else if (!/^(第\s*\d{1,4}\s*[集话期章]|第\s*\d{1,3}\s*季(第\s*\d{1,4}\s*[集话期章])?|EP\s*\d{1,4}([上下])?|S\d{1,2}E\d{1,3}|\d{1,4})$/.test(episode.trim())) {
+                else if (!/^(第\s*\d{1,4}\s*[集话期章]|第\s*\d{1,3}\s*季(第\s*\d{1,4}\s*[集话期章])?|EP\s*\d{1,4}([上下])?|S\d{1,2}E\d{1,3}|[一-鿿]{2,8}\d{1,3}|\d{1,4})$/.test(episode.trim())) {
                     episode = '';
                 }
             }
@@ -6103,6 +6103,18 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (!episode && ld.episode) episode = ld.episode;
         // 只有 document.title 允许非严格（《狂飙》01_电视剧 这种裸编号格式只出现在标题里）
         if (!episode && pageOk) episode = extractEpisode(page, unit);
+        // v11.9.0.4.2.47：标签标题「名称+数字」编号段（如《五哈游戏特辑》游戏特辑18-综艺...）：
+        // 只取书名号之后、营销尾巴之前的「中文+数字」段，避免把片名尾数字（战狼2）当集数。
+        if (!episode && pageOk) {
+            const afterBook = String(page).split(/[》〉]/).pop() || '';
+            const cleanedNum = afterBook
+                .replace(/[-—|_\s]*(?:免费|在线|高清|超清|蓝光|正片|全集|更新|完整版|综艺节目?|电视剧|电影|大片|在线观看|在线播放|手机观看|完整版视频在线观看.*|爱奇艺|iQIYI|iQ\.com|iq\.com|iQiyi.*)$/g, '');
+            const nm = cleanedNum.match(/([一-鿿]{2,8})(\d{1,3})(?!\d|年|分钟|小时|秒)/);
+            if (nm) {
+                const nn = parseInt(nm[2], 10);
+                if (nn >= 1 && nn <= 800 && !/^(19|20|21)\d{2}$/.test(nm[2])) episode = nm[1] + nn;
+            }
+        }
         // MacCMS / 第三方站：URL 里的集序号往往比标题更准
         if (!episode) episode = episodeFromUrl();
 
