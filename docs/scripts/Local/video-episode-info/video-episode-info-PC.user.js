@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.47
+// @version      11.9.0.4.2.48
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.48 集数支持「名称+数字」编号：标签标题书名号之后的「中文+数字」段（如《五哈游戏特辑》游戏特辑18）提取为集数，排除片名尾数字、年份与时长；集数归一化白名单放行该格式
 // @changelog   2026-12-21 11.9.0.4.2.47 整句小标题回退切分：无「第N期」界标时（名称+数字编号，如「游戏特辑17」），剥剧名前缀后按段取最后一个叙述句作小标题；窗口整句切出的叙述句覆盖选集残留的编号段，避免小标题被「游戏特辑」这类编号中文顶掉
 // @changelog   2026-12-21 11.9.0.4.2.46 诊断 JSON 出口补布局快照：字号/列数/每列字数/列矩形/顶部定位/每列高度，便于对比字号、列数或位置是否在两次识别间来回振荡（字体抖动定位用）
 // @changelog   2026-12-21 11.9.0.4.2.45 季号残留收口：清掉两个旧解析函数里残留的「纯季号→集数」分支，纯季号（第N季）不再误成集数或当期小标题，季号只留在剧名；纯季号片段过滤为非剧名候选，兜底拦截纯季号集数/副标
 // @changelog   2026-12-21 11.9.0.4.2.44 季号归入剧名：单独季号不再被当集数（「第2季」不再误成「第二季」），剧名里的季号不再剥除，集数兜底正则排除紧跟季号的数字；有独立小标题时期数并入剧名同侧、小标题落对侧列，位置居右整体镜像
-// @changelog   2026-12-21 11.9.0.4.2.43 腾讯从首页进播放页早期只显主标题：进页 heads 未到齐（有剧名、缺集数与副标）的不完整识别结果不再写缓存，等播放器标题/选集 DOM 渲染后下一轮轮询重扫补全；面板/齿轮宿主校验与挂载统一 panelHostFor，页面模式固定挂 html 不进播放器容器；诊断出口补标题层与面板宿主链、背景色及每列矩形
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
