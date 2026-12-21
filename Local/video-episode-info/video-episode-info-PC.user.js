@@ -6425,6 +6425,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             ' 实步' + (d.realStep || '—') + ' 单列' + (d.perCol || '—') + '格 可排' + (d.fit || '—') + '格' +
             ' 共' + (d.cells || '—') + '格 ' + (d.cols || 0) + '列' +
             (d.heights && d.heights.length ? (' 列高' + d.heights.join('/')) : '') +
+            (d.colRects && d.colRects.length ? (' 列矩' + d.colRects.map(r => r ? (r.l + '×' + r.w) : '—').join('/')) : '') +
             (d.top ? (' 顶' + d.top) : '') + (d.flex ? ' FLEX' : ' 非FLEX'));
         diagCache = { key: diagKey, text: out.join('\n') };
         return diagCache.text;
@@ -6499,6 +6500,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 void host.offsetHeight;
 
                 let maxH = 0;
+                const rects = [];
                 const heights = cols.map(function (c) {
                     // 优先量内部文字盒，避免外层被站点样式撑开
                     let h = 0;
@@ -6506,13 +6508,17 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         ? c.firstElementChild
                         : c;
                     try {
-                        h = Math.round(inner.getBoundingClientRect().height);
+                        const r = inner.getBoundingClientRect();
+                        h = Math.round(r.height);
+                        rects.push({ l: Math.round(r.left), w: Math.round(r.width), t: Math.round(r.top) });
                     } catch (e) {
                         h = inner.offsetHeight || 0;
+                        rects.push(null);
                     }
                     if (h > maxH) maxH = h;
                     return h;
                 });
+                layoutDbg.colRects = rects.slice();
                 if (maxH < 8) return;
                 layoutDbg.heights = heights.slice();
                 try { layoutDbg.top = Math.round(host.getBoundingClientRect().top); } catch (e) {}
