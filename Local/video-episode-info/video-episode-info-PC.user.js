@@ -6910,17 +6910,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             CYRILLIC_SCRIPT_RE.test(raw) || HEBREW_SCRIPT_RE.test(raw)) {
             return true;
         }
-        // 拉丁字母：去掉 EP/ep + 数字 这类集数标记后再判断是否还有真正的拉丁单词
-        // 例：「不为人知的故事 EP01」→ 去掉 EP01 后无拉丁 → 竖排
-        // 例：「Spider-Man 02」「潜行 Sneak 01」→ 仍有拉丁单词 → 横排
+        // 拉丁字母：先剥 EP / S01E02 这类集数标记，再按「英文单词长度」判断是否触发横排。
+        // 口径：少于 3 个字母的短词（up/pv/op/TV/Op 等）不算外文，不拖成横排；
+        // 出现 ≥3 字母的英文单词才判横排（如「Spider-Man 02」「潜行 Sneak 01」）。
         const strippedEp = raw
             .replace(/\b[Ee][Pp]\s*\d{0,4}\b/g, ' ')
-            .replace(/\b[Ee][Pp]\b/g, ' ');
-        // 紧贴中文的拉丁缩写（up/pv/op/ed 这类两侧无空格、与中文连成一片）视为中文标题成分，
-        // 不算独立外文单词，避免把整段中文解说标题拖成横排；两侧有空格/独立成段的英文词仍保留。
-        const stripped = strippedEp.replace(/[一-鿿][A-Za-z]{2,}|[A-Za-z]{2,}[一-鿿]/g, ' ');
-        // 至少 2 个连续拉丁字母视为「单词」（避免单字母噪声）；含连字符/撇号的英文词也算
-        if (/[A-Za-z]{2,}/.test(stripped)) return true;
+            .replace(/\b[Ee][Pp]\b/g, ' ')
+            .replace(/\bS\s*\d{1,2}\s*[Eex]\s*0*\d{1,3}\b/gi, ' ');
+        if (/[A-Za-z]{3,}/.test(strippedEp)) return true;
         // 阿拉伯数字（含 ≥4 位长编号、日期号 20260905）一律竖排：不触发整段横排。
         // 压格规则见 appendVerticalOrientedText：1~3 位合一个字位，≥4 位逐字竖列、单个数字一个字位。
         return false;
