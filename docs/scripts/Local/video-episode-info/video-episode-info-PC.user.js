@@ -6055,22 +6055,32 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } catch (e) {}
 
-        // v11.9.0.4.2.35：整句标题「剧名 第5期(一) 当期小标题」（如爱奇艺 webHead_titleView）：
-        // 直接遍历原始 heads（cleanTitle 会把集数后的小标题当尾巴丢掉），剥掉剧名/季号/集号/上下集括号后，
-        // 剩余的当期小标题作副标题兜底。
+        // v11.9.0.4.2.36：整句标题「剧名 第5期(一) 当期小标题」（如爱奇艺 webHead_titleView）：
+        // 直接遍历原始 heads（cleanTitle 会把集数后的小标题当尾巴丢掉）。以最后一个季/集号标记为界，
+        // 取其后的文本作小标题（不依赖剧名精确匹配，避免零宽/空格导致剧名前缀残留）；再剥上下集括号与剧名残留前缀。
         if (!subtitle) {
+            const epRe = /第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章季][上下]?/g;
+            const stripZero = (s) => String(s || '').replace(/[\u200B\u200C\u200D\u2060\u2009\u00A0\u3000\s]/g, '');
             for (const h of heads) {
                 const raw = String(h || '').replace(/\s+/g, ' ').trim();
                 if (!raw || raw.length > 120) continue;
-                if (!/第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章季]/.test(raw)) continue;
-                let tail = raw
-                    .replace(title || '', ' ')
-                    .replace(/第\s*\d{1,3}\s*季/g, ' ')
-                    .replace(/第\s*0*\d{1,4}\s*[集话期章][上下]?/g, ' ')
+                let m, last = null;
+                epRe.lastIndex = 0;
+                while ((m = epRe.exec(raw)) !== null) last = m;
+                if (!last) continue;
+                let tail = raw.slice(last.index + last[0].length)
                     .replace(/[（(][上下一二两三四五六七八九十0-9]{1,4}[)）]/g, ' ')
                     .replace(/\bEP\s*0*\d{1,3}\b/gi, ' ')
                     .replace(/\bS\s*\d{1,2}\s*[Eex]\s*0*\d{1,3}\b/gi, ' ')
                     .replace(/\s+/g, ' ').trim();
+                // 双保险：容错剥掉仍残留的剧名前缀（忽略零宽/空格差异）
+                if (title && tail) {
+                    const tn = stripZero(title);
+                    const rn = stripZero(tail);
+                    if (tn && rn.indexOf(tn) === 0) {
+                        tail = tail.slice(tail.length - (rn.length - tn.length)).trim();
+                    }
+                }
                 if (tail && tail.length >= 2 && !isPureEpisodeLike(tail) && !PLACEHOLDER_TITLE_RE.test(tail)) {
                     subtitle = tail;
                     break;
