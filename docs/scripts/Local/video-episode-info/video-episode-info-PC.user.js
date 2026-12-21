@@ -7254,20 +7254,23 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             layoutDbg.cols = colTexts.length;
 
             const effSubtitle = subtitle || restSeg;
-            const restColAlign = config.centerRestCols !== false && isVert;
+            // 竖排/横排都按主侧/副侧两端分列；组内文本方向各自跟随有效布局（竖排折列 / 横排单行）
+            const restColAlign = config.centerRestCols !== false;
             // 竖排：剧名多列，或带集数/小标题时都走列盒；集数/小标题独立成副列，不挤在剧名列里。
             if (restColAlign && colTexts.length >= 1 && (epRaw || subtitle || restSeg || colTexts.length >= 2)) {
                 // 多列竖排：列盒 + padding-top 物理落底（爱奇艺/iq.com 会定时重写样式，transform 易被冲掉）
                 layoutColsMode = true;
                 const colEls = [];
                 const mainCols = [];
+                // 竖排组内纵向堆叠列；横排组内横向并排。主/副两端分列规则两侧一致
+                const colDir = isVert ? 'column' : 'row';
                 // v10.1.14：列盒统一塞进自建 flex 容器，靠 CSS 交叉轴对齐落底。
                 // 原来靠「宿主是否 flex + padding 量高度差」，宿主一旦是 block 或被站点改写，
                 // align-items/align-self 全部失效，第二列就永远顶在最上面。
                 const colWrap = document.createElement('span');
                 colWrap.className = 'evt-cols';
-                // 竖排左右两端分列：剧名列贴左、集数/小标题列贴右，容器撑满播放器宽度；右列对齐规则跟随首列
-                colWrap.style.cssText = 'display:flex !important;flex-direction:column !important;justify-content:space-between !important;align-items:center !important;gap:' +
+                // 两端分列：竖排剧名/集数/小标题沿纵向分上下列，横排沿横向分左右；靠右位置整体镜像
+                colWrap.style.cssText = 'display:flex !important;flex-direction:' + colDir + ' !important;justify-content:space-between !important;align-items:center !important;gap:' +
                     Math.max(0, Number(config.columnGap) || 0) + 'px !important;width:100%;';
                 colTexts.forEach((ct) => {
                     const col = document.createElement('span');
@@ -7329,7 +7332,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 // 主列（剧名折列）与副列（集数/小标题）分组：
                 // space-between 只拉开「主组 ↔ 副组」，组内多列仅用 columnGap，避免折列后被拉满整宽。
                 const gapPx = Math.max(0, Number(config.columnGap) || 0);
-                const groupStyle = 'display:flex !important;flex-direction:column !important;justify-content:flex-start !important;align-items:center !important;gap:' +
+                const groupStyle = 'display:flex !important;flex-direction:' + colDir + ' !important;justify-content:flex-start !important;align-items:center !important;gap:' +
                     gapPx + 'px !important;flex:0 0 auto !important;';
                 const mainGroupEl = document.createElement('span');
                 mainGroupEl.className = 'evt-cols-main';
