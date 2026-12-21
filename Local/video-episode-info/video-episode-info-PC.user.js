@@ -6027,7 +6027,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 而不是对着一个空白框猜是脚本坏了还是网站变了。
     // v10.1.9：面板内诊断。控制台信息会被爱奇艺自己的日志冲掉，这里直接把「剧名是从哪读到的」
     // 摊在设置面板底部：标签标题 / 标题区候选 / JSON-LD / 爱奇艺专用解析 / 旧覆盖清扫结果。
+    // 诊断扫描结果缓存：全文档 querySelectorAll('*') 较重，URL/标题不变就复用，避免面板开着时每 2 秒重扫一遍大页面
+    let diagCache = { key: '', text: '' };
     function buildDiagText() {
+        const diagKey = String(location.href || '') + '|' + String(document.title || '');
+        if (diagCache.key === diagKey && diagCache.text) return diagCache.text;
         const clip = (s, n) => {
             s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
             return s.length > n ? s.slice(0, n) + '…' : s;
@@ -6220,7 +6224,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             ' 共' + (d.cells || '—') + '格 ' + (d.cols || 0) + '列' +
             (d.heights && d.heights.length ? (' 列高' + d.heights.join('/')) : '') +
             (d.top ? (' 顶' + d.top) : '') + (d.flex ? ' FLEX' : ' 非FLEX'));
-        return out.join('\n');
+        diagCache = { key: diagKey, text: out.join('\n') };
+        return diagCache.text;
     }
 
     function refreshDetectState() {
