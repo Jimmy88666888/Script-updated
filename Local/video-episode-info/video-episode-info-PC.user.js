@@ -4435,6 +4435,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     // 标题区候选元信息（标签/class/是否落在播放器根内），仅供面板诊断定位选择器用
     let lastHeadCands = [];
+    // 标题区候选文本（与 lastHeadCands 同序），供诊断导出核对剧名/副标来源
+    let lastHeadTexts = [];
     // 详情扫描枚举结果（标签/class/href=文本），供 __etsDebug 导出定位简介标题元素
     let lastDetailScan = [];
     // 腾讯右侧简介标题区把「简介 / 语言」按钮词拼进正文
@@ -4472,7 +4474,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     // 同时跳过演员表/嘉宾/职员/角色类元素，避免把嘉宾名、口号当剧名
                     try {
                         const cls = String(el.className || '');
-                        if (/screen-reader|sr-only|visually-hidden|aria-hidden|actor|cast|performer|staff|role|credit|guest|celebrity|star-name|starName|actor-name|cast-name/i.test(cls)) continue;
+                        if (/screen-reader|sr-only|visually-hidden|aria-hidden|actor|cast|performer|staff|role|credit|guest|celebrity|star-name|starName|actor-name|cast-name|unfold|intro-unfold|intro-toggle/i.test(cls)) continue;
                         if (el.getAttribute('aria-hidden') === 'true') continue;
                     } catch (e) {}
                     let t = (titleTextWithoutNoise(el) || String(el.getAttribute('title') || '')).replace(/\s+/g, ' ').trim();
@@ -4525,6 +4527,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         idx.sort((a, b) => rank(meta[a]) - rank(meta[b]));
         out = idx.map((i) => out[i]);
         lastHeadCands = idx.map((i) => meta[i]);
+        lastHeadTexts = out.slice(0, 6);
         return out;
     }
 
@@ -10350,7 +10353,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     detectHistory: (typeof detectHistory !== 'undefined') ? detectHistory.slice(-40) : null,
                     layout: (typeof layoutDbg !== 'undefined') ? { fs: layoutDbg.fs, vh: layoutDbg.vh, step: layoutDbg.step, perCol: layoutDbg.perCol, cells: layoutDbg.cells, cols: layoutDbg.cols, top: layoutDbg.top, fit: layoutDbg.fit, heights: layoutDbg.heights, colRects: layoutDbg.colRects, realStep: layoutDbg.realStep, need: layoutDbg.need } : null,
                     lastOverflow: lastOverflowSnap,
-                    heads: (typeof lastHeadCands !== 'undefined') ? lastHeadCands.slice(0, 5) : null,
+                    heads: (typeof lastHeadCands !== 'undefined') ? lastHeadCands.slice(0, 5).map((m, i) => ({ tag: m.tag, cls: m.cls, inPlayer: m.inPlayer, text: (typeof lastHeadTexts !== 'undefined' ? lastHeadTexts[i] : '') })) : null,
                     detailScan: (typeof lastDetailScan !== 'undefined') ? lastDetailScan.slice(0, 12) : null,
                     iframes: Array.from(document.querySelectorAll('iframe')).slice(0, 8).map((f) => {
                         let same = false;
