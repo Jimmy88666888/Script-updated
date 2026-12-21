@@ -4036,7 +4036,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             '[class*="title_text" i]', '[class*="title-label" i] h2',
             '[class*="title" i] h1', '[class*="title" i] h2', 'h1',
         ],
-        youku: ['[class*="title-doc" i] h1', '[class*="video-title" i] h1', '[class*="title" i] h1', 'h1'],
+        youku: ['[class*="new-title-name" i]', 'div.new-title-name', 'div.title', '[class*="title-doc" i] h1', '[class*="video-title" i] h1', '[class*="title" i] h1', 'h1'],
         bilibili: [
             '[class*="mediaTitle" i]', '[class*="mediainfo_mediaTitle" i]',
             '.mediainfo_mediaTitle', '.media-title',
