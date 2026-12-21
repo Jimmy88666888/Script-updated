@@ -3,7 +3,7 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.74
+// @version      11.9.0.4.2.75
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-21 11.9.0.4.2.74 修华人直播副标误取播放器记录按钮：选集项整句读取补噪声/纯集数/噪声段校验，记录类按钮（本地记录/播放记录/历史记录/收藏等）不再落进副标
@@ -5570,8 +5570,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 }
                 const epInfo = st.epInfo || st.ep_info || null;
                 if (epInfo) {
-                    const n = epInfo.title || epInfo.index || epInfo.i || '';
-                    const num = String(n).replace(/[^\d]/g, '');
+                    // 优先取含数字的字段：index/i 通常是集序号，title 常是当期小标题（无数字）。
+                    const numSrc = [epInfo.index, epInfo.i, epInfo.title]
+                        .map(x => String(x || ''))
+                        .find(x => /\d/.test(x)) || String(epInfo.title || '');
+                    const num = numSrc.replace(/[^\d]/g, '');
                     if (num) {
                         const unit = /期/.test(String(epInfo.title || '')) ? '期' : '集';
                         episode = '第' + parseInt(num, 10) + unit;
