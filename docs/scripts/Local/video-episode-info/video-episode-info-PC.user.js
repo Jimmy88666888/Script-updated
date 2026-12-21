@@ -3,9 +3,10 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.41
+// @version      11.9.0.4.2.42
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.42 修复页面模式面板被内嵌进播放窗口：上一轮面板/齿轮宿主统一成 getOverlayHost，非全屏时会返回 video 父节点/dplayer 容器，被容器 overflow/transform 裁剪；新增 panelHostFor——页面模式固定挂 html，仅原生全屏挂全屏节点、video 全屏向上找播放器容器兜底。全屏面板可见性保持不变
 // @changelog   2026-12-21 11.9.0.4.2.40 收尾：①非全屏位置不再依赖「单独设置」开关，严格非全屏一律用窗口档 offset；②营销剧情标题剥【FULL MOVIE·类型】后整句保留，不再逗号断成半截；③面板滚动改回小键盘 *上 /下；④windowPos 默认开启
 // @changelog   2026-12-21 11.9.0.4.2.39 ①全屏面板闪退：mountOverlays 每秒校准用 uiHostFor 把面板搬回页面层宿主，与打开面板的 getOverlayHost 不一致；两处统一复用 getOverlayHost；②腾讯副标剥残留集号前缀与上下集括号（「02:美人首(二)村妇…」「第3期下：李诞…」只留小标题）；③集数提取保留(上/下)后缀
 // @changelog   2026-12-21 11.9.0.4.2.38 ①SPA 换集/进页标题滞后：识别缓存指纹摘要改为复用各站标题节点扫描（readHeadTexts），覆盖腾讯 player-play-title/intro-title、爱奇艺 webHead_titleView，播放器头部整句一变即失效重扫，不再等 URL/标签标题刷新；②原生全屏下面板/齿轮挂回页面层不可见：宿主解析复用 getOverlayHost（原生全屏、网页全屏、video 父节点、容器兜底一致），与标题浮层同层
@@ -2461,6 +2462,27 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return document.documentElement || document.body;
     }
 
+    // 面板/齿轮专用宿主：页面模式必须挂 html（不能进 video 父节点/dplayer 容器，
+    // 否则被容器 overflow/transform 裁剪、内嵌进播放窗口）；仅原生全屏时挂进全屏节点，
+    // 送全屏的是 video/canvas 这类不渲染子节点的元素时，向上找播放器容器兜底。
+    function panelHostFor() {
+        try {
+            const fsEl = getNativeFullscreenElement();
+            if (fsEl && fsEl !== document.documentElement && fsEl !== document.body) {
+                if (!NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) return fsEl;
+                if (typeof fsHostFor === 'function') {
+                    const vid = fsEl.tagName === 'VIDEO' ? fsEl : document.querySelector('video');
+                    const h = fsHostFor(vid);
+                    if (h) return h;
+                }
+                if (fsEl.parentElement && !NO_CHILD_RENDER_TAGS.has(fsEl.parentElement.tagName)) {
+                    return fsEl.parentElement;
+                }
+            }
+        } catch (e) { /* ignore */ }
+        return document.documentElement || document.body;
+    }
+
     function getOverlayHost() {
         // 参照 video-fullscreen-clock：全屏只渲染 fullscreenElement 子树，
         // 时间条挂在 video 父节点上所以能显示；剧名同样优先跟 video 同层，
@@ -2548,11 +2570,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 frame.appendChild(titleEl);
             }
         } catch (e) {}
-        // 齿轮/设置面板不进播放器容器：固定挂到 html（全屏时挂全屏节点），
-        // 否则被容器的 transform / overflow:hidden 带偏或裁掉。
-        // v11.9.0.4.2.39：与 openSettingsPanel 复用 getOverlayHost 同一宿主，
-        // 否则每秒校准会把全屏下打开的面板搬回页面层宿主，表现为面板闪现后闪退。
-        const uiHost = getOverlayHost();
+        // 齿轮/设置面板不进播放器容器：页面模式固定挂 html，仅全屏挂全屏节点/容器兜底，
+        // 否则被容器的 transform / overflow:hidden 带偏、内嵌进播放窗口或裁掉。
+        // 与 openSettingsPanel 复用 panelHostFor，避免每秒校准把全屏面板搬回页面层导致闪退。
+        const uiHost = panelHostFor();
         [gearEl, panelEl].forEach(el => {
             if (!el) return;
             if (el === panelEl && !isPanelVisible()) return; // 面板关着就别来回搬
@@ -8597,9 +8618,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 // 尽量挂到 html，规避 player 容器 overflow/transform
                 let host = document.documentElement || document.body;
                 try {
-                    // 与标题浮层/齿轮复用同一全屏宿主解析：原生全屏、DPlayer 网页全屏、
-                    // video 父节点、fsHostFor 容器兜底都覆盖，避免面板留在页面层在 top layer 下不可见。
-                    const oh = typeof getOverlayHost === 'function' ? getOverlayHost() : null;
+                    // 页面模式挂 html；仅原生全屏挂全屏节点/容器兜底，避免面板内嵌进播放窗口。
+                    const oh = typeof panelHostFor === 'function' ? panelHostFor() : null;
                     if (oh && oh !== document.documentElement && oh !== document.body) host = oh;
                 } catch (e) {}
                 try { host.appendChild(panelEl); } catch (e) {
