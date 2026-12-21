@@ -3183,8 +3183,9 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     }
 
     function vfcCycleAvail() {
+        // 判定线：整行可用宽度 = 屏幕宽 − 左右各 5px；横排并排各时区都按这条边界各自判定，不按时区数均分
         const w = window.innerWidth || 1200;
-        return Math.max(220, (w - (IS_MOBILE ? 32 : 48)) / Math.max(1, vfcCycleShare));
+        return Math.max(0, w - 10);
     }
 
     const weatherState = {}; // tz -> {text, ts, pending}
@@ -3807,10 +3808,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         // 轮显：每个时区只有一列，日期 / 时间固定；中间排满后每 30 秒换一组
         if (!catCycle || mids.length < 2) return staticText;
         const fs = vfcRenderFs > 0 ? vfcRenderFs : (IS_MOBILE ? 15 : 18);
-        const fsMin = Math.max(9, Math.round(fs * 0.55));
         const avail = vfcCycleAvail();
-        // v11.2.0：列满溢出时先自动缩字号（交给顶栏 / 底栏的自动适配），缩到下限仍放不下才轮换
-        if (autoShrink && vfcTextWidth(staticText, fsMin) <= avail) return staticText;
         const pages = [];
         let cur = [];
         for (let i = 0; i < mids.length; i++) {
@@ -4172,7 +4170,6 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         const zones = getZones();
         const date = new Date();
         const fs = vfcRenderFs > 0 ? vfcRenderFs : (IS_MOBILE ? 15 : 18);
-        const fsMin = Math.max(9, Math.round(fs * 0.55));
         const avail = vfcCycleAvail();
         const rows = zones.map(function (z) {
             const o = zoneParts(z, date);
@@ -4197,14 +4194,12 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                 if (cur.length && vfcTextWidth(line, fs) > avail) { pages.push(cur); cur = [mids[i]]; } else { cur = test; }
             }
             if (cur.length) pages.push(cur);
-            const shrunk = autoShrink && vfcTextWidth(staticText, fsMin) <= avail;
-            const branch = (!catCycle || mids.length < 2) ? 'off' : (shrunk ? 'shrink-keep' : (pages.length <= 1 ? 'single' : 'cycle'));
+            const branch = (!catCycle || mids.length < 2) ? 'off' : (pages.length <= 1 ? 'single' : 'cycle');
             return {
                 name: z.name, tz: z.tz, mids: mids,
                 staticText: staticText,
                 wFs: Math.round(vfcTextWidth(staticText, fs)),
-                wFsMin: Math.round(vfcTextWidth(staticText, fsMin)),
-                docs: { pages: pages.length, groups: pages, shrunk: shrunk, branch: branch }
+                docs: { pages: pages.length, groups: pages, branch: branch }
             };
         });
         const domOf = function (el) {
