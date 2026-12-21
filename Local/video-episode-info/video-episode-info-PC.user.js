@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.66
+// @version      11.9.0.4.2.67
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.67 修优酷副标不渲染：集数标签里的 8 位日期号（第20240521期）被长数字规则命中，把剧名整块判成横排，竖排列盒分支被跳过、右侧副标那句没进 DOM；现剧名单独判横排，集数是否横排走 episodeForcesHorizontal（纯中文期号保持竖排），不再被期号日期号连带带到横排
 // @changelog   2026-12-21 11.9.0.4.2.66 修优酷副标误提前截断：首条标题候选「剧名+第四季+简介」被季号切出噪声尾巴「简介」，旧入选校验没排除纯按钮词，命中即 break，后面 og:title 真正的当期叙述句没遍历到；现入选校验与兜底过滤同口径排除简介/详情/选集等噪声词，跳过噪声候选继续往后找
 // @changelog   2026-12-21 11.9.0.4.2.64 长数字/日期号整段横排左右同口径：主列（剧名+集数）与副列（小标题）并入同一份 effectiveLayout 判定，任一侧命中 ≥4 位连续数字/日期串/外文单词即整段横排；渲染写入各列改跟随有效布局判定，不再只按手动竖排配置，主副两侧规则一致
 // @changelog   2026-12-21 11.9.0.4.2.63 优酷副标提取修复：集数界标正则原先只认 1-4 位数字，8 位日期号期号（第20261219期）匹配不上，界标后的当期叙述小标题切不出来、副标为空；现放宽到 8 位与集数提取一致。另 cleanTitle 剥掉粘在剧名尾巴上的简介/详情/选集按钮词（.new-title-name 文本常带「简介」尾词）
 // @changelog   2026-12-21 11.9.0.4.2.62 修优酷副标误取简介按钮：通用路径给副标赋值后兜底过滤纯按钮/噪声词（简介/详情/选集/画质…）与纯集数串，清空不当副标；标题采集跳过 unfold/intro-unfold 展开按钮节点；诊断 heads 候选补带文本，便于核对剧名/副标来源
-// @changelog   2026-12-21 11.9.0.4.2.61 优酷作品名选择器补齐：作品名在 div.title / div.new-title-name（非 h1），旧选择器只找 h1 子节点全空命中、只能靠 og:title 整句兜底；现补这两个具体类，干净剧名优先于整句营销标题。另加入页早期滞后诊断：记录最近 40 拍识别时间线（秒戳/剧名/集数/副标/是否缓存命中），经 __etsDebug().detectHistory 导出
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -6896,14 +6896,22 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // v10.1.1：自动横排条件——拉丁（EP除外）/阿拉伯/希腊/斯拉夫/希伯来，或超过三位数的长数字/日期；
         // 综艺「第N期/第N季」等普通短集数仍竖排。
         // v11.9.0.4.2.64：主列（剧名+集数）与副列（小标题）用同一套判定，任一侧命中长数字/日期号/外文即整段横排，左右一致。
-        const combined = String(sample || '');
+        // v11.9.0.4.2.67：集数标签（第N期/集/季）里的日期号不再把剧名整块带到横排——剧名单独判，集数是否横排走 episodeForcesHorizontal（纯中文期号保持竖排），避免竖排列盒分支被跳过、副标不渲染。
+        let namePart = String(sample || '');
         let epPart = '';
         let subPart = '';
         try {
+            if (detectState && detectState.title) namePart = String(detectState.title);
             if (detectState && detectState.episode) epPart = String(detectState.episode);
             if (detectState && detectState.subtitle) subPart = String(detectState.subtitle);
         } catch (e) {}
-        if (hasForeignAlphaWords(combined) || hasForeignAlphaWords(epPart) || hasForeignAlphaWords(subPart)) return 'horizontal';
+        // 剧名文本若混了末尾集数标签，剥掉再判，避免期号日期号触发整块横排
+        namePart = namePart
+            .replace(/\s*第\s*\d{1,8}\s*[集话期章季][上下]?\s*$/, '')
+            .replace(/\s*EP\s*\d{1,4}([上下])?\s*$/i, '')
+            .replace(/\s*S\d{1,2}\s*E\d{1,3}(?:\s*[-–—]?\s*\d)?\s*$/i, '')
+            .trim();
+        if (hasForeignAlphaWords(namePart) || episodeForcesHorizontal(epPart) || hasForeignAlphaWords(subPart)) return 'horizontal';
         return config.layout === 'horizontal' ? 'horizontal' : 'vertical';
     }
 
