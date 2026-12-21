@@ -4224,13 +4224,17 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     let lastHeadCands = [];
     // 详情扫描枚举结果（标签/class/href=文本），供 __etsDebug 导出定位简介标题元素
     let lastDetailScan = [];
-    // 右侧简介标题区常把「简介 / 详情 / 语言」按钮词拼进正文
-    // （腾讯 <div class="intro-title" title="神奇动物：邓布利多之谜"> 的 textContent 是
-    // 「神奇动物：邓布利多之谜英语简介」）。这类元素 title 属性才是干净作品名，
-    // 仅在正文确实以 title 属性开头且更长（= 作品名 + 噪声尾巴）时才改用属性，
-    // 避免把 title 写成完整长标题的站点带偏。
+    // 腾讯右侧简介标题区把「简介 / 语言」按钮词拼进正文
+    // （<div class="intro-title" title="神奇动物：邓布利多之谜"> 的 textContent 是
+    // 「神奇动物：邓布利多之谜英语简介」），title 属性才是干净作品名。
+    // 仅限该区块生效：正文必须以 title 属性开头且更长（= 作品名 + 噪声尾巴）才改用属性，
+    // 其它站点与截断省略号场景（属性比正文长）一律走原逻辑。
     function pickCleanerTitleAttr(el, raw) {
         if (!raw) return raw;
+        try {
+            const cls = typeof el.className === 'string' ? el.className : '';
+            if (!/intro-title/i.test(cls) && el.getAttribute('data-mvp-identifier') !== 'intro') return raw;
+        } catch (e) { return raw; }
         let attr = '';
         try { attr = String(el.getAttribute('title') || '').replace(/\s+/g, ' ').trim(); } catch (e) { return raw; }
         if (attr.length < 2 || attr.length >= raw.length) return raw;
