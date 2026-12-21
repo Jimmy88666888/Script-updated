@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.42
+// @version      11.9.0.4.2.43
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.43 腾讯从首页进播放页早期只显主标题：进页 heads 未到齐（有剧名、缺集数与副标）的不完整识别结果不再写缓存，等播放器标题/选集 DOM 渲染后下一轮轮询重扫补全，不必刷新
 // @changelog   2026-12-21 11.9.0.4.2.42 修复页面模式面板被内嵌进播放窗口：上一轮面板/齿轮宿主统一成 getOverlayHost，非全屏时会返回 video 父节点/dplayer 容器，被容器 overflow/transform 裁剪；新增 panelHostFor——页面模式固定挂 html，仅原生全屏挂全屏节点、video 全屏向上找播放器容器兜底。全屏面板可见性保持不变
 // @changelog   2026-12-21 11.9.0.4.2.40 收尾：①非全屏位置不再依赖「单独设置」开关，严格非全屏一律用窗口档 offset；②营销剧情标题剥【FULL MOVIE·类型】后整句保留，不再逗号断成半截；③面板滚动改回小键盘 *上 /下；④windowPos 默认开启
 // @changelog   2026-12-21 11.9.0.4.2.39 ①全屏面板闪退：mountOverlays 每秒校准用 uiHostFor 把面板搬回页面层宿主，与打开面板的 getOverlayHost 不一致；两处统一复用 getOverlayHost；②腾讯副标剥残留集号前缀与上下集括号（「02:美人首(二)村妇…」「第3期下：李诞…」只留小标题）；③集数提取保留(上/下)后缀
 // @changelog   2026-12-21 11.9.0.4.2.38 ①SPA 换集/进页标题滞后：识别缓存指纹摘要改为复用各站标题节点扫描（readHeadTexts），覆盖腾讯 player-play-title/intro-title、爱奇艺 webHead_titleView，播放器头部整句一变即失效重扫，不再等 URL/标签标题刷新；②原生全屏下面板/齿轮挂回页面层不可见：宿主解析复用 getOverlayHost（原生全屏、网页全屏、video 父节点、容器兜底一致），与标题浮层同层
-// @changelog   2026-12-21 11.9.0.4.2.37 ①全屏快捷键唤面板：keydown 监听改捕获阶段，避免站点在捕获阶段拦截；②长副标按单列容量自动折第二列，不再单列长句撑出窗口；③全站排除短剧/竖屏短视频类型页（URL 专区段或详情页类型标签判定，导航/推荐位链接不计入），不挂剧集标题
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -5977,7 +5977,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const detectKey = String(location.href || '') + '||' + String(document.title || '') + '||' + quickHeadDigest();
         if (detectCache.info && detectCache.key === detectKey) return detectCache.info;
         const info = sanitizeDetect(getEpisodeInfoAutoRaw());
-        detectCache = { key: detectKey, info: info };
+        // 进页早期 heads 未到齐（只有剧名、缺集数与副标）时不缓存，避免不完整结果占住；
+        // 播放器标题/选集 DOM 渲染后，下一轮轮询重扫补全，不必刷新页面。
+        const incomplete = info.title && !info.episode && !info.subtitle;
+        if (!incomplete) detectCache = { key: detectKey, info: info };
         return info;
     }
     function getEpisodeInfoAutoRaw() {
