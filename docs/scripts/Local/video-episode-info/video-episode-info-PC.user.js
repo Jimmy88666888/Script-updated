@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.30
+// @version      11.9.0.4.2.31
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.31 集数中文数字保留：识别层已按中文标题把「第3期」本地化成「第三期」，展示层不再压回阿拉伯数字；剧名/集数拆分正则补中文数字分支，中文集数能独立成列（不再混进剧名列）
 // @changelog   2026-12-21 11.9.0.4.2.30 性能：①两处标题钳制的常驻 rAF 永久自递归改为有限帧跟进后自停，消除 60fps 每帧读 getBoundingClientRect 写 top/transform 的空转强制布局；②加常驻定时器耗时埋点（次数/累计/峰值/均值），经 __etsDebug().timers 按累计耗时降序导出，用于定位最重的 interval 回调
 // @changelog   2026-12-21 11.9.0.4.2.29 性能：①识别结果按 URL+标签标题指纹缓存，静止页面跳过每轮 readHeadTexts/选集扫描/专用分支查询，消除周期性 CPU 锯齿；②DPlayer 文档级 observer 与播放器 class 变动回调做 rAF 节流，避免弹幕/推荐流高频变动时重复查询与强制重排
 // @changelog   2026-12-21 11.9.0.4.2.28 性能：标题位置钳制的两处 rAF 自递归加句柄去重，重复进入先取消上一个循环，避免每帧重复读布局写样式、循环叠加造成掉帧
 // @changelog   2026-12-21 11.9.0.4.2.27 修正独立副标时集数落到窗口中央：有独立副标题时集数并入主列首列与剧名同侧，不再独立成第二列被两端分列顶到中央；无独立副标时集数仍独立成副侧列
-// @changelog   2026-12-21 11.9.0.4.2.26 副标题取播内整句+列归属调整：①副标题取 player-play-title 容器完整当期标题（保留集号前缀与整句，排除 __title/__sub-title 子节点，不再只取后半段营销语）；②有独立副标题时集数跟主标题同侧、整句副标在对侧，主副一致（无独立副标）时集数移到对侧；靠右位置整体镜像
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -2764,7 +2764,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             subRaw = raw.slice(si + 1).replace(/[\u2009\u00a0　\s]+/g, ' ').trim();
             mainText = raw.slice(0, si);
         }
-        const mTag = mainText.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*\d{1,4}\s*[集话期章季])$/i);
+        const mTag = mainText.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章季])$/i);
         const mNum = !mTag && mainText.match(/^(.*?)[\u2009\u00a0　]?\u2060(\d{1,4})$/);
         if (mTag) { mainText = mTag[1]; epRaw = mTag[2].replace(/\s+/g, ''); epKind = 'tag'; }
         else if (mNum) { mainText = mNum[1]; epRaw = mNum[2]; epKind = 'num'; }
@@ -6755,15 +6755,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const pure = raw.match(/^0*(\d{1,4})$/);
         if (pure) return String(parseInt(pure[1], 10)); // v10.1.15：不补零
 
-        // 中文数字集数
-        const cn = { 一: '1', 二: '2', 三: '3', 四: '4', 五: '5', 六: '6', 七: '7', 八: '8', 九: '9', 十: '10' };
+        // 中文数字集数：识别层 localizeEpisode 已按中文标题转成一/二…，这里原样保留，
+        // 不再压回阿拉伯数字（否则「第三期」会被显示成「第3期」）；中文单字本就占一字位。
         const plain = raw.replace(/^第\s*/, '').replace(/\s*(集|话|期|章)\s*$/, '').trim();
-        if (cn[plain]) {
-            // 若原串带「期」则不补零且保留期；带集/话/章则补零
-            if (/期\s*$/.test(raw)) return '第' + cn[plain] + '期';
-            if (/[集话章]\s*$/.test(raw)) return '第' + String(parseInt(cn[plain], 10)) + raw.match(/[集话章]/)[0];
-            return pad2(cn[plain]);
-        }
+        if (/^[零一二两三四五六七八九十百]{1,4}$/.test(plain)) return raw;
 
         // 其它：原样返回（不强制补零）
         return raw;
