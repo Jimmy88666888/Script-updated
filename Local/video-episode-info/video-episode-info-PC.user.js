@@ -3,9 +3,10 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.22
+// @version      11.9.0.4.2.23
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.23 展示规则改造：①集数数字本地化——中文标题集/期/季/话/章编号转中文数字（一、二…十、十一…），外文标题保留阿拉伯数字 + EP/SE 标志，日期与 ≥4 位长数列不转，季号去重兼容中文数字；②双列归属——靠左主标题在左、副信息(集数/小标题)在右，靠右镜像对调，集数跟随主标题对侧；③长标题(YouTube/B站)按标点切句均分两侧，四句 2-2、三句 2-1，两端分列不跟随位置钉单边
 // @changelog   2026-12-21 11.9.0.4.2.22 修复腾讯视频识别不到右侧简介标题：新增 div[class*="intro-title"][title] / [data-mvp-identifier="intro"] 选择器并排在播内标题之前；该区块正文被拼入「简介/语言」按钮词，改取其干净的 title 属性（仅限该区且正文以属性开头时），专辑名不再被播放器当期小标题顶掉
 // @changelog   2026-12-21 11.9.0.4.2.17~21 诊断增强合并：标题读取与诊断穿透同域 iframe / open shadowRoot；新增「标题容器」「内嵌数据」「可见文本」专项枚举（含 __VINFO_DATA__ 中文字段、iframe 地址与同域标记），并先剥离简介/详情/选集等按钮词再判噪声，定位腾讯右栏作品名真实节点
 // @changelog   2026-12-20 11.9.0.1.5.0 修复爱奇艺等站非全屏标题不显示：参照框 frame 由嵌入宿主的 absolute inset0 改为 fixed 定位并按播放器矩形写死 left/top/宽高；旧写法在内部 flex/静态布局容器里 top:0 失效，frame 落到宿主静态位置（播放器框下方），标题被 overflow 裁掉
@@ -2759,6 +2760,21 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return { mainText: mainText, epRaw: epRaw, epKind: epKind, subRaw: subRaw };
     }
 
+    // 按标点把长标题切成短句（标点保留句尾）；用于长标题左右均分两侧
+    function splitSentences(title) {
+        const raw = String(title || '').replace(/\s+/g, ' ').trim();
+        if (!raw) return [];
+        return (raw.match(/[^：，！？、；。!?]+[：，！？、；。!?]?/g) || [raw]).map((s) => s.trim()).filter(Boolean);
+    }
+
+    // 长标题按整句均分两侧：四句 2-2、三句 2-1（左 ceil(n/2)、右 floor(n/2)）；不足两句返回整段
+    function splitSentencesTwoSides(title) {
+        const s = splitSentences(title);
+        if (s.length <= 1) return [String(title || '').replace(/\s+/g, ' ').trim()];
+        const leftN = Math.ceil(s.length / 2);
+        return [s.slice(0, leftN).join(''), s.slice(leftN).join('')].filter(Boolean);
+    }
+
     // 整段显示文本占多少字格（剧名主体 + 集数：EP/第N集 按 2 格，纯数字按 1 格）
     function verticalPlanCells(text) {
         const p = splitMainAndEpisode(text);
@@ -4078,6 +4094,36 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (/^一百$/.test(t)) return 100;
         if (/^一百[零一二三四五六七八九]$/.test(t)) return 100 + d[t[2]];
         return NaN;
+    }
+
+    // 1–199 阿拉伯数字转中文数字（一、二…十、十一、二十、二十一）；超出范围原样返回
+    function intToCnNum(n) {
+        const v = parseInt(n, 10);
+        if (isNaN(v) || v < 1) return '';
+        if (v > 199) return String(v);
+        const dg = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+        if (v < 10) return dg[v];
+        if (v === 10) return '十';
+        if (v < 20) return '十' + dg[v - 10];
+        const t = Math.floor(v / 10), u = v % 10;
+        return dg[t] + '十' + (u ? dg[u] : '');
+    }
+
+    // 集数数字本地化：中文标题的集/期/季/话/章用中文数字；外文标题保留阿拉伯数字 + EP 等标志。
+    // 日期与 ≥4 位长数列不转换。
+    function localizeEpisode(episode, title) {
+        const ep = String(episode || '').trim();
+        if (!ep) return ep;
+        if (/\d{4,}/.test(ep)) return ep; // 长数字/日期串不转
+        const ttl = String(title || '');
+        const isCn = /[一-鿿]/.test(ttl) && !hasForeignAlphaWords(ttl);
+        if (!isCn) return ep; // 外文标题：阿拉伯数字 + EP/SE 原样保留
+        let out = ep
+            .replace(/第\s*(\d{1,3})\s*([集话期章季])/g, (_, n, u) => '第' + intToCnNum(n) + u)
+            .replace(/EP\s*(\d{1,3})([上下])?/gi, (_, n, x) => '第' + intToCnNum(n) + '集' + (x || ''))
+            .replace(/S\s*(\d{1,2})\s*E\s*(\d{1,3})/gi, (_, s, e) => '第' + intToCnNum(s) + '季第' + intToCnNum(e) + '集');
+        if (/^\d{1,3}$/.test(out)) out = '第' + intToCnNum(out) + '集';
+        return out;
     }
 
     function cleanTitle(raw) {
@@ -5769,6 +5815,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             const norm = normalizeTitleEpisode(out.title, out.episode, unit);
             out.title = norm.title;
             out.episode = norm.episode;
+            out.episode = localizeEpisode(out.episode, out.title);
         } catch (e) {}
         return out;
     }
@@ -6772,13 +6819,17 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             } else {
                 mainCols = mainText;
             }
-            const colTexts = String(mainCols || '').split('\n')
+            // 长标题（YouTube/B站等）按整句均分两侧：四句 2-2、三句 2-1；均分布局两端分列，不跟随位置钉单边
+            const sentParts = splitSentences(mainText);
+            const longMulti = sentParts.length >= 2 && verticalCellCount(mainText) >= 10;
+            const colTexts = (longMulti ? splitSentencesTwoSides(mainText) : String(mainCols || ''))
+                .split('\n')
                 .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
             // v10.1.12：末列要给集数格留位置。56px 那张图里「第01集」被挤掉最后那个「集」，
             // 单独跑到第二列顶上——就是末列排满后集数格再撑出去。这里先算一遍，
             // 末列字数 + 集数格数超过单列容量时，多切一列重排。
-            if (epRaw && colTexts.length) {
+            if (epRaw && colTexts.length && !longMulti) {
                 const epCells = epKind === 'tag' ? 2 : 1;
                 const lastCells = verticalCellCount(colTexts[colTexts.length - 1]);
                 if (lastCells + epCells > perColNow) {
@@ -6800,6 +6851,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 // 多列竖排：列盒 + padding-top 物理落底（爱奇艺/iq.com 会定时重写样式，transform 易被冲掉）
                 layoutColsMode = true;
                 const colEls = [];
+                const mainCols = [];
                 // v10.1.14：列盒统一塞进自建 flex 容器，靠 CSS 交叉轴对齐落底。
                 // 原来靠「宿主是否 flex + padding 量高度差」，宿主一旦是 block 或被站点改写，
                 // align-items/align-self 全部失效，第二列就永远顶在最上面。
@@ -6820,12 +6872,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         'box-sizing:content-box',
                     ].join(';');
                     if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.textContent = ct;
-                    colWrap.appendChild(col);
-                    colEls.push(col);
+                    mainCols.push(col);
                 });
-                // 集数/期数/季数独立成右列，不并入剧名列
+                // 集数/期数/季数独立成副信息列，不并入剧名列
+                let epCol = null;
                 if (epRaw) {
-                    const epCol = document.createElement('span');
+                    epCol = document.createElement('span');
                     epCol.className = 'evt-col evt-col-rest';
                     epCol.style.cssText = [
                         'display:block',
@@ -6836,9 +6888,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         'box-sizing:content-box',
                     ].join(';');
                     appendEpCell(epCol, epRaw, epKind);
-                    colWrap.appendChild(epCol);
-                    colEls.push(epCol);
                 }
+                // 位置归属：靠左=主标题(剧名)在左、副信息(集数/小标题)在右；靠右镜像对调
+                const mirror = config.position === 'right';
+                const ordered = mirror && epCol ? [epCol].concat(mainCols) : mainCols.concat(epCol ? [epCol] : []);
+                ordered.forEach((c) => { colWrap.appendChild(c); colEls.push(c); });
                 titleEl.appendChild(colWrap);
                 try { titleEl._etsColWrap = colWrap; } catch (e) {}
                 alignVerticalColumnsBottom(titleEl, colEls);
@@ -6989,8 +7043,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     // v6.8.49：集数已含季号时，剧名里的「第N季」去掉，避免季号重复显示
     function cleanTitleSeason(title, episode) {
-        if (!title || !episode || !/^第\s*\d+\s*季/.test(episode)) return title;
-        const cleaned = title.replace(/第\s*\d+\s*季\s*/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!title || !episode || !/^第\s*[0-9零一二两三四五六七八九十百]+\s*季/.test(episode)) return title;
+        const cleaned = title.replace(/第\s*[0-9零一二两三四五六七八九十百]+\s*季\s*/g, ' ').replace(/\s+/g, ' ').trim();
         return cleaned || title;
     }
 
