@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.62
+// @version      11.9.0.4.2.63
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.63 优酷副标提取修复：集数界标正则原先只认 1-4 位数字，8 位日期号期号（第20261219期）匹配不上，界标后的当期叙述小标题切不出来、副标为空；现放宽到 8 位与集数提取一致。另 cleanTitle 剥掉粘在剧名尾巴上的简介/详情/选集按钮词（.new-title-name 文本常带「简介」尾词）
 // @changelog   2026-12-21 11.9.0.4.2.62 修优酷副标误取简介按钮：通用路径给副标赋值后兜底过滤纯按钮/噪声词（简介/详情/选集/画质…）与纯集数串，清空不当副标；标题采集跳过 unfold/intro-unfold 展开按钮节点；诊断 heads 候选补带文本，便于核对剧名/副标来源
 // @changelog   2026-12-21 11.9.0.4.2.61 优酷作品名选择器补齐：作品名在 div.title / div.new-title-name（非 h1），旧选择器只找 h1 子节点全空命中、只能靠 og:title 整句兜底；现补这两个具体类，干净剧名优先于整句营销标题。另加入页早期滞后诊断：记录最近 40 拍识别时间线（秒戳/剧名/集数/副标/是否缓存命中），经 __etsDebug().detectHistory 导出
 // @changelog   2026-12-21 11.9.0.4.2.60 修中文数字集数横排：「二十四」原先被压进横排合并格（text-combine-upright）横铺显示；现中文数字逐字随竖排流自上而下下行，不再横压；集数格数口径按「第＋数字字数＋单位」真实字数计（二十四→5 格），主列不再被多字位撑高
 // @changelog   2026-12-21 11.9.0.4.2.59 修大字号主列超高抖动：中文数字集数（第二十三集）压缩正则原先只认阿拉伯数字，整串 5 字平铺撑高主列、该折不折；现正则补中文数字类、数字串原样保留不 parseInt，按「第＋数字合一格＋集」3 字位压缩；tag 集数格数口径 2→3 对齐渲染，避免临界估小不折列
-// @changelog   2026-12-21 11.9.0.4.2.58 修近满快照采集：文本节点改用 Range 量矩形（原先误用节点 getBoundingClientRect 抛错，致文本节点/实测字步采空）；列盒明细递归下钻三层，可看到主组/副组/各列高度
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
