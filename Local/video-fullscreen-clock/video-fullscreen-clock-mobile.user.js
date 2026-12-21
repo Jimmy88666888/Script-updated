@@ -4,17 +4,17 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.2.2
+// @version      12.2.0.2.3
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，排满后 30 秒轮显。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.2.0.2.3 轮显左右边距、缩字号下限做成设置里可填数值（边距默认 5px、下限默认 55%，硬底 9px）；「列满先缩字号」开关接回缩字号链路，关闭则不缩字号直接折行 / 轮显
 // @changelog   2026-12-22 12.2.0.2.2 轮显判定改为按整行宽（屏幕宽 − 左右各 5px）各自独立判定，不再按时区数均分；去掉缩字号下限提前放行，排满整行才 30 秒轮显、没排满保持全部分类
 // @changelog   2026-12-22 12.2.0.2.1 修列满后轮显不触发：量宽基准字号改用顶栏/底栏/网页时钟各自真实渲染字号，不再固定按 15px 偏小估算，大字号多时区单行装不下时正确进入 30 秒分页轮换
 // @changelog   2026-12-21 12.2.0.2.0 列满溢出时先自动缩字号（新增设置项，最低 55% / 9px），缩到下限仍放不下再 30 秒轮换
 // @changelog   2026-12-21 12.2.0.1.0 时区行改为「日期在列首、时间在列尾」，每个时区只占一列；中间分类排满后每 30 秒依次轮换
-// @changelog   2026-12-21 12.2.0.0.1 新增节日（公历 / 农历，随天气城市地区）、二十四节气、数九数伏；同一时区行时间固定，其余分类排满后 30 秒轮显
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -417,6 +417,8 @@ function __mkMPanel(key, titleText) {
     let showFu = GM_getValue("show_fu");//v12.2.0：数九 / 数伏
     let catCycle = GM_getValue("cat_cycle");//v12.2.0：同一时区行排满后分类 30 秒轮显
     let autoShrink = GM_getValue("auto_shrink");//v12.2.0：列满溢出时先自动缩字号
+    let cycleMargin = GM_getValue("cycle_margin");//v12.2.0.2.3：轮显判定线距屏幕左右边距（px）
+    let shrinkMin = GM_getValue("shrink_min");//v12.2.0.2.3：缩字号下限（基准字号的百分比，硬底 9px）
     let hideZoneName = GM_getValue("hide_zone_name");//多时区隐藏城市/时区名称，只保留时间日期等
     let onlineFont = GM_getValue("online_font");//允许联网加载在线字体
     let fontCssSource = GM_getValue("font_css_source");//在线字体CSS源
@@ -479,7 +481,11 @@ function __mkMPanel(key, titleText) {
             "g.cycle": "排满后 30″ 轮显💬",
             "g.cycle.t": "同一时区行里时间固定不动，其余分类（名称 / 日期 / 阴历 / 节日 / 星期 / 天气）排满一行后每 30 秒循环显示一组",
             "g.shrink": "列满时先缩字号💬",
-            "g.shrink.t": "一列放不下时先把字号往小缩（最低 55% 且不小于 9px），缩到下限仍放不下才进入 30 秒轮换；关掉则直接轮换",
+            "g.shrink.t": "列满时先把字号往小压（下限见下方「缩字号下限」，硬底 9px）；关掉则不缩字号，直接折行 / 轮显",
+            "g.margin": "左右边距💬：",
+            "g.margin.t": "轮显判定线距屏幕左右边缘的距离（px，0–50，默认 5）；越大可用行宽越窄、越容易判为排满",
+            "g.shrinkmin": "缩字号下限💬：",
+            "g.shrinkmin.t": "列满自动缩字号时允许压到基准字号的百分比（30–90%，默认 55），硬底 9px；越小越能压小字号单行放下",
             "g.hideZoneName": "隐藏时区名称💬",
             "g.hideZoneName.t": "多时区时隐藏城市/时区名称，只保留时间、日期等实际内容",
             "z.legend": "多时区",
@@ -609,7 +615,11 @@ function __mkMPanel(key, titleText) {
             "g.cycle": "Cycle every 30s when full💬",
             "g.cycle.t": "The time stays fixed; after the other categories (name / date / lunar / festival / weekday / weather) fill the row, they cycle one group every 30 seconds",
             "g.shrink": "Shrink font when full💬",
-            "g.shrink.t": "When a column does not fit, shrink the font first (down to 55%, never below 9px); only rotate every 30s if it still overflows at the minimum. Turn off to rotate right away",
+            "g.shrink.t": "When full, shrink the font first (minimum see below, hard floor 9px); turn off to keep the font size and wrap / rotate directly",
+            "g.margin": "Left/right margin💬:",
+            "g.margin.t": "Distance of the cycle line from the screen edges (px, 0–50, default 5); larger means a narrower usable row and an earlier full-row judgment",
+            "g.shrinkmin": "Shrink minimum💬:",
+            "g.shrinkmin.t": "Percentage of the base font allowed when shrinking (30–90%, default 55), hard floor 9px; smaller lets the font drop further to fit one line",
             "g.hideZoneName": "Hide zone names💬",
             "g.hideZoneName.t": "With several zones, hide the city / zone name and keep only time, date and the rest",
             "z.legend": "Time zones",
@@ -739,7 +749,11 @@ function __mkMPanel(key, titleText) {
             "g.cycle": "Rotation 30 s si la ligne est pleine💬",
             "g.cycle.t": "L’heure reste fixe ; quand les autres catégories (nom / date / lunaire / fête / jour / météo) remplissent la ligne, elles tournent par groupe toutes les 30 secondes",
             "g.shrink": "Réduire la police si plein💬",
-            "g.shrink.t": "Si une colonne ne tient pas, réduire d’abord la police (jusqu’à 55 %, jamais moins de 9 px) ; la rotation 30 s ne démarre qu’au minimum. Désactiver pour tourner tout de suite",
+            "g.shrink.t": "Si la ligne est pleine, réduire d’abord la police (minimum ci-dessous, plancher 9 px) ; désactiver pour garder la taille et passer directement au retour à la ligne / à la rotation",
+            "g.margin": "Marge gauche/droite💬 :",
+            "g.margin.t": "Distance de la ligne de rotation par rapport aux bords de l’écran (px, 0–50, défaut 5) ; plus elle est grande, plus la ligne utile est étroite et plus le remplissage est jugé atteint",
+            "g.shrinkmin": "Minimum de réduction💬 :",
+            "g.shrinkmin.t": "Pourcentage de la police de base autorisé lors de la réduction (30–90 %, défaut 55), plancher 9 px ; plus c’est petit, plus la police peut descendre pour tenir sur une ligne",
             "g.hideZoneName": "Masquer les noms de fuseaux💬",
             "g.hideZoneName.t": "Avec plusieurs fuseaux, masquer la ville / le fuseau et ne garder que l’heure, la date, etc.",
             "z.legend": "Fuseaux horaires",
@@ -1214,6 +1228,10 @@ function __mkMPanel(key, titleText) {
     showFu = (showFu == undefined)?true:showFu;
     catCycle = (catCycle == undefined)?true:catCycle;
     autoShrink = (autoShrink == undefined)?true:autoShrink;
+    cycleMargin = Math.max(0, Math.min(50, Number(cycleMargin)));
+    if (cycleMargin !== cycleMargin) cycleMargin = 5; // NaN 兜底
+    shrinkMin = Math.max(30, Math.min(90, Number(shrinkMin)));
+    if (shrinkMin !== shrinkMin) shrinkMin = 55; // NaN 兜底
     hideZoneName = (hideZoneName == undefined)?false:hideZoneName;
     onlineFont = (onlineFont == undefined)?true:onlineFont;
     fontCssSource = (fontCssSource == undefined || fontCssSource === "")?DEFAULT_FONT_CSS_SOURCE:fontCssSource;
@@ -1612,7 +1630,9 @@ function __mkMPanel(key, titleText) {
             <input type="checkbox" name="cat-cycle" id="vts-general-check16">
             <label for="left" title="同一时区行里时间固定不动，其余分类（名称 / 日期 / 阴历 / 节日 / 星期 / 天气）排满一行后每 30 秒循环显示一组" data-i18n="g.cycle" data-i18n-title="g.cycle.t">排满后 30″ 轮显💬</label><br>
             <input type="checkbox" name="auto-shrink" id="vts-general-check17">
-            <label for="left" title="一列放不下时先把字号往小缩（最低 55% 且不小于 9px），缩到下限仍放不下才进入 30 秒轮换；关掉则直接轮换" data-i18n="g.shrink" data-i18n-title="g.shrink.t">列满时先缩字号💬</label><br>
+            <label for="left" title="列满时先把字号往小压（下限见下方「缩字号下限」，硬底 9px）；关掉则不缩字号，直接折行 / 轮显" data-i18n="g.shrink" data-i18n-title="g.shrink.t">列满时先缩字号💬</label><br>
+            <label title="轮显判定线距屏幕左右边缘的距离（px，0–50，默认 5）；越大可用行宽越窄、越容易判为排满" data-i18n="g.margin" data-i18n-title="g.margin.t">左右边距💬：</label><input type="number" name="cycleMargin" id="vts-cycle-margin" class="vts-input-number" min="0" max="50" value="5"><br>
+            <label title="列满自动缩字号时允许压到基准字号的百分比（30–90%，默认 55），硬底 9px；越小越能压小字号单行放下" data-i18n="g.shrinkmin" data-i18n-title="g.shrinkmin.t">缩字号下限💬：</label><input type="number" name="shrinkMin" id="vts-shrink-min" class="vts-input-number" min="30" max="90" value="55"><br>
         </fieldset>
     </div>
     <div id="vts-zone">
@@ -1766,6 +1786,8 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-general-check11").addEventListener("change",function(){radioChange(this.checked,'inlineshow')});
         settingBox.querySelector("#vts-page-font-size").addEventListener("input",function(){radioChange(this.value,'pagefont')});
         settingBox.querySelector("#vts-bottom-font-size").addEventListener("input",function(){radioChange(this.value,'bottomfont')});
+        settingBox.querySelector("#vts-cycle-margin").addEventListener("input",function(){radioChange(this.value,'margin')});
+        settingBox.querySelector("#vts-shrink-min").addEventListener("input",function(){radioChange(this.value,'shrinkmin')});
         settingBox.querySelector("#vts-general-check5").addEventListener("change",function(){radioChange(this.checked,'bottombar')});
         settingBox.querySelector("#vts-general-check6").addEventListener("change",function(){radioChange(this.checked,'weather')});
         settingBox.querySelector("#vts-general-weathercity").addEventListener("change",function(){setWeatherCity(this.value)});
@@ -1855,6 +1877,8 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-general-check11").checked = inlineShow;
         settingBox.querySelector("#vts-page-font-size").value = pageFontSize;
         settingBox.querySelector("#vts-bottom-font-size").value = bottomFontSize;
+        settingBox.querySelector("#vts-cycle-margin").value = cycleMargin;
+        settingBox.querySelector("#vts-shrink-min").value = shrinkMin;
         settingBox.querySelector("#vts-zone-list").value = multiZone;
         switch (pos) {
             case 0:
@@ -2116,6 +2140,24 @@ function __mkMPanel(key, titleText) {
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
+        if (type=="margin") {
+            var marginVal = Number(params);
+            if (isNaN(marginVal) || marginVal < 0 || marginVal > 50) {
+                settingBox.querySelector("#vts-save").classList.add("disable");
+            } else {
+                cycleMargin = Math.round(marginVal);
+                settingBox.querySelector("#vts-save").classList.remove("disable");
+            }
+        }
+        if (type=="shrinkmin") {
+            var shrinkVal = Number(params);
+            if (isNaN(shrinkVal) || shrinkVal < 30 || shrinkVal > 90) {
+                settingBox.querySelector("#vts-save").classList.add("disable");
+            } else {
+                shrinkMin = Math.round(shrinkVal);
+                settingBox.querySelector("#vts-save").classList.remove("disable");
+            }
+        }
         if (type == "timeoffset") {
             if (params < -12 || params > 14 || params % 1 != 0 ) {
                 settingBox.querySelector("#vts-save").classList.add("disable");
@@ -2147,6 +2189,8 @@ function __mkMPanel(key, titleText) {
         GM_setValue("show_fu",showFu);
         GM_setValue("cat_cycle",catCycle);
         GM_setValue("auto_shrink",autoShrink);
+        GM_setValue("cycle_margin",cycleMargin);
+        GM_setValue("shrink_min",shrinkMin);
         GM_setValue("hide_zone_name",hideZoneName);
         GM_setValue("multi_zone",multiZone);
         GM_setValue("pos",pos);
@@ -2182,7 +2226,7 @@ function __mkMPanel(key, titleText) {
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cat_cycle","auto_shrink"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cat_cycle","auto_shrink","cycle_margin","shrink_min"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2294,6 +2338,8 @@ function __mkMPanel(key, titleText) {
         showFu = true;
         catCycle = true;
         autoShrink = true;
+        cycleMargin = 5;
+        shrinkMin = 55;
         hideZoneName = false;
         multiZone = DEFAULT_ZONE_LIST;
         zoneCache.raw = null;
@@ -2548,11 +2594,18 @@ function __mkMPanel(key, titleText) {
     }
 
     // v1.0.5：顶部条「多列向两侧延伸」适配——多时区横向单行，放不下时先缩字号；
-    // 缩到下限（基准 55%，不低于 9px）仍放不下才回到多行。按 probe（数字全 8）量最宽宽度，
+    // 缩到下限（可配百分比 shrinkMin，硬底 9px）仍放不下才回到多行。按 probe（数字全 8）量最宽宽度，
     // 保证秒数跳动不会让宽度来回变。隐藏态临时显形测量（visibility:hidden，不会闪）。
     function fitTagSingleLine(el, baseFs, avail) {
         const base = Math.max(1, Math.round(Number(baseFs) || 12));
         if (!el || !avail) return { fs: base, single: false };
+        if (!autoShrink) {
+            // 关闭自动缩字号：不往小压，直接允许折行
+            el.style.whiteSpace = "pre-wrap";
+            el.style.minWidth = "";
+            el.style.fontSize = base + "px";
+            return { fs: base, single: false };
+        }
         const wasHidden = el.style.display === "none";
         if (wasHidden) {
             el.style.display = "block";
@@ -2560,7 +2613,8 @@ function __mkMPanel(key, titleText) {
         }
         const current = el.textContent || "";
         const probe = current.replace(/\d/g, "8");
-        const minFs = Math.max(9, Math.round(base * 0.55));
+        const minPct = Math.max(30, Math.min(90, Number(shrinkMin) || 55)) / 100;
+        const minFs = Math.max(9, Math.round(base * minPct));
         let fs = base, single = false, probeWidth = 0;
         el.style.whiteSpace = "pre";
         el.style.minWidth = "";
@@ -3298,9 +3352,10 @@ function __mkMPanel(key, titleText) {
     }
 
     function vfcCycleAvail() {
-        // 判定线：整行可用宽度 = 屏幕宽 − 左右各 5px；横排并排各时区都按这条边界各自判定，不按时区数均分
+        // 判定线：整行可用宽度 = 屏幕宽 − 左右各 cycleMargin px；横排并排各时区都按这条边界各自判定，不按时区数均分
         const w = window.innerWidth || 1200;
-        return Math.max(0, w - 10);
+        const m = Math.max(0, Number(cycleMargin) || 0);
+        return Math.max(0, w - m * 2);
     }
 
     const weatherState = {}; // tz -> {text, ts, pending}
@@ -4026,7 +4081,8 @@ function __mkMPanel(key, titleText) {
         const avail = bar.clientWidth || 0;
         if (!avail) return;
         bar.__vtFitKey = key;
-        const minFs = Math.max(9, Math.round(baseFs * 0.55));
+        const minPct = Math.max(30, Math.min(90, Number(shrinkMin) || 55)) / 100;
+        const minFs = Math.max(9, Math.round(baseFs * minPct));
         let fs = baseFs;
         bar.style.flexWrap = "nowrap";
         for (let round = 0; round < 5; round++) {
