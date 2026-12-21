@@ -6895,10 +6895,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const sample = titleText != null ? titleText : (titleEl && titleEl.textContent);
         // v10.1.1：自动横排条件——拉丁（EP除外）/阿拉伯/希腊/斯拉夫/希伯来，或超过三位数的长数字/日期；
         // 综艺「第N期/第N季」等普通短集数仍竖排。
+        // v11.9.0.4.2.64：主列（剧名+集数）与副列（小标题）用同一套判定，任一侧命中长数字/日期号/外文即整段横排，左右一致。
         const combined = String(sample || '');
         let epPart = '';
-        try { if (detectState && detectState.episode) epPart = String(detectState.episode); } catch (e) {}
-        if (hasForeignAlphaWords(combined) || hasForeignAlphaWords(epPart)) return 'horizontal';
+        let subPart = '';
+        try {
+            if (detectState && detectState.episode) epPart = String(detectState.episode);
+            if (detectState && detectState.subtitle) subPart = String(detectState.subtitle);
+        } catch (e) {}
+        if (hasForeignAlphaWords(combined) || hasForeignAlphaWords(epPart) || hasForeignAlphaWords(subPart)) return 'horizontal';
         return config.layout === 'horizontal' ? 'horizontal' : 'vertical';
     }
 
@@ -7266,7 +7271,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         'text-align:inherit',
                         'box-sizing:content-box',
                     ].join(';');
-                    if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.textContent = ct;
+                    if (isVert) appendVerticalOrientedText(col, ct); else col.textContent = ct;
                     mainCols.push(col);
                 });
                 const hasSub = !!effSubtitle;
@@ -7288,7 +7293,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 // 副标题整句独立成副侧列；长副标按单列容量自动折第二列，不允许单列长句撑出窗口。
                 let subCols = [];
                 if (effSubtitle) {
-                    const subLines = (config.layout === 'vertical'
+                    const subLines = (isVert
                         ? String(splitTextIntoColumns(effSubtitle, maxAutoColumns(), perColNow) || '')
                         : effSubtitle)
                         .split('\n').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
@@ -7303,7 +7308,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                             'text-align:inherit',
                             'box-sizing:content-box',
                         ].join(';');
-                        if (config.layout === 'vertical') appendVerticalOrientedText(col, s);
+                        if (isVert) appendVerticalOrientedText(col, s);
                         else col.textContent = s;
                         subCols.push(col);
                     });
