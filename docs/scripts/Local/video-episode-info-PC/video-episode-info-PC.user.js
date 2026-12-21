@@ -3,13 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.1.1
+// @version      11.9.0.4.2.39
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-20 11.9.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
-// @changelog   2026-12-20 11.9.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
-// @changelog   2026-12-20 11.9.0.0.0 面板文案中英法三语 + 面板内语言切换（中/EN/FR）；新增「快捷键 / Shortcuts / Raccourcis」一览；面板 / 上移、* 下移滚动；@name 加平台 Emoji
-// @changelog   2026-12-19 11.8.5.9.0 面板滚动快捷键改用数字小键盘 *（上移）/（下移），修复原加减键无反应
+// @changelog   2026-12-21 11.9.0.4.2.39 ①全屏面板闪退：mountOverlays 每秒校准用 uiHostFor 把面板搬回页面层宿主，与打开面板的 getOverlayHost 不一致；两处统一复用 getOverlayHost；②腾讯副标剥残留集号前缀与上下集括号（「02:美人首(二)村妇…」「第3期下：李诞…」只留小标题）；③集数提取保留(上/下)后缀
+// @changelog   2026-12-21 11.9.0.4.2.38 ①SPA 换集/进页标题滞后：识别缓存指纹摘要改为复用各站标题节点扫描（readHeadTexts），覆盖腾讯 player-play-title/intro-title、爱奇艺 webHead_titleView，播放器头部整句一变即失效重扫，不再等 URL/标签标题刷新；②原生全屏下面板/齿轮挂回页面层不可见：宿主解析复用 getOverlayHost（原生全屏、网页全屏、video 父节点、容器兜底一致），与标题浮层同层
+// @changelog   2026-12-21 11.9.0.4.2.37 ①全屏快捷键唤面板：keydown 监听改捕获阶段，避免站点在捕获阶段拦截；②长副标按单列容量自动折第二列，不再单列长句撑出窗口；③全站排除短剧/竖屏短视频类型页（URL 专区段或详情页类型标签判定，导航/推荐位链接不计入），不挂剧集标题
+// @changelog   2026-12-21 11.9.0.4.2.36 副标去剧名前缀：整句小标题兜底改为以最后一个季/集号标记为界取其后文本（不再按剧名精确替换，避免零宽/空格导致剧名前缀残留，如「王牌对王牌 沈腾贾玲…」）；另加忽略零宽/空格的剧名前缀双保险剥离
+// @changelog   2026-12-21 11.9.0.4.2.35 集/季/期/话/章 显示规则统一按集：①document.title 首段切分不再剥季号，季号留在剧名；②整句小标题副标兜底改为遍历原始 heads（cleanTitle 会丢掉集数后的小标题）；③展示层集/话/期/章/季合并同一分支，去前导零、单位保留、中文数字原样不压回阿拉伯
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -24,6 +25,7 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_listValues
+// @grant        unsafeWindow
 // @run-at       document-body
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info-PC/video-episode-info-PC.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info-PC/video-episode-info-PC.user.js
@@ -681,7 +683,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             } catch (e) {}
         };
         sync(true);
-        try { setInterval(() => sync(false), 1500); } catch (e) {}
+        try { setInterval(timed('listSync', () => sync(false)), 1500); } catch (e) {}
         try { window.addEventListener('focus', () => sync(false)); } catch (e) {}
         try { window.addEventListener('storage', () => sync(false)); } catch (e) {}
     } catch (e) {}
@@ -888,7 +890,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         columnGap: 8, // 两列之间的额外间距(px)。竖排下 line-height 即列宽，用它拉开列间距
         // v6.8.0：列数模式。auto=按可用高度自动折列（旧行为）；1/2/3=固定列数，超长剧名按列数均分
         columns: 'auto',
-        // v6.8.55：竖排多列时，首列垂直居中，其余列（含集数列）靠列底对齐、与首列末字平行；false=全部沿用旧的顶对齐
+        // v6.8.55：竖排多列走列盒；右列（含集数列）垂直对齐跟随首列，首列居中则右列居中、首列顶对齐则右列顶对齐；false=关闭列盒沿用旧的顶对齐
         centerRestCols: true,
         // v6.0：设置入口改为头像按钮。头像图片地址留空时用内置 SVG 头像；
         // 默认仅在全屏显示，避免普通页面上多出一个悬浮球。
@@ -2057,10 +2059,18 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             const runClamp = function () { try { clampFsOverlayTop(remote, _oy, _oyPx); } catch (e) {} };
             runClamp();
             if (typeof requestAnimationFrame === 'function') {
-                requestAnimationFrame(function () {
+                if (clampRafId) cancelAnimationFrame(clampRafId);
+                // v11.9.0.4.2.30：原 loop 永久自递归，每一帧都读 getBoundingClientRect 写 top/transform，
+                // 常驻页面 60fps 强制布局测量是 CPU 高频空转主因。改为有限帧跟进（覆盖两帧稳定 + 微调）后自停；
+                // 视口/元素尺寸变化由 resize、scroll 与后续重绘触发重新钳制。
+                let frames = 6;
+                const loop = function () {
                     runClamp();
-                    requestAnimationFrame(runClamp);
-                });
+                    frames--;
+                    if (frames > 0) clampRafId = requestAnimationFrame(loop);
+                    else clampRafId = null;
+                };
+                clampRafId = requestAnimationFrame(loop);
             }
             setTimeout(runClamp, 120);
             setTimeout(runClamp, 400);
@@ -2407,10 +2417,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             const run = function () { try { clampFsOverlayTop(el, oy, oyPx); } catch (e) {} };
             run();
             if (typeof requestAnimationFrame === 'function') {
-                requestAnimationFrame(function () {
+                if (clampRafId) cancelAnimationFrame(clampRafId);
+                let frames = 6;
+                const loop = function () {
                     run();
-                    requestAnimationFrame(run);
-                });
+                    frames--;
+                    if (frames > 0) clampRafId = requestAnimationFrame(loop);
+                    else clampRafId = null;
+                };
+                clampRafId = requestAnimationFrame(loop);
             }
             setTimeout(run, 120);
             setTimeout(run, 400);
@@ -2421,21 +2436,18 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 面板用 position:fixed，一旦被塞进带 transform / overflow:hidden 的播放器容器，
     // 定位基准变成容器、还会被裁掉——这正是「页面状态下面板显示不正常」的根因。
     function frameHostFor() {
-        try {
-            const fsEl = getNativeFullscreenElement();
-            if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
-                && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) return fsEl;
-        } catch (e) { /* ignore */ }
-        try {
-            const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
-            if (dpFull) return dpFull;
-        } catch (e) { /* ignore */ }
-        try {
-            if (typeof findPlayerRoot === 'function') {
-                const root = findPlayerRoot();
-                if (root) return root;
-            }
-        } catch (e) { /* ignore */ }
+        const b = refBox();
+        if (b.fs) {
+            try {
+                const fsEl = getNativeFullscreenElement();
+                if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
+                    && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) return fsEl;
+            } catch (e) { /* ignore */ }
+            try {
+                const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
+                if (dpFull) return dpFull;
+            } catch (e) { /* ignore */ }
+        }
         return document.body || document.documentElement;
     }
 
@@ -2536,8 +2548,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } catch (e) {}
         // 齿轮/设置面板不进播放器容器：固定挂到 html（全屏时挂全屏节点），
-        // 否则被容器的 transform / overflow:hidden 带偏或裁掉
-        const uiHost = uiHostFor();
+        // 否则被容器的 transform / overflow:hidden 带偏或裁掉。
+        // v11.9.0.4.2.39：与 openSettingsPanel 复用 getOverlayHost 同一宿主，
+        // 否则每秒校准会把全屏下打开的面板搬回页面层宿主，表现为面板闪现后闪退。
+        const uiHost = getOverlayHost();
         [gearEl, panelEl].forEach(el => {
             if (!el) return;
             if (el === panelEl && !isPanelVisible()) return; // 面板关着就别来回搬
@@ -2623,12 +2637,33 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 横躺模式约 0.58 格；emoji 双格，其余半角符号 0.6 格。
     // 旧代码按 code point 计数，带符号的长标题（Spider-Man、S01E01、《…》）会被多算，
     // 没到 20px 限制就提前折列。clamp 与字号估算统一改走这里，保证同一把尺。
+    // v10.1.20：成对（对向）符号内只有一个字符时，整组压进一个汉字字位
+    // —— 如「（上）」「《兰》」「【2】」「(A)」「{夜}」，否则竖排里要占 3 格，
+    // 一个括号注记比正文还长。字格计数、切列单元、渲染三处都用这一条规则。
+    const BR_OPEN_CH = '《〈「『（(【[｛{“‘';
+    const BR_CLOSE_CH = '》〉」』）)】]｝}”’';
+    const BR_ONE_RE = new RegExp(
+        '^[' + BR_OPEN_CH.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') +
+        '][^' + (BR_OPEN_CH + BR_CLOSE_CH).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s\\u0001\\u3000\\u2060]{1}[' +
+        BR_CLOSE_CH.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ']');
+
+    // 返回从 i 起的括号组长度（固定 3 个码点），不构成括号组返回 0
+    function bracketRunAt(chars, i) {
+        if (!chars || i < 0 || i + 2 >= chars.length) return 0;
+        return BR_ONE_RE.test(chars.slice(i, i + 3).join('')) ? 3 : 0;
+    }
+
     function verticalCellCount(text) {
         // v6.8.20：合并模式下尾部两位集数（01/12…）整体按 1 字格计，与显示层压缩一致
         // v10.1.19：空白换成占位符而不是直接删 —— 否则「4K HD」会被粘成 5 个字符的长串，
         // 合成字位就判不出来，字格数也跟着算错。
-        let s = String(text == null ? '' : text)
-            .replace(/[\u200b-\u200f\u2060\ufeff]+/g, '')
+        // v11.9.0.4.2.23：副标题（\u2061 之后）独立成列，不计入剧名字格；
+        // 直接删标记会把副标题的字粘进剧名一起折列，必须按标记截断。
+        let s = String(text == null ? '' : text);
+        const subCut = s.indexOf('\u2061');
+        if (subCut >= 0) s = s.slice(0, subCut);
+        s = s
+            .replace(/[\u200b-\u200f\u2060\u2061\ufeff]+/g, '')
             .replace(/\s+/g, '\u0001');
         if (!s) return 0;
         // 剥离尾部「全角空格 + 纯数字集数」再单独加 1 格，避免 01 按两个数字格累加
@@ -2647,6 +2682,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         for (let ci = 0; ci < cellChars.length; ci++) {
             const ch = cellChars[ci];
             if (ch === '\u0001') continue; // 空白占位：0 格，只用来断开字母数字串
+            // v10.1.20：「（上）/《兰》/【2】」这类括号单字整体按 1 格计
+            if (combine && bracketRunAt(cellChars, ci)) {
+                cells += 1;
+                ci += 2;
+                continue;
+            }
             if (combine && /[A-Za-z0-9]/.test(ch)) {
                 let cj = ci;
                 while (cj < cellChars.length && /[A-Za-z0-9]/.test(cellChars[cj])) cj++;
@@ -2715,15 +2756,37 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     // v10.0.8：把「剧名主体 + 尾部集数（　\u2060EP02 / 第02集 / 02）」拆开。
     // 字号估算与折列渲染共用这一份，保证两处数的是同一把尺。
+    // v11.9.0.4.2.23：再剥出「　\u2061副标题」（浮层右侧独立列），
+    // 副标题不参与剧名折列容量，也不受「集数压成 1 格」影响；没有标记时行为与旧版一致。
     function splitMainAndEpisode(text) {
         const raw = String(text == null ? '' : text);
-        let mainText = raw, epRaw = '', epKind = '';
-        const mTag = raw.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*\d{1,4}\s*[集话期章季])$/i);
-        const mNum = !mTag && raw.match(/^(.*?)[\u2009\u00a0　]?\u2060(\d{1,4})$/);
+        let mainText = raw, epRaw = '', epKind = '', subRaw = '';
+        const si = raw.indexOf('\u2061');
+        if (si >= 0) {
+            subRaw = raw.slice(si + 1).replace(/[\u2009\u00a0　\s]+/g, ' ').trim();
+            mainText = raw.slice(0, si);
+        }
+        const mTag = mainText.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章季])$/i);
+        const mNum = !mTag && mainText.match(/^(.*?)[\u2009\u00a0　]?\u2060(\d{1,4})$/);
         if (mTag) { mainText = mTag[1]; epRaw = mTag[2].replace(/\s+/g, ''); epKind = 'tag'; }
         else if (mNum) { mainText = mNum[1]; epRaw = mNum[2]; epKind = 'num'; }
         mainText = (mainText || '').replace(/[\u2009\u00a0　\u2060\s]+$/, '').trim();
-        return { mainText: mainText, epRaw: epRaw, epKind: epKind };
+        return { mainText: mainText, epRaw: epRaw, epKind: epKind, subRaw: subRaw };
+    }
+
+    // 按标点把长标题切成短句（标点保留句尾）；用于长标题左右均分两侧
+    function splitSentences(title) {
+        const raw = String(title || '').replace(/\s+/g, ' ').trim();
+        if (!raw) return [];
+        return (raw.match(/[^：，！？、；。!?]+[：，！？、；。!?]?/g) || [raw]).map((s) => s.trim()).filter(Boolean);
+    }
+
+    // 长标题按整句均分两侧：四句 2-2、三句 2-1（左 ceil(n/2)、右 floor(n/2)）；不足两句返回整段
+    function splitSentencesTwoSides(title) {
+        const s = splitSentences(title);
+        if (s.length <= 1) return [String(title || '').replace(/\s+/g, ' ').trim()];
+        const leftN = Math.ceil(s.length / 2);
+        return [s.slice(0, leftN).join(''), s.slice(leftN).join('')].filter(Boolean);
     }
 
     // 整段显示文本占多少字格（剧名主体 + 集数：EP/第N集 按 2 格，纯数字按 1 格）
@@ -2856,7 +2919,27 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             buf = '';
             kind = '';
         };
-        for (const ch of Array.from(s)) {
+        const emitCombine = (txt) => {
+            const span = document.createElement('span');
+            span.className = 'evt-combine';
+            span.style.cssText = 'text-combine-upright:all;-webkit-text-combine:horizontal;' +
+                'white-space:nowrap;font-weight:inherit;color:inherit;font-size:0.92em;';
+            span.textContent = txt;
+            container.appendChild(span);
+        };
+        const chars = Array.from(s);
+        for (let ci = 0; ci < chars.length; ci++) {
+            const ch = chars[ci];
+            // v11.9.0.4.2.23：「（上）/《兰》/【2】」整组横压进一个汉字位（与 verticalCellCount / verticalUnits 同口径）
+            if (combine) {
+                const blen = bracketRunAt(chars, ci);
+                if (blen) {
+                    flush();
+                    emitCombine(chars.slice(ci, ci + blen).join(''));
+                    ci += blen - 1;
+                    continue;
+                }
+            }
             const k = /[A-Za-z0-9]/.test(ch) ? 'alnum' : (isPureSymbolChar(ch) ? 'sym' : 'text');
             if (!buf) { buf = ch; kind = k; continue; }
             if (k === kind) { buf += ch; continue; }
@@ -3063,23 +3146,28 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     let boxFrame = null;
     function ensureBoxFrame() {
         const b = refBox();
-        const playerRoot = findPlayerRoot();
         let host = null;
-        try {
-            const fsEl = getNativeFullscreenElement();
-            if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
-                && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) {
-                host = fsEl;
-            }
-        } catch (e) { /* ignore */ }
-        if (!host) {
+        if (b.fs) {
+            // 全屏：只挂进原生 fullscreenElement（或 DPlayer 网页全屏容器），进入 top layer；
+            // 伪全屏（仅 class 切换）不挂播放器容器，避免被其内部布局/裁剪带偏。
             try {
-                const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
-                if (dpFull) host = dpFull;
+                const fsEl = getNativeFullscreenElement();
+                if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
+                    && !NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) {
+                    host = fsEl;
+                }
             } catch (e) { /* ignore */ }
+            if (!host) {
+                try {
+                    const dpFull = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
+                    if (dpFull) host = dpFull;
+                } catch (e) { /* ignore */ }
+            }
         }
-        if (!host && playerRoot) host = playerRoot;
-        if (!host) host = frameHostFor();
+        // 其余情况（非全屏 / 无原生全屏元素的伪全屏）：直接挂 body。宿主（爱奇艺 outlayer 等）
+        // 内部 flex/静态布局会把 fixed 子项排到静态位置（宿主末尾、播放器框下方），祖先若带
+        // transform/contain 也会劫持 fixed 定位上下文；挂 body 后 frame 是相对视口的 fixed 子元素。
+        if (!host) host = (document.body || document.documentElement);
 
         if (!boxFrame || !boxFrame.isConnected) {
             boxFrame = document.createElement('div');
@@ -3091,41 +3179,35 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         }
 
-        const embed = !!(host && host !== document.body && host !== document.documentElement);
-        if (embed) {
-            try {
-                const pos = window.getComputedStyle(host).position;
-                if (!pos || pos === 'static') host.style.setProperty('position', 'relative');
-            } catch (e) { /* ignore */ }
-        }
-
+        // v11.9.0.1.5：frame 统一 fixed 定位、按参照矩形写死 left/top/宽高，不再嵌入宿主做 absolute inset0。
+        // 旧 embed 分支在爱奇艺 outlayer 这类内部 flex/静态布局的容器里，absolute 子项 top:0 会失效、
+        // 落到宿主静态位置（宿主末尾），frame 被推到播放器框下方，标题随之被裁掉看不见。
+        const winFrame = !b.fs;
         const st = boxFrame.style;
-        if (embed) {
-            st.setProperty('position', 'absolute', 'important');
-            st.setProperty('left', '0', 'important');
-            st.setProperty('top', '0', 'important');
-            st.setProperty('right', '0', 'important');
-            st.setProperty('bottom', '0', 'important');
-            st.setProperty('width', '100%', 'important');
-            st.setProperty('height', '100%', 'important');
-            st.removeProperty('inset');
-        } else {
-            st.setProperty('position', 'fixed', 'important');
-            st.setProperty('left', Math.round(b.left) + 'px', 'important');
-            st.setProperty('top', Math.round(b.top) + 'px', 'important');
-            st.setProperty('width', Math.round(b.width) + 'px', 'important');
-            st.setProperty('height', Math.round(b.height) + 'px', 'important');
-            st.removeProperty('right');
-            st.removeProperty('bottom');
-        }
-        st.setProperty('overflow', 'hidden', 'important');
+        const L = Math.round(Number(b.left)) || 0;
+        const T = Math.round(Number(b.top)) || 0;
+        const W = Math.round(Number(b.width)) || 0;
+        const H = Math.round(Number(b.height)) || 0;
+        // 先清 inset 简写及其分解长写：removeProperty('inset') 会连带清掉 left/top/right/bottom，
+        // 必须在写 left/top 之前执行，否则刚写入的 left/top 会被一并移除（表现为 inline left/top 空、定位回落到 0,0）
+        st.removeProperty('inset');
+        st.removeProperty('right');
+        st.removeProperty('bottom');
+        st.setProperty('position', 'fixed', 'important');
+        st.setProperty('left', L + 'px', 'important');
+        st.setProperty('top', T + 'px', 'important');
+        st.setProperty('width', W + 'px', 'important');
+        st.setProperty('height', H + 'px', 'important');
+        st.left = L + 'px'; st.top = T + 'px';
+        st.width = W + 'px'; st.height = H + 'px';
+        st.setProperty('overflow', winFrame ? 'visible' : 'hidden', 'important');
         st.setProperty('pointer-events', 'none', 'important');
         st.setProperty('margin', '0', 'important');
         st.setProperty('padding', '0', 'important');
         st.setProperty('border', '0', 'important');
         st.setProperty('background', 'transparent', 'important');
         st.setProperty('z-index', b.fs ? '2147483646' : '99999', 'important');
-        st.setProperty('contain', 'layout paint', 'important');
+        st.setProperty('contain', winFrame ? 'none' : 'layout paint', 'important');
         st.setProperty('transform', 'none', 'important');
         st.setProperty('box-sizing', 'border-box', 'important');
         return boxFrame;
@@ -3221,6 +3303,24 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         });
     }
 
+    // v11.9.0.4.2.30：常驻定时器耗时埋点（诊断用），定位哪个 interval 回调最重。
+    // 记录每个回调的调用次数、累计耗时、单次峰值；结果随 __etsDebug() 导出。
+    const timerStats = {};
+    function timed(name, fn) {
+        return function () {
+            const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+            try { return fn.apply(this, arguments); }
+            finally {
+                const t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+                const ms = t1 - t0;
+                let s = timerStats[name];
+                if (!s) s = timerStats[name] = { count: 0, totalMs: 0, maxMs: 0 };
+                s.count++; s.totalMs += Math.round(ms * 10) / 10;
+                if (ms > s.maxMs) s.maxMs = Math.round(ms * 10) / 10;
+            }
+        };
+    }
+
     function verticalMaxCols(fs) {
         const vw = viewportWidth();
         if (!vw) return 1;
@@ -3232,7 +3332,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     function currentParts() {
         const ep = detectState ? detectState.episode : '';
         const ti = detectState ? detectState.title : '';
-        return { title: cleanTitleSeason(ti, ep), episode: ep };
+        return { title: cleanTitleSeason(ti, ep), episode: ep, subtitle: detectState ? detectState.subtitle : '' };
     }
 
     // v10.1.13：把最近一次竖排布局的真实数字摊到面板上，方便一眼定位偏差
@@ -3240,6 +3340,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     let lastLayoutKey = '';
     let layoutElRef = null;
+    // 标题位置钳制的 rAF 句柄：重复进入先取消上一个，避免自递归循环叠加、每帧重复读布局
+    let clampRafId = null;
     // v6.8.72：竖向定位跟着真实盒子走 —— 高度一变（字体定稿、列数变化、切集重排）就重新贴底。
     // 之前靠「定时再量一次」，手机端首帧高度偏小时会漏掉，整块偏高、列底悬空。
     let roGuard = false;
@@ -3623,7 +3725,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 竖排：左/右贴边，居中则水平居中；高位置用 bottom 锚定。
         // v6.7.8：竖排也吃 offsetXPx。
         let sidePin;
-        if (isVertical) {
+        if (isVertical && layoutColsMode) {
+            // 左右两端分列：容器撑满播放器宽度，剧名列贴左、集数/小标题列贴右，不再钉单侧
+            sidePin = `left: 0 !important; right: 0 !important; width: auto !important; margin: 0 !important; transform: none !important;`;
+        } else if (isVertical) {
             const nearBottom = oy >= 85;
             if (pos === 'center') {
                 if (nearBottom) {
@@ -3681,9 +3786,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         titleEl.style.cssText = `
             position: absolute !important;
             ${sidePin}
-            width: ${isVertical ? 'fit-content' : 'auto'};
+            width: ${(isVertical && layoutColsMode) ? 'auto' : (isVertical ? 'fit-content' : 'auto')};
             box-sizing: border-box !important;
-            max-width: ${isVertical ? '78%' : ((pos === 'left' || pos === 'right') ? 'min(36%, 340px)' : 'min(72%, 560px)')};
+            max-width: ${(isVertical && layoutColsMode) ? '100%' : (isVertical ? '78%' : ((pos === 'left' || pos === 'right') ? 'min(36%, 340px)' : 'min(72%, 560px)'))};
             writing-mode: ${isVertical ? (config.verticalDir === 'rl' ? 'vertical-rl' : 'vertical-lr') : 'horizontal-tb'} !important;
             text-orientation: upright !important; /* 文字数字默认直立；仅 .evt-sym 在关闭竖立时用 mixed */
             font-size: ${fs}px !important;
@@ -3828,8 +3933,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     //   4) 页面上有热搜榜 1-6、红包倒计时 00/29/58 这类「看着像选集」的数字列表，必须避开。
     const SITE_TITLE_SELECTORS = {
         iqiyi: [
-            '[class*="webHead_title" i]', '[class*="webLongHead" i]',
-            '[class*="videoListItem_title" i]', '[class*="main-title" i]',
+            // 简介区作品名节点（如「王牌对王牌第7季」）优先于播放器标题栏与选集列表
+            '[class*="meta_titleTextBlock" i]', '[class*="titleTextBlock" i]',
+            '[class*="webHead_title" i]',
             '[class*="video-title" i]', '[class*="title" i] h1', 'h1',
         ],
         // 爱奇艺国际站 iq.com：.intl-play-title（剧名+Episode N），document.title 含 Episode N – iQIYI | iQ.com
@@ -3842,6 +3948,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             '[class*="title" i] h1', 'h1',
         ],
         qq: [
+            // 右侧简介标题区才是作品名：<div class="intro-title" title="2026腾讯视频星光大赏"
+            // data-mvp-identifier="intro">，播放器上方 .player-play-title 写的是当期小标题
+            // （「星光大赏（上）：《兰香》剧组合唱…」），旧选择器一条都命不中 .intro-title。
+            'div[class*="intro-title" i][title]', '[data-mvp-identifier="intro"]',
+            '[class*="video-detail-intro" i] [class*="intro-title" i]',
+            'a[href*="/x/cover/"]',
             '.player-play-title', '[class*="player-play-title" i]', '[class*="play-title" i]',
             '[class*="title_text" i]', '[class*="title-label" i] h2',
             '[class*="title" i] h1', '[class*="title" i] h2', 'h1',
@@ -3948,6 +4060,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 播放时长尾巴（狂飙第1集12秒 / 黑亚当5分钟 / 腾讯「第01集15:18」）
     const RUNTIME_TAIL_RE = /(?:\d+\s*(?:分钟|秒钟|秒|小时)|\d{1,2}:\d{2}(?::\d{2})?)\s*$/;
 
+    // v11.9.0.4.2.23：副标题独立成右列的分隔标记。
+    // 与集数标记「\u2009\u2060」同族，这里用 INVISIBLE SEPARATOR（\u2061），站点正文不会出现；
+    // 取不到副标题或副标题与简介标题一致时不拼标记，显示文本与旧版逐字节一致。
+    const SUB_MARK = '\u2009\u2061';
+
     // v10.1.3：集数不再从片名里删掉，而是归一化成「　+ 集数」标记（\u2009\u2060）：
     // 数字补 0 成两位（-03 / _3 / 空格 03 / 多喜一家人01 → 03）、第N集 → 第01集、EP2 → EP02、S1E2 → S1E02。
     // 不带分隔符、也不补零的数字（某某某3 / 白夜追凶2 / 请回答1988）仍视为片名的一部分。
@@ -4012,6 +4129,36 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (/^一百$/.test(t)) return 100;
         if (/^一百[零一二三四五六七八九]$/.test(t)) return 100 + d[t[2]];
         return NaN;
+    }
+
+    // 1–199 阿拉伯数字转中文数字（一、二…十、十一、二十、二十一）；超出范围原样返回
+    function intToCnNum(n) {
+        const v = parseInt(n, 10);
+        if (isNaN(v) || v < 1) return '';
+        if (v > 199) return String(v);
+        const dg = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+        if (v < 10) return dg[v];
+        if (v === 10) return '十';
+        if (v < 20) return '十' + dg[v - 10];
+        const t = Math.floor(v / 10), u = v % 10;
+        return dg[t] + '十' + (u ? dg[u] : '');
+    }
+
+    // 集数数字本地化：中文标题的集/期/季/话/章用中文数字；外文标题保留阿拉伯数字 + EP 等标志。
+    // 日期与 ≥4 位长数列不转换。
+    function localizeEpisode(episode, title) {
+        const ep = String(episode || '').trim();
+        if (!ep) return ep;
+        if (/\d{4,}/.test(ep)) return ep; // 长数字/日期串不转
+        const ttl = String(title || '');
+        const isCn = /[一-鿿]/.test(ttl) && !hasForeignAlphaWords(ttl);
+        if (!isCn) return ep; // 外文标题：阿拉伯数字 + EP/SE 原样保留
+        let out = ep
+            .replace(/第\s*(\d{1,3})\s*([集话期章季])/g, (_, n, u) => '第' + intToCnNum(n) + u)
+            .replace(/EP\s*(\d{1,3})([上下])?/gi, (_, n, x) => '第' + intToCnNum(n) + '集' + (x || ''))
+            .replace(/S\s*(\d{1,2})\s*E\s*(\d{1,3})/gi, (_, s, e) => '第' + intToCnNum(s) + '季第' + intToCnNum(e) + '集');
+        if (/^\d{1,3}$/.test(out)) out = '第' + intToCnNum(out) + '集';
+        return out;
     }
 
     function cleanTitle(raw) {
@@ -4201,30 +4348,169 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return /^(第\s*\d{1,8}\s*[集话期]|P?\d{1,4})$/i.test(String(txt || '').trim());
     }
 
+    // 片名是否含有效文字（中文/字母）：纯数字、时长(mm:ss)、选集编号、符号串不算片名，
+    // 避免把播放器里的编号/时长数字竖排铺满整个画面。
+    function hasMeaningfulTitle(s) {
+        return /[一-鿿A-Za-z]/.test(String(s || ''));
+    }
+
+    // 标题区候选元信息（标签/class/是否落在播放器根内），仅供面板诊断定位选择器用
+    let lastHeadCands = [];
+    // 详情扫描枚举结果（标签/class/href=文本），供 __etsDebug 导出定位简介标题元素
+    let lastDetailScan = [];
+    // 腾讯右侧简介标题区把「简介 / 语言」按钮词拼进正文
+    // （<div class="intro-title" title="神奇动物：邓布利多之谜"> 的 textContent 是
+    // 「神奇动物：邓布利多之谜英语简介」），title 属性才是干净作品名。
+    // 仅限该区块生效：正文必须以 title 属性开头且更长（= 作品名 + 噪声尾巴）才改用属性，
+    // 其它站点与截断省略号场景（属性比正文长）一律走原逻辑。
+    function pickCleanerTitleAttr(el, raw) {
+        if (!raw) return raw;
+        try {
+            const cls = typeof el.className === 'string' ? el.className : '';
+            if (!/intro-title/i.test(cls) && el.getAttribute('data-mvp-identifier') !== 'intro') return raw;
+        } catch (e) { return raw; }
+        let attr = '';
+        try { attr = String(el.getAttribute('title') || '').replace(/\s+/g, ' ').trim(); } catch (e) { return raw; }
+        if (attr.length < 2 || attr.length >= raw.length) return raw;
+        return raw.indexOf(attr) === 0 ? attr : raw;
+    }
+
     // 播放器标题区原文（剧名和集数常常写在同一行）
     function readHeadTexts() {
         const sels = SITE_TITLE_SELECTORS[pickSiteKey()] || [];
-        const out = [];
-        for (const sel of sels) {
-            let nodes = [];
-            try { nodes = Array.from(document.querySelectorAll(sel)).slice(0, 6); } catch (e) { continue; }
-            for (const el of nodes) {
-                // 跳过无障碍/视觉隐藏占位，避免 ODC「观看剧集」之类抢占剧名
-                try {
-                    const cls = String(el.className || '');
-                    if (/screen-reader|sr-only|visually-hidden|aria-hidden/i.test(cls)) continue;
-                    if (el.getAttribute('aria-hidden') === 'true') continue;
-                } catch (e) {}
-                const t = (titleTextWithoutNoise(el) || String(el.getAttribute('title') || '')).replace(/\s+/g, ' ').trim();
-                if (t && t.length <= 160 && !isJunkSource(t) && out.indexOf(t) < 0) out.push(t);
+        let out = [];
+        const meta = [];
+        let root = null;
+        try { root = findPlayerRoot(); } catch (e) { root = null; }
+
+        const collect = (doc, useRoot) => {
+            if (!doc) return;
+            for (const sel of sels) {
+                let nodes = [];
+                try { nodes = Array.from(doc.querySelectorAll(sel)).slice(0, 6); } catch (e) { continue; }
+                for (const el of nodes) {
+                    // 跳过无障碍/视觉隐藏占位，避免 ODC「观看剧集」之类抢占剧名；
+                    // 同时跳过演员表/嘉宾/职员/角色类元素，避免把嘉宾名、口号当剧名
+                    try {
+                        const cls = String(el.className || '');
+                        if (/screen-reader|sr-only|visually-hidden|aria-hidden|actor|cast|performer|staff|role|credit|guest|celebrity|star-name|starName|actor-name|cast-name/i.test(cls)) continue;
+                        if (el.getAttribute('aria-hidden') === 'true') continue;
+                    } catch (e) {}
+                    let t = (titleTextWithoutNoise(el) || String(el.getAttribute('title') || '')).replace(/\s+/g, ' ').trim();
+                    t = pickCleanerTitleAttr(el, t);
+                    // 跳过纯时长（11:00）与时长节点，避免把播放器计时当成标题候选
+                    if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(t)) continue;
+                    if (/time\b|__time|duration|clock/i.test(String(el.className || ''))) continue;
+                    if (t && t.length <= 160 && !isJunkSource(t) && out.indexOf(t) < 0) {
+                        out.push(t);
+                        let inPlayer = false;
+                        let link = false;
+                        try {
+                            inPlayer = !!(useRoot && root && root.contains(el));
+                            if (el.tagName === 'A' && /\/x\/cover\//.test(String(el.getAttribute('href') || ''))) link = true;
+                        } catch (e) {}
+                        meta.push({ tag: el.tagName.toLowerCase(), cls: String(el.className || '').slice(0, 42), inPlayer, link });
+                    }
+                }
             }
-        }
+        };
+
+        const collectDocs = [document];
+        try {
+            document.querySelectorAll('iframe').forEach((ifr) => {
+                const idoc = getSameOriginIframeDoc(ifr);
+                if (idoc) collectDocs.push(idoc);
+            });
+            const walkShDocs = (root, acc) => {
+                Array.from(root.children || []).forEach((el) => {
+                    if (el.shadowRoot) { acc.push(el.shadowRoot); walkShDocs(el.shadowRoot, acc); }
+                    else walkShDocs(el, acc);
+                });
+            };
+            walkShDocs(document, collectDocs);
+        } catch (e) {}
+        collectDocs.forEach((doc, i) => collect(doc, i === 0));
+
         const og = document.querySelector('meta[property="og:title"], meta[name="twitter:title"]');
         if (og) {
             const t = String(og.getAttribute('content') || '').trim();
-            if (t && t.length <= 160 && !isJunkSource(t)) out.push(t);
+            if (t && t.length <= 160 && !isJunkSource(t)) {
+                out.push(t);
+                meta.push({ tag: 'meta', cls: 'og:title', inPlayer: false, link: false });
+            }
         }
+        // 稳定排序：专辑链接（作品名）最前 → 播放器区外简介标题 → 播内当期小节目标题；
+        // 避免综艺把「纯享版：xxx《剧目》」「嘉宾直拍：…」这类当期标题当成作品名。
+        const rank = (m) => (m.link ? 0 : (m.inPlayer ? 2 : 1));
+        const idx = out.map((_, i) => i);
+        idx.sort((a, b) => rank(meta[a]) - rank(meta[b]));
+        out = idx.map((i) => out[i]);
+        lastHeadCands = idx.map((i) => meta[i]);
         return out;
+    }
+
+    // ============ 当期副标题（浮层右侧列） ============
+    // 真实渲染实测三个腾讯播放页得到的结构：
+    //   动漫「仙逆」  ：h2.player-play-title__title =「仙逆 第01话」+ span.player-play-title__sub-title =「离乡」
+    //   晚会「星光大赏」：只有 __title =「星光大赏（上）：《兰香》剧组合唱梦回追剧时光」，没有 sub-title 节点
+    //   电影「神奇动物」：只有 __title =「神奇动物：邓布利多之谜(原声版)」
+    // 所以副标题两级来源：① 标题区自带的 sub-title 子节点；② 播内主标题里去掉专辑名后的剩余段
+    //（主标题不以专辑名开头时，整句当期标题即副标题）。
+    // 注意不能用宽泛的 [class*="sub-title"]：播放器设置面板里「弹幕展示 / 弹幕类型 / 通用工具」
+    // 也叫 .sub-title，必须锁在 player-play-title 之内。
+    const SUB_TITLE_NOISE_RE = /^(简介|详情|选集|弹幕|语言|清晰度|画质|音效|倍速|字幕|更多|收藏|下载|分享|客户端|登录|会员|VIP|SVIP|观看|播放)$/i;
+
+    // 主标题前缀里与专辑名（忽略空白）逐字对齐的字符数；对不齐返回 0
+    function albumPrefixLen(main, album) {
+        const a = Array.from(String(album || ''));
+        const m = String(main || '');
+        if (!a.length) return 0;
+        let ai = 0, used = 0;
+        for (let i = 0; i < m.length && ai < a.length; i++) {
+            if (/\s/.test(m[i])) continue;
+            if (m[i] !== a[ai]) return 0;
+            ai += 1;
+            used = i + 1;
+        }
+        return ai === a.length ? used : 0;
+    }
+
+    function readSubTitleText(album) {
+        const pick = (sel) => {
+            try {
+                const el = document.querySelector(sel);
+                if (!el) return '';
+                let own = '';
+                for (const n of el.childNodes) { if (n.nodeType === 3) own += n.textContent; }
+                if (!own) own = el.getAttribute('title') || el.textContent || '';
+                return String(own).replace(/\s+/g, ' ').trim();
+            } catch (e) { return ''; }
+        };
+        let sub = pick('[class*="player-play-title__sub-title" i]');
+        if (!sub) {
+            const main = pick('h2[class*="player-play-title__title" i]') ||
+                pick('[class*="player-play-title" i] [class*="__title" i]');
+            if (main) {
+                const head = albumPrefixLen(main, album);
+                // 主标题 =「专辑名 + 版本 / 当期名」→ 只取后面那段；否则整句当期标题就是副标题
+                sub = head > 0 ? main.slice(head) : main;
+            }
+        }
+        sub = String(sub || '').replace(RUNTIME_TAIL_RE, '').replace(/^[\s\-—–_|·：:，,]+/, '').replace(/[\s\-—–_|·]+$/, '').trim();
+        if (sub.length < 1 || sub.length > 40) return '';
+        if (SUB_TITLE_NOISE_RE.test(sub)) return '';
+        if (isPureEpisodeLike(sub)) return '';
+        return sub;
+    }
+
+    // 判「简介标题与副标题一致」：去空白 + 去成对/常见标点 + 忽略大小写（如「仙逆」与《仙逆》）
+    function sameTitleLoose(a, b) {
+        const norm = (s) => String(s || '')
+            .replace(/[\s\u200b-\u200f\u2060\ufeff]/g, '')
+            .replace(/[《》〈〉「」『』（）()【】\[\]｛｝{}·．.。、,，\-—–_~～!！?？:：;'"“”‘’]/g, '')
+            .toLowerCase();
+        const x = norm(a);
+        return !!x && x === norm(b);
     }
 
     // v6.0 通用站兜底：结构化数据（JSON-LD）里常带 name / headline / episodeNumber，
@@ -4319,13 +4605,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // v10.1.15：时长不是集数。页面上「106分钟」「1小时46分」「第01集15:18」这类时长
         // 会和剧名挤在同一行，残留的裸数字会被当成集数（什么意思夫妇 → 什么意思夫妇106）。
         t = t.replace(/\d{1,4}\s*(?:分钟|小时|秒钟|秒)\s*(?:钟|左右)?/g, ' ').replace(/\s+/g, ' ').trim() || t;
-        // v6.8.49：第N季第M集/期 优先；单独的季号
+        // v6.8.49：第N季第M集/期 优先；单独的季号；v11.9.0.4.2.34 季号归入剧名，集数只留集号
         let m = t.match(/第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*([集话期章])?/);
-        if (m) return `第${m[1]}季第${m[2]}${m[3] || '集'}`;
+        if (m) return `第${m[2]}${m[3] || '集'}`;
         m = t.match(/第\s*(\d{1,3})\s*季(?!\s*第)/);
         if (m && !/第\s*\d+\s*[集话期章]/.test(t)) return `第${m[1]}季`;
-        m = t.match(/第\s*(\d{1,8})\s*([集话期章])/);
-        if (m) return `第${m[1]}${m[2]}`;
+        m = t.match(/第\s*(\d{1,8})\s*([集话期章])([上下]|[（(][上下一二两三四五六七八九十0-9]{1,4}[)）])?/);
+        if (m) return `第${m[1]}${m[2]}${m[3] || ''}`;
         // iyf / kubb / 部分站标题：「剧名-28-免费在线观看」或「剧名 28」
         m = t.match(/(?:^|[-—|_\s])0*(\d{1,3})(?=[-—|_\s](?:免费|在线|高清|正片|全集|更新|爱壹帆|酷播|$))/);
         if (m) {
@@ -4400,6 +4686,26 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             if (!text || text.length > 60) continue;
             const hit = extractEpisode(text, unitHint, true);
             if (hit) return hit;
+        }
+        return '';
+    }
+
+    // 选中选集项的整句文本（含当期小标题，如「第3期下 陈赫鹿晗上演陆地花泳」），
+    // 供专用分支填副标题；与 readDomEpisode 共用同一套盒子/选中态识别。
+    function readActiveItemText() {
+        const all = Array.from(document.querySelectorAll(EPISODE_BOX_SEL));
+        const boxes = all.filter(el => !all.some(o => o !== el && o.contains(el))).slice(0, 6);
+        for (const box of boxes) {
+            const hits = [];
+            const cand = Array.from(box.querySelectorAll('[class],[aria-current]')).slice(0, 400);
+            for (const el of cand) {
+                if (!hasStateClass(el)) continue;
+                const item = (el.matches && el.matches('li,a')) ? el : ((el.closest && el.closest('li,a')) || el);
+                if (hits.indexOf(item) < 0) hits.push(item);
+            }
+            if (hits.length !== 1) continue;
+            const text = String(hits[0].textContent || '').replace(/\s+/g, ' ').trim();
+            if (text && text.length <= 60) return text;
         }
         return '';
     }
@@ -5015,11 +5321,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         body = body.replace(/\s+/g, ' ').trim();
 
         let episode = '';
-        // v6.8.49：第N季第M集/期 优先识别，并从正文剥离季集，避免季号并进剧名
+        // v6.8.49：第N季第M集/期 优先识别；v11.9.0.4.2.34 季号归入剧名（如「王牌对王牌第7季」），
+        // episode 只保留集号，季号片段不从正文剥离，避免剧名丢季、集数变成「第七季第四期」。
         let seBody = body.match(/第\s*(\d{1,3})\s*季\s*第\s*0*(\d{1,4})\s*([集话期章])?/);
         if (seBody) {
-            episode = '第' + seBody[1] + '季第' + parseInt(seBody[2], 10) + (seBody[3] || '集');
-            body = body.replace(seBody[0], ' ').replace(/\s+/g, ' ').trim();
+            const seasonNo = seBody[1];
+            episode = '第' + parseInt(seBody[2], 10) + (seBody[3] || '集');
+            body = body.replace(seBody[0], '第' + seasonNo + '季').replace(/\s+/g, ' ').trim();
         }
         if (!episode) {
             const soloS = body.match(/第\s*(\d{1,3})\s*季(?!\s*第)/);
@@ -5466,13 +5774,40 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return String(config.customText || '').trim();
     }
 
+    // v11.9.0.4.2.37：全站排除短剧/竖屏短视频类型页（正片大站内的短剧专区、短视频内容页），不挂剧集标题。
+    // 仅依据 URL 专区路径段 或 详情页类型/分类标签判定；导航、推荐位里的短剧/短视频链接不计入，避免误伤正片。
+    function isShortVideoPage() {
+        try {
+            const u = String(location.href || '');
+            if (/\/(short|shorts|duanju|micro-?drama|vertical|duanju)\//i.test(u)) return true;
+            const tagSel = '[class*="genre" i],[class*="category" i],[class*="tag" i]';
+            const nodes = document.querySelectorAll(tagSel);
+            for (let i = 0; i < nodes.length && i < 30; i++) {
+                const el = nodes[i];
+                const t = (el.textContent || '').replace(/\s+/g, '').trim();
+                if (!/^(微?短剧|短视频)$/.test(t)) continue;
+                // 主导航/推荐容器通常含多个链接；向上三层内若有多链接容器，视为导航，跳过
+                let anc = el;
+                let navLike = false;
+                for (let j = 0; j < 3 && anc; j++) {
+                    if (anc.querySelectorAll && anc.querySelectorAll('a').length > 3) { navLike = true; break; }
+                    anc = anc.parentElement;
+                }
+                if (!navLike) return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
     function getEpisodeInfo() {
+        // v11.9.0.4.2.37：短剧/短视频类型页直接不显示剧集标题
+        if (isShortVideoPage()) return { title: '', episode: '', subtitle: '' };
         // v10.1.4：自定义文字只覆盖「剧名」，集数仍按页面识别并保留排版所需的集数标记。
         // 旧写法（非空即整体返回、episode 置空）会让竖排折列、集数补零等新规则整段失效。
         const info = getEpisodeInfoAuto();
         const custom = activeCustomText();
         if (!custom) return info;
-        return { title: custom, episode: info.episode || '' };
+        return { title: custom, episode: info.episode || '', subtitle: info.subtitle || '' };
     }
 
     // v10.1.17：统一出口。爱奇艺/国际站走 getIqSpecialInfo 是**提前 return** 的，
@@ -5500,8 +5835,37 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
 
 
+    // 全局通用规则（所有站点、含 B 站/YouTube/爱奇艺专用分支都走这一套）：
+    // 1) 集数归一化：混进剧名/符号/重复编号的集数串（如「01集 第01集 第」）按严格模式
+    //    重提规范集号，提不到规范格式则置空；
+    // 2) 剧名只保留作品名：episode 非空时剥掉剧名尾部残留的集数标记，集数由独立集数列承载；
+    //    episode 为空（集数唯一来源就是标题）时不剥，避免把集数一起丢掉。
+    function normalizeTitleEpisode(title, episode, unit) {
+        title = String(title || '');
+        episode = String(episode || '');
+        try {
+            if (episode) {
+                const epNorm = extractEpisode(episode, unit, true);
+                if (epNorm) episode = epNorm;
+                else if (!/^(第\s*\d{1,4}\s*[集话期章]|第\s*\d{1,3}\s*季(第\s*\d{1,4}\s*[集话期章])?|EP\s*\d{1,4}([上下])?|S\d{1,2}E\d{1,3}|\d{1,4})$/.test(episode.trim())) {
+                    episode = '';
+                }
+            }
+            if (title && episode) {
+                let t = title
+                    .replace(/\s*第\s*[0-9零一二两三四五六七八九十百]{1,7}\s*[集话期章]\s*$/, '')
+                    .replace(/\s*S\d{1,2}\s*E\d{1,3}\s*$/i, '')
+                    .replace(/\s*EP\s*\d{1,4}([上下])?\s*$/i, '')
+                    .replace(/\s*P\s*0*\d{1,4}\s*$/i, '')
+                    .trim();
+                if (hasMeaningfulTitle(t) && t.length >= 2) title = t;
+            }
+        } catch (e) {}
+        return { title, episode };
+    }
+
     function sanitizeDetect(info) {
-        const out = { title: (info && info.title) || '', episode: (info && info.episode) || '' };
+        const out = { title: (info && info.title) || '', episode: (info && info.episode) || '', subtitle: (info && info.subtitle) || '' };
         try {
             let page = String(document.title || '');
             // 剧名里残留的时长词一并剔掉
@@ -5529,11 +5893,66 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 }
             } catch (e) {}
         } catch (e) {}
+        // 全局通用：集数归一化 + 剧名剥尾部集数标记（专用分支与通用分支统一覆盖）
+        try {
+            const unit = unitHintOf(document.title) || unitHintOf(out.title) || '集';
+            const norm = normalizeTitleEpisode(out.title, out.episode, unit);
+            out.title = norm.title;
+            out.episode = norm.episode;
+            out.episode = localizeEpisode(out.episode, out.title);
+        } catch (e) {}
+        // 主副标题去重：副标题与主标题相同、或以主标题开头时，剥掉重复部分，以主标题为准
+        try {
+            // 先剥副标开头残留的集号段（腾讯「02:美人首(二)村妇…」「第3期下：李诞…」），
+            // 只留当期小标题；集号/上下集标记归到左侧集数列。
+            if (out.subtitle) {
+                let t = String(out.subtitle).trim();
+                const cn = '[零一二两三四五六七八九十百]{1,4}';
+                for (let i = 0; i < 3; i++) {
+                    const before = t;
+                    t = t.replace(new RegExp('^\\s*(?:第\\s*(?:\\d{1,4}|' + cn + ')\\s*[集话期章季][上下]?|\\bEP\\s*0*\\d{1,3}|\\bS\\s*\\d{1,2}\\s*[Eex]\\s*0*\\d{1,3})\\s*[:：]?', ''), '');
+                    t = t.replace(/^\s*\d{1,2}\s*[:：]\s*/, '');
+                    t = t.replace(/^\s*[上下]\s*[:：]\s*/, '');
+                    t = t.replace(/[（(][上下一二两三四五六七八九十0-9]{1,4}[)）]/g, '');
+                    t = t.replace(new RegExp('\\s*第\\s*(?:\\d{1,4}|' + cn + ')\\s*[集话期章季][上下]?\\s*$', ''), '');
+                    t = t.replace(/\s+/g, ' ').trim();
+                    if (t === before) break;
+                }
+                if (t && t.length >= 2) out.subtitle = t;
+            }
+            if (out.subtitle && out.title) {
+                const a = String(out.subtitle).replace(/\s+/g, '');
+                const b = String(out.title).replace(/\s+/g, '');
+                if (!b || a === b) out.subtitle = '';
+                else if (a.indexOf(b) === 0) {
+                    out.subtitle = String(out.subtitle).slice(String(out.title).length)
+                        .replace(/^[\s:：·|｜\-—–]+/, '').trim();
+                }
+            }
+        } catch (e) {}
         return out;
     }
 
+    // v11.9.0.4.2.29：识别结果按「URL + 标签标题」指纹缓存。播放页静止时（标题、集数不变）
+    // 每 2s 轮询仍要跑 readHeadTexts / readDomEpisode / 专用分支查询，是周期性 CPU 锯齿主因；
+    // 指纹未变直接复用上一轮识别结果，跳过整段 DOM 扫描。URL 或标签标题一变（切集/切页）指纹自动失效。
+    // v11.9.0.4.2.37：SPA 换集时播放器头部文字先变、URL/标签标题可能滞后刷新，仅靠前两者会命中旧副标；
+    // 补一段轻量标题摘要参与指纹，头部整句一变即失效重扫。
+    function quickHeadDigest() {
+        try {
+            // 复用各站标题节点扫描：覆盖腾讯 player-play-title/intro-title、爱奇艺 webHead_titleView
+            // 等播放器内标题，换集/换页只要头部整句一变，摘要即失效重扫。
+            const heads = readHeadTexts();
+            return heads.slice(0, 8).join('|').slice(0, 300);
+        } catch (e) { return ''; }
+    }
+    let detectCache = { key: '', info: null };
     function getEpisodeInfoAuto() {
-        return sanitizeDetect(getEpisodeInfoAutoRaw());
+        const detectKey = String(location.href || '') + '||' + String(document.title || '') + '||' + quickHeadDigest();
+        if (detectCache.info && detectCache.key === detectKey) return detectCache.info;
+        const info = sanitizeDetect(getEpisodeInfoAutoRaw());
+        detectCache = { key: detectKey, info: info };
+        return info;
     }
     function getEpisodeInfoAutoRaw() {
 
@@ -5564,6 +5983,16 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     const unit = unitHintOf(document.title) || '集';
                     sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
                 }
+                // 当期整句小标题：取选中选集项整句（如「第3期下 陈赫鹿晗上演陆地花泳」）；
+                // 去掉集数片段后若只剩空（选项只有期号），则不填副标题。
+                const activeText = readActiveItemText();
+                if (activeText) {
+                    const rest = activeText
+                        .replace(/第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章][上下]?/g, '')
+                        .replace(/EP\s*\d{1,4}([上下])?/gi, '')
+                        .trim();
+                    if (rest && activeText !== sp.title) sp.subtitle = activeText;
+                }
                 return sp;
             }
         }
@@ -5588,19 +6017,53 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 若副标题前没有集数可切（head 未渲染期号），document.title 解析出的更短剧名
         // 且正好是它的前缀时，说明标题区被副标题污染，取更干净的那个。
         const pageOk = !isJunkSource(page);
-        const fromPage = pageOk ? cleanTitle(page.split(/第\s*\d{1,8}\s*[集话期章]/)[0] || page) : '';
+        // 腾讯/优酷等标题用 _ 拼接：作品名_当期小标题_平台；先取首段，再剥尾部集号（季号归入剧名，不切）
+        const pageSeg = String(page).split(/[_|｜丨]/)[0] || '';
+        const fromPageRaw = pageSeg.split(/第\s*\d{1,8}\s*[集话期章]/)[0] || pageSeg;
+        const fromPage = pageOk ? cleanTitle(fromPageRaw) : '';
         const ld = readJsonLdInfo(); // v6.0 通用站结构化数据兜底
 
+        // 当期小节目标题特征：纯享版/完整版/《剧目》/解说/预告/花絮/片段等；
+        // 命中这类的播内标题不是作品名，应让位于标题首段解析出的作品名。
+        const CUR_TITLE_RE = /纯享版|纯享|完整版|全集|抢先|会员专享|剧情解说|解说|reaction|纯cut|预告|花絮|片段|看点|彩蛋|加更|抢先看|上集|下集|《[^》]{2,20}》/;
         let title = '';
-        for (const h of heads) {
-            const c = cleanTitle(h);
-            if (c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c)) { title = c; break; }
+        let subtitle = '';
+        const headsClean = heads.map(cleanTitle).filter((c) => c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c));
+        let headTitle = headsClean[0] || '';
+        // 播内当期小标题候选：heads 中命中当期特征、且不与作品名重复的条目
+        const currentHead = headsClean.find((c) => CUR_TITLE_RE.test(c) && c !== headTitle) || '';
+        const pageIsWork = fromPage.length >= 2 && !isPureEpisodeLike(fromPage) && !PLACEHOLDER_TITLE_RE.test(fromPage) && !CUR_TITLE_RE.test(fromPage);
+        const headIsCurrent = !!headTitle && CUR_TITLE_RE.test(headTitle);
+        // 作品名优先：标题首段是干净作品名、而播内首条是当期小标题时，取作品名；播内标题落为副标题
+        if (pageIsWork && headIsCurrent) { title = fromPage; subtitle = headTitle; }
+        else title = headTitle;
+        // 副标题优先：播放器窗口内 player-play-title 容器的完整当期标题整句（保留集号前缀与整句，不拆段）；
+        // 排除 __title / __sub-title 子节点，避免只取到后半段营销语。
+        if (!subtitle) {
+            for (let i = 0; i < heads.length; i++) {
+                const c = cleanTitle(heads[i]);
+                const cls = String(((lastHeadCands[i] || {}).cls) || '');
+                if (!c || c.length > 120) continue;
+                if (/player-play-title/i.test(cls) && !/__title|__sub-title/i.test(cls)) { subtitle = c; break; }
+            }
+        }
+        // 回退：heads 中命中当期特征、非作品名的条目
+        if (!subtitle && currentHead) subtitle = currentHead;
+        // 回退：选中选集项整句（含当期小标题，如「第4期(一) 沈腾岳云鹏遭淋雨惩罚暴击」）
+        if (!subtitle) {
+            const activeText = readActiveItemText();
+            if (activeText) {
+                const rest = activeText
+                    .replace(/第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章][上下]?/g, '')
+                    .trim();
+                if (rest) subtitle = activeText;
+            }
         }
         if (!title && ld.name) {
             const c = cleanTitle(ld.name);
             if (c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c)) title = c;
         }
-        if (!title && fromPage.length >= 2 && !isPureEpisodeLike(fromPage) && !PLACEHOLDER_TITLE_RE.test(fromPage)) title = fromPage;
+        if (!title && pageIsWork) title = fromPage;
         // 标题区被副标题/占位污染时，document.title 解析出的更短剧名更干净
         if (title && fromPage.length >= 2 && fromPage.length < title.length && title.indexOf(fromPage) === 0) {
             title = fromPage;
@@ -5648,6 +6111,39 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } catch (e) {}
 
+        // v11.9.0.4.2.36：整句标题「剧名 第5期(一) 当期小标题」（如爱奇艺 webHead_titleView）：
+        // 直接遍历原始 heads（cleanTitle 会把集数后的小标题当尾巴丢掉）。以最后一个季/集号标记为界，
+        // 取其后的文本作小标题（不依赖剧名精确匹配，避免零宽/空格导致剧名前缀残留）；再剥上下集括号与剧名残留前缀。
+        if (!subtitle) {
+            const epRe = /第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章季][上下]?/g;
+            const stripZero = (s) => String(s || '').replace(/[\u200B\u200C\u200D\u2060\u2009\u00A0\u3000\s]/g, '');
+            for (const h of heads) {
+                const raw = String(h || '').replace(/\s+/g, ' ').trim();
+                if (!raw || raw.length > 120) continue;
+                let m, last = null;
+                epRe.lastIndex = 0;
+                while ((m = epRe.exec(raw)) !== null) last = m;
+                if (!last) continue;
+                let tail = raw.slice(last.index + last[0].length)
+                    .replace(/[（(][上下一二两三四五六七八九十0-9]{1,4}[)）]/g, ' ')
+                    .replace(/\bEP\s*0*\d{1,3}\b/gi, ' ')
+                    .replace(/\bS\s*\d{1,2}\s*[Eex]\s*0*\d{1,3}\b/gi, ' ')
+                    .replace(/\s+/g, ' ').trim();
+                // 双保险：容错剥掉仍残留的剧名前缀（忽略零宽/空格差异）
+                if (title && tail) {
+                    const tn = stripZero(title);
+                    const rn = stripZero(tail);
+                    if (tn && rn.indexOf(tn) === 0) {
+                        tail = tail.slice(tail.length - (rn.length - tn.length)).trim();
+                    }
+                }
+                if (tail && tail.length >= 2 && !isPureEpisodeLike(tail) && !PLACEHOLDER_TITLE_RE.test(tail)) {
+                    subtitle = tail;
+                    break;
+                }
+            }
+        }
+
         // v10.1.10：续集编号别丢。爱奇艺刷新后播放器标题区先挂系列名/上一部（辣警狂花），
         // 标签标题却仍是「辣警狂花3-电影-完整版视频在线观看」，于是刷新前后显示不同（尾数字 3 被吃掉，
         // 正是 10.1.2 修过的那个老问题在另一条取数路径上复发）。
@@ -5690,22 +6186,25 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } catch (e) {}
 
-        return { title, episode };
+        return { title, episode, subtitle };
     }
-
     let lastRenderedText = null;
     let lastRenderedDomText = null; // v6.8.69：列盒渲染后的 DOM 文本快照，用于判断“文本未变”，避免每 2 秒重排列盒
     let lastSeenUrl = ''; // v12.7.3：记录上次识别时的 URL，SPA 切视频/切页面时重置稳定度缓存，避免旧标题残留
     // v6.8.73：初值改 false —— 挂载时还没有文本，按「有内容」渲染会在画面中间闪一个空框
     let overlayHasText = false;
     let lastHasTextAt = Date.now(); // v6.8.60：最近一次识别到文本的时间，空结果宽限内不隐藏，防整条闪没
-    let detectState = { title: '', episode: '', source: '' };
+    let detectState = { title: '', episode: '', subtitle: '', source: '' };
 
     // 识别状态回显：爱奇艺改版导致选择器失配时，用户在面板上能直接看到“未识别到”，
     // 而不是对着一个空白框猜是脚本坏了还是网站变了。
     // v10.1.9：面板内诊断。控制台信息会被爱奇艺自己的日志冲掉，这里直接把「剧名是从哪读到的」
     // 摊在设置面板底部：标签标题 / 标题区候选 / JSON-LD / 爱奇艺专用解析 / 旧覆盖清扫结果。
+    // 诊断扫描结果缓存：全文档 querySelectorAll('*') 较重，URL/标题不变就复用，避免面板开着时每 2 秒重扫一遍大页面
+    let diagCache = { key: '', text: '' };
     function buildDiagText() {
+        const diagKey = String(location.href || '') + '|' + String(document.title || '');
+        if (diagCache.key === diagKey && diagCache.text) return diagCache.text;
         const clip = (s, n) => {
             s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
             return s.length > n ? s.slice(0, n) + '…' : s;
@@ -5713,7 +6212,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const out = [];
         out.push('诊断 v' + (function(){ try { return (GM_info && GM_info.script && GM_info.script.version) || '10.1.18'; } catch (e) { return '10.1.18'; } })() + '｜标签标题：' + clip(document.title, 38));
         let heads = [];
-        try { heads = readHeadTexts().slice(0, 3).map((h) => clip(h, 22)).filter(Boolean); } catch (e) {}
+        try {
+            const raw = readHeadTexts().slice(0, 3);
+            heads = raw.map((h, i) => {
+                const m = lastHeadCands[i] || {};
+                const tag = m.tag ? (m.tag + (m.cls ? '.' + m.cls : '')) : '';
+                const zone = m.inPlayer === true ? '播内' : '区外';
+                return clip(h, 20) + (tag ? '〔' + tag + '·' + zone + '〕' : '');
+            }).filter(Boolean);
+        } catch (e) {}
         out.push('标题区：' + (heads.length ? heads.join(' / ') : '—'));
         let ld = '';
         let iq = '';
@@ -5723,6 +6230,166 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             iq = (s && s.title) ? clip(String(s.title) + ' ' + String(s.episode || ''), 22) : '';
         } catch (e) {}
         out.push('JSON-LD：' + (ld || '—') + '　爱奇艺专用：' + (iq || '—'));
+        try {
+            out.push('识别结果：剧名：' + clip(detectState.title, 20) + '　集数：' + clip(detectState.episode, 12) + '　副标：' + clip(detectState.subtitle, 20));
+        } catch (e) {}
+        // 诊断：枚举简介区短中文标题元素（不依赖 class 关键词），补出未被选择器覆盖的候选及其标签/class/href
+        try {
+            const root = (typeof findPlayerRoot === 'function') ? findPlayerRoot() : null;
+            const directText = (el) => {
+                let s = '';
+                for (const n of el.childNodes) { if (n.nodeType === 3) s += n.textContent; }
+                return s.replace(/\s+/g, ' ').trim();
+            };
+            const docs = [{ doc: document, tag: '页' }];
+            try {
+                document.querySelectorAll('iframe').forEach((ifr, i) => {
+                    const idoc = getSameOriginIframeDoc(ifr);
+                    if (idoc) docs.push({ doc: idoc, tag: '帧' + i });
+                });
+                const walkShDocs = (r, acc) => {
+                    Array.from(r.children || []).forEach((el) => {
+                        if (el.shadowRoot) { acc.push({ doc: el.shadowRoot, tag: '影' }); walkShDocs(el.shadowRoot, acc); }
+                        else walkShDocs(el, acc);
+                    });
+                };
+                walkShDocs(document, docs);
+            } catch (e) {}
+            const NAV_CLS = /nav|channel|menu|header|breadcrumb|sidebar|sub-nav|all-text|logo|quick_pop|quick_item|quick_app|app_item|create_pop|mod_quick|quick_link|quick_text|create_pop_mid|mod_search|search-wrap|rank-icon/i;
+            const stripBtn = (s) => String(s || '').replace(/简介|详情|选集|相关推荐|播放列表|关注|加追|收藏|下载|客户端播放|客户端|立即体验|查看更多|查看全部/g, '').replace(/\s+/g, ' ').trim();
+            const NOISE = /登录|特权|推荐|礼包|历史|多端|个性|互动|游戏|下一个|弹幕|高清|准高清|SDR|字幕|语言|体育|生活|资讯|娱乐|美食|影视|综艺|短剧|动漫|少儿|纪录片|新闻|电影|剧集|电视剧|喜剧|剧情|内地|首页|会员|频道|宠物|20\d{2}|人已评|已评|SVIP|VIP|开通|抢先看|中视频|播客|全网搜|热搜|快捷|创作|桌面|添加|特惠|助力|变现|收益|激励|浏览器|搜狗|应用|扶持|作者|全\d+期|更新至/;
+            const seenTxt = new Set();
+            const collected = [];
+            for (const entry of docs) {
+                const doc = entry.doc;
+                let nodes;
+                try { nodes = doc.querySelectorAll('*'); } catch (e) { continue; }
+                for (const el of nodes) {
+                    const tag = el.tagName.toLowerCase();
+                    if (/svg|script|style|noscript|iframe|path|g|img|br|meta|link/.test(tag)) continue;
+                    if (entry.doc === document && root && root.contains(el)) continue;
+                    const cls0 = String(el.className || '');
+                    if (NAV_CLS.test(cls0)) continue;
+                    const dt = directText(el);
+                    let txt = stripBtn(dt || String(el.textContent || ''));
+                    if (txt.length > 16) txt = txt.slice(0, 16);
+                    if (txt.length < 2) continue;
+                    if (!/[一-鿿]/.test(txt)) continue;
+                    if (/^\d{1,2}:\d{2}/.test(txt)) continue;
+                    if (NOISE.test(txt)) continue;
+                    if (seenTxt.has(txt)) continue;
+                    seenTxt.add(txt);
+                    const cls = cls0.slice(0, 26);
+                    const href = tag === 'A' ? String(el.getAttribute('href') || '').slice(0, 24) : '';
+                    const score = (txt.length <= 12) ? 0 : 1;
+                    collected.push({ score, line: '[' + entry.tag + ']' + tag + '.' + cls + (href ? '@' + href : '') + '=' + clip(txt, 12) });
+                }
+            }
+            collected.sort((a, b) => a.score - b.score);
+            const cand = collected.slice(0, 30).map((x) => x.line);
+            lastDetailScan = cand;
+            out.push('详情扫描：' + (cand.length ? cand.join(' / ') : '—'));
+            // 标题容器专项：h1-h6 / class 含 title/head/name/album/cover/series 的元素，单列避免被导航 header 黑名单误杀
+            try {
+                const headCands = []; const hcSeen = new Set();
+                document.querySelectorAll('h1,h2,h3,h4,[class*="title" i],[class*="album" i],[class*="cover" i],[class*="series" i],[class*="head" i]').forEach((el) => {
+                    const tag = el.tagName.toLowerCase();
+                    const cls0 = String(el.className || '');
+                    const t = stripBtn(el.textContent);
+                    if (!t || t.length > 20 || !/[一-鿿]/.test(t)) return;
+                    const key = tag + '.' + cls0 + '=' + t;
+                    if (hcSeen.has(key)) return; hcSeen.add(key);
+                    headCands.push(tag + '.' + cls0.slice(0, 22) + '=' + clip(t, 12));
+                });
+                if (headCands.length) out.push('标题容器：' + headCands.slice(0, 20).join(' / '));
+            } catch (e) {}
+            // 简介标题专项：直接核验右侧简介区选择器命中情况与取到的文本
+            // （详情扫描的 NOISE 含 20\d{2}，会把「2026腾讯视频星光大赏」这类带年份专辑名整行误杀）
+            try {
+                const intro = [];
+                document.querySelectorAll('div[class*="intro-title" i][title], [data-mvp-identifier="intro"]').forEach((el) => {
+                    const attr = String(el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+                    const body = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+                    intro.push(clip(attr || body, 16) + '←attr' + (attr && body.indexOf(attr) === 0 && body.length > attr.length ? '+尾' + clip(body.slice(attr.length), 8) : ''));
+                });
+                out.push('简介标题：' + (intro.length ? intro.slice(0, 6).join(' / ') : '未命中'));
+            } catch (e) {}
+            // 内嵌数据专项：枚举全局数据对象里的中文字段，定位未渲染进 DOM 的作品名
+            try {
+                const arr = [];
+                const seenObj = new Set();
+                const walk = (o, depth) => {
+                    if (!o || typeof o !== 'object' || depth > 3) return;
+                    if (seenObj.has(o)) return; seenObj.add(o);
+                    if (Array.isArray(o)) { o.slice(0, 8).forEach((x) => walk(x, depth + 1)); return; }
+                    for (const kk in o) {
+                        let v; try { v = o[kk]; } catch (e) { continue; }
+                        if (typeof v === 'string') { if (/[一-鿿]/.test(v) && v.length <= 16) arr.push(kk + '=' + v); }
+                        else if (v && typeof v === 'object') walk(v, depth + 1);
+                    }
+                };
+                const roots = [];
+                ['__VINFO_DATA__', '__INITIAL_STATE__', '__INJECT_HEAD_DATA__', '__STARTUP_CONFIG__'].forEach((k) => { try { if (window[k]) roots.push(window[k]); } catch (e) {} });
+                for (const k in window) {
+                    if (!/data|state|info|cover|album|play|meta|vinfo/i.test(k)) continue;
+                    try { const v = window[k]; if (v && typeof v === 'object' && !Array.isArray(v)) roots.push(v); } catch (e) {}
+                }
+                roots.forEach((r) => walk(r, 0));
+                const uniq = [...new Set(arr)].slice(0, 12);
+                if (uniq.length) out.push('内嵌数据：' + uniq.join(' / '));
+            } catch (e) {}
+            // 可见文本兜底：直接读页面已渲染文本块，暴露 class 探测不到的简介标题
+            try {
+                const findEl = (txt) => {
+                    const core = txt.replace(/第\s*\d+\s*[季期集]|\d+\s*季/g, '').trim();
+                    const needle = core || txt;
+                    const HRE = /title|head|album|name|series|cover/i;
+                    let best = null, bestTitle = null;
+                    document.querySelectorAll('*').forEach((el) => {
+                        if (/svg|script|style|iframe|path|g|img|br|meta|link/.test(el.tagName.toLowerCase())) return;
+                        const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+                        if (!t || t.length > 24 || !t.includes(needle)) return;
+                        const cls = String(el.className || '');
+                        const tlen = t.length;
+                        if (HRE.test(cls)) {
+                            if (!bestTitle || tlen < (bestTitle.textContent || '').replace(/\s+/g, ' ').trim().length) bestTitle = el;
+                        } else if (!best || tlen < (best.textContent || '').replace(/\s+/g, ' ').trim().length) best = el;
+                    });
+                    return bestTitle || best;
+                };
+                const lines = String(document.body.innerText || '').split(/\n/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+                const seen2 = new Set(); const vis = [];
+                for (const ln of lines) {
+                    const txt = stripBtn(ln);
+                    if (txt.length < 2 || txt.length > 20) continue;
+                    if (!/[一-鿿]/.test(txt)) continue;
+                    if (NOISE.test(txt)) continue;
+                    if (seen2.has(txt)) continue;
+                    seen2.add(txt);
+                    const el = findEl(ln);
+                    const cls = el ? (el.tagName.toLowerCase() + '.' + String(el.className || '').slice(0, 22)) : '—';
+                    vis.push(clip(txt, 12) + '〔' + cls + '〕');
+                    if (vis.length >= 12) break;
+                }
+                if (vis.length) out.push('可见文本：' + vis.join(' / '));
+            } catch (e) {}
+        } catch (e) { out.push('详情扫描：err'); }
+        try {
+            const ifrs = Array.from(document.querySelectorAll('iframe'));
+            let same = 0, cross = 0;
+            const frames = ifrs.map((f, i) => {
+                let ok = false;
+                try { ok = !!(f.contentDocument || (f.contentWindow && f.contentWindow.document)); } catch (e) { ok = false; }
+                if (ok) same++; else cross++;
+                const src = (f.getAttribute('src') || '').replace(/^https?:\/\//, '').slice(0, 22);
+                return '#' + i + (ok ? '同' : '跨') + ':' + src;
+            });
+            let shadows = 0;
+            const walkSh = (root) => { Array.from(root.children || []).forEach((el) => { if (el.shadowRoot) { shadows++; walkSh(el.shadowRoot); } else walkSh(el); }); };
+            walkSh(document);
+            out.push('环境：iframe ' + ifrs.length + '（同域' + same + '/跨域' + cross + '） 阴影节点 ' + shadows);
+            if (frames.length) out.push('帧地址：' + frames.join('  '));
+        } catch (e) { out.push('环境：err'); }
         out.push('旧覆盖：' + (purgeReport && purgeReport.hit ? ('已清 ' + purgeReport.hit + ' 条') : '无'));
         const d = layoutDbg || {};
         out.push('布局：字号' + (d.fs || '—') + ' 屏高' + (d.vh || '—') + ' 估算步进' + (d.step || '—') +
@@ -5730,7 +6397,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             ' 共' + (d.cells || '—') + '格 ' + (d.cols || 0) + '列' +
             (d.heights && d.heights.length ? (' 列高' + d.heights.join('/')) : '') +
             (d.top ? (' 顶' + d.top) : '') + (d.flex ? ' FLEX' : ' 非FLEX'));
-        return out.join('\n');
+        diagCache = { key: diagKey, text: out.join('\n') };
+        return diagCache.text;
     }
 
     function refreshDetectState() {
@@ -5839,12 +6507,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     const gap = Math.max(0, maxH - h);
                     c.style.boxSizing = 'content-box';
                     if (hostIsFlex) {
-                        c.style.alignSelf = i === 0 ? 'center' : 'flex-end';
+                        // 右列对齐方式跟随首列，不单独落底：首列居中则右列居中，首列顶对齐则右列顶对齐
+                        c.style.alignSelf = i === 0 ? 'center' : cols[0].style.alignSelf;
                         c.style.paddingTop = '0';
                     } else if (i === 0) {
                         c.style.paddingTop = Math.floor(gap / 2) + 'px';
                     } else {
-                        c.style.paddingTop = gap + 'px';
+                        // 右列垂直位置跟随首列（同一份 padding-top），左右对齐规则一致
+                        c.style.paddingTop = cols[0].style.paddingTop || Math.floor(gap / 2) + 'px';
                     }
                 });
             } catch (e) { /* ignore */ }
@@ -5876,14 +6546,24 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // v10.1.19：把竖排文本切成「字格单元」。2~3 个字母数字的短词算 1 格（与渲染的
     // .evt-combine 一一对应），其余每个字符各 1 格；空白直接吃掉（与 verticalCellCount 一致）。
     function verticalUnits(text) {
-        const flat = String(text || '')
-            .replace(/[\u200b-\u200f\u2060\ufeff]+/g, '')
+        // v11.9.0.4.2.23：副标题段（\u2061 之后）独立成列，不参与剧名切列
+        let src = String(text || '');
+        const subCut = src.indexOf('\u2061');
+        if (subCut >= 0) src = src.slice(0, subCut);
+        const flat = src
+            .replace(/[\u200b-\u200f\u2060\u2061\ufeff]+/g, '')
             .replace(/\s+/g, '');
         const chars = Array.from(flat);
         const out = [];
         const merge = config.combineShortWords !== false;
         for (let i = 0; i < chars.length; i++) {
             const ch = chars[i];
+            // v10.1.20：括号单字整组当一个字格单元，禁止把「（上）」切到两列
+            if (merge && bracketRunAt(chars, i)) {
+                out.push({ text: chars.slice(i, i + 3).join(''), cells: 1, bracket: true });
+                i += 2;
+                continue;
+            }
             if (merge && /[A-Za-z0-9]/.test(ch)) {
                 let j = i;
                 while (j < chars.length && /[A-Za-z0-9]/.test(chars[j])) j++;
@@ -6166,30 +6846,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     function episodeNumberText(ep) {
         const raw = String(ep || '').trim();
         if (!raw) return '';
-        // v6.8.67：
-        // - 仅「剧集数」（集/话/章、EP、SxxEyy 的 E）补零 → 第01集、EP01
-        // - 「季」「期」不补零，且完整保留 → 第1季、第1期
-        // - 其它规则不变
-
-        // 第N季第M集/话/章
-        const seTag = raw.match(/第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*([集话章])?/);
-        if (seTag) return '第' + parseInt(seTag[1], 10) + '季第' + parseInt(seTag[2], 10) + (seTag[3] || '集');
-
-        // 第N季第M期（期不补零）
-        const seQi = raw.match(/第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*期/);
-        if (seQi) return '第' + parseInt(seQi[1], 10) + '季第' + parseInt(seQi[2], 10) + '期';
-
-        // 单独第N季（不补零）
-        const soloSeason = raw.match(/^第\s*(\d{1,3})\s*季$/);
-        if (soloSeason) return '第' + parseInt(soloSeason[1], 10) + '季';
-
-        // 第N期（不补零，完整保留）
-        const qiTag = raw.match(/^第\s*(\d{1,4})\s*期$/);
-        if (qiTag) return '第' + parseInt(qiTag[1], 10) + '期';
-
-        // 第N集/话/章（补零）
-        const jiTag = raw.match(/^第\s*(\d{1,4})\s*([集话章])$/);
-        if (jiTag) return '第' + parseInt(jiTag[1], 10) + jiTag[2]; // v10.1.15：不补零，第6期就是第6期
+        // v6.8.67 / v11.9.0.4.2.35：集/话/期/章/季 统一按「集」的显示规则——去前导零、单位字保留、不补零；
+        // 不再为「期」「季」单独开分支。EP / SxxEyy 走外文标志规则。
 
         // EP7 / EP7上 / EP 07（补零，保留上/下）
         const epTag = raw.match(/^EP\s*(\d{1,4})\s*([上下])?$/i);
@@ -6203,19 +6861,22 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             return s;
         }
 
-        // 纯数字集数（补零）
-        const pure = raw.match(/^0*(\d{1,4})$/);
-        if (pure) return String(parseInt(pure[1], 10)); // v10.1.15：不补零
+        // 第N季第M单位（集/话/期/章/季）
+        const seCn = raw.match(/^第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*([集话期章季])?$/);
+        if (seCn) return '第' + parseInt(seCn[1], 10) + '季第' + parseInt(seCn[2], 10) + (seCn[3] || '集');
 
-        // 中文数字集数
-        const cn = { 一: '1', 二: '2', 三: '3', 四: '4', 五: '5', 六: '6', 七: '7', 八: '8', 九: '9', 十: '10' };
-        const plain = raw.replace(/^第\s*/, '').replace(/\s*(集|话|期|章)\s*$/, '').trim();
-        if (cn[plain]) {
-            // 若原串带「期」则不补零且保留期；带集/话/章则补零
-            if (/期\s*$/.test(raw)) return '第' + cn[plain] + '期';
-            if (/[集话章]\s*$/.test(raw)) return '第' + String(parseInt(cn[plain], 10)) + raw.match(/[集话章]/)[0];
-            return pad2(cn[plain]);
-        }
+        // 第N单位：集/话/期/章/季 同一规则，parseInt 去前导零、单位保留（不补零）
+        const solo = raw.match(/^第\s*(\d{1,4})\s*([集话期章季])$/);
+        if (solo) return '第' + parseInt(solo[1], 10) + solo[2];
+
+        // 纯数字集数（不补零）
+        const pure = raw.match(/^0*(\d{1,4})$/);
+        if (pure) return String(parseInt(pure[1], 10));
+
+        // 中文数字集数：识别层 localizeEpisode 已按中文标题转成一/二…，这里原样保留，
+        // 不再压回阿拉伯数字（否则「第三期」会被显示成「第3期」）；中文单字本就占一字位。单位含季。
+        const plain = raw.replace(/^第\s*/, '').replace(/\s*(集|话|期|章|季)\s*$/, '').trim();
+        if (/^[零一二两三四五六七八九十百]{1,4}$/.test(plain)) return raw;
 
         // 其它：原样返回（不强制补零）
         return raw;
@@ -6342,13 +7003,17 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             } else {
                 mainCols = mainText;
             }
-            const colTexts = String(mainCols || '').split('\n')
+            // 长标题（YouTube/B站等）按整句均分两侧：四句 2-2、三句 2-1；均分布局两端分列，不跟随位置钉单边
+            const sentParts = splitSentences(mainText);
+            const longMulti = sentParts.length >= 2 && verticalCellCount(mainText) >= 10;
+            const colTexts = (longMulti ? splitSentencesTwoSides(mainText) : String(mainCols || ''))
+                .split('\n')
                 .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
             // v10.1.12：末列要给集数格留位置。56px 那张图里「第01集」被挤掉最后那个「集」，
             // 单独跑到第二列顶上——就是末列排满后集数格再撑出去。这里先算一遍，
             // 末列字数 + 集数格数超过单列容量时，多切一列重排。
-            if (epRaw && colTexts.length) {
+            if (epRaw && colTexts.length && !longMulti) {
                 const epCells = epKind === 'tag' ? 2 : 1;
                 const lastCells = verticalCellCount(colTexts[colTexts.length - 1]);
                 if (lastCells + epCells > perColNow) {
@@ -6364,23 +7029,25 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
             layoutDbg.cols = colTexts.length;
 
+            const subtitle = (typeof currentParts === 'function') ? (currentParts().subtitle || '') : '';
             const restColAlign = config.centerRestCols !== false && isVert;
-            // v6.8.64：集数不再单独起列。仅当剧名本身需要多列时才走列盒；
-            // 压缩后的 EP/数字追加到最后一列，避免集数独自占一列。
-            if (restColAlign && colTexts.length >= 2) {
+            // 竖排：剧名多列，或带集数/小标题时都走列盒；集数/小标题独立成副列，不挤在剧名列里。
+            if (restColAlign && colTexts.length >= 1 && (epRaw || subtitle || colTexts.length >= 2)) {
                 // 多列竖排：列盒 + padding-top 物理落底（爱奇艺/iq.com 会定时重写样式，transform 易被冲掉）
                 layoutColsMode = true;
                 const colEls = [];
+                const mainCols = [];
                 // v10.1.14：列盒统一塞进自建 flex 容器，靠 CSS 交叉轴对齐落底。
                 // 原来靠「宿主是否 flex + padding 量高度差」，宿主一旦是 block 或被站点改写，
                 // align-items/align-self 全部失效，第二列就永远顶在最上面。
                 const colWrap = document.createElement('span');
                 colWrap.className = 'evt-cols';
-                colWrap.style.cssText = 'display:flex !important;flex-direction:column !important;align-items:flex-end !important;gap:' +
-                    Math.max(0, Number(config.columnGap) || 0) + 'px !important;width:fit-content;';
-                colTexts.forEach((ct, i) => {
+                // 竖排左右两端分列：剧名列贴左、集数/小标题列贴右，容器撑满播放器宽度；右列对齐规则跟随首列
+                colWrap.style.cssText = 'display:flex !important;flex-direction:column !important;justify-content:space-between !important;align-items:center !important;gap:' +
+                    Math.max(0, Number(config.columnGap) || 0) + 'px !important;width:100%;';
+                colTexts.forEach((ct) => {
                     const col = document.createElement('span');
-                    col.className = 'evt-col' + (i === 0 ? ' evt-col-first' : ' evt-col-rest');
+                    col.className = 'evt-col evt-col-first';
                     col.style.cssText = [
                         'display:block',
                         'flex:0 0 auto',
@@ -6389,17 +7056,57 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         'text-align:inherit',
                         'box-sizing:content-box',
                     ].join(';');
-                    if (i === colTexts.length - 1 && epRaw) {
-                        if (ct) {
-                            if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.appendChild(document.createTextNode(ct));
-                        }
-                        appendEpCell(col, epRaw, epKind);
-                    } else {
-                        if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.textContent = ct;
-                    }
-                    colWrap.appendChild(col);
-                    colEls.push(col);
+                    if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.textContent = ct;
+                    mainCols.push(col);
                 });
+                const hasSub = !!subtitle;
+                // 集数列：无独立副标时独立成副侧列；有副标时并入主列首列，与剧名同侧，避免被两端分列顶到中央
+                let epCol = null;
+                if (epRaw && !hasSub) {
+                    epCol = document.createElement('span');
+                    epCol.className = 'evt-col evt-col-rest';
+                    epCol.style.cssText = [
+                        'display:block',
+                        'flex:0 0 auto',
+                        'min-width:1.05em',
+                        'white-space:pre',
+                        'text-align:inherit',
+                        'box-sizing:content-box',
+                    ].join(';');
+                    appendEpCell(epCol, epRaw, epKind);
+                }
+                // 副标题整句独立成副侧列；长副标按单列容量自动折第二列，不允许单列长句撑出窗口。
+                let subCols = [];
+                if (subtitle) {
+                    const subLines = (config.layout === 'vertical'
+                        ? String(splitTextIntoColumns(subtitle, maxAutoColumns(), perColNow) || '')
+                        : subtitle)
+                        .split('\n').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+                    subLines.forEach((s) => {
+                        const col = document.createElement('span');
+                        col.className = 'evt-col evt-col-rest';
+                        col.style.cssText = [
+                            'display:block',
+                            'flex:0 0 auto',
+                            'min-width:1.05em',
+                            'white-space:pre',
+                            'text-align:inherit',
+                            'box-sizing:content-box',
+                        ].join(';');
+                        if (config.layout === 'vertical') appendVerticalOrientedText(col, s);
+                        else col.textContent = s;
+                        subCols.push(col);
+                    });
+                }
+                // 有独立副标时，集数并入主列首列（与剧名同侧）
+                if (epRaw && hasSub && mainCols[0]) appendEpCell(mainCols[0], epRaw, epKind);
+                // 归属规则：有独立副标题时，剧名+集数在主侧、播内整句在对侧；
+                // 主副一致（无独立副标）时，集数移到对侧。靠右位置整体镜像。
+                const mainGroup = mainCols;
+                const restGroup = hasSub ? subCols : (epCol ? [epCol] : []);
+                const mirror = config.position === 'right';
+                const ordered = mirror ? restGroup.concat(mainGroup) : mainGroup.concat(restGroup);
+                ordered.forEach((c) => { colWrap.appendChild(c); colEls.push(c); });
                 titleEl.appendChild(colWrap);
                 try { titleEl._etsColWrap = colWrap; } catch (e) {}
                 alignVerticalColumnsBottom(titleEl, colEls);
@@ -6550,8 +7257,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     // v6.8.49：集数已含季号时，剧名里的「第N季」去掉，避免季号重复显示
     function cleanTitleSeason(title, episode) {
-        if (!title || !episode || !/^第\s*\d+\s*季/.test(episode)) return title;
-        const cleaned = title.replace(/第\s*\d+\s*季\s*/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!title || !episode || !/^第\s*[0-9零一二两三四五六七八九十百]+\s*季/.test(episode)) return title;
+        const cleaned = title.replace(/第\s*[0-9零一二两三四五六七八九十百]+\s*季\s*/g, ' ').replace(/\s+/g, ' ').trim();
         return cleaned || title;
     }
 
@@ -6598,7 +7305,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     function boostDetect(ms) {
         fastDetectUntil = Math.max(fastDetectUntil, Date.now() + (ms || 4000));
         if (fastDetectTimer) return;
-        fastDetectTimer = setInterval(function () {
+        fastDetectTimer = setInterval(timed('fastDetect', function () {
             if (!titleEl) return;
             if (Date.now() > fastDetectUntil) {
                 clearInterval(fastDetectTimer);
@@ -6606,7 +7313,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 return;
             }
             updateTitle();
-        }, 260);
+        }), 260);
     }
 
     let purgeLogged = false;
@@ -6637,6 +7344,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const info = getEpisodeInfo();
         const title = cleanTitleSeason(info.title, info.episode);
         const episode = info.episode;
+        const subtitle = info.subtitle || '';
 
         // 降级链：两个都有 → 剧名+集数；只有一个 → 只显示那一个；都没有 → 整块隐藏
         const parts = [];
@@ -6646,6 +7354,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
         detectState.title = title;
         detectState.episode = episode;
+        detectState.subtitle = subtitle;
 
         const nowHasText = !!text.trim();
         if (nowHasText) {
@@ -6704,13 +7413,26 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // DPlayer（huaren.live）：网页全屏只改 class，不触发 fullscreenchange
     function watchDplayerFullscreen() {
         let bound = new WeakSet();
+        // v11.9.0.4.2.29：scan 与重排回调做 rAF 节流。页面弹幕/推荐流高频变动 DOM 时，
+        // 文档级 observer 每批 childList 都同步 querySelectorAll，播放器 class 抖动又触发 mountOverlays
+        // + applyTitleStyle 强制布局，是隐性 CPU/重排热点；合并到每帧最多跑一次。
+        let scanScheduled = false;
+        const scheduleScan = () => {
+            if (scanScheduled) return;
+            scanScheduled = true;
+            requestAnimationFrame(() => { scanScheduled = false; scan(); });
+        };
+        let layoutScheduled = false;
+        const scheduleLayout = () => {
+            if (layoutScheduled) return;
+            layoutScheduled = true;
+            requestAnimationFrame(() => { layoutScheduled = false; try { mountOverlays(); applyTitleStyle(true); } catch (e) {} });
+        };
         const bind = (el) => {
             if (!el || bound.has(el)) return;
             bound.add(el);
             try {
-                const obs = new MutationObserver(() => {
-                    try { mountOverlays(); applyTitleStyle(true); } catch (e) {}
-                });
+                const obs = new MutationObserver(scheduleLayout);
                 obs.observe(el, { attributes: true, attributeFilter: ['class'] });
             } catch (e) {}
         };
@@ -6720,9 +7442,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             } catch (e) {}
         };
         scan();
-        setInterval(scan, 2000);
+        setInterval(timed('dplayerScan', scheduleScan), 2000);
         try {
-            const mo = new MutationObserver(scan);
+            const mo = new MutationObserver(scheduleScan);
             mo.observe(document.documentElement, { childList: true, subtree: true });
         } catch (e) {}
     }
@@ -6939,7 +7661,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         "从左到右": { en: "Left to right", fr: "De gauche à droite" },
         "从右到左": { en: "Right to left", fr: "De droite à gauche" },
         "数字/字母竖立（关闭时仅符号可横躺，文字数字仍直立）": { en: "Upright digits/letters (off: only symbols lie down)", fr: "Chiffres et lettres debout (désactivé : seuls les symboles se couchent)" },
-        "首列居中，其余列靠列底对齐": { en: "First column centered, others bottom-aligned", fr: "Première colonne centrée, les autres alignées en bas" },
+        "右列对齐跟随首列（左右一致）": { en: "Rest columns follow first column alignment", fr: "Les colonnes suivantes suivent l'alignement de la première" },
         "⑤ 位置 · 定位": { en: "⑤ Position · Placement", fr: "⑤ Position · Placement" },
         "垂直位置:": { en: "Vertical position:", fr: "Position verticale :" },
         "垂直偏移:": { en: "Vertical offset:", fr: "Décalage vertical :" },
@@ -7845,11 +8567,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 // 尽量挂到 html，规避 player 容器 overflow/transform
                 let host = document.documentElement || document.body;
                 try {
-                    const fs = getNativeFullscreenElement && getNativeFullscreenElement();
-                    if (fs && fs !== document.documentElement && fs !== document.body &&
-                        !(typeof NO_CHILD_RENDER_TAGS !== 'undefined' && NO_CHILD_RENDER_TAGS.has(fs.tagName))) {
-                        host = fs;
-                    }
+                    // 与标题浮层/齿轮复用同一全屏宿主解析：原生全屏、DPlayer 网页全屏、
+                    // video 父节点、fsHostFor 容器兜底都覆盖，避免面板留在页面层在 top layer 下不可见。
+                    const oh = typeof getOverlayHost === 'function' ? getOverlayHost() : null;
+                    if (oh && oh !== document.documentElement && oh !== document.body) host = oh;
                 } catch (e) {}
                 try { host.appendChild(panelEl); } catch (e) {
                     try { document.body.appendChild(panelEl); } catch (e2) {}
@@ -7881,8 +8602,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 ].map(s => s + ' !important').join(';');
                 if (gearEl) {
                     try {
+                        host.appendChild(gearEl);
+                    } catch (e) {
                         (document.documentElement || document.body).appendChild(gearEl);
-                    } catch (e) {}
+                    }
                     gearEl.style.setProperty('display', 'flex', 'important');
                     gearEl.style.setProperty('z-index', '2147483646', 'important');
                     gearEl.style.setProperty('position', 'fixed', 'important');
@@ -8091,7 +8814,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         <option value="rl">从右到左</option>
                     </select>
                     <label><input type="checkbox" id="ets-uprightDigits"> 数字/字母竖立（关闭时仅符号可横躺，文字数字仍直立）</label>
-                    <label><input type="checkbox" id="ets-centerRestCols"> 首列居中，其余列靠列底对齐</label>
+                    <label><input type="checkbox" id="ets-centerRestCols"> 右列对齐跟随首列（左右一致）</label>
                 </section>
 
                 <section class="ets-section">
@@ -8914,7 +9637,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 }
             }
         }
-    });
+    }, true);
 
     // ============ 设置头像按钮（v6.0 取代齿轮） ============
     // 头像图片：用户填的 http(s) / data:image 地址优先，留空或非法时用内置 SVG 头像。
@@ -9289,25 +10012,92 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     // ============ 初始化 ============
     // v11.8.5.3：只读诊断出口，控制台调用 __etsDebug() 回传配置与悬浮钮状态，便于定位「隐藏后刷新复现」
+    // v11.8.5.4：补充显示层快照（参照框/宿主/标题几何与可见性），用于定位「全屏显示、非全屏不显示」
     try {
-        window.__etsDebug = function () {
+        const diagWin = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
+        diagWin.__etsDebug = function () {
             try {
+                let hostEl = null;
+                try { hostEl = (typeof frameHostFor === 'function') ? frameHostFor() : null; } catch (e) {}
+                let hostRect = null;
+                try { if (hostEl) { const hr = hostEl.getBoundingClientRect(); hostRect = { left: Math.round(hr.left), top: Math.round(hr.top), width: Math.round(hr.width), height: Math.round(hr.height) }; } } catch (e) {}
+                let hostMark = null;
+                try { if (hostEl) hostMark = (hostEl.tagName || '') + '#' + (hostEl.id || '') + '.' + (typeof hostEl.className === 'string' ? hostEl.className : ''); } catch (e) {}
+                let tRect = null;
+                try { if (titleEl) { const tr = titleEl.getBoundingClientRect(); tRect = { left: Math.round(tr.left), top: Math.round(tr.top), width: Math.round(tr.width), height: Math.round(tr.height) }; } } catch (e) {}
+                let tStyle = null;
+                try { if (titleEl) { const cs = getComputedStyle(titleEl); tStyle = { display: cs.display, visibility: cs.visibility, opacity: cs.opacity, position: cs.position, top: cs.top, left: cs.left, zIndex: cs.zIndex, maxHeight: cs.maxHeight, overflow: cs.overflow }; } } catch (e) {}
+                let hostPos = null;
+                try { if (hostEl) hostPos = getComputedStyle(hostEl).position; } catch (e) {}
+                let vCount = 0, vids = [];
+                try { const all = document.querySelectorAll('video'); vCount = all.length; for (const v of all) { const vr = v.getBoundingClientRect(); vids.push({ left: Math.round(vr.left), top: Math.round(vr.top), width: Math.round(vr.width), height: Math.round(vr.height), muted: v.muted, loop: v.loop, controls: v.controls }); } } catch (e) {}
+                let fRect = null, fPos = null, fBlockers = null, fInline = null, fCount = 0;
+                try { if (typeof boxFrame !== 'undefined' && boxFrame) { const fr = boxFrame.getBoundingClientRect(); fRect = { left: Math.round(fr.left), top: Math.round(fr.top), width: Math.round(fr.width), height: Math.round(fr.height) }; fPos = getComputedStyle(boxFrame).position; fInline = { attr: boxFrame.getAttribute('style'), left: boxFrame.style.left, top: boxFrame.style.top, width: boxFrame.style.width, height: boxFrame.style.height, cLeft: getComputedStyle(boxFrame).left, cTop: getComputedStyle(boxFrame).top, contain: boxFrame.style.contain, overflow: boxFrame.style.overflow }; fCount = document.querySelectorAll('#evt-box-frame').length; } } catch (e) {}
+                // 扫描祖先链：transform/filter/perspective/backdrop-filter/contain/will-change 会让 fixed 脱离视口、相对该祖先定位
+                try {
+                    if (typeof boxFrame !== 'undefined' && boxFrame) {
+                        fBlockers = [];
+                        let cur = boxFrame.parentElement;
+                        while (cur && cur !== document.documentElement) {
+                            const cs = getComputedStyle(cur);
+                            const bad = [];
+                            if (cs.transform && cs.transform !== 'none') bad.push('transform=' + cs.transform.slice(0, 30));
+                            if (cs.filter && cs.filter !== 'none') bad.push('filter=' + cs.filter.slice(0, 30));
+                            if (cs.perspective && cs.perspective !== 'none') bad.push('perspective=' + cs.perspective);
+                            if (cs.backdropFilter && cs.backdropFilter !== 'none') bad.push('backdropFilter=' + cs.backdropFilter.slice(0, 30));
+                            if (cs.contain && cs.contain !== 'none') bad.push('contain=' + cs.contain);
+                            if (cs.willChange && cs.willChange !== 'auto') bad.push('willChange=' + cs.willChange);
+                            if (bad.length) fBlockers.push((cur.tagName || '') + '#' + (cur.id || '') + '.' + String(cur.className || '').slice(0, 40) + ' :: ' + bad.join(','));
+                            cur = cur.parentElement;
+                        }
+                    }
+                } catch (e) { fBlockers = ['err:' + String(e)]; }
+                let tOff = null;
+                try { if (titleEl && titleEl.offsetParent) { const o = titleEl.offsetParent; tOff = (o.tagName || '') + '#' + (o.id || '') + '.' + String(o.className || '').slice(0, 60); } } catch (e) {}
+                let box = null;
+                try { box = refBox(); box = { left: Math.round(box.left), top: Math.round(box.top), width: Math.round(box.width), height: Math.round(box.height), fs: box.fs }; } catch (e) {}
                 return {
                     version: (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '',
+                    url: String(location.href || ''),
                     config: {
                         perSite: config.perSite,
+                        enabled: config.enabled,
+                        fullscreenOnly: config.fullscreenOnly,
+                        autoHideFullscreen: config.autoHideFullscreen,
                         showFloatingSettings: config.showFloatingSettings,
                         floatingSettingsLocked: config.floatingSettingsLocked
                     },
                     globalRaw: rawGet(KV_GLOBAL),
                     siteRaw: rawGet(siteStoreKey(config.perSite)),
+                    visible: isTitleVisibleNow(),
+                    isFs: isFullscreen(),
+                    overlayHasText: overlayHasText,
+                    inBlocklist: (typeof __gtHostInBl === 'function') ? (function(){ try { return __gtHostInBl((location.hostname || '').toLowerCase().replace(/^www\./, '')); } catch (e) { return 'err'; } })() : null,
+                    detect: (typeof detectState !== 'undefined') ? { title: detectState.title, episode: detectState.episode, subtitle: detectState.subtitle, source: detectState.source } : null,
+                    heads: (typeof lastHeadCands !== 'undefined') ? lastHeadCands.slice(0, 5) : null,
+                    detailScan: (typeof lastDetailScan !== 'undefined') ? lastDetailScan.slice(0, 12) : null,
+                    iframes: Array.from(document.querySelectorAll('iframe')).slice(0, 8).map((f) => {
+                        let same = false;
+                        try { same = !!(f.contentDocument || (f.contentWindow && f.contentWindow.document)); } catch (e) { same = false; }
+                        return { src: (f.getAttribute('src') || '').slice(0, 50), sameOrigin: same };
+                    }),
+                    box: box,
+                    host: { mark: hostMark, position: hostPos, rect: hostRect },
+                    frame: (typeof boxFrame !== 'undefined' && boxFrame) ? { connected: boxFrame.isConnected, count: fCount, parent: boxFrame.parentElement ? (boxFrame.parentElement.tagName + '#' + boxFrame.parentElement.id) : null, position: fPos, rect: fRect, inline: fInline, blockers: fBlockers } : null,
+                    title: titleEl ? { text: (titleEl.textContent || '').trim().slice(0, 60), connected: titleEl.isConnected, parent: titleEl.parentElement ? (titleEl.parentElement.tagName + '#' + titleEl.parentElement.id) : null, offsetParent: tOff, rect: tRect, style: tStyle } : null,
+                    video: { count: vCount, items: vids },
                     gear: {
                         connected: !!(gearEl && gearEl.isConnected),
                         display: gearEl ? gearEl.style.display : null
-                    }
+                    },
+                    timers: Object.keys(timerStats).map(function (n) {
+                        var s = timerStats[n];
+                        return { name: n, count: s.count, totalMs: s.totalMs, maxMs: s.maxMs, avgMs: s.count ? Math.round(s.totalMs / s.count * 10) / 10 : 0 };
+                    }).sort(function (a, b) { return b.totalMs - a.totalMs; })
                 };
             } catch (e) { return { error: String(e) }; }
         };
+        try { window.__etsDebug = diagWin.__etsDebug; } catch (e) {}
     } catch (e) {}
 
     function init() {
@@ -9468,7 +10258,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         }, true);
 
         // 全屏期间持续刷新镜像（防止播放器重绘清掉节点）
-        setInterval(function () {
+        setInterval(timed('mirrorFsWatch', function () {
             try {
                 if (__etsSyncingMirror) return;
                 const fs = getNativeFullscreenElement();
@@ -9479,7 +10269,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     window.__etsHandleFsBusy = false;
                 }
             } catch (e) { window.__etsHandleFsBusy = false; }
-        }, 1500);
+        }), 1500);
     })();
 
     // 大全屏 iframe「设置」按钮 → 父页打开设置
@@ -9557,31 +10347,31 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             observer.observe(document.head, { subtree: true, childList: true, characterData: true });
         }
 
-        setInterval(updateTitle, 2000);
+        setInterval(timed('updateTitle', updateTitle), 2000);
         // 全屏 / 伪全屏兜底校准：事件丢失、播放器重建容器、iframe 抢焦点时都能自愈
-        setInterval(() => syncOverlay(false), 1000);
+        setInterval(timed('syncOverlay', () => syncOverlay(false)), 1000);
         if (!window.__etsFramePaintWatch) {
-            window.__etsFramePaintWatch = setInterval(function () {
+            window.__etsFramePaintWatch = setInterval(timed('framePaintWatch', function () {
                 try {
                     if (typeof isInPlayerFrame === 'function' && isInPlayerFrame()) {
                         if (typeof paintFrameLocalTitle === 'function') paintFrameLocalTitle();
                     }
                 } catch (e) {}
-            }, 1000);
+            }), 1000);
         }
         if (!window.__etsIframeMirrorWatch) {
-            window.__etsIframeMirrorWatch = setInterval(() => {
+            window.__etsIframeMirrorWatch = setInterval(timed('iframeMirrorWatch', () => {
                 try { syncTitleIntoFullscreenIframe(); } catch (e) {}
-            }, 1000);
+            }), 1000);
         }
         // YouTube SPA 可能摘掉悬浮头像：每 2 秒补回
         if (!window.__etsGearWatch) {
-            window.__etsGearWatch = setInterval(() => {
+            window.__etsGearWatch = setInterval(timed('gearWatch', () => {
                 try {
                     if (config.showFloatingSettings === false) return;
                     if (!gearEl || !gearEl.isConnected) createGearButton();
                 } catch (e) { /* ignore */ }
-            }, 2000);
+            }), 2000);
         }
     }
 
@@ -9674,7 +10464,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         ensureNoPlayerStyle();
         if (presenceTimer) return;
         // 全屏里 video 一定在，不重复判；切走页面（SPA 回首页）后两拍内收起 UI。
-        presenceTimer = setInterval(function () {
+        presenceTimer = setInterval(timed('presenceTimer', function () {
             if (document.fullscreenElement) { presenceMiss = 0; return; }
             if (hasRealPlayer()) {
                 presenceMiss = 0;
@@ -9689,7 +10479,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 setChromeVisible(false, presenceHadPlayer);
                 presenceHadPlayer = false;
             }
-        }, 1500);
+        }), 1500);
     }
 
     function start() {
