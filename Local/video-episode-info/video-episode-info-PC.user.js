@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.32
+// @version      11.9.0.4.2.33
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.33 爱奇艺剧名/副标修正：①iqiyi 选择器前置简介区作品名节点(meta_titleTextBlock/titleTextBlock)，去掉播放器客户端按钮 webLongHead，选集项不再抢占剧名；②通用路径补选中选集项整句作为副标题兜底
 // @changelog   2026-12-21 11.9.0.4.2.32 爱奇艺补副标题入口：选中选集项整句（含当期小标题，如「第3期下 陈赫鹿晗上演陆地花泳」）作为副标题；去掉集数片段后为空则不填，复用选集盒子/选中态识别
 // @changelog   2026-12-21 11.9.0.4.2.31 集数中文数字保留：识别层已按中文标题把「第3期」本地化成「第三期」，展示层不再压回阿拉伯数字；剧名/集数拆分正则补中文数字分支，中文集数能独立成列（不再混进剧名列）
 // @changelog   2026-12-21 11.9.0.4.2.30 性能：①两处标题钳制的常驻 rAF 永久自递归改为有限帧跟进后自停，消除 60fps 每帧读 getBoundingClientRect 写 top/transform 的空转强制布局；②加常驻定时器耗时埋点（次数/累计/峰值/均值），经 __etsDebug().timers 按累计耗时降序导出，用于定位最重的 interval 回调
 // @changelog   2026-12-21 11.9.0.4.2.29 性能：①识别结果按 URL+标签标题指纹缓存，静止页面跳过每轮 readHeadTexts/选集扫描/专用分支查询，消除周期性 CPU 锯齿；②DPlayer 文档级 observer 与播放器 class 变动回调做 rAF 节流，避免弹幕/推荐流高频变动时重复查询与强制重排
-// @changelog   2026-12-21 11.9.0.4.2.28 性能：标题位置钳制的两处 rAF 自递归加句柄去重，重复进入先取消上一个循环，避免每帧重复读布局写样式、循环叠加造成掉帧
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -3931,8 +3931,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     //   4) 页面上有热搜榜 1-6、红包倒计时 00/29/58 这类「看着像选集」的数字列表，必须避开。
     const SITE_TITLE_SELECTORS = {
         iqiyi: [
-            '[class*="webHead_title" i]', '[class*="webLongHead" i]',
-            '[class*="videoListItem_title" i]', '[class*="main-title" i]',
+            // 简介区作品名节点（如「王牌对王牌第7季」）优先于播放器标题栏与选集列表
+            '[class*="meta_titleTextBlock" i]', '[class*="titleTextBlock" i]',
+            '[class*="webHead_title" i]',
             '[class*="video-title" i]', '[class*="title" i] h1', 'h1',
         ],
         // 爱奇艺国际站 iq.com：.intl-play-title（剧名+Episode N），document.title 含 Episode N – iQIYI | iQ.com
@@ -5990,6 +5991,16 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         }
         // 回退：heads 中命中当期特征、非作品名的条目
         if (!subtitle && currentHead) subtitle = currentHead;
+        // 回退：选中选集项整句（含当期小标题，如「第4期(一) 沈腾岳云鹏遭淋雨惩罚暴击」）
+        if (!subtitle) {
+            const activeText = readActiveItemText();
+            if (activeText) {
+                const rest = activeText
+                    .replace(/第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章][上下]?/g, '')
+                    .trim();
+                if (rest) subtitle = activeText;
+            }
+        }
         if (!title && ld.name) {
             const c = cleanTitle(ld.name);
             if (c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c)) title = c;
