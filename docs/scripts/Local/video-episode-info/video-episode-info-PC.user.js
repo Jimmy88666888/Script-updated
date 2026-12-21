@@ -3,9 +3,10 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.21
+// @version      11.9.0.4.2.22
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.9.0.4.2.22 修复腾讯视频识别不到右侧简介标题：新增 div[class*="intro-title"][title] / [data-mvp-identifier="intro"] 选择器并排在播内标题之前；该区块正文被拼入「简介/语言」按钮词，改取其干净的 title 属性（仅限该区且正文以属性开头时），专辑名不再被播放器当期小标题顶掉
 // @changelog   2026-12-21 11.9.0.4.2.21 诊断修正噪声误杀：简介/详情/选集/关注等按钮词先剥离再判噪声（主标题常与简介按钮同行被整行丢弃）；内嵌数据扫描扩到 window 顶层 data/state/info/cover/album 类对象并带字段名
 // @changelog   2026-12-21 11.9.0.4.2.20 诊断新增「内嵌数据」专项：枚举 window.__VINFO_DATA__ 全局对象里的中文字段，定位未渲染进 DOM 的腾讯作品名
 // @changelog   2026-12-21 11.9.0.4.2.19 诊断新增「标题容器」专项枚举：h1-h6 与 title/head/album/series/cover 类元素单列，不受导航 header 黑名单误杀；可见文本反查优先标题容器，定位右栏主标题真实节点
