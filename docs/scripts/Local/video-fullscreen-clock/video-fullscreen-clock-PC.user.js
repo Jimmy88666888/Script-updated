@@ -4,12 +4,13 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.1.0
+// @version      11.2.0.2.0
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，排满后 30 秒轮显。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.2.0.2.0 列满溢出时先自动缩字号（新增设置项，最低 55% / 9px），缩到下限仍放不下再 30 秒轮换
 // @changelog   2026-12-21 11.2.0.1.0 时区行改为「日期在列首、时间在列尾」，每个时区只占一列；中间分类排满后每 30 秒依次轮换
 // @changelog   2026-12-21 11.2.0.0.1 新增节日（公历 / 农历，随天气城市地区）、二十四节气、数九数伏；同一时区行时间固定，其余分类排满后 30 秒轮显
 // @changelog   2026-12-20 11.1.1.2.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
@@ -239,6 +240,7 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
     let showTerm = GM_getValue("show_term");//v11.2.0：二十四节气
     let showFu = GM_getValue("show_fu");//v11.2.0：数九 / 数伏
     let catCycle = GM_getValue("cat_cycle");//v11.2.0：同一时区行排满后分类 30 秒轮显
+    let autoShrink = GM_getValue("auto_shrink");//v11.2.0：列满溢出时先自动缩字号
     let hideZoneName = GM_getValue("hide_zone_name");//多时区隐藏城市/时区名称，只保留时间日期等
     let onlineFont = GM_getValue("online_font");//允许联网加载在线字体
     let fontCssSource = GM_getValue("font_css_source");//在线字体CSS源
@@ -300,6 +302,8 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.fu.t": "冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天",
             "g.cycle": "排满后 30″ 轮显💬",
             "g.cycle.t": "同一时区行里时间固定不动，其余分类（名称 / 日期 / 阴历 / 节日 / 星期 / 天气）排满一行后每 30 秒循环显示一组",
+            "g.shrink": "列满时先缩字号💬",
+            "g.shrink.t": "一列放不下时先把字号往小缩（最低 55% 且不小于 9px），缩到下限仍放不下才进入 30 秒轮换；关掉则直接轮换",
             "g.hideZoneName": "隐藏时区名称💬",
             "g.hideZoneName.t": "多时区时隐藏城市/时区名称，只保留时间、日期等实际内容",
             "z.legend": "多时区",
@@ -421,6 +425,8 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.fu.t": "Show the 数九 cold spell (from the winter solstice) and the 三伏 hot spell (from the summer solstice), with the current day number",
             "g.cycle": "Cycle every 30s when full💬",
             "g.cycle.t": "The time stays fixed; after the other categories (name / date / lunar / festival / weekday / weather) fill the row, they cycle one group every 30 seconds",
+            "g.shrink": "Shrink font when full💬",
+            "g.shrink.t": "When a column does not fit, shrink the font first (down to 55%, never below 9px); only rotate every 30s if it still overflows at the minimum. Turn off to rotate right away",
             "g.hideZoneName": "Hide zone names💬",
             "g.hideZoneName.t": "With several zones, hide the city / zone name and keep only time, date and the rest",
             "z.legend": "Time zones",
@@ -542,6 +548,8 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.fu.t": "Afficher la période froide 数九 (dès le solstice d’hiver) et la période chaude 三伏 (dès le solstice d’été), avec le jour en cours",
             "g.cycle": "Rotation 30 s si la ligne est pleine💬",
             "g.cycle.t": "L’heure reste fixe ; quand les autres catégories (nom / date / lunaire / fête / jour / météo) remplissent la ligne, elles tournent par groupe toutes les 30 secondes",
+            "g.shrink": "Réduire la police si plein💬",
+            "g.shrink.t": "Si une colonne ne tient pas, réduire d’abord la police (jusqu’à 55 %, jamais moins de 9 px) ; la rotation 30 s ne démarre qu’au minimum. Désactiver pour tourner tout de suite",
             "g.hideZoneName": "Masquer les noms de fuseaux💬",
             "g.hideZoneName.t": "Avec plusieurs fuseaux, masquer la ville / le fuseau et ne garder que l’heure, la date, etc.",
             "z.legend": "Fuseaux horaires",
@@ -1009,6 +1017,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     showTerm = (showTerm == undefined)?true:showTerm;
     showFu = (showFu == undefined)?true:showFu;
     catCycle = (catCycle == undefined)?true:catCycle;
+    autoShrink = (autoShrink == undefined)?true:autoShrink;
     hideZoneName = (hideZoneName == undefined)?false:hideZoneName;
     onlineFont = (onlineFont == undefined)?true:onlineFont;
     fontCssSource = (fontCssSource == undefined || fontCssSource === "")?DEFAULT_FONT_CSS_SOURCE:fontCssSource;
@@ -1478,6 +1487,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             <label for="left" title="冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天" data-i18n="g.fu" data-i18n-title="g.fu.t">显示数九 / 数伏💬</label>
             <input type="checkbox" name="cat-cycle" id="vts-general-check16">
             <label for="left" title="同一时区行里时间固定不动，其余分类（名称 / 日期 / 阴历 / 节日 / 星期 / 天气）排满一行后每 30 秒循环显示一组" data-i18n="g.cycle" data-i18n-title="g.cycle.t">排满后 30″ 轮显💬</label><br>
+            <input type="checkbox" name="auto-shrink" id="vts-general-check17">
+            <label for="left" title="一列放不下时先把字号往小缩（最低 55% 且不小于 9px），缩到下限仍放不下才进入 30 秒轮换；关掉则直接轮换" data-i18n="g.shrink" data-i18n-title="g.shrink.t">列满时先缩字号💬</label><br>
         </fieldset>
     </div>
     <div id="vts-zone">
@@ -1640,6 +1651,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-general-check14").addEventListener("change",function(){radioChange(this.checked,'showterm')});
         settingBox.querySelector("#vts-general-check15").addEventListener("change",function(){radioChange(this.checked,'showfu')});
         settingBox.querySelector("#vts-general-check16").addEventListener("change",function(){radioChange(this.checked,'catcycle')});
+        settingBox.querySelector("#vts-general-check17").addEventListener("change",function(){radioChange(this.checked,'autoshrink')});
         settingBox.querySelector("#vts-zone-list").addEventListener("input",function(){radioChange(this.value,'zonelist')});
         settingBox.querySelector("#vts-zone-default").addEventListener("click",function(){
             var ta = settingBox.querySelector("#vts-zone-list");
@@ -1712,6 +1724,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-general-check14").checked = showTerm;
         settingBox.querySelector("#vts-general-check15").checked = showFu;
         settingBox.querySelector("#vts-general-check16").checked = catCycle;
+        settingBox.querySelector("#vts-general-check17").checked = autoShrink;
         settingBox.querySelector("#vts-general-check11").checked = inlineShow;
         settingBox.querySelector("#vts-general-check12").checked = zoneSplit;
         settingBox.querySelector("#vts-page-font-size").value = pageFontSize;
@@ -1827,6 +1840,10 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         }
         if(type=="catcycle"){
             catCycle = params;
+            settingBox.querySelector("#vts-save").classList.remove("disable");
+        }
+        if(type=="autoshrink"){
+            autoShrink = params;
             settingBox.querySelector("#vts-save").classList.remove("disable");
         }
         if(type=="zonelist"){
@@ -2011,6 +2028,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         GM_setValue("show_term",showTerm);
         GM_setValue("show_fu",showFu);
         GM_setValue("cat_cycle",catCycle);
+        GM_setValue("auto_shrink",autoShrink);
         GM_setValue("hide_zone_name",hideZoneName);
         GM_setValue("multi_zone",multiZone);
         GM_setValue("pos",pos);
@@ -2046,7 +2064,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu","cat_cycle"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu","cat_cycle","auto_shrink"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2158,6 +2176,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         showTerm = true;
         showFu = true;
         catCycle = true;
+        autoShrink = true;
         hideZoneName = false;
         multiZone = DEFAULT_ZONE_LIST;
         zoneCache.raw = null;
@@ -3782,7 +3801,10 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         // 轮显：每个时区只有一列，日期 / 时间固定；中间排满后每 30 秒换一组
         if (!catCycle || mids.length < 2) return staticText;
         const fs = IS_MOBILE ? 15 : 18;
+        const fsMin = Math.max(9, Math.round(fs * 0.55));
         const avail = vfcCycleAvail();
+        // v11.2.0：列满溢出时先自动缩字号（交给顶栏 / 底栏的自动适配），缩到下限仍放不下才轮换
+        if (autoShrink && vfcTextWidth(staticText, fsMin) <= avail) return staticText;
         const pages = [];
         let cur = [];
         for (let i = 0; i < mids.length; i++) {
