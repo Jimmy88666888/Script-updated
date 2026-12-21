@@ -8504,10 +8504,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 // 尽量挂到 html，规避 player 容器 overflow/transform
                 let host = document.documentElement || document.body;
                 try {
-                    const fs = getNativeFullscreenElement && getNativeFullscreenElement();
-                    if (fs && fs !== document.documentElement && fs !== document.body &&
-                        !(typeof NO_CHILD_RENDER_TAGS !== 'undefined' && NO_CHILD_RENDER_TAGS.has(fs.tagName))) {
-                        host = fs;
+                    const fs = getNativeFullscreenElement();
+                    if (fs && fs !== document.documentElement && fs !== document.body) {
+                        if (!NO_CHILD_RENDER_TAGS.has(fs.tagName)) {
+                            host = fs;
+                        } else if (fs.parentElement && !NO_CHILD_RENDER_TAGS.has(fs.parentElement.tagName)) {
+                            // 全屏的是 <video>/<canvas> 这类不渲染子节点的元素：挂到它的播放器父容器，
+                            // 否则面板留在 documentElement 子树，原生全屏 top layer 下不可见
+                            host = fs.parentElement;
+                        }
                     }
                 } catch (e) {}
                 try { host.appendChild(panelEl); } catch (e) {
@@ -9485,7 +9490,6 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
     // 快捷键捕获
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
             if (waitingForKey) { // Esc 取消录入，把文案还原成原快捷键
                 const which = waitingForKey;
                 const span = panelEl && panelEl.querySelector(which === 'toggle' ? '#ets-hotkeyToggle' : '#ets-hotkeySettings');
