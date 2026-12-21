@@ -5831,8 +5831,16 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return out;
     }
 
+    // v11.9.0.4.2.29：识别结果按「URL + 标签标题」指纹缓存。播放页静止时（标题、集数不变）
+    // 每 2s 轮询仍要跑 readHeadTexts / readDomEpisode / 专用分支查询，是周期性 CPU 锯齿主因；
+    // 指纹未变直接复用上一轮识别结果，跳过整段 DOM 扫描。URL 或标签标题一变（切集/切页）指纹自动失效。
+    let detectCache = { key: '', info: null };
     function getEpisodeInfoAuto() {
-        return sanitizeDetect(getEpisodeInfoAutoRaw());
+        const detectKey = String(location.href || '') + '||' + String(document.title || '');
+        if (detectCache.info && detectCache.key === detectKey) return detectCache.info;
+        const info = sanitizeDetect(getEpisodeInfoAutoRaw());
+        detectCache = { key: detectKey, info: info };
+        return info;
     }
     function getEpisodeInfoAutoRaw() {
 
@@ -7252,13 +7260,26 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // DPlayer（huaren.live）：网页全屏只改 class，不触发 fullscreenchange
     function watchDplayerFullscreen() {
         let bound = new WeakSet();
+        // v11.9.0.4.2.29：scan 与重排回调做 rAF 节流。页面弹幕/推荐流高频变动 DOM 时，
+        // 文档级 observer 每批 childList 都同步 querySelectorAll，播放器 class 抖动又触发 mountOverlays
+        // + applyTitleStyle 强制布局，是隐性 CPU/重排热点；合并到每帧最多跑一次。
+        let scanScheduled = false;
+        const scheduleScan = () => {
+            if (scanScheduled) return;
+            scanScheduled = true;
+            requestAnimationFrame(() => { scanScheduled = false; scan(); });
+        };
+        let layoutScheduled = false;
+        const scheduleLayout = () => {
+            if (layoutScheduled) return;
+            layoutScheduled = true;
+            requestAnimationFrame(() => { layoutScheduled = false; try { mountOverlays(); applyTitleStyle(true); } catch (e) {} });
+        };
         const bind = (el) => {
             if (!el || bound.has(el)) return;
             bound.add(el);
             try {
-                const obs = new MutationObserver(() => {
-                    try { mountOverlays(); applyTitleStyle(true); } catch (e) {}
-                });
+                const obs = new MutationObserver(scheduleLayout);
                 obs.observe(el, { attributes: true, attributeFilter: ['class'] });
             } catch (e) {}
         };
@@ -7268,9 +7289,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             } catch (e) {}
         };
         scan();
-        setInterval(scan, 2000);
+        setInterval(scheduleScan, 2000);
         try {
-            const mo = new MutationObserver(scan);
+            const mo = new MutationObserver(scheduleScan);
             mo.observe(document.documentElement, { childList: true, subtree: true });
         } catch (e) {}
     }
