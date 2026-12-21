@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.26
+// @version      11.9.0.4.2.27
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.27 修正独立副标时集数落到窗口中央：有独立副标题时集数并入主列首列与剧名同侧，不再独立成第二列被两端分列顶到中央；无独立副标时集数仍独立成副侧列
 // @changelog   2026-12-21 11.9.0.4.2.26 副标题取播内整句+列归属调整：①副标题取 player-play-title 容器完整当期标题（保留集号前缀与整句，排除 __title/__sub-title 子节点，不再只取后半段营销语）；②有独立副标题时集数跟主标题同侧、整句副标在对侧，主副一致（无独立副标）时集数移到对侧；靠右位置整体镜像
 // @changelog   2026-12-21 11.9.0.4.2.25 接通腾讯播内副标题：识别出简介区作品名后，调用现成 readSubTitleText 从 player-play-title 取当期小标题（sub-title / __title 去专辑名后缀）填入 subtitle；剥开头集号前缀(01:)，与主标题一致则丢弃；诊断识别结果行补副标字段
 // @changelog   2026-12-21 11.9.0.4.2.24 主副标题字段框架：识别侧新增 subtitle（播内窗口内当期小标题），与简介区作品名(title)分离；主副标题相同或互为前缀时以主标题为准去重；副标题与集数同列、属副信息侧，竖排并入对向副列；诊断 __etsDebug 透传 subtitle，供逐站补主/副入口
 // @changelog   2026-12-21 11.9.0.4.2.23 展示规则改造：①集数数字本地化——中文标题集/期/季/话/章编号转中文数字（一、二…十、十一…），外文标题保留阿拉伯数字 + EP/SE 标志，日期与 ≥4 位长数列不转，季号去重兼容中文数字；②双列归属——靠左主标题在左、副信息(集数/小标题)在右，靠右镜像对调，集数跟随主标题对侧；③长标题(YouTube/B站)按标点切句均分两侧，四句 2-2、三句 2-1，两端分列不跟随位置钉单边
-// @changelog   2026-12-21 11.9.0.4.2.22 修复腾讯视频识别不到右侧简介标题：新增 div[class*="intro-title"][title] / [data-mvp-identifier="intro"] 选择器并排在播内标题之前；该区块正文被拼入「简介/语言」按钮词，改取其干净的 title 属性（仅限该区且正文以属性开头时），专辑名不再被播放器当期小标题顶掉
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -6900,9 +6900,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.textContent = ct;
                     mainCols.push(col);
                 });
-                // 集数列（只承载集数/期数/季数）
+                const hasSub = !!subtitle;
+                // 集数列：无独立副标时独立成副侧列；有副标时并入主列首列，与剧名同侧，避免被两端分列顶到中央
                 let epCol = null;
-                if (epRaw) {
+                if (epRaw && !hasSub) {
                     epCol = document.createElement('span');
                     epCol.className = 'evt-col evt-col-rest';
                     epCol.style.cssText = [
@@ -6915,7 +6916,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     ].join(';');
                     appendEpCell(epCol, epRaw, epKind);
                 }
-                // 副标题整句独立成列
+                // 副标题整句独立成副侧列
                 let subCol = null;
                 if (subtitle) {
                     subCol = document.createElement('span');
@@ -6931,10 +6932,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     if (config.layout === 'vertical') appendVerticalOrientedText(subCol, subtitle);
                     else subCol.appendChild(document.createTextNode(subtitle));
                 }
-                // 归属规则：有独立副标题时，集数跟主标题同侧、播内整句在对侧；
+                // 有独立副标时，集数并入主列首列（与剧名同侧）
+                if (epRaw && hasSub && mainCols[0]) appendEpCell(mainCols[0], epRaw, epKind);
+                // 归属规则：有独立副标题时，剧名+集数在主侧、播内整句在对侧；
                 // 主副一致（无独立副标）时，集数移到对侧。靠右位置整体镜像。
-                const hasSub = !!subtitle;
-                const mainGroup = mainCols.concat((hasSub && epCol) ? [epCol] : []);
+                const mainGroup = mainCols;
                 const restGroup = hasSub ? (subCol ? [subCol] : []) : (epCol ? [epCol] : []);
                 const mirror = config.position === 'right';
                 const ordered = mirror ? restGroup.concat(mainGroup) : mainGroup.concat(restGroup);
