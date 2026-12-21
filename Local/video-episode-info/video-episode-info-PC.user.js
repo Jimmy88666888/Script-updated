@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.58
+// @version      11.9.0.4.2.59
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.59 修大字号主列超高抖动：中文数字集数（第二十三集）压缩正则原先只认阿拉伯数字，整串 5 字平铺撑高主列、该折不折；现正则补中文数字类、数字串原样保留不 parseInt，按「第＋数字合一格＋集」3 字位压缩；tag 集数格数口径 2→3 对齐渲染，避免临界估小不折列
 // @changelog   2026-12-21 11.9.0.4.2.58 修近满快照采集：文本节点改用 Range 量矩形（原先误用节点 getBoundingClientRect 抛错，致文本节点/实测字步采空）；列盒明细递归下钻三层，可看到主组/副组/各列高度
 // @changelog   2026-12-21 11.9.0.4.2.57 近满快照补 DOM 明细：缓存里带出各子节点高度/文本、各文本节点长度与矩形、直接量到的真实字步，定位整块超高被哪段撑高、实测字步采不到的原因
 // @changelog   2026-12-21 11.9.0.4.2.56 大字号折列诊断缓存：竖排整块高度逼近/超出可用高度（≥92%）时把当时布局快照（含应折列数 need、字步、容量、各列高度、剧名）缓存进 lastOverflow；开 DevTools 挤压视口复现不了时，事后回读缓存的抖动态，不受开控制台后视口变化覆盖
 // @changelog   2026-12-21 11.9.0.4.2.55 抖动诊断埋点：把爱奇艺播放器容器 MutationObserver、resize 回调、落底对齐测量回调纳入 __etsDebug().timers 计数（count/avgMs/maxMs），切换页面时据此定位哪一路在高频重排，行为未改
-// @changelog   2026-12-21 11.9.0.4.2.54 长标题按句末符号均匀分两列：撤销上一版 YouTube 临时调试旁路（取词/折列上限/超屏缩字号全部恢复原规则）；两句以上且 ≥10 格的长标题按句号、感叹问号及 ❗ 等句末标点切句，无真实副标时左段进主组、右段进右侧副组两侧铺开，有真实副标时沿用原归属规则两段并进主组；句末切分补入 ❗❕⁉❓
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -2812,7 +2812,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 整段显示文本占多少字格（剧名主体 + 集数：EP/第N集 按 2 格，纯数字按 1 格）
     function verticalPlanCells(text) {
         const p = splitMainAndEpisode(text);
-        return verticalCellCount(p.mainText) + (p.epRaw ? (p.epKind === 'tag' ? 2 : 1) : 0);
+        return verticalCellCount(p.mainText) + (p.epRaw ? (p.epKind === 'tag' ? 3 : 1) : 0);
     }
 
     // v10.0.8：竖排「末列短尾巴合并」。
@@ -7080,7 +7080,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             // v6.8.67：EP 合一字 + 数字合一字；第N集/期/季 完整显示，其中集数数字（集/话/章）补零并合一字位，季/期数字不补零也合一字位
             const epMatch = String(raw).match(/^EP\s*(\d{1,4})\s*([上下])?$/i);
             const sMatch = String(raw).match(/^S\s*(\d{1,2})\s*E\s*(\d{1,3})(?:\s*[-–]?\s*(\d))?$/i);
-            const diMatch = String(raw).match(/^第\s*(\d{1,4})\s*([集话期章季])$/);
+            const diMatch = String(raw).match(/^第\s*(\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*([集话期章季])$/);
             if (isVert && epMatch) {
                 const epCell = document.createElement('span');
                 epCell.className = 'evt-ep-digits evt-ep-prefix';
@@ -7108,9 +7108,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 container.appendChild(document.createTextNode('第'));
                 const numCell = document.createElement('span');
                 numCell.className = 'evt-ep-digits';
-                // 集/话/章补零；季/期不补零
+                // 集/话/章补零；季/期不补零；中文数字（二十三等）原样保留，不 parseInt
                 const unit = diMatch[2];
-                const numStr = String(parseInt(diMatch[1], 10)); // v10.1.15：一律不补零（第6期/第6集都写原数字）
+                const numStr = diMatch[1];
                 numCell.textContent = numStr;
                 numCell.style.cssText = cellBase.join(';');
                 container.appendChild(numCell);
@@ -7183,7 +7183,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             // 单独跑到第二列顶上——就是末列排满后集数格再撑出去。这里先算一遍，
             // 末列字数 + 集数格数超过单列容量时，多切一列重排。
             if (epRaw && colTexts.length && !longMulti) {
-                const epCells = epKind === 'tag' ? 2 : 1;
+                const epCells = epKind === 'tag' ? 3 : 1;
                 const lastCells = verticalCellCount(colTexts[colTexts.length - 1]);
                 if (lastCells + epCells > perColNow) {
                     const cols2 = Math.min(maxAutoColumns(), colTexts.length + 1);
