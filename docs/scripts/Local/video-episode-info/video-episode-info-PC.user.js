@@ -4441,8 +4441,6 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     let lastHeadCands = [];
     // 标题区候选文本（与 lastHeadCands 同序），供诊断导出核对剧名/副标来源
     let lastHeadTexts = [];
-    // 临时探针：副标切分逐 head 的命中界标 / tail / 最终 picked，供真机定位副标为何为空
-    let lastSubtitleProbe = null;
     // 详情扫描枚举结果（标签/class/href=文本），供 __etsDebug 导出定位简介标题元素
     let lastDetailScan = [];
     // 腾讯右侧简介标题区把「简介 / 语言」按钮词拼进正文
@@ -6241,10 +6239,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 return s.length >= 6;
             };
             let picked = '';
-            const subProbe = [];
             for (const h of heads) {
                 const raw = String(h || '').replace(/\s+/g, ' ').trim();
-                if (!raw || raw.length > 120) { subProbe.push({ raw: raw.slice(0, 30), skip: 'len' }); continue; }
+                if (!raw || raw.length > 120) continue;
                 let m, last = null;
                 epRe.lastIndex = 0;
                 while ((m = epRe.exec(raw)) !== null) last = m;
@@ -6276,14 +6273,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         tail = tail.slice(tail.length - (rn.length - tn.length)).trim();
                     }
                 }
-                const ok = !!(tail && tail.length >= 2 && !isPureEpisodeLike(tail) && !PLACEHOLDER_TITLE_RE.test(tail) && !SUB_TITLE_NOISE_RE.test(tail));
-                subProbe.push({ raw: raw.slice(0, 30), hit: last ? last[0] : null, tail: tail.slice(0, 30), ok });
-                if (ok) {
+                if (tail && tail.length >= 2 && !isPureEpisodeLike(tail) && !PLACEHOLDER_TITLE_RE.test(tail) && !SUB_TITLE_NOISE_RE.test(tail)) {
                     picked = tail;
                     break;
                 }
             }
-            lastSubtitleProbe = { headsCount: heads.length, probes: subProbe, picked: picked.slice(0, 30) };
             // 窗口整句切出的叙述小标题最可靠：缺副标时补上；现有副标若是编号残留（非叙述句）则覆盖
             if (picked && (!subtitle || !isNarrSeg(subtitle))) subtitle = picked;
         }
@@ -10369,7 +10363,6 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     layout: (typeof layoutDbg !== 'undefined') ? { fs: layoutDbg.fs, vh: layoutDbg.vh, step: layoutDbg.step, perCol: layoutDbg.perCol, cells: layoutDbg.cells, cols: layoutDbg.cols, top: layoutDbg.top, fit: layoutDbg.fit, heights: layoutDbg.heights, colRects: layoutDbg.colRects, realStep: layoutDbg.realStep, need: layoutDbg.need } : null,
                     lastOverflow: lastOverflowSnap,
                     heads: (typeof lastHeadCands !== 'undefined') ? lastHeadCands.slice(0, 5).map((m, i) => ({ tag: m.tag, cls: m.cls, inPlayer: m.inPlayer, text: (typeof lastHeadTexts !== 'undefined' ? lastHeadTexts[i] : '') })) : null,
-                    subProbe: (typeof lastSubtitleProbe !== 'undefined') ? lastSubtitleProbe : null,
                     detailScan: (typeof lastDetailScan !== 'undefined') ? lastDetailScan.slice(0, 12) : null,
                     iframes: Array.from(document.querySelectorAll('iframe')).slice(0, 8).map((f) => {
                         let same = false;
