@@ -2548,8 +2548,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } catch (e) {}
         // 齿轮/设置面板不进播放器容器：固定挂到 html（全屏时挂全屏节点），
-        // 否则被容器的 transform / overflow:hidden 带偏或裁掉
-        const uiHost = uiHostFor();
+        // 否则被容器的 transform / overflow:hidden 带偏或裁掉。
+        // v11.9.0.4.2.39：与 openSettingsPanel 复用 getOverlayHost 同一宿主，
+        // 否则每秒校准会把全屏下打开的面板搬回页面层宿主，表现为面板闪现后闪退。
+        const uiHost = getOverlayHost();
         [gearEl, panelEl].forEach(el => {
             if (!el) return;
             if (el === panelEl && !isPanelVisible()) return; // 面板关着就别来回搬
@@ -4608,8 +4610,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (m) return `第${m[2]}${m[3] || '集'}`;
         m = t.match(/第\s*(\d{1,3})\s*季(?!\s*第)/);
         if (m && !/第\s*\d+\s*[集话期章]/.test(t)) return `第${m[1]}季`;
-        m = t.match(/第\s*(\d{1,8})\s*([集话期章])/);
-        if (m) return `第${m[1]}${m[2]}`;
+        m = t.match(/第\s*(\d{1,8})\s*([集话期章])([上下]|[（(][上下一二两三四五六七八九十0-9]{1,4}[)）])?/);
+        if (m) return `第${m[1]}${m[2]}${m[3] || ''}`;
         // iyf / kubb / 部分站标题：「剧名-28-免费在线观看」或「剧名 28」
         m = t.match(/(?:^|[-—|_\s])0*(\d{1,3})(?=[-—|_\s](?:免费|在线|高清|正片|全集|更新|爱壹帆|酷播|$))/);
         if (m) {
@@ -5901,6 +5903,20 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         } catch (e) {}
         // 主副标题去重：副标题与主标题相同、或以主标题开头时，剥掉重复部分，以主标题为准
         try {
+            // 先剥副标开头残留的集号段（腾讯「02:美人首(二)村妇…」「第3期下：李诞…」），
+            // 只留当期小标题；集号/上下集标记归到左侧集数列。
+            if (out.subtitle) {
+                let t = String(out.subtitle).trim();
+                for (let i = 0; i < 3; i++) {
+                    const before = t;
+                    t = t.replace(/^\s*(?:第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章季][上下]?|\bEP\s*0*\d{1,3}|\bS\s*\d{1,2}\s*[Eex]\s*0*\d{1,3})\s*[:：]?/, '');
+                    t = t.replace(/^\s*[（(][上下一二两三四五六七八九十0-9]{1,4}[)）]\s*/, '');
+                    t = t.replace(/^\s*\d{1,2}\s*[:：]\s*/, '');
+                    t = t.trim();
+                    if (t === before) break;
+                }
+                if (t && t.length >= 2) out.subtitle = t;
+            }
             if (out.subtitle && out.title) {
                 const a = String(out.subtitle).replace(/\s+/g, '');
                 const b = String(out.title).replace(/\s+/g, '');
