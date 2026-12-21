@@ -4,12 +4,13 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.0.1
+// @version      12.2.0.1.0
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，排满后 30 秒轮显。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 12.2.0.1.0 时区行改为「日期在列首、时间在列尾」，每个时区只占一列；中间分类排满后每 30 秒依次轮换
 // @changelog   2026-12-21 12.2.0.0.1 新增节日（公历 / 农历，随天气城市地区）、二十四节气、数九数伏；同一时区行时间固定，其余分类排满后 30 秒轮显
 // @changelog   2026-12-20 12.1.1.1.0 三种语言 @name 统一加 📱 前缀，补中文 / 法文名与手势说明
 // @changelog   2026-12-17 12.1.1.0.0 各分类（名称 / 日期 / 阴历 / 周几 / 时间 / 天气）之间改用「·」分格符代替空格；农历十一月→冬月、十二月→腊月、一月→正月
@@ -3888,29 +3889,27 @@ function __mkMPanel(key, titleText) {
         // v12.2.0：节日 / 节气 / 数九 / 数伏，地区跟随天气城市
         const fest = vfcFestivalOf(zone, date);
         const namePart = hideZoneName ? "" : (zone.name || "");
-        let head = [], tail = [];
-        if (namePart) head.push(namePart);
-        // 顺序统一为「名称 → 阳历日期 → 阴历 → 节日 → 周几 → 时间 → 天气」
-        if (showDate) head.push(o.year + "-" + o.month + "-" + o.day);
-        if (lu) head.push(lu);
-        if (fest) head.push(fest);
-        if (showWeekday) head.push(o.weekday);
-        if (w) tail.push(w);
-        const staticText = head.concat([clock], tail).filter(Boolean).join(" · ").trim();
-        // 轮显：除时间固定外，其余分类排满一行后每 30 秒换一组；整行放得下就保持原样
-        if (!catCycle) return staticText;
-        const others = head.concat(tail).filter(Boolean);
-        if (!others.length) return clock;
+        // 日期始终在列首、时间始终在列尾；中间按「名称 → 阴历 → 节日 → 周几 → 天气」依次轮换
+        const datePart = showDate ? (o.year + "-" + o.month + "-" + o.day) : "";
+        const mids = [];
+        if (namePart) mids.push(namePart);
+        if (lu) mids.push(lu);
+        if (fest) mids.push(fest);
+        if (showWeekday) mids.push(o.weekday);
+        if (w) mids.push(w);
+        const staticText = [datePart].concat(mids, [clock]).filter(Boolean).join(" · ");
+        // 轮显：每个时区只有一列，日期 / 时间固定；中间排满后每 30 秒换一组
+        if (!catCycle || mids.length < 2) return staticText;
         const fs = IS_MOBILE ? 15 : 18;
         const avail = vfcCycleAvail();
         const pages = [];
         let cur = [];
-        for (let i = 0; i < others.length; i++) {
-            const test = cur.concat([others[i]]);
-            const line = test.join(" · ") + " · " + clock;
+        for (let i = 0; i < mids.length; i++) {
+            const test = cur.concat([mids[i]]);
+            const line = [datePart].concat(test, [clock]).filter(Boolean).join(" · ");
             if (cur.length && vfcTextWidth(line, fs) > avail) {
                 pages.push(cur);
-                cur = [others[i]];
+                cur = [mids[i]];
             } else {
                 cur = test;
             }
@@ -3918,7 +3917,7 @@ function __mkMPanel(key, titleText) {
         if (cur.length) pages.push(cur);
         if (pages.length <= 1) return staticText;
         const idx = Math.floor((Date.now() - VFC_CYCLE_EPOCH) / VFC_CYCLE_MS) % pages.length;
-        return pages[idx].concat([clock]).join(" · ");
+        return [datePart].concat(pages[idx], [clock]).filter(Boolean).join(" · ");
     }
 
     function paintBottomBar(bar, date, fontHookTarget) {
