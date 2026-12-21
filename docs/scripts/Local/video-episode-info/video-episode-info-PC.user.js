@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.34
+// @version      11.9.0.4.2.35
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.35 集/季/期/话/章 显示规则统一按集：①document.title 首段切分不再剥季号，季号留在剧名；②整句小标题副标兜底改为遍历原始 heads（cleanTitle 会丢掉集数后的小标题）；③展示层集/话/期/章/季合并同一分支，去前导零、单位保留、中文数字原样不压回阿拉伯
 // @changelog   2026-12-21 11.9.0.4.2.34 季号归属剧名 + 整句副标：①「第N季第M期」季号归入剧名（如「王牌对王牌第7季」），集数只留集号，不再显示「第七季第四期」；②播放器整句标题（剧名+第M期(二)+当期小标题）剥掉剧名/季号/集号/上下集括号后，剩余当期小标题作副标题兜底
 // @changelog   2026-12-21 11.9.0.4.2.33 爱奇艺剧名/副标修正：①iqiyi 选择器前置简介区作品名节点(meta_titleTextBlock/titleTextBlock)，去掉播放器客户端按钮 webLongHead，选集项不再抢占剧名；②通用路径补选中选集项整句作为副标题兜底
 // @changelog   2026-12-21 11.9.0.4.2.32 爱奇艺补副标题入口：选中选集项整句（含当期小标题，如「第3期下 陈赫鹿晗上演陆地花泳」）作为副标题；去掉集数片段后为空则不填，复用选集盒子/选中态识别
 // @changelog   2026-12-21 11.9.0.4.2.31 集数中文数字保留：识别层已按中文标题把「第3期」本地化成「第三期」，展示层不再压回阿拉伯数字；剧名/集数拆分正则补中文数字分支，中文集数能独立成列（不再混进剧名列）
-// @changelog   2026-12-21 11.9.0.4.2.30 性能：①两处标题钳制的常驻 rAF 永久自递归改为有限帧跟进后自停，消除 60fps 每帧读 getBoundingClientRect 写 top/transform 的空转强制布局；②加常驻定时器耗时埋点（次数/累计/峰值/均值），经 __etsDebug().timers 按累计耗时降序导出，用于定位最重的 interval 回调
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -6055,19 +6055,26 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } catch (e) {}
 
-        // v11.9.0.4.2.34：整句标题「剧名 第4期(二) 当期小标题」（如爱奇艺 webHead_titleView）：
-        // 剥掉剧名、季号、集号与上下集括号后，剩余的当期小标题作副标题兜底。
-        if (!subtitle && headTitle) {
-            let tail = headTitle
-                .replace(title || '', ' ')
-                .replace(/第\s*\d{1,3}\s*季/g, ' ')
-                .replace(/第\s*0*\d{1,4}\s*[集话期章][上下]?/g, ' ')
-                .replace(/[（(][上下一二两三四五六七八九十0-9]{1,4}[)）]/g, ' ')
-                .replace(/\bEP\s*0*\d{1,3}\b/gi, ' ')
-                .replace(/\bS\s*\d{1,2}\s*[Eex]\s*0*\d{1,3}\b/gi, ' ')
-                .replace(/\s+/g, ' ').trim();
-            if (tail && tail.length >= 2 && !isPureEpisodeLike(tail) && !PLACEHOLDER_TITLE_RE.test(tail)) {
-                subtitle = tail;
+        // v11.9.0.4.2.35：整句标题「剧名 第5期(一) 当期小标题」（如爱奇艺 webHead_titleView）：
+        // 直接遍历原始 heads（cleanTitle 会把集数后的小标题当尾巴丢掉），剥掉剧名/季号/集号/上下集括号后，
+        // 剩余的当期小标题作副标题兜底。
+        if (!subtitle) {
+            for (const h of heads) {
+                const raw = String(h || '').replace(/\s+/g, ' ').trim();
+                if (!raw || raw.length > 120) continue;
+                if (!/第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章季]/.test(raw)) continue;
+                let tail = raw
+                    .replace(title || '', ' ')
+                    .replace(/第\s*\d{1,3}\s*季/g, ' ')
+                    .replace(/第\s*0*\d{1,4}\s*[集话期章][上下]?/g, ' ')
+                    .replace(/[（(][上下一二两三四五六七八九十0-9]{1,4}[)）]/g, ' ')
+                    .replace(/\bEP\s*0*\d{1,3}\b/gi, ' ')
+                    .replace(/\bS\s*\d{1,2}\s*[Eex]\s*0*\d{1,3}\b/gi, ' ')
+                    .replace(/\s+/g, ' ').trim();
+                if (tail && tail.length >= 2 && !isPureEpisodeLike(tail) && !PLACEHOLDER_TITLE_RE.test(tail)) {
+                    subtitle = tail;
+                    break;
+                }
             }
         }
 
