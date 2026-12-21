@@ -3,13 +3,13 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.49
+// @version      11.9.0.4.2.50
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.50 切页抖动闸门：记住被替换的那一版，A→B→A 来回翻要连稳三拍才切回；同轮切页 1.2 秒内的连续改写不再重播入场动画；落底对齐签名带上 host 内联 min-height，站点/自身重写 cssText 清掉补偿后重贴一次即收敛，不再让左右两侧列抖
 // @changelog   2026-12-21 11.9.0.4.2.49 右侧折列落底对齐收敛：各列当前高度签名一致时保留现状、不再清零重写；对齐 RO 加重入 guard 与高度差门控，阻断「写 min-height→尺寸变→RO 再对齐」自激，消除切换页面时右侧折列上下抖动（全屏/尺寸稳定后不再重复回流）
 // @changelog   2026-12-21 11.9.0.4.2.47 整句小标题回退切分：无「第N期」界标时（名称+数字编号，如「游戏特辑17」），剥剧名前缀后按段取最后一个叙述句作小标题；窗口整句切出的叙述句覆盖选集残留的编号段，避免小标题被「游戏特辑」这类编号中文顶掉
 // @changelog   2026-12-21 11.9.0.4.2.46 诊断 JSON 出口补布局快照：字号/列数/每列字数/列矩形/顶部定位/每列高度，便于对比字号、列数或位置是否在两次识别间来回振荡（字体抖动定位用）
-// @changelog   2026-12-21 11.9.0.4.2.45 季号残留收口：清掉两个旧解析函数里残留的「纯季号→集数」分支，纯季号（第N季）不再误成集数或当期小标题，季号只留在剧名；纯季号片段过滤为非剧名候选，兜底拦截纯季号集数/副标
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -6247,6 +6247,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
     let lastRenderedText = null;
     let lastRenderedDomText = null; // v6.8.69：列盒渲染后的 DOM 文本快照，用于判断“文本未变”，避免每 2 秒重排列盒
+    // v11.9.0.4.2.50：切页抖动闸门状态 —— 记住刚被替换的那一版与切换时刻。
+    // 爱奇艺切页/切集时标题区与简介区先后更新，会形成 A→B→A 反复覆盖：
+    // 每拍都重排列盒（左右两列重新定位）+ 重播入场动画，看起来就是两侧标题来回抖。
+    let prevRenderedText = null;
+    let prevTextChangeAt = 0;
+    let lastTextChangeAt = 0;
     let lastSeenUrl = ''; // v12.7.3：记录上次识别时的 URL，SPA 切视频/切页面时重置稳定度缓存，避免旧标题残留
     // v6.8.73：初值改 false —— 挂载时还没有文本，按「有内容」渲染会在画面中间闪一个空框
     let overlayHasText = false;
@@ -6538,7 +6544,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         catch (e) { return inner.offsetHeight || 0; }
                     });
                 };
-                const stateSig = measureHeights().join(',') + '|' + (hostIsFlex ? 1 : 0);
+                // v11.9.0.4.2.50：签名带上 host 的内联 min-height。站点（爱奇艺定时重写样式）或本站
+                // applyTitleStyle 整体重写 cssText 后，落底用的 min-height 会被清掉、列高却不变，
+                // 只看列高就会误判「已对齐」直接返回，右侧副列随即失底上窜；带上它即可重贴一次后收敛。
+                const stateSig = measureHeights().join(',') + '|' + (hostIsFlex ? 1 : 0) + '|' + String(host.style.minHeight || '');
                 if (stateSig === lastStateSig) return;
 
                 // 布局变了：先清推底样式，按自然高度测量
@@ -6602,7 +6611,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 });
 
                 // 写完补偿后记录当前状态签名，供下轮快速比对
-                lastStateSig = measureHeights().join(',') + '|' + (hostIsFlex ? 1 : 0);
+                lastStateSig = measureHeights().join(',') + '|' + (hostIsFlex ? 1 : 0) + '|' + String(host.style.minHeight || '');
             } catch (e) { /* ignore */ }
         };
 
@@ -7399,6 +7408,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const a = String(prev).replace(/\s+/g, '');
         const b = String(text).replace(/\s+/g, '');
         if (!b) return true;                       // 空结果交给 1.5s 宽限逻辑
+        // v11.9.0.4.2.50：来回翻闸门。新文本正是「上一版」且刚被替换不到 3 秒 → 判为两个来源互相覆盖，
+        // 连稳三拍（切页期间 260ms 一拍，约 0.8s）才切回，避免 A→B→A 每拍重排、两侧标题上下/左右跳。
+        if (prevRenderedText && b === String(prevRenderedText).replace(/\s+/g, '') && (Date.now() - prevTextChangeAt) < 3000) {
+            return pendingHits >= 3;
+        }
         let k = 0;
         while (k < a.length && k < b.length && a[k] === b[k]) k++;
         const common = k / Math.max(1, Math.min(a.length, b.length));
@@ -7508,7 +7522,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         pendingText = '';
         pendingHits = 0;
         const hadRealText = !!(lastRenderedText && lastRenderedText.trim());
+        // v11.9.0.4.2.50：记录「被替换的那一版」与本次切换时刻：前者给来回翻闸门，后者给入场动画节流
+        const msSinceLastChange = Date.now() - lastTextChangeAt;
+        if (hadRealText && lastRenderedText !== text) {
+            prevRenderedText = lastRenderedText;
+            prevTextChangeAt = Date.now();
+        }
         lastRenderedText = text;
+        lastTextChangeAt = Date.now();
         // 文案变化时允许重新定位/字号（否则滞后会粘住旧高度）
         stableTitleTop = null;
         stableStyleKey = '';
@@ -7523,7 +7544,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         lastRenderedDomText = titleEl.textContent;
         contentChangedAt = Date.now(); // 沉浸淡出重新计时
         // 只在“原本已有内容 → 换成新内容”时重播，避免首次识别出来也闪一下
-        if (hadRealText && nowHasText && config.replayOnEpisodeChange) playEntranceAnimation();
+        // v11.9.0.4.2.50：同一轮切页里 1.2 秒内的连续改写不再重播入场动画。
+        // 原本每次文案变化都从侧边滑入 20px + 透明度 0→1，切页时集数/小标题分两拍到达就滑两次，看着像抖动。
+        if (hadRealText && nowHasText && config.replayOnEpisodeChange && msSinceLastChange > 1200) playEntranceAnimation();
         refreshDetectState();
     }
 
