@@ -4,17 +4,17 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.2.0
+// @version      11.2.0.2.1
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，排满后 30 秒轮显。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.2.0.2.1 临时诊断出口：控制台 __vfcDebug() 导出轮显开关/可用宽度/各行量宽与底栏网页时钟 DOM 溢出状态，定位列满后不轮换问题（验收后移除）
 // @changelog   2026-12-21 11.2.0.2.0 列满溢出时先自动缩字号（新增设置项，最低 55% / 9px），缩到下限仍放不下再 30 秒轮换
 // @changelog   2026-12-21 11.2.0.1.0 时区行改为「日期在列首、时间在列尾」，每个时区只占一列；中间分类排满后每 30 秒依次轮换
 // @changelog   2026-12-21 11.2.0.0.1 新增节日（公历 / 农历，随天气城市地区）、二十四节气、数九数伏；同一时区行时间固定，其余分类排满后 30 秒轮显
 // @changelog   2026-12-20 11.1.1.2.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
-// @changelog   2026-12-20 11.1.1.1.0 @name 补 zh-CN / fr 译名；面板滚动键统一为 / 上移、* 下移（含数字区），面板快捷键说明同步
 // @changelog   2026-12-17 11.1.1.0.0 各分类（名称 / 日期 / 阴历 / 周几 / 时间 / 天气）之间改用「·」分格符代替空格；农历十一月→冬月、十二月→腊月、一月→正月
 // @changelog   2026-12-16 11.1.0.0.0 新增 Ctrl+Alt+T 打开时钟设置面板；菜单仍保留「设置」；避开 Alt+Shift 组合，防止和截录屏脚本抢键
 // @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
@@ -24,6 +24,7 @@
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzAiIGZpbGw9IiMxYTFhMmUiIHN0cm9rZT0iI2ZmZTEwMCIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMjYiIGZpbGw9IiMxNjIxM2UiLz4KICA8ZyBzdHJva2U9IiNmZmUxMDAiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPGxpbmUgeDE9IjMyIiB5MT0iMTAiIHgyPSIzMiIgeTI9IjE0Ii8+CiAgICA8bGluZSB4MT0iMzIiIHkxPSI1MCIgeDI9IjMyIiB5Mj0iNTQiLz4KICAgIDxsaW5lIHgxPSIxMCIgeTE9IjMyIiB4Mj0iMTQiIHkyPSIzMiIvPgogICAgPGxpbmUgeDE9IjUwIiB5MT0iMzIiIHgyPSI1NCIgeTI9IjMyIi8+CiAgPC9nPgogIDxsaW5lIHgxPSIzMiIgeTE9IjMyIiB4Mj0iMzIiIHkyPSIxOCIgc3Ryb2tlPSIjZmZlMTAwIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxsaW5lIHgxPSIzMiIgeTE9IjMyIiB4Mj0iNDQiIHkyPSIzMiIgc3Ryb2tlPSIjZmZjYzAwIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMyIgZmlsbD0iI2ZmZTEwMCIvPgo8L3N2Zz4=
 // @icon64       data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzAiIGZpbGw9IiMxYTFhMmUiIHN0cm9rZT0iI2ZmZTEwMCIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMjYiIGZpbGw9IiMxNjIxM2UiLz4KICA8ZyBzdHJva2U9IiNmZmUxMDAiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPGxpbmUgeDE9IjMyIiB5MT0iMTAiIHgyPSIzMiIgeTI9IjE0Ii8+CiAgICA8bGluZSB4MT0iMzIiIHkxPSI1MCIgeDI9IjMyIiB5Mj0iNTQiLz4KICAgIDxsaW5lIHgxPSIxMCIgeTE9IjMyIiB4Mj0iMTQiIHkyPSIzMiIvPgogICAgPGxpbmUgeDE9IjUwIiB5MT0iMzIiIHgyPSI1NCIgeTI9IjMyIi8+CiAgPC9nPgogIDxsaW5lIHgxPSIzMiIgeTE9IjMyIiB4Mj0iMzIiIHkyPSIxOCIgc3Ryb2tlPSIjZmZlMTAwIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxsaW5lIHgxPSIzMiIgeTE9IjMyIiB4Mj0iNDQiIHkyPSIzMiIgc3Ryb2tlPSIjZmZjYzAwIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMyIgZmlsbD0iI2ZmZTEwMCIvPgo8L3N2Zz4=
 // @grant        GM_registerMenuCommand
+// @grant        unsafeWindow
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @grant        GM_xmlhttpRequest
@@ -4159,5 +4160,55 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         s.color = strColor;
         return s.color !== '';
     }
+
+    // ---- 临时诊断：轮显未触发定位（验收后移除）----
+    function __vfcDebug() {
+        const zones = getZones();
+        const date = new Date();
+        const fs = IS_MOBILE ? 15 : 18;
+        const fsMin = Math.max(9, Math.round(fs * 0.55));
+        const rows = zones.map(function (z) {
+            const o = zoneParts(z, date);
+            const clock = o.hour + ":" + o.minute + (showSecond ? ":" + o.second : "");
+            const w = weatherShow ? weatherOf(z) : "";
+            const lu = showLunar ? lunarOf(z, date) : "";
+            const fest = vfcFestivalOf(z, date);
+            const namePart = hideZoneName ? "" : (z.name || "");
+            const datePart = showDate ? (o.year + "-" + o.month + "-" + o.day) : "";
+            const mids = [];
+            if (namePart) mids.push(namePart);
+            if (lu) mids.push(lu);
+            if (fest) mids.push(fest);
+            if (showWeekday) mids.push(o.weekday);
+            if (w) mids.push(w);
+            const staticText = [datePart].concat(mids, [clock]).filter(Boolean).join(" · ");
+            return {
+                name: z.name, tz: z.tz, mids: mids,
+                staticText: staticText,
+                wFs: Math.round(vfcTextWidth(staticText, fs)),
+                wFsMin: Math.round(vfcTextWidth(staticText, fsMin))
+            };
+        });
+        const domOf = function (el) {
+            if (!el) return null;
+            return {
+                display: el.style.display, flexWrap: el.style.flexWrap, whiteSpace: el.style.whiteSpace,
+                fs: el.style.fontSize, clientW: el.clientWidth, scrollW: el.scrollWidth,
+                scrollH: el.scrollHeight, children: el.childNodes.length, text: el.textContent
+            };
+        };
+        return {
+            flags: { catCycle: catCycle, autoShrink: autoShrink, showDate: showDate, showWeekday: showWeekday, showLunar: showLunar, weatherShow: weatherShow, showFestival: showFestival, showTerm: showTerm, showFu: showFu, hideZoneName: hideZoneName, showSecond: showSecond },
+            share: vfcCycleShare, avail: vfcCycleAvail(), innerW: window.innerWidth,
+            fsSmall: fontSize_small, pageFs: pageFontSize, bottomFs: bottomFontSize,
+            rows: rows,
+            dom: { bar: domOf(getBottomBarEl()), pageClock: domOf(getPageClock()) }
+        };
+    }
+    try {
+        const diagWin = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
+        diagWin.__vfcDebug = __vfcDebug;
+        window.__vfcDebug = __vfcDebug;
+    } catch (e) {}
 })();
 //（注：内容由AI生成）
