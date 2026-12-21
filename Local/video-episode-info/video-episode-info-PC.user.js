@@ -6,7 +6,7 @@
 // @version      11.9.0.4.2.43
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-21 11.9.0.4.2.43 腾讯从首页进播放页早期只显主标题：进页 heads 未到齐（有剧名、缺集数与副标）的不完整识别结果不再写缓存，等播放器标题/选集 DOM 渲染后下一轮轮询重扫补全；面板/齿轮宿主校验与挂载统一 panelHostFor，页面模式固定挂 html 不进播放器容器；诊断出口补标题层与面板宿主链、背景色及每列矩形
+// @changelog   2026-12-21 11.9.0.4.2.43 腾讯从首页进播放页早期只显主标题：进页 heads 未到齐（有剧名、缺集数与副标）的不完整识别结果不再写缓存，等播放器标题/选集 DOM 渲染后下一轮轮询重扫补全；面板/齿轮宿主校验与挂载统一 panelHostFor，页面模式固定挂 html 不进播放器容器；诊断出口补标题层与面板宿主链、背景色及每列矩形；季号归入剧名：单独季号不再被当集数（「第2季」不再误成「第二季」），剧名里的季号不再被剥除
 // @changelog   2026-12-21 11.9.0.4.2.42 修复页面模式面板被内嵌进播放窗口：上一轮面板/齿轮宿主统一成 getOverlayHost，非全屏时会返回 video 父节点/dplayer 容器，被容器 overflow/transform 裁剪；新增 panelHostFor——页面模式固定挂 html，仅原生全屏挂全屏节点、video 全屏向上找播放器容器兜底。全屏面板可见性保持不变
 // @changelog   2026-12-21 11.9.0.4.2.40 收尾：①非全屏位置不再依赖「单独设置」开关，严格非全屏一律用窗口档 offset；②营销剧情标题剥【FULL MOVIE·类型】后整句保留，不再逗号断成半截；③面板滚动改回小键盘 *上 /下；④windowPos 默认开启
 // @changelog   2026-12-21 11.9.0.4.2.39 ①全屏面板闪退：mountOverlays 每秒校准用 uiHostFor 把面板搬回页面层宿主，与打开面板的 getOverlayHost 不一致；两处统一复用 getOverlayHost；②腾讯副标剥残留集号前缀与上下集括号（「02:美人首(二)村妇…」「第3期下：李诞…」只留小标题）；③集数提取保留(上/下)后缀
@@ -3351,7 +3351,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     function currentParts() {
         const ep = detectState ? detectState.episode : '';
         const ti = detectState ? detectState.title : '';
-        return { title: cleanTitleSeason(ti, ep), episode: ep, subtitle: detectState ? detectState.subtitle : '' };
+        return { title: ti, episode: ep, subtitle: detectState ? detectState.subtitle : '' };
     }
 
     // v10.1.13：把最近一次竖排布局的真实数字摊到面板上，方便一眼定位偏差
@@ -4625,11 +4625,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // v10.1.15：时长不是集数。页面上「106分钟」「1小时46分」「第01集15:18」这类时长
         // 会和剧名挤在同一行，残留的裸数字会被当成集数（什么意思夫妇 → 什么意思夫妇106）。
         t = t.replace(/\d{1,4}\s*(?:分钟|小时|秒钟|秒)\s*(?:钟|左右)?/g, ' ').replace(/\s+/g, ' ').trim() || t;
-        // v6.8.49：第N季第M集/期 优先；单独的季号；v11.9.0.4.2.34 季号归入剧名，集数只留集号
+        // v6.8.49：第N季第M集/期 优先；v11.9.0.4.2.34 季号归入剧名，集数只留集号；
+        // 纯季号（第N季）不再作为集数返回，避免季号被当成「第二季」又残留成副标。
         let m = t.match(/第\s*(\d{1,3})\s*季\s*第\s*(\d{1,4})\s*([集话期章])?/);
         if (m) return `第${m[2]}${m[3] || '集'}`;
-        m = t.match(/第\s*(\d{1,3})\s*季(?!\s*第)/);
-        if (m && !/第\s*\d+\s*[集话期章]/.test(t)) return `第${m[1]}季`;
         m = t.match(/第\s*(\d{1,8})\s*([集话期章])([上下]|[（(][上下一二两三四五六七八九十0-9]{1,4}[)）])?/);
         if (m) return `第${m[1]}${m[2]}${m[3] || ''}`;
         // iyf / kubb / 部分站标题：「剧名-28-免费在线观看」或「剧名 28」
@@ -4644,7 +4643,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             const n = parseInt(m[1], 10);
             if (n >= 1 && n <= 800) return `第${n}${unitHint || '集'}`;
         }
-        m = t.match(/第\s*(\d{1,8})(?![\d])/);
+        m = t.match(/第\s*(\d{1,8})(?![\d])(?!\s*季)/);
         if (m) return `第${m[1]}${unitHint || '集'}`;
         // 英文站常见：Episode 12 / Ep. 3 / EP 07 / S01E05 / S1E2
         m = t.match(/\b(?:Episode|Episodes?)\s*[.#:\-]?\s*(\d{1,4})\b/i);
@@ -6241,12 +6240,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         out.push('诊断 v' + (function(){ try { return (GM_info && GM_info.script && GM_info.script.version) || '10.1.18'; } catch (e) { return '10.1.18'; } })() + '｜标签标题：' + clip(document.title, 38));
         let heads = [];
         try {
-            const raw = readHeadTexts().slice(0, 3);
+            const raw = readHeadTexts().slice(0, 6);
             heads = raw.map((h, i) => {
                 const m = lastHeadCands[i] || {};
                 const tag = m.tag ? (m.tag + (m.cls ? '.' + m.cls : '')) : '';
                 const zone = m.inPlayer === true ? '播内' : '区外';
-                return clip(h, 20) + (tag ? '〔' + tag + '·' + zone + '〕' : '');
+                return clip(h, 40) + (tag ? '〔' + tag + '·' + zone + '〕' : '');
             }).filter(Boolean);
         } catch (e) {}
         out.push('标题区：' + (heads.length ? heads.join(' / ') : '—'));
@@ -7399,7 +7398,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             } catch (e) {}
         }
         const info = getEpisodeInfo();
-        const title = cleanTitleSeason(info.title, info.episode);
+        // 季号归入剧名：不再把剧名里的「第N季」剥掉（旧 cleanTitleSeason 与该口径冲突，停用）。
+        const title = info.title;
         const episode = info.episode;
         const subtitle = info.subtitle || '';
 
