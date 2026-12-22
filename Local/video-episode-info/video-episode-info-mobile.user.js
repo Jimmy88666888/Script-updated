@@ -3,7 +3,7 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.15
+// @version      12.8.0.2.16
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
@@ -2540,6 +2540,27 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const b = __etsBroadcastTitle;
         const t = b.text || [b.title, b.episode].filter(Boolean).join(' ');
         return String(t || '').replace(/\s+/g, ' ').trim();
+    }
+
+    // ===== 临时诊断角标（跨域两层帧全屏剧名定位用，验收后移除）=====
+    let __etsDiagTag = null;
+    function renderDiagTag() {
+        try {
+            var inFrame = isInPlayerFrame();
+            var v = document.querySelectorAll('video').length;
+            var fs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.webkitIsFullScreen);
+            var br = __etsBroadcastTitle || {};
+            var bt = getBroadcastTitleText().slice(0, 10);
+            if (!__etsDiagTag) {
+                __etsDiagTag = document.createElement('div');
+                __etsDiagTag.id = 'ets-diag-tag';
+                __etsDiagTag.style.cssText = 'position:fixed;top:2px;left:2px;z-index:2147483647;font:10px/1.3 monospace;color:#fff;background:rgba(0,0,0,.68);padding:2px 5px;border-radius:4px;pointer-events:none;white-space:pre-wrap;max-width:70vw;';
+                (document.body || document.documentElement).appendChild(__etsDiagTag);
+            }
+            var src = '';
+            try { var fe = window.frameElement; src = fe && fe.getAttribute('src') ? fe.getAttribute('src').slice(0, 30) : ''; } catch (e) {}
+            __etsDiagTag.textContent = (inFrame ? 'F' : 'T') + ' v' + v + ' fs' + (fs ? 1 : 0) + ' b' + (br.fs ? 1 : 0) + ' t' + (bt ? 1 : 0) + ' [' + bt + ']' + (src ? ' ' + src : '');
+        } catch (e) {}
     }
 
     // ==========================================================================
@@ -9568,6 +9589,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         try { mountOverlays(); } catch (e) {}
         try { bridgeVideoFullscreen(); } catch (e) {}
         try { installTitleBridge(); } catch (e) {}
+        try { renderDiagTag(); setInterval(renderDiagTag, 1500); } catch (e) {}
         try { if (typeof clearCssFullscreenIframe === 'function') clearCssFullscreenIframe(); } catch (e) {}
 
     // ===== 移动版华人直播：帧内画字 + 父页防重复 =====
