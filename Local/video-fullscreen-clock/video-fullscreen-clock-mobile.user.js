@@ -4,17 +4,17 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.2.12
+// @version      12.2.0.2.13
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.2.0.2.13 星期显示改为全称（星期三）；天气与温度之间去掉顿号、以空格相连（晴 23°）；独立信息页节日/节气/数九数伏无条件取值，不再跟随主时钟开关
 // @changelog   2026-12-22 12.2.0.2.12 独立信息页不跟随主时钟勾选：每个写入时区的日期、星期、农历、节日、节气、数九数伏、天气、时间全部无条件显示，独立页开启时也拉取天气
 // @changelog   2026-12-22 12.2.0.2.11 面板新增独立信息页开关：开启后在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间，关闭即关闭该页
 // @changelog   2026-12-22 12.2.0.2.10 段间分隔符改为 ⭐；设置新增停留显示时间与间隔时间（停留 + 空窗循环）；数九数伏显示为「几九 / 几伏第几天」，天气与温度间用顿号隔开
 // @changelog   2026-12-22 12.2.0.2.9 退回轮显：删除左右走马灯双份轨道 / 类型数阈值 / 滚速可调；日期固定列首、时间固定列尾，中部分类每次只显示一种，每 30 秒轮换到下一种，依次循环
-// @changelog   2026-12-22 12.2.0.2.8 走马灯跳过隐藏 / 零宽时区块，段宽为 0 不参与滚动，避免周期为 0 导致位移无限累积、全屏显示时错位
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -2728,7 +2728,7 @@ function __mkMPanel(key, titleText) {
             hourCycle: "h23",
             year: "numeric", month: "2-digit", day: "2-digit",
             hour: "2-digit", minute: "2-digit", second: "2-digit",
-            weekday: "short"
+            weekday: "long"
         });
     }
 
@@ -3584,7 +3584,7 @@ function __mkMPanel(key, titleText) {
             try { o = JSON.parse(body); } catch (e) { o = null; }
             const t = o ? parseFloat(o.temp) : NaN;
             if (!o || !isFinite(t)) { done(""); return; }
-            done(String(o.weather || "天气") + "、" + Math.round(t) + "°");
+            done(String(o.weather || "天气") + " " + Math.round(t) + "°");
         }, function () { done(""); });
     }
 
@@ -3633,7 +3633,7 @@ function __mkMPanel(key, titleText) {
         fetchJson(url, 8000, function (j) {
             const c = j && j.current;
             if (c && typeof c.temperature_2m === "number") {
-                done((WCODE[c.weather_code] || "天气") + "、" + Math.round(c.temperature_2m) + "°");
+                done((WCODE[c.weather_code] || "天气") + " " + Math.round(c.temperature_2m) + "°");
             } else {
                 done("");
             }
@@ -3869,7 +3869,7 @@ function __mkMPanel(key, titleText) {
             // 独立页不跟随主时钟勾选：日期、星期、农历、节日、节气、数九数伏、天气、时间全部无条件取值
             var o = zoneParts(zone, now);
             var lu = lunarOf(zone, now);
-            var fp = vfcFestivalParts(zone, now);
+            var fp = vfcFestivalParts(zone, now, true);
             var st = weatherState[zoneWeatherKey(zone)];
             var w = (st && st.text) ? st.text : "";
             var datePart = o.year + "-" + o.month + "-" + o.day;
