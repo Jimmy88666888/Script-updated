@@ -4284,6 +4284,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             '.video-main-l-title', '[class*="video-main-l-title" i]',
             'div.title.overflow-1', '[class*="video-main-l" i] [class*="title" i]',
         ],
+        // 搜狐视频 film.sohu.com / tv.sohu.com：播放器顶部剧名节点 .player-top-info-name 是干净作品名，
+        // 备选 .player-top 信息条；标签标题带「电影-高清在线观看-搜狐视频会员」尾巴，不靠它取剧名。
+        sohu: [
+            '.player-top-info-name', '[class*="player-top-info-name" i]',
+            '[class*="player-top-info" i] [class*="name" i]',
+            '[class*="player-top" i] h2', '[class*="player-top" i] h3',
+            '[class*="player-top" i]',
+            '[class*="video-title" i]', '[class*="title" i] h2', 'h2', 'h3', 'h1',
+        ],
         // v6.0 全站通用：未知站点没有专属选择器，用一组“播放页常见”的宽泛选择器兜底。
         // 误伤由 isJunkSource / cleanTitle 的噪音过滤收住；完全识别不到就整块隐藏，不留空框。
         generic: [
@@ -4315,6 +4324,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (/ondemandchina\.com$/i.test(h)) return 'ondemandchina';
         if (/(^|\.)kubb\.tv$/i.test(h)) return 'kubb';
         if (/huaren\.live$/i.test(h)) return 'huaren';
+        if (/sohu\.com$/i.test(h)) return 'sohu';
         return 'generic';
     }
 
