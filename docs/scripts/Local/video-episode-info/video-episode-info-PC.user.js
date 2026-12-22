@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.78
+// @version      11.9.0.4.2.79
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.79 iq.com 适配：选集高亮项若是「播放列表 1-26」「全26集」这类列表范围控件则跳过，不再当副标，标题恢复竖排；通用分支副标读取/清理、选集整句读取统一判除列表控件噪声段
 // @changelog   2026-12-21 11.9.0.4.2.78 WeTV 适配：新增 wetv 站点专用识别（侧栏剧名与 h1 集号、标签标题兜底，不再读带「免费观看 中文字幕 | WeTV」营销尾巴的 og:title），副标不再误取该尾巴，标题恢复竖排并左侧剧名、右侧集数左右分列
 // @changelog   2026-12-21 11.9.0.4.2.77 无剧名的纯叙述长标题按符号均分两列：分段界纳入两侧空格的连字符（英文「A - B」），横排/竖排都把前后两段分落左右两侧，词内连字符（Spider-Man）不被切开
 // @changelog   2026-12-21 11.9.0.4.2.76 横排判定按英文单词长度：少于 3 字母短词（up/pv/op/TV/Op 等）不算外文、不拖成横排，出现 ≥3 字母英文单词才转横排，横排左右仍按主/副分组；诊断面板非爱奇艺站点不再误跑 iq 专用函数、消除串台显示
 // @changelog   2026-12-21 11.9.0.4.2.75 修B站番剧集数丢失：epInfo 优先取含数字字段（index/i），不再被无数字的当期小标题顶掉；集数回退到播放器顶部标题与 document.title 提取，播内当期小标题补为副标
-// @changelog   2026-12-21 11.9.0.4.2.74 修华人直播副标误取播放器记录按钮：选集项整句读取补噪声/纯集数/噪声段校验，记录类按钮（本地记录/播放记录/历史记录/收藏等）不再落进副标
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -4134,8 +4134,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 会员开通 / 签到 / 上传等推广按钮文案（非剧名）：命中即不进标题候选，避免被宽泛选择器误取。
     const PROMO_BTN_RE = /开通\s*(VIP|SVIP|会员)|会员特权|享[^，,。！!、：:]{0,8}特权|每日签到|日常任务|上传小视频|上传剧集|去广告·享高清|尊贵标识|畅享精彩内容|享精彩内容/;
 
+    // v11.9.0.4.2.79：选集器里的范围/统计类 UI 标签（iq.com 选中态「播放列表 1-26」、各站「全26集」「更新至7集」）。
+    // 这是列表控件文案，不是剧名、当期小标题，也不是选集项整句，整段排除。
+    const NOISE_SEG_RANGE = /^(?:播放列表|播放列表范围|选集列表|剧集列表|分集列表|节目列表|选集范围|播放单)(?:\s*\d{1,4}\s*[-–—~至到]\s*\d{1,4})?$|^(?:全|共|更新至|更至|更新到|连载至)\s*\d{1,4}\s*[集话期章季]?(?:全)?$/i;
+
     function isNoiseSeg(s) {
-        return NOISE_SEG_EXACT.test(s) || NOISE_SEG_SUB.test(s);
+        const t = String(s || '').trim();
+        return NOISE_SEG_EXACT.test(t) || NOISE_SEG_SUB.test(t) || NOISE_SEG_RANGE.test(t);
     }
 
     // 取标题元素文本时剔除按钮/简介/详情/时长/VIP 推广等噪声子节点，避免 textContent 把
@@ -4606,6 +4611,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (sub.length < 1 || sub.length > 40) return '';
         if (SUB_TITLE_NOISE_RE.test(sub)) return '';
         if (isPureEpisodeLike(sub)) return '';
+        if (isNoiseSeg(sub)) return '';
         return sub;
     }
 
@@ -4810,7 +4816,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
             if (hits.length !== 1) continue;
             const text = String(hits[0].textContent || '').replace(/\s+/g, ' ').trim();
-            if (text && text.length <= 60) return text;
+            if (!text || text.length > 60) continue;
+            // v11.9.0.4.2.79：选中项是「播放列表 1-26」「全26集」这类列表控件标签，不是选集项整句，跳过
+            if (isNoiseSeg(text) || SUB_TITLE_NOISE_RE.test(text)) continue;
+            return text;
         }
         return '';
     }
@@ -6230,7 +6239,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         .replace(/第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章][上下]?/g, '')
                         .replace(/EP\s*\d{1,4}([上下])?/gi, '')
                         .trim();
-                    if (rest && activeText !== sp.title) sp.subtitle = activeText;
+                    if (rest && activeText !== sp.title && !isNoiseSeg(activeText) && !SUB_TITLE_NOISE_RE.test(activeText)) sp.subtitle = activeText;
                 }
                 return sp;
             }
@@ -6471,7 +6480,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 兜底：纯按钮/噪声词（简介/详情/选集/画质…）或纯集数串，不当副标题（优酷简介区「简介」展开按钮曾被当成副标）
         try {
             const subClean = String(subtitle || '').trim();
-            if (!subClean || SUB_TITLE_NOISE_RE.test(subClean) || isPureEpisodeLike(subClean)) subtitle = '';
+            if (!subClean || SUB_TITLE_NOISE_RE.test(subClean) || isPureEpisodeLike(subClean) || isNoiseSeg(subClean)) subtitle = '';
         } catch (e) {}
 
         return { title, episode, subtitle };
