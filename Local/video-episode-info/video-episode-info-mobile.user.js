@@ -2450,12 +2450,31 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     // v10.2.5：画面在帧里、父页没画面时，帧内直接沿用父页识别出来的剧名，
     // 免得帧内对着「视频播放器」这种 document.title 瞎猜（猜不到就是全屏没字）。
+    // 沿父帧链向上找带文本的剧名节点（播放器可能嵌套两层 iframe，直接 parent 里没有剧名）
+    function findAncestorTitleNode() {
+        try {
+            let w = window.parent;
+            let depth = 0;
+            while (w && depth < 6) {
+                try {
+                    const d = w.document;
+                    if (d) {
+                        const n = d.getElementById('episode-vertical-title');
+                        if (n && String(n.textContent || '').trim()) return n;
+                    }
+                } catch (e) { /* 跨域帧，继续上一层 */ }
+                if (w.parent === w) break;
+                w = w.parent;
+                depth++;
+            }
+        } catch (e) {}
+        return null;
+    }
+
     function adoptParentTitleText() {
         try {
             if (!isInPlayerFrame() || !window.frameElement) return;
-            const pd = window.parent.document;
-            if (!pd) return;
-            const pt = pd.getElementById('episode-vertical-title');
+            const pt = findAncestorTitleNode();
             const txt = pt && String(pt.textContent || '').replace(/\s+/g, ' ').trim();
             if (!txt) return;
             Object.defineProperty(document, 'title', {
