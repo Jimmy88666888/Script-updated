@@ -9842,6 +9842,14 @@ generic: [
         header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.15);font-weight:bold;';
         const titleSpan = document.createElement('span');
         titleSpan.textContent = '📺 显示设置';
+        const panelVer = (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '';
+        if (panelVer) {
+            const verSpan = document.createElement('span');
+            verSpan.className = 'ets-ver';
+            verSpan.style.cssText = 'margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;';
+            verSpan.textContent = 'v' + panelVer;
+            titleSpan.appendChild(verSpan);
+        }
         const closeSpan = document.createElement('span');
         closeSpan.className = 'ets-close';
         closeSpan.textContent = '✕';
@@ -9918,12 +9926,13 @@ generic: [
     function createPanel() {
         if (panelEl) panelEl.remove();
         const theme = getTheme();
+        const panelVer = (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '';
 
         panelEl = document.createElement('div');
         panelEl.id = 'episode-title-settings-panel';
         const panelHTML = `
             <div class="ets-header">
-                <span>📺 显示设置</span>
+                <span>📺 显示设置${panelVer ? ` <span class="ets-ver" style="margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;">v${panelVer}</span>` : ''}</span>
                 <span class="ets-close">✕</span>
             </div>
             <div class="ets-body">

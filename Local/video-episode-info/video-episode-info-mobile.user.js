@@ -8043,12 +8043,13 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function createPanel() {
         if (panelEl) panelEl.remove();
         const theme = getTheme();
+        const panelVer = (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '';
 
         panelEl = document.createElement('div');
         panelEl.id = 'episode-title-settings-panel';
         const panelHTML = `
             <div class="ets-header">
-                <span class="ets-header-title">📺 ${tr('panelTitle')}</span>
+                <span class="ets-header-title">📺 ${tr('panelTitle')}${panelVer ? ` <span class="ets-ver" style="margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;">v${panelVer}</span>` : ''}</span>
                 <span class="ets-lang" role="group" aria-label="Language">
                     <button type="button" class="ets-lang-btn${readLang() === 'zh' ? ' on' : ''}" data-lang="zh" title="中文">中</button>
                     <button type="button" class="ets-lang-btn${readLang() === 'en' ? ' on' : ''}" data-lang="en" title="English">EN</button>
