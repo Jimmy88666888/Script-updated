@@ -190,6 +190,7 @@
         ".vt-z { display: inline-flex; flex: 0 0 auto; align-items: baseline; white-space: nowrap; }",
         ".vt-z-date, .vt-z-clock { flex: 0 0 auto; white-space: nowrap; }",
         ".vt-z-mids { display: inline-block; flex: 0 1 auto; min-width: 0; white-space: nowrap; vertical-align: baseline; }",
+        ".vt-z-sep { flex: 0 0 auto; white-space: nowrap; vertical-align: baseline; }",
     ].join("\n");
     (document.head || document.documentElement).appendChild(vfcBlockStyleTag);
 
@@ -2021,6 +2022,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         GM_setValue("page_font",pageFontSize);
         GM_setValue("bottom_font",bottomFontSize);
         GM_setValue("bottom_bar",bottomBarOn);
+        GM_setValue("cycle_dwell",cycleDwell);
+        GM_setValue("cycle_gap",cycleGap);
         GM_setValue("show_weather",weatherShow);
         GM_setValue("weather_city",weatherCity);
         GM_setValue("show_date",showDate);
@@ -2060,7 +2063,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu","cycle_dwell","cycle_gap"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2158,6 +2161,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         pageFontSize = 16;
         bottomFontSize = 0;
         bottomBarOn = true;
+        cycleDwell = 30;
+        cycleGap = 0;
         rainbowText = false;
         rainbowStyle = "rainbow";
         weatherShow = true;
@@ -2881,7 +2886,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         if (!(diff >= 0 && diff < 81)) return "";
         const n = Math.floor(diff / 9) + 1;
         const dayN = diff % 9 + 1;
-        return VFC_NUM_CN[n - 1] + "九" + (dayN > 1 ? "第" + dayN + "天" : "");
+        return VFC_NUM_CN[n - 1] + "九" + "第" + dayN + "天";
     }
 
     // 干支纪日的庚日：儒略日编号 + 9 对 10 余 6（2025-07-20、2026-07-15 初伏已核对）
@@ -3679,13 +3684,13 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // 整串拼接：网页悬浮时钟仍用多行静态文本；顶栏 / 底栏改用 zoneSegs 块树
     function zoneLineText(zone, date) {
         const s = zoneSegs(zone, date);
-        return [s.date].concat(s.mids, [s.clock]).filter(Boolean).join(" · ");
+        return [s.date].concat(s.mids, [s.clock]).filter(Boolean).join(" ⭐ ");
     }
 
-    // 把单个时区块（.vt-z）填成「日期 / 分类 / 时间」三段；日期固定列首、时间固定列尾，中部分类每 30 秒轮换一种
+    // 把单个时区块（.vt-z）填成「日期 ⭐ 分类 ⭐ 时间」三段；日期固定列首、时间固定列尾，中部分类按「停留 + 空窗间隔」轮换
     var VFC_CYCLE_EPOCH = Date.now();
-    var VFC_CYCLE_MS = 30000;
     function fillZoneBlock(z, s) {
+        // 日期（列首）
         var dEl = z.querySelector(":scope > .vt-z-date");
         if (s.date) {
             if (!dEl) {
@@ -3698,6 +3703,15 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             dEl.parentNode.removeChild(dEl);
         }
 
+        // 中部分类：每条停留 dwell 秒，之后空窗 gap 秒，再轮换到下一种
+        var dwellMs = Math.max(1, cycleDwell) * 1000;
+        var gapMs = Math.max(0, cycleGap) * 1000;
+        var cycleMs = dwellMs + gapMs;
+        var t = Date.now() - VFC_CYCLE_EPOCH;
+        var phase = cycleMs > 0 ? t % cycleMs : 0;
+        var ix = cycleMs > 0 ? Math.floor(t / cycleMs) % s.mids.length : 0;
+        var showMid = s.mids.length <= 1 || phase < dwellMs;
+
         var mEl = z.querySelector(":scope > .vt-z-mids");
         if (s.mids.length) {
             if (!mEl) {
@@ -3705,13 +3719,42 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                 mEl.className = "vt-z-mids";
                 z.insertBefore(mEl, z.querySelector(":scope > .vt-z-clock"));
             }
-            // 中部每次只显示一种分类；30 秒轮换到下一种，依次循环
-            var ix = s.mids.length > 1 ? Math.floor((Date.now() - VFC_CYCLE_EPOCH) / VFC_CYCLE_MS) % s.mids.length : 0;
-            mEl.textContent = s.mids[ix] || "";
+            mEl.textContent = showMid ? (s.mids[ix] || "") : "";
+            mEl.style.display = showMid ? "" : "none";
         } else if (mEl) {
             mEl.parentNode.removeChild(mEl);
         }
 
+        // 分隔符：日期与中部之间、中部与时间之间各一个 ⭐；空窗时隐藏左侧分隔与中部，保留右侧分隔
+        var sepL = z.querySelector(":scope > .vt-z-sep-l");
+        var sepR = z.querySelector(":scope > .vt-z-sep-r");
+        if (s.mids.length && showMid) {
+            if (!sepL) {
+                sepL = document.createElement("span");
+                sepL.className = "vt-z-sep vt-z-sep-l";
+                z.insertBefore(sepL, mEl);
+            }
+            sepL.textContent = "⭐"; sepL.style.display = "";
+            if (!sepR) {
+                sepR = document.createElement("span");
+                sepR.className = "vt-z-sep vt-z-sep-r";
+                z.insertBefore(sepR, z.querySelector(":scope > .vt-z-clock"));
+            }
+            sepR.textContent = "⭐"; sepR.style.display = "";
+        } else if (s.mids.length && !showMid) {
+            if (sepL) sepL.style.display = "none";
+            if (!sepR) {
+                sepR = document.createElement("span");
+                sepR.className = "vt-z-sep vt-z-sep-r";
+                z.insertBefore(sepR, z.querySelector(":scope > .vt-z-clock"));
+            }
+            sepR.textContent = "⭐"; sepR.style.display = "";
+        } else {
+            if (sepL) sepL.parentNode.removeChild(sepL);
+            if (sepR) sepR.parentNode.removeChild(sepR);
+        }
+
+        // 时间（列尾）
         var cEl = z.querySelector(":scope > .vt-z-clock");
         if (!cEl) {
             cEl = document.createElement("span");
