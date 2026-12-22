@@ -1135,15 +1135,16 @@ const gtPanel = {
 		host.setAttribute('data-gt-panel', 'main');
 		const head = this.el('div', 'gt-fp-h');
 		const title = this.el('span', 'gt-fp-t', T('HTML5 播放工具'));
+		let ver = null;
 		if (gmInfo.version) {
-			const ver = this.el('span', 'gt-fp-ver');
+			ver = this.el('span', 'gt-fp-ver');
 			ver.style.cssText = 'margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;';
 			ver.textContent = 'v' + gmInfo.version;
-			title.appendChild(ver);
 		}
 		const close = this.el('span', 'gt-fp-x', '×');
 		close.title = T('关闭面板（菜单里可再打开）');
 		head.appendChild(title);
+		if (ver) head.appendChild(ver);
 		head.appendChild(this.langBox());
 		head.appendChild(close);
 		const tabbar = this.el('div', 'gt-fp-tabs');
