@@ -3,12 +3,13 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.1
+// @version      12.8.0.2.2
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.8.0.2.2 放行风行网（fun.tv）；剧名清洗剥掉末尾「电视剧/在线观看/风行网」等站点与类型尾巴段，标题首段按分隔符切分
 // @changelog   2026-12-22 12.8.0.2.1 放行搜狐视频（sohu.com）：移除整域 @exclude 排除，剧集标题浮层在搜狐视频页正常注入
 // @changelog   2026-12-22 12.8.0.2.0 对照 PC 补齐：默认字号50/非全屏40/炫彩开/列间距4/背景透明0/按站关；横竖排垂直位置独立；横排偏移；央视频/WeTV 专用识别；口号与列表控件噪声过滤；站点选择器与通用分支同步
 // @changelog   2026-12-20 12.8.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
@@ -731,7 +732,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             const host = (location.hostname || '').toLowerCase().replace(/^www\./, '');
             if (__gtHostInBl(host)) return true;   // 黑名单站点：整页不启用
             // 已知视频/流媒体站：永不因“门户名单”误杀（仍可因 login 路径拦截）
-            const isVideoHost = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|iq\.com|youku\.com|v\.qq\.com|qq\.com|mgtv\.com|sohu\.com|le\.com|netflix\.com|disney(plus)?\.com|hulu\.com|primevideo\.com|max\.com|hbomax\.com|twitch\.tv|niconico\.jp|nicovideo\.jp|vimeo\.com|dailymotion\.com|iyf\.tv|kubb\.tv|ondemandchina\.com|trvod\.|szctv\.|wetv\.vip|weverse\.io|spotify\.com|huaren\.live)$/i.test(host)
+            const isVideoHost = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|iq\.com|youku\.com|v\.qq\.com|qq\.com|mgtv\.com|fun\.tv|sohu\.com|le\.com|netflix\.com|disney(plus)?\.com|hulu\.com|primevideo\.com|max\.com|hbomax\.com|twitch\.tv|niconico\.jp|nicovideo\.jp|vimeo\.com|dailymotion\.com|iyf\.tv|kubb\.tv|ondemandchina\.com|trvod\.|szctv\.|wetv\.vip|weverse\.io|spotify\.com|huaren\.live)$/i.test(host)
                 || /(^|\.)(youtube|bilibili|iqiyi|youku|netflix|disney|hulu|twitch)\./i.test(host);
             // 明显非视频站（搜索/社交/电商/办公/新闻/云/AI/游戏商店等）
             const nonVideo = /(^|\.)(google|baidu|bing|duckduckgo|yahoo|wikipedia|zhihu|weibo|twitter|x\.com|facebook|instagram|linkedin|reddit|github|gitlab|stackoverflow|stackexchange|notion|feishu|larksuite|dingtalk|taobao|tmall|jd|pinduoduo|yangkeduo|aliexpress|amazon|ebay|etsy|shopify|alipay|paypal|stripe|apple|icloud|microsoft|office|office365|sharepoint|onedrive|dropbox|box\.com|figma|canva|adobe|chatgpt|openai|claude|anthropic|perplexity|copilot|nytimes|bbc|cnn|reuters|bloomberg|theguardian|wsj|xinhuanet|people\.com\.cn|cctv|toutiao|jianshu|csdn|juejin|cnblogs|segmentfault|leetcode|atlassian|salesforce|oracle|sap|aliyun|huaweicloud|azure|cloudflare|vercel|netlify|booking|airbnb|tripadvisor|ctrip|trip\.com|qunar|12306|steamcommunity|steampowered|epicgames|xbox|playstation|nintendo|roblox|meituan|dianping|ele\.me|discord|slack|telegram|whatsapp|zoom\.us|webex|aws\.amazon|amazonaws)\b/i.test(host);
@@ -4357,6 +4358,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         t = t.replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
         t = t.replace(/\s*[_\-—|]\s*(哔哩哔哩|bilibili|Bilibili|iQIYI|爱奇艺|悬疑社|中国电影频道|CHINA\s*MOVIE|华剧精选)(?:[_\-—|\s].*)?$/i, '').trim();
         t = t.replace(/【[^】]*(频道|CHINA|MOVIE|官方|studio|精选)[^】]*】\s*$/i, '').trim();
+        // 通用：从右往左逐段剥掉末尾的站点名 / 类型 / 在线观看等营销尾巴段（只剥整段命中的尾段，正文中间类型词不动）
+        const TAIL_SEG = /^(?:在线观看|免费在线观看|免费观看|在线播放|免费在线|高清在线|在线|电视剧|電視劇|电影|電影|大片|综艺|綜藝|动漫|動漫|美剧|美劇|日剧|日劇|韩剧|韓劇|泰剧|泰劇|港剧|港劇|台剧|台劇|国产剧|大陸劇|大陆剧|全集|完整版|高清|超清|蓝光|藍光|4K|HD|免费|VIP|会员|风行网|风行|fun\.tv)$/i;
+        const SEG_SPLIT = /[-_|｜丨—–·\s]+/;
+        for (let guard = 0; guard < 6; guard++) {
+            const parts = t.split(SEG_SPLIT).filter(Boolean);
+            if (parts.length <= 1) break;
+            const last = parts[parts.length - 1];
+            if (TAIL_SEG.test(last)) { parts.pop(); t = parts.join(' ').trim(); }
+            else break;
+        }
         return t;
     }
 
@@ -5476,7 +5487,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // 若副标题前没有集数可切（head 未渲染期号），document.title 解析出的更短剧名
         // 且正好是它的前缀时，说明标题区被副标题污染，取更干净的那个。
         const pageOk = !isJunkSource(page);
-        const fromPage = pageOk ? cleanTitle(page.split(/第\s*\d{1,8}\s*[集话期章]/)[0] || page) : '';
+        const pageSeg = String(page).split(/[-_|｜丨—–·]/)[0] || '';
+        const fromPageRaw = pageSeg.split(/第\s*\d{1,8}\s*[集话期章]/)[0] || pageSeg;
+        const fromPage = pageOk ? cleanTitle(stripSiteTails(fromPageRaw)) : '';
         const ld = readJsonLdInfo(); // v6.0 通用站结构化数据兜底
 
         let title = '';
