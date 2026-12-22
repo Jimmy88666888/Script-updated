@@ -2627,7 +2627,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             hourCycle: "h23",
             year: "numeric", month: "2-digit", day: "2-digit",
             hour: "2-digit", minute: "2-digit", second: "2-digit",
-            weekday: "short"
+            weekday: "long"
         });
     }
 
@@ -3119,19 +3119,19 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     }
 
     // 节日 / 节气 / 数九数伏拆开各自成类，供按类型数判定滚动；数九与数伏归为同一类
-    function vfcFestivalParts(zone, date) {
+    function vfcFestivalParts(zone, date, force) {
         const reg = vfcRegionOf(zone);
         const tz = vfcRegionTz(zone);
         const ymd = vfcDatePartsIn(tz, date);
         let festival = "", term = "", fu = "";
-        if (showFestival) {
+        if (force || showFestival) {
             festival = vfcFestivalName(reg, ymd, date, tz) || "";
         }
         // 节气 / 数九 / 数伏是中国历法内容，只给中国大陆 / 香港 / 台湾地区显示
-        if (showTerm && reg !== "intl") {
+        if ((force || showTerm) && reg !== "intl") {
             term = vfcTermOn(ymd.y, ymd.m, ymd.d) || "";
         }
-        if (showFu && reg !== "intl") {
+        if ((force || showFu) && reg !== "intl") {
             const jiu = vfcSanjiu(ymd.y, ymd.m, ymd.d);
             const fu2 = vfcSanfu(ymd.y, ymd.m, ymd.d);
             fu = [jiu, fu2].filter(Boolean).join("、");
@@ -3483,7 +3483,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             try { o = JSON.parse(body); } catch (e) { o = null; }
             const t = o ? parseFloat(o.temp) : NaN;
             if (!o || !isFinite(t)) { done(""); return; }
-            done(String(o.weather || "天气") + "、" + Math.round(t) + "°");
+            done(String(o.weather || "天气") + " " + Math.round(t) + "°");
         }, function () { done(""); });
     }
 
@@ -3532,7 +3532,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         fetchJson(url, 8000, function (j) {
             const c = j && j.current;
             if (c && typeof c.temperature_2m === "number") {
-                done((WCODE[c.weather_code] || "天气") + "、" + Math.round(c.temperature_2m) + "°");
+                done((WCODE[c.weather_code] || "天气") + " " + Math.round(c.temperature_2m) + "°");
             } else {
                 done("");
             }
@@ -3769,7 +3769,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             // 独立页不跟随主时钟勾选：日期、星期、农历、节日、节气、数九数伏、天气、时间全部无条件取值
             var o = zoneParts(zone, now);
             var lu = lunarOf(zone, now);
-            var fp = vfcFestivalParts(zone, now);
+            var fp = vfcFestivalParts(zone, now, true);
             var st = weatherState[zoneWeatherKey(zone)];
             var w = (st && st.text) ? st.text : "";
             var datePart = o.year + "-" + o.month + "-" + o.day;
