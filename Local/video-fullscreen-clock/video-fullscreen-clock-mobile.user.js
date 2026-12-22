@@ -2391,6 +2391,40 @@ function __mkMPanel(key, titleText) {
             || null;
     }
 
+    // v12.2.0.2.14：除标准全屏外，识别站内播放器的伪全屏（CSS 铺满视口 / 全屏 class），
+    // 供底部多时区条判断是否在页面隐藏；顶部时间条仍以 isFullscreen() 为准。
+    function isPlayerFullscreen() {
+        if (isFullscreen()) return true;
+        try {
+            const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+            const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+            if (vw < 160 || vh < 90) return false;
+            const vids = document.getElementsByTagName("video");
+            for (let i = 0; i < vids.length; i++) {
+                const v = vids[i];
+                if (v.offsetWidth < 160 || v.offsetHeight < 90) continue;
+                const vmark = ((v.id || "") + " " + (typeof v.className === "string" ? v.className : "")).toLowerCase();
+                if (/fullscreen|full-screen|is-fullscreen|max-screen|webplayer/.test(vmark)) return true;
+                const vr = v.getBoundingClientRect();
+                if (vr.width >= vw * 0.9 && vr.height >= vh * 0.7) return true;
+                let p = v.parentElement;
+                for (let k = 0; p && k < 5; k++) {
+                    if (p === document.body || p === document.documentElement) break;
+                    const mark = ((p.id || "") + " " + (typeof p.className === "string" ? p.className : "")).toLowerCase();
+                    if (/fullscreen|full-screen|is-fullscreen|max-screen|webplayer|player|video|txp_|h5player|vjs/.test(mark)) {
+                        const cs = getComputedStyle(p);
+                        if (cs.position === "fixed" || cs.position === "absolute") {
+                            const pr = p.getBoundingClientRect();
+                            if (pr.width >= vw * 0.9 && pr.height >= vh * 0.7) return true;
+                        }
+                    }
+                    p = p.parentElement;
+                }
+            }
+        } catch (e) {}
+        return false;
+    }
+
     // 0.6.18：画中画（PiP）状态下画中画窗口只渲染 video 本身，页面里的时间条既看不到也没意义
     function isPipActive(){
         try {
@@ -4059,8 +4093,10 @@ function __mkMPanel(key, titleText) {
         // 注意：不因设置窗口打开而隐藏，否则编辑时区时看不到实时效果
         const off = !bottomBarOn || hideTimeBar;
         const fs = !!isFullscreen();
+        // v12.2.0.2.14：底部多时区条只在普通页面显示，标准全屏或站内伪全屏都隐藏
+        const pfs = !!isPlayerFullscreen();
         // 页面常驻底栏：非全屏时显示
-        if (off || fs) {
+        if (off || pfs) {
             if (bottomBarEl) bottomBarEl.style.display = "none";
         } else {
             paintBottomBar(getBottomBarEl(), date, bottomBarEl);

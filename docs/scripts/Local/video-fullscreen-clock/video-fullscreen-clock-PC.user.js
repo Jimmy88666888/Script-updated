@@ -4,17 +4,17 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.3.1
+// @version      11.2.0.3.2
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.2.0.3.2 底部多时区条只在普通网页页面显示：标准全屏与站内播放器伪全屏（铺满视口/全屏 class）下均隐藏，电脑版与手机版同规则
 // @changelog   2026-12-22 11.2.0.3.1 星期显示改为全称（星期三）；天气与温度之间去掉顿号、以空格相连（晴 23°）；独立信息页节日/节气/数九数伏无条件取值，不再跟随主时钟开关
 // @changelog   2026-12-22 11.2.0.3.0 设置面板各分区改为可折叠/展开下拉条（details/summary），默认折叠，标题行点击切换，右侧箭头指示开合
 // @changelog   2026-12-22 11.2.0.2.16 独立信息页不跟随主时钟勾选：每个写入时区的日期、星期、农历、节日、节气、数九数伏、天气、时间全部无条件显示，独立页开启时也拉取天气
 // @changelog   2026-12-22 11.2.0.2.15 面板新增独立信息页开关：开启后在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间，关闭即关闭该页
-// @changelog   2026-12-22 11.2.0.2.14 段间分隔符改为 ⭐；设置新增停留显示时间与间隔时间（停留 + 空窗循环）；数九数伏显示为「几九 / 几伏第几天」，天气与温度间用顿号隔开
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -2289,6 +2289,40 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             || null;
     }
 
+    // v11.2.0.3.2：除标准全屏外，识别站内播放器的伪全屏（CSS 铺满视口 / 全屏 class），
+    // 供底部多时区条判断是否在页面隐藏；顶部时间条仍以 isFullscreen() 为准。
+    function isPlayerFullscreen() {
+        if (isFullscreen()) return true;
+        try {
+            const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+            const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+            if (vw < 160 || vh < 90) return false;
+            const vids = document.getElementsByTagName("video");
+            for (let i = 0; i < vids.length; i++) {
+                const v = vids[i];
+                if (v.offsetWidth < 160 || v.offsetHeight < 90) continue;
+                const vmark = ((v.id || "") + " " + (typeof v.className === "string" ? v.className : "")).toLowerCase();
+                if (/fullscreen|full-screen|is-fullscreen|max-screen|webplayer/.test(vmark)) return true;
+                const vr = v.getBoundingClientRect();
+                if (vr.width >= vw * 0.9 && vr.height >= vh * 0.7) return true;
+                let p = v.parentElement;
+                for (let k = 0; p && k < 5; k++) {
+                    if (p === document.body || p === document.documentElement) break;
+                    const mark = ((p.id || "") + " " + (typeof p.className === "string" ? p.className : "")).toLowerCase();
+                    if (/fullscreen|full-screen|is-fullscreen|max-screen|webplayer|player|video|txp_|h5player|vjs/.test(mark)) {
+                        const cs = getComputedStyle(p);
+                        if (cs.position === "fixed" || cs.position === "absolute") {
+                            const pr = p.getBoundingClientRect();
+                            if (pr.width >= vw * 0.9 && pr.height >= vh * 0.7) return true;
+                        }
+                    }
+                    p = p.parentElement;
+                }
+            }
+        } catch (e) {}
+        return false;
+    }
+
     // 0.6.18：画中画（PiP）状态下画中画窗口只渲染 video 本身，页面里的时间条既看不到也没意义
     function isPipActive(){
         try {
@@ -3959,8 +3993,10 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         // 注意：不因设置窗口打开而隐藏，否则编辑时区时看不到实时效果
         const off = !bottomBarOn || hideTimeBar;
         const fs = !!isFullscreen();
+        // v11.2.0.3.2：底部多时区条只在普通页面显示，标准全屏或站内伪全屏都隐藏
+        const pfs = !!isPlayerFullscreen();
         // 页面常驻底栏：非全屏时显示
-        if (off || fs) {
+        if (off || pfs) {
             if (bottomBarEl) bottomBarEl.style.display = "none";
         } else {
             paintBottomBar(getBottomBarEl(), date, bottomBarEl);
