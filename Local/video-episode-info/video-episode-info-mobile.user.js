@@ -1895,6 +1895,30 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return false;
     }
 
+    // 本帧是否自带真实播放器表面（video / 常见播放器容器）
+    function hasPlayerSurface() {
+        try {
+            return !!document.querySelector('video, .dplayer, .artplayer, .art-video-player, .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap');
+        } catch (e) { return false; }
+    }
+
+    // 纯中转壳：帧内没有任何播放器表面，只是把画面再套一层 iframe（或 /player/ 壳页）。
+    // 这类帧只承担桥接监听/转发，不能跑整套 init 的标题绘制与重绘定时器，
+    // 否则空壳上反复建节点、和顶层/最内层帧叠加，标题来回横跳抖动。
+    function isPureShellFrame() {
+        try {
+            if (window.top === window.self) return false;
+        } catch (e) { /* 跨域按帧内继续 */ }
+        if (hasPlayerSurface()) return false;
+        try {
+            if (/\/Player\//i.test(location.pathname || '')) return true;
+        } catch (e) {}
+        try {
+            if (document.querySelectorAll('iframe').length > 0) return true;
+        } catch (e) {}
+        return false;
+    }
+
     // v10.2.2：父页发现 iframe 被原生全屏后，主动敲一下帧内，让它立刻重画镜像。
     // 帧自己的文档没有 fullscreenchange（全屏元素在父页），否则要等 2 秒轮询、先空一拍。
     function nudgeFrameMirror() {
@@ -9841,6 +9865,12 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         started = true;
         if (gateObserver) { try { gateObserver.disconnect(); } catch (e) {} gateObserver = null; }
         if (gateTimer) { clearInterval(gateTimer); gateTimer = null; }
+        // 纯中转壳：只挂消息桥接（监听+向下转发），不跑标题绘制/面板/重绘定时器，避免空壳上反复建节点造成抖动
+        if (isPureShellFrame()) {
+            try { installTitleBridge(); } catch (e) {}
+            try { renderDiagTag(); setInterval(renderDiagTag, 1500); } catch (e) {}
+            return;
+        }
         init();
         try { installPresenceGuard(); } catch (e) {}
     }
