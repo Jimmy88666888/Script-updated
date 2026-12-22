@@ -3769,6 +3769,9 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 				footer: `<p><a href="&#104;&#116;&#116;&#112;&#115;&#58;&#47;&#47;&#103;&#105;&#116;&#104;&#117;&#98;&#46;&#99;&#111;&#109;&#47;&#104;&#109;&#106;&#122;&#49;&#48;&#48;&#47;&#76;&#105;&#110;&#107;&#83;&#119;&#105;&#102;&#116;" target="_blank" class="pl-a"><svg class="pl-icon"><use xlink:href="#pl-icon-fa-star"></use></svg>&#76;&#105;&#110;&#107;&#83;&#119;&#105;&#102;&#116;</a>&#32;&#30001;&#32;<a href="&#104;&#116;&#116;&#112;&#115;&#58;&#47;&#47;&#103;&#105;&#116;&#104;&#117;&#98;&#46;&#99;&#111;&#109;&#47;&#104;&#109;&#106;&#122;&#49;&#48;&#48;" target="_blank" class="pl-a">&#104;&#109;&#106;&#122;&#49;&#48;&#48;</a>&#32;&#21046;&#20316;</p><p>${config.base.dom.footer}</p>`,
 				didOpen: (toast) => {
 					let element = $(toast);
+					if (info && info.version) {
+						element.find(".swal2-title").append(' <span style="margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;">v' + info.version + '</span>');
+					}
 					if (event && Object.keys($(event.currentTarget).data()).some(key => key.startsWith("backTo"))) element.find(".swal2-close").addClass("listener-tip").attr("data-title", lscT("set.back")).css({ "left": "0", "right": "auto" }).text("◃");
 					if (event && $(event.currentTarget).data("back-to-downloads")) element.find(".aria2, .bitcomet, .abdm, .other").hide();
 					/* 标题栏挂「中 / EN / FR」，切换时就地刷新本对话框文案 */

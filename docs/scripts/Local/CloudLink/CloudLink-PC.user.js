@@ -776,11 +776,12 @@ PCP.bindHotkey('Ctrl+Alt+K');
     const old = document.getElementById("cld-panel");
     if (old) old.remove();
 
+    const panelVer = (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '';
     const box = document.createElement("div");
     box.id = "cld-panel";
     box.innerHTML = `
       <div class="hd">
-        <span id="cld-title"></span>
+        <span id="cld-title"></span>${panelVer ? ` <span class="cld-ver" style="margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;">v${panelVer}</span>` : ''}
         <div class="hd-btns">
           <div class="lang" id="cld-lang" role="group" aria-label="Language">
             <button type="button" data-lang="zh">中</button>
