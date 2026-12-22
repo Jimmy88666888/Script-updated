@@ -6806,8 +6806,9 @@ aa-videoplayer .vjs-text-track-cue > div,
             </div>
             <div class="vsa-bd">
 
-                <section class="vsa-section">
-                    <div class="vsa-section-title">① 总开关 · 状态</div>
+                <details class="vsa-section">
+                    <summary class="vsa-section-title">① 总开关 · 状态</summary>
+                    <div class="vsa-section-body">
                     <label class="vsa-row${config.enabled ? '' : ' is-off'}" id="vsa-status"><input type="checkbox" id="vsa-enabled"> 启用样式覆盖<span id="vsa-onoff" class="vsa-onoff">${config.enabled ? '（开）' : '（关）'}</span><span class="vsa-pill vsa-status-text">${statusText()}</span></label>
                     <div class="vsa-row vsa-subtype">
                         <span class="vsa-pill vsa-subtype-pill is-none">待判断</span>
@@ -6818,10 +6819,12 @@ aa-videoplayer .vjs-text-track-cue > div,
                     <label class="vsa-hint" style="opacity:.75">华人直播等站不会在进全屏时抢 exit/request，避免进不了全屏。</label>
                     <label><input type="checkbox" id="vsa-persit"> 当前站点单独配置（<span id="vsa-sitekey"></span>）</label>
                     <label class="vsa-hint" style="opacity:.75">勾选后，本站在面板里改的外观只记在本站；未单独配置的站点仍用全局设置。</label>
-                </section>
+                    </div>
+                </details>
 
-                <section class="vsa-section">
-                    <div class="vsa-section-title">② 字号 · 位置</div>
+                <details class="vsa-section">
+                    <summary class="vsa-section-title">② 字号 · 位置</summary>
+                    <div class="vsa-section-body">
                     <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                     <input type="range" id="vsa-fontSize" min="12" max="100" step="1" value="${config.fontSize}">
                     <label>非全屏字号 <span id="vsa-fontSizeWindow-val">${config.fontSizeWindow || 0}</span>px（0 = 跟随上面的字号）</label>
@@ -6837,10 +6840,12 @@ aa-videoplayer .vjs-text-track-cue > div,
                     <label><input type="checkbox" id="vsa-iqbelowbar"> <span id="vsa-belowbar-label">字幕放进画面外黑条/屏幕底（独立覆盖层，爱奇艺默认开）</span></label>
                     <label class="vsa-hint" style="opacity:.75">勾选后用顶层覆盖层贴底显示，不被进度条压住；「位置微调」负值上移。</label>
                     <label><input type="checkbox" id="vsa-cropbars"> 去四周黑边·裁切铺满</label>
-                </section>
+                    </div>
+                </details>
 
-                <section class="vsa-section">
-                    <div class="vsa-section-title">③ 外观样式</div>
+                <details class="vsa-section">
+                    <summary class="vsa-section-title">③ 外观样式</summary>
+                    <div class="vsa-section-body">
                     <label>透明度 <span id="vsa-opacity-val">${config.opacity}</span></label>
                     <input type="range" id="vsa-opacity" min="0.3" max="1" step="0.05" value="${config.opacity}">
                     <label>文字颜色</label>
@@ -6862,18 +6867,22 @@ aa-videoplayer .vjs-text-track-cue > div,
                         <option value="700">粗体</option>
                         <option value="900">特粗</option>
                     </select>
-                </section>
+                    </div>
+                </details>
 
-                <section class="vsa-section">
-                    <div class="vsa-section-title">④ 悬浮入口</div>
+                <details class="vsa-section">
+                    <summary class="vsa-section-title">④ 悬浮入口</summary>
+                    <div class="vsa-section-body">
                     <label><input type="checkbox" id="vsa-fabhidden"> 隐藏页面设置悬浮按钮</label>
                     <label><input type="checkbox" id="vsa-fablocked"> 锁定悬浮按钮位置（锁定后不可拖动）</label>
                     <label><input type="checkbox" id="vsa-substatehidden"> 隐藏外挂状态角标（仅全屏时本会显示）</label>
                     <label><input type="checkbox" id="vsa-substatelocked"> 锁定外挂状态角标位置（仅全屏显示，可拖动）</label>
-                </section>
+                    </div>
+                </details>
 
-                <section class="vsa-section">
-                    <div class="vsa-section-title">⑤ 在线字幕</div>
+                <details class="vsa-section">
+                    <summary class="vsa-section-title">⑤ 在线字幕</summary>
+                    <div class="vsa-section-body">
                     <label>关键词 <span id="vsa-querystat"></span></label>
                     <input type="text" id="vsa-subquery" placeholder="剧名，可自行修改">
                     <select id="vsa-subsite">
@@ -6894,20 +6903,24 @@ aa-videoplayer .vjs-text-track-cue > div,
                     <div class="vsa-actions">
                         <button type="button" id="vsa-subfetch">获取直链字幕</button>
                     </div>
-                </section>
+                    </div>
+                </details>
 
-                <section class="vsa-section">
-                    <div class="vsa-section-title">⑥ OpenSubtitles API</div>
+                <details class="vsa-section">
+                    <summary class="vsa-section-title">⑥ OpenSubtitles API</summary>
+                    <div class="vsa-section-body">
                     <label>API Key <span id="vsa-osstat"></span></label>
                     <input type="password" id="vsa-oskey" autocomplete="off" spellcheck="false" placeholder="粘贴 API Key，只存本机">
                     <div class="vsa-actions">
                         <button type="button" id="vsa-ossearch">搜索字幕列表</button>
                     </div>
                     <div id="vsa-oslist"></div>
-                </section>
+                    </div>
+                </details>
 
-                <section class="vsa-section">
-                    <div class="vsa-section-title">⑦ 镜像字幕 → 本地</div>
+                <details class="vsa-section">
+                    <summary class="vsa-section-title">⑦ 镜像字幕 → 本地</summary>
+                    <div class="vsa-section-body">
                     <label><input type="checkbox" id="vsa-exportmirror"> 把镜像字幕整理导出为本地字幕（.srt）</label>
                     <label class="vsa-hint" style="opacity:.75">勾选后边播边记录；同一句连续只算一条，闪断 1.6 秒内续接；换视频重新开始。</label>
                     <label>已记录 <span id="vsa-mirrorstat">0 句</span></label>
@@ -6915,19 +6928,23 @@ aa-videoplayer .vjs-text-track-cue > div,
                         <button type="button" id="vsa-mirrorsave">导出 .srt</button>
                         <button type="button" id="vsa-mirrorclear">清空记录</button>
                     </div>
-                </section>
+                    </div>
+                </details>
 
-                <section class="vsa-section">
-                    <div class="vsa-section-title">⑧ 本地外挂字幕</div>
+                <details class="vsa-section">
+                    <summary class="vsa-section-title">⑧ 本地外挂字幕</summary>
+                    <div class="vsa-section-body">
                     <label>字幕文件 <span id="vsa-substat">未加载</span></label>
                     <input type="file" id="vsa-subfile" accept=".srt,.vtt,.ass,.ssa,.txt">
                     <div class="vsa-actions">
                         <button type="button" id="vsa-subclear">清除本地字幕</button>
                     </div>
-                </section>
+                    </div>
+                </details>
 
-                <section class="vsa-section">
-                    <div class="vsa-section-title">⑨ 站点白名单</div>
+                <details class="vsa-section">
+                    <summary class="vsa-section-title">⑨ 站点白名单</summary>
+                    <div class="vsa-section-body">
                     <label class="vsa-hint" style="opacity:.75">黑名单站点默认不跑；加入的域名强制启用（含子域）。</label>
                     <input type="text" id="vsa-host-input" placeholder="example.com（可粘贴多行/逗号分隔）">
                     <div class="vsa-actions">
@@ -6940,10 +6957,12 @@ aa-videoplayer .vjs-text-track-cue > div,
                     </div>
                     <input type="file" id="vsa-host-file" accept=".txt,.json,text/plain,application/json" style="display:none">
                     <div id="vsa-host-list"></div>
-                </section>
+                    </div>
+                </details>
 
-                <section class="vsa-section">
-                    <div class="vsa-section-title">⑩ 备份 · 快捷键</div>
+                <details class="vsa-section">
+                    <summary class="vsa-section-title">⑩ 备份 · 快捷键</summary>
+                    <div class="vsa-section-body">
                     <div class="vsa-actions">
                         <button type="button" id="vsa-reset">恢复默认</button>
                         <button type="button" id="vsa-save">保存</button>
@@ -6967,7 +6986,8 @@ aa-videoplayer .vjs-text-track-cue > div,
                         </ul>
                     </div>
                     <p class="vsa-hint">已适配：B站·bilibili.tv / YouTube / 爱奇艺·iq.com / 优酷·youku.tv / 腾讯·WeTV / 芒果 / 西瓜 / iyf·kubb / OnDemandChina / Tubi 及 DPlayer·Video.js 等。<br>硬字幕是烧进画面的文字，CSS 调不到；面板顶部会标出当前是硬字幕还是软字幕。</p>
-                </section>
+                    </div>
+                </details>
 
             </div>
         `;
@@ -7105,7 +7125,32 @@ aa-videoplayer .vjs-text-track-cue > div,
   padding-bottom: 6px;
   border-bottom: 1px dashed rgba(255,255,255,.12);
   color: #67e8f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
 }
+#${PANEL_ID} .vsa-section-title::-webkit-details-marker { display: none; }
+#${PANEL_ID} .vsa-section-title::marker { content: ''; }
+#${PANEL_ID} .vsa-section-title::after {
+  content: '▾';
+  font-size: 11px;
+  opacity: .75;
+  transition: transform .15s ease;
+  margin-left: 8px;
+  flex-shrink: 0;
+}
+#${PANEL_ID} details.vsa-section:not([open]) > .vsa-section-title {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom-color: transparent;
+}
+#${PANEL_ID} details.vsa-section:not([open]) > .vsa-section-title::after {
+  transform: rotate(-90deg);
+}
+#${PANEL_ID} .vsa-section-body { padding-top: 2px; }
 #${PANEL_ID} .vsa-subhead {
   font-size: 11px;
   font-weight: 600;
