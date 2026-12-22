@@ -3,7 +3,7 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.20
+// @version      12.8.0.2.21
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
@@ -9903,8 +9903,17 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (gateObserver) { try { gateObserver.disconnect(); } catch (e) {} gateObserver = null; }
         if (gateTimer) { clearInterval(gateTimer); gateTimer = null; }
         // 纯中转壳：只挂消息桥接（监听+向下转发），不跑标题绘制/面板/重绘定时器，避免空壳上反复建节点造成抖动
-        if (isPureShellFrame()) {
+        // 跨域帧同理：读不到父页、旧让位判定恒失效，帧内不跑整套 init 自建标题（会与镜像互相覆盖成两份、字序错乱），
+        // 只保留桥接监听/转发 + 周期镜像补画，标题始终只有镜像这一份。
+        const crossOriginFrame = isInPlayerFrame() && !parentDocAccessible();
+        if (isPureShellFrame() || crossOriginFrame) {
             try { installTitleBridge(); } catch (e) {}
+            try {
+                paintFrameLocalTitle();
+                if (!window.__etsMirrorTimer) {
+                    window.__etsMirrorTimer = setInterval(function () { try { paintFrameLocalTitle(); } catch (e) {} }, 1500);
+                }
+            } catch (e) {}
             try { renderDiagTag(); setInterval(renderDiagTag, 1500); } catch (e) {}
             return;
         }
