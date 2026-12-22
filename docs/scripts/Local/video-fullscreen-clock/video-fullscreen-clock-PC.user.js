@@ -4,16 +4,16 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.2.7
+// @version      11.2.0.2.8
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，排满后 30 秒轮显。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.2.0.2.8 顶栏/底栏改时区流式分列块树：日期与时间固定，其余分类段单向右→左走马灯（放不下才滚、放得下静止），滚速 px/s 可调（默认 60，10–300）；网页悬浮时钟保持多行静态
 // @changelog   2026-12-22 11.2.0.2.7 字号五档合并为一项「顶端字号」基准值，其余四档按基准等比派生；网页字号、底部条字号保留独立可调
 // @changelog   2026-12-22 11.2.0.2.6 轮显左右边距、缩字号下限做成设置里可填数值（边距默认 5px、下限默认 55%，硬底 9px）；「列满先缩字号」开关接回缩字号链路，关闭则不缩字号直接折行 / 轮显
 // @changelog   2026-12-22 11.2.0.2.5 轮显判定改为按整行宽（屏幕宽 − 左右各 5px）各自独立判定，不再按时区数均分；去掉缩字号下限提前放行，排满整行才 30 秒轮显、没排满保持全部分类
-// @changelog   2026-12-22 11.2.0.2.4 修列满后轮显不触发：量宽基准字号改用顶栏/底栏/网页时钟各自真实渲染字号，不再固定按 18/10px 偏小估算，大字号多时区单行装不下时正确进入 30 秒分页轮换
 // @changelog   2026-12-22 11.2.0.2.3 临时诊断出口：控制台 __vfcDebug() 导出轮显开关/可用宽度/各行量宽、分页分组与判定分支，及顶栏/底栏/网页时钟 DOM 溢出状态，定位列满后不轮换（验收后移除）
 
 // @author       Jackson Smith
