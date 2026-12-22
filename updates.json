@@ -2051,7 +2051,7 @@
     "file": "Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js",
     "platform": "pc",
     "name": "🖥️ 视频全屏显示时间（电脑版）",
-    "version": "11.2.0.2.13",
+    "version": "11.2.0.2.14",
     "author": "Jackson Smith",
     "license": "GPLv3",
     "namespace": "local.edge-userscripts/video-fullscreen-clock",

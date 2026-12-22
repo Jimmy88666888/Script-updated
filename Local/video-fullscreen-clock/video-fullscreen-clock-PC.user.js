@@ -4,8 +4,8 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.2.13
-// @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类每 30 秒轮换一种。
+// @version      11.2.0.2.14
+// @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
@@ -2913,9 +2913,9 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         }
         if (!mo) return "";
         const dayOf = function (start) { return Math.round((t - start) / VFC_MS_DAY) + 1; };
-        if (t >= chu && t < chu + 10 * VFC_MS_DAY) return "初伏" + (t > chu ? "第" + dayOf(chu) + "天" : "");
-        if (t >= zhong && t < mo) return "中伏" + (t > zhong ? "第" + dayOf(zhong) + "天" : "");
-        if (t >= mo && t < mo + 10 * VFC_MS_DAY) return "末伏" + (t > mo ? "第" + dayOf(mo) + "天" : "");
+        if (t >= chu && t < chu + 10 * VFC_MS_DAY) return "初伏第" + dayOf(chu) + "天";
+        if (t >= zhong && t < mo) return "中伏第" + dayOf(zhong) + "天";
+        if (t >= mo && t < mo + 10 * VFC_MS_DAY) return "末伏第" + dayOf(mo) + "天";
         if (t === mo + 10 * VFC_MS_DAY) return "出伏";
         return "";
     }
@@ -3415,7 +3415,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             try { o = JSON.parse(body); } catch (e) { o = null; }
             const t = o ? parseFloat(o.temp) : NaN;
             if (!o || !isFinite(t)) { done(""); return; }
-            done(String(o.weather || "天气") + " " + Math.round(t) + "°");
+            done(String(o.weather || "天气") + "、" + Math.round(t) + "°");
         }, function () { done(""); });
     }
 
@@ -3464,7 +3464,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         fetchJson(url, 8000, function (j) {
             const c = j && j.current;
             if (c && typeof c.temperature_2m === "number") {
-                done((WCODE[c.weather_code] || "天气") + " " + Math.round(c.temperature_2m) + "°");
+                done((WCODE[c.weather_code] || "天气") + "、" + Math.round(c.temperature_2m) + "°");
             } else {
                 done("");
             }
