@@ -1644,7 +1644,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         };
         const dialog = document.createElement('div');
         dialog.className = 'gt-panel';
-        
+        const panelVer = (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '';
         const shortLabel = (s) => String(s || '').replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0E\uFE0F]/gu, '').trim();
         dialog.innerHTML = TT(`
             <div class="gt-head-row">
@@ -1663,7 +1663,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             </div>
             <div class="gt-view-container">
                 <div class="gt-view" id="view-main">
-                    <div class="gt-view-header"><div class="gt-panel-title">${i18n.menuSettings}</div></div>
+                    <div class="gt-view-header"><div class="gt-panel-title">${i18n.menuSettings}${panelVer ? ` <span class="gt-ver" style="margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;">v${panelVer}</span>` : ''}</div></div>
                     <div class="gt-scroll-area">
                         <div class="gt-btn gt-btn-nav" id="btn-goto-ges">
                             <span style="pointer-events:none;">${i18n.lblGesSettings}</span><span style="opacity:0.6; pointer-events:none;">›</span>

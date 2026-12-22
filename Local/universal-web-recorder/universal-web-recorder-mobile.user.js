@@ -1099,6 +1099,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
       } catch (_) {}
   })();
 
+  const panelVer = (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '';
   const root = document.createElement('div');
   root.id = 'uwr-root';
   __ttHTML(root, `
@@ -1111,7 +1112,7 @@ var MP = __mkMPanel('uwrec', '录制面板');
     <section id="uwr-panel" aria-label="网页录屏工具">
       <div class="uwr-head" id="uwr-head">
         <div class="uwr-headmain">
-          <span class="uwr-title">Web Recorder</span>
+          <span class="uwr-title">Web Recorder</span>${panelVer ? ` <span class="uwr-ver" style="font-size:11px;font-weight:normal;opacity:.55;">v${panelVer}</span>` : ''}
           <span class="uwr-langs" role="group" aria-label="语言">
             <button type="button" class="uwr-lang" data-lang="zh" title="中文">中</button>
             <button type="button" class="uwr-lang" data-lang="en" title="English">EN</button>
