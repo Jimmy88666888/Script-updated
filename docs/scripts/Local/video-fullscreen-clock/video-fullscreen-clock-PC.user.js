@@ -1522,7 +1522,9 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
 
         settingBox = document.createElement("div");
         settingBox.id = "vt-setting";
-        var innerHtml = `<span id="vts-title"><span id="vts-lang"><button type="button" class="vts-lang-btn" data-lang="zh" title="中文">中</button><button type="button" class="vts-lang-btn" data-lang="en" title="English">EN</button><button type="button" class="vts-lang-btn" data-lang="fr" title="Français">FR</button></span><span id="vts-title-text" data-i18n="title">设置</span>
+        var panelVer = "";
+        try { panelVer = (typeof GM_info === "object" && GM_info.script && GM_info.script.version) || ""; } catch (e) {}
+        var innerHtml = `<span id="vts-title"><span id="vts-lang"><button type="button" class="vts-lang-btn" data-lang="zh" title="中文">中</button><button type="button" class="vts-lang-btn" data-lang="en" title="English">EN</button><button type="button" class="vts-lang-btn" data-lang="fr" title="Français">FR</button></span><span id="vts-title-text" data-i18n="title">设置</span>${panelVer ? ` <span class="vts-ver" style="margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;">v${panelVer}</span>` : ''}
         <span id="vts-close-btn">╳</span>
     </span>
     <div id="vts-general">

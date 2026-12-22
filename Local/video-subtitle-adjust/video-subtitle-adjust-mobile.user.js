@@ -6538,7 +6538,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         try {
         const panelHTML = `
             <div class="vsa-hd">
-                <span class="vsa-hd-title">字幕调节</span>
+                <span class="vsa-hd-title">字幕调节${vsaBackupVersion() ? ` <span class="vsa-ver" style="margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;">v${vsaBackupVersion()}</span>` : ''}</span>
                 <div class="vsa-hd-btns">
                     <div class="vsa-lang" role="group" aria-label="界面语言"></div>
                     <button type="button" class="vsa-fold" title="收起/展开" aria-label="收起或展开">⌄</button>

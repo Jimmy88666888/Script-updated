@@ -6654,6 +6654,14 @@ aa-videoplayer .vjs-text-track-cue > div,
         hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.12);font-weight:600;';
         const title = document.createElement('span');
         title.textContent = '字幕调节';
+        const panelVer = vsaBackupVersion();
+        if (panelVer) {
+            const verSpan = document.createElement('span');
+            verSpan.className = 'vsa-ver';
+            verSpan.style.cssText = 'margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;';
+            verSpan.textContent = 'v' + panelVer;
+            title.appendChild(verSpan);
+        }
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.className = 'vsa-close';
@@ -6800,7 +6808,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         try {
         const panelHTML = `
             <div class="vsa-hd">
-                <span>字幕调节</span>
+                <span>字幕调节${vsaBackupVersion() ? ` <span class="vsa-ver" style="margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;">v${vsaBackupVersion()}</span>` : ''}</span>
                 <div class="vsa-hd-btns">
                     <div class="vsa-lang" role="group" aria-label="界面语言"></div>
                     <button type="button" class="vsa-close" title="关闭">×</button>
