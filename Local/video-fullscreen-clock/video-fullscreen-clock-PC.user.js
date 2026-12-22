@@ -236,6 +236,7 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
     let bottomBarOn = GM_getValue("bottom_bar");//页面底部多时区时间条
     let cycleDwell = GM_getValue("cycle_dwell");//中部分类每条停留显示秒数
     let cycleGap = GM_getValue("cycle_gap");//两条分类之间的空窗间隔秒数
+    let showPreview = GM_getValue("show_preview");//独立信息页（新标签页集中展示各时区各类型）
     let rainbowText = GM_getValue("rainbow_text");//炫彩渐变字（v1.0.1）
     let rainbowStyle = GM_getValue("rainbow_style");//渐变配色：rainbow/neon/aurora/sunset/gold
     let weatherShow = GM_getValue("show_weather");//显示实时天气
@@ -1046,6 +1047,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     if (cycleDwell !== cycleDwell) cycleDwell = 30; // NaN 兜底，默认停留 30 秒
     cycleGap = Math.max(0, Math.min(600, Number(cycleGap)));
     if (cycleGap !== cycleGap) cycleGap = 0; // NaN 兜底，默认无空窗
+    showPreview = (showPreview == undefined)?false:showPreview;
     rainbowText = (rainbowText == undefined)?false:rainbowText;
     if (!RAINBOW_PALETTES[rainbowStyle]) rainbowStyle = "rainbow";
     weatherShow = (weatherShow == undefined)?true:weatherShow;
