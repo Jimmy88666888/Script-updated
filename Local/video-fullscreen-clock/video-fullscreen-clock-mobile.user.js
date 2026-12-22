@@ -4,17 +4,17 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.2.6
+// @version      12.2.0.2.7
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，达到类型数即左右滚动。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.2.0.2.7 修复分类段走马灯：滚动时窗口钉到单份段宽、双份循环补位不露白，静止只留一份不再重复显示；循环周期按一份宽计算
 // @changelog   2026-12-22 12.2.0.2.6 滚动触发改为按自定义类型数阈值（最少 2 类）：节日/节气/数九数伏/星期/时区名各自成类，够类数即滚、与单列是否放得下无关；移除旧 30″ 轮显开关、边距与缩字号下限设置及相关死代码
 // @changelog   2026-12-22 12.2.0.2.5 顶栏/底栏改时区流式分列块树：日期与时间固定，其余分类段单向右→左走马灯（放不下才滚、放得下静止），滚速 px/s 可调（默认 60，10–300）；网页悬浮时钟保持多行静态
 // @changelog   2026-12-22 12.2.0.2.4 字号五档合并为一项「顶端字号」基准值，其余四档按基准等比派生；网页字号、底部条字号保留独立可调
 // @changelog   2026-12-22 12.2.0.2.3 轮显左右边距、缩字号下限做成设置里可填数值（边距默认 5px、下限默认 55%，硬底 9px）；「列满先缩字号」开关接回缩字号链路，关闭则不缩字号直接折行 / 轮显
-// @changelog   2026-12-22 12.2.0.2.2 轮显判定改为按整行宽（屏幕宽 − 左右各 5px）各自独立判定，不再按时区数均分；去掉缩字号下限提前放行，排满整行才 30 秒轮显、没排满保持全部分类
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -369,9 +369,9 @@ function __mkMPanel(key, titleText) {
         ".vt-timer { display: flex; flex-wrap: nowrap; align-items: baseline; column-gap: 8px; }",
         ".vt-z { display: inline-flex; flex: 0 0 auto; align-items: baseline; white-space: nowrap; }",
         ".vt-z-date, .vt-z-clock { flex: 0 0 auto; white-space: nowrap; }",
-        ".vt-z-mids { display: inline-block; flex: 0 1 auto; overflow: hidden; white-space: nowrap; vertical-align: baseline; max-width: 60vw; }",
+        ".vt-z-mids { display: inline-block; flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; vertical-align: baseline; max-width: 60vw; }",
         ".vt-z-track { display: inline-block; white-space: nowrap; will-change: transform; }",
-        ".vt-z-seg { display: inline-block; white-space: nowrap; padding-right: 12px; }",
+        ".vt-z-seg { display: inline-block; flex: 0 0 auto; white-space: nowrap; padding-right: 12px; }",
     ].join("\n");
     (document.head || document.documentElement).appendChild(vfcBlockStyleTag);
 
@@ -3879,14 +3879,20 @@ function __mkMPanel(key, titleText) {
         Array.prototype.forEach.call(boxes, function (box) {
             var track = box.firstChild;
             if (!track) return;
+            var segs = track.querySelectorAll(":scope > .vt-z-seg");
+            var seg = segs[0] || track.querySelector(":scope > .vt-z-seg");
+            var segW = seg ? seg.getBoundingClientRect().width : track.getBoundingClientRect().width;
             if (!box.__vtRoll) {
                 track.style.transform = "translateX(0)";
                 track.__vtX = 0;
+                if (segs[1]) segs[1].style.display = "none";
+                box.style.width = "";
                 return;
             }
-            var seg = track.querySelector(":scope > .vt-z-seg");
-            var segW = seg ? seg.getBoundingClientRect().width : track.getBoundingClientRect().width;
-            var cycle = segW + 12;
+            if (segs[1]) segs[1].style.display = "";
+            // 滚动窗口钉到单份段宽（max-width:60vw 封顶），双份在一份宽窗口内循环补位，不露白、不重复
+            box.style.width = segW + "px";
+            var cycle = segW;
             var x = (track.__vtX || 0) + cycleSpeed * dt;
             if (x >= cycle) x -= cycle;
             track.__vtX = x;
