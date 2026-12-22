@@ -4078,7 +4078,11 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             if (d) d.mids = midsOf(v.__vtTimer);
             return d;
         }).filter(Boolean);
+        const fmtM = function (m) { return "dateW=" + m.dateW + " view=" + m.view + " segW=" + m.segW + " clockW=" + m.clockW + " roll=" + m.roll + " [" + m.scroll + "]"; };
+        const summary = "bar: " + midsOf(getBottomBarEl()).map(fmtM).join(" | ") +
+            " || tags: " + tags.map(function (t) { return (t.mids || []).map(fmtM).join(" | "); }).join(" ;; ");
         return {
+            summary: summary,
             flags: { categoryCount: categoryCount, showDate: showDate, showWeekday: showWeekday, showLunar: showLunar, weatherShow: weatherShow, showFestival: showFestival, showTerm: showTerm, showFu: showFu, hideZoneName: hideZoneName, showSecond: showSecond, cycleSpeed: cycleSpeed },
             innerW: window.innerWidth,
             fsSmall: fontSize_small, pageFs: pageFontSize, bottomFs: bottomFontSize,
