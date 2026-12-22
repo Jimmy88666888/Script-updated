@@ -4,17 +4,17 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.2.16
+// @version      11.2.0.3.0
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.2.0.3.0 设置面板各分区改为可折叠/展开下拉条（details/summary），默认折叠，标题行点击切换，右侧箭头指示开合
 // @changelog   2026-12-22 11.2.0.2.16 独立信息页不跟随主时钟勾选：每个写入时区的日期、星期、农历、节日、节气、数九数伏、天气、时间全部无条件显示，独立页开启时也拉取天气
 // @changelog   2026-12-22 11.2.0.2.15 面板新增独立信息页开关：开启后在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间，关闭即关闭该页
 // @changelog   2026-12-22 11.2.0.2.14 段间分隔符改为 ⭐；设置新增停留显示时间与间隔时间（停留 + 空窗循环）；数九数伏显示为「几九 / 几伏第几天」，天气与温度间用顿号隔开
 // @changelog   2026-12-22 11.2.0.2.13 退回轮显：删除左右走马灯双份轨道 / 类型数阈值 / 滚速可调；日期固定列首、时间固定列尾，中部分类每次只显示一种，每 30 秒轮换到下一种，依次循环
-// @changelog   2026-12-22 11.2.0.2.12 走马灯跳过隐藏 / 零宽时区块，段宽为 0 不参与滚动，避免周期为 0 导致位移无限累积、全屏显示时错位
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -1343,12 +1343,30 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             padding: 5px;
             margin: auto 5px 2px;
         }
-        .vts-fieldset>legend {
+        .vts-fieldset>summary {
             font-size: small;
             color: gray;
             width: auto;
             padding: 0px 5px;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
         }
+        .vts-fieldset>summary::-webkit-details-marker { display: none; }
+        .vts-fieldset>summary::marker { content: ''; }
+        .vts-fieldset>summary::after {
+            content: '▾';
+            font-size: 11px;
+            opacity: .75;
+            transition: transform .15s ease;
+            margin-left: 8px;
+            flex-shrink: 0;
+        }
+        .vts-fieldset:not([open])>summary::after { transform: rotate(-90deg); }
         #vts-font input,#vts-pos-top,#vts-pos-transverse,#vts-font-style-name,#vts-color input {
             width: 110px;
             font-size: revert;
@@ -1485,7 +1503,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             min-height: 0;
             vertical-align: middle;
         }
-        #vt-setting .vts-fieldset>legend { font-size: 13px; }
+        #vt-setting .vts-fieldset>summary { font-size: 13px; }
         #vt-setting label, #vt-setting span { -webkit-user-select: none; user-select: none; }
         .vts-textarea { font-size: 13px !important; }
         #vts-submit>input {
@@ -1508,8 +1526,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         <span id="vts-close-btn">╳</span>
     </span>
     <div id="vts-general">
-        <fieldset class="vts-fieldset">
-            <legend data-i18n="g.legend">通用设置</legend>
+        <details class="vts-fieldset">
+            <summary class="vts-fieldset-title" data-i18n="g.legend">通用设置</summary>
             <input type="checkbox" name="show-full-screen" id="vts-general-check0">
             <label for="left" data-i18n="g.fullOnly">仅全屏时显示</label>
             <input type="checkbox" name="hide-time-bar" id="vts-general-check1">
@@ -1548,11 +1566,11 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                 class="vts-input-number" min="1" max="600" value="30">
             <label for="fontSize" title="两条分类之间中部留空多少秒（0–600，默认 0 表示无缝轮换）；空窗期只保留日期与时间" data-i18n="g.gap" data-i18n-title="g.gap.t">间隔时间💬：</label><input type="number" name="fontSize" id="vts-cycle-gap"
                 class="vts-input-number" min="0" max="600" value="0">
-        </fieldset>
+        </details>
     </div>
     <div id="vts-zone">
-        <fieldset class="vts-fieldset">
-            <legend data-i18n="z.legend">多时区</legend>
+        <details class="vts-fieldset">
+            <summary class="vts-fieldset-title" data-i18n="z.legend">多时区</summary>
             <label title="每行一个时区；第一行为主时区（显示完整日期和星期）。写「时区ID 显示名」，也认「显示名 时区ID」、纯城市名、UTC+8 这类写法；行尾再加「@城市」可单独指定该行的天气城市" data-i18n="z.list" data-i18n-title="z.list.t">时区列表💬：</label>
             <textarea id="vts-zone-list" class="vts-textarea" rows="4" spellcheck="false"></textarea>
             <br><input type="checkbox" name="show-preview" id="vts-show-preview">
@@ -1562,11 +1580,11 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                 <span class="vts-hint" style="margin-top:0;" data-i18n="z.sample">北京 / 纽约 / 伦敦</span>
             </div>
             <div class="vts-hint"><span data-i18n="z.hint1">每行一个，例：</span><br>Asia/Shanghai 北京<br>America/New_York 纽约<br>Europe/London 伦敦<br><span data-i18n="z.hint2">也可只写：纽约</span><br><span data-i18n="z.hint3">行尾加 @城市 单独指定天气，如：Asia/Tokyo 东京 @大阪</span><br><span data-i18n="z.hint4">县市建议写全称：浙江省杭州市 / 北京市朝阳区（只写朝阳会因同名无法确定）</span><br><span data-i18n="z.hint5">多行不生效时，看浏览器控制台的黄色警告</span></div>
-        </fieldset>
+        </details>
     </div>
     <div id="vts-pos">
-        <fieldset class="vts-fieldset">
-            <legend data-i18n="p.legend">计时器位置</legend>
+        <details class="vts-fieldset">
+            <summary class="vts-fieldset-title" data-i18n="p.legend">计时器位置</summary>
             <input type="radio" name="timer-position" id="vts-pos-radio0"><label for="left" data-i18n="p.left">左</label>
             <input type="radio" name="timer-position" id="vts-pos-radio1"><label for="left" data-i18n="p.center">中</label>
             <input type="radio" name="timer-position" id="vts-pos-radio2"><label for="left" data-i18n="p.right">右</label>
@@ -1574,11 +1592,11 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                 class="vts-input-number" min="-1000" max="1000" value="10">
             <br><label for="fontSize" data-i18n="p.transverse">左右偏移：</label><input type="number" name="fontSize" id="vts-pos-transverse"
                 class="vts-input-number" min="-2000" max="2000" value="10">
-        </fieldset>
+        </details>
     </div>
     <div id="vts-font">
-        <fieldset class="vts-fieldset">
-            <legend data-i18n="f.legend">计时器字体</legend>
+        <details class="vts-fieldset">
+            <summary class="vts-fieldset-title" data-i18n="f.legend">计时器字体</summary>
             <label title="顶端（顶部时间条）基准字号；其余档位按它等比派生，随视频画幅大小自动伸缩" data-i18n="f.topfont" data-i18n-title="f.topfont.t">顶端字号💬：</label><input type="number" name="fontSize" id="vts-font-size-top"
                 class="vts-input-number" min="9" max="99" value="34"><br>
             <label title="非全屏（网页页面、内嵌视频、Reels/Shorts）时的时间字号，独立于上面五档；填 0 表示仍按画幅自动" data-i18n="f.page" data-i18n-title="f.page.t">网页字号💬：</label><input type="number" name="fontSize" id="vts-page-font-size"
@@ -1595,11 +1613,11 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             <label title="填本机已装字体名（如 方正兰亭黑），排在所选字体之前；留空表示不用" data-i18n="f.custom" data-i18n-title="f.custom.t">自定义字体名💬：</label><input type="text" id="vts-font-custom" maxlength="60" placeholder="留空不使用" data-i18n-ph="f.custom.ph"><br>
             <label title="自己托管的字体CSS地址（http/https），填了会一起加载" data-i18n="f.customCss" data-i18n-title="f.customCss.t">自定义字体CSS💬：</label><input type="text" id="vts-font-custom-css" maxlength="300" placeholder="https://…/font.css">
             <div class="vts-hint" data-i18n="f.hint">影视字幕类（黄油体/思源宋体/毛笔字/预告片大字等）都在带 ☁ 的分组里；首次选用要联网下载一次，之后走浏览器缓存。加载失败会退回系统字体，不影响看时间。</div>
-        </fieldset>
+        </details>
     </div>
     <div id="vts-color">
-        <fieldset class="vts-fieldset">
-            <legend data-i18n="c.legend">颜色/透明度</legend>
+        <details class="vts-fieldset">
+            <summary class="vts-fieldset-title" data-i18n="c.legend">颜色/透明度</summary>
             <label title="文字颜色: CSS支持的所有颜色格式(命名(如:Red、Green、Blue等),hex,rgb,hsl,lch)" data-i18n="c.fg" data-i18n-title="c.fg.t">前景色💬：</label><input type="color" name="font-color" id="vts-font-color"
                 class="vts-input" size="9" maxlength="30" value="#ffe100"><label title="文字透明度0~255" data-i18n="c.opacity" data-i18n-title="c.fgOp.t"> 透明度：</label><input type="number" name="font-opacity" id="vts-font-opacity"
                 class="vts-opacity-input-number" step="1" min="0" max="255" value="255"><br>
@@ -1613,7 +1631,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                 class="vts-input-number" step="0.05" min="0" max="1" value="0.85"><br>
             <label title="把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」" data-i18n-title="c.rainbow.t"><input type="checkbox" name="rainbow" id="vts-rainbow"> <span data-i18n="c.rainbow">炫彩渐变字</span></label>
             <select id="vts-rainbow-style" class="vts-input"><option value="rainbow" data-i18n="rb.rainbow">七彩</option><option value="neon" data-i18n="rb.neon">霓虹</option><option value="aurora" data-i18n="rb.aurora">极光</option><option value="sunset" data-i18n="rb.sunset">晚霞</option><option value="gold" data-i18n="rb.gold">流金</option></select><br>
-        </fieldset>
+        </details>
     </div>
     <div id="vts-submit">
         <input id="vts-save" type="button" value="保存" data-i18n-value="b.save">
