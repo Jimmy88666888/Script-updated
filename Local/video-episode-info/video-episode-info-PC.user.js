@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.85
+// @version      11.9.0.4.2.86
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.9.0.4.2.86 设置面板「诊断」与「备份」拆成独立分区（⑩ 备份 / ⑪ 诊断）
 // @changelog   2026-12-22 11.9.0.4.2.85 设置面板各分区改为可展开/折叠（details/summary），标题行点击切换，默认展开
 // @changelog   2026-12-22 11.9.0.4.2.84 垂直位置分横排/竖排独立调节：新增横排专用 offsetYHoriz/offsetYPxHoriz（及非全屏档），面板与定位逻辑按当前排版取对应值
 // @changelog   2026-12-22 11.9.0.4.2.83 面板默认：按站独立配置关、字号50/非全屏40、炫彩渐变字开、列间距4、背景透明度0、位置50/偏移0；横排同样吃位置与像素偏移；通用分支噪声过滤补充
 // @changelog   2026-12-22 11.9.0.4.2.82 央视频补集号来源：信息条 .video-main-l-time 的完整文本（如「8.8万次观看 1987版 第1集」）参与第N集识别；无选集、无下一集的单片页仍留空
-// @changelog   2026-12-22 11.9.0.4.2.81 央视频 yangshipin.cn 适配：剧名取播放器信息条 .video-main-l-title，集号取选集选中项并按「下一集 第N集」回推当前集；通用分支把站点口号（有品质的视频社交媒体）与央视频品牌名判为噪声，不再当剧名
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -8502,7 +8502,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         "加入当前站点": { en: "Add current site", fr: "Ajouter le site actuel" },
         "导出名单": { en: "Export list", fr: "Exporter la liste" },
         "导入名单": { en: "Import list", fr: "Importer la liste" },
-        "⑩ 备份 · 诊断": { en: "⑩ Backup · Diagnostics", fr: "⑩ Sauvegarde · Diagnostic" },
+        "⑩ 备份": { en: "⑩ Backup", fr: "⑩ Sauvegarde" },
+        "⑪ 诊断": { en: "⑪ Diagnostics", fr: "⑪ Diagnostic" },
         "导出当前配置": { en: "Export config", fr: "Exporter la configuration" },
         "导入配置": { en: "Import config", fr: "Importer la configuration" },
         "改动即时保存；跨站备份见面板底部「备份 / 导入设置」。": { en: "Changes save instantly; cross-site backup is in “Backup / Import” at the panel bottom.", fr: "Les modifications sont enregistrées aussitôt ; la sauvegarde multi-sites se trouve dans « Sauvegarde / Import » en bas du panneau." },
@@ -9745,15 +9746,21 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 </details>
 
                 <details class="ets-section" open>
-                    <summary class="ets-section-title">⑩ 备份 · 诊断</summary>
+                    <summary class="ets-section-title">⑩ 备份</summary>
                     <div class="ets-section-body">
-<div class="ets-row">
+                    <div class="ets-row">
                         <button id="ets-export" class="ets-half-btn">导出当前配置</button>
                         <button id="ets-import" class="ets-half-btn">导入配置</button>
                     </div>
                     <input type="file" id="ets-fileInput" accept=".json" style="display:none">
                     <div class="ets-hint">改动即时保存；跨站备份见面板底部「备份 / 导入设置」。</div>
                     <button id="ets-reset">重置默认</button>
+                                    </div>
+                </details>
+
+                <details class="ets-section" open>
+                    <summary class="ets-section-title">⑪ 诊断</summary>
+                    <div class="ets-section-body">
                     <div id="ets-detectState" class="ets-site-info">识别结果 → 剧名：—　集数：—</div>
                     <div id="ets-diagBox" class="ets-site-info" style="white-space:pre-line"></div>
                     <div class="ets-site-info">${xiTf('当前站点: {0}　存储: {1}', [location.hostname, gmStoreReady() ? xiT('油猴存储') : 'localStorage'])}</div>
