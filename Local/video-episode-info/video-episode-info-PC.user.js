@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.81
+// @version      11.9.0.4.2.82
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.9.0.4.2.82 央视频补集号来源：信息条 .video-main-l-time 的完整文本（如「8.8万次观看 1987版 第1集」）参与第N集识别；无选集、无下一集的单片页仍留空
 // @changelog   2026-12-22 11.9.0.4.2.81 央视频 yangshipin.cn 适配：剧名取播放器信息条 .video-main-l-title，集号取选集选中项并按「下一集 第N集」回推当前集；通用分支把站点口号（有品质的视频社交媒体）与央视频品牌名判为噪声，不再当剧名
 // @changelog   2026-12-22 11.9.0.4.2.80 悬浮面板新增「显示副标题」开关（竖排/横排通用）；≥4 位数字与日期整列逐字各占一格，不再并成一字位；隐藏副标时把日期/集数/期数/季数等编号后缀补到副标位置，无剧名的长标题按符号均分两侧
 // @changelog   2026-12-21 11.9.0.4.2.79 iq.com 适配：选集高亮项若是「播放列表 1-26」「全26集」这类列表范围控件则跳过，不再当副标，标题恢复竖排；通用分支副标读取/清理、选集整句读取统一判除列表控件噪声段
 // @changelog   2026-12-21 11.9.0.4.2.78 WeTV 适配：新增 wetv 站点专用识别（侧栏剧名与 h1 集号、标签标题兜底，不再读带「免费观看 中文字幕 | WeTV」营销尾巴的 og:title），副标不再误取该尾巴，标题恢复竖排并左侧剧名、右侧集数左右分列
-// @changelog   2026-12-21 11.9.0.4.2.77 无剧名的纯叙述长标题按符号均分两列：分段界纳入两侧空格的连字符（英文「A - B」），横排/竖排都把前后两段分落左右两侧，词内连字符（Spider-Man）不被切开
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -6026,6 +6026,22 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     if (n >= 1 && n <= 800) { episode = '第' + pad2(n) + m[3]; break; }
                 }
             } catch (e) {}
+        }
+        // 集号 3：信息条/标题旁的元信息。诊断里 .video-main-l-time =「8.8万次观看 1987…」，
+        // 该文本被 CSS 截断但 textContent 完整，可能带「1987版 第1集」；有就取，没有再留空。
+        if (!episode) {
+            const metas = ['.video-main-l-time', '[class*="video-main-l-time" i]',
+                '.video-main-l-title', '[class*="video-main-l-title" i]', 'div.title.overflow-1'];
+            for (const sel of metas) {
+                try {
+                    const el = document.querySelector(sel);
+                    if (!el) continue;
+                    const m = txt(el).match(/第\s*0*(\d{1,4})\s*([集话期章季])/);
+                    if (!m) continue;
+                    const n3 = parseInt(m[1], 10);
+                    if (n3 >= 1 && n3 <= 800) { episode = '第' + pad2(n3) + m[2]; break; }
+                } catch (e) {}
+            }
         }
         if (!episode) episode = episodeFromUrl();
         return { title, episode, subtitle: '' };
