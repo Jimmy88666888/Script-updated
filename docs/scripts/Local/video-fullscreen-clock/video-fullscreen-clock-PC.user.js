@@ -1629,11 +1629,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-pos-radio2").addEventListener("change",function(){radioChange(2,'radio')});
         settingBox.querySelector("#vts-pos-top").addEventListener("input",function(){radioChange(this.value,'top')});
         settingBox.querySelector("#vts-pos-transverse").addEventListener("input",function(){radioChange(this.value,'transverse')});
-        settingBox.querySelector("#vts-font-size-min").addEventListener("input",function(){radioChange(this.value,'fontsize-min')});
-        settingBox.querySelector("#vts-font-size-small").addEventListener("input",function(){radioChange(this.value,'fontsize-small')});
-        settingBox.querySelector("#vts-font-size-medium").addEventListener("input",function(){radioChange(this.value,'fontsize-medium')});
-        settingBox.querySelector("#vts-font-size-large").addEventListener("input",function(){radioChange(this.value,'fontsize-large')});
-        settingBox.querySelector("#vts-font-size-max").addEventListener("input",function(){radioChange(this.value,'fontsize-max')});
+        settingBox.querySelector("#vts-font-size-top").addEventListener("input",function(){radioChange(this.value,'topfont')});
 
         settingBox.querySelector("#vts-font-color").addEventListener("input",function(){radioChange(this.value,'font-color')});
         settingBox.querySelector("#vts-font-opacity").addEventListener("input",function(){radioChange(this.value,'font-opacity')});
@@ -1761,11 +1757,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         }
         settingBox.querySelector("#vts-pos-top").value = pos_top_space;
         settingBox.querySelector("#vts-pos-transverse").value = pos_transverse_space;
-        settingBox.querySelector("#vts-font-size-min").value = fontSize_min;
-        settingBox.querySelector("#vts-font-size-small").value = fontSize_small;
-        settingBox.querySelector("#vts-font-size-medium").value = fontSize_medium;
-        settingBox.querySelector("#vts-font-size-large").value = fontSize_large;
-        settingBox.querySelector("#vts-font-size-max").value = fontSize_max;
+        settingBox.querySelector("#vts-font-size-top").value = topFont;
         //document.querySelector("#vts-font-size-number").value = fontSize;
         // 字体下拉：老版本存的字体名或手写自定义值不在列表里时，补一项出来，避免回落到默认
         var fontSelect = settingBox.querySelector("#vts-font-style-name");
@@ -1915,26 +1907,14 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
-        if (type.indexOf("fontsize")==0) {
-            if ((params < 9 || params > 99)) {
+        if (type=="topfont") {
+            var topFsVal = Number(params);
+            if (isNaN(topFsVal) || topFsVal < 9 || topFsVal > 99) {
                 settingBox.querySelector("#vts-save").classList.add("disable");
             } else {
-                switch (type) {
-                    case "fontsize-min":
-                        fontSize_min = params;
-                        break;
-                    case "fontsize-small":
-                        fontSize_small = params;
-                        break;
-                    case "fontsize-medium":
-                        fontSize_medium = params;
-                        break;
-                    case "fontsize-large":
-                        fontSize_large = params;
-                        break;
-                    case "fontsize-max":
-                        fontSize_max = params;
-                }
+                topFont = Math.round(topFsVal);
+                var _fs = deriveFontSizes(topFont);
+                fontSize_min = _fs.min; fontSize_small = _fs.small; fontSize_medium = _fs.medium; fontSize_large = _fs.large; fontSize_max = _fs.max;
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
@@ -2073,11 +2053,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         GM_setValue("pos",pos);
         GM_setValue("pos_top",pos_top_space);
         GM_setValue("pos_transverse",pos_transverse_space);
-        GM_setValue("min_font",fontSize_min);
-        GM_setValue("small_font",fontSize_small);
-        GM_setValue("medium_font",fontSize_medium);
-        GM_setValue("large_font",fontSize_large);
-        GM_setValue("max_font",fontSize_max);
+        GM_setValue("top_font",topFont);
 
         GM_setValue("font_color",fontColor);
         GM_setValue("font_style",fontStyle);
@@ -2103,7 +2079,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu","cat_cycle","auto_shrink","cycle_margin","shrink_min"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu","cat_cycle","auto_shrink","cycle_margin","shrink_min"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2179,11 +2155,9 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         pos = 2;
         pos_top_space = 14;
         pos_transverse_space = 0;
-        fontSize_min = DEFAULT_FONT_SIZES.min;//最小
-        fontSize_small = DEFAULT_FONT_SIZES.small;//小
-        fontSize_medium = DEFAULT_FONT_SIZES.medium;//中等
-        fontSize_large = DEFAULT_FONT_SIZES.large;//大
-        fontSize_max = DEFAULT_FONT_SIZES.max;//最大
+        topFont = DEFAULT_FONT_SIZES.medium;
+        var _fsReset = deriveFontSizes(topFont);
+        fontSize_min = _fsReset.min; fontSize_small = _fsReset.small; fontSize_medium = _fsReset.medium; fontSize_large = _fsReset.large; fontSize_max = _fsReset.max;
         //fontSize = 32;
         fontStyle = "LXGW WenKai Mono TC";
         onlineFont = true;
@@ -2598,7 +2572,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             pos, pos_top_space, pos_transverse_space,
             fontStyle, fontCustom, onlineFont ? 1 : 0,
             fontColor, bgColor, barOpacity, showStroke ? 1 : 0, strokeColor,
-            fontSize_min, fontSize_small, fontSize_medium, fontSize_large, fontSize_max,
+            topFont,
             // v1.0.5：文本（时区数量/格式）变了也要重排，否则字号适配不更新
             String(timeBar.textContent || "").replace(/\d/g, "8")].join("|");
         // 0.6.20：指纹记在「时间条节点」上，而不是 video 上。
