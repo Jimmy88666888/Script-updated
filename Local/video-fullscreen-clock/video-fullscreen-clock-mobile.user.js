@@ -2331,6 +2331,8 @@ function __mkMPanel(key, titleText) {
         bottomBarOn = true;
         cycleDwell = 30;
         cycleGap = 0;
+        showPreview = false;
+        closePreviewPage();
         rainbowText = false;
         rainbowStyle = "rainbow";
         weatherShow = true;
@@ -3845,13 +3847,80 @@ function __mkMPanel(key, titleText) {
         if (fp.fu) mids.push(fp.fu);
         if (showWeekday) mids.push(o.weekday);
         if (w) mids.push(w);
-        return { date: datePart, mids: mids, clock: clock };
+        return { date: datePart, mids: mids, clock: clock, name: namePart, lunar: lu, festival: fp.festival, term: fp.term, fu: fp.fu, weekday: showWeekday ? o.weekday : "", weather: w };
     }
 
     // 整串拼接：网页悬浮时钟仍用多行静态文本；顶栏 / 底栏改用 zoneSegs 块树
     function zoneLineText(zone, date) {
         const s = zoneSegs(zone, date);
         return [s.date].concat(s.mids, [s.clock]).filter(Boolean).join(" ⭐ ");
+    }
+
+    var previewWin = null;
+    function vfcEscapeHtml(str) {
+        return String(str == null ? "" : str).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+    }
+    function buildPreviewPage() {
+        var now = new Date();
+        var zones = getZones();
+        var cardsHtml = zones.map(function (zone) {
+            var s = zoneSegs(zone, now);
+            var rows = [];
+            function row(key, val) {
+                if (val) rows.push('<div class="row"><span class="k">' + vfcT(key) + '</span><span class="v">' + vfcEscapeHtml(val) + '</span></div>');
+            }
+            row("z.pDate", s.date);
+            row("z.pWeekday", s.weekday);
+            row("z.pLunar", s.lunar);
+            row("z.pFestival", s.festival);
+            row("z.pTerm", s.term);
+            row("z.pFu", s.fu);
+            row("z.pWeather", s.weather);
+            rows.push('<div class="row"><span class="k">' + vfcT("z.pClock") + '</span><span class="v clock" data-tz="' + vfcEscapeHtml(zone.tz) + '">' + vfcEscapeHtml(s.clock) + '</span></div>');
+            return '<div class="card"><div class="name">' + vfcEscapeHtml(s.name || zone.tz || "") + '</div>' + rows.join("") + '</div>';
+        }).join("");
+        var html = [
+            "<!doctype html><html lang='zh'><head><meta charset='utf-8'>",
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>",
+            "<title>" + vfcEscapeHtml(vfcT("z.previewTitle")) + "</title>",
+            "<style>",
+            "body{margin:0;padding:18px;background:#111;color:#f5f5f5;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;}",
+            "h1{font-size:18px;margin:0 0 14px;}",
+            ".cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;}",
+            ".card{border:1px solid #333;border-radius:10px;padding:12px 14px;background:#1c1c1c;}",
+            ".name{font-size:16px;font-weight:600;margin-bottom:8px;}",
+            ".row{display:flex;justify-content:space-between;gap:10px;line-height:1.7;font-size:13px;}",
+            ".k{color:#999;}",
+            ".v{text-align:right;}",
+            ".clock{font-variant-numeric:tabular-nums;font-weight:600;}",
+            "</style></head><body>",
+            "<h1>" + vfcEscapeHtml(vfcT("z.previewTitle")) + "</h1>",
+            "<div class='cards'>" + cardsHtml + "</div>",
+            "<script>",
+            "function tick(){document.querySelectorAll('.clock[data-tz]').forEach(function(el){var tz=el.getAttribute('data-tz');try{var f=new Intl.DateTimeFormat('zh-CN',{timeZone:tz,hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});el.textContent=f.format(new Date());}catch(e){}});}",
+            "setInterval(tick,1000);tick();",
+            "<\/script></body></html>"
+        ].join("");
+        return html;
+    }
+    function openPreviewPage() {
+        if (!document.body) return;
+        if (previewWin && !previewWin.closed) {
+            try { previewWin.focus(); } catch (e) {}
+        } else {
+            previewWin = window.open("about:blank", "vfc-preview");
+        }
+        if (!previewWin) return;
+        var doc = previewWin.document;
+        doc.open();
+        doc.write(buildPreviewPage());
+        doc.close();
+    }
+    function closePreviewPage() {
+        if (previewWin && !previewWin.closed) { try { previewWin.close(); } catch (e) {} }
+        previewWin = null;
     }
 
     // 把单个时区块（.vt-z）填成「日期 ⭐ 分类 ⭐ 时间」三段；日期固定列首、时间固定列尾，中部分类按「停留 + 空窗间隔」轮换
@@ -4102,6 +4171,9 @@ function __mkMPanel(key, titleText) {
 
     // 启动计时器
     setTimer();
+
+    // 独立信息页开关为开启时，自动打开新标签页集中展示各时区信息
+    if (showPreview) openPreviewPage();
 
     // 移动设置窗口
     // 拖动面板：Pointer Events 同时覆盖鼠标 / 触屏，配合 title 上的 touch-action:none，
