@@ -577,7 +577,7 @@
     "file": "Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js",
     "platform": "mobile",
     "name": "📱 视频全屏显示时间（手机版）",
-    "version": "12.2.0.2.11",
+    "version": "12.2.0.2.12",
     "author": "Jackson Smith",
     "license": "GPLv3",
     "namespace": "local.edge-userscripts/video-fullscreen-clock",
