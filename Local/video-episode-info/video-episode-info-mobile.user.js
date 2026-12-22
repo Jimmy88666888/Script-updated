@@ -5904,7 +5904,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // 例：「Spider-Man 02」「潜行 Sneak 01」→ 仍有拉丁单词 → 横排
         const stripped = raw
             .replace(/\b[Ee][Pp]\s*\d{0,4}\b/g, ' ')
-            .replace(/\b[Ee][Pp]\b/g, ' ');
+            .replace(/\b[Ee][Pp]\b/g, ' ')
+            .replace(/Part\s*\d+/gi, ' '); // 续集编号 Part 2 与 EP/季号同类，不算外文单词，不拖成横排
         // 至少 2 个连续拉丁字母视为「单词」（避免单字母噪声）；含连字符/撇号的英文词也算
         if (/[A-Za-z]{2,}/.test(stripped)) return true;
         // 长数字（超过三位数，即 ≥4 位连续数字）→ 横排（含第20240303期、日期串 20160205）

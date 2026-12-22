@@ -7657,7 +7657,8 @@ generic: [
         const strippedEp = raw
             .replace(/\b[Ee][Pp]\s*\d{0,4}\b/g, ' ')
             .replace(/\b[Ee][Pp]\b/g, ' ')
-            .replace(/\bS\s*\d{1,2}\s*[Eex]\s*0*\d{1,3}\b/gi, ' ');
+            .replace(/\bS\s*\d{1,2}\s*[Eex]\s*0*\d{1,3}\b/gi, ' ')
+            .replace(/Part\s*\d+/gi, ' '); // 续集编号 Part 2 与 EP/季号同类，不算外文单词，不拖成横排
         if (/[A-Za-z]{3,}/.test(strippedEp)) return true;
         // 阿拉伯数字（含 ≥4 位长编号、日期号 20260905）一律竖排：不触发整段横排。
         // 压格规则见 appendVerticalOrientedText：1~3 位合一个字位，≥4 位逐字竖列、单个数字一个字位。
