@@ -184,15 +184,13 @@
     ].join("\n");
     (document.head || document.documentElement).appendChild(rainbowStyleTag);
 
-    // v11.2.0.2.8：时区块树样式——日期 / 时间固定，分类段放不下时内部走马灯
+    // v11.2.0.2.13：时区块树样式——日期固定列首、时间固定列尾，中部分类每 30 秒轮换一种
     const vfcBlockStyleTag = document.createElement("style");
     vfcBlockStyleTag.textContent = [
         ".vt-timer { display: flex; flex-wrap: nowrap; align-items: baseline; column-gap: 14px; }",
         ".vt-z { display: inline-flex; flex: 0 0 auto; align-items: baseline; white-space: nowrap; }",
         ".vt-z-date, .vt-z-clock { flex: 0 0 auto; white-space: nowrap; }",
-        ".vt-z-mids { display: inline-block; flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; vertical-align: baseline; max-width: 60vw; }",
-        ".vt-z-track { display: inline-block; white-space: nowrap; will-change: transform; }",
-        ".vt-z-seg { display: inline-block; flex: 0 0 auto; white-space: nowrap; padding-right: 16px; }",
+        ".vt-z-mids { display: inline-block; flex: 0 1 auto; min-width: 0; white-space: nowrap; vertical-align: baseline; }",
     ].join("\n");
     (document.head || document.documentElement).appendChild(vfcBlockStyleTag);
 
@@ -246,8 +244,6 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
     let showFestival = GM_getValue("show_festival");//v11.2.0：节日（公历 / 农历，地区跟随天气城市）
     let showTerm = GM_getValue("show_term");//v11.2.0：二十四节气
     let showFu = GM_getValue("show_fu");//v11.2.0：数九 / 数伏
-    let categoryCount = GM_getValue("category_count");//v11.2.0.2.9：分类段达到这么多类即滚动（最少 2 类，不看宽度）
-    let cycleSpeed = GM_getValue("cycle_speed");//v11.2.0.2.8：分类走马灯速度（px/秒，10–300）
     let hideZoneName = GM_getValue("hide_zone_name");//多时区隐藏城市/时区名称，只保留时间日期等
     let onlineFont = GM_getValue("online_font");//允许联网加载在线字体
     let fontCssSource = GM_getValue("font_css_source");//在线字体CSS源
@@ -307,10 +303,6 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.term.t": "二十四节气当天在对应时区行显示（如 冬至 / 清明）",
             "g.fu": "显示数九 / 数伏💬",
             "g.fu.t": "冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天",
-            "g.categorycount": "滚动类型数💬：",
-            "g.categorycount.t": "分类段达到这么多类就开始滚动（最少 2 类）；不看一行排不排得下，够类数即滚。时区名/农历/节日/节气/数九数伏/星期/天气各算一类",
-            "g.cyclespeed": "滚动速度💬：",
-            "g.cyclespeed.t": "分类段左右走马灯的速度（px/秒，10–300，默认 60）；数值越大滚得越快；未达类型数的分类段保持静止",
             "g.hideZoneName": "隐藏时区名称💬",
             "g.hideZoneName.t": "多时区时隐藏城市/时区名称，只保留时间、日期等实际内容",
             "z.legend": "多时区",
@@ -432,10 +424,6 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.term.t": "Show the 24 solar terms (e.g. 冬至 / 清明) on the day they fall",
             "g.fu": "Show 数九 / 数伏💬",
             "g.fu.t": "Show the 数九 cold spell (from the winter solstice) and the 三伏 hot spell (from the summer solstice), with the current day number",
-            "g.categorycount": "Scroll category count💬:",
-            "g.categorycount.t": "A segment starts scrolling once it reaches this many categories (minimum 2); it does not matter whether the row is full. Zone name / lunar / festival / term / sanjiu-sanfu / weekday / weather each count as one",
-            "g.cyclespeed": "Scroll speed💬:",
-            "g.cyclespeed.t": "Left-right marquee speed for category segments (px/s, 10–300, default 60); larger is faster; segments below the threshold stay still",
             "g.hideZoneName": "Hide zone names💬",
             "g.hideZoneName.t": "With several zones, hide the city / zone name and keep only time, date and the rest",
             "z.legend": "Time zones",
@@ -557,10 +545,6 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.term.t": "Afficher les 24 termes solaires (ex. 冬至 / 清明) le jour où ils tombent",
             "g.fu": "Afficher 数九 / 数伏💬",
             "g.fu.t": "Afficher la période froide 数九 (dès le solstice d’hiver) et la période chaude 三伏 (dès le solstice d’été), avec le jour en cours",
-            "g.categorycount": "Nombre de catégories de défilement💬 :",
-            "g.categorycount.t": "Un segment défile dès qu’il atteint ce nombre de catégories (minimum 2) ; peu importe que la ligne soit pleine. Nom de fuseau / lunaire / fête / terme / sanjiu-sanfu / jour / météo comptent chacun pour une catégorie",
-            "g.cyclespeed": "Vitesse de défilement💬 :",
-            "g.cyclespeed.t": "Vitesse du défilement gauche-droite des segments de catégorie (px/s, 10–300, défaut 60) ; plus c’est grand, plus ça défile vite ; les segments sous le seuil restent fixes",
             "g.hideZoneName": "Masquer les noms de fuseaux💬",
             "g.hideZoneName.t": "Avec plusieurs fuseaux, masquer la ville / le fuseau et ne garder que l’heure, la date, etc.",
             "z.legend": "Fuseaux horaires",
@@ -1043,10 +1027,6 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     showFestival = (showFestival == undefined)?true:showFestival;
     showTerm = (showTerm == undefined)?true:showTerm;
     showFu = (showFu == undefined)?true:showFu;
-    categoryCount = Math.max(2, Math.min(7, Number(categoryCount)));
-    if (categoryCount !== categoryCount) categoryCount = 2; // NaN 兜底，默认 2 类
-    cycleSpeed = Math.max(10, Math.min(300, Number(cycleSpeed)));
-    if (cycleSpeed !== cycleSpeed) cycleSpeed = 60; // NaN 兜底，默认 60 px/s
     hideZoneName = (hideZoneName == undefined)?false:hideZoneName;
     onlineFont = (onlineFont == undefined)?true:onlineFont;
     fontCssSource = (fontCssSource == undefined || fontCssSource === "")?DEFAULT_FONT_CSS_SOURCE:fontCssSource;
@@ -1508,8 +1488,6 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             <label for="left" title="二十四节气当天在对应时区行显示（如 冬至 / 清明）" data-i18n="g.term" data-i18n-title="g.term.t">显示节气💬</label><br>
             <input type="checkbox" name="show-fu" id="vts-general-check15">
             <label for="left" title="冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天" data-i18n="g.fu" data-i18n-title="g.fu.t">显示数九 / 数伏💬</label>
-            <label title="分类段达到这么多类就开始滚动（最少 2 类）；不看一行排不排得下，够类数即滚。时区名/农历/节日/节气/数九数伏/星期/天气各算一类" data-i18n="g.categorycount" data-i18n-title="g.categorycount.t">滚动类型数💬：</label><input type="number" name="categoryCount" id="vts-category-count" class="vts-input-number" min="2" max="7" value="2"><br>
-            <label title="分类段左右走马灯的速度（px/秒，10–300，默认 60）；数值越大滚得越快；未达类型数的分类段保持静止" data-i18n="g.cyclespeed" data-i18n-title="g.cyclespeed.t">滚动速度💬：</label><input type="number" name="cycleSpeed" id="vts-cycle-speed" class="vts-input-number" min="10" max="300" value="60"><br>
         </fieldset>
     </div>
     <div id="vts-zone">
@@ -1649,8 +1627,6 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-general-check12").addEventListener("change",function(){radioChange(this.checked,'zonesplit')});
         settingBox.querySelector("#vts-page-font-size").addEventListener("input",function(){radioChange(this.value,'pagefont')});
         settingBox.querySelector("#vts-bottom-font-size").addEventListener("input",function(){radioChange(this.value,'bottomfont')});
-        settingBox.querySelector("#vts-category-count").addEventListener("input",function(){radioChange(this.value,'categorycount')});
-        settingBox.querySelector("#vts-cycle-speed").addEventListener("input",function(){radioChange(this.value,'cyclespeed')});
         settingBox.querySelector("#vts-general-check5").addEventListener("change",function(){radioChange(this.checked,'bottombar')});
         settingBox.querySelector("#vts-general-check6").addEventListener("change",function(){radioChange(this.checked,'weather')});
         settingBox.querySelector("#vts-general-weathercity").addEventListener("change",function(){setWeatherCity(this.value)});
@@ -1736,8 +1712,6 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-general-check12").checked = zoneSplit;
         settingBox.querySelector("#vts-page-font-size").value = pageFontSize;
         settingBox.querySelector("#vts-bottom-font-size").value = bottomFontSize;
-        settingBox.querySelector("#vts-category-count").value = categoryCount;
-        settingBox.querySelector("#vts-cycle-speed").value = cycleSpeed;
         settingBox.querySelector("#vts-zone-list").value = multiZone;
         switch (pos) {
             case 0:
@@ -1982,24 +1956,6 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
-        if (type=="categorycount") {
-            var catVal = Number(params);
-            if (isNaN(catVal) || catVal < 2 || catVal > 7) {
-                settingBox.querySelector("#vts-save").classList.add("disable");
-            } else {
-                categoryCount = Math.round(catVal);
-                settingBox.querySelector("#vts-save").classList.remove("disable");
-            }
-        }
-        if (type=="cyclespeed") {
-            var speedVal = Number(params);
-            if (isNaN(speedVal) || speedVal < 10 || speedVal > 300) {
-                settingBox.querySelector("#vts-save").classList.add("disable");
-            } else {
-                cycleSpeed = Math.round(speedVal);
-                settingBox.querySelector("#vts-save").classList.remove("disable");
-            }
-        }
         if (type == "timeoffset") {
             if (params < -12 || params > 14 || params % 1 != 0 ) {
                 settingBox.querySelector("#vts-save").classList.add("disable");
@@ -2030,8 +1986,6 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         GM_setValue("show_festival",showFestival);
         GM_setValue("show_term",showTerm);
         GM_setValue("show_fu",showFu);
-        GM_setValue("category_count",categoryCount);
-        GM_setValue("cycle_speed",cycleSpeed);
         GM_setValue("hide_zone_name",hideZoneName);
         GM_setValue("multi_zone",multiZone);
         GM_setValue("pos",pos);
@@ -2063,7 +2017,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu","category_count","cycle_speed"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2172,8 +2126,6 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         showFestival = true;
         showTerm = true;
         showFu = true;
-        categoryCount = 2;
-        cycleSpeed = 60;
         hideZoneName = false;
         multiZone = DEFAULT_ZONE_LIST;
         zoneCache.raw = null;
