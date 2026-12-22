@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.96
+// @version      11.9.0.4.2.97
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.9.0.4.2.97 乐视视频/PPTV 专用识别：乐视取播放器内剧名 juji_bar.j_jujiName（剥热映大片/为你推荐等板块名）；PPTV 取 aside-detail-title 干净剧名并清洗 _电视剧_高清在线观看-PP视频-原PPTV聚力视频 尾巴、剥更新周期尾词；两端站点白名单补 pptv.com
 // @changelog   2026-12-22 11.9.0.4.2.96 同步手机端：内置白名单（唐人街/VS/大地/欧乐/泥巴/Plex 等）、MacCMS/Plex 专用识别、欧乐 URL 集数、通用选择器与中文集数判定
 // @changelog   2026-12-22 11.9.0.4.2.95 专用分支按本站域名守卫：跨站不再拿标签标题整句兜底抢先返回，落回通用兜底由标题区干净剧名优先；收紧爱奇艺选择器、过滤「精彩短视频/猜你喜欢」等推荐板块名，不再把板块卡片标题当剧名
 // @changelog   2026-12-22 11.9.0.4.2.94 门户首页/频道聚合页口号判为非剧名：站点品牌名开头、其后全是频道/营销词的标题（如「爱奇艺 iQIYI-热门独播剧集在线观看」「爱奇艺-漫剧频道-…」）整块不挂浮层，不再把门户口号当剧名
 // @changelog   2026-12-22 11.9.0.4.2.93 搜狐视频专用识别：优先取播放器 .player-top-info-name 干净剧名；清洗补「搜狐视频+会员/VIP/高清在线观看」站点尾巴剥离，不再把标签标题整句当剧名
-// @changelog   2026-12-22 11.9.0.4.2.92 补删 PC 端残留的搜狐整域 @exclude 行（上一轮放行时 PC 这行漏删，脚本在搜狐页完全不注入）；剧集标题浮层在搜狐视频页正常加载
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -737,7 +737,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             const host = (location.hostname || '').toLowerCase().replace(/^www\./, '');
             if (__gtHostInBl(host)) return true;   // 黑名单站点：整页不启用
             // 已知视频/流媒体站：永不因“门户名单”误杀（仍可因 login 路径拦截）
-            const isVideoHost = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|iq\.com|youku\.com|v\.qq\.com|qq\.com|mgtv\.com|fun\.tv|sohu\.com|le\.com|netflix\.com|disney(plus)?\.com|hulu\.com|primevideo\.com|max\.com|hbomax\.com|twitch\.tv|niconico\.jp|nicovideo\.jp|vimeo\.com|dailymotion\.com|iyf\.tv|kubb\.tv|ondemandchina\.com|trvod\.|szctv\.|wetv\.vip|weverse\.io|spotify\.com|huaren\.live|vs630\.com|guotaijiu\.shop|olevod\.com|nbyy\.cc|plex\.tv)$/i.test(host)
+            const isVideoHost = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|iq\.com|youku\.com|v\.qq\.com|qq\.com|mgtv\.com|fun\.tv|sohu\.com|le\.com|pptv\.com|netflix\.com|disney(plus)?\.com|hulu\.com|primevideo\.com|max\.com|hbomax\.com|twitch\.tv|niconico\.jp|nicovideo\.jp|vimeo\.com|dailymotion\.com|iyf\.tv|kubb\.tv|ondemandchina\.com|trvod\.|szctv\.|wetv\.vip|weverse\.io|spotify\.com|huaren\.live|vs630\.com|guotaijiu\.shop|olevod\.com|nbyy\.cc|plex\.tv)$/i.test(host)
                 || /(^|\.)(youtube|bilibili|iqiyi|youku|netflix|disney|hulu|twitch|trvod|vs630|olevod|nbyy|guotaijiu|plex)\./i.test(host);
             // 明显非视频站（搜索/社交/电商/办公/新闻/云/AI/游戏商店等）
             const nonVideo = /(^|\.)(google|baidu|bing|duckduckgo|yahoo|wikipedia|zhihu|weibo|twitter|x\.com|facebook|instagram|linkedin|reddit|github|gitlab|stackoverflow|stackexchange|notion|feishu|larksuite|dingtalk|taobao|tmall|jd|pinduoduo|yangkeduo|aliexpress|amazon|ebay|etsy|shopify|alipay|paypal|stripe|apple|icloud|microsoft|office|office365|sharepoint|onedrive|dropbox|box\.com|figma|canva|adobe|chatgpt|openai|claude|anthropic|perplexity|copilot|nytimes|bbc|cnn|reuters|bloomberg|theguardian|wsj|xinhuanet|people\.com\.cn|cctv|toutiao|jianshu|csdn|juejin|cnblogs|segmentfault|leetcode|atlassian|salesforce|oracle|sap|aliyun|huaweicloud|azure|cloudflare|vercel|netlify|booking|airbnb|tripadvisor|ctrip|trip\.com|qunar|12306|steamcommunity|steampowered|epicgames|xbox|playstation|nintendo|roblox|meituan|dianping|ele\.me|discord|slack|telegram|whatsapp|zoom\.us|webex|aws\.amazon|amazonaws)\b/i.test(host);
@@ -4332,6 +4332,19 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             '[class*="player-top" i]',
             '[class*="video-title" i]', '[class*="title" i] h2', 'h2', 'h3', 'h1',
         ],
+        // 乐视视频 www.le.com：播放器内剧名在 div.juji_bar.j_jujiName（「盗墓笔记」），
+        // 备选 div.hv_topbar（「循环恋爱中 01」，带集号）；h2 板块名（热映大片/为你推荐/猜你喜欢）由 CARD_JUNK_RE 过滤。
+        letv: [
+            'div.juji_bar.j_jujiName', '[class*="juji_bar" i]',
+            '[class*="jujiName" i]', 'div.hv_topbar',
+            '[class*="video-title" i]', 'h1', 'h2',
+        ],
+        // PPTV v.pptv.com：右侧简介标题 div.aside-detail-title 是干净剧名（可能带「每周六更新」尾词），
+        // h1 同值；标签标题尾巴「_电视剧_高清在线观看-PP视频-原PPTV聚力视频」由站点尾巴清洗剥离。
+        pptv: [
+            'div.aside-detail-title', '[class*="aside-detail-title" i]',
+            '[class*="video-title" i]', 'h1', 'h2',
+        ],
         // v6.0 全站通用：未知站点没有专属选择器，用一组“播放页常见”的宽泛选择器兜底。
         // 误伤由 isJunkSource / cleanTitle 的噪音过滤收住；完全识别不到就整块隐藏，不留空框。
                 // 唐人街影院
@@ -4390,6 +4403,8 @@ generic: [
         if (/(^|\.)kubb\.tv$/i.test(h)) return 'kubb';
         if (/huaren\.live$/i.test(h)) return 'huaren';
         if (/sohu\.com$/i.test(h)) return 'sohu';
+        if (/le\.com$/i.test(h)) return 'letv';
+        if (/pptv\.com$/i.test(h)) return 'pptv';
         if (/(^|\.)trvod\.com$/i.test(h)) return 'trvod';
         if (/(^|\.)vs630\.com$/i.test(h)) return 'vs630';
         if (/(^|\.)guotaijiu\.shop$/i.test(h)) return 'guotaijiu';
@@ -4400,12 +4415,12 @@ generic: [
     }
 
     // 站点名尾巴 / 段内噪音 / 整段元信息
-    const SITE_TAIL_RE = /[-—|_]\s*[^-—|_]{0,28}(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*TV|mgtv|搜狐视频|乐视|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC影视|爱壹帆|iyf\.tv|酷播|kubb\.tv|唐人街影院|trvod|chinatownfilm|szctv|iQIYI|iQ\.com|iq\.com|WeTV|wetv\.(?:vip|com)|央视频|央视网|VS影视|vs630|大地影院|欧乐影院|olevod|泥巴影院|nbyy|Plex|plex\.tv)[^-—|_]{0,24}$/i;
+    const SITE_TAIL_RE = /[-—|_]\s*[^-—|_]{0,28}(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*TV|mgtv|搜狐视频|乐视|PP视频|PPTV|聚力视频|pptv|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC影视|爱壹帆|iyf\.tv|酷播|kubb\.tv|唐人街影院|trvod|chinatownfilm|szctv|iQIYI|iQ\.com|iq\.com|WeTV|wetv\.(?:vip|com)|央视频|央视网|VS影视|vs630|大地影院|欧乐影院|olevod|泥巴影院|nbyy|Plex|plex\.tv)[^-—|_]{0,24}$/i;
     const NOISE_WORDS = /(在线观看|全网上线|热播中|完整版|高清版?|超清|蓝光|独播|独家|免费观看|预告片?|花絮|片花|4K|HDR|VIP|会员|Anime-Complete|HDOfficial|VersionWatch\s*Online|Watch\s*Online|Full\s*Episode|更多信息|查看详情|查看更多|更多简介|简介详情)/gi;
     // 详情按钮类噪声：iq.com 标题区会把「更多信息 / 查看详情」按钮文字一并拼进 textContent。
     // 中文词不能加 \b（中文与空格之间无 \w/\W 边界，\b 会让整段失配），直接按词面全局剥离。
     const INFO_BTN_RE = /(更多信息|查看详情|查看更多|更多简介|简介详情|详情简介|more\s+info|more\s+details|see\s+more|view\s+more)/gi;
-    const NOISE_SEG_EXACT = /^(央视频|央视网|爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|youtube|netflix|ondemandchina|爱壹帆|酷播|kubb|iq|iq.com|iqiyi|iQIYI|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看|更多信息|查看详情|more\s+info)$/i;
+    const NOISE_SEG_EXACT = /^(央视频|央视网|爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|PP视频|PPTV|聚力视频|youtube|netflix|ondemandchina|爱壹帆|酷播|kubb|iq|iq.com|iqiyi|iQIYI|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看|更多信息|查看详情|more\s+info)$/i;
     const NOISE_SEG_SUB = /(在线观看|在线播放|完整版|高清完整版|高清正版|高清免费|高清|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|综艺(节目)?|动漫|纪录片|花絮|预告|片花|剧场|全集|套装|视频在线观看)$/i;
     // 会员开通 / 签到 / 上传等推广按钮文案（非剧名）：命中即不进标题候选，避免被宽泛选择器误取。
     const PROMO_BTN_RE = /开通\s*(VIP|SVIP|会员)|会员特权|享[^，,。！!、：:]{0,8}特权|每日签到|日常任务|上传小视频|上传剧集|去广告·享高清|尊贵标识|畅享精彩内容|享精彩内容/;
@@ -4416,12 +4431,14 @@ generic: [
 
     function isNoiseSeg(s) {
         const t = String(s || '').trim();
-        return NOISE_SEG_EXACT.test(t) || NOISE_SEG_SUB.test(t) || NOISE_SEG_RANGE.test(t);
+        if (NOISE_SEG_EXACT.test(t) || NOISE_SEG_SUB.test(t) || NOISE_SEG_RANGE.test(t)) return true;
+        // PPTV 尾巴残留段（「)_电视剧_高清在线观看-PP视频-原PPTV聚力视频」「原PPTV聚力视频」）：含站点标识且混营销/类型词，判噪声
+        return /(PP视频|PPTV|聚力视频)/i.test(t) && /(在线观看|在线播放|高清|电视剧|电视连续剧|综艺|电影|纪录片|动漫|完整版|蓝光|超清|会员|VIP|聚力|原PPTV)/i.test(t);
     }
 
     // v10.1.11 / v11.9.0.4.2.95：推荐位/二创短视频板块名（非作品名）。JSON-LD 与各专用分支
     // 选择器都可能误取到这类卡片标题，统一在此过滤，避免「精彩短视频/猜你喜欢」成剧名。
-    const CARD_JUNK_RE = /^(精彩短视频|精彩视频|短视频|精彩片段|精彩看点|精彩预告|预告片?|片花|花絮|正片片段|相关推荐|相关视频|推荐视频|热门视频|猜你喜欢|更多视频|视频合集)$/;
+    const CARD_JUNK_RE = /^(精彩短视频|精彩视频|短视频|精彩片段|精彩看点|精彩预告|预告片?|片花|花絮|精彩花絮|正片片段|相关推荐|相关视频|推荐视频|热门视频|猜你喜欢|更多视频|视频合集|热映大片|为你推荐|热门推荐|热播综艺|热播剧|免费专区)$/;
 
     // 取标题元素文本时剔除按钮/简介/详情/时长/VIP 推广等噪声子节点，避免 textContent 把
     // 「83分钟」「免费畅看VIP片」拼进剧名（年份与时长紧贴时还会被时长正则卷走）。
@@ -4645,6 +4662,8 @@ generic: [
         }
         // 集数不在这里剥：「重生密码_01_电视剧」只去掉类型词，01 交给末尾的 attachEpisodeMarker 归一化
         base = base.replace(SITE_TAIL_RE, '');
+        // PPTV 标签尾巴：「剧名(第02集)_电视剧_高清在线观看-PP视频-原PPTV聚力视频」，先剥站点词及其后整段，类型/营销段再由分段噪声剥离
+        base = base.replace(/\s*[-—|_]\s*(?:PP视频|PPTV|聚力视频|原PPTV聚力视频|原PPTV).*$/i, '').trim();
         // 详情按钮类噪声（更多信息 / 查看详情）可能留在中段或尾巴，兜底路径也统一剥一次
         base = base.replace(INFO_BTN_RE, ' ').replace(/\s+/g, ' ').trim() || base;
         // 清晰度 / 语言标记（1080p、ENG SUB）不属于剧名
@@ -4654,7 +4673,7 @@ generic: [
             .replace(/(精选)?歌单$/, '')
             .replace(/\s+/g, ' ').trim() || base;
         // 站点品牌尾巴（YouTube / 爱壹帆 / 酷播 / OnDemandChina / 唐人街…）
-        base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|酷播|唐人街影院|iyf\.tv|kubb\.tv|iQIYI|iQ\.com|iq\.com|搜狐视频)(?:会员|VIP|会员专享|高清在线观看|在线观看|高清正版|高清免费)?\s*$/i, '').trim();
+        base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|酷播|唐人街影院|iyf\.tv|kubb\.tv|iQIYI|iQ\.com|iq\.com|搜狐视频|PP视频|PPTV|聚力视频)(?:会员|VIP|会员专享|高清在线观看|在线观看|高清正版|高清免费|原PPTV聚力视频|原PPTV)?\s*$/i, '').trim();
         base = base.replace(/\s*[-–—|]\s*iQIYI\s*[|｜]?\s*iQ\.com\s*$/i, '').trim();
         base = base.replace(/^Watch\s+the\s+latest\s+/i, '').replace(/\s+online\s+with\s+.*$/i, '').trim() || base;
         // 裸集数段也不提前删：「剧名-28-免费在线观看」先去掉噪声词，28 由末尾的集数标记统一保留并补 0
@@ -4663,6 +4682,8 @@ generic: [
         base = base.replace(/(电视连续剧|电视剧|网络剧|综艺(节目)?|动漫|动画片?|纪录片|电影|短剧)$/,'').trim() || base;
         // 简介/详情/选集等按钮词粘在剧名尾巴上时剥掉（优酷 .new-title-name 文本常带「简介」尾词）
         base = base.replace(/(简介详情|更多简介|简介|详情|选集|相关推荐|播放列表|查看更多|查看全部)$/, '').trim();
+        // PPTV 简介标题常带更新周期尾词（「慈海鹊桥会 每周六更新」），剥掉周期词只留剧名
+        base = base.replace(/\s+(每周|每月|每日|每天|每周六|每周日|周一|周二|周三|周四|周五|周六|周日|星期[一二三四五六日天])?[一二三四五六七八九十0-9]?更新$/, '').trim();
         // v12.8：去掉「古装剧 / 悬疑电影 / 科幻片」这类内容修饰（含括号注记与「剧版/电影版」）
         base = base.replace(/(?:古装|古裝|悬疑|懸疑|科幻|动作|動作|犯罪|爱情|愛情|喜剧|喜劇|恐怖|战争|戰爭|武侠|武俠|历史|歷史|都市|家庭|农村|農村|年代|青春|励志|勵志|冒险|冒險|惊悚|驚悚|奇幻|魔幻|剧情|劇情|纪录|紀錄|动画|動畫|伦理|倫理|谍战|諜戰|军旅|軍旅|警匪|宫廷|宮廷|穿越|甜宠|甜寵|仙侠|仙俠|言情|偶像|校园|校園|古偶|宅斗|宅鬥|权谋|權謀|探案|刑侦|刑偵|谍报|諜報|抗战|抗戰|抗日|军政|軍政|玄幻|修真|神魔|末世|灵异|靈異|美剧|美劇|日剧|日劇|韩剧|韓劇|台剧|台劇|港剧|港劇|泰剧|泰劇|国产|國產|漫威|好莱坞|好萊塢|僵尸|殭屍|丧尸|喪屍|驱魔|驅魔|巫术|巫術|怪谈|怪談|神话|神話|传说|傳說|民间|民間|盗墓|盜墓|法医|法醫|缉毒|緝毒|卧底|臥底|反恐|黑帮|黑幫|黑道|枪战|槍戰|功夫|江湖|修仙|修真|快穿|系统|系統|无限流|無限流|密室|推理|灾难|災難|末日|求生|生存|特种兵|特種兵|军事|軍事|革命|红色|紅色|民国|民國|清宫|清宮|宫斗|宮鬥|宅院|宅门|宅門|职场|職場|商战|商戰|豪门|豪門|虐恋|虐戀|恋爱|戀愛|成长|成長|亲子|親子|儿童|兒童|特摄|特攝|机甲|機甲|竞技|競技|电竞|電競|体育|體育|篮球|籃球|足球|排球|游泳|羽球|乒乓|棋牌|美食|旅游|旅遊|真人秀|脱口秀|脫口秀|选秀|選秀|访谈|訪談|纪录片|紀錄片|传记|傳記|纪实|紀實|科教|普法|戏曲|戲曲|京剧|京劇|越剧|粵劇|粤剧|歌剧|歌劇|音乐剧|音樂劇|舞台剧|舞台劇|话剧|話劇|相声|相聲|小品|竖屏|豎屏|华语|華語|欧美|歐美|港产|港產|印度|土耳其|土耳其剧){1,3}(?:剧|劇|电影|電影|片|大片|纪录片|紀錄片|综艺|綜藝|动画|動畫)/g, ' ')
             .replace(/(?:电影版|電影版|剧版|劇版|动画版|動畫版|网剧版|網劇版|大剧|大劇|微短剧|微短劇)/g, ' ')
