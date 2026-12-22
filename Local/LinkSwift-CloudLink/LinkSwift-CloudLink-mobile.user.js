@@ -3770,7 +3770,10 @@ var __SWAL_DARK_CSS = __b64utf8("Ym9keS5zd2FsMi1zaG93bjpub3QoLnN3YWwyLW5vLWJhY2t
 				didOpen: (toast) => {
 					let element = $(toast);
 					if (info && info.version) {
-						element.find(".swal2-title").append(' <span style="margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;">v' + info.version + '</span>');
+						const $title = element.find(".swal2-title");
+						if ($title.length) {
+							$title.after('<span style="margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;">v' + info.version + '</span>');
+						}
 					}
 					if (event && Object.keys($(event.currentTarget).data()).some(key => key.startsWith("backTo"))) element.find(".swal2-close").addClass("listener-tip").attr("data-title", lscT("set.back")).css({ "left": "0", "right": "auto" }).text("◃");
 					if (event && $(event.currentTarget).data("back-to-downloads")) element.find(".aria2, .bitcomet, .abdm, .other").hide();
