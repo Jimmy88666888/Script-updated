@@ -1903,6 +1903,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 if (pel && (pel.textContent || '').trim()) return (pel.textContent || '').trim();
                 const bt = getBroadcastTitleText();
                 if (bt) return bt;
+                const ut = getUrlParamTitleText();
+                if (ut) return ut;
             }
         } catch (e) {}
         try {
@@ -1916,6 +1918,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     let __etsFrameMirrorOn = false;
     // 跨域两层外链帧：顶层把识别到的剧名 postMessage 广播给帧，帧内缓存作祖先链取不到时的兜底
     let __etsBroadcastTitle = { title: '', episode: '', text: '', fs: false };
+    let __etsBroadcastCount = 0;
     let __etsBridgeBound = false;
 
     /** 本帧是否正处于父页的原生全屏（fullscreenElement === 本 iframe）：只有这时父页看不见，才需要帧内镜像 */
@@ -2051,9 +2054,12 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 html = src.innerHTML || '';
             }
         } catch (e) {}
-        // 跨域帧读不到顶层节点：用顶层 postMessage 广播来的剧名兜底
+        // 跨域帧读不到顶层节点：先用顶层广播剧名，再用本帧 URL 参数里的剧名兜底
         if (!text) {
             text = getBroadcastTitleText();
+        }
+        if (!text) {
+            text = getUrlParamTitleText();
         }
         // v10.2.2：只画「父页本来就会显示的那一份」。父页没识别到（或关掉了脚本）时，
         // 帧内也不许自己从 h1/document.title 猜一段出来 —— 那就是凭空多出的一层「镜像文字」。
@@ -2525,6 +2531,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     text: String(d.text || ''),
                     fs: !!d.fs
                 };
+                __etsBroadcastCount++;
                 try {
                     const frames = document.querySelectorAll('iframe');
                     for (let i = 0; i < frames.length; i++) {
@@ -2540,6 +2547,20 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const b = __etsBroadcastTitle;
         const t = b.text || [b.title, b.episode].filter(Boolean).join(' ');
         return String(t || '').replace(/\s+/g, ' ').trim();
+    }
+
+    // 跨域帧拿不到顶层、又收不到广播时，从本帧自身地址的 tittle/title 参数取剧名兜底
+    // （MacCMS 解析层 iframe 地址形如 analysis.php?v=...&tittle=电视剧《剧名》第01集在线观看）
+    function getUrlParamTitleText() {
+        try {
+            var m = String(location.href || '').match(/[?&]tittle=([^&]*)/)
+                || String(location.href || '').match(/[?&]title=([^&]*)/);
+            if (!m) return '';
+            var raw = decodeURIComponent(m[1] || '').replace(/\+/g, ' ').replace(/\s+/g, ' ').trim();
+            if (!raw) return '';
+            var c = (typeof cleanTitle === 'function') ? cleanTitle(raw) : raw;
+            return String(c || '').trim();
+        } catch (e) { return ''; }
     }
 
     // ===== 临时诊断角标（跨域两层帧全屏剧名定位用，验收后移除）=====
