@@ -3,17 +3,17 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.4
+// @version      12.8.0.2.5
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.8.0.2.5 搜狐视频专用识别：优先取播放器 .player-top-info-name 干净剧名；清洗补「搜狐视频+会员/VIP/高清在线观看」站点尾巴剥离，不再把标签标题整句当剧名
 // @changelog   2026-12-22 12.8.0.2.4 专用分支降级链：本站专用取不到标题时依次尝试其余专用分支，全部落空再走通用兜底，单分支识别不到不再直接落空
 // @changelog   2026-12-22 12.8.0.2.3 风行网选集按钮识别：按 data-playback-navigation 定位当前集，读取 aria-current 高亮项编号作为集数
 // @changelog   2026-12-22 12.8.0.2.2 放行风行网（fun.tv）；剧名清洗剥掉末尾「电视剧/在线观看/风行网」等站点与类型尾巴段，标题首段按分隔符切分
 // @changelog   2026-12-22 12.8.0.2.1 放行搜狐视频（sohu.com）：移除整域 @exclude 排除，剧集标题浮层在搜狐视频页正常注入
-// @changelog   2026-12-22 12.8.0.2.0 对照 PC 补齐：默认字号50/非全屏40/炫彩开/列间距4/背景透明0/按站关；横竖排垂直位置独立；横排偏移；央视频/WeTV 专用识别；口号与列表控件噪声过滤；站点选择器与通用分支同步
 // @changelog   2026-12-20 12.8.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 12.8.0.1.0 三种语言 @name 统一加 📱 前缀（原只有中文名带）
 // @changelog   2026-12-20 12.8.0.0.0 面板文案中英法三语 + 面板内语言切换（中/EN/FR）；新增「手势 / Gestures / Gestes」一览；@name 补三语名；语言键统一 vei-lang
