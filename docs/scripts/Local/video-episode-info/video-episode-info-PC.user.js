@@ -202,7 +202,6 @@
 // @exclude      *://*.people.com.cn/*
 // @exclude      *://*.cctv.com/*
 // @exclude      *://*.163.com/*
-// @exclude      *://*.sohu.com/*
 // @exclude      *://*.sina.com.cn/*
 // @exclude      *://*.ifeng.com/*
 // @exclude      *://*.toutiao.com/*
