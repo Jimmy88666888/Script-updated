@@ -4,7 +4,7 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.2.3
+// @version      12.2.0.2.4
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，排满后 30 秒轮显。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
@@ -502,6 +502,8 @@ function __mkMPanel(key, titleText) {
             "p.top": "顶部距离：",
             "p.transverse": "左右偏移：",
             "f.legend": "计时器字体",
+            "f.topfont": "顶端字号💬：",
+            "f.topfont.t": "顶端（顶部时间条）基准字号；其余档位按它等比派生，随视频画幅大小自动伸缩",
             "f.min": "最小💬：",
             "f.min.t": "视频画幅很小时，显示最小字体",
             "f.small": "较小💬：",
@@ -636,6 +638,8 @@ function __mkMPanel(key, titleText) {
             "p.top": "Top offset:",
             "p.transverse": "Horizontal offset:",
             "f.legend": "Timer font",
+            "f.topfont": "Top font size💬:",
+            "f.topfont.t": "Base size for the top time bar; the other levels derive from it proportionally and scale with the video size",
             "f.min": "Min💬:",
             "f.min.t": "Smallest size, used when the video frame is tiny",
             "f.small": "Small💬:",
@@ -770,6 +774,8 @@ function __mkMPanel(key, titleText) {
             "p.top": "Décalage vers le haut :",
             "p.transverse": "Décalage horizontal :",
             "f.legend": "Police du minuteur",
+            "f.topfont": "Taille de police principale💬 :",
+            "f.topfont.t": "Taille de base de la barre d’heure supérieure ; les autres niveaux en dérivent proportionnellement et s’adaptent à la taille de la vidéo",
             "f.min": "Minimal💬 :",
             "f.min.t": "Taille minimale, pour une image très petite",
             "f.small": "Petit💬 :",
@@ -2275,11 +2281,9 @@ function __mkMPanel(key, titleText) {
         pos = 2;
         pos_top_space = 14;
         pos_transverse_space = 0;
-        fontSize_min = DEFAULT_FONT_SIZES.min;//最小
-        fontSize_small = DEFAULT_FONT_SIZES.small;//小
-        fontSize_medium = DEFAULT_FONT_SIZES.medium;//中等
-        fontSize_large = DEFAULT_FONT_SIZES.large;//大
-        fontSize_max = DEFAULT_FONT_SIZES.max;//最大
+        topFont = DEFAULT_FONT_SIZES.medium;
+        var _fsReset = deriveFontSizes(topFont);
+        fontSize_min = _fsReset.min; fontSize_small = _fsReset.small; fontSize_medium = _fsReset.medium; fontSize_large = _fsReset.large; fontSize_max = _fsReset.max;
         //fontSize = 32;
         fontStyle = "LXGW WenKai Mono TC";
         onlineFont = true;
@@ -2692,7 +2696,7 @@ function __mkMPanel(key, titleText) {
             pos, pos_top_space, pos_transverse_space,
             fontStyle, fontCustom, onlineFont ? 1 : 0,
             fontColor, bgColor, barOpacity, showStroke ? 1 : 0, strokeColor,
-            fontSize_min, fontSize_small, fontSize_medium, fontSize_large, fontSize_max,
+            topFont,
             // v1.0.5：文本（时区数量/格式）变了也要重排，否则字号适配不更新
             String(timeBar.textContent || "").replace(/\d/g, "8")].join("|");
         // 0.6.20：指纹记在「时间条节点」上，而不是 video 上。
