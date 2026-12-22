@@ -1901,6 +1901,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (isInPlayerFrame()) {
                 const pel = findAncestorTitleNode();
                 if (pel && (pel.textContent || '').trim()) return (pel.textContent || '').trim();
+                const bt = getBroadcastTitleText();
+                if (bt) return bt;
             }
         } catch (e) {}
         try {
@@ -1912,6 +1914,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     let __etsFrameTitleEl = null;
     let __etsFrameMirrorOn = false;
+    // 跨域两层外链帧：顶层把识别到的剧名 postMessage 广播给帧，帧内缓存作祖先链取不到时的兜底
+    let __etsBroadcastTitle = { title: '', episode: '', text: '' };
+    let __etsBridgeBound = false;
 
     /** 本帧是否正处于父页的原生全屏（fullscreenElement === 本 iframe）：只有这时父页看不见，才需要帧内镜像 */
     function parentShowsFrameFullscreen() {
@@ -2044,6 +2049,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 html = src.innerHTML || '';
             }
         } catch (e) {}
+        // 跨域帧读不到顶层节点：用顶层 postMessage 广播来的剧名兜底
+        if (!text) {
+            text = getBroadcastTitleText();
+        }
         // v10.2.2：只画「父页本来就会显示的那一份」。父页没识别到（或关掉了脚本）时，
         // 帧内也不许自己从 h1/document.title 猜一段出来 —— 那就是凭空多出的一层「镜像文字」。
         if (typeof config !== 'undefined' && config && config.enabled === false) {
@@ -2475,6 +2484,48 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 set: function () {}
             });
         } catch (e) {}
+    }
+
+    // 顶层把识别到的剧名广播给所有播放器帧（含后加载帧，由定时重发覆盖）
+    function broadcastTitleToFrames(title, episode, text) {
+        if (isInPlayerFrame()) return;
+        const msg = { __etsTitleMsg: 'v1', title: String(title || ''), episode: String(episode || ''), text: String(text || '') };
+        try {
+            const frames = document.querySelectorAll('iframe');
+            for (let i = 0; i < frames.length; i++) {
+                try { frames[i].contentWindow.postMessage(msg, '*'); } catch (e) {}
+            }
+        } catch (e) {}
+    }
+
+    // 帧内：接收顶层广播并缓存；再转发给下一层帧，穿透两层嵌套到放 video 的那一层
+    function installTitleBridge() {
+        if (__etsBridgeBound) return;
+        __etsBridgeBound = true;
+        try {
+            window.addEventListener('message', function (ev) {
+                const d = ev.data;
+                if (!d || typeof d !== 'object' || d.__etsTitleMsg !== 'v1') return;
+                __etsBroadcastTitle = {
+                    title: String(d.title || ''),
+                    episode: String(d.episode || ''),
+                    text: String(d.text || '')
+                };
+                try {
+                    const frames = document.querySelectorAll('iframe');
+                    for (let i = 0; i < frames.length; i++) {
+                        try { frames[i].contentWindow.postMessage(d, '*'); } catch (e) {}
+                    }
+                } catch (e) {}
+            }, true);
+        } catch (e) {}
+    }
+
+    // 广播缓存的剧名文本（祖先链 / 帧内自识别都取不到时的兜底）
+    function getBroadcastTitleText() {
+        const b = __etsBroadcastTitle;
+        const t = b.text || [b.title, b.episode].filter(Boolean).join(' ');
+        return String(t || '').replace(/\s+/g, ' ').trim();
     }
 
     // ==========================================================================
