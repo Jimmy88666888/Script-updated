@@ -3,12 +3,13 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.2
+// @version      12.8.0.2.3
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.8.0.2.3 风行网选集按钮识别：按 data-playback-navigation 定位当前集，读取 aria-current 高亮项编号作为集数
 // @changelog   2026-12-22 12.8.0.2.2 放行风行网（fun.tv）；剧名清洗剥掉末尾「电视剧/在线观看/风行网」等站点与类型尾巴段，标题首段按分隔符切分
 // @changelog   2026-12-22 12.8.0.2.1 放行搜狐视频（sohu.com）：移除整域 @exclude 排除，剧集标题浮层在搜狐视频页正常注入
 // @changelog   2026-12-22 12.8.0.2.0 对照 PC 补齐：默认字号50/非全屏40/炫彩开/列间距4/背景透明0/按站关；横竖排垂直位置独立；横排偏移；央视频/WeTV 专用识别；口号与列表控件噪声过滤；站点选择器与通用分支同步
@@ -3964,10 +3965,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     function readActiveItemText() {
         const all = Array.from(document.querySelectorAll(EPISODE_BOX_SEL));
-        const boxes = all.filter(el => !all.some(o => o !== el && o.contains(el))).slice(0, 6);
+        const boxes = all.filter(el => !all.some(o => o !== el && o.contains(el)));
         for (const box of boxes) {
             const hits = [];
-            const cand = Array.from(box.querySelectorAll('[class],[aria-current]')).slice(0, 400);
+            const cand = [box, ...Array.from(box.querySelectorAll('[class],[aria-current]'))].slice(0, 400);
             for (const el of cand) {
                 if (!hasStateClass(el)) continue;
                 const item = (el.matches && el.matches('li,a')) ? el : ((el.closest && el.closest('li,a')) || el);
@@ -4288,10 +4289,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const all = Array.from(document.querySelectorAll(EPISODE_BOX_SEL));
         // 只认顶层容器：否则列表里每个 a/span（class 都带 videoListItem_）也会成为“容器”，
         // 各自内部恰好只有一个选中节点，上面的唯一性判断就被架空了——真实站点正是这样翻车的。
-        const boxes = all.filter(el => !all.some(o => o !== el && o.contains(el))).slice(0, 6);
+        const boxes = all.filter(el => !all.some(o => o !== el && o.contains(el)));
         for (const box of boxes) {
             const hits = [];
-            const cand = Array.from(box.querySelectorAll('[class],[aria-current]')).slice(0, 400);
+            const cand = [box, ...Array.from(box.querySelectorAll('[class],[aria-current]'))].slice(0, 400);
             for (const el of cand) {
                 if (!hasStateClass(el)) continue;
                 const item = (el.matches && el.matches('li,a')) ? el : ((el.closest && el.closest('li,a')) || el);

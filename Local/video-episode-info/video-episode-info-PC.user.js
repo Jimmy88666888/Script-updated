@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.89
+// @version      11.9.0.4.2.90
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.9.0.4.2.90 风行网选集按钮识别：按 data-playback-navigation 定位当前集，读取 aria-current 高亮项编号作为集数
 // @changelog   2026-12-22 11.9.0.4.2.89 放行风行网（fun.tv）；剧名清洗剥掉末尾「电视剧/在线观看/风行网」等站点与类型尾巴段，标题首段按分隔符切分
 // @changelog   2026-12-22 11.9.0.4.2.88 放行搜狐视频（sohu.com）：移除整域 @exclude 排除，剧集标题浮层在搜狐视频页正常注入
 // @changelog   2026-12-22 11.9.0.4.2.87 设置面板各分区默认折叠，点击标题展开
 // @changelog   2026-12-22 11.9.0.4.2.86 设置面板「诊断」与「备份」拆成独立分区（⑩ 备份 / ⑪ 诊断）
-// @changelog   2026-12-22 11.9.0.4.2.85 设置面板各分区改为可展开/折叠（details/summary），标题行点击切换，默认展开
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -4985,10 +4985,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const all = Array.from(document.querySelectorAll(EPISODE_BOX_SEL));
         // 只认顶层容器：否则列表里每个 a/span（class 都带 videoListItem_）也会成为“容器”，
         // 各自内部恰好只有一个选中节点，上面的唯一性判断就被架空了——真实站点正是这样翻车的。
-        const boxes = all.filter(el => !all.some(o => o !== el && o.contains(el))).slice(0, 6);
+        const boxes = all.filter(el => !all.some(o => o !== el && o.contains(el)));
         for (const box of boxes) {
             const hits = [];
-            const cand = Array.from(box.querySelectorAll('[class],[aria-current]')).slice(0, 400);
+            const cand = [box, ...Array.from(box.querySelectorAll('[class],[aria-current]'))].slice(0, 400);
             for (const el of cand) {
                 if (!hasStateClass(el)) continue;
                 const item = (el.matches && el.matches('li,a')) ? el : ((el.closest && el.closest('li,a')) || el);
@@ -5007,10 +5007,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 供专用分支填副标题；与 readDomEpisode 共用同一套盒子/选中态识别。
     function readActiveItemText() {
         const all = Array.from(document.querySelectorAll(EPISODE_BOX_SEL));
-        const boxes = all.filter(el => !all.some(o => o !== el && o.contains(el))).slice(0, 6);
+        const boxes = all.filter(el => !all.some(o => o !== el && o.contains(el)));
         for (const box of boxes) {
             const hits = [];
-            const cand = Array.from(box.querySelectorAll('[class],[aria-current]')).slice(0, 400);
+            const cand = [box, ...Array.from(box.querySelectorAll('[class],[aria-current]'))].slice(0, 400);
             for (const el of cand) {
                 if (!hasStateClass(el)) continue;
                 const item = (el.matches && el.matches('li,a')) ? el : ((el.closest && el.closest('li,a')) || el);
