@@ -4,17 +4,17 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.2.8
-// @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，达到类型数即左右滚动。
+// @version      12.2.0.2.9
+// @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类每 30 秒轮换一种。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.2.0.2.9 退回轮显：删除左右走马灯双份轨道 / 类型数阈值 / 滚速可调；日期固定列首、时间固定列尾，中部分类每次只显示一种，每 30 秒轮换到下一种，依次循环
 // @changelog   2026-12-22 12.2.0.2.8 走马灯跳过隐藏 / 零宽时区块，段宽为 0 不参与滚动，避免周期为 0 导致位移无限累积、全屏显示时错位
 // @changelog   2026-12-22 12.2.0.2.7 修复分类段走马灯：滚动时窗口钉到单份段宽、双份循环补位不露白，静止只留一份不再重复显示；循环周期按一份宽计算
 // @changelog   2026-12-22 12.2.0.2.6 滚动触发改为按自定义类型数阈值（最少 2 类）：节日/节气/数九数伏/星期/时区名各自成类，够类数即滚、与单列是否放得下无关；移除旧 30″ 轮显开关、边距与缩字号下限设置及相关死代码
 // @changelog   2026-12-22 12.2.0.2.5 顶栏/底栏改时区流式分列块树：日期与时间固定，其余分类段单向右→左走马灯（放不下才滚、放得下静止），滚速 px/s 可调（默认 60，10–300）；网页悬浮时钟保持多行静态
-// @changelog   2026-12-22 12.2.0.2.4 字号五档合并为一项「顶端字号」基准值，其余四档按基准等比派生；网页字号、底部条字号保留独立可调
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -2137,7 +2137,7 @@ function __mkMPanel(key, titleText) {
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","category_count","cycle_speed"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2245,8 +2245,6 @@ function __mkMPanel(key, titleText) {
         showFestival = true;
         showTerm = true;
         showFu = true;
-        categoryCount = 2;
-        cycleSpeed = 60;
         hideZoneName = false;
         multiZone = DEFAULT_ZONE_LIST;
         zoneCache.raw = null;
@@ -3759,7 +3757,9 @@ function __mkMPanel(key, titleText) {
         return [s.date].concat(s.mids, [s.clock]).filter(Boolean).join(" · ");
     }
 
-    // 把单个时区块（.vt-z）填成「日期 / 分类段 / 时间」三段；复用已有子节点，保留走马灯位移
+    // 把单个时区块（.vt-z）填成「日期 / 分类 / 时间」三段；日期固定列首、时间固定列尾，中部分类每 30 秒轮换一种
+    var VFC_CYCLE_EPOCH = Date.now();
+    var VFC_CYCLE_MS = 30000;
     function fillZoneBlock(z, s) {
         var dEl = z.querySelector(":scope > .vt-z-date");
         if (s.date) {
@@ -3778,24 +3778,11 @@ function __mkMPanel(key, titleText) {
             if (!mEl) {
                 mEl = document.createElement("span");
                 mEl.className = "vt-z-mids";
-                var tr0 = document.createElement("span");
-                tr0.className = "vt-z-track";
-                mEl.appendChild(tr0);
                 z.insertBefore(mEl, z.querySelector(":scope > .vt-z-clock"));
             }
-            var tr = mEl.firstChild;
-            var segs = tr.querySelectorAll(":scope > .vt-z-seg");
-            if (segs.length < 2) {
-                tr.textContent = "";
-                var a = document.createElement("span"); a.className = "vt-z-seg"; tr.appendChild(a);
-                var b = document.createElement("span"); b.className = "vt-z-seg"; tr.appendChild(b);
-                segs = tr.querySelectorAll(":scope > .vt-z-seg");
-            }
-            var txt = s.mids.join(" · ");
-            segs[0].textContent = txt;
-            segs[1].textContent = txt;
-            // 达到类型数阈值即滚动，与单列是否放得下无关；未达阈值保持静止
-            mEl.__vtRoll = (s.mids.length >= categoryCount);
+            // 中部每次只显示一种分类；30 秒轮换到下一种，依次循环
+            var ix = s.mids.length > 1 ? Math.floor((Date.now() - VFC_CYCLE_EPOCH) / VFC_CYCLE_MS) % s.mids.length : 0;
+            mEl.textContent = s.mids[ix] || "";
         } else if (mEl) {
             mEl.parentNode.removeChild(mEl);
         }
@@ -3822,48 +3809,6 @@ function __mkMPanel(key, titleText) {
             }
             fillZoneBlock(z, zoneSegs(zone, date));
         });
-    }
-
-    // ---- 分类段走马灯：单向右→左；达到类型数阈值即滚，未达阈值静止 ----
-    var vfcMqRaf = 0, vfcMqLast = 0;
-    function vfcMarqueeTick(now) {
-        var dt = Math.min(0.05, (now - vfcMqLast) / 1000 || 0);
-        vfcMqLast = now;
-        var boxes = document.querySelectorAll(".vt-z-mids");
-        Array.prototype.forEach.call(boxes, function (box) {
-            var track = box.firstChild;
-            if (!track) return;
-            var segs = track.querySelectorAll(":scope > .vt-z-seg");
-            var seg = segs[0] || track.querySelector(":scope > .vt-z-seg");
-            var segW = seg ? seg.getBoundingClientRect().width : track.getBoundingClientRect().width;
-            // 隐藏（未挂载 / 宽 0）或段宽为 0 时不参与滚动，位移归零，避免周期为 0 导致位移无限累积错位
-            if (box.offsetParent === null || box.clientWidth === 0 || segW <= 0) {
-                track.style.transform = "translateX(0)";
-                track.__vtX = 0;
-                return;
-            }
-            if (!box.__vtRoll) {
-                track.style.transform = "translateX(0)";
-                track.__vtX = 0;
-                if (segs[1]) segs[1].style.display = "none";
-                box.style.width = "";
-                return;
-            }
-            if (segs[1]) segs[1].style.display = "";
-            // 滚动窗口钉到单份段宽（max-width:60vw 封顶），双份在一份宽窗口内循环补位，不露白、不重复
-            box.style.width = segW + "px";
-            var cycle = segW;
-            var x = (track.__vtX || 0) + cycleSpeed * dt;
-            if (x >= cycle) x -= cycle;
-            track.__vtX = x;
-            track.style.transform = "translateX(" + (-x) + "px)";
-        });
-        vfcMqRaf = requestAnimationFrame(vfcMarqueeTick);
-    }
-    function vfcMarqueeStart() {
-        if (vfcMqRaf) return;
-        vfcMqLast = performance.now();
-        vfcMqRaf = requestAnimationFrame(vfcMarqueeTick);
     }
 
     function paintBottomBar(bar, date, fontHookTarget) {
@@ -4022,7 +3967,6 @@ function __mkMPanel(key, titleText) {
 
     // 启动计时器
     setTimer();
-    vfcMarqueeStart();
 
     // 移动设置窗口
     // 拖动面板：Pointer Events 同时覆盖鼠标 / 触屏，配合 title 上的 touch-action:none，
