@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.82
+// @version      11.9.0.4.2.85
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.9.0.4.2.85 设置面板各分区改为可展开/折叠（details/summary），标题行点击切换，默认展开
+// @changelog   2026-12-22 11.9.0.4.2.84 垂直位置分横排/竖排独立调节：新增横排专用 offsetYHoriz/offsetYPxHoriz（及非全屏档），面板与定位逻辑按当前排版取对应值
+// @changelog   2026-12-22 11.9.0.4.2.83 面板默认：按站独立配置关、字号50/非全屏40、炫彩渐变字开、列间距4、背景透明度0、位置50/偏移0；横排同样吃位置与像素偏移；通用分支噪声过滤补充
 // @changelog   2026-12-22 11.9.0.4.2.82 央视频补集号来源：信息条 .video-main-l-time 的完整文本（如「8.8万次观看 1987版 第1集」）参与第N集识别；无选集、无下一集的单片页仍留空
 // @changelog   2026-12-22 11.9.0.4.2.81 央视频 yangshipin.cn 适配：剧名取播放器信息条 .video-main-l-title，集号取选集选中项并按「下一集 第N集」回推当前集；通用分支把站点口号（有品质的视频社交媒体）与央视频品牌名判为噪声，不再当剧名
-// @changelog   2026-12-22 11.9.0.4.2.80 悬浮面板新增「显示副标题」开关（竖排/横排通用）；≥4 位数字与日期整列逐字各占一格，不再并成一字位；隐藏副标时把日期/集数/期数/季数等编号后缀补到副标位置，无剧名的长标题按符号均分两侧
-// @changelog   2026-12-21 11.9.0.4.2.79 iq.com 适配：选集高亮项若是「播放列表 1-26」「全26集」这类列表范围控件则跳过，不再当副标，标题恢复竖排；通用分支副标读取/清理、选集整句读取统一判除列表控件噪声段
-// @changelog   2026-12-21 11.9.0.4.2.78 WeTV 适配：新增 wetv 站点专用识别（侧栏剧名与 h1 集号、标签标题兜底，不再读带「免费观看 中文字幕 | WeTV」营销尾巴的 og:title），副标不再误取该尾巴，标题恢复竖排并左侧剧名、右侧集数左右分列
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -849,28 +849,32 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         enabled: true,
         position: 'left',
         layout: 'vertical',
-        fontSize: 36,
-        fontSizeWindow: 0, // v11.1.0.0.0：页面模式（非全屏）专用字号；0 = 跟随 fontSize
+        fontSize: 50,
+        fontSizeWindow: 40, // v11.1.0.0.0：页面模式（非全屏）专用字号；0 = 跟随 fontSize
         fontWeight: 900,
         color: '#ffffff',
-        bgOpacity: 0.6,
+        bgOpacity: 0,
         displayMode: 'both',
         // v6.7：侧边默认只显示「剧名+数字集数」（红日第一集 → 红日1），单列显示；关闭后回到两列旧样式。
         compactEp: true,
         showSubtitle: true, // v11.9.0.4.2.80：显示副标题（当期小标题单独成列）；关闭时不显示小标题，只把日期/集数/期数/季数等后缀补到副标位置
         customText: '',
         customTextEnabled: false, // v10.1.7：只有本次升级后自己填的文字才算数
-        offsetY: 50,
-        offsetYPx: 0, // 垂直像素偏移，正数下移、负数上移；与百分比叠加，方便贴顶/贴底微调
-        offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；横排相对居中位置，竖排相对贴边位置
+        offsetY: 50, // 竖排垂直位置 %（0–100）
+        offsetYPx: 0, // 竖排垂直像素偏移，正数下移、负数上移；与百分比叠加
+        offsetYHoriz: 50, // 横排垂直位置 %（0–100）；与竖排独立
+        offsetYPxHoriz: 0, // 横排垂直像素偏移，正数下移；与竖排独立
+        offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；竖排相对贴边、横排相对左/中/右对齐位置
         // v11.7.3.0.0：非全屏（页面模式）单独定位。不勾「非全屏单独设置位置」时这三项不生效、跟随上面三项
         windowPos: true,
-        offsetYWindow: 50,  // 非全屏垂直位置 %（0–100）
-        offsetYPxWindow: 0, // 非全屏垂直像素偏移，正数下移
+        offsetYWindow: 50,  // 非全屏竖排垂直位置 %（0–100）
+        offsetYPxWindow: 0, // 非全屏竖排垂直像素偏移，正数下移
+        offsetYHorizWindow: 50,  // 非全屏横排垂直位置 %
+        offsetYPxHorizWindow: 0, // 非全屏横排垂直像素偏移
         offsetXPxWindow: 0, // 非全屏水平像素偏移，正数右移
         theme: 'default',
         // v10.0.1：炫彩渐变字。开启后文字用多色流动渐变，忽略「文字颜色」与主题描边
-        rainbowText: false,
+        rainbowText: true,
         rainbowStyle: 'rainbow',
         animation: true,
         // v4.1：默认关闭“全屏自动隐藏”。旧版默认 true 会让全屏必然不显示，
@@ -882,13 +886,13 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         immersiveFade: 0, // 0=常驻显示；>0 表示切集静默 N 秒后淡到半透明
         hotkeyToggle: 'Alt+E',
         hotkeySettings: 'Alt+J',
-        perSite: true,
+        perSite: false,
         preset: '', // '' = 未套用预设；手动调整后变 'custom'
         uprightDigits: true, // 竖排：true=全部直立；false=仅纯符号可 mixed，文字/数字仍直立
         combineShortWords: true, // v10.1.19：竖排里 2~3 个字母/数字的短词（4K/3D/HD）合成一个汉字位
         verticalDir: 'lr', // 竖排换列方向：lr=从左到右(vertical-lr)，rl=从右到左(vertical-rl)；横排忽略
         episodeFontSize: 0, // 集数字号(px)，0 = 自动取剧名的 70%
-        columnGap: 8, // 两列之间的额外间距(px)。竖排下 line-height 即列宽，用它拉开列间距
+        columnGap: 4, // 两列之间的额外间距(px)。竖排下 line-height 即列宽，用它拉开列间距
         // v6.8.0：列数模式。auto=按可用高度自动折列（旧行为）；1/2/3=固定列数，超长剧名按列数均分
         columns: 'auto',
         // v6.8.55：竖排多列走列盒；右列（含集数列）垂直对齐跟随首列，首列居中则右列居中、首列顶对齐则右列顶对齐；false=关闭列盒沿用旧的顶对齐
@@ -1043,6 +1047,26 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (!merged.avatarFsMigratedAll) {
                 merged.avatarFullscreenOnly = false;
                 merged.avatarFsMigratedAll = true;
+                merged._needsSave = true;
+            }
+        } catch (e) {}
+        // v11.9.0.4.2.84：横排垂直位置独立档 —— 旧存档没有这些键时，从竖排档复制一份，
+        // 避免升级后横排突然跳到默认 50/0；之后用户可分别调节。
+        try {
+            if (!merged.horizPosMigrated) {
+                if (merged.offsetYHoriz == null && typeof merged.offsetY === 'number') {
+                    merged.offsetYHoriz = merged.offsetY;
+                }
+                if (merged.offsetYPxHoriz == null && typeof merged.offsetYPx === 'number') {
+                    merged.offsetYPxHoriz = merged.offsetYPx;
+                }
+                if (merged.offsetYHorizWindow == null && typeof merged.offsetYWindow === 'number') {
+                    merged.offsetYHorizWindow = merged.offsetYWindow;
+                }
+                if (merged.offsetYPxHorizWindow == null && typeof merged.offsetYPxWindow === 'number') {
+                    merged.offsetYPxHorizWindow = merged.offsetYPxWindow;
+                }
+                merged.horizPosMigrated = true;
                 merged._needsSave = true;
             }
         } catch (e) {}
@@ -1230,15 +1254,20 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     /**
      * v11.7.3.0.0：当前生效的定位参数。
-     * 非全屏（页面模式）且勾了「非全屏单独设置位置」时用 offsetYWindow / offsetYPxWindow / offsetXPxWindow，
-     * 其余情况（全屏、或没勾）跟随全局 offsetY / offsetYPx / offsetXPx。
-     * 传 fs 可复用调用方已经算好的全屏判定，避免重复检测。
+     * 非全屏用窗口档（offsetYWindow…）；全屏用全局档（offsetY…）。
+     * v11.9.0.4.2.84：垂直位置按排版分流 —— 竖排用 offsetY / offsetYPx（及 Window 档），
+     * 横排用 offsetYHoriz / offsetYPxHoriz（及 Window 档）；水平偏移仍共用 offsetXPx。
+     * 传 fs / isVertical 可复用调用方已算好的判定，避免重复检测。
      */
-    function posParams(fs) {
+    function posParams(fs, isVertical) {
         // v11.8.5.6：必须用严格全屏判定，避免页面模式被当成全屏而一直吃全局 offsetY
         const inFs = typeof fs === 'boolean' ? fs : isStrictFullscreen();
         // 非全屏一律用窗口档位置（不再被 windowPos 开关挡住，避免「非全屏滑杆完全无效」）
         const useWin = !inFs;
+        // 未显式传入时按 config.layout 判断（自动转横排场景由调用方传入 effective 结果）
+        const vert = (typeof isVertical === 'boolean')
+            ? isVertical
+            : !(config && config.layout === 'horizontal');
         const gv = (k, d) => (config && config[k] != null ? config[k] : d);
         const num = (v, d, lo, hi) => {
             const n = Number(v);
@@ -1248,16 +1277,32 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             return n;
         };
         if (useWin) {
+            if (vert) {
+                return {
+                    oy: num(gv('offsetYWindow', 50), 50, 0, 100),
+                    oyPx: num(gv('offsetYPxWindow', 0), 0),
+                    oxPx: num(gv('offsetXPxWindow', 0), 0),
+                    win: true,
+                };
+            }
             return {
-                oy: num(gv('offsetYWindow', 50), 50, 0, 100),
-                oyPx: num(gv('offsetYPxWindow', 0), 0),
+                oy: num(gv('offsetYHorizWindow', gv('offsetYWindow', 50)), 50, 0, 100),
+                oyPx: num(gv('offsetYPxHorizWindow', gv('offsetYPxWindow', 0)), 0),
                 oxPx: num(gv('offsetXPxWindow', 0), 0),
                 win: true,
             };
         }
+        if (vert) {
+            return {
+                oy: num(gv('offsetY', 50), 50, 0, 100),
+                oyPx: num(gv('offsetYPx', 0), 0),
+                oxPx: num(gv('offsetXPx', 0), 0),
+                win: false,
+            };
+        }
         return {
-            oy: num(gv('offsetY', 50), 50, 0, 100),
-            oyPx: num(gv('offsetYPx', 0), 0),
+            oy: num(gv('offsetYHoriz', gv('offsetY', 50)), 50, 0, 100),
+            oyPx: num(gv('offsetYPxHoriz', gv('offsetYPx', 0)), 0),
             oxPx: num(gv('offsetXPx', 0), 0),
             win: false,
         };
@@ -1902,10 +1947,21 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
         // 按 config 重算位置/颜色（不依赖 display:none 的 titleEl 计算样式）
         const pos = (config && config.position) || 'left';
-        const oy = (config && typeof config.offsetY === 'number') ? config.offsetY : 50;
-        const oyPx = (config && typeof config.offsetYPx === 'number') ? config.offsetYPx : 0;
-        const oxPx = (config && typeof config.offsetXPx === 'number') ? config.offsetXPx : 0;
         const isVertical = !(config && config.layout === 'horizontal');
+        // v11.9.0.4.2.84：垂直位置按排版分流（全屏镜像用全局档，非 window 档）
+        let oy = 50, oyPx = 0;
+        try {
+            if (isVertical) {
+                oy = (config && typeof config.offsetY === 'number') ? config.offsetY : 50;
+                oyPx = (config && typeof config.offsetYPx === 'number') ? config.offsetYPx : 0;
+            } else {
+                oy = (config && typeof config.offsetYHoriz === 'number') ? config.offsetYHoriz
+                    : ((config && typeof config.offsetY === 'number') ? config.offsetY : 50);
+                oyPx = (config && typeof config.offsetYPxHoriz === 'number') ? config.offsetYPxHoriz
+                    : ((config && typeof config.offsetYPx === 'number') ? config.offsetYPx : 0);
+            }
+        } catch (e) {}
+        const oxPx = (config && typeof config.offsetXPx === 'number') ? config.offsetXPx : 0;
         const nearBottom = oy >= 85;
         const hasCols = !!(remote.querySelector && remote.querySelector('.evt-cols, .evt-col'));
 
@@ -1944,9 +2000,35 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         let pinTransform = 'none';
         let pinMarginLeft = '0';
         let pinMarginRight = '0';
-        const sidePad = '12px'; // 镜像无没有 safe-area 变量时的贴边内边距
+        const sidePad = '12px'; // 镜像内没有 safe-area 变量时的贴边内边距
 
-        if (pos === 'center') {
+        // v11.9.0.4.2.83：横排同样吃位置百分比与像素偏移（与主路径 hAlign/vAlign 对齐）
+        if (!isVertical) {
+            const nearBottomH = oy >= 78;
+            if (pos === 'left') {
+                pinLeft = 'calc(' + sidePad + ' + ' + (5 + oxPx) + 'px)';
+                pinRight = 'auto';
+                pinTransform = 'none';
+            } else if (pos === 'right') {
+                pinRight = 'calc(' + sidePad + ' + ' + (5 - oxPx) + 'px)';
+                pinLeft = 'auto';
+                pinTransform = 'none';
+            } else {
+                pinLeft = 'calc(50% + ' + oxPx + 'px)';
+                pinRight = 'auto';
+                pinTransform = 'translateX(-50%)';
+            }
+            pinMarginLeft = '0';
+            pinMarginRight = '0';
+            const oyPxH = oyPx + 10;
+            if (nearBottomH) {
+                pinTop = 'auto';
+                pinBottom = 'calc(' + Math.max(0, 100 - oy) + '% + ' + (-oyPxH) + 'px)';
+            } else {
+                pinTop = 'calc(' + oy + '% + ' + oyPxH + 'px)';
+                pinBottom = 'auto';
+            }
+        } else if (pos === 'center') {
             pinLeft = 'calc(50% + ' + oxPx + 'px)';
             pinRight = 'auto';
             pinMarginLeft = '0';
@@ -1975,7 +2057,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 pinTransform = 'translateY(-50%)';
             }
         } else {
-            // left
+            // left（竖排）
             pinLeft = '0';
             pinRight = 'auto';
             pinMarginLeft = 'calc(' + sidePad + ' + ' + oxPx + 'px)';
@@ -2327,8 +2409,19 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 按 config 重算位置（不要抄父页 computed：父页 title 可能 display:none，且 transform:none 会毁掉居中）
         try {
             const pos = (config && config.position) || 'left';
-            const oy = (config && typeof config.offsetY === 'number') ? config.offsetY : 50;
-            const oyPx = (config && typeof config.offsetYPx === 'number') ? config.offsetYPx : 0;
+            const isVertical = !(config && config.layout === 'horizontal');
+            let oy = 50, oyPx = 0;
+            try {
+                if (isVertical) {
+                    oy = (config && typeof config.offsetY === 'number') ? config.offsetY : 50;
+                    oyPx = (config && typeof config.offsetYPx === 'number') ? config.offsetYPx : 0;
+                } else {
+                    oy = (config && typeof config.offsetYHoriz === 'number') ? config.offsetYHoriz
+                        : ((config && typeof config.offsetY === 'number') ? config.offsetY : 50);
+                    oyPx = (config && typeof config.offsetYPxHoriz === 'number') ? config.offsetYPxHoriz
+                        : ((config && typeof config.offsetYPx === 'number') ? config.offsetYPx : 0);
+                }
+            } catch (e) {}
             const oxPx = (config && typeof config.offsetXPx === 'number') ? config.offsetXPx : 0;
             const nearBottom = oy >= 85;
             let pinLeft = '0';
@@ -2339,7 +2432,31 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             let marginLeft = '0';
             let marginRight = '0';
             const sidePad = '12px';
-            if (pos === 'center') {
+            // v11.9.0.4.2.83：横排同样吃位置与像素偏移
+            if (!isVertical) {
+                const nearBottomH = oy >= 78;
+                if (pos === 'left') {
+                    pinLeft = 'calc(' + sidePad + ' + ' + (5 + oxPx) + 'px)';
+                    pinRight = 'auto';
+                    pinTransform = 'none';
+                } else if (pos === 'right') {
+                    pinRight = 'calc(' + sidePad + ' + ' + (5 - oxPx) + 'px)';
+                    pinLeft = 'auto';
+                    pinTransform = 'none';
+                } else {
+                    pinLeft = 'calc(50% + ' + oxPx + 'px)';
+                    pinRight = 'auto';
+                    pinTransform = 'translateX(-50%)';
+                }
+                const oyPxH = oyPx + 10;
+                if (nearBottomH) {
+                    pinTop = 'auto';
+                    pinBottom = 'calc(' + Math.max(0, 100 - oy) + '% + ' + (-oyPxH) + 'px)';
+                } else {
+                    pinTop = 'calc(' + oy + '% + ' + oyPxH + 'px)';
+                    pinBottom = 'auto';
+                }
+            } else if (pos === 'center') {
                 pinLeft = 'calc(50% + ' + oxPx + 'px)';
                 if (nearBottom) {
                     pinTop = 'auto';
@@ -3724,7 +3841,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const textLen = verticalCellCount(textNow);
         const latinMode = isMostlyLatinTitle(textNow);
         // v11.7.3.0.0：定位参数按「当前是否全屏 + 非全屏单独设置」取；指纹里放生效值，改窗口档也会立刻重绘
-        const pp = posParams(isFS);
+        // v11.9.0.4.2.84：再按当前排版（竖/横）取对应垂直位置档
+        const pp = posParams(isFS, isVertical);
         const styleKey = [
             visible ? 1 : 0, paintOpacity, isFS ? 1 : 0, isVertical ? 1 : 0,
             fs, textLen, fixedColsForCss || 0, titleWrapFallback ? 1 : 0, layoutColsMode ? 1 : 0,
@@ -3869,6 +3987,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
         // 竖排：左/右贴边，居中则水平居中；高位置用 bottom 锚定。
         // v6.7.8：竖排也吃 offsetXPx。
+        // v11.9.0.4.2.83：横排位置/偏移由上方 extraCSS（hAlign+vAlign）完整承担，此处不再写死 left:50%，
+        // 避免与 left/right 靠边及 oxPx/oyPx 互相覆盖；竖排/横排均吃百分比位置与像素偏移。
         let sidePin;
         if (isVertical && layoutColsMode) {
             // 左右两端分列：容器撑满播放器宽度，剧名列贴左、集数/小标题列贴右，不再钉单侧
@@ -3925,7 +4045,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 }
             }
         } else {
-            sidePin = `left: 50% !important; right: auto !important;`;
+            // 横排：定位交给 extraCSS，这里不抢 left/right/transform
+            sidePin = '';
         }
 
         titleEl.style.cssText = `
@@ -4006,7 +4127,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (!titleEl) return;
         const vh = viewportHeight();
         if (!vh) return;
-        const oy = posParams().oy;
+        const oy = posParams(undefined, false).oy; // 横排专用垂直位置
         // v6.8.70：自动转横排是贴屏幕底部放的，文字往上长 —— 溢出方向按「顶部」判断
         const nearBottom = oy >= 78 || config.layout === 'vertical';
         const base = Math.round(fs);
@@ -4038,7 +4159,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const posAnim = config.position === 'right' ? 'right'
             : config.position === 'center' ? 'center' : 'left';
         const slide = posAnim === 'right' ? '20px' : posAnim === 'left' ? '-20px' : '0px';
-        const oyAnim = posParams().oy;
+        const oyAnim = posParams(undefined, !(config && config.layout === 'horizontal')).oy;
         const nearBottomAnim = oyAnim >= 85;
         // 根据最终定位还原动画结束时的 transform，避免把贴边/居中位置拉偏
         let endTransform = 'none';
@@ -4507,10 +4628,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 站点级兜底标题：播放页还没渲染出片名时，document.title 会是「爱奇艺-在线视频网站-海量正版…」
     // 这种门户标题，绝不能当剧名显示（真实端到端跑出来过这个笑话）。
     // 只列门户式兜底标题的特征词，宁窄勿宽：正常片名里出现的“在线观看”等不能误判
-    const GENERIC_TITLE_RE = /(在线视频网站|海量正版|官网首页|免费在线观看视频|领先的视频平台|弹幕视频网站|好剧看不完|つロ 干杯)/;
+    const GENERIC_TITLE_RE = /(在线视频网站|海量正版|官网首页|免费在线观看视频|领先的视频平台|弹幕视频网站|好剧看不完|つロ 干杯|有品质的视频|视频社交媒体|正版高清影视|海量高清|热门影视推荐|免费影视大全)/;
     // v11.9.0.4.2.81：站点口号/宣传语不是剧名 —— 央视频标签标题「央视频 - 有品质的视频社交媒体」
     // 会被通用分支当成作品名，这里连同站点品牌名一起判为噪声；同类「XX视频社交媒体」口号一并收住。
-    const SITE_SLOGAN_RE = /(有品质的视频社交媒体|视频社交媒体|央视网|央视频)/;
+    const SITE_SLOGAN_RE = /(有品质的视频社交媒体|视频社交媒体|有品质的视频|央视网|央视频|正版高清影视|海量高清影视|热门影视推荐)/;
     // 播放页无障碍/骨架占位，绝不能当剧名（ODC 的 h1.screen-reader-text「观看剧集」是典型）
     const PLACEHOLDER_TITLE_RE = /^(观看剧集|观看影片|观看视频|播放页|剧集详情|影片详情|视频详情|Watch\s*(Episode|Movie|Now|Video)?|Episode\s*Detail|Loading\.?\.?\.?)$/i;
     const BARE_SITE_NAMES = new Set(['爱奇艺', 'iqiyi', '腾讯视频', 'v.qq', '优酷', 'youku', '搜狐视频',
@@ -8784,10 +8905,37 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 font-weight: 700;
                 letter-spacing: 0.04em;
                 margin: 0 0 8px;
-                padding-bottom: 6px;
+                padding: 4px 4px 6px 0;
                 border-bottom: 1px dashed ${theme.panelBorder};
                 color: ${theme.accent};
                 opacity: 0.95;
+                cursor: pointer;
+                list-style: none;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                user-select: none;
+                -webkit-user-select: none;
+            }
+            #episode-title-settings-panel .ets-section-title::-webkit-details-marker { display: none; }
+            #episode-title-settings-panel .ets-section-title::marker { content: ''; }
+            #episode-title-settings-panel .ets-section-title::after {
+                content: '▾';
+                font-size: 11px;
+                opacity: 0.75;
+                transition: transform 0.15s ease;
+                margin-left: 8px;
+                flex-shrink: 0;
+            }
+            #episode-title-settings-panel details.ets-section:not([open]) > .ets-section-title {
+                margin-bottom: 0;
+                border-bottom-color: transparent;
+            }
+            #episode-title-settings-panel details.ets-section:not([open]) > .ets-section-title::after {
+                transform: rotate(-90deg);
+            }
+            #episode-title-settings-panel .ets-section-body {
+                padding-top: 2px;
             }
             #episode-title-settings-panel .ets-subhead {
                 font-size: 11px;
@@ -9411,20 +9559,23 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             </div>
             <div class="ets-body">
 
-                <section class="ets-section">
-                    <div class="ets-section-title">① 总开关 · 预设</div>
-                    <div class="ets-row">
+                <details class="ets-section" open>
+                    <summary class="ets-section-title">① 总开关 · 预设</summary>
+                    <div class="ets-section-body">
+<div class="ets-row">
                         <button id="ets-preset-pc" class="ets-half-btn">电脑</button>
                         <button id="ets-preset-mobile" class="ets-half-btn">手机</button>
                         <button id="ets-preset-minimal" class="ets-half-btn">极简</button>
                     </div>
                     <label><input type="checkbox" id="ets-enabled"> 启用显示</label>
                     <label><input type="checkbox" id="ets-perSite"> 按网站独立配置</label>
-                </section>
+                                    </div>
+                </details>
 
-                <section class="ets-section">
-                    <div class="ets-section-title">② 布局与内容</div>
-                    <label>位置</label>
+                <details class="ets-section" open>
+                    <summary class="ets-section-title">② 布局与内容</summary>
+                    <div class="ets-section-body">
+<label>位置</label>
                     <select id="ets-position">
                         <option value="left">左侧</option>
                         <option value="center">居中</option>
@@ -9445,11 +9596,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     <label><input type="checkbox" id="ets-showSubtitle"> 显示副标题（当期小标题单独成列）</label>
                     <label>自定义文字（留空自动识别）</label>
                     <input type="text" id="ets-customText" placeholder="留空自动识别（旧的覆盖值已清空）" value="${escapeAttr(config.customText)}">
-                </section>
+                                    </div>
+                </details>
 
-                <section class="ets-section">
-                    <div class="ets-section-title">③ 外观 · 字号</div>
-                    <label>主题</label>
+                <details class="ets-section" open>
+                    <summary class="ets-section-title">③ 外观 · 字号</summary>
+                    <div class="ets-section-body">
+<label>主题</label>
                     <select id="ets-theme">
                         ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
                     </select>
@@ -9473,11 +9626,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     <label>背景透明度: <span id="ets-bgOpacity-val">${config.bgOpacity}</span></label>
                     <input type="range" id="ets-bgOpacity" min="0" max="1" step="0.05" value="${config.bgOpacity}">
                     <label><input type="checkbox" id="ets-adaptive"> 字号随播放窗口比例自动调整</label>
-                </section>
+                                    </div>
+                </details>
 
-                <section class="ets-section">
-                    <div class="ets-section-title">④ 排版 · 列</div>
-                    <label>列间距: <span id="ets-colGap-val">${config.columnGap}</span>px</label>
+                <details class="ets-section" open>
+                    <summary class="ets-section-title">④ 排版 · 列</summary>
+                    <div class="ets-section-body">
+<label>列间距: <span id="ets-colGap-val">${config.columnGap}</span>px</label>
                     <input type="range" id="ets-colGap" min="0" max="40" step="2" value="${config.columnGap}">
                     <label>列数</label>
                     <select id="ets-columns">
@@ -9495,47 +9650,65 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     </select>
                     <label><input type="checkbox" id="ets-uprightDigits"> 数字/字母竖立（关闭时仅符号可横躺，文字数字仍直立）</label>
                     <label><input type="checkbox" id="ets-centerRestCols"> 右列对齐跟随首列（左右一致）</label>
-                </section>
+                                    </div>
+                </details>
 
-                <section class="ets-section">
-                    <div class="ets-section-title">⑤ 位置 · 定位</div>
-                    <label>垂直位置: <span id="ets-offsetY-val">${config.offsetY}</span>%</label>
+                <details class="ets-section" open>
+                    <summary class="ets-section-title">⑤ 位置 · 定位</summary>
+                    <div class="ets-section-body">
+<div class="ets-subhead">竖排垂直位置</div>
+                    <label>竖排垂直位置: <span id="ets-offsetY-val">${config.offsetY}</span>%</label>
                     <input type="range" id="ets-offsetY" min="0" max="100" value="${config.offsetY}">
-                    <label>垂直偏移: <span id="ets-offsetYPx-val">${config.offsetYPx || 0}</span>px（正数下移）</label>
+                    <label>竖排垂直偏移: <span id="ets-offsetYPx-val">${config.offsetYPx || 0}</span>px（正数下移）</label>
                     <input type="range" id="ets-offsetYPx" min="-120" max="120" step="2" value="${config.offsetYPx || 0}">
-                    <label>水平偏移: <span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px（正数右移）</label>
+                    <div class="ets-subhead">横排垂直位置（与竖排独立）</div>
+                    <label>横排垂直位置: <span id="ets-offsetYHoriz-val">${config.offsetYHoriz != null ? config.offsetYHoriz : 50}</span>%</label>
+                    <input type="range" id="ets-offsetYHoriz" min="0" max="100" value="${config.offsetYHoriz != null ? config.offsetYHoriz : 50}">
+                    <label>横排垂直偏移: <span id="ets-offsetYPxHoriz-val">${config.offsetYPxHoriz || 0}</span>px（正数下移）</label>
+                    <input type="range" id="ets-offsetYPxHoriz" min="-120" max="120" step="2" value="${config.offsetYPxHoriz || 0}">
+                    <label>水平偏移: <span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px（正数右移，竖排/横排共用）</label>
                     <input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}">
                     <div class="ets-subhead">非全屏（页面模式）</div>
-                    <label><input type="checkbox" id="ets-windowPos"> 非全屏单独设置位置（不勾选则跟随上面三项）</label>
-                    <label>非全屏垂直位置: <span id="ets-offsetYWindow-val">${config.offsetYWindow}</span>%</label>
+                    <label><input type="checkbox" id="ets-windowPos"> 非全屏单独设置位置（不勾选则跟随上面各项）</label>
+                    <label>非全屏竖排垂直位置: <span id="ets-offsetYWindow-val">${config.offsetYWindow}</span>%</label>
                     <input type="range" id="ets-offsetYWindow" min="0" max="100" value="${config.offsetYWindow}">
-                    <label>非全屏垂直偏移: <span id="ets-offsetYPxWindow-val">${config.offsetYPxWindow || 0}</span>px（正数下移）</label>
+                    <label>非全屏竖排垂直偏移: <span id="ets-offsetYPxWindow-val">${config.offsetYPxWindow || 0}</span>px（正数下移）</label>
                     <input type="range" id="ets-offsetYPxWindow" min="-120" max="120" step="2" value="${config.offsetYPxWindow || 0}">
+                    <label>非全屏横排垂直位置: <span id="ets-offsetYHorizWindow-val">${config.offsetYHorizWindow != null ? config.offsetYHorizWindow : 50}</span>%</label>
+                    <input type="range" id="ets-offsetYHorizWindow" min="0" max="100" value="${config.offsetYHorizWindow != null ? config.offsetYHorizWindow : 50}">
+                    <label>非全屏横排垂直偏移: <span id="ets-offsetYPxHorizWindow-val">${config.offsetYPxHorizWindow || 0}</span>px（正数下移）</label>
+                    <input type="range" id="ets-offsetYPxHorizWindow" min="-120" max="120" step="2" value="${config.offsetYPxHorizWindow || 0}">
                     <label>非全屏水平偏移: <span id="ets-offsetXPxWindow-val">${config.offsetXPxWindow || 0}</span>px（正数右移）</label>
                     <input type="range" id="ets-offsetXPxWindow" min="-200" max="200" step="2" value="${config.offsetXPxWindow || 0}">
-                </section>
+                                    </div>
+                </details>
 
-                <section class="ets-section">
-                    <div class="ets-section-title">⑥ 显示行为</div>
-                    <label><input type="checkbox" id="ets-animation"> 启用入场动画</label>
+                <details class="ets-section" open>
+                    <summary class="ets-section-title">⑥ 显示行为</summary>
+                    <div class="ets-section-body">
+<label><input type="checkbox" id="ets-animation"> 启用入场动画</label>
                     <label><input type="checkbox" id="ets-replayAnim"> 切集时重播入场动画</label>
                     <label><input type="checkbox" id="ets-autoHideFullscreen"> 全屏时隐藏标题（默认关闭 = 全屏也显示）</label>
                     <label><input type="checkbox" id="ets-fullscreenOnly"> 仅全屏时显示标题（窗口模式隐藏）</label>
                     <label><input type="checkbox" id="ets-touchMode"> 启用触摸手势</label>
                     <label>沉浸淡出: <span id="ets-immersiveFade-val">${config.immersiveFade}</span>s（0=常显）</label>
                     <input type="range" id="ets-immersiveFade" min="0" max="60" step="5" value="${config.immersiveFade}">
-                </section>
+                                    </div>
+                </details>
 
-                <section class="ets-section">
-                    <div class="ets-section-title">⑦ 快捷键</div>
-                    <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
+                <details class="ets-section" open>
+                    <summary class="ets-section-title">⑦ 快捷键</summary>
+                    <div class="ets-section-body">
+<label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
                     <label>打开设置: <span id="ets-hotkeySettings" class="ets-kbd">${config.hotkeySettings}</span> <button id="ets-setSettingsKey" class="ets-mini-btn">修改</button></label>
                     <div class="ets-hint">面板滚动：<span class="ets-kbd">/</span> 上移　<span class="ets-kbd">*</span> 下移</div>
-                </section>
+                                    </div>
+                </details>
 
-                <section class="ets-section">
-                    <div class="ets-section-title">⑧ 悬浮入口 · 头像</div>
-                    <label>头像图片地址（留空 = 内置头像）</label>
+                <details class="ets-section" open>
+                    <summary class="ets-section-title">⑧ 悬浮入口 · 头像</summary>
+                    <div class="ets-section-body">
+<label>头像图片地址（留空 = 内置头像）</label>
                     <img class="ets-avatar-preview" id="ets-avatarPreview" alt="">
                     <input type="text" id="ets-avatarUrl" data-nonpreset placeholder="https://… 图片地址" value="${escapeAttr(config.avatarUrl)}">
                     <div class="ets-row">
@@ -9550,11 +9723,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     </div>
                     <label data-nonpreset><input type="checkbox" id="ets-avatarFsOnly"> 头像仅在全屏显示</label>
                     <div class="ets-hint">${xiTf('头像按钮即设置入口；隐藏时可用快捷键 {0} 打开本面板。', [config.hotkeySettings])}</div>
-                </section>
+                                    </div>
+                </details>
 
-                <section class="ets-section">
-                    <div class="ets-section-title">⑨ 站点白名单</div>
-                    <div class="ets-hint">门户/社交/电商等默认不启动；加入的域名强制启用（含子域）。</div>
+                <details class="ets-section" open>
+                    <summary class="ets-section-title">⑨ 站点白名单</summary>
+                    <div class="ets-section-body">
+<div class="ets-hint">门户/社交/电商等默认不启动；加入的域名强制启用（含子域）。</div>
                     <input type="text" id="ets-hostInput" data-nonpreset placeholder="example.com（可粘贴多行/逗号分隔）">
                     <div class="ets-row" data-nonpreset>
                         <button id="ets-hostAdd" class="ets-half-btn">添加域名</button>
@@ -9566,11 +9741,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     </div>
                     <input type="file" id="ets-hostFile" data-nonpreset accept=".txt,.json,text/plain,application/json" style="display:none">
                     <div id="ets-hostList" data-nonpreset></div>
-                </section>
+                                    </div>
+                </details>
 
-                <section class="ets-section">
-                    <div class="ets-section-title">⑩ 备份 · 诊断</div>
-                    <div class="ets-row">
+                <details class="ets-section" open>
+                    <summary class="ets-section-title">⑩ 备份 · 诊断</summary>
+                    <div class="ets-section-body">
+<div class="ets-row">
                         <button id="ets-export" class="ets-half-btn">导出当前配置</button>
                         <button id="ets-import" class="ets-half-btn">导入配置</button>
                     </div>
@@ -9580,11 +9757,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     <div id="ets-detectState" class="ets-site-info">识别结果 → 剧名：—　集数：—</div>
                     <div id="ets-diagBox" class="ets-site-info" style="white-space:pre-line"></div>
                     <div class="ets-site-info">${xiTf('当前站点: {0}　存储: {1}', [location.hostname, gmStoreReady() ? xiT('油猴存储') : 'localStorage'])}</div>
-                </section>
+                                    </div>
+                </details>
 
-                <section class="ets-section">
-                    <div class="ets-section-title">快捷键 / Shortcuts / Raccourcis</div>
-                    <div class="ets-kbd-list">
+                <details class="ets-section" open>
+                    <summary class="ets-section-title">快捷键 / Shortcuts / Raccourcis</summary>
+                    <div class="ets-section-body">
+<div class="ets-kbd-list">
                         <b>${config.hotkeyToggle}</b><span>切换标题显示（可在 ⑦ 修改）</span>
                         <b>${config.hotkeySettings}</b><span>打开 / 关闭设置面板（可在 ⑦ 修改）</span>
                         <b>Ctrl+Alt+I</b><span>打开 / 关闭本工具面板</span>
@@ -9593,7 +9772,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         <b>*</b><span>面板下移一屏</span>
                         <b>拖动</b><span>拖动标题栏移动面板</span>
                     </div>
-                </section>
+                                    </div>
+                </details>
 
             </div>
         `;
@@ -9839,6 +10019,29 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             };
         }
 
+        // v11.9.0.4.2.84：横排垂直位置独立调节
+        const oyHEl = panelEl.querySelector('#ets-offsetYHoriz');
+        const oyHVal = panelEl.querySelector('#ets-offsetYHoriz-val');
+        if (oyHEl && oyHVal) {
+            oyHEl.oninput = () => {
+                config.offsetYHoriz = parseInt(oyHEl.value, 10);
+                if (!isFinite(config.offsetYHoriz)) config.offsetYHoriz = 50;
+                oyHVal.textContent = config.offsetYHoriz;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+        const oyPxHEl = panelEl.querySelector('#ets-offsetYPxHoriz');
+        const oyPxHVal = panelEl.querySelector('#ets-offsetYPxHoriz-val');
+        if (oyPxHEl && oyPxHVal) {
+            oyPxHEl.oninput = () => {
+                config.offsetYPxHoriz = parseInt(oyPxHEl.value, 10) || 0;
+                oyPxHVal.textContent = config.offsetYPxHoriz;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+
         const oxPxEl = panelEl.querySelector('#ets-offsetXPx');
         const oxPxVal = panelEl.querySelector('#ets-offsetXPx-val');
         if (oxPxEl && oxPxVal) {
@@ -9877,6 +10080,27 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             wOyPxEl.oninput = () => {
                 config.offsetYPxWindow = parseInt(wOyPxEl.value, 10) || 0;
                 wOyPxVal.textContent = config.offsetYPxWindow;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+        const wOyHEl = panelEl.querySelector('#ets-offsetYHorizWindow');
+        const wOyHVal = panelEl.querySelector('#ets-offsetYHorizWindow-val');
+        if (wOyHEl && wOyHVal) {
+            wOyHEl.oninput = () => {
+                config.offsetYHorizWindow = parseInt(wOyHEl.value, 10);
+                if (!isFinite(config.offsetYHorizWindow)) config.offsetYHorizWindow = 50;
+                wOyHVal.textContent = config.offsetYHorizWindow;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+        const wOyPxHEl = panelEl.querySelector('#ets-offsetYPxHorizWindow');
+        const wOyPxHVal = panelEl.querySelector('#ets-offsetYPxHorizWindow-val');
+        if (wOyPxHEl && wOyPxHVal) {
+            wOyPxHEl.oninput = () => {
+                config.offsetYPxHorizWindow = parseInt(wOyPxHEl.value, 10) || 0;
+                wOyPxHVal.textContent = config.offsetYPxHorizWindow;
                 saveConfig();
                 applyTitleStyle();
             };

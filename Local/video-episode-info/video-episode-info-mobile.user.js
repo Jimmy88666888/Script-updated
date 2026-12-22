@@ -3,12 +3,13 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.1.1
+// @version      12.8.0.2.0
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.8.0.2.0 对照 PC 补齐：默认字号50/非全屏40/炫彩开/列间距4/背景透明0/按站关；横竖排垂直位置独立；横排偏移；央视频/WeTV 专用识别；口号与列表控件噪声过滤；站点选择器与通用分支同步
 // @changelog   2026-12-20 12.8.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 12.8.0.1.0 三种语言 @name 统一加 📱 前缀（原只有中文名带）
 // @changelog   2026-12-20 12.8.0.0.0 面板文案中英法三语 + 面板内语言切换（中/EN/FR）；新增「手势 / Gestures / Gestes」一览；@name 补三语名；语言键统一 vei-lang
@@ -881,27 +882,31 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         enabled: true,
         position: 'left',
         layout: 'vertical',
-        fontSize: 36,
-        fontSizeWindow: 0, // v12.1.0.0.0：页面模式（非全屏）专用字号；0 = 跟随 fontSize
+        fontSize: 50,
+        fontSizeWindow: 40, // v12.1.0.0.0：页面模式（非全屏）专用字号；0 = 跟随 fontSize
         fontWeight: 900,
         color: '#ffffff',
-        bgOpacity: 0.6,
+        bgOpacity: 0,
         displayMode: 'both',
         // v6.7：侧边默认只显示「剧名+数字集数」（红日第一集 → 红日1），单列显示；关闭后回到两列旧样式。
         compactEp: true,
         customText: '',
         customTextEnabled: false, // v10.1.7：只有本次升级后自己填的文字才算数
-        offsetY: 50,
-        offsetYPx: 0, // 垂直像素偏移，正数下移、负数上移；与百分比叠加，方便贴顶/贴底微调
-        offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；横排相对居中位置，竖排相对贴边位置
-        // v12.6.11：页面模式始终用下列三项；全屏用 offsetY / offsetYPx / offsetXPx
+        offsetY: 50, // 竖排垂直位置 %（0–100）
+        offsetYPx: 0, // 竖排垂直像素偏移，正数下移、负数上移
+        offsetYHoriz: 50, // 横排垂直位置 %；与竖排独立
+        offsetYPxHoriz: 0, // 横排垂直像素偏移；与竖排独立
+        offsetXPx: 0, // 水平像素偏移，正数右移、负数左移；竖排/横排共用
+        // v12.6.11：页面模式始终用窗口档；全屏用全局档
         windowPos: true,
-        offsetYWindow: 50,  // 非全屏垂直位置 %：0%=贴顶，100%=贴底
-        offsetYPxWindow: 0, // 非全屏垂直像素偏移，正数下移
+        offsetYWindow: 50,  // 非全屏竖排垂直位置 %：0%=贴顶，100%=贴底
+        offsetYPxWindow: 0, // 非全屏竖排垂直像素偏移，正数下移
+        offsetYHorizWindow: 50,  // 非全屏横排垂直位置 %
+        offsetYPxHorizWindow: 0, // 非全屏横排垂直像素偏移
         offsetXPxWindow: 0, // 非全屏水平像素偏移，正数右移
         theme: 'default',
         // v10.0.1：炫彩渐变字。开启后文字用多色流动渐变，忽略「文字颜色」与主题描边
-        rainbowText: false,
+        rainbowText: true,
         rainbowStyle: 'rainbow',
         animation: true,
         // v4.1：默认关闭“全屏自动隐藏”。旧版默认 true 会让全屏必然不显示，
@@ -913,13 +918,13 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         immersiveFade: 0, // 0=常驻显示；>0 表示切集静默 N 秒后淡到半透明
         hotkeyToggle: 'Alt+E',
         hotkeySettings: 'Alt+S',
-        perSite: true,
+        perSite: false,
         preset: '', // '' = 未套用预设；手动调整后变 'custom'
         uprightDigits: true, // 竖排：true=全部直立；false=仅纯符号可 mixed，文字/数字仍直立
         sliderLocks: {}, // 设置面板滑杆锁定（防误触）
         verticalDir: 'lr', // 竖排换列方向：lr=从左到右(vertical-lr)，rl=从右到左(vertical-rl)；横排忽略
         episodeFontSize: 0, // 集数字号(px)，0 = 自动取剧名的 70%
-        columnGap: 8, // 两列之间的额外间距(px)。竖排下 line-height 即列宽，用它拉开列间距
+        columnGap: 4, // 两列之间的额外间距(px)。竖排下 line-height 即列宽，用它拉开列间距
         // v6.8.0：列数模式。auto=按可用高度自动折列（旧行为）；1/2/3=固定列数，超长剧名按列数均分
         columns: 'auto',
         // v6.8.55：竖排多列时，首列垂直居中，其余列（含集数列）靠列底对齐、与首列末字平行；false=全部沿用旧的顶对齐
@@ -1042,6 +1047,25 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             merged.fsVisibleMigrated = true;
             merged._needsSave = true;
         }
+        // v12.8.0.2.0：横排垂直位置独立档 —— 旧存档从竖排档复制，避免升级后横排跳位
+        try {
+            if (!merged.horizPosMigrated) {
+                if (merged.offsetYHoriz == null && typeof merged.offsetY === 'number') {
+                    merged.offsetYHoriz = merged.offsetY;
+                }
+                if (merged.offsetYPxHoriz == null && typeof merged.offsetYPx === 'number') {
+                    merged.offsetYPxHoriz = merged.offsetYPx;
+                }
+                if (merged.offsetYHorizWindow == null && typeof merged.offsetYWindow === 'number') {
+                    merged.offsetYHorizWindow = merged.offsetYWindow;
+                }
+                if (merged.offsetYPxHorizWindow == null && typeof merged.offsetYPxWindow === 'number') {
+                    merged.offsetYPxHorizWindow = merged.offsetYPxWindow;
+                }
+                merged.horizPosMigrated = true;
+                merged._needsSave = true;
+            }
+        } catch (e) {}
         // v6.8.15：全站默认常驻设置头像（一次性迁移；用户之后可在面板改回「仅全屏」）
         try {
             if (!merged.avatarFsMigratedAll) {
@@ -1247,9 +1271,17 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return false;
     }
 
-    function posParams(fs) {
+    /**
+     * 当前生效定位参数。
+     * 非全屏用窗口档；全屏用全局档。
+     * v12.8.0.2.0：垂直位置按排版分流 —— 竖排 offsetY/offsetYPx，横排 offsetYHoriz/offsetYPxHoriz。
+     */
+    function posParams(fs, isVertical) {
         const inFs = typeof fs === 'boolean' ? fs : isPosFullscreen();
         const useWin = !inFs;
+        const vert = (typeof isVertical === 'boolean')
+            ? isVertical
+            : !(config && config.layout === 'horizontal');
         // gv：null/undefined 走默认值（直接 Number(null) 会变成 0，把「没配过」误当成「贴顶」）
         const gv = (k, d) => (config && config[k] != null ? config[k] : d);
         const num = (v, d, lo, hi) => {
@@ -1260,16 +1292,32 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             return n;
         };
         if (useWin) {
+            if (vert) {
+                return {
+                    oy: num(gv('offsetYWindow', 50), 50, 0, 100),
+                    oyPx: num(gv('offsetYPxWindow', 0), 0),
+                    oxPx: num(gv('offsetXPxWindow', 0), 0),
+                    win: true,
+                };
+            }
             return {
-                oy: num(gv('offsetYWindow', 50), 50, 0, 100),
-                oyPx: num(gv('offsetYPxWindow', 0), 0),
+                oy: num(gv('offsetYHorizWindow', gv('offsetYWindow', 50)), 50, 0, 100),
+                oyPx: num(gv('offsetYPxHorizWindow', gv('offsetYPxWindow', 0)), 0),
                 oxPx: num(gv('offsetXPxWindow', 0), 0),
                 win: true,
             };
         }
+        if (vert) {
+            return {
+                oy: num(gv('offsetY', 50), 50, 0, 100),
+                oyPx: num(gv('offsetYPx', 0), 0),
+                oxPx: num(gv('offsetXPx', 0), 0),
+                win: false,
+            };
+        }
         return {
-            oy: num(gv('offsetY', 50), 50, 0, 100),
-            oyPx: num(gv('offsetYPx', 0), 0),
+            oy: num(gv('offsetYHoriz', gv('offsetY', 50)), 50, 0, 100),
+            oyPx: num(gv('offsetYPxHoriz', gv('offsetYPx', 0)), 0),
             oxPx: num(gv('offsetXPx', 0), 0),
             win: false,
         };
@@ -3155,7 +3203,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const textLen = verticalCellCount(textNow);
         const latinMode = isMostlyLatinTitle(textNow);
         // v12.6.6.0.0：定位参数按「当前是否全屏 + 非全屏单独设置」取；指纹里放生效值，改窗口档也会立刻重绘
-        const pp = posParams(isFS);
+        // v12.8.0.2.0：再按当前排版（竖/横）取对应垂直位置档
+        const pp = posParams(isFS, isVertical);
         const styleKey = [
             visible ? 1 : 0, paintOpacity, isFS ? 1 : 0, isVertical ? 1 : 0,
             fs, textLen, fixedColsForCss || 0, titleWrapFallback ? 1 : 0, layoutColsMode ? 1 : 0,
@@ -3361,7 +3410,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 }
             }
         } else {
-            sidePin = `left: 50% !important; right: auto !important;`;
+            // 横排：定位交给 extraCSS（hAlign+vAlign），不写死 left:50%，避免与靠边/偏移互相覆盖
+            sidePin = '';
         }
 
         titleEl.style.cssText = `
@@ -3572,13 +3622,25 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         ],
         // v6.0 全站通用：未知站点没有专属选择器，用一组“播放页常见”的宽泛选择器兜底。
         // 误伤由 isJunkSource / cleanTitle 的噪音过滤收住；完全识别不到就整块隐藏，不留空框。
+        // WeTV：侧栏剧名 / 播放区标题；避免带营销尾巴的 og:title
+        wetv: [
+            '[class*="play-title" i]', '[class*="PlayTitle" i]',
+            '[class*="album-title" i]', '[class*="video-title" i]',
+            '[class*="title" i] h1', 'h1',
+        ],
+        // 央视频：播放器信息条剧名
+        yangshipin: [
+            '.video-main-l-title', '[class*="video-main-l-title" i]',
+            'div.title.overflow-1', '[class*="video-main-l" i] [class*="title" i]',
+        ],
         generic: [
             // MacCMS / 海螺等常见播放页标题
             '.MacPlayer .title', '#play_title', '.player-title-bar', '.hl-player-title',
             '.hl-ma-title', '.myui-player__title', '.stui-player__title',
             '[class*="player__title" i]', '[class*="player-title" i]',
             // 通用
-            '[itemprop="name"]', '[class*="video-title" i]', '[class*="videotitle" i]',
+            '[itemprop="name"]', '[class*="video-main-l-title" i]',
+            '[class*="video-title" i]', '[class*="videotitle" i]',
             '[class*="media-title" i]', '[class*="movie-title" i]',
             '[class*="ProgramDetail" i] h2', '.ProgramDetail__titleAndMeta h2',
             '.video-title', '.player-title', '.title h1', '[class*="title" i] h1',
@@ -3590,6 +3652,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const h = location.hostname;
         if (/iqiyi\.com/.test(h)) return 'iqiyi';
         if (/(^|\.)iq\.com$/i.test(h)) return 'iq';
+        if (/(^|\.)wetv\.(vip|com)$/i.test(h)) return 'wetv';
+        if (/(^|\.)yangshipin\.cn$/i.test(h)) return 'yangshipin';
         if (/v\.qq\.com/.test(h)) return 'qq';
         if (/youku\.com/.test(h)) return 'youku';
         if (/bilibili\.com/.test(h)) return 'bilibili';
@@ -3609,8 +3673,13 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     const NOISE_SEG_EXACT = /^(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|youtube|netflix|ondemandchina|爱壹帆|酷播|kubb|iq|iq.com|iqiyi|iQIYI|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看|更多信息|查看详情|more\s+info)$/i;
     const NOISE_SEG_SUB = /(在线观看|在线播放|完整版|高清完整版|高清正版|高清免费|高清|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|综艺(节目)?|动漫|纪录片|花絮|预告|片花|剧场|全集|套装|视频在线观看)$/i;
 
+    // 选集器范围/统计类 UI 标签（「播放列表 1-26」「全26集」），不是剧名/副标/选集项
+    const NOISE_SEG_RANGE = /^(?:播放列表|播放列表范围|选集列表|剧集列表|分集列表|节目列表|选集范围|播放单)(?:\s*\d{1,4}\s*[-–—~至到]\s*\d{1,4})?$|^(?:全|共|更新至|更至|更新到|连载至)\s*\d{1,4}\s*[集话期章季]?(?:全)?$/i;
+    const SUB_TITLE_NOISE_RE = /^(简介|详情|选集|弹幕|语言|清晰度|画质|音效|倍速|字幕|更多|收藏|下载|分享|客户端|登录|会员|VIP|SVIP|观看|播放|本地记录|播放记录|历史记录|观看记录|本地收藏|我的收藏|记录)$/i;
+
     function isNoiseSeg(s) {
-        return NOISE_SEG_EXACT.test(s) || NOISE_SEG_SUB.test(s);
+        const t = String(s || '').trim();
+        return NOISE_SEG_EXACT.test(t) || NOISE_SEG_SUB.test(t) || NOISE_SEG_RANGE.test(t);
     }
 
     // 取标题元素文本时剔除按钮/简介/详情/时长/VIP 推广等噪声子节点，避免 textContent 把
@@ -3862,17 +3931,21 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 站点级兜底标题：播放页还没渲染出片名时，document.title 会是「爱奇艺-在线视频网站-海量正版…」
     // 这种门户标题，绝不能当剧名显示（真实端到端跑出来过这个笑话）。
     // 只列门户式兜底标题的特征词，宁窄勿宽：正常片名里出现的“在线观看”等不能误判
-    const GENERIC_TITLE_RE = /(在线视频网站|海量正版|官网首页|免费在线观看视频|领先的视频平台|弹幕视频网站|好剧看不完|つロ 干杯)/;
+    const GENERIC_TITLE_RE = /(在线视频网站|海量正版|官网首页|免费在线观看视频|领先的视频平台|弹幕视频网站|好剧看不完|つロ 干杯|有品质的视频|视频社交媒体|正版高清影视|海量高清|热门影视推荐|免费影视大全)/;
+    // 站点口号/宣传语不是剧名（央视频「有品质的视频社交媒体」等）
+    const SITE_SLOGAN_RE = /(有品质的视频社交媒体|视频社交媒体|有品质的视频|央视网|央视频|正版高清影视|海量高清影视|热门影视推荐)/;
     // 播放页无障碍/骨架占位，绝不能当剧名（ODC 的 h1.screen-reader-text「观看剧集」是典型）
     const PLACEHOLDER_TITLE_RE = /^(观看剧集|观看影片|观看视频|播放页|剧集详情|影片详情|视频详情|Watch\s*(Episode|Movie|Now|Video)?|Episode\s*Detail|Loading\.?\.?\.?)$/i;
     const BARE_SITE_NAMES = new Set(['爱奇艺', 'iqiyi', '腾讯视频', 'v.qq', '优酷', 'youku', '搜狐视频',
         '哔哩哔哩', 'bilibili', 'bili', '芒果tv', 'mgtv', 'netflix', 'youtube', 'ondemandchina', 'odc影视', 'odc',
-        '酷播', 'kubb', 'kubb.tv', 'iq', 'iq.com', 'iqiyi', 'iqiyi.com']);
+        '酷播', 'kubb', 'kubb.tv', 'iq', 'iq.com', 'iqiyi', 'iqiyi.com',
+        '央视频', '央视网', 'yangshipin', 'yangshipin.cn', 'wetv', 'wetv.vip', 'wetv.com']);
 
     function isJunkSource(text) {
         const t = String(text || '').replace(/\s+/g, ' ').trim();
         if (!t) return true;
         if (GENERIC_TITLE_RE.test(t)) return true;
+        if (typeof SITE_SLOGAN_RE !== 'undefined' && SITE_SLOGAN_RE.test(t)) return true;
         if (PLACEHOLDER_TITLE_RE.test(t)) return true;
         const low = t.toLowerCase();
         if (BARE_SITE_NAMES.has(low)) return true;
@@ -3883,6 +3956,154 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function isPureEpisodeLike(txt) {
         return /^(第\s*\d{1,8}\s*[集话期]|P?\d{1,4})$/i.test(String(txt || '').trim());
     }
+
+    function hasMeaningfulTitle(s) {
+        return /[一-鿿A-Za-z]/.test(String(s || ''));
+    }
+
+    function readActiveItemText() {
+        const all = Array.from(document.querySelectorAll(EPISODE_BOX_SEL));
+        const boxes = all.filter(el => !all.some(o => o !== el && o.contains(el))).slice(0, 6);
+        for (const box of boxes) {
+            const hits = [];
+            const cand = Array.from(box.querySelectorAll('[class],[aria-current]')).slice(0, 400);
+            for (const el of cand) {
+                if (!hasStateClass(el)) continue;
+                const item = (el.matches && el.matches('li,a')) ? el : ((el.closest && el.closest('li,a')) || el);
+                if (hits.indexOf(item) < 0) hits.push(item);
+            }
+            if (hits.length !== 1) continue;
+            const text = String(hits[0].textContent || '').replace(/\s+/g, ' ').trim();
+            if (!text || text.length > 60) continue;
+            // v11.9.0.4.2.79：选中项是「播放列表 1-26」「全26集」这类列表控件标签，不是选集项整句，跳过
+            if (isNoiseSeg(text) || SUB_TITLE_NOISE_RE.test(text)) continue;
+            return text;
+        }
+        return '';
+    }
+
+    function getYangshipinSpecialInfo() {
+        const txt = (el) => String(titleTextWithoutNoise(el) || el.textContent || '').replace(/\s+/g, ' ').trim();
+        const cleanName = (x) => String(x || '')
+            .replace(/^《\s*([^》]{1,40})\s*》\s*/, '$1 ')
+            .replace(/[《》]/g, '')
+            .replace(/\s*第\s*0*\d{1,4}\s*[集话期章季](?:\s*[上下])?\s*(?:提要|预告|看点|cut)?\s*$/i, '')
+            .replace(/\s+/g, ' ').trim();
+        let title = '';
+        const sels = ['.video-main-l-title', '[class*="video-main-l-title" i]', 'div.title.overflow-1'];
+        for (const sel of sels) {
+            try {
+                const el = document.querySelector(sel);
+                if (!el) continue;
+                const x = cleanName(txt(el));
+                if (x.length >= 2 && x.length <= 60 && !isPureEpisodeLike(x) && !isJunkSource(x)) { title = x; break; }
+            } catch (e) {}
+        }
+        let episode = '';
+        // 集号 1：选集列表选中项（切集后最可靠）
+        try {
+            const activeText = readActiveItemText();
+            const m = activeText && activeText.match(/第\s*0*(\d{1,4})\s*([集话期章])/);
+            if (m) {
+                const n1 = parseInt(m[1], 10);
+                if (n1 >= 1 && n1 <= 800) episode = '第' + pad2(n1) + m[2];
+            }
+        } catch (e) {}
+        // 集号 2：「下一集 《剧名》第N集」→ 当前为 N-1 集；剧名对不上就不猜
+        if (!episode) {
+            try {
+                const tips = Array.from(document.querySelectorAll('.volume-muted-tip, [class*="volume-muted-tip" i]'));
+                for (const el of tips) {
+                    const x = txt(el);
+                    const m = x.match(/(?:下一集|下一期)\s*[《〈]?\s*([^》〉\s]{0,30}?)\s*[》〉]?\s*第\s*0*(\d{1,4})\s*([集期话章])/);
+                    if (!m) continue;
+                    const nextName = cleanName(m[1]);
+                    if (title && nextName && nextName.replace(/\s+/g, '') !== title.replace(/\s+/g, '')) continue;
+                    const n = parseInt(m[2], 10) - 1;
+                    if (n >= 1 && n <= 800) { episode = '第' + pad2(n) + m[3]; break; }
+                }
+            } catch (e) {}
+        }
+        // 集号 3：信息条/标题旁的元信息。诊断里 .video-main-l-time =「8.8万次观看 1987…」，
+        // 该文本被 CSS 截断但 textContent 完整，可能带「1987版 第1集」；有就取，没有再留空。
+        if (!episode) {
+            const metas = ['.video-main-l-time', '[class*="video-main-l-time" i]',
+                '.video-main-l-title', '[class*="video-main-l-title" i]', 'div.title.overflow-1'];
+            for (const sel of metas) {
+                try {
+                    const el = document.querySelector(sel);
+                    if (!el) continue;
+                    const m = txt(el).match(/第\s*0*(\d{1,4})\s*([集话期章季])/);
+                    if (!m) continue;
+                    const n3 = parseInt(m[1], 10);
+                    if (n3 >= 1 && n3 <= 800) { episode = '第' + pad2(n3) + m[2]; break; }
+                } catch (e) {}
+            }
+        }
+        if (!episode) episode = episodeFromUrl();
+        return { title, episode, subtitle: '' };
+    }
+
+    function getWetvSpecialInfo() {
+        const txt = (el) => String(titleTextWithoutNoise(el) || el.textContent || '').replace(/\s+/g, ' ').trim();
+        const epTail = /\s*第\s*0*(\d{1,4})\s*([集话期章])\s*$/;
+        const validNum = (n) => parseInt(n, 10) >= 1 && parseInt(n, 10) <= 800;
+        let album = '';
+        let epSide = '';
+        try {
+            document.querySelectorAll('div.play-sidebar__title, [class*="play-sidebar__title" i]').forEach((el) => {
+                const x = txt(el);
+                if (!x || x.length > 60) return;
+                const m = x.match(epTail);
+                if (m) {
+                    if (!epSide && validNum(m[1])) epSide = '第' + pad2(m[1]) + m[2];
+                    const base = x.replace(epTail, '').trim();
+                    if (!album && base.length >= 2 && !isPureEpisodeLike(base) && !isJunkSource(base)) album = base;
+                } else if (!album && x.length >= 2 && !isPureEpisodeLike(x) && !isJunkSource(x)) {
+                    album = x;
+                }
+            });
+        } catch (e) {}
+        // 播放器上方当期集号 h1.title--main =「第03集」
+        let epH1 = '';
+        try {
+            const h1 = document.querySelector('h1.title--main, [class*="title--main" i]');
+            if (h1) {
+                const x = txt(h1);
+                const m = x.match(/^第\s*0*(\d{1,4})\s*([集话期章])$/) || x.match(/^0*(\d{1,4})$/);
+                if (m && validNum(m[1])) epH1 = '第' + pad2(m[1]) + (m[2] || '集');
+            }
+        } catch (e) {}
+        // 标签标题「剧名_03 | 剧名」/ URL 末段「…-剧名_03」：末尾 _数字 即当期集号
+        let epPage = '';
+        let albumPage = '';
+        const page = String(document.title || '').replace(/\s+/g, ' ').trim();
+        if (page) {
+            for (const seg of page.split(/\s*[|｜]\s*/).map((s) => s.trim()).filter(Boolean)) {
+                const m = seg.match(/^(.*?)[\s_\-]+0*(\d{1,4})$/);
+                if (m && validNum(m[2])) {
+                    if (!epPage && m[1].trim().length >= 1) epPage = '第' + pad2(m[2]) + '集';
+                } else if (!albumPage && seg.length >= 2 && !isJunkSource(seg)) {
+                    albumPage = seg;
+                }
+            }
+        }
+        if (!epPage) {
+            try {
+                const seg = decodeURIComponent(String((location.pathname || '').split('/').pop() || ''));
+                const m = seg.match(/[\s_\-]0*(\d{1,4})$/);
+                if (m && validNum(m[1])) epPage = '第' + pad2(m[1]) + '集';
+            } catch (e) {}
+        }
+        let title = album || albumPage;
+        if (title) {
+            title = cleanTitle(title).replace(/\s*第\s*\d{1,4}\s*[集话期章]\s*$/, '').trim();
+        }
+        const episode = epH1 || epSide || epPage || episodeFromUrl() || '';
+        return { title, episode, subtitle: '' };
+    }
+
+
 
     // 播放器标题区原文（剧名和集数常常写在同一行）
     function readHeadTexts() {
@@ -5215,6 +5436,24 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 }
                 return sp;
             }
+        } else if (siteKey === 'wetv') {
+            const sp = getWetvSpecialInfo();
+            if (sp.title) {
+                if (!sp.episode) {
+                    const unit = unitHintOf(document.title) || '集';
+                    sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
+                }
+                return sp;
+            }
+        } else if (siteKey === 'yangshipin') {
+            const sp = getYangshipinSpecialInfo();
+            if (sp.title) {
+                if (!sp.episode) {
+                    const unit = unitHintOf(document.title) || '集';
+                    sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
+                }
+                return sp;
+            }
         }
 
         const page = document.title || '';
@@ -6357,6 +6596,12 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             lblOffsetYHint: "（0%=贴顶，100%=贴底）",
             lblOffsetYPx: "垂直偏移",
             lblOffsetXPx: "水平偏移",
+            subPosVert: "竖排垂直位置",
+            subPosHoriz: "横排垂直位置（与竖排独立）",
+            lblOffsetYVert: "竖排垂直位置",
+            lblOffsetYPxVert: "竖排垂直偏移",
+            lblOffsetYHoriz: "横排垂直位置",
+            lblOffsetYPxHoriz: "横排垂直偏移",
             secPosWin: "非全屏位置（页面模式）",
             secBehavior: "显示行为",
             lblAnimation: "启用入场动画",
@@ -6522,6 +6767,12 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             lblOffsetYHint: " (0% = top, 100% = bottom)",
             lblOffsetYPx: "Vertical offset",
             lblOffsetXPx: "Horizontal offset",
+            subPosVert: "Vertical layout",
+            subPosHoriz: "Horizontal layout (independent)",
+            lblOffsetYVert: "Vertical layout position",
+            lblOffsetYPxVert: "Vertical layout offset",
+            lblOffsetYHoriz: "Horizontal layout position",
+            lblOffsetYPxHoriz: "Horizontal layout offset",
             secPosWin: "Window position (page mode)",
             secBehavior: "Behavior",
             lblAnimation: "Entrance animation",
@@ -6686,6 +6937,12 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             lblOffsetY: "Position verticale",
             lblOffsetYHint: " (0 % = haut, 100 % = bas)",
             lblOffsetYPx: "Décalage vertical",
+            subPosVert: "Disposition verticale",
+            subPosHoriz: "Disposition horizontale (indépendante)",
+            lblOffsetYVert: "Position verticale (vertical)",
+            lblOffsetYPxVert: "Décalage vertical (vertical)",
+            lblOffsetYHoriz: "Position verticale (horizontal)",
+            lblOffsetYPxHoriz: "Décalage vertical (horizontal)",
             lblOffsetXPx: "Décalage horizontal",
             secPosWin: "Position en fenêtre (mode page)",
             secBehavior: "Comportement",
@@ -7710,20 +7967,32 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
                 <div class="ets-sec" data-ets-sec="posFs">
                 <div class="ets-divider">${tr('secPosFs')}</div>
-                <label>${tr('lblOffsetY')}${tr('colon')}<span id="ets-offsetY-val">${config.offsetY}</span>$${tr('lblOffsetYHint')}</label>
+                <div class="ets-subhead">${tr('subPosVert')}</div>
+                <label>${tr('lblOffsetYVert')}${tr('colon')}<span id="ets-offsetY-val">${config.offsetY}</span>$${tr('lblOffsetYHint')}</label>
                 <div class="ets-range-row"><input type="range" id="ets-offsetY" min="0" max="100" value="${config.offsetY}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetY" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
-                <label>${tr('lblOffsetYPx')}${tr('colon')}<span id="ets-offsetYPx-val">${config.offsetYPx || 0}</span>px</label>
+                <label>${tr('lblOffsetYPxVert')}${tr('colon')}<span id="ets-offsetYPx-val">${config.offsetYPx || 0}</span>px</label>
                 <div class="ets-range-row"><input type="range" id="ets-offsetYPx" min="-120" max="120" step="2" value="${config.offsetYPx || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYPx" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
+                <div class="ets-subhead">${tr('subPosHoriz')}</div>
+                <label>${tr('lblOffsetYHoriz')}${tr('colon')}<span id="ets-offsetYHoriz-val">${config.offsetYHoriz != null ? config.offsetYHoriz : 50}</span>$${tr('lblOffsetYHint')}</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetYHoriz" min="0" max="100" value="${config.offsetYHoriz != null ? config.offsetYHoriz : 50}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYHoriz" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
+                <label>${tr('lblOffsetYPxHoriz')}${tr('colon')}<span id="ets-offsetYPxHoriz-val">${config.offsetYPxHoriz || 0}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetYPxHoriz" min="-120" max="120" step="2" value="${config.offsetYPxHoriz || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYPxHoriz" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
                 <label>${tr('lblOffsetXPx')}${tr('colon')}<span id="ets-offsetXPx-val">${config.offsetXPx || 0}</span>px</label>
                 <div class="ets-range-row"><input type="range" id="ets-offsetXPx" min="-200" max="200" step="2" value="${config.offsetXPx || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetXPx" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
                 </div>
 
                 <div class="ets-sec" data-ets-sec="posWin">
                 <div class="ets-divider">${tr('secPosWin')}</div>
-                <label>${tr('lblOffsetY')}${tr('colon')}<span id="ets-offsetYWindow-val">${config.offsetYWindow}</span>$${tr('lblOffsetYHint')}</label>
+                <div class="ets-subhead">${tr('subPosVert')}</div>
+                <label>${tr('lblOffsetYVert')}${tr('colon')}<span id="ets-offsetYWindow-val">${config.offsetYWindow}</span>$${tr('lblOffsetYHint')}</label>
                 <div class="ets-range-row"><input type="range" id="ets-offsetYWindow" min="0" max="100" value="${config.offsetYWindow}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYWindow" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
-                <label>${tr('lblOffsetYPx')}${tr('colon')}<span id="ets-offsetYPxWindow-val">${config.offsetYPxWindow || 0}</span>px</label>
+                <label>${tr('lblOffsetYPxVert')}${tr('colon')}<span id="ets-offsetYPxWindow-val">${config.offsetYPxWindow || 0}</span>px</label>
                 <div class="ets-range-row"><input type="range" id="ets-offsetYPxWindow" min="-120" max="120" step="2" value="${config.offsetYPxWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYPxWindow" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
+                <div class="ets-subhead">${tr('subPosHoriz')}</div>
+                <label>${tr('lblOffsetYHoriz')}${tr('colon')}<span id="ets-offsetYHorizWindow-val">${config.offsetYHorizWindow != null ? config.offsetYHorizWindow : 50}</span>$${tr('lblOffsetYHint')}</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetYHorizWindow" min="0" max="100" value="${config.offsetYHorizWindow != null ? config.offsetYHorizWindow : 50}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYHorizWindow" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
+                <label>${tr('lblOffsetYPxHoriz')}${tr('colon')}<span id="ets-offsetYPxHorizWindow-val">${config.offsetYPxHorizWindow || 0}</span>px</label>
+                <div class="ets-range-row"><input type="range" id="ets-offsetYPxHorizWindow" min="-120" max="120" step="2" value="${config.offsetYPxHorizWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetYPxHorizWindow" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
                 <label>${tr('lblOffsetXPx')}${tr('colon')}<span id="ets-offsetXPxWindow-val">${config.offsetXPxWindow || 0}</span>px</label>
                 <div class="ets-range-row"><input type="range" id="ets-offsetXPxWindow" min="-200" max="200" step="2" value="${config.offsetXPxWindow || 0}"><button type="button" class="ets-lock-btn" data-lock-for="ets-offsetXPxWindow" title="${tr('lblLock')}" aria-label="${tr('lblLock')}">🔓</button></div>
                 </div>
@@ -8118,6 +8387,29 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             };
         }
 
+        // 横排垂直位置独立
+        const oyHEl = panelEl.querySelector('#ets-offsetYHoriz');
+        const oyHVal = panelEl.querySelector('#ets-offsetYHoriz-val');
+        if (oyHEl && oyHVal) {
+            oyHEl.oninput = () => {
+                config.offsetYHoriz = parseInt(oyHEl.value, 10);
+                if (!isFinite(config.offsetYHoriz)) config.offsetYHoriz = 50;
+                oyHVal.textContent = config.offsetYHoriz;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+        const oyPxHEl = panelEl.querySelector('#ets-offsetYPxHoriz');
+        const oyPxHVal = panelEl.querySelector('#ets-offsetYPxHoriz-val');
+        if (oyPxHEl && oyPxHVal) {
+            oyPxHEl.oninput = () => {
+                config.offsetYPxHoriz = parseInt(oyPxHEl.value, 10) || 0;
+                oyPxHVal.textContent = config.offsetYPxHoriz;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+
         const oxPxEl = panelEl.querySelector('#ets-offsetXPx');
         const oxPxVal = panelEl.querySelector('#ets-offsetXPx-val');
         if (oxPxEl && oxPxVal) {
@@ -8147,6 +8439,27 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             wOyPxEl.oninput = () => {
                 config.offsetYPxWindow = parseInt(wOyPxEl.value, 10) || 0;
                 wOyPxVal.textContent = config.offsetYPxWindow;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+        const wOyHEl = panelEl.querySelector('#ets-offsetYHorizWindow');
+        const wOyHVal = panelEl.querySelector('#ets-offsetYHorizWindow-val');
+        if (wOyHEl && wOyHVal) {
+            wOyHEl.oninput = () => {
+                config.offsetYHorizWindow = parseInt(wOyHEl.value, 10);
+                if (!isFinite(config.offsetYHorizWindow)) config.offsetYHorizWindow = 50;
+                wOyHVal.textContent = config.offsetYHorizWindow;
+                saveConfig();
+                applyTitleStyle();
+            };
+        }
+        const wOyPxHEl = panelEl.querySelector('#ets-offsetYPxHorizWindow');
+        const wOyPxHVal = panelEl.querySelector('#ets-offsetYPxHorizWindow-val');
+        if (wOyPxHEl && wOyPxHVal) {
+            wOyPxHEl.oninput = () => {
+                config.offsetYPxHorizWindow = parseInt(wOyPxHEl.value, 10) || 0;
+                wOyPxHVal.textContent = config.offsetYPxHorizWindow;
                 saveConfig();
                 applyTitleStyle();
             };
