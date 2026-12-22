@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.94
+// @version      11.9.0.4.2.95
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.9.0.4.2.95 专用分支按本站域名守卫：跨站不再拿标签标题整句兜底抢先返回，落回通用兜底由标题区干净剧名优先；收紧爱奇艺选择器、过滤「精彩短视频/猜你喜欢」等推荐板块名，不再把板块卡片标题当剧名
 // @changelog   2026-12-22 11.9.0.4.2.94 门户首页/频道聚合页口号判为非剧名：站点品牌名开头、其后全是频道/营销词的标题（如「爱奇艺 iQIYI-热门独播剧集在线观看」「爱奇艺-漫剧频道-…」）整块不挂浮层，不再把门户口号当剧名
 // @changelog   2026-12-22 11.9.0.4.2.93 搜狐视频专用识别：优先取播放器 .player-top-info-name 干净剧名；清洗补「搜狐视频+会员/VIP/高清在线观看」站点尾巴剥离，不再把标签标题整句当剧名
 // @changelog   2026-12-22 11.9.0.4.2.92 补删 PC 端残留的搜狐整域 @exclude 行（上一轮放行时 PC 这行漏删，脚本在搜狐页完全不注入）；剧集标题浮层在搜狐视频页正常加载
 // @changelog   2026-12-22 11.9.0.4.2.91 专用分支降级链：本站专用取不到标题时依次尝试其余专用分支，全部落空再走通用兜底，单分支识别不到不再直接落空
-// @changelog   2026-12-22 11.9.0.4.2.90 风行网选集按钮识别：按 data-playback-navigation 定位当前集，读取 aria-current 高亮项编号作为集数
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -4207,7 +4207,6 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         iq: [
             '.intl-play-title', '[class*="intl-play-title" i]',
             '[class*="play-title" i]', '[class*="PlayTitle" i]',
-            '[class*="episode-title" i]', '[class*="EpisodeTitle" i]',
             '[class*="album-title" i]', '[class*="AlbumTitle" i]',
             '[class*="video-title" i]', '[class*="main-title" i]',
             '[class*="title" i] h1', 'h1',
@@ -4347,6 +4346,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const t = String(s || '').trim();
         return NOISE_SEG_EXACT.test(t) || NOISE_SEG_SUB.test(t) || NOISE_SEG_RANGE.test(t);
     }
+
+    // v10.1.11 / v11.9.0.4.2.95：推荐位/二创短视频板块名（非作品名）。JSON-LD 与各专用分支
+    // 选择器都可能误取到这类卡片标题，统一在此过滤，避免「精彩短视频/猜你喜欢」成剧名。
+    const CARD_JUNK_RE = /^(精彩短视频|精彩视频|短视频|精彩片段|精彩看点|精彩预告|预告片?|片花|花絮|正片片段|相关推荐|相关视频|推荐视频|热门视频|猜你喜欢|更多视频|视频合集)$/;
 
     // 取标题元素文本时剔除按钮/简介/详情/时长/VIP 推广等噪声子节点，避免 textContent 把
     // 「83分钟」「免费畅看VIP片」拼进剧名（年份与时长紧贴时还会被时长正则卷走）。
@@ -4851,10 +4854,6 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 比页面标题干净，标题区识别不到时用它补。深度与数量都做限制，避免在大站上扫太多脚本。
     // updateTitle 每 2 秒跑一次，JSON-LD 没必要反复解析：8 秒内复用上次结果
     const ldCache = { at: 0, info: { name: '', episode: '' } };
-
-    // v10.1.11：爱奇艺的 JSON-LD 除了正片，还塞了推荐位/短视频卡片的 VideoObject，
-    // name 会是「精彩短视频」「精彩片段」这类板块名。之前只挡了「第1集」，这些会被当兜底剧名。
-    const CARD_JUNK_RE = /^(精彩短视频|精彩视频|短视频|精彩片段|精彩看点|精彩预告|预告片?|片花|花絮|正片片段|相关推荐|相关视频|推荐视频|热门视频|猜你喜欢|更多视频|视频合集)$/;
 
     function readJsonLdInfo() {
         if (Date.now() - ldCache.at < 8000) return ldCache.info;
@@ -5945,10 +5944,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 爱奇艺国际站 www.iq.com
         // v6.8.66：页面常见「魅影神捕 > 第1集」，需同时取出剧名与集数，避免只剩「第1集」
         let raw = '';
+        // v11.9.0.4.2.95：去掉 episode-title / EpisodeTitle 这类驼峰宽子串——它们会命中
+        // 二创/推荐卡片的 episodeTitleBox（板块名「精彩短视频」），不是作品名。只留播放器头部类。
         const sels = [
             '.intl-play-title', '[class*="intl-play-title" i]',
             '[class*="play-title" i]', '[class*="PlayTitle" i]',
-            '[class*="episode-title" i]', '[class*="EpisodeTitle" i]',
             '[class*="album-title" i]', '[class*="AlbumTitle" i]',
             '[class*="video-title" i]', '[class*="main-title" i]',
             '[class*="title" i] h1', 'h1',
@@ -5958,7 +5958,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 const el = document.querySelector(sel);
                 if (!el) continue;
                 const x = titleTextWithoutNoise(el) || String(el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
-                if (x.length >= 2 && x.length <= 200 && !isJunkSource(x)) { raw = x; break; }
+                if (x.length >= 2 && x.length <= 200 && !isJunkSource(x) && !CARD_JUNK_RE.test(x)) { raw = x; break; }
             } catch (e) {}
         }
         // 再尝试从可能拆开的剧名节点取专辑名（有的布局剧名与集数不在同一节点）
@@ -5974,7 +5974,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 const el = document.querySelector(sel);
                 if (!el) continue;
                 const x = titleTextWithoutNoise(el) || String(el.textContent || '').replace(/\s+/g, ' ').trim();
-                if (x.length >= 2 && x.length <= 40 && !/^第?\s*\d+\s*[集话期章]/.test(x) && !isJunkSource(x)) {
+                if (x.length >= 2 && x.length <= 40 && !/^第?\s*\d+\s*[集话期章]/.test(x) && !isJunkSource(x) && !CARD_JUNK_RE.test(x)) {
                     albumHint = x;
                     break;
                 }
@@ -6060,9 +6060,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 || String(location.href || '').match(/[?&](?:episode|ep)=0*(\d{1,4})\b/i);
             if (um) episode = '第' + parseInt(um[1], 10) + '集';
         }
-        if (title.length < 2) title = '';
-        // 最终若仍无剧名但有 albumHint，用它
-        if (!title && albumHint) title = albumHint;
+        if (title.length < 2 || CARD_JUNK_RE.test(title)) title = '';
+        // 最终若仍无剧名但有 albumHint，用它（albumHint 同样排除板块名）
+        if (!title && albumHint && !CARD_JUNK_RE.test(albumHint)) title = albumHint;
         return { title, episode };
     }
 
@@ -6501,12 +6501,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // v6.8.15：B站 / YouTube 专用源；其它站在通用路径末尾同样精简营销长标题
         // 专用分支降级链：本站专用优先，取不到标题再依次尝试其余专用分支；全部落空才走通用兜底
         const siteKey = pickSiteKey();
+        // v11.9.0.4.2.95：每个专用分支只在本站域名下生效。跨站时分支内部常拿 document.title
+        // 兜底返回整句营销标题，会抢先跳过通用兜底的「标题区干净剧名优先」。非本站直接判空，
+        // 让降级链落到通用兜底。
         const SPECIAL_SOURCES = [
-            { key: 'bilibili', fn: getBilibiliSpecialInfo },
-            { key: 'youtube', fn: getYoutubeSpecialInfo },
-            { key: 'wetv', fn: getWetvSpecialInfo },
-            { key: 'yangshipin', fn: getYangshipinSpecialInfo },
-            { key: 'iq', fn: getIqSpecialInfo }
+            { key: 'bilibili', fn: getBilibiliSpecialInfo, hostRe: /(^|\.)bilibili\.com$/ },
+            { key: 'youtube', fn: getYoutubeSpecialInfo, hostRe: /(^|\.)youtube\.com$|(^|\.)youtu\.be$/ },
+            { key: 'wetv', fn: getWetvSpecialInfo, hostRe: /(^|\.)wetv\.(vip|com)$/ },
+            { key: 'yangshipin', fn: getYangshipinSpecialInfo, hostRe: /yangshipin\.cn$/ },
+            { key: 'iq', fn: getIqSpecialInfo, hostRe: /(^|\.)iq\.com$/i }
         ];
         const tryOrder = [siteKey, ...SPECIAL_SOURCES.map(s => s.key).filter(k => k !== siteKey)];
         for (const key of tryOrder) {
@@ -6514,6 +6517,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             if (!cfg) continue;
             let sp = null;
             try { sp = cfg.fn(); } catch (e) { sp = null; }
+            // 非本站域名：专用分支结果作废，继续降级链
+            if (cfg.hostRe && sp && sp.title && !cfg.hostRe.test(location.hostname || '')) sp = null;
             if (!sp || !sp.title) continue;
             if (!sp.episode) {
                 const unit = unitHintOf(document.title) || '集';
