@@ -184,6 +184,18 @@
     ].join("\n");
     (document.head || document.documentElement).appendChild(rainbowStyleTag);
 
+    // v11.2.0.2.8：时区块树样式——日期 / 时间固定，分类段放不下时内部走马灯
+    const vfcBlockStyleTag = document.createElement("style");
+    vfcBlockStyleTag.textContent = [
+        ".vt-timer { display: flex; flex-wrap: nowrap; align-items: baseline; column-gap: 14px; }",
+        ".vt-z { display: inline-flex; flex: 0 0 auto; align-items: baseline; white-space: nowrap; }",
+        ".vt-z-date, .vt-z-clock { flex: 0 0 auto; white-space: nowrap; }",
+        ".vt-z-mids { display: inline-block; flex: 0 1 auto; overflow: hidden; white-space: nowrap; vertical-align: baseline; max-width: 60vw; }",
+        ".vt-z-track { display: inline-block; white-space: nowrap; will-change: transform; }",
+        ".vt-z-seg { display: inline-block; white-space: nowrap; padding-right: 16px; }",
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(vfcBlockStyleTag);
+
     // 开/关渐变字：元素自带的 color / textShadow 由上面那条 CSS（!important）接管
     function applyRainbow(el, on) {
         if (!el) return;
@@ -2333,7 +2345,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             "border-radius: 4px",
             "line-height: 1.15em",
             "user-select: none",
-            "white-space: pre-wrap",
+            "white-space: nowrap",
             "direction: ltr",
             "height: min-content",
             "letter-spacing: 0.5px",
@@ -2422,9 +2434,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         if (width > 0) {
             timeBar.style.maxWidth = Math.max(0, width - space * 2) + "px";
         }
-        // v1.0.5：多时区横向单列、按锚点向两侧延伸；超宽先缩字号（下限基准 55%/9px），缩到下限才回多行
-        const fitRes = fitTagSingleLine(timeBar, tagFontSize, Math.max(0, width - space * 2));
-        tagFontSize = fitRes.fs;
+        // v11.2.0.2.8：块树布局——日期 / 时间固定，分类段放不下时内部走马灯；不再按整串缩字号
         vfcRenderFs = tagFontSize;
         timeBar.style.fontSize = tagFontSize + "px";
         timeBar.style.direction = "ltr";
@@ -3840,15 +3850,15 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
 
     // 底部条里一段 = 一个时区：「名称 阳历日期 阴历 周几 时:分:秒 天气」
     // 手机端与桌面端统一使用完整通用样式；可通过设置关闭日期/星期/农历/时区名称
-    function zoneLineText(zone, date) {
+    // v11.2.0.2.8：单时区拆成「日期 / 分类段 / 时间」三段；日期与时间固定，分类段放不下时走马灯
+    function zoneSegs(zone, date) {
         const o = zoneParts(zone, date);
         const clock = o.hour + ":" + o.minute + (showSecond ? ":" + o.second : "");
         const w = weatherShow ? weatherOf(zone) : "";
-        const lu = (showLunar ? lunarOf(zone, date) : "");
+        const lu = showLunar ? lunarOf(zone, date) : "";
         // v11.2.0：节日 / 节气 / 数九 / 数伏，地区跟随天气城市
         const fest = vfcFestivalOf(zone, date);
         const namePart = hideZoneName ? "" : (zone.name || "");
-        // 日期始终在列首、时间始终在列尾；中间按「名称 → 阴历 → 节日 → 周几 → 天气」依次轮换
         const datePart = showDate ? (o.year + "-" + o.month + "-" + o.day) : "";
         const mids = [];
         if (namePart) mids.push(namePart);
@@ -3856,46 +3866,115 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         if (fest) mids.push(fest);
         if (showWeekday) mids.push(o.weekday);
         if (w) mids.push(w);
-        const staticText = [datePart].concat(mids, [clock]).filter(Boolean).join(" · ");
-        // 轮显：每个时区只有一列，日期 / 时间固定；中间排满后每 30 秒换一组
-        if (!catCycle || mids.length < 2) return staticText;
-        const fs = vfcRenderFs > 0 ? vfcRenderFs : (IS_MOBILE ? 15 : 18);
-        const avail = vfcCycleAvail();
-        const pages = [];
-        let cur = [];
-        for (let i = 0; i < mids.length; i++) {
-            const test = cur.concat([mids[i]]);
-            const line = [datePart].concat(test, [clock]).filter(Boolean).join(" · ");
-            if (cur.length && vfcTextWidth(line, fs) > avail) {
-                pages.push(cur);
-                cur = [mids[i]];
-            } else {
-                cur = test;
+        return { date: datePart, mids: mids, clock: clock };
+    }
+
+    // 整串拼接：网页悬浮时钟仍用多行静态文本；顶栏 / 底栏改用 zoneSegs 块树
+    function zoneLineText(zone, date) {
+        const s = zoneSegs(zone, date);
+        return [s.date].concat(s.mids, [s.clock]).filter(Boolean).join(" · ");
+    }
+
+    // 把单个时区块（.vt-z）填成「日期 / 分类段 / 时间」三段；复用已有子节点，保留走马灯位移
+    function fillZoneBlock(z, s) {
+        var dEl = z.querySelector(":scope > .vt-z-date");
+        if (s.date) {
+            if (!dEl) {
+                dEl = document.createElement("span");
+                dEl.className = "vt-z-date";
+                z.insertBefore(dEl, z.querySelector(":scope > .vt-z-mids") || z.querySelector(":scope > .vt-z-clock"));
             }
+            dEl.textContent = s.date;
+        } else if (dEl) {
+            dEl.parentNode.removeChild(dEl);
         }
-        if (cur.length) pages.push(cur);
-        if (pages.length <= 1) return staticText;
-        const idx = Math.floor((Date.now() - VFC_CYCLE_EPOCH) / VFC_CYCLE_MS) % pages.length;
-        return [datePart].concat(pages[idx], [clock]).filter(Boolean).join(" · ");
+
+        var mEl = z.querySelector(":scope > .vt-z-mids");
+        if (s.mids.length) {
+            if (!mEl) {
+                mEl = document.createElement("span");
+                mEl.className = "vt-z-mids";
+                var tr0 = document.createElement("span");
+                tr0.className = "vt-z-track";
+                mEl.appendChild(tr0);
+                z.insertBefore(mEl, z.querySelector(":scope > .vt-z-clock"));
+            }
+            var tr = mEl.firstChild;
+            var segs = tr.querySelectorAll(":scope > .vt-z-seg");
+            if (segs.length < 2) {
+                tr.textContent = "";
+                var a = document.createElement("span"); a.className = "vt-z-seg"; tr.appendChild(a);
+                var b = document.createElement("span"); b.className = "vt-z-seg"; tr.appendChild(b);
+                segs = tr.querySelectorAll(":scope > .vt-z-seg");
+            }
+            var txt = s.mids.join(" · ");
+            segs[0].textContent = txt;
+            segs[1].textContent = txt;
+        } else if (mEl) {
+            mEl.parentNode.removeChild(mEl);
+        }
+
+        var cEl = z.querySelector(":scope > .vt-z-clock");
+        if (!cEl) {
+            cEl = document.createElement("span");
+            cEl.className = "vt-z-clock";
+            z.appendChild(cEl);
+        }
+        cEl.textContent = s.clock;
+    }
+
+    // 按时区流式横向填充容器（顶栏 / 底栏共用）；块依次后接，不折行
+    function renderZoneBlocks(container, date) {
+        var zones = getZones();
+        vfcCycleShare = zones.length;
+        while (container.childNodes.length > zones.length) container.removeChild(container.lastChild);
+        zones.forEach(function (zone, i) {
+            var z = container.childNodes[i];
+            if (!z) {
+                z = document.createElement("span");
+                z.className = "vt-z";
+                container.appendChild(z);
+            }
+            fillZoneBlock(z, zoneSegs(zone, date));
+        });
+    }
+
+    // ---- 分类段走马灯：单向右→左，放不下才滚；放得下保持静止 ----
+    var vfcMqRaf = 0, vfcMqLast = 0;
+    function vfcMarqueeTick(now) {
+        var dt = Math.min(0.05, (now - vfcMqLast) / 1000 || 0);
+        vfcMqLast = now;
+        if (catCycle) {
+            var boxes = document.querySelectorAll(".vt-z-mids");
+            Array.prototype.forEach.call(boxes, function (box) {
+                var track = box.firstChild;
+                if (!track) return;
+                var view = box.clientWidth || 0;
+                var seg = track.querySelector(":scope > .vt-z-seg");
+                var segW = seg ? seg.getBoundingClientRect().width : track.getBoundingClientRect().width;
+                if (!view || segW <= view + 1) {
+                    track.style.transform = "translateX(0)";
+                    track.__vtX = 0;
+                    return;
+                }
+                var cycle = segW + 16;
+                var x = (track.__vtX || 0) + cycleSpeed * dt;
+                if (x >= cycle) x -= cycle;
+                track.__vtX = x;
+                track.style.transform = "translateX(" + (-x) + "px)";
+            });
+        }
+        vfcMqRaf = requestAnimationFrame(vfcMarqueeTick);
+    }
+    function vfcMarqueeStart() {
+        if (vfcMqRaf) return;
+        vfcMqLast = performance.now();
+        vfcMqRaf = requestAnimationFrame(vfcMarqueeTick);
     }
 
     function paintBottomBar(bar, date, fontHookTarget) {
         if (!bar) return;
-        const zones = getZones();
-        vfcCycleShare = zones.length;
-        while (bar.childNodes.length > zones.length) bar.removeChild(bar.lastChild);
-        zones.forEach((zone, i) => {
-            let span = bar.childNodes[i];
-            if (!span) {
-                span = document.createElement("span");
-                span.style.whiteSpace = "nowrap";
-                bar.appendChild(span);
-            }
-            // v1.0.4：单行排列，每项按自身宽度占位（不被 flex 压缩），好按总宽定字号
-            span.style.flex = "0 0 auto";
-            const text = zoneLineText(zone, date);
-            if (span.textContent !== text) span.textContent = text;
-        });
+        renderZoneBlocks(bar, date);
         if (bar.style.display !== "flex") bar.style.display = "flex";
         // v1.0.3：底部条背景固定纯透明，不跟全局「背景色 / 背景透明度」，样式签名也不再包含 bgColor
         const sig = [fontColor, barOpacity, fontStyle, fontCustom, onlineFont ? 1 : 0,
@@ -3923,12 +4002,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                 }).catch(function () {});
             }
         }
-        fixBottomBarWidths(bar, zones, [bar.style.fontSize, fontStack(fontStyle), onlineFont ? 1 : 0].join("|"));
-        // v1.0.4：整条单行、以屏幕中心为锚点向两侧展开；放不下先缩字号，缩到下限才回退换行
-        const baseFs = bar.__vtBaseFs || parseFloat(bar.style.fontSize) || 12;
-        const fitKey = [baseFs, zones.map(function (z) { return bottomBarProbe(zoneLineText(z, date)); }).join("|"),
-            window.innerWidth || document.documentElement.clientWidth || 0, IS_MOBILE ? 1 : 0].join("||");
-        fitBottomBarLine(bar, baseFs, fitKey);
+        // v11.2.0.2.8：块树布局下分类段内部走马灯兜底，不再按整串探针锁宽 / 缩字号
     }
     function updateBottomBar(date) {
         if (!document.body) return;
@@ -4030,23 +4104,20 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     function setTimer(){
         function tick(){
             if (!document.hidden) {
-                var text = formatClock(new Date());
-                var tagText = formatClockInline(new Date());
+                var now = new Date();
+                var text = formatClock(now);
                 var anyVisible = false;
                 var videoList = document.getElementsByTagName('video');
                 for (var i = 0; i < videoList.length; i++) {
                     var video = videoList[i];
                     var timeBar = ensureTimer(video);
                     if (!timeBar) continue;
-                    if (timeBar.textContent !== tagText) {
-                        timeBar.textContent = tagText;
-                    }
-                    fixTagWidth(timeBar, tagText);
+                    renderZoneBlocks(timeBar, now);
                     changeTag(video);
                     if (timeBar.style.display !== "none") anyVisible = true;
                 }
                 updatePageClock(text, anyVisible);
-                updateBottomBar(new Date());
+                updateBottomBar(now);
                 refreshWeather();
             }
             // 对齐到下一个整秒再跑：setInterval(1000) 会累积漂移，秒数会偶发跳一下
@@ -4060,13 +4131,11 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         if (document.hidden || vtTick === null) return;
         // 不打断原有定时器，只补一次立即刷新
         var text = formatClock(new Date());
-        var tagText = formatClockInline(new Date());
         var videoList = document.getElementsByTagName('video');
         for (var i = 0; i < videoList.length; i++) {
             var video = videoList[i];
             if (!video.__vtTimer) continue;
-            video.__vtTimer.textContent = tagText;
-            fixTagWidth(video.__vtTimer, tagText);
+            renderZoneBlocks(video.__vtTimer, new Date());
             changeTag(video);
         }
         updateBottomBar(new Date());
@@ -4130,6 +4199,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
 
     // 启动计时器
     setTimer();
+    vfcMarqueeStart();
 
     // 移动设置窗口
     // 拖动面板：Pointer Events 同时覆盖鼠标 / 触屏，配合 title 上的 touch-action:none，
@@ -4218,41 +4288,15 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         return s.color !== '';
     }
 
-    // ---- 临时诊断：轮显未触发定位（验收后移除）----
+    // ---- 临时诊断：块树 / 走马灯定位（验收后移除）----
     function __vfcDebug() {
         const zones = getZones();
         const date = new Date();
-        const fs = vfcRenderFs > 0 ? vfcRenderFs : (IS_MOBILE ? 15 : 18);
-        const avail = vfcCycleAvail();
         const rows = zones.map(function (z) {
-            const o = zoneParts(z, date);
-            const clock = o.hour + ":" + o.minute + (showSecond ? ":" + o.second : "");
-            const w = weatherShow ? weatherOf(z) : "";
-            const lu = showLunar ? lunarOf(z, date) : "";
-            const fest = vfcFestivalOf(z, date);
-            const namePart = hideZoneName ? "" : (z.name || "");
-            const datePart = showDate ? (o.year + "-" + o.month + "-" + o.day) : "";
-            const mids = [];
-            if (namePart) mids.push(namePart);
-            if (lu) mids.push(lu);
-            if (fest) mids.push(fest);
-            if (showWeekday) mids.push(o.weekday);
-            if (w) mids.push(w);
-            const staticText = [datePart].concat(mids, [clock]).filter(Boolean).join(" · ");
-            // 复刻 zoneLineText 分页判定，输出分组与分支
-            const pages = []; let cur = [];
-            for (let i = 0; i < mids.length; i++) {
-                const test = cur.concat([mids[i]]);
-                const line = [datePart].concat(test, [clock]).filter(Boolean).join(" · ");
-                if (cur.length && vfcTextWidth(line, fs) > avail) { pages.push(cur); cur = [mids[i]]; } else { cur = test; }
-            }
-            if (cur.length) pages.push(cur);
-            const branch = (!catCycle || mids.length < 2) ? 'off' : (pages.length <= 1 ? 'single' : 'cycle');
+            const s = zoneSegs(z, date);
             return {
-                name: z.name, tz: z.tz, mids: mids,
-                staticText: staticText,
-                wFs: Math.round(vfcTextWidth(staticText, fs)),
-                docs: { pages: pages.length, groups: pages, branch: branch }
+                name: z.name, tz: z.tz, date: s.date, mids: s.mids, clock: s.clock,
+                staticText: [s.date].concat(s.mids, [s.clock]).filter(Boolean).join(" · ")
             };
         });
         const domOf = function (el) {
@@ -4263,14 +4307,30 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                 scrollH: el.scrollHeight, children: el.childNodes.length, text: el.textContent
             };
         };
+        const midsOf = function (el) {
+            if (!el) return [];
+            return Array.prototype.map.call(el.querySelectorAll(".vt-z-mids"), function (box) {
+                var track = box.firstChild;
+                var seg = track && track.querySelector(":scope > .vt-z-seg");
+                return {
+                    view: box.clientWidth,
+                    segW: seg ? Math.round(seg.getBoundingClientRect().width) : 0,
+                    scroll: track ? track.style.transform : ""
+                };
+            });
+        };
         const vids = Array.prototype.slice.call(document.getElementsByTagName('video'));
-        const tags = vids.map(function (v) { return domOf(v.__vtTimer); }).filter(Boolean);
+        const tags = vids.map(function (v) {
+            var d = domOf(v.__vtTimer);
+            if (d) d.mids = midsOf(v.__vtTimer);
+            return d;
+        }).filter(Boolean);
         return {
-            flags: { catCycle: catCycle, autoShrink: autoShrink, showDate: showDate, showWeekday: showWeekday, showLunar: showLunar, weatherShow: weatherShow, showFestival: showFestival, showTerm: showTerm, showFu: showFu, hideZoneName: hideZoneName, showSecond: showSecond },
-            share: vfcCycleShare, avail: vfcCycleAvail(), innerW: window.innerWidth,
+            flags: { catCycle: catCycle, autoShrink: autoShrink, showDate: showDate, showWeekday: showWeekday, showLunar: showLunar, weatherShow: weatherShow, showFestival: showFestival, showTerm: showTerm, showFu: showFu, hideZoneName: hideZoneName, showSecond: showSecond, cycleSpeed: cycleSpeed },
+            share: vfcCycleShare, innerW: window.innerWidth,
             fsSmall: fontSize_small, pageFs: pageFontSize, bottomFs: bottomFontSize,
             rows: rows,
-            dom: { bar: domOf(getBottomBarEl()), pageClock: domOf(getPageClock()), tags: tags }
+            dom: { bar: domOf(getBottomBarEl()), barMids: midsOf(getBottomBarEl()), pageClock: domOf(getPageClock()), tags: tags }
         };
     }
     try {
