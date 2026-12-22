@@ -3653,7 +3653,7 @@ function __mkMPanel(key, titleText) {
     let weatherLastCheck = 0;
     const WEATHER_CHECK_GAP = 30 * 1000; // 每 30 秒才检查一次，不必每秒遍历时区
     function refreshWeather(force) {
-        if (!weatherShow || typeof fetch !== "function" || !document.body) return;
+        if ((!weatherShow && !showPreview) || typeof fetch !== "function" || !document.body) return;
         if (document.hidden) return;
         const now = Date.now();
         if (!force && weatherLastCheck && (now - weatherLastCheck) < WEATHER_CHECK_GAP) return;
