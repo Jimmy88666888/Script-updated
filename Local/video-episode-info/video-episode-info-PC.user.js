@@ -4644,8 +4644,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 播放页无障碍/骨架占位，绝不能当剧名（ODC 的 h1.screen-reader-text「观看剧集」是典型）
     const PLACEHOLDER_TITLE_RE = /^(观看剧集|观看影片|观看视频|播放页|剧集详情|影片详情|视频详情|Watch\s*(Episode|Movie|Now|Video)?|Episode\s*Detail|Loading\.?\.?\.?)$/i;
     // 门户首页/频道聚合页口号：以站点品牌名开头，其后全是频道/营销词，没有具体作品名（如「爱奇艺 iQIYI-热门独播剧集在线观看」）
-    const PORTAL_BRAND_RE = /^(爱奇艺|iQIYI|iQ\.com|iq\.com|腾讯视频|优酷|youku|优酷视频|哔哩哔哩|bilibili|bili|芒果tv|mgtv|搜狐视频|乐视|乐视视频|网易视频|腾讯)$/i;
-    const PORTAL_CHANNEL_RE = /^(热门|独播|热播|热播榜|推荐|剧集|电视剧|电视剧集|漫剧|动漫|综艺|纪录片|在线观看|在线播放|在线|免费观看|免费在线观看|免费|高清|正版|正版高清|大片|影视|影视大全|影院|片库|片单|频道|栏目|分类|榜单|排行榜|大全|全集|更新|新片|新片大片|视频网站|在线视频网站|平台|独播剧集|热门独播|热门剧集|热门影视|热门视频|热门大片|热播剧集|热播影视|独播影视|独播大片)*$/i;
+    // 前缀正则判断标题是否以品牌开头；整段正则用于剥离开头的品牌段
+    const PORTAL_BRAND_EXACT_RE = /^(爱奇艺|iQIYI|iQ\.com|iq\.com|腾讯视频|优酷|youku|优酷视频|哔哩哔哩|bilibili|bili|芒果tv|mgtv|搜狐视频|乐视|乐视视频|网易视频|腾讯)$/i;
+    const PORTAL_BRAND_RE = /^(爱奇艺|iQIYI|iQ\.com|iq\.com|腾讯视频|优酷|youku|优酷视频|哔哩哔哩|bilibili|bili|芒果tv|mgtv|搜狐视频|乐视|乐视视频|网易视频|腾讯)/i;
+    const PORTAL_CHANNEL_RE = /^(热门|独播|热播|热播榜|推荐|剧集|电视剧|电视剧集|漫剧|动漫|综艺|纪录片|电影|电影片|在线观看|在线播放|在线|免费观看|免费在线观看|免费|高清|正版|正版高清|大片|影视|影视大全|影院|片库|片单|频道|栏目|分类|榜单|排行榜|大全|全集|更新|新片|新片大片|视频网站|在线视频网站|平台|独播剧集|热门独播|热门剧集|热门影视|热门视频|热门大片|热播剧集|热播影视|独播影视|独播大片)*$/i;
     const BARE_SITE_NAMES = new Set(['爱奇艺', 'iqiyi', '腾讯视频', 'v.qq', '优酷', 'youku', '搜狐视频',
         '哔哩哔哩', 'bilibili', 'bili', '芒果tv', 'mgtv', 'netflix', 'youtube', 'ondemandchina', 'odc影视', 'odc',
         '酷播', 'kubb', 'kubb.tv', 'iq', 'iq.com', 'iqiyi', 'iqiyi.com', 'wetv', 'wetv.vip', 'wetv.com',
@@ -4660,7 +4662,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (PORTAL_BRAND_RE.test(t)) {
             const segs = t.split(/[-—|_|\s]+/).filter(Boolean);
             let bi = 0;
-            while (bi < segs.length && PORTAL_BRAND_RE.test(segs[bi])) bi++;
+            while (bi < segs.length && PORTAL_BRAND_EXACT_RE.test(segs[bi])) bi++;
             const rest = segs.slice(bi).join('');
             if (!rest || PORTAL_CHANNEL_RE.test(rest)) return true;
         }
