@@ -4194,7 +4194,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 选集容器：CSS Module 下大小写混用（superAlbumEpisodes / videolist_xxx），一律加 i 忽略大小写
     const EPISODE_BOX_SEL = '[class*="episode" i],[class*="anthology" i],[class*="videolist" i],[class*="video-list" i],' +
         '[class*="album" i],[class*="series" i],[class*="catalog" i],[class*="select-list" i],' +
-        '[class*="chooselist" i],[class*="choose-list" i],[class*="cap-list" i],[class*="ep-list" i]';
+        '[class*="chooselist" i],[class*="choose-list" i],[class*="cap-list" i],[class*="ep-list" i],' +
+        '[data-playback-navigation="episode"]';
     const ACTIVE_TOKENS = new Set(['active', 'selected', 'current', 'cur', 'playing', 'checked',
         'on', 'now', 'is-active', 'is-play', 'play-on', 'highline', 'highlight', 'playing-now']);
 
