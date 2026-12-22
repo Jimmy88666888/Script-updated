@@ -4,17 +4,17 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.2.11
+// @version      11.2.0.2.12
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，达到类型数即左右滚动。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.2.0.2.12 走马灯跳过隐藏 / 零宽时区块，段宽为 0 不参与滚动，避免周期为 0 导致位移无限累积、全屏显示时错位
 // @changelog   2026-12-22 11.2.0.2.11 走马灯窗口按日期与时间之间的区间裁切：日期、时间固定槽位不被分类段覆盖，分类段只在中间窗口内循环补位；诊断补出日期/分类/时间三段实测宽度
 // @changelog   2026-12-22 11.2.0.2.10 修复分类段走马灯：滚动时窗口钉到单份段宽、双份循环补位不露白，静止只留一份不再重复显示；循环周期按一份宽计算
 // @changelog   2026-12-22 11.2.0.2.9 滚动触发改为按自定义类型数阈值（最少 2 类）：节日/节气/数九数伏/星期/时区名各自成类，够类数即滚、与单列是否放得下无关；移除旧 30″ 轮显开关、边距与缩字号下限设置及相关死代码
 // @changelog   2026-12-22 11.2.0.2.8 顶栏/底栏改时区流式分列块树：日期与时间固定，其余分类段单向右→左走马灯（放不下才滚、放得下静止），滚速 px/s 可调（默认 60，10–300）；网页悬浮时钟保持多行静态
-// @changelog   2026-12-22 11.2.0.2.7 字号五档合并为一项「顶端字号」基准值，其余四档按基准等比派生；网页字号、底部条字号保留独立可调
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -3764,6 +3764,12 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             var segs = track.querySelectorAll(":scope > .vt-z-seg");
             var seg = segs[0] || track.querySelector(":scope > .vt-z-seg");
             var segW = seg ? seg.getBoundingClientRect().width : track.getBoundingClientRect().width;
+            // 隐藏（未挂载 / 宽 0）或段宽为 0 时不参与滚动，位移归零，避免周期为 0 导致位移无限累积错位
+            if (box.offsetParent === null || box.clientWidth === 0 || segW <= 0) {
+                track.style.transform = "translateX(0)";
+                track.__vtX = 0;
+                return;
+            }
             if (!box.__vtRoll) {
                 track.style.transform = "translateX(0)";
                 track.__vtX = 0;
