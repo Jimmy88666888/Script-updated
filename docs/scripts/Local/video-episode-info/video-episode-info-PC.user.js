@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.79
+// @version      11.9.0.4.2.81
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.9.0.4.2.81 央视频 yangshipin.cn 适配：剧名取播放器信息条 .video-main-l-title，集号取选集选中项并按「下一集 第N集」回推当前集；通用分支把站点口号（有品质的视频社交媒体）与央视频品牌名判为噪声，不再当剧名
+// @changelog   2026-12-22 11.9.0.4.2.80 悬浮面板新增「显示副标题」开关（竖排/横排通用）；≥4 位数字与日期整列逐字各占一格，不再并成一字位；隐藏副标时把日期/集数/期数/季数等编号后缀补到副标位置，无剧名的长标题按符号均分两侧
 // @changelog   2026-12-21 11.9.0.4.2.79 iq.com 适配：选集高亮项若是「播放列表 1-26」「全26集」这类列表范围控件则跳过，不再当副标，标题恢复竖排；通用分支副标读取/清理、选集整句读取统一判除列表控件噪声段
 // @changelog   2026-12-21 11.9.0.4.2.78 WeTV 适配：新增 wetv 站点专用识别（侧栏剧名与 h1 集号、标签标题兜底，不再读带「免费观看 中文字幕 | WeTV」营销尾巴的 og:title），副标不再误取该尾巴，标题恢复竖排并左侧剧名、右侧集数左右分列
 // @changelog   2026-12-21 11.9.0.4.2.77 无剧名的纯叙述长标题按符号均分两列：分段界纳入两侧空格的连字符（英文「A - B」），横排/竖排都把前后两段分落左右两侧，词内连字符（Spider-Man）不被切开
-// @changelog   2026-12-21 11.9.0.4.2.76 横排判定按英文单词长度：少于 3 字母短词（up/pv/op/TV/Op 等）不算外文、不拖成横排，出现 ≥3 字母英文单词才转横排，横排左右仍按主/副分组；诊断面板非爱奇艺站点不再误跑 iq 专用函数、消除串台显示
-// @changelog   2026-12-21 11.9.0.4.2.75 修B站番剧集数丢失：epInfo 优先取含数字字段（index/i），不再被无数字的当期小标题顶掉；集数回退到播放器顶部标题与 document.title 提取，播内当期小标题补为副标
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -857,7 +857,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         displayMode: 'both',
         // v6.7：侧边默认只显示「剧名+数字集数」（红日第一集 → 红日1），单列显示；关闭后回到两列旧样式。
         compactEp: true,
-        showSubtitle: true, // v11.9.0.4.2.80：显示副标题；有副标时日期/集数/季数/期数移到剧名一侧，不显示时还原到副标侧占位
+        showSubtitle: true, // v11.9.0.4.2.80：显示副标题（当期小标题单独成列）；关闭时不显示小标题，只把日期/集数/期数/季数等后缀补到副标位置
         customText: '',
         customTextEnabled: false, // v10.1.7：只有本次升级后自己填的文字才算数
         offsetY: 50,
@@ -2674,6 +2674,28 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return BR_ONE_RE.test(chars.slice(i, i + 3).join('')) ? 3 : 0;
     }
 
+    // v11.9.0.4.2.80：日期等长数字列整列逐字占格 —— 在布局内部文本里插入断串标记
+    //（0 格、不显示），让「2~3 位合一个字位」不再作用到日期上；≥4 位数字串本身也逐字各占一格。
+    const CELL_BREAK = '\u0002';
+    function breakDateDigits(s) {
+        return String(s == null ? '' : s).replace(
+            /\d{4}\s*[-/.年]\s*\d{1,2}(?:\s*[-/.月]\s*\d{1,2}\s*日?)?/g,
+            (m0) => m0.split('').join(CELL_BREAK)
+        );
+    }
+    function stripCellBreak(s) {
+        return String(s == null ? '' : s).split(CELL_BREAK).join('');
+    }
+    // 编号后缀去重：日期/集数/期数/季数已在副标后缀里时，不再重复补集数格
+    function sameIndexSuffix(a, b) {
+        const norm = (x) => String(x == null ? '' : x)
+            .replace(/[\s\u200b-\u200f\u2060\u2061\ufeff]+/g, '')
+            .replace(/0+(?=\d)/g, '');
+        const x = norm(a), y = norm(b);
+        if (!x || !y) return false;
+        return x === y || x.indexOf(y) >= 0 || y.indexOf(x) >= 0;
+    }
+
     function verticalCellCount(text) {
         // v6.8.20：合并模式下尾部两位集数（01/12…）整体按 1 字格计，与显示层压缩一致
         // v10.1.19：空白换成占位符而不是直接删 —— 否则「4K HD」会被粘成 5 个字符的长串，
@@ -2683,7 +2705,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         let s = String(text == null ? '' : text);
         const subCut = s.indexOf('\u2061');
         if (subCut >= 0) s = s.slice(0, subCut);
-        s = s
+        s = breakDateDigits(s)
             .replace(/[\u200b-\u200f\u2060\u2061\ufeff]+/g, '')
             .replace(/\s+/g, '\u0001');
         if (!s) return 0;
@@ -2703,7 +2725,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         // 长串（iPhone、1080P）仍按每字符计，保证折列点不被算错。
         for (let ci = 0; ci < cellChars.length; ci++) {
             const ch = cellChars[ci];
-            if (ch === '\u0001') continue; // 空白占位：0 格，只用来断开字母数字串
+            if (ch === '\u0001' || ch === CELL_BREAK) continue; // 空白/日期断串占位：0 格
             // v10.1.20：「（上）/《兰》/【2】」这类括号单字整体按 1 格计
             if (combine && bracketRunAt(cellChars, ci)) {
                 cells += 1;
@@ -2714,7 +2736,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 let cj = ci;
                 while (cj < cellChars.length && /[A-Za-z0-9]/.test(cellChars[cj])) cj++;
                 const run = cj - ci;
-                cells += (run >= 2 && run <= 3) ? 1 : run * (upright ? 1 : 0.58);
+                // v11.9.0.4.2.80：只有 2~3 位合 1 格；≥4 位长编号/日期号逐字 1 格，不随竖立开关缩格
+                cells += (run >= 2 && run <= 3) ? 1 : run;
                 ci = cj - 1;
                 continue;
             }
@@ -2958,11 +2981,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (!s) return;
         const isVert = config.layout === 'vertical';
         if (!isVert) {
-            container.appendChild(document.createTextNode(s));
+            container.appendChild(document.createTextNode(stripCellBreak(s)));
             return;
         }
         const symMixed = config.uprightDigits === false;
         const combine = config.combineShortWords !== false;
+        const src = breakDateDigits(s);
         // v10.1.19：按「字母数字串 / 纯符号串 / 其它」切段。
         // 2~3 个字符的字母数字串（4K、3D、HD、S1）用 text-combine-upright 压进一个汉字位，
         // 仍留在竖排流里（不横躺、不另起列）；纯符号仍按 uprightDigits 决定是否 mixed。
@@ -2997,9 +3021,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             span.textContent = txt;
             container.appendChild(span);
         };
-        const chars = Array.from(s);
+        const chars = Array.from(src);
         for (let ci = 0; ci < chars.length; ci++) {
             const ch = chars[ci];
+            // v11.9.0.4.2.80：日期断串标记 —— 断开字母数字串，本身不显示、不占格
+            if (ch === CELL_BREAK) { flush(); continue; }
             // v11.9.0.4.2.23：「（上）/《兰》/【2】」整组横压进一个汉字位（与 verticalCellCount / verticalUnits 同口径）
             if (combine) {
                 const blen = bracketRunAt(chars, ci);
@@ -4131,6 +4157,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             'div.play-sidebar__title', '[class*="play-sidebar__title" i]',
             '[class*="play-sidebar" i] [class*="title" i]',
         ],
+        // 央视频 www.yangshipin.cn：播放器信息条 .video-main-l-title 是干净剧名（「主角」），
+        // 下方 .title.overflow-1 同值；标签标题只是站点口号「央视频 - 有品质的视频社交媒体」，
+        // 左侧导航「推荐/电视/赛事…」和分集提要列表都是噪声，不能当剧名。
+        yangshipin: [
+            '.video-main-l-title', '[class*="video-main-l-title" i]',
+            'div.title.overflow-1', '[class*="video-main-l" i] [class*="title" i]',
+        ],
         // v6.0 全站通用：未知站点没有专属选择器，用一组“播放页常见”的宽泛选择器兜底。
         // 误伤由 isJunkSource / cleanTitle 的噪音过滤收住；完全识别不到就整块隐藏，不留空框。
         generic: [
@@ -4139,7 +4172,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             '.hl-ma-title', '.myui-player__title', '.stui-player__title',
             '[class*="player__title" i]', '[class*="player-title" i]',
             // 通用
-            '[itemprop="name"]', '[class*="video-title" i]', '[class*="videotitle" i]',
+            '[itemprop="name"]', '[class*="video-main-l-title" i]',
+            '[class*="video-title" i]', '[class*="videotitle" i]',
             '[class*="media-title" i]', '[class*="movie-title" i]',
             '[class*="ProgramDetail" i] h2', '.ProgramDetail__titleAndMeta h2',
             '.video-title', '.player-title', '.title h1', '[class*="title" i] h1',
@@ -4152,6 +4186,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (/iqiyi\.com/.test(h)) return 'iqiyi';
         if (/(^|\.)iq\.com$/i.test(h)) return 'iq';
         if (/(^|\.)wetv\.(vip|com)$/i.test(h)) return 'wetv';
+        if (/(^|\.)yangshipin\.cn$/i.test(h)) return 'yangshipin';
         if (/v\.qq\.com/.test(h)) return 'qq';
         if (/youku\.com/.test(h)) return 'youku';
         if (/bilibili\.com/.test(h)) return 'bilibili';
@@ -4164,12 +4199,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
 
     // 站点名尾巴 / 段内噪音 / 整段元信息
-    const SITE_TAIL_RE = /[-—|_]\s*[^-—|_]{0,28}(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*TV|mgtv|搜狐视频|乐视|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC影视|爱壹帆|iyf\.tv|酷播|kubb\.tv|唐人街影院|trvod|chinatownfilm|szctv|iQIYI|iQ\.com|iq\.com|WeTV|wetv\.(?:vip|com))[^-—|_]{0,24}$/i;
+    const SITE_TAIL_RE = /[-—|_]\s*[^-—|_]{0,28}(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*TV|mgtv|搜狐视频|乐视|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC影视|爱壹帆|iyf\.tv|酷播|kubb\.tv|唐人街影院|trvod|chinatownfilm|szctv|iQIYI|iQ\.com|iq\.com|WeTV|wetv\.(?:vip|com)|央视频|央视网)[^-—|_]{0,24}$/i;
     const NOISE_WORDS = /(在线观看|全网上线|热播中|完整版|高清版?|超清|蓝光|独播|独家|免费观看|预告片?|花絮|片花|4K|HDR|VIP|会员|Anime-Complete|HDOfficial|VersionWatch\s*Online|Watch\s*Online|Full\s*Episode|更多信息|查看详情|查看更多|更多简介|简介详情)/gi;
     // 详情按钮类噪声：iq.com 标题区会把「更多信息 / 查看详情」按钮文字一并拼进 textContent。
     // 中文词不能加 \b（中文与空格之间无 \w/\W 边界，\b 会让整段失配），直接按词面全局剥离。
     const INFO_BTN_RE = /(更多信息|查看详情|查看更多|更多简介|简介详情|详情简介|more\s+info|more\s+details|see\s+more|view\s+more)/gi;
-    const NOISE_SEG_EXACT = /^(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|youtube|netflix|ondemandchina|爱壹帆|酷播|kubb|iq|iq.com|iqiyi|iQIYI|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看|更多信息|查看详情|more\s+info)$/i;
+    const NOISE_SEG_EXACT = /^(央视频|央视网|爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*tv|mgtv|搜狐视频|乐视|youtube|netflix|ondemandchina|爱壹帆|酷播|kubb|iq|iq.com|iqiyi|iQIYI|唐人街影院|trvod|szctv|在线观看|在线播放|全集|完整版|高清版?|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|网络剧|剧场|动漫|综艺|综艺节目|综艺剧场|纪录片|电影|预告|花絮|片花|4k|hdr|vip|会员|高清完整版视频在线观看|完整版视频在线观看|高清正版视频在线观看|高清免费在线观看|更多信息|查看详情|more\s+info)$/i;
     const NOISE_SEG_SUB = /(在线观看|在线播放|完整版|高清完整版|高清正版|高清免费|高清|超清|蓝光|独播|独家|免费观看|免费在线观看|手机观看|电视剧|电视连续剧|综艺(节目)?|动漫|纪录片|花絮|预告|片花|剧场|全集|套装|视频在线观看)$/i;
     // 会员开通 / 签到 / 上传等推广按钮文案（非剧名）：命中即不进标题候选，避免被宽泛选择器误取。
     const PROMO_BTN_RE = /开通\s*(VIP|SVIP|会员)|会员特权|享[^，,。！!、：:]{0,8}特权|每日签到|日常任务|上传小视频|上传剧集|去广告·享高清|尊贵标识|畅享精彩内容|享精彩内容/;
@@ -4473,16 +4508,21 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 这种门户标题，绝不能当剧名显示（真实端到端跑出来过这个笑话）。
     // 只列门户式兜底标题的特征词，宁窄勿宽：正常片名里出现的“在线观看”等不能误判
     const GENERIC_TITLE_RE = /(在线视频网站|海量正版|官网首页|免费在线观看视频|领先的视频平台|弹幕视频网站|好剧看不完|つロ 干杯)/;
+    // v11.9.0.4.2.81：站点口号/宣传语不是剧名 —— 央视频标签标题「央视频 - 有品质的视频社交媒体」
+    // 会被通用分支当成作品名，这里连同站点品牌名一起判为噪声；同类「XX视频社交媒体」口号一并收住。
+    const SITE_SLOGAN_RE = /(有品质的视频社交媒体|视频社交媒体|央视网|央视频)/;
     // 播放页无障碍/骨架占位，绝不能当剧名（ODC 的 h1.screen-reader-text「观看剧集」是典型）
     const PLACEHOLDER_TITLE_RE = /^(观看剧集|观看影片|观看视频|播放页|剧集详情|影片详情|视频详情|Watch\s*(Episode|Movie|Now|Video)?|Episode\s*Detail|Loading\.?\.?\.?)$/i;
     const BARE_SITE_NAMES = new Set(['爱奇艺', 'iqiyi', '腾讯视频', 'v.qq', '优酷', 'youku', '搜狐视频',
         '哔哩哔哩', 'bilibili', 'bili', '芒果tv', 'mgtv', 'netflix', 'youtube', 'ondemandchina', 'odc影视', 'odc',
-        '酷播', 'kubb', 'kubb.tv', 'iq', 'iq.com', 'iqiyi', 'iqiyi.com', 'wetv', 'wetv.vip', 'wetv.com']);
+        '酷播', 'kubb', 'kubb.tv', 'iq', 'iq.com', 'iqiyi', 'iqiyi.com', 'wetv', 'wetv.vip', 'wetv.com',
+        '央视频', '央视网', 'yangshipin', 'yangshipin.cn']);
 
     function isJunkSource(text) {
         const t = String(text || '').replace(/\s+/g, ' ').trim();
         if (!t) return true;
         if (GENERIC_TITLE_RE.test(t)) return true;
+        if (SITE_SLOGAN_RE.test(t)) return true;
         if (PLACEHOLDER_TITLE_RE.test(t)) return true;
         const low = t.toLowerCase();
         if (BARE_SITE_NAMES.has(low)) return true;
@@ -5938,6 +5978,59 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return { title, episode, subtitle: '' };
     }
 
+    // v11.9.0.4.2.81：央视频（www.yangshipin.cn）专用识别。
+    // 真实页面（用户诊断）：
+    //   标签标题 =「央视频 - 有品质的视频社交媒体」（站点口号，不是剧名）
+    //   div.video-main-l-title / div.title.overflow-1 =「主角」（播放器信息条，干净剧名）
+    //   提示条 div.volume-muted-tip =「下一集 《主角》第2集」→ 当前集为第1集
+    //   分集列表 .listD-item-a-t1 =「《主角》第1集提要」等，只有选中项可当集号
+    // 通用分支把口号当剧名、集号全空，这里只读信息条与集号来源；提要是截断文本，副标留空。
+    function getYangshipinSpecialInfo() {
+        const txt = (el) => String(titleTextWithoutNoise(el) || el.textContent || '').replace(/\s+/g, ' ').trim();
+        const cleanName = (x) => String(x || '')
+            .replace(/^《\s*([^》]{1,40})\s*》\s*/, '$1 ')
+            .replace(/[《》]/g, '')
+            .replace(/\s*第\s*0*\d{1,4}\s*[集话期章季](?:\s*[上下])?\s*(?:提要|预告|看点|cut)?\s*$/i, '')
+            .replace(/\s+/g, ' ').trim();
+        let title = '';
+        const sels = ['.video-main-l-title', '[class*="video-main-l-title" i]', 'div.title.overflow-1'];
+        for (const sel of sels) {
+            try {
+                const el = document.querySelector(sel);
+                if (!el) continue;
+                const x = cleanName(txt(el));
+                if (x.length >= 2 && x.length <= 60 && !isPureEpisodeLike(x) && !isJunkSource(x)) { title = x; break; }
+            } catch (e) {}
+        }
+        let episode = '';
+        // 集号 1：选集列表选中项（切集后最可靠）
+        try {
+            const activeText = readActiveItemText();
+            const m = activeText && activeText.match(/第\s*0*(\d{1,4})\s*([集话期章])/);
+            if (m) {
+                const n1 = parseInt(m[1], 10);
+                if (n1 >= 1 && n1 <= 800) episode = '第' + pad2(n1) + m[2];
+            }
+        } catch (e) {}
+        // 集号 2：「下一集 《剧名》第N集」→ 当前为 N-1 集；剧名对不上就不猜
+        if (!episode) {
+            try {
+                const tips = Array.from(document.querySelectorAll('.volume-muted-tip, [class*="volume-muted-tip" i]'));
+                for (const el of tips) {
+                    const x = txt(el);
+                    const m = x.match(/(?:下一集|下一期)\s*[《〈]?\s*([^》〉\s]{0,30}?)\s*[》〉]?\s*第\s*0*(\d{1,4})\s*([集期话章])/);
+                    if (!m) continue;
+                    const nextName = cleanName(m[1]);
+                    if (title && nextName && nextName.replace(/\s+/g, '') !== title.replace(/\s+/g, '')) continue;
+                    const n = parseInt(m[2], 10) - 1;
+                    if (n >= 1 && n <= 800) { episode = '第' + pad2(n) + m[3]; break; }
+                }
+            } catch (e) {}
+        }
+        if (!episode) episode = episodeFromUrl();
+        return { title, episode, subtitle: '' };
+    }
+
     // v12.7.2：YouTube 的「更多」详情视图会把页面 h1 换成描述/演员名（出现过只剩「沈腾」），
     // 所以优先读播放器静态数据（videoDetails / ytInitialData），实时 h1 次之，og:meta 最后兜底。
     function readYtVideoTitle() {
@@ -6257,6 +6350,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } else if (siteKey === 'wetv') {
             const sp = getWetvSpecialInfo();
+            if (sp.title) {
+                if (!sp.episode) {
+                    const unit = unitHintOf(document.title) || '集';
+                    sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
+                }
+                return sp;
+            }
+        } else if (siteKey === 'yangshipin') {
+            const sp = getYangshipinSpecialInfo();
             if (sp.title) {
                 if (!sp.episode) {
                     const unit = unitHintOf(document.title) || '集';
@@ -6937,7 +7039,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         let src = String(text || '');
         const subCut = src.indexOf('\u2061');
         if (subCut >= 0) src = src.slice(0, subCut);
-        const flat = src
+        const flat = breakDateDigits(src)
             .replace(/[\u200b-\u200f\u2060\u2061\ufeff]+/g, '')
             .replace(/\s+/g, '');
         const chars = Array.from(flat);
@@ -6945,6 +7047,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const merge = config.combineShortWords !== false;
         for (let i = 0; i < chars.length; i++) {
             const ch = chars[i];
+            // v11.9.0.4.2.80：日期断串标记保留 0 格单元，跨列后仍不把 2~3 位并成一格
+            if (ch === CELL_BREAK) { out.push({ text: CELL_BREAK, cells: 0 }); continue; }
             // v10.1.20：括号单字整组当一个字格单元，禁止把「（上）」切到两列
             if (merge && bracketRunAt(chars, i)) {
                 out.push({ text: chars.slice(i, i + 3).join(''), cells: 1, bracket: true });
@@ -7315,7 +7419,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         if (kind === 'num') {
             // 1~3 位数字整体压成约 1 个汉字字位；≥4 位长编号/日期号逐字竖列、单个数字一个字位
             const digits = String(raw).replace(/\D/g, '');
-            if (isVert && digits.length >= 4) {
+            // v11.9.0.4.2.80：≥4 位长编号/日期号逐字各占一格（横竖排一致），1~3 位仍压成一格
+            if (digits.length >= 4) {
                 digits.split('').forEach((d) => {
                     const cell = document.createElement('span');
                     cell.className = 'evt-ep-digits';
@@ -7344,11 +7449,23 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                     'width:1.1em', 'max-width:1.1em', 'letter-spacing:-0.05em',
                 ]).join(';');
                 container.appendChild(epCell);
-                const numCell = document.createElement('span');
-                numCell.className = 'evt-ep-digits';
-                numCell.textContent = pad2(epMatch[1]) + (epMatch[2] || '');
-                numCell.style.cssText = cellBase.join(';');
-                container.appendChild(numCell);
+                const epNumText = pad2(epMatch[1]) + (epMatch[2] || '');
+                if (String(epMatch[1]).length >= 4) {
+                    // ≥4 位长编号逐字各占一格（与长日期列同口径）
+                    epNumText.split('').forEach((d) => {
+                        const c = document.createElement('span');
+                        c.className = 'evt-ep-digits';
+                        c.textContent = d;
+                        c.style.cssText = cellBase.join(';');
+                        container.appendChild(c);
+                    });
+                } else {
+                    const numCell = document.createElement('span');
+                    numCell.className = 'evt-ep-digits';
+                    numCell.textContent = epNumText;
+                    numCell.style.cssText = cellBase.join(';');
+                    container.appendChild(numCell);
+                }
             } else if (isVert && sMatch) {
                 const sCell = document.createElement('span');
                 sCell.className = 'evt-ep-digits';
@@ -7427,9 +7544,16 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 mainCols = mainText;
             }
             // 长标题（YouTube/B站等）按整句均分两侧：四句 2-2、三句 2-1；均分布局两端分列，不跟随位置钉单边
-            const subtitle = (typeof currentParts === 'function') ? (currentParts().subtitle || '') : '';
+            // v11.9.0.4.2.80：面板「显示副标题」关闭后，当期小标题不再显示；
+            // 只把日期/集数/期数/季数等编号后缀补到副标位置，横竖排同一口径。
+            const showSub = config.showSubtitle !== false;
+            const rawSub = (typeof currentParts === 'function') ? (currentParts().subtitle || '') : '';
+            const subParts = rawSub ? splitSubtitleIndexParts(rawSub) : { indexText: '', narrative: '' };
+            const subtitle = showSub ? rawSub : '';
+            const suffixText = showSub ? '' : subParts.indexText;
             const sentParts = splitSentences(mainText);
-            const longMulti = sentParts.length >= 2 && verticalCellCount(mainText) >= 10;
+            // 无剧名的长标题按符号均分两侧；隐藏副标后，标题本身占满两侧时不再要求 10 格门槛
+            const longMulti = sentParts.length >= 2 && verticalCellCount(mainText) >= (subtitle ? 10 : 4);
             const splitOneSegment = (seg) => String(splitTextIntoColumns(seg, maxAutoColumns(), perColNow) || '')
                 .split('\n').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
             // 长标题按句末符号均匀分两侧：无真实副标时左段进主组、右段进右侧副组；有真实副标时沿用归属规则，两段都进主组
@@ -7471,7 +7595,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             // 竖排/横排都按主侧/副侧两端分列；组内文本方向各自跟随有效布局（竖排折列 / 横排单行）
             const restColAlign = config.centerRestCols !== false;
             // 竖排：剧名多列，或带集数/小标题时都走列盒；集数/小标题独立成副列，不挤在剧名列里。
-            if (restColAlign && colTexts.length >= 1 && (epRaw || subtitle || restSeg || colTexts.length >= 2)) {
+            if (restColAlign && colTexts.length >= 1 && (epRaw || subtitle || restSeg || suffixText || colTexts.length >= 2)) {
                 // 多列竖排：列盒 + padding-top 物理落底（爱奇艺/iq.com 会定时重写样式，transform 易被冲掉）
                 layoutColsMode = true;
                 const colEls = [];
@@ -7497,16 +7621,17 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         'text-align:inherit',
                         'box-sizing:content-box',
                     ].join(';');
-                    if (isVert) appendVerticalOrientedText(col, ct); else col.textContent = ct;
+                    if (isVert) appendVerticalOrientedText(col, ct); else col.textContent = stripCellBreak(ct);
                     mainCols.push(col);
                 });
                 const hasSub = !!effSubtitle;
-                // 集数列：无独立副标时独立成副侧列；有副标时并入主列首列，与剧名同侧，避免被两端分列顶到中央
-                let epCol = null;
-                if (epRaw && !hasSub) {
-                    epCol = document.createElement('span');
-                    epCol.className = 'evt-col evt-col-rest';
-                    epCol.style.cssText = [
+                // v11.9.0.4.2.80：副标位置承载编号后缀 —— 隐藏副标时把日期/集数/期数/季数补到副标处；
+                // 显示副标时整句照旧进副侧，集数并入主列首列（与剧名同侧，避免被两端分列顶到中央）。
+                let suffixCol = null;
+                if (!subtitle && (suffixText || epRaw)) {
+                    suffixCol = document.createElement('span');
+                    suffixCol.className = 'evt-col evt-col-rest';
+                    suffixCol.style.cssText = [
                         'display:block',
                         'flex:0 0 auto',
                         'min-width:1.05em',
@@ -7514,7 +7639,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         'text-align:inherit',
                         'box-sizing:content-box',
                     ].join(';');
-                    appendEpCell(epCol, epRaw, epKind);
+                    if (suffixText) {
+                        if (isVert) appendVerticalOrientedText(suffixCol, suffixText);
+                        else suffixCol.textContent = suffixText;
+                    }
+                    if (epRaw && !sameIndexSuffix(suffixText, epRaw)) appendEpCell(suffixCol, epRaw, epKind);
                 }
                 // 副标题整句独立成副侧列；长副标按单列容量自动折第二列，不允许单列长句撑出窗口。
                 let subCols = [];
@@ -7535,12 +7664,12 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                             'box-sizing:content-box',
                         ].join(';');
                         if (isVert) appendVerticalOrientedText(col, s);
-                        else col.textContent = s;
+                        else col.textContent = stripCellBreak(s);
                         subCols.push(col);
                     });
                 }
                 // 有独立副标时，集数并入主列首列（与剧名同侧）
-                if (epRaw && hasSub && mainCols[0]) appendEpCell(mainCols[0], epRaw, epKind);
+                if (epRaw && subtitle && mainCols[0]) appendEpCell(mainCols[0], epRaw, epKind);
                 // 归属规则：有独立副标题时，剧名+集数在主侧、播内整句在对侧；
                 // 主副一致（无独立副标）时，集数移到对侧。靠右位置整体镜像。
                 // 主列（剧名折列）与副列（集数/小标题）分组：
@@ -7552,7 +7681,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 mainGroupEl.className = 'evt-cols-main';
                 mainGroupEl.style.cssText = groupStyle;
                 mainCols.forEach((c) => { mainGroupEl.appendChild(c); colEls.push(c); });
-                const restGroup = hasSub ? subCols : (epCol ? [epCol] : []);
+                const restGroup = [];
+                if (hasSub) subCols.forEach((c) => restGroup.push(c));
+                if (suffixCol) restGroup.push(suffixCol);
                 let restGroupEl = null;
                 if (restGroup.length) {
                     restGroupEl = document.createElement('span');
@@ -7625,15 +7756,28 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                             'letter-spacing:-0.05em',
                         ]).join(';');
                         span.appendChild(epCell);
-                        const numCell = document.createElement('span');
-                        numCell.className = 'evt-ep-digits';
-                        numCell.textContent = pad2(epDigits[1]) + (epDigits[2] || '');
-                        numCell.style.cssText = cellBase.concat([
+                        const epNumText = pad2(epDigits[1]) + (epDigits[2] || '');
+                        const epNumStyle = cellBase.concat([
                             'writing-mode:horizontal-tb',
                             'text-orientation:upright',
                             'letter-spacing:-0.08em',
                         ]).join(';');
-                        span.appendChild(numCell);
+                        if (String(epDigits[1]).length >= 4) {
+                            // ≥4 位长编号逐字各占一格
+                            epNumText.split('').forEach((d) => {
+                                const c = document.createElement('span');
+                                c.className = 'evt-ep-digits';
+                                c.textContent = d;
+                                c.style.cssText = epNumStyle;
+                                span.appendChild(c);
+                            });
+                        } else {
+                            const numCell = document.createElement('span');
+                            numCell.className = 'evt-ep-digits';
+                            numCell.textContent = epNumText;
+                            numCell.style.cssText = epNumStyle;
+                            span.appendChild(numCell);
+                        }
                     } else if (isVertTag && diMatch) {
                         span.appendChild(document.createTextNode('第'));
                         const unit = diMatch[2];
@@ -7641,6 +7785,20 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         if (/[零一二两三四五六七八九十百]/.test(numStr)) {
                             // 中文数字逐字竖排，不压进横排合并格
                             span.appendChild(document.createTextNode(numStr));
+                        } else if (/^\d{4,}$/.test(numStr)) {
+                            // ≥4 位长编号逐字各占一格
+                            const numStyle = cellBase.concat([
+                                'writing-mode:horizontal-tb',
+                                'text-orientation:upright',
+                                'letter-spacing:-0.08em',
+                            ]).join(';');
+                            numStr.split('').forEach((d) => {
+                                const c = document.createElement('span');
+                                c.className = 'evt-ep-digits';
+                                c.textContent = d;
+                                c.style.cssText = numStyle;
+                                span.appendChild(c);
+                            });
                         } else {
                             const numCell = document.createElement('span');
                             numCell.className = 'evt-ep-digits';
@@ -7664,11 +7822,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 if (m) {
                     if (m[1]) span.appendChild(document.createTextNode(m[1]));
                     span.appendChild(document.createTextNode('\u2009\u2060'));
-                    const epSpan = document.createElement('span');
-                    epSpan.className = 'evt-ep-digits';
-                    epSpan.textContent = m[2];
-                    // 两位（及三位）集数整体压成约 1 个汉字字位：固定宽 1em + 负字距
-                    epSpan.style.cssText = [
+                    const numTxt = m[2];
+                    // 两位（及三位）集数整体压成约 1 个汉字字位：固定宽 1em + 负字距；
+                    // v11.9.0.4.2.80：≥4 位长编号/日期号逐字各占一格，不参与合一字位
+                    const epCellStyle = [
                         'display:inline-block',
                         'width:1.05em',
                         'max-width:1.05em',
@@ -7681,7 +7838,21 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         isVert ? 'text-orientation:upright' : '',
                         isVert ? 'writing-mode:horizontal-tb' : '',
                     ].filter(Boolean).join(';');
-                    span.appendChild(epSpan);
+                    if (numTxt.length >= 4) {
+                        numTxt.split('').forEach((d) => {
+                            const c = document.createElement('span');
+                            c.className = 'evt-ep-digits';
+                            c.textContent = d;
+                            c.style.cssText = epCellStyle;
+                            span.appendChild(c);
+                        });
+                    } else {
+                        const epSpan = document.createElement('span');
+                        epSpan.className = 'evt-ep-digits';
+                        epSpan.textContent = numTxt;
+                        epSpan.style.cssText = epCellStyle;
+                        span.appendChild(epSpan);
+                    }
                 } else {
                     if (isVert) appendVerticalOrientedText(span, outText); else span.textContent = outText;
                 }
@@ -8110,6 +8281,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         "仅剧名": { en: "Title only", fr: "Titre seulement" },
         "仅集数": { en: "Episode only", fr: "Épisode seulement" },
         "剧名+集数合并显示（红日 01；长剧名自动分列）": { en: "Merge title and episode (Red Sun 01; long titles split into columns)", fr: "Fusionner titre et épisode (Red Sun 01 ; les titres longs passent en colonnes)" },
+        "显示副标题（当期小标题单独成列）": { en: "Show the subtitle (current-episode caption in its own column)", fr: "Afficher le sous-titre (légende de l’épisode en cours dans sa colonne)" },
         "自定义文字（留空自动识别）": { en: "Custom text (empty = auto-detect)", fr: "Texte personnalisé (vide = détection automatique)" },
         "留空自动识别（旧的覆盖值已清空）": { en: "Leave empty to auto-detect (old override cleared)", fr: "Laisser vide pour la détection automatique (ancienne valeur effacée)" },
         "③ 外观 · 字号": { en: "③ Look · Font size", fr: "③ Apparence · Taille" },
@@ -9180,6 +9352,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             config.showFloatingSettings = this.checked;
             try { saveConfig(); applyAvatarStyle(); } catch (e) {}
         });
+        addCheck('ets-showSubtitle', '显示副标题（当期小标题单独成列）', config.showSubtitle !== false, function () {
+            config.showSubtitle = this.checked;
+            try { saveConfig(); updateTitle(); applyTitleStyle(); } catch (e) {}
+        });
 
         const saveBtn = document.createElement('button');
         saveBtn.textContent = '保存设置';
@@ -9250,6 +9426,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                         <option value="episode">仅集数</option>
                     </select>
                     <label><input type="checkbox" id="ets-compactEp"> 剧名+集数合并显示（红日 01；长剧名自动分列）</label>
+                    <label><input type="checkbox" id="ets-showSubtitle"> 显示副标题（当期小标题单独成列）</label>
                     <label>自定义文字（留空自动识别）</label>
                     <input type="text" id="ets-customText" placeholder="留空自动识别（旧的覆盖值已清空）" value="${escapeAttr(config.customText)}">
                 </section>
@@ -9779,6 +9956,20 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             compactEl.onchange = () => {
                 config.compactEp = compactEl.checked;
                 saveConfig();
+                updateTitle();
+                applyTitleStyle();
+            };
+        }
+
+        // v11.9.0.4.2.80：副标题显示开关。关闭后当期小标题不再占副侧，
+        // 只把日期/集数/期数/季数等编号后缀补到副标位置；横竖排同一套重排逻辑。
+        const showSubEl = panelEl.querySelector('#ets-showSubtitle');
+        if (showSubEl) {
+            showSubEl.checked = config.showSubtitle !== false;
+            showSubEl.onchange = () => {
+                config.showSubtitle = showSubEl.checked;
+                saveConfig();
+                lastRenderedText = null;
                 updateTitle();
                 applyTitleStyle();
             };
