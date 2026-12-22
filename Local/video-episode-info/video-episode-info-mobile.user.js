@@ -3,17 +3,17 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.11
+// @version      12.8.0.2.12
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.8.0.2.12 续集编号 Part N 不再误触发整块横排：Part 2 与 EP/季号同类，从外文单词判定中剥离，中文为主标题保持竖排并按竖排容量自动折列，避免误转横排后列满不折列
 // @changelog   2026-12-22 12.8.0.2.11 推荐/明星/评论/合规提示类板块标题统一过滤：新增子串噪声表，剧名 heads 不再误取「猜你喜欢换一换/看过的人也爱看/相关明星/网络暴力有害信息/高能剧透社/乐迷评论」等；标题区多条命中时取互为前缀的最短干净剧名，播内整句小标题让位于区外短剧名；白名单补 zhiliangguan.com
 // @changelog   2026-12-22 12.8.0.2.10 乐视视频/PPTV 专用识别：乐视取播放器内剧名 juji_bar.j_jujiName（剥热映大片/为你推荐等板块名）；PPTV 取 aside-detail-title 干净剧名并清洗 _电视剧_高清在线观看-PP视频-原PPTV聚力视频 尾巴、剥更新周期尾词；两端站点白名单补 pptv.com
 // @changelog   2026-12-22 12.8.0.2.9 适配 trvod/vs630/guotaijiu/olevod/nbyy：站点白名单、选择器、MacCMS 剧名集数识别（标题《剧名》第N集 + /play/id-sid-ep URL）
 // @changelog   2026-12-22 12.8.0.2.8 YouTube Shorts 标题识别：/shorts/ 取 videoId、专用 reel/shorts DOM 选择器、播放器静态标题校验；删除文首 v6.7/v6.8 历史改动记录块
-// @changelog   2026-12-22 12.8.0.2.7 专用分支按本站域名守卫：跨站不再拿标签标题整句兜底抢先返回，落回通用兜底由标题区干净剧名优先；收紧爱奇艺选择器、过滤「精彩短视频/猜你喜欢」等推荐板块名，不再把板块卡片标题当剧名
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
