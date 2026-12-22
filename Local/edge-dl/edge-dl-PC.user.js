@@ -1523,7 +1523,7 @@
         if (panelEl) { refreshPanel(); return; }
         panelEl = document.createElement('div');
         panelEl.id = 'edgedlpc-panel';
-        panelEl.innerHTML = '<h4><span>' + escHTML(T('下载任务')) + '</span><button title="' + escHTML(T('关闭')) + '">×</button></h4><div class="edgedlpc-body"></div>';
+        panelEl.innerHTML = '<h4><span class="ed-title">' + escHTML(T('下载任务')) + '</span><span class="ed-ver" style="margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;">v' + VER + '</span><button title="' + escHTML(T('关闭')) + '">×</button></h4><div class="edgedlpc-body"></div>';
         (document.body || document.documentElement).appendChild(panelEl);
         panelEl.querySelector('button').addEventListener('click', closePanel);
         refreshPanel();
