@@ -1875,7 +1875,7 @@
     "file": "Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js",
     "platform": "mobile",
     "name": "📱 云链直链助手 手机版",
-    "version": "12.3.0.1.0",
+    "version": "12.3.0.1.1",
     "author": "Jackson Smith",
     "license": "AGPL-3.0-or-later",
     "namespace": "local.edge-userscripts/LinkSwift-CloudLink",

@@ -4,17 +4,17 @@
 // @name:en           📱 CloudLink Direct Link (Mobile)
 // @name:fr           📱 CloudLink Liens directs (Mobile)
 // @namespace         local.edge-userscripts/LinkSwift-CloudLink
-// @version      12.3.0.1.0
+// @version      12.3.0.1.1
 // @description  [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis 格式｜自用版
 // @description:en  Download the Android version from the cloud storage. Multi-cloud direct link helper: Baidu / Aliyun / 139 / 189 / Xunlei / Quark / UC / 123 + Google Drive / OneDrive / SharePoint / Dropbox.
 // @description:fr  Version mobile fusionnee : liens directs pour huit clouds chinois (Baidu / Aliyun / 139 / 189 / Xunlei / Quark / UC / 123) et trois internationaux (Google Drive / OneDrive / SharePoint / Dropbox), copie au format 1DM+ / ytdlnis.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.3.0.1.1 面板标题旁同步显示脚本版本号（小字半透明，取自 GM_info.script.version）；版本号改为标题同级节点，修复语言切换重绘后被标题清空的问题
 // @changelog   2026-12-20 12.3.0.1.0 三种语言 @name 统一加 📱 前缀（原只有中文名带）
 // @changelog   2026-12-20 12.3.0.0.0 面板文案中英法三语 + 面板内语言切换（中 / EN / FR，选后立即生效并记住）；面板底部新增手势清单；@name 补 zh-CN / fr
 // @changelog   2026-12-17 12.2.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 直链悬浮按钮」显隐 + 名单项，面板开关直接开自带设置对话框；美化、更新、调试、获取直链并入该对话框底部「🧰 工具」区
 // @changelog   2026-12-16 12.1.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关），触屏取点做兜底
-// @changelog   2026-12-16 12.1.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
 // @updateURL         https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
 // @downloadURL       https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
 // @author            Jackson Smith
