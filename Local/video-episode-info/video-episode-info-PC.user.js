@@ -4084,6 +4084,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             'h2.flex', 'h2[class*="items-center"]',
             '[class*="player-title" i]', '[class*="video-title" i]', 'h1',
         ],
+        // WeTV（wetv.vip / wetv.com）：侧栏剧名节点 .play-sidebar__title 是干净作品名
+        //（同 class 另一个节点是「剧名+第N集」，靠集号拆分归一）；播放器上方 h1.title--main
+        // 只有「第03集」、.play-info__title 是「分享」按钮，都不是剧名候选。
+        wetv: [
+            'div.play-sidebar__title', '[class*="play-sidebar__title" i]',
+            '[class*="play-sidebar" i] [class*="title" i]',
+        ],
         // v6.0 全站通用：未知站点没有专属选择器，用一组“播放页常见”的宽泛选择器兜底。
         // 误伤由 isJunkSource / cleanTitle 的噪音过滤收住；完全识别不到就整块隐藏，不留空框。
         generic: [
@@ -4104,6 +4111,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const h = location.hostname;
         if (/iqiyi\.com/.test(h)) return 'iqiyi';
         if (/(^|\.)iq\.com$/i.test(h)) return 'iq';
+        if (/(^|\.)wetv\.(vip|com)$/i.test(h)) return 'wetv';
         if (/v\.qq\.com/.test(h)) return 'qq';
         if (/youku\.com/.test(h)) return 'youku';
         if (/bilibili\.com/.test(h)) return 'bilibili';
@@ -4116,7 +4124,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
 
     // 站点名尾巴 / 段内噪音 / 整段元信息
-    const SITE_TAIL_RE = /[-—|_]\s*[^-—|_]{0,28}(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*TV|mgtv|搜狐视频|乐视|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC影视|爱壹帆|iyf\.tv|酷播|kubb\.tv|唐人街影院|trvod|chinatownfilm|szctv|iQIYI|iQ\.com|iq\.com)[^-—|_]{0,24}$/i;
+    const SITE_TAIL_RE = /[-—|_]\s*[^-—|_]{0,28}(爱奇艺|iqiyi|腾讯视频|v\.qq|优酷|youku|哔哩哔哩|bilibili|bili|芒果\s*TV|mgtv|搜狐视频|乐视|YouTube|Netflix|NETFLIX|Anime-Complete|HDOfficial|OnDemandChina|ODC影视|爱壹帆|iyf\.tv|酷播|kubb\.tv|唐人街影院|trvod|chinatownfilm|szctv|iQIYI|iQ\.com|iq\.com|WeTV|wetv\.(?:vip|com))[^-—|_]{0,24}$/i;
     const NOISE_WORDS = /(在线观看|全网上线|热播中|完整版|高清版?|超清|蓝光|独播|独家|免费观看|预告片?|花絮|片花|4K|HDR|VIP|会员|Anime-Complete|HDOfficial|VersionWatch\s*Online|Watch\s*Online|Full\s*Episode|更多信息|查看详情|查看更多|更多简介|简介详情)/gi;
     // 详情按钮类噪声：iq.com 标题区会把「更多信息 / 查看详情」按钮文字一并拼进 textContent。
     // 中文词不能加 \b（中文与空格之间无 \w/\W 边界，\b 会让整段失配），直接按词面全局剥离。
@@ -4424,7 +4432,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     const PLACEHOLDER_TITLE_RE = /^(观看剧集|观看影片|观看视频|播放页|剧集详情|影片详情|视频详情|Watch\s*(Episode|Movie|Now|Video)?|Episode\s*Detail|Loading\.?\.?\.?)$/i;
     const BARE_SITE_NAMES = new Set(['爱奇艺', 'iqiyi', '腾讯视频', 'v.qq', '优酷', 'youku', '搜狐视频',
         '哔哩哔哩', 'bilibili', 'bili', '芒果tv', 'mgtv', 'netflix', 'youtube', 'ondemandchina', 'odc影视', 'odc',
-        '酷播', 'kubb', 'kubb.tv', 'iq', 'iq.com', 'iqiyi', 'iqiyi.com']);
+        '酷播', 'kubb', 'kubb.tv', 'iq', 'iq.com', 'iqiyi', 'iqiyi.com', 'wetv', 'wetv.vip', 'wetv.com']);
 
     function isJunkSource(text) {
         const t = String(text || '').replace(/\s+/g, ' ').trim();
