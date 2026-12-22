@@ -3866,20 +3866,27 @@ function __mkMPanel(key, titleText) {
         var now = new Date();
         var zones = getZones();
         var cardsHtml = zones.map(function (zone) {
-            var s = zoneSegs(zone, now);
+            // 独立页不跟随主时钟勾选：日期、星期、农历、节日、节气、数九数伏、天气、时间全部无条件取值
+            var o = zoneParts(zone, now);
+            var lu = lunarOf(zone, now);
+            var fp = vfcFestivalParts(zone, now);
+            var st = weatherState[zoneWeatherKey(zone)];
+            var w = (st && st.text) ? st.text : "";
+            var datePart = o.year + "-" + o.month + "-" + o.day;
+            var clock = o.hour + ":" + o.minute + ":" + o.second;
             var rows = [];
             function row(key, val) {
                 if (val) rows.push('<div class="row"><span class="k">' + vfcT(key) + '</span><span class="v">' + vfcEscapeHtml(val) + '</span></div>');
             }
-            row("z.pDate", s.date);
-            row("z.pWeekday", s.weekday);
-            row("z.pLunar", s.lunar);
-            row("z.pFestival", s.festival);
-            row("z.pTerm", s.term);
-            row("z.pFu", s.fu);
-            row("z.pWeather", s.weather);
-            rows.push('<div class="row"><span class="k">' + vfcT("z.pClock") + '</span><span class="v clock" data-tz="' + vfcEscapeHtml(zone.tz) + '">' + vfcEscapeHtml(s.clock) + '</span></div>');
-            return '<div class="card"><div class="name">' + vfcEscapeHtml(s.name || zone.tz || "") + '</div>' + rows.join("") + '</div>';
+            row("z.pDate", datePart);
+            row("z.pWeekday", o.weekday);
+            row("z.pLunar", lu);
+            row("z.pFestival", fp.festival);
+            row("z.pTerm", fp.term);
+            row("z.pFu", fp.fu);
+            row("z.pWeather", w);
+            rows.push('<div class="row"><span class="k">' + vfcT("z.pClock") + '</span><span class="v clock" data-tz="' + vfcEscapeHtml(zone.tz) + '">' + vfcEscapeHtml(clock) + '</span></div>');
+            return '<div class="card"><div class="name">' + vfcEscapeHtml(zone.name || zone.tz || "") + '</div>' + rows.join("") + '</div>';
         }).join("");
         var html = [
             "<!doctype html><html lang='zh'><head><meta charset='utf-8'>",
