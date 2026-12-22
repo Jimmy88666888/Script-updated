@@ -4,17 +4,17 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.2.5
-// @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，排满后 30 秒轮显。
+// @version      12.2.0.2.6
+// @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，达到类型数即左右滚动。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.2.0.2.6 滚动触发改为按自定义类型数阈值（最少 2 类）：节日/节气/数九数伏/星期/时区名各自成类，够类数即滚、与单列是否放得下无关；移除旧 30″ 轮显开关、边距与缩字号下限设置及相关死代码
 // @changelog   2026-12-22 12.2.0.2.5 顶栏/底栏改时区流式分列块树：日期与时间固定，其余分类段单向右→左走马灯（放不下才滚、放得下静止），滚速 px/s 可调（默认 60，10–300）；网页悬浮时钟保持多行静态
 // @changelog   2026-12-22 12.2.0.2.4 字号五档合并为一项「顶端字号」基准值，其余四档按基准等比派生；网页字号、底部条字号保留独立可调
 // @changelog   2026-12-22 12.2.0.2.3 轮显左右边距、缩字号下限做成设置里可填数值（边距默认 5px、下限默认 55%，硬底 9px）；「列满先缩字号」开关接回缩字号链路，关闭则不缩字号直接折行 / 轮显
 // @changelog   2026-12-22 12.2.0.2.2 轮显判定改为按整行宽（屏幕宽 − 左右各 5px）各自独立判定，不再按时区数均分；去掉缩字号下限提前放行，排满整行才 30 秒轮显、没排满保持全部分类
-// @changelog   2026-12-22 12.2.0.2.1 修列满后轮显不触发：量宽基准字号改用顶栏/底栏/网页时钟各自真实渲染字号，不再固定按 15px 偏小估算，大字号多时区单行装不下时正确进入 30 秒分页轮换
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -424,10 +424,7 @@ function __mkMPanel(key, titleText) {
     let showFestival = GM_getValue("show_festival");//v12.2.0：节日（公历 / 农历，地区跟随天气城市）
     let showTerm = GM_getValue("show_term");//v12.2.0：二十四节气
     let showFu = GM_getValue("show_fu");//v12.2.0：数九 / 数伏
-    let catCycle = GM_getValue("cat_cycle");//v12.2.0：同一时区行排满后分类 30 秒轮显
-    let autoShrink = GM_getValue("auto_shrink");//v12.2.0：列满溢出时先自动缩字号
-    let cycleMargin = GM_getValue("cycle_margin");//v12.2.0.2.3：轮显判定线距屏幕左右边距（px）
-    let shrinkMin = GM_getValue("shrink_min");//v12.2.0.2.3：缩字号下限（基准字号的百分比，硬底 9px）
+    let categoryCount = GM_getValue("category_count");//v12.2.0.2.9：分类段达到这么多类即滚动（最少 2 类，不看宽度）
     let cycleSpeed = GM_getValue("cycle_speed");//v12.2.0.2.5：分类走马灯速度（px/秒，10–300）
     let hideZoneName = GM_getValue("hide_zone_name");//多时区隐藏城市/时区名称，只保留时间日期等
     let onlineFont = GM_getValue("online_font");//允许联网加载在线字体
@@ -488,16 +485,10 @@ function __mkMPanel(key, titleText) {
             "g.term.t": "二十四节气当天在对应时区行显示（如 冬至 / 清明）",
             "g.fu": "显示数九 / 数伏💬",
             "g.fu.t": "冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天",
-            "g.cycle": "排满后 30″ 轮显💬",
-            "g.cycle.t": "同一时区行里时间固定不动，其余分类（名称 / 日期 / 阴历 / 节日 / 星期 / 天气）排满一行后每 30 秒循环显示一组",
-            "g.shrink": "列满时先缩字号💬",
-            "g.shrink.t": "列满时先把字号往小压（下限见下方「缩字号下限」，硬底 9px）；关掉则不缩字号，直接折行 / 轮显",
-            "g.margin": "左右边距💬：",
-            "g.margin.t": "轮显判定线距屏幕左右边缘的距离（px，0–50，默认 5）；越大可用行宽越窄、越容易判为排满",
-            "g.shrinkmin": "缩字号下限💬：",
-            "g.shrinkmin.t": "列满自动缩字号时允许压到基准字号的百分比（30–90%，默认 55），硬底 9px；越小越能压小字号单行放下",
+            "g.categorycount": "滚动类型数💬：",
+            "g.categorycount.t": "分类段达到这么多类就开始滚动（最少 2 类）；不看一行排不排得下，够类数即滚。时区名/农历/节日/节气/数九数伏/星期/天气各算一类",
             "g.cyclespeed": "滚动速度💬：",
-            "g.cyclespeed.t": "分类段左右走马灯的速度（px/秒，10–300，默认 60）；数值越大滚得越快；放得下的分类段保持静止",
+            "g.cyclespeed.t": "分类段左右走马灯的速度（px/秒，10–300，默认 60）；数值越大滚得越快；未达类型数的分类段保持静止",
             "g.hideZoneName": "隐藏时区名称💬",
             "g.hideZoneName.t": "多时区时隐藏城市/时区名称，只保留时间、日期等实际内容",
             "z.legend": "多时区",
@@ -626,16 +617,10 @@ function __mkMPanel(key, titleText) {
             "g.term.t": "Show the 24 solar terms (e.g. 冬至 / 清明) on the day they fall",
             "g.fu": "Show 数九 / 数伏💬",
             "g.fu.t": "Show the 数九 cold spell (from the winter solstice) and the 三伏 hot spell (from the summer solstice), with the current day number",
-            "g.cycle": "Cycle every 30s when full💬",
-            "g.cycle.t": "The time stays fixed; after the other categories (name / date / lunar / festival / weekday / weather) fill the row, they cycle one group every 30 seconds",
-            "g.shrink": "Shrink font when full💬",
-            "g.shrink.t": "When full, shrink the font first (minimum see below, hard floor 9px); turn off to keep the font size and wrap / rotate directly",
-            "g.margin": "Left/right margin💬:",
-            "g.margin.t": "Distance of the cycle line from the screen edges (px, 0–50, default 5); larger means a narrower usable row and an earlier full-row judgment",
-            "g.shrinkmin": "Shrink minimum💬:",
-            "g.shrinkmin.t": "Percentage of the base font allowed when shrinking (30–90%, default 55), hard floor 9px; smaller lets the font drop further to fit one line",
+            "g.categorycount": "Scroll category count💬:",
+            "g.categorycount.t": "A segment starts scrolling once it reaches this many categories (minimum 2); it does not matter whether the row is full. Zone name / lunar / festival / term / sanjiu-sanfu / weekday / weather each count as one",
             "g.cyclespeed": "Scroll speed💬:",
-            "g.cyclespeed.t": "Left-right marquee speed for category segments (px/s, 10–300, default 60); larger is faster; segments that fit stay still",
+            "g.cyclespeed.t": "Left-right marquee speed for category segments (px/s, 10–300, default 60); larger is faster; segments below the threshold stay still",
             "g.hideZoneName": "Hide zone names💬",
             "g.hideZoneName.t": "With several zones, hide the city / zone name and keep only time, date and the rest",
             "z.legend": "Time zones",
@@ -764,16 +749,10 @@ function __mkMPanel(key, titleText) {
             "g.term.t": "Afficher les 24 termes solaires (ex. 冬至 / 清明) le jour où ils tombent",
             "g.fu": "Afficher 数九 / 数伏💬",
             "g.fu.t": "Afficher la période froide 数九 (dès le solstice d’hiver) et la période chaude 三伏 (dès le solstice d’été), avec le jour en cours",
-            "g.cycle": "Rotation 30 s si la ligne est pleine💬",
-            "g.cycle.t": "L’heure reste fixe ; quand les autres catégories (nom / date / lunaire / fête / jour / météo) remplissent la ligne, elles tournent par groupe toutes les 30 secondes",
-            "g.shrink": "Réduire la police si plein💬",
-            "g.shrink.t": "Si la ligne est pleine, réduire d’abord la police (minimum ci-dessous, plancher 9 px) ; désactiver pour garder la taille et passer directement au retour à la ligne / à la rotation",
-            "g.margin": "Marge gauche/droite💬 :",
-            "g.margin.t": "Distance de la ligne de rotation par rapport aux bords de l’écran (px, 0–50, défaut 5) ; plus elle est grande, plus la ligne utile est étroite et plus le remplissage est jugé atteint",
-            "g.shrinkmin": "Minimum de réduction💬 :",
-            "g.shrinkmin.t": "Pourcentage de la police de base autorisé lors de la réduction (30–90 %, défaut 55), plancher 9 px ; plus c’est petit, plus la police peut descendre pour tenir sur une ligne",
+            "g.categorycount": "Nombre de catégories de défilement💬 :",
+            "g.categorycount.t": "Un segment défile dès qu’il atteint ce nombre de catégories (minimum 2) ; peu importe que la ligne soit pleine. Nom de fuseau / lunaire / fête / terme / sanjiu-sanfu / jour / météo comptent chacun pour une catégorie",
             "g.cyclespeed": "Vitesse de défilement💬 :",
-            "g.cyclespeed.t": "Vitesse du défilement gauche-droite des segments de catégorie (px/s, 10–300, défaut 60) ; plus c’est grand, plus ça défile vite ; les segments qui tiennent restent fixes",
+            "g.cyclespeed.t": "Vitesse du défilement gauche-droite des segments de catégorie (px/s, 10–300, défaut 60) ; plus c’est grand, plus ça défile vite ; les segments sous le seuil restent fixes",
             "g.hideZoneName": "Masquer les noms de fuseaux💬",
             "g.hideZoneName.t": "Avec plusieurs fuseaux, masquer la ville / le fuseau et ne garder que l’heure, la date, etc.",
             "z.legend": "Fuseaux horaires",
@@ -1262,12 +1241,8 @@ function __mkMPanel(key, titleText) {
     showFestival = (showFestival == undefined)?true:showFestival;
     showTerm = (showTerm == undefined)?true:showTerm;
     showFu = (showFu == undefined)?true:showFu;
-    catCycle = (catCycle == undefined)?true:catCycle;
-    autoShrink = (autoShrink == undefined)?true:autoShrink;
-    cycleMargin = Math.max(0, Math.min(50, Number(cycleMargin)));
-    if (cycleMargin !== cycleMargin) cycleMargin = 5; // NaN 兜底
-    shrinkMin = Math.max(30, Math.min(90, Number(shrinkMin)));
-    if (shrinkMin !== shrinkMin) shrinkMin = 55; // NaN 兜底
+    categoryCount = Math.max(2, Math.min(7, Number(categoryCount)));
+    if (categoryCount !== categoryCount) categoryCount = 2; // NaN 兜底，默认 2 类
     cycleSpeed = Math.max(10, Math.min(300, Number(cycleSpeed)));
     if (cycleSpeed !== cycleSpeed) cycleSpeed = 60; // NaN 兜底，默认 60 px/s
     hideZoneName = (hideZoneName == undefined)?false:hideZoneName;
@@ -1659,13 +1634,8 @@ function __mkMPanel(key, titleText) {
             <label for="left" title="二十四节气当天在对应时区行显示（如 冬至 / 清明）" data-i18n="g.term" data-i18n-title="g.term.t">显示节气💬</label><br>
             <input type="checkbox" name="show-fu" id="vts-general-check15">
             <label for="left" title="冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天" data-i18n="g.fu" data-i18n-title="g.fu.t">显示数九 / 数伏💬</label>
-            <input type="checkbox" name="cat-cycle" id="vts-general-check16">
-            <label for="left" title="同一时区行里时间固定不动，其余分类（名称 / 日期 / 阴历 / 节日 / 星期 / 天气）排满一行后每 30 秒循环显示一组" data-i18n="g.cycle" data-i18n-title="g.cycle.t">排满后 30″ 轮显💬</label><br>
-            <input type="checkbox" name="auto-shrink" id="vts-general-check17">
-            <label for="left" title="列满时先把字号往小压（下限见下方「缩字号下限」，硬底 9px）；关掉则不缩字号，直接折行 / 轮显" data-i18n="g.shrink" data-i18n-title="g.shrink.t">列满时先缩字号💬</label><br>
-            <label title="轮显判定线距屏幕左右边缘的距离（px，0–50，默认 5）；越大可用行宽越窄、越容易判为排满" data-i18n="g.margin" data-i18n-title="g.margin.t">左右边距💬：</label><input type="number" name="cycleMargin" id="vts-cycle-margin" class="vts-input-number" min="0" max="50" value="5"><br>
-            <label title="列满自动缩字号时允许压到基准字号的百分比（30–90%，默认 55），硬底 9px；越小越能压小字号单行放下" data-i18n="g.shrinkmin" data-i18n-title="g.shrinkmin.t">缩字号下限💬：</label><input type="number" name="shrinkMin" id="vts-shrink-min" class="vts-input-number" min="30" max="90" value="55"><br>
-            <label title="分类段左右走马灯的速度（px/秒，10–300，默认 60）；数值越大滚得越快；放得下的分类段保持静止" data-i18n="g.cyclespeed" data-i18n-title="g.cyclespeed.t">滚动速度💬：</label><input type="number" name="cycleSpeed" id="vts-cycle-speed" class="vts-input-number" min="10" max="300" value="60"><br>
+            <label title="分类段达到这么多类就开始滚动（最少 2 类）；不看一行排不排得下，够类数即滚。时区名/农历/节日/节气/数九数伏/星期/天气各算一类" data-i18n="g.categorycount" data-i18n-title="g.categorycount.t">滚动类型数💬：</label><input type="number" name="categoryCount" id="vts-category-count" class="vts-input-number" min="2" max="7" value="2"><br>
+            <label title="分类段左右走马灯的速度（px/秒，10–300，默认 60）；数值越大滚得越快；未达类型数的分类段保持静止" data-i18n="g.cyclespeed" data-i18n-title="g.cyclespeed.t">滚动速度💬：</label><input type="number" name="cycleSpeed" id="vts-cycle-speed" class="vts-input-number" min="10" max="300" value="60"><br>
         </fieldset>
     </div>
     <div id="vts-zone">
@@ -1807,8 +1777,7 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-general-check11").addEventListener("change",function(){radioChange(this.checked,'inlineshow')});
         settingBox.querySelector("#vts-page-font-size").addEventListener("input",function(){radioChange(this.value,'pagefont')});
         settingBox.querySelector("#vts-bottom-font-size").addEventListener("input",function(){radioChange(this.value,'bottomfont')});
-        settingBox.querySelector("#vts-cycle-margin").addEventListener("input",function(){radioChange(this.value,'margin')});
-        settingBox.querySelector("#vts-shrink-min").addEventListener("input",function(){radioChange(this.value,'shrinkmin')});
+        settingBox.querySelector("#vts-category-count").addEventListener("input",function(){radioChange(this.value,'categorycount')});
         settingBox.querySelector("#vts-cycle-speed").addEventListener("input",function(){radioChange(this.value,'cyclespeed')});
         settingBox.querySelector("#vts-general-check5").addEventListener("change",function(){radioChange(this.checked,'bottombar')});
         settingBox.querySelector("#vts-general-check6").addEventListener("change",function(){radioChange(this.checked,'weather')});
@@ -1820,8 +1789,6 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-general-check13").addEventListener("change",function(){radioChange(this.checked,'showfestival')});
         settingBox.querySelector("#vts-general-check14").addEventListener("change",function(){radioChange(this.checked,'showterm')});
         settingBox.querySelector("#vts-general-check15").addEventListener("change",function(){radioChange(this.checked,'showfu')});
-        settingBox.querySelector("#vts-general-check16").addEventListener("change",function(){radioChange(this.checked,'catcycle')});
-        settingBox.querySelector("#vts-general-check17").addEventListener("change",function(){radioChange(this.checked,'autoshrink')});
         settingBox.querySelector("#vts-zone-list").addEventListener("input",function(){radioChange(this.value,'zonelist')});
         settingBox.querySelector("#vts-zone-default").addEventListener("click",function(){
             var ta = settingBox.querySelector("#vts-zone-list");
@@ -1894,13 +1861,10 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-general-check13").checked = showFestival;
         settingBox.querySelector("#vts-general-check14").checked = showTerm;
         settingBox.querySelector("#vts-general-check15").checked = showFu;
-        settingBox.querySelector("#vts-general-check16").checked = catCycle;
-        settingBox.querySelector("#vts-general-check17").checked = autoShrink;
         settingBox.querySelector("#vts-general-check11").checked = inlineShow;
         settingBox.querySelector("#vts-page-font-size").value = pageFontSize;
         settingBox.querySelector("#vts-bottom-font-size").value = bottomFontSize;
-        settingBox.querySelector("#vts-cycle-margin").value = cycleMargin;
-        settingBox.querySelector("#vts-shrink-min").value = shrinkMin;
+        settingBox.querySelector("#vts-category-count").value = categoryCount;
         settingBox.querySelector("#vts-cycle-speed").value = cycleSpeed;
         settingBox.querySelector("#vts-zone-list").value = multiZone;
         switch (pos) {
@@ -2005,14 +1969,6 @@ function __mkMPanel(key, titleText) {
         }
         if(type=="showfu"){
             showFu = params;
-            settingBox.querySelector("#vts-save").classList.remove("disable");
-        }
-        if(type=="catcycle"){
-            catCycle = params;
-            settingBox.querySelector("#vts-save").classList.remove("disable");
-        }
-        if(type=="autoshrink"){
-            autoShrink = params;
             settingBox.querySelector("#vts-save").classList.remove("disable");
         }
         if(type=="zonelist"){
@@ -2147,21 +2103,12 @@ function __mkMPanel(key, titleText) {
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
-        if (type=="margin") {
-            var marginVal = Number(params);
-            if (isNaN(marginVal) || marginVal < 0 || marginVal > 50) {
+        if (type=="categorycount") {
+            var catVal = Number(params);
+            if (isNaN(catVal) || catVal < 2 || catVal > 7) {
                 settingBox.querySelector("#vts-save").classList.add("disable");
             } else {
-                cycleMargin = Math.round(marginVal);
-                settingBox.querySelector("#vts-save").classList.remove("disable");
-            }
-        }
-        if (type=="shrinkmin") {
-            var shrinkVal = Number(params);
-            if (isNaN(shrinkVal) || shrinkVal < 30 || shrinkVal > 90) {
-                settingBox.querySelector("#vts-save").classList.add("disable");
-            } else {
-                shrinkMin = Math.round(shrinkVal);
+                categoryCount = Math.round(catVal);
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
@@ -2203,10 +2150,7 @@ function __mkMPanel(key, titleText) {
         GM_setValue("show_festival",showFestival);
         GM_setValue("show_term",showTerm);
         GM_setValue("show_fu",showFu);
-        GM_setValue("cat_cycle",catCycle);
-        GM_setValue("auto_shrink",autoShrink);
-        GM_setValue("cycle_margin",cycleMargin);
-        GM_setValue("shrink_min",shrinkMin);
+        GM_setValue("category_count",categoryCount);
         GM_setValue("cycle_speed",cycleSpeed);
         GM_setValue("hide_zone_name",hideZoneName);
         GM_setValue("multi_zone",multiZone);
@@ -2239,7 +2183,7 @@ function __mkMPanel(key, titleText) {
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cat_cycle","auto_shrink","cycle_margin","shrink_min","cycle_speed"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","category_count","cycle_speed"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2347,10 +2291,7 @@ function __mkMPanel(key, titleText) {
         showFestival = true;
         showTerm = true;
         showFu = true;
-        catCycle = true;
-        autoShrink = true;
-        cycleMargin = 5;
-        shrinkMin = 55;
+        categoryCount = 2;
         cycleSpeed = 60;
         hideZoneName = false;
         multiZone = DEFAULT_ZONE_LIST;
@@ -2553,8 +2494,6 @@ function __mkMPanel(key, titleText) {
         if (width > 0) {
             timeBar.style.maxWidth = Math.max(0, width - space * 2) + "px";
         }
-        // v12.2.0.2.5：块树布局——日期 / 时间固定，分类段放不下时内部走马灯；不再按整串缩字号
-        vfcRenderFs = tagFontSize;
         timeBar.style.fontSize = tagFontSize + "px";
         timeBar.style.direction = "ltr";
         timeBar.style.color = fontColor;
@@ -2601,93 +2540,6 @@ function __mkMPanel(key, titleText) {
         // 排版完成后才显示：避免未定位的节点先在静态位置（画面中间）露一下默认小字号
         timeBar.__vtPlaced = true;
         timeBar.style.display = "block";
-    }
-
-    // v1.0.5：顶部条「多列向两侧延伸」适配——多时区横向单行，放不下时先缩字号；
-    // 缩到下限（可配百分比 shrinkMin，硬底 9px）仍放不下才回到多行。按 probe（数字全 8）量最宽宽度，
-    // 保证秒数跳动不会让宽度来回变。隐藏态临时显形测量（visibility:hidden，不会闪）。
-    function fitTagSingleLine(el, baseFs, avail) {
-        const base = Math.max(1, Math.round(Number(baseFs) || 12));
-        if (!el || !avail) return { fs: base, single: false };
-        if (!autoShrink) {
-            // 关闭自动缩字号：不往小压，直接允许折行
-            el.style.whiteSpace = "pre-wrap";
-            el.style.minWidth = "";
-            el.style.fontSize = base + "px";
-            return { fs: base, single: false };
-        }
-        const wasHidden = el.style.display === "none";
-        if (wasHidden) {
-            el.style.display = "block";
-            el.style.visibility = "hidden";
-        }
-        const current = el.textContent || "";
-        const probe = current.replace(/\d/g, "8");
-        const minPct = Math.max(30, Math.min(90, Number(shrinkMin) || 55)) / 100;
-        const minFs = Math.max(9, Math.round(base * minPct));
-        let fs = base, single = false, probeWidth = 0;
-        el.style.whiteSpace = "pre";
-        el.style.minWidth = "";
-        el.textContent = probe;
-        for (let i = 0; i < 6; i++) {
-            el.style.fontSize = fs + "px";
-            probeWidth = Math.ceil(el.offsetWidth || el.scrollWidth || 0);
-            if (!probeWidth) break;
-            if (probeWidth <= avail + 1) { single = true; break; }
-            const next = Math.max(minFs, Math.floor(fs * Math.min(0.96, avail / probeWidth)));
-            if (next >= fs) break;
-            fs = next;
-        }
-        el.textContent = current;
-        if (wasHidden) el.style.visibility = "";
-        if (single) {
-            el.style.whiteSpace = "pre";
-            el.style.minWidth = probeWidth ? probeWidth + "px" : "";
-            el.style.fontSize = fs + "px";
-            return { fs: fs, single: true };
-        }
-        // 缩到下限仍放不下：回到基准字号，允许折行（宁可多行也不裁字）
-        el.style.whiteSpace = "pre-wrap";
-        el.style.minWidth = "";
-        el.style.fontSize = base + "px";
-        return { fs: base, single: false };
-    }
-
-    // 顶部时间条也会横跳：它用 pre-wrap + maxWidth，多时区每行宽度随秒数变化，
-    // 恰在 maxWidth 边缘时某一行就在「折到下一行」和「挤回上一行」之间来回翻。
-    // 解法：按最宽可能文本（数字换成 8）量宽并锁 min-width，画面放得下就干脆不换行。
-    function fixTagWidth(timeBar, text) {
-        if (!timeBar) return;
-        const probe = String(text || "").replace(/\d/g, "8");
-        const key = [probe, timeBar.style.fontSize, timeBar.style.fontFamily, timeBar.style.maxWidth].join("|");
-        if (timeBar.__vtWKey === key) return;
-        if (timeBar.style.display === "none") {
-            timeBar.__vtWKey = "";
-            return;
-        }
-        const maxWidth = parseFloat(timeBar.style.maxWidth) || 0;
-        const previousWidth = parseFloat(timeBar.style.minWidth) || 0;
-        const current = timeBar.textContent;
-        timeBar.style.whiteSpace = "pre";
-        timeBar.style.minWidth = "";
-        timeBar.textContent = probe;
-        const probeWidth = Math.ceil(timeBar.offsetWidth || timeBar.scrollWidth || 0);
-        timeBar.textContent = current;
-        if (!probeWidth) {
-            timeBar.__vtWKey = "";
-            return;
-        }
-        timeBar.__vtWKey = key;
-        if (!maxWidth || probeWidth <= maxWidth) {
-            timeBar.style.whiteSpace = "pre";
-            timeBar.style.minWidth = probeWidth + "px";
-        } else {
-            timeBar.style.whiteSpace = "pre-wrap";
-            timeBar.style.minWidth = "";
-        }
-        if (Math.abs((parseFloat(timeBar.style.minWidth) || 0) - previousWidth) > 0.5) {
-            timeBar.__vtSig = "";   // 宽度变了，居中/右对齐需要按新宽度重新定位
-        }
     }
 
     // 改变时间标签样式
@@ -3316,56 +3168,25 @@ function __mkMPanel(key, titleText) {
         return "";
     }
 
-    function vfcFestivalOf(zone, date) {
-        if (!showFestival && !showTerm && !showFu) return "";
+    // 节日 / 节气 / 数九数伏拆开各自成类，供按类型数判定滚动；数九与数伏归为同一类
+    function vfcFestivalParts(zone, date) {
         const reg = vfcRegionOf(zone);
         const tz = vfcRegionTz(zone);
         const ymd = vfcDatePartsIn(tz, date);
-        const items = [];
+        let festival = "", term = "", fu = "";
         if (showFestival) {
-            const f = vfcFestivalName(reg, ymd, date, tz);
-            if (f) items.push(f);
+            festival = vfcFestivalName(reg, ymd, date, tz) || "";
         }
         // 节气 / 数九 / 数伏是中国历法内容，只给中国大陆 / 香港 / 台湾地区显示
         if (showTerm && reg !== "intl") {
-            const term = vfcTermOn(ymd.y, ymd.m, ymd.d);
-            if (term && items.indexOf(term) < 0) items.push(term);
+            term = vfcTermOn(ymd.y, ymd.m, ymd.d) || "";
         }
         if (showFu && reg !== "intl") {
             const jiu = vfcSanjiu(ymd.y, ymd.m, ymd.d);
-            if (jiu) items.push(jiu);
-            const fu = vfcSanfu(ymd.y, ymd.m, ymd.d);
-            if (fu) items.push(fu);
+            const fu2 = vfcSanfu(ymd.y, ymd.m, ymd.d);
+            fu = [jiu, fu2].filter(Boolean).join("、");
         }
-        return items.slice(0, 2).join("、");
-    }
-
-    // ---- v12.2.0：同一时区行里时间固定，其余分类排满后 30 秒轮显 ----
-    const VFC_CYCLE_EPOCH = Date.now();
-    const VFC_CYCLE_MS = 30000;
-    let vfcCycleShare = 1;
-    let vfcMeasureCtx = null;
-    // 当前视图真实基准字号：顶栏/底栏/网页时钟渲染时回填，zoneLineText 量宽据此判定，避免固定 15px 偏小误判放得下
-    let vfcRenderFs = IS_MOBILE ? 15 : 18;
-
-    function vfcTextWidth(text, fs) {
-        try {
-            if (!vfcMeasureCtx) {
-                const cv = document.createElement("canvas");
-                vfcMeasureCtx = cv.getContext("2d");
-            }
-            vfcMeasureCtx.font = fs + "px " + fontStack(fontStyle);
-            return vfcMeasureCtx.measureText(String(text)).width;
-        } catch (e) {
-            return String(text).length * fs * 0.6;
-        }
-    }
-
-    function vfcCycleAvail() {
-        // 判定线：整行可用宽度 = 屏幕宽 − 左右各 cycleMargin px；横排并排各时区都按这条边界各自判定，不按时区数均分
-        const w = window.innerWidth || 1200;
-        const m = Math.max(0, Number(cycleMargin) || 0);
-        return Math.max(0, w - m * 2);
+        return { festival: festival, term: term, fu: fu };
     }
 
     const weatherState = {}; // tz -> {text, ts, pending}
@@ -3833,17 +3654,7 @@ function __mkMPanel(key, titleText) {
     // 多时区时间文本：每一行都是「名称 年-月-日 周几 时:分:秒 天气」
     // 单行文本由 zoneLineText 统一生成，视频标签 / 网页时钟 / 底部条共用同一套格式
     function formatClock(date) {
-        vfcCycleShare = 1;
         return getZones().map(function (zone) { return zoneLineText(zone, date); }).join("\n");
-    }
-
-    // v1.0.5：顶部时间条专用——多时区横向并排成多列（全角空格分隔），单行不折行，
-    // 这样居中时从中心向两侧展开、靠右时向左延伸、靠左时向右延伸，字序仍是从左到右。
-    // 网页悬浮时钟仍用 formatClock（多行），互不影响。
-    function formatClockInline(date) {
-        const zones = getZones();
-        vfcCycleShare = zones.length;
-        return zones.map(function (zone) { return zoneLineText(zone, date); }).join("　");
     }
 
     // ---- 网页悬浮时钟（没有视频时也能看时间）----
@@ -3887,7 +3698,6 @@ function __mkMPanel(key, titleText) {
         // 0.6.18：网页时钟也用独立的「网页字号」
         var pageClockFs = Number(pageFontSize) || 0;
         var pageRealFs = pageClockFs > 0 ? pageClockFs : Math.min(fontSize_small, IS_MOBILE ? 18 : 26);
-        vfcRenderFs = pageRealFs;
         clock.style.fontSize = pageRealFs + "px";
         // 窄屏上长文本（含农历/天气）会顶到屏幕外，限制宽度并允许换行
         clock.style.maxWidth = IS_MOBILE ? "calc(100vw - 24px)" : "80vw";
@@ -3974,14 +3784,16 @@ function __mkMPanel(key, titleText) {
         const clock = o.hour + ":" + o.minute + (showSecond ? ":" + o.second : "");
         const w = weatherShow ? weatherOf(zone) : "";
         const lu = showLunar ? lunarOf(zone, date) : "";
-        // v12.2.0：节日 / 节气 / 数九 / 数伏，地区跟随天气城市
-        const fest = vfcFestivalOf(zone, date);
+        // 节日 / 节气 / 数九数伏各自成类，地区跟随天气城市
+        const fp = vfcFestivalParts(zone, date);
         const namePart = hideZoneName ? "" : (zone.name || "");
         const datePart = showDate ? (o.year + "-" + o.month + "-" + o.day) : "";
         const mids = [];
         if (namePart) mids.push(namePart);
         if (lu) mids.push(lu);
-        if (fest) mids.push(fest);
+        if (fp.festival) mids.push(fp.festival);
+        if (fp.term) mids.push(fp.term);
+        if (fp.fu) mids.push(fp.fu);
         if (showWeekday) mids.push(o.weekday);
         if (w) mids.push(w);
         return { date: datePart, mids: mids, clock: clock };
@@ -4028,6 +3840,8 @@ function __mkMPanel(key, titleText) {
             var txt = s.mids.join(" · ");
             segs[0].textContent = txt;
             segs[1].textContent = txt;
+            // 达到类型数阈值即滚动，与单列是否放得下无关；未达阈值保持静止
+            mEl.__vtRoll = (s.mids.length >= categoryCount);
         } else if (mEl) {
             mEl.parentNode.removeChild(mEl);
         }
@@ -4044,7 +3858,6 @@ function __mkMPanel(key, titleText) {
     // 按时区流式横向填充容器（顶栏 / 底栏共用）；块依次后接，不折行
     function renderZoneBlocks(container, date) {
         var zones = getZones();
-        vfcCycleShare = zones.length;
         while (container.childNodes.length > zones.length) container.removeChild(container.lastChild);
         zones.forEach(function (zone, i) {
             var z = container.childNodes[i];
@@ -4057,31 +3870,28 @@ function __mkMPanel(key, titleText) {
         });
     }
 
-    // ---- 分类段走马灯：单向右→左，放不下才滚；放得下保持静止 ----
+    // ---- 分类段走马灯：单向右→左；达到类型数阈值即滚，未达阈值静止 ----
     var vfcMqRaf = 0, vfcMqLast = 0;
     function vfcMarqueeTick(now) {
         var dt = Math.min(0.05, (now - vfcMqLast) / 1000 || 0);
         vfcMqLast = now;
-        if (catCycle) {
-            var boxes = document.querySelectorAll(".vt-z-mids");
-            Array.prototype.forEach.call(boxes, function (box) {
-                var track = box.firstChild;
-                if (!track) return;
-                var view = box.clientWidth || 0;
-                var seg = track.querySelector(":scope > .vt-z-seg");
-                var segW = seg ? seg.getBoundingClientRect().width : track.getBoundingClientRect().width;
-                if (!view || segW <= view + 1) {
-                    track.style.transform = "translateX(0)";
-                    track.__vtX = 0;
-                    return;
-                }
-                var cycle = segW + 12;
-                var x = (track.__vtX || 0) + cycleSpeed * dt;
-                if (x >= cycle) x -= cycle;
-                track.__vtX = x;
-                track.style.transform = "translateX(" + (-x) + "px)";
-            });
-        }
+        var boxes = document.querySelectorAll(".vt-z-mids");
+        Array.prototype.forEach.call(boxes, function (box) {
+            var track = box.firstChild;
+            if (!track) return;
+            if (!box.__vtRoll) {
+                track.style.transform = "translateX(0)";
+                track.__vtX = 0;
+                return;
+            }
+            var seg = track.querySelector(":scope > .vt-z-seg");
+            var segW = seg ? seg.getBoundingClientRect().width : track.getBoundingClientRect().width;
+            var cycle = segW + 12;
+            var x = (track.__vtX || 0) + cycleSpeed * dt;
+            if (x >= cycle) x -= cycle;
+            track.__vtX = x;
+            track.style.transform = "translateX(" + (-x) + "px)";
+        });
         vfcMqRaf = requestAnimationFrame(vfcMarqueeTick);
     }
     function vfcMarqueeStart() {
@@ -4101,7 +3911,6 @@ function __mkMPanel(key, titleText) {
         if (bar.__vtSig !== sig) {
             bar.__vtSig = sig;
             bar.__vtBaseFs = Math.max(1, Math.round(bottomFontSize > 0 ? bottomFontSize : Math.min(fontSize_small, IS_MOBILE ? 15 : 20)));
-            vfcRenderFs = bar.__vtBaseFs;
             bar.style.fontSize = bar.__vtBaseFs + "px";
             bar.style.fontFamily = fontStack(fontStyle);
             bar.style.color = fontColor;
@@ -4145,75 +3954,6 @@ function __mkMPanel(key, titleText) {
             return;
         }
         paintBottomBar(getFsBottomBarEl(host), date, fsBottomBarEl);
-    }
-
-    // v1.0.4：底部条「单行 + 居中」——以屏幕中心为锚点向左右两侧展开，一行放不下时按总宽逐级缩字号
-    // （下限为基准字号的 55%，且不低于 9px）；缩到下限仍放不下（窄屏 / 时区过多）才回退换行，保证不裁字。
-    function fitBottomBarLine(bar, baseFs, key) {
-        if (!bar || !baseFs) return;
-        if (bar.__vtFitKey === key && bar.__vtFitFs > 0) return;
-        const avail = bar.clientWidth || 0;
-        if (!avail) return;
-        bar.__vtFitKey = key;
-        const minPct = Math.max(30, Math.min(90, Number(shrinkMin) || 55)) / 100;
-        const minFs = Math.max(9, Math.round(baseFs * minPct));
-        let fs = baseFs;
-        bar.style.flexWrap = "nowrap";
-        for (let round = 0; round < 5; round++) {
-            if (bar.style.fontSize !== fs + "px") bar.style.fontSize = fs + "px";
-            Array.prototype.forEach.call(bar.childNodes, function (span) {
-                if (span && span.style) span.style.minWidth = "";
-            });
-            bar.__vtFontSig = "";
-            fixBottomBarWidths(bar, getZones(), [bar.style.fontSize, fontStack(fontStyle), onlineFont ? 1 : 0].join("|"));
-            const total = bar.scrollWidth || 0;
-            if (total <= avail + 1) {
-                bar.__vtFitFs = fs;
-                return;
-            }
-            const next = Math.max(minFs, Math.floor(fs * Math.min(0.96, avail / total)));
-            if (next >= fs) break;
-            fs = next;
-        }
-        // 缩到下限还放不下：回到基准字号并允许折行
-        bar.style.flexWrap = "wrap";
-        bar.style.fontSize = baseFs + "px";
-        bar.__vtFontSig = "";
-        bar.__vtFitFs = baseFs;
-    }
-
-    // 底部条横跳的根因：每项文本里的秒数与温度每秒都在变，比例字体的数字宽度随之变化，
-    // 总宽压在容器宽度边缘时 flex-wrap 就逐秒翻转，末尾时区在两行之间来回跳。
-    // 解法：给每项测一次「最宽可能文本」（数字全换成 8）并锁死 min-width，总宽稳定后换行位置自然稳定。
-    function bottomBarProbe(text) {
-        return String(text || "").replace(/\d/g, "8");
-    }
-    function fixBottomBarWidths(bar, zones, fontSig) {
-        if (bar.__vtFontSig !== fontSig) {
-            bar.__vtFontSig = fontSig;
-            Array.prototype.forEach.call(bar.childNodes, function (span) {
-                if (span && span.style) {
-                    span.style.minWidth = "";
-                    span.__vtProbe = "";
-                }
-            });
-        }
-        const barWidth = bar.clientWidth || 0;
-        zones.forEach(function (zone, i) {
-            const span = bar.childNodes[i];
-            if (!span || !span.style) return;
-            const current = span.textContent || "";
-            const probe = bottomBarProbe(current);
-            if (span.__vtProbe === probe) return;
-            span.__vtProbe = probe;
-            span.textContent = probe;
-            const width = Math.ceil(span.getBoundingClientRect().width);
-            span.textContent = current;
-            // 窄屏上单项本身就比容器宽时不锁宽度，宁可换行也不横向溢出屏幕
-            if (barWidth && width > barWidth) return;
-            const previous = parseFloat(span.style.minWidth) || 0;
-            if (width > previous) span.style.minWidth = width + "px";
-        });
     }
 
     // 设置计时器

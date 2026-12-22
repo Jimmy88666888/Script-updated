@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.77
+// @version      11.9.0.4.2.78
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-21 11.9.0.4.2.78 WeTV 适配：新增 wetv 站点专用识别（侧栏剧名与 h1 集号、标签标题兜底，不再读带「免费观看 中文字幕 | WeTV」营销尾巴的 og:title），副标不再误取该尾巴，标题恢复竖排并左侧剧名、右侧集数左右分列
 // @changelog   2026-12-21 11.9.0.4.2.77 无剧名的纯叙述长标题按符号均分两列：分段界纳入两侧空格的连字符（英文「A - B」），横排/竖排都把前后两段分落左右两侧，词内连字符（Spider-Man）不被切开
 // @changelog   2026-12-21 11.9.0.4.2.76 横排判定按英文单词长度：少于 3 字母短词（up/pv/op/TV/Op 等）不算外文、不拖成横排，出现 ≥3 字母英文单词才转横排，横排左右仍按主/副分组；诊断面板非爱奇艺站点不再误跑 iq 专用函数、消除串台显示
 // @changelog   2026-12-21 11.9.0.4.2.75 修B站番剧集数丢失：epInfo 优先取含数字字段（index/i），不再被无数字的当期小标题顶掉；集数回退到播放器顶部标题与 document.title 提取，播内当期小标题补为副标
 // @changelog   2026-12-21 11.9.0.4.2.74 修华人直播副标误取播放器记录按钮：选集项整句读取补噪声/纯集数/噪声段校验，记录类按钮（本地记录/播放记录/历史记录/收藏等）不再落进副标
-// @changelog   2026-12-21 11.9.0.4.2.73 B站标题识别：冒号后叙述句整段保留为副标、尾部裸编号提为集数竖列，不再被影视站截头规则吞掉后半句；紧贴中文的拉丁缩写（up/pv/op 等）不再把整段中文拖成横排；诊断文本缓存纳入识别结果指纹，识别更新后面板不再显示旧的空结果
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -5823,6 +5823,72 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return { title, episode };
     }
 
+    // v11.9.0.4.2.78：WeTV（wetv.vip / wetv.com）专用识别。
+    // 真实页面（用户诊断）：
+    //   div.play-sidebar__title =「舟寒知婳意」（专辑名）与「舟寒知婳意第03集」（当前集）
+    //   h1.title--main =「第03集」；标签标题 =「舟寒知婳意_03 | 舟寒知婳意」
+    //   服务端 og:title =「舟寒知婳意 第1集 免费观看 中文字幕 | WeTV」（集号固定写死成第1集，尾巴是营销文案）
+    // 通用路径会把 og:title 尾巴当副标 → 副标含拉丁 WeTV → hasForeignAlphaWords 命中 → 整块转横排并被裁切。
+    // 这里只认侧栏剧名/集号、h1 与标签标题，不读 og:title；WeTV 播放页没有当期小标题，副标留空。
+    function getWetvSpecialInfo() {
+        const txt = (el) => String(titleTextWithoutNoise(el) || el.textContent || '').replace(/\s+/g, ' ').trim();
+        const epTail = /\s*第\s*0*(\d{1,4})\s*([集话期章])\s*$/;
+        const validNum = (n) => parseInt(n, 10) >= 1 && parseInt(n, 10) <= 800;
+        let album = '';
+        let epSide = '';
+        try {
+            document.querySelectorAll('div.play-sidebar__title, [class*="play-sidebar__title" i]').forEach((el) => {
+                const x = txt(el);
+                if (!x || x.length > 60) return;
+                const m = x.match(epTail);
+                if (m) {
+                    if (!epSide && validNum(m[1])) epSide = '第' + pad2(m[1]) + m[2];
+                    const base = x.replace(epTail, '').trim();
+                    if (!album && base.length >= 2 && !isPureEpisodeLike(base) && !isJunkSource(base)) album = base;
+                } else if (!album && x.length >= 2 && !isPureEpisodeLike(x) && !isJunkSource(x)) {
+                    album = x;
+                }
+            });
+        } catch (e) {}
+        // 播放器上方当期集号 h1.title--main =「第03集」
+        let epH1 = '';
+        try {
+            const h1 = document.querySelector('h1.title--main, [class*="title--main" i]');
+            if (h1) {
+                const x = txt(h1);
+                const m = x.match(/^第\s*0*(\d{1,4})\s*([集话期章])$/) || x.match(/^0*(\d{1,4})$/);
+                if (m && validNum(m[1])) epH1 = '第' + pad2(m[1]) + (m[2] || '集');
+            }
+        } catch (e) {}
+        // 标签标题「剧名_03 | 剧名」/ URL 末段「…-剧名_03」：末尾 _数字 即当期集号
+        let epPage = '';
+        let albumPage = '';
+        const page = String(document.title || '').replace(/\s+/g, ' ').trim();
+        if (page) {
+            for (const seg of page.split(/\s*[|｜]\s*/).map((s) => s.trim()).filter(Boolean)) {
+                const m = seg.match(/^(.*?)[\s_\-]+0*(\d{1,4})$/);
+                if (m && validNum(m[2])) {
+                    if (!epPage && m[1].trim().length >= 1) epPage = '第' + pad2(m[2]) + '集';
+                } else if (!albumPage && seg.length >= 2 && !isJunkSource(seg)) {
+                    albumPage = seg;
+                }
+            }
+        }
+        if (!epPage) {
+            try {
+                const seg = decodeURIComponent(String((location.pathname || '').split('/').pop() || ''));
+                const m = seg.match(/[\s_\-]0*(\d{1,4})$/);
+                if (m && validNum(m[1])) epPage = '第' + pad2(m[1]) + '集';
+            } catch (e) {}
+        }
+        let title = album || albumPage;
+        if (title) {
+            title = cleanTitle(title).replace(/\s*第\s*\d{1,4}\s*[集话期章]\s*$/, '').trim();
+        }
+        const episode = epH1 || epSide || epPage || episodeFromUrl() || '';
+        return { title, episode, subtitle: '' };
+    }
+
     // v12.7.2：YouTube 的「更多」详情视图会把页面 h1 换成描述/演员名（出现过只剩「沈腾」），
     // 所以优先读播放器静态数据（videoDetails / ytInitialData），实时 h1 次之，og:meta 最后兜底。
     function readYtVideoTitle() {
@@ -6133,6 +6199,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } else if (siteKey === 'youtube') {
             const sp = getYoutubeSpecialInfo();
+            if (sp.title) {
+                if (!sp.episode) {
+                    const unit = unitHintOf(document.title) || '集';
+                    sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
+                }
+                return sp;
+            }
+        } else if (siteKey === 'wetv') {
+            const sp = getWetvSpecialInfo();
             if (sp.title) {
                 if (!sp.episode) {
                     const unit = unitHintOf(document.title) || '集';
