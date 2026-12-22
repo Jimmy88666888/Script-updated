@@ -3,17 +3,17 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.10
+// @version      12.8.0.2.11
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.8.0.2.11 推荐/明星/评论/合规提示类板块标题统一过滤：新增子串噪声表，剧名 heads 不再误取「猜你喜欢换一换/看过的人也爱看/相关明星/网络暴力有害信息/高能剧透社/乐迷评论」等；标题区多条命中时取互为前缀的最短干净剧名，播内整句小标题让位于区外短剧名；白名单补 zhiliangguan.com
 // @changelog   2026-12-22 12.8.0.2.10 乐视视频/PPTV 专用识别：乐视取播放器内剧名 juji_bar.j_jujiName（剥热映大片/为你推荐等板块名）；PPTV 取 aside-detail-title 干净剧名并清洗 _电视剧_高清在线观看-PP视频-原PPTV聚力视频 尾巴、剥更新周期尾词；两端站点白名单补 pptv.com
 // @changelog   2026-12-22 12.8.0.2.9 适配 trvod/vs630/guotaijiu/olevod/nbyy：站点白名单、选择器、MacCMS 剧名集数识别（标题《剧名》第N集 + /play/id-sid-ep URL）
 // @changelog   2026-12-22 12.8.0.2.8 YouTube Shorts 标题识别：/shorts/ 取 videoId、专用 reel/shorts DOM 选择器、播放器静态标题校验；删除文首 v6.7/v6.8 历史改动记录块
 // @changelog   2026-12-22 12.8.0.2.7 专用分支按本站域名守卫：跨站不再拿标签标题整句兜底抢先返回，落回通用兜底由标题区干净剧名优先；收紧爱奇艺选择器、过滤「精彩短视频/猜你喜欢」等推荐板块名，不再把板块卡片标题当剧名
-// @changelog   2026-12-22 12.8.0.2.6 门户首页/频道聚合页口号判为非剧名：站点品牌名开头、其后全是频道/营销词的标题（如「爱奇艺 iQIYI-热门独播剧集在线观看」「爱奇艺-漫剧频道-…」）整块不挂浮层，不再把门户口号当剧名
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
@@ -686,7 +686,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             const host = (location.hostname || '').toLowerCase().replace(/^www\./, '');
             if (__gtHostInBl(host)) return true;   // 黑名单站点：整页不启用
             // 已知视频/流媒体站：永不因“门户名单”误杀（仍可因 login 路径拦截）
-            const isVideoHost = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|iq\.com|youku\.com|v\.qq\.com|qq\.com|mgtv\.com|fun\.tv|sohu\.com|le\.com|pptv\.com|netflix\.com|disney(plus)?\.com|hulu\.com|primevideo\.com|max\.com|hbomax\.com|twitch\.tv|niconico\.jp|nicovideo\.jp|vimeo\.com|dailymotion\.com|iyf\.tv|kubb\.tv|ondemandchina\.com|trvod\.|szctv\.|wetv\.vip|weverse\.io|spotify\.com|huaren\.live|vs630\.com|guotaijiu\.shop|olevod\.com|nbyy\.cc)$/i.test(host)
+            const isVideoHost = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|iq\.com|youku\.com|v\.qq\.com|qq\.com|mgtv\.com|fun\.tv|sohu\.com|le\.com|pptv\.com|zhiliangguan\.com|netflix\.com|disney(plus)?\.com|hulu\.com|primevideo\.com|max\.com|hbomax\.com|twitch\.tv|niconico\.jp|nicovideo\.jp|vimeo\.com|dailymotion\.com|iyf\.tv|kubb\.tv|ondemandchina\.com|trvod\.|szctv\.|wetv\.vip|weverse\.io|spotify\.com|huaren\.live|vs630\.com|guotaijiu\.shop|olevod\.com|nbyy\.cc)$/i.test(host)
                 || /(^|\.)(youtube|bilibili|iqiyi|youku|netflix|disney|hulu|twitch|trvod|vs630|olevod|nbyy)\./i.test(host);
             // 明显非视频站（搜索/社交/电商/办公/新闻/云/AI/游戏商店等）
             const nonVideo = /(^|\.)(google|baidu|bing|duckduckgo|yahoo|wikipedia|zhihu|weibo|twitter|x\.com|facebook|instagram|linkedin|reddit|github|gitlab|stackoverflow|stackexchange|notion|feishu|larksuite|dingtalk|taobao|tmall|jd|pinduoduo|yangkeduo|aliexpress|amazon|ebay|etsy|shopify|alipay|paypal|stripe|apple|icloud|microsoft|office|office365|sharepoint|onedrive|dropbox|box\.com|figma|canva|adobe|chatgpt|openai|claude|anthropic|perplexity|copilot|nytimes|bbc|cnn|reuters|bloomberg|theguardian|wsj|xinhuanet|people\.com\.cn|cctv|toutiao|jianshu|csdn|juejin|cnblogs|segmentfault|leetcode|atlassian|salesforce|oracle|sap|aliyun|huaweicloud|azure|cloudflare|vercel|netlify|booking|airbnb|tripadvisor|ctrip|trip\.com|qunar|12306|steamcommunity|steampowered|epicgames|xbox|playstation|nintendo|roblox|meituan|dianping|ele\.me|discord|slack|telegram|whatsapp|zoom\.us|webex|aws\.amazon|amazonaws)\b/i.test(host);
@@ -3717,7 +3717,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     // v11.9.0.4.2.95 / v12.8.0.2.7：推荐位/二创短视频板块名（非作品名）。JSON-LD 与各专用分支
     // 选择器都可能误取到这类卡片标题，统一在此过滤，避免「精彩短视频/猜你喜欢」成剧名。
-    const CARD_JUNK_RE = /^(精彩短视频|精彩视频|短视频|精彩片段|精彩看点|精彩预告|预告片?|片花|花絮|精彩花絮|正片片段|相关推荐|相关视频|推荐视频|热门视频|猜你喜欢|更多视频|视频合集|热映大片|为你推荐|热门推荐|热播综艺|热播剧|免费专区)$/;
+    const CARD_JUNK_RE = /^(精彩短视频|精彩视频|短视频|精彩片段|精彩看点|精彩预告|预告片?|片花|花絮|精彩花絮|正片片段|相关推荐|相关视频|推荐视频|热门视频|猜你喜欢|猜你喜欢换一换|看过的人也爱看换一换|看过的人也爱看|相关明星|影评|网络暴力有害信息|高能剧透社|同系列视频|乐迷评论|更多视频|视频合集|热映大片|为你推荐|热门推荐|热播综艺|热播剧|免费专区)$/;
+    // v11.9.0.4.2.97 / v12.8.0.2.11：推荐/明星/评论/合规提示类板块标题（常带「换一换」「(2)」等后缀），子串命中即判噪声，不当剧名或副标。
+    const CARD_JUNK_SUB_RE = /(猜你喜欢|为你推荐|热门推荐|看过的人也爱看|相关明星|相关影片|相关作品|同系列视频|乐迷评论|网友评论|观众评论|影评|网络暴力有害信息|高能剧透社|精彩花絮|今日热搜|历史搜索|资源列表|推荐电影|更多精彩影片|精彩好剧|换一换|热门搜索)/;
 
     // 取标题元素文本时剔除按钮/简介/详情/时长/VIP 推广等噪声子节点，避免 textContent 把
     // 「83分钟」「免费畅看VIP片」拼进剧名（年份与时长紧贴时还会被时长正则卷走）。
@@ -5657,7 +5659,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         let title = '';
         for (const h of heads) {
             const c = cleanTitle(h);
-            if (c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c)) { title = c; break; }
+            if (c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c) && !CARD_JUNK_RE.test(c) && !CARD_JUNK_SUB_RE.test(c)) { title = c; break; }
         }
         if (!title && ld.name) {
             const c = cleanTitle(ld.name);
@@ -5667,6 +5669,13 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // 标题区被副标题/占位污染时，document.title 解析出的更短剧名更干净
         if (title && fromPage.length >= 2 && fromPage.length < title.length && title.indexOf(fromPage) === 0) {
             title = fromPage;
+        }
+        // 标题区多条命中时，取互为前缀的最短干净剧名：播内整句小标题（剧名+日期+当期名）让位于区外短剧名
+        if (title) {
+            const headsClean = heads.map(cleanTitle).filter((c) => c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c) && !CARD_JUNK_RE.test(c) && !CARD_JUNK_SUB_RE.test(c));
+            for (const c of headsClean) {
+                if (c && c.length >= 2 && c.length < title.length && title.indexOf(c) === 0) { title = c; break; }
+            }
         }
         // ODC 等：head 命中「观看剧集」类占位时，强制回退到 document.title 解析
         if (title && PLACEHOLDER_TITLE_RE.test(title) && fromPage.length >= 2) title = fromPage;
