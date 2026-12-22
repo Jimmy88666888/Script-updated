@@ -3,7 +3,7 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.13
+// @version      12.8.0.2.14
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
@@ -2428,6 +2428,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function ensureTitleNodeAlive() {
         try {
             if (!config || config.enabled === false) return;
+            // 顶层定时把剧名重发一遍：覆盖晚加载的播放器帧，跨域帧靠这份兜底
+            try { broadcastTitleToFrames(detectState.title, detectState.episode, lastRenderedText || ''); } catch (e) {}
             if (frameYieldsToParent() || parentShouldYieldToFrame()) return;
             if (!titleEl) { try { createTitleElement(); } catch (e) {} }
             if (!titleEl) return;
@@ -6634,6 +6636,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         applyTitleStyle();
         lastRenderedDomText = titleEl.textContent;
         contentChangedAt = Date.now(); // 沉浸淡出重新计时
+        // 跨域两层外链帧：把稳定剧名广播给播放器帧，帧内全屏补画时兜底取用
+        try { broadcastTitleToFrames(title, episode, text); } catch (e) {}
         // 只在“原本已有内容 → 换成新内容”时重播，避免首次识别出来也闪一下
         if (hadRealText && nowHasText && config.replayOnEpisodeChange) playEntranceAnimation();
         refreshDetectState();
@@ -9551,6 +9555,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         try { bindTitleTouch(); } catch (e) {}
         try { mountOverlays(); } catch (e) {}
         try { bridgeVideoFullscreen(); } catch (e) {}
+        try { installTitleBridge(); } catch (e) {}
         try { if (typeof clearCssFullscreenIframe === 'function') clearCssFullscreenIframe(); } catch (e) {}
 
     // ===== 移动版华人直播：帧内画字 + 父页防重复 =====
