@@ -5421,52 +5421,27 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function getEpisodeInfoAutoRaw() {
 
         // v6.8.15：B站 / YouTube 专用源；其它站在通用路径末尾同样精简营销长标题
+        // 专用分支降级链：本站专用优先，取不到标题再依次尝试其余专用分支；全部落空才走通用兜底
         const siteKey = pickSiteKey();
-        if (siteKey === 'bilibili') {
-            const sp = getBilibiliSpecialInfo();
-            if (sp.title) {
-                if (!sp.episode) {
-                    const unit = unitHintOf(document.title) || '集';
-                    sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
-                }
-                return sp;
+        const SPECIAL_SOURCES = [
+            { key: 'bilibili', fn: getBilibiliSpecialInfo },
+            { key: 'youtube', fn: getYoutubeSpecialInfo },
+            { key: 'iq', fn: getIqSpecialInfo },
+            { key: 'wetv', fn: getWetvSpecialInfo },
+            { key: 'yangshipin', fn: getYangshipinSpecialInfo }
+        ];
+        const tryOrder = [siteKey, ...SPECIAL_SOURCES.map(s => s.key).filter(k => k !== siteKey)];
+        for (const key of tryOrder) {
+            const cfg = SPECIAL_SOURCES.find(s => s.key === key);
+            if (!cfg) continue;
+            let sp = null;
+            try { sp = cfg.fn(); } catch (e) { sp = null; }
+            if (!sp || !sp.title) continue;
+            if (!sp.episode) {
+                const unit = unitHintOf(document.title) || '集';
+                sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
             }
-        } else if (siteKey === 'youtube') {
-            const sp = getYoutubeSpecialInfo();
-            if (sp.title) {
-                if (!sp.episode) {
-                    const unit = unitHintOf(document.title) || '集';
-                    sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
-                }
-                return sp;
-            }
-        } else if (siteKey === 'iq') {
-            const sp = getIqSpecialInfo();
-            if (sp.title) {
-                if (!sp.episode) {
-                    const unit = unitHintOf(document.title) || '集';
-                    sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
-                }
-                return sp;
-            }
-        } else if (siteKey === 'wetv') {
-            const sp = getWetvSpecialInfo();
-            if (sp.title) {
-                if (!sp.episode) {
-                    const unit = unitHintOf(document.title) || '集';
-                    sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
-                }
-                return sp;
-            }
-        } else if (siteKey === 'yangshipin') {
-            const sp = getYangshipinSpecialInfo();
-            if (sp.title) {
-                if (!sp.episode) {
-                    const unit = unitHintOf(document.title) || '集';
-                    sp.episode = readDomEpisode(unit) || episodeFromUrl() || '';
-                }
-                return sp;
-            }
+            return sp;
         }
 
         const page = document.title || '';
