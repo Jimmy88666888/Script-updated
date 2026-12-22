@@ -3623,6 +3623,15 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             '[class*="player-title" i]', '[class*="player-title-bar" i]',
             '.title-text', '[class*="video-title" i]', 'h1',
         ],
+        // 搜狐视频 film.sohu.com / tv.sohu.com：播放器顶部剧名节点 .player-top-info-name 是干净作品名，
+        // 备选 .player-top 信息条；标签标题带「电影-高清在线观看-搜狐视频会员」尾巴，不靠它取剧名。
+        sohu: [
+            '.player-top-info-name', '[class*="player-top-info-name" i]',
+            '[class*="player-top-info" i] [class*="name" i]',
+            '[class*="player-top" i] h2', '[class*="player-top" i] h3',
+            '[class*="player-top" i]',
+            '[class*="video-title" i]', '[class*="title" i] h2', 'h2', 'h3', 'h1',
+        ],
         // v6.0 全站通用：未知站点没有专属选择器，用一组“播放页常见”的宽泛选择器兜底。
         // 误伤由 isJunkSource / cleanTitle 的噪音过滤收住；完全识别不到就整块隐藏，不留空框。
         // WeTV：侧栏剧名 / 播放区标题；避免带营销尾巴的 og:title
@@ -3664,6 +3673,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(h)) return 'youtube';
         if (/ondemandchina\.com$/i.test(h)) return 'ondemandchina';
         if (/(^|\.)kubb\.tv$/i.test(h)) return 'kubb';
+        if (/sohu\.com$/i.test(h)) return 'sohu';
         return 'generic';
     }
 
@@ -3878,7 +3888,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             .replace(/(精选)?歌单$/, '')
             .replace(/\s+/g, ' ').trim() || base;
         // 站点品牌尾巴（YouTube / 爱壹帆 / 酷播 / OnDemandChina / 唐人街…）
-        base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|酷播|唐人街影院|iyf\.tv|kubb\.tv|iQIYI|iQ\.com|iq\.com)\s*$/i, '').trim();
+        base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|酷播|唐人街影院|iyf\.tv|kubb\.tv|iQIYI|iQ\.com|iq\.com|搜狐视频)(?:会员|VIP|会员专享|高清在线观看|在线观看|高清正版|高清免费)?\s*$/i, '').trim();
         base = base.replace(/\s*[-–—|]\s*iQIYI\s*[|｜]?\s*iQ\.com\s*$/i, '').trim();
         base = base.replace(/^Watch\s+the\s+latest\s+/i, '').replace(/\s+online\s+with\s+.*$/i, '').trim() || base;
         // 裸集数段也不提前删：「剧名-28-免费在线观看」先去掉噪声词，28 由末尾的集数标记统一保留并补 0
@@ -4360,6 +4370,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         t = String(t || '').replace(/\s+/g, ' ').trim();
         t = t.replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
         t = t.replace(/\s*[_\-—|]\s*(哔哩哔哩|bilibili|Bilibili|iQIYI|爱奇艺|悬疑社|中国电影频道|CHINA\s*MOVIE|华剧精选)(?:[_\-—|\s].*)?$/i, '').trim();
+        t = t.replace(/\s*[-—|_]\s*搜狐视频(?:会员|VIP|会员专享|高清在线观看|在线观看|高清正版|高清免费)?\s*$/i, '').trim();
         t = t.replace(/【[^】]*(频道|CHINA|MOVIE|官方|studio|精选)[^】]*】\s*$/i, '').trim();
         // 通用：从右往左逐段剥掉末尾的站点名 / 类型 / 在线观看等营销尾巴段（只剥整段命中的尾段，正文中间类型词不动）
         const TAIL_SEG = /^(?:在线观看|免费在线观看|免费观看|在线播放|免费在线|高清在线|在线|电视剧|電視劇|电影|電影|大片|综艺|綜藝|动漫|動漫|美剧|美劇|日剧|日劇|韩剧|韓劇|泰剧|泰劇|港剧|港劇|台剧|台劇|国产剧|大陸劇|大陆剧|全集|完整版|高清|超清|蓝光|藍光|4K|HD|免费|VIP|会员|风行网|风行|fun\.tv)$/i;

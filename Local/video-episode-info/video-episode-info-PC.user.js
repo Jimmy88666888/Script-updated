@@ -4579,7 +4579,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             .replace(/(精选)?歌单$/, '')
             .replace(/\s+/g, ' ').trim() || base;
         // 站点品牌尾巴（YouTube / 爱壹帆 / 酷播 / OnDemandChina / 唐人街…）
-        base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|酷播|唐人街影院|iyf\.tv|kubb\.tv|iQIYI|iQ\.com|iq\.com)\s*$/i, '').trim();
+        base = base.replace(/\s*[-—|_]\s*(YouTube|Netflix|NETFLIX|bilibili|Bilibili|OnDemandChina|爱壹帆|酷播|唐人街影院|iyf\.tv|kubb\.tv|iQIYI|iQ\.com|iq\.com|搜狐视频)(?:会员|VIP|会员专享|高清在线观看|在线观看|高清正版|高清免费)?\s*$/i, '').trim();
         base = base.replace(/\s*[-–—|]\s*iQIYI\s*[|｜]?\s*iQ\.com\s*$/i, '').trim();
         base = base.replace(/^Watch\s+the\s+latest\s+/i, '').replace(/\s+online\s+with\s+.*$/i, '').trim() || base;
         // 裸集数段也不提前删：「剧名-28-免费在线观看」先去掉噪声词，28 由末尾的集数标记统一保留并补 0
@@ -5087,6 +5087,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         t = String(t || '').replace(/\s+/g, ' ').trim();
         t = t.replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
         t = t.replace(/\s*[_\-—|]\s*(哔哩哔哩|bilibili|Bilibili|iQIYI|爱奇艺|悬疑社|中国电影频道|CHINA\s*MOVIE|华剧精选)(?:[_\-—|\s].*)?$/i, '').trim();
+        t = t.replace(/\s*[-—|_]\s*搜狐视频(?:会员|VIP|会员专享|高清在线观看|在线观看|高清正版|高清免费)?\s*$/i, '').trim();
         t = t.replace(/【[^】]*(频道|CHINA|MOVIE|官方|studio|精选)[^】]*】\s*$/i, '').trim();
         // 通用：从右往左逐段剥掉末尾的站点名 / 类型 / 在线观看等营销尾巴段（只剥整段命中的尾段，正文中间类型词不动）
         const TAIL_SEG = /^(?:在线观看|免费在线观看|免费观看|在线播放|免费在线|高清在线|在线|电视剧|電視劇|电影|電影|大片|综艺|綜藝|动漫|動漫|美剧|美劇|日剧|日劇|韩剧|韓劇|泰剧|泰劇|港剧|港劇|台剧|台劇|国产剧|大陸劇|大陆剧|全集|完整版|高清|超清|蓝光|藍光|4K|HD|免费|VIP|会员|风行网|风行|fun\.tv)$/i;
