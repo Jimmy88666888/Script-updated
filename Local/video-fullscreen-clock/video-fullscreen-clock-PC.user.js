@@ -238,6 +238,7 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
     let autoShrink = GM_getValue("auto_shrink");//v11.2.0：列满溢出时先自动缩字号
     let cycleMargin = GM_getValue("cycle_margin");//v11.2.0.2.6：轮显判定线距屏幕左右边距（px）
     let shrinkMin = GM_getValue("shrink_min");//v11.2.0.2.6：缩字号下限（基准字号的百分比，硬底 9px）
+    let cycleSpeed = GM_getValue("cycle_speed");//v11.2.0.2.8：分类走马灯速度（px/秒，10–300）
     let hideZoneName = GM_getValue("hide_zone_name");//多时区隐藏城市/时区名称，只保留时间日期等
     let onlineFont = GM_getValue("online_font");//允许联网加载在线字体
     let fontCssSource = GM_getValue("font_css_source");//在线字体CSS源
@@ -305,6 +306,8 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.margin.t": "轮显判定线距屏幕左右边缘的距离（px，0–50，默认 5）；越大可用行宽越窄、越容易判为排满",
             "g.shrinkmin": "缩字号下限💬：",
             "g.shrinkmin.t": "列满自动缩字号时允许压到基准字号的百分比（30–90%，默认 55），硬底 9px；越小越能压小字号单行放下",
+            "g.cyclespeed": "滚动速度💬：",
+            "g.cyclespeed.t": "分类段左右走马灯的速度（px/秒，10–300，默认 60）；数值越大滚得越快；放得下的分类段保持静止",
             "g.hideZoneName": "隐藏时区名称💬",
             "g.hideZoneName.t": "多时区时隐藏城市/时区名称，只保留时间、日期等实际内容",
             "z.legend": "多时区",
@@ -434,6 +437,8 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.margin.t": "Distance of the cycle line from the screen edges (px, 0–50, default 5); larger means a narrower usable row and an earlier full-row judgment",
             "g.shrinkmin": "Shrink minimum💬:",
             "g.shrinkmin.t": "Percentage of the base font allowed when shrinking (30–90%, default 55), hard floor 9px; smaller lets the font drop further to fit one line",
+            "g.cyclespeed": "Scroll speed💬:",
+            "g.cyclespeed.t": "Left-right marquee speed for category segments (px/s, 10–300, default 60); larger is faster; segments that fit stay still",
             "g.hideZoneName": "Hide zone names💬",
             "g.hideZoneName.t": "With several zones, hide the city / zone name and keep only time, date and the rest",
             "z.legend": "Time zones",
@@ -563,6 +568,8 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.margin.t": "Distance de la ligne de rotation par rapport aux bords de l’écran (px, 0–50, défaut 5) ; plus elle est grande, plus la ligne utile est étroite et plus le remplissage est jugé atteint",
             "g.shrinkmin": "Minimum de réduction💬 :",
             "g.shrinkmin.t": "Pourcentage de la police de base autorisé lors de la réduction (30–90 %, défaut 55), plancher 9 px ; plus c’est petit, plus la police peut descendre pour tenir sur une ligne",
+            "g.cyclespeed": "Vitesse de défilement💬 :",
+            "g.cyclespeed.t": "Vitesse du défilement gauche-droite des segments de catégorie (px/s, 10–300, défaut 60) ; plus c’est grand, plus ça défile vite ; les segments qui tiennent restent fixes",
             "g.hideZoneName": "Masquer les noms de fuseaux💬",
             "g.hideZoneName.t": "Avec plusieurs fuseaux, masquer la ville / le fuseau et ne garder que l’heure, la date, etc.",
             "z.legend": "Fuseaux horaires",
@@ -1051,6 +1058,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     if (cycleMargin !== cycleMargin) cycleMargin = 5; // NaN 兜底
     shrinkMin = Math.max(30, Math.min(90, Number(shrinkMin)));
     if (shrinkMin !== shrinkMin) shrinkMin = 55; // NaN 兜底
+    cycleSpeed = Math.max(10, Math.min(300, Number(cycleSpeed)));
+    if (cycleSpeed !== cycleSpeed) cycleSpeed = 60; // NaN 兜底，默认 60 px/s
     hideZoneName = (hideZoneName == undefined)?false:hideZoneName;
     onlineFont = (onlineFont == undefined)?true:onlineFont;
     fontCssSource = (fontCssSource == undefined || fontCssSource === "")?DEFAULT_FONT_CSS_SOURCE:fontCssSource;
@@ -1518,6 +1527,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             <label for="left" title="列满时先把字号往小压（下限见下方「缩字号下限」，硬底 9px）；关掉则不缩字号，直接折行 / 轮显" data-i18n="g.shrink" data-i18n-title="g.shrink.t">列满时先缩字号💬</label><br>
             <label title="轮显判定线距屏幕左右边缘的距离（px，0–50，默认 5）；越大可用行宽越窄、越容易判为排满" data-i18n="g.margin" data-i18n-title="g.margin.t">左右边距💬：</label><input type="number" name="cycleMargin" id="vts-cycle-margin" class="vts-input-number" min="0" max="50" value="5"><br>
             <label title="列满自动缩字号时允许压到基准字号的百分比（30–90%，默认 55），硬底 9px；越小越能压小字号单行放下" data-i18n="g.shrinkmin" data-i18n-title="g.shrinkmin.t">缩字号下限💬：</label><input type="number" name="shrinkMin" id="vts-shrink-min" class="vts-input-number" min="30" max="90" value="55"><br>
+            <label title="分类段左右走马灯的速度（px/秒，10–300，默认 60）；数值越大滚得越快；放得下的分类段保持静止" data-i18n="g.cyclespeed" data-i18n-title="g.cyclespeed.t">滚动速度💬：</label><input type="number" name="cycleSpeed" id="vts-cycle-speed" class="vts-input-number" min="10" max="300" value="60"><br>
         </fieldset>
     </div>
     <div id="vts-zone">
@@ -1659,6 +1669,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-bottom-font-size").addEventListener("input",function(){radioChange(this.value,'bottomfont')});
         settingBox.querySelector("#vts-cycle-margin").addEventListener("input",function(){radioChange(this.value,'margin')});
         settingBox.querySelector("#vts-shrink-min").addEventListener("input",function(){radioChange(this.value,'shrinkmin')});
+        settingBox.querySelector("#vts-cycle-speed").addEventListener("input",function(){radioChange(this.value,'cyclespeed')});
         settingBox.querySelector("#vts-general-check5").addEventListener("change",function(){radioChange(this.checked,'bottombar')});
         settingBox.querySelector("#vts-general-check6").addEventListener("change",function(){radioChange(this.checked,'weather')});
         settingBox.querySelector("#vts-general-weathercity").addEventListener("change",function(){setWeatherCity(this.value)});
@@ -1750,6 +1761,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-bottom-font-size").value = bottomFontSize;
         settingBox.querySelector("#vts-cycle-margin").value = cycleMargin;
         settingBox.querySelector("#vts-shrink-min").value = shrinkMin;
+        settingBox.querySelector("#vts-cycle-speed").value = cycleSpeed;
         settingBox.querySelector("#vts-zone-list").value = multiZone;
         switch (pos) {
             case 0:
@@ -2020,6 +2032,15 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
+        if (type=="cyclespeed") {
+            var speedVal = Number(params);
+            if (isNaN(speedVal) || speedVal < 10 || speedVal > 300) {
+                settingBox.querySelector("#vts-save").classList.add("disable");
+            } else {
+                cycleSpeed = Math.round(speedVal);
+                settingBox.querySelector("#vts-save").classList.remove("disable");
+            }
+        }
         if (type == "timeoffset") {
             if (params < -12 || params > 14 || params % 1 != 0 ) {
                 settingBox.querySelector("#vts-save").classList.add("disable");
@@ -2054,6 +2075,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         GM_setValue("auto_shrink",autoShrink);
         GM_setValue("cycle_margin",cycleMargin);
         GM_setValue("shrink_min",shrinkMin);
+        GM_setValue("cycle_speed",cycleSpeed);
         GM_setValue("hide_zone_name",hideZoneName);
         GM_setValue("multi_zone",multiZone);
         GM_setValue("pos",pos);
@@ -2085,7 +2107,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu","cat_cycle","auto_shrink","cycle_margin","shrink_min"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu","cat_cycle","auto_shrink","cycle_margin","shrink_min","cycle_speed"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2198,6 +2220,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         autoShrink = true;
         cycleMargin = 5;
         shrinkMin = 55;
+        cycleSpeed = 60;
         hideZoneName = false;
         multiZone = DEFAULT_ZONE_LIST;
         zoneCache.raw = null;
