@@ -1633,6 +1633,10 @@ function __mkMPanel(key, titleText) {
             <label for="left" title="二十四节气当天在对应时区行显示（如 冬至 / 清明）" data-i18n="g.term" data-i18n-title="g.term.t">显示节气💬</label><br>
             <input type="checkbox" name="show-fu" id="vts-general-check15">
             <label for="left" title="冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天" data-i18n="g.fu" data-i18n-title="g.fu.t">显示数九 / 数伏💬</label>
+            <br><label for="fontSize" title="中部分类每条在画面上停留多少秒（1–600，默认 30）；到点后轮换到下一种" data-i18n="g.dwell" data-i18n-title="g.dwell.t">停留显示时间💬：</label><input type="number" name="fontSize" id="vts-cycle-dwell"
+                class="vts-input-number" min="1" max="600" value="30">
+            <label for="fontSize" title="两条分类之间中部留空多少秒（0–600，默认 0 表示无缝轮换）；空窗期只保留日期与时间" data-i18n="g.gap" data-i18n-title="g.gap.t">间隔时间💬：</label><input type="number" name="fontSize" id="vts-cycle-gap"
+                class="vts-input-number" min="0" max="600" value="0">
         </fieldset>
     </div>
     <div id="vts-zone">
@@ -1774,6 +1778,8 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-general-check11").addEventListener("change",function(){radioChange(this.checked,'inlineshow')});
         settingBox.querySelector("#vts-page-font-size").addEventListener("input",function(){radioChange(this.value,'pagefont')});
         settingBox.querySelector("#vts-bottom-font-size").addEventListener("input",function(){radioChange(this.value,'bottomfont')});
+        settingBox.querySelector("#vts-cycle-dwell").addEventListener("input",function(){radioChange(this.value,'cycledwell')});
+        settingBox.querySelector("#vts-cycle-gap").addEventListener("input",function(){radioChange(this.value,'cyclegap')});
         settingBox.querySelector("#vts-general-check5").addEventListener("change",function(){radioChange(this.checked,'bottombar')});
         settingBox.querySelector("#vts-general-check6").addEventListener("change",function(){radioChange(this.checked,'weather')});
         settingBox.querySelector("#vts-general-weathercity").addEventListener("change",function(){setWeatherCity(this.value)});
@@ -1859,6 +1865,8 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-general-check11").checked = inlineShow;
         settingBox.querySelector("#vts-page-font-size").value = pageFontSize;
         settingBox.querySelector("#vts-bottom-font-size").value = bottomFontSize;
+        settingBox.querySelector("#vts-cycle-dwell").value = cycleDwell;
+        settingBox.querySelector("#vts-cycle-gap").value = cycleGap;
         settingBox.querySelector("#vts-zone-list").value = multiZone;
         switch (pos) {
             case 0:
@@ -2096,6 +2104,24 @@ function __mkMPanel(key, titleText) {
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
+        if (type=="cycledwell") {
+            var dwellVal = Number(params);
+            if (isNaN(dwellVal) || dwellVal < 1 || dwellVal > 600) {
+                settingBox.querySelector("#vts-save").classList.add("disable");
+            } else {
+                cycleDwell = Math.round(dwellVal);
+                settingBox.querySelector("#vts-save").classList.remove("disable");
+            }
+        }
+        if (type=="cyclegap") {
+            var gapVal = Number(params);
+            if (isNaN(gapVal) || gapVal < 0 || gapVal > 600) {
+                settingBox.querySelector("#vts-save").classList.add("disable");
+            } else {
+                cycleGap = Math.round(gapVal);
+                settingBox.querySelector("#vts-save").classList.remove("disable");
+            }
+        }
         if (type == "timeoffset") {
             if (params < -12 || params > 14 || params % 1 != 0 ) {
                 settingBox.querySelector("#vts-save").classList.add("disable");
@@ -2117,6 +2143,8 @@ function __mkMPanel(key, titleText) {
         GM_setValue("page_font",pageFontSize);
         GM_setValue("bottom_font",bottomFontSize);
         GM_setValue("bottom_bar",bottomBarOn);
+        GM_setValue("cycle_dwell",cycleDwell);
+        GM_setValue("cycle_gap",cycleGap);
         GM_setValue("show_weather",weatherShow);
         GM_setValue("weather_city",weatherCity);
         GM_setValue("show_date",showDate);
