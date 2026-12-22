@@ -2262,6 +2262,14 @@ PCP.bindHotkey('Ctrl+Alt+G');
     const title = el('div', 'title', '站点设置守护');
     const sub = el('span', 'sub', HOST || '未知站点');
     title.appendChild(sub);
+    const panelVer = (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '';
+    if (panelVer) {
+        const ver = document.createElement('span');
+        ver.className = 'ver';
+        ver.style.cssText = 'margin-left:6px;font-size:11px;font-weight:normal;opacity:.55;';
+        ver.textContent = 'v' + panelVer;
+        title.appendChild(ver);
+    }
     hd.appendChild(title);
 
     /* 语言切换：中 / EN / FR，点一下立即按该语言重绘面板并持久化（键 sg-lang） */
