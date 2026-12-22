@@ -415,6 +415,7 @@ function __mkMPanel(key, titleText) {
     let bottomBarOn = GM_getValue("bottom_bar");//页面底部多时区时间条
     let cycleDwell = GM_getValue("cycle_dwell");//中部分类每条停留显示秒数
     let cycleGap = GM_getValue("cycle_gap");//两条分类之间的空窗间隔秒数
+    let showPreview = GM_getValue("show_preview");//独立信息页（新标签页集中展示各时区各类型）
     let rainbowText = GM_getValue("rainbow_text");//炫彩渐变字（v1.0.1）
     let rainbowStyle = GM_getValue("rainbow_style");//渐变配色：rainbow/neon/aurora/sunset/gold
     let weatherShow = GM_getValue("show_weather");//显示实时天气
@@ -493,6 +494,18 @@ function __mkMPanel(key, titleText) {
             "z.legend": "多时区",
             "z.list": "时区列表💬：",
             "z.list.t": "每行一个时区；第一行为主时区（显示完整日期和星期）。写「时区ID 显示名」，也认「显示名 时区ID」、纯城市名、UTC+8 这类写法；行尾再加「@城市」可单独指定该行的天气城市",
+            "z.preview": "独立信息页💬",
+            "z.preview.t": "开启后在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间；关闭即关闭该页",
+            "z.previewTitle": "时钟信息",
+            "z.pName": "时区",
+            "z.pDate": "日期",
+            "z.pWeekday": "星期",
+            "z.pLunar": "农历",
+            "z.pFestival": "节日",
+            "z.pTerm": "节气",
+            "z.pFu": "数九数伏",
+            "z.pWeather": "天气",
+            "z.pClock": "时间",
             "z.defaultBtn": "填入常用三时区",
             "z.sample": "北京 / 纽约 / 伦敦",
             "z.hint1": "每行一个，例：",
@@ -625,6 +638,18 @@ function __mkMPanel(key, titleText) {
             "z.legend": "Time zones",
             "z.list": "Zone list💬:",
             "z.list.t": "One zone per line; the first line is the main zone (full date and weekday). Write “zone ID display name”; “display name zone ID”, a plain city name or UTC+8 also work; add “@city” at the end of a line to set that row’s weather city",
+            "z.preview": "Info page💬",
+            "z.preview.t": "Open a new tab that lists every zone’s date, weekday, lunar date, festival, solar term, 数九/数伏, weather and time; turning it off closes that page",
+            "z.previewTitle": "Clock info",
+            "z.pName": "Zone",
+            "z.pDate": "Date",
+            "z.pWeekday": "Weekday",
+            "z.pLunar": "Lunar",
+            "z.pFestival": "Festival",
+            "z.pTerm": "Solar term",
+            "z.pFu": "Jiǔ / Fú",
+            "z.pWeather": "Weather",
+            "z.pClock": "Time",
             "z.defaultBtn": "Fill 3 common zones",
             "z.sample": "Beijing / New York / London",
             "z.hint1": "One per line, e.g.:",
@@ -757,6 +782,18 @@ function __mkMPanel(key, titleText) {
             "z.legend": "Fuseaux horaires",
             "z.list": "Liste des fuseaux💬 :",
             "z.list.t": "Un fuseau par ligne ; la première ligne est le fuseau principal (date et jour complets). Écrivez « ID de fuseau nom affiché » ; « nom affiché ID », un simple nom de ville ou UTC+8 fonctionnent aussi ; ajoutez « @ville » en fin de ligne pour la météo de cette ligne",
+            "z.preview": "Page d’info💬",
+            "z.preview.t": "Ouvre un nouvel onglet listant pour chaque fuseau : date, jour, calendrier lunaire, fête, terme solaire, 数九/数伏, météo et heure ; la fermer la ferme",
+            "z.previewTitle": "Infos horloge",
+            "z.pName": "Fuseau",
+            "z.pDate": "Date",
+            "z.pWeekday": "Jour",
+            "z.pLunar": "Lunaire",
+            "z.pFestival": "Fête",
+            "z.pTerm": "Terme solaire",
+            "z.pFu": "Jiǔ / Fú",
+            "z.pWeather": "Météo",
+            "z.pClock": "Heure",
             "z.defaultBtn": "Remplir 3 fuseaux courants",
             "z.sample": "Pékin / New York / Londres",
             "z.hint1": "Une par ligne, ex. :",
@@ -1234,6 +1271,7 @@ function __mkMPanel(key, titleText) {
     if (cycleDwell !== cycleDwell) cycleDwell = 30; // NaN 兜底，默认停留 30 秒
     cycleGap = Math.max(0, Math.min(600, Number(cycleGap)));
     if (cycleGap !== cycleGap) cycleGap = 0; // NaN 兜底，默认无空窗
+    showPreview = (showPreview == undefined)?false:showPreview;
     rainbowText = (rainbowText == undefined)?false:rainbowText;
     if (!RAINBOW_PALETTES[rainbowStyle]) rainbowStyle = "rainbow";
     weatherShow = (weatherShow == undefined)?true:weatherShow;
@@ -1644,6 +1682,8 @@ function __mkMPanel(key, titleText) {
             <legend data-i18n="z.legend">多时区</legend>
             <label title="每行一个时区；第一行为主时区（显示完整日期和星期）。写「时区ID 显示名」，也认「显示名 时区ID」、纯城市名、UTC+8 这类写法；行尾再加「@城市」可单独指定该行的天气城市" data-i18n="z.list" data-i18n-title="z.list.t">时区列表💬：</label>
             <textarea id="vts-zone-list" class="vts-textarea" rows="4" spellcheck="false"></textarea>
+            <br><input type="checkbox" name="show-preview" id="vts-show-preview">
+            <label for="left" title="开启后在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间；关闭即关闭该页" data-i18n="z.preview" data-i18n-title="z.preview.t">独立信息页💬</label>
             <div style="margin-top:4px;display:flex;gap:6px;align-items:center;">
                 <input id="vts-zone-default" type="button" value="填入常用三时区" data-i18n-value="z.defaultBtn">
                 <span class="vts-hint" style="margin-top:0;" data-i18n="z.sample">北京 / 纽约 / 伦敦</span>
@@ -1791,6 +1831,7 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-general-check14").addEventListener("change",function(){radioChange(this.checked,'showterm')});
         settingBox.querySelector("#vts-general-check15").addEventListener("change",function(){radioChange(this.checked,'showfu')});
         settingBox.querySelector("#vts-zone-list").addEventListener("input",function(){radioChange(this.value,'zonelist')});
+        settingBox.querySelector("#vts-show-preview").addEventListener("change",function(){radioChange(this.checked,'showpreview')});
         settingBox.querySelector("#vts-zone-default").addEventListener("click",function(){
             var ta = settingBox.querySelector("#vts-zone-list");
             ta.value = DEFAULT_ZONE_LIST;
@@ -1868,6 +1909,7 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-cycle-dwell").value = cycleDwell;
         settingBox.querySelector("#vts-cycle-gap").value = cycleGap;
         settingBox.querySelector("#vts-zone-list").value = multiZone;
+        settingBox.querySelector("#vts-show-preview").checked = showPreview;
         switch (pos) {
             case 0:
                 settingBox.querySelector("#vts-pos-radio0").checked = true;
@@ -1975,6 +2017,11 @@ function __mkMPanel(key, titleText) {
         if(type=="zonelist"){
             multiZone = params;
             zoneCache.raw = null; // 重新解析时区
+            settingBox.querySelector("#vts-save").classList.remove("disable");
+        }
+        if(type=="showpreview"){
+            showPreview = params;
+            if (showPreview) openPreviewPage(); else closePreviewPage();
             settingBox.querySelector("#vts-save").classList.remove("disable");
         }
         if(type=="radio") {
@@ -2145,6 +2192,7 @@ function __mkMPanel(key, titleText) {
         GM_setValue("bottom_bar",bottomBarOn);
         GM_setValue("cycle_dwell",cycleDwell);
         GM_setValue("cycle_gap",cycleGap);
+        GM_setValue("show_preview",showPreview);
         GM_setValue("show_weather",weatherShow);
         GM_setValue("weather_city",weatherCity);
         GM_setValue("show_date",showDate);
@@ -2184,7 +2232,7 @@ function __mkMPanel(key, titleText) {
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cycle_dwell","cycle_gap"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","show_preview"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";

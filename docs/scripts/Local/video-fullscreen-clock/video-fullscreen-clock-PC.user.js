@@ -1555,6 +1555,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             <legend data-i18n="z.legend">多时区</legend>
             <label title="每行一个时区；第一行为主时区（显示完整日期和星期）。写「时区ID 显示名」，也认「显示名 时区ID」、纯城市名、UTC+8 这类写法；行尾再加「@城市」可单独指定该行的天气城市" data-i18n="z.list" data-i18n-title="z.list.t">时区列表💬：</label>
             <textarea id="vts-zone-list" class="vts-textarea" rows="4" spellcheck="false"></textarea>
+            <br><input type="checkbox" name="show-preview" id="vts-show-preview">
+            <label for="left" title="开启后在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间；关闭即关闭该页" data-i18n="z.preview" data-i18n-title="z.preview.t">独立信息页💬</label>
             <div style="margin-top:4px;display:flex;gap:6px;align-items:center;">
                 <input id="vts-zone-default" type="button" value="填入常用三时区" data-i18n-value="z.defaultBtn">
                 <span class="vts-hint" style="margin-top:0;" data-i18n="z.sample">北京 / 纽约 / 伦敦</span>
@@ -1700,6 +1702,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-general-check14").addEventListener("change",function(){radioChange(this.checked,'showterm')});
         settingBox.querySelector("#vts-general-check15").addEventListener("change",function(){radioChange(this.checked,'showfu')});
         settingBox.querySelector("#vts-zone-list").addEventListener("input",function(){radioChange(this.value,'zonelist')});
+        settingBox.querySelector("#vts-show-preview").addEventListener("change",function(){radioChange(this.checked,'showpreview')});
         settingBox.querySelector("#vts-zone-default").addEventListener("click",function(){
             var ta = settingBox.querySelector("#vts-zone-list");
             ta.value = DEFAULT_ZONE_LIST;
@@ -1777,6 +1780,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-cycle-dwell").value = cycleDwell;
         settingBox.querySelector("#vts-cycle-gap").value = cycleGap;
         settingBox.querySelector("#vts-zone-list").value = multiZone;
+        settingBox.querySelector("#vts-show-preview").checked = showPreview;
         switch (pos) {
             case 0:
                 settingBox.querySelector("#vts-pos-radio0").checked = true;
@@ -1884,6 +1888,11 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         if(type=="zonelist"){
             multiZone = params;
             zoneCache.raw = null; // 重新解析时区
+            settingBox.querySelector("#vts-save").classList.remove("disable");
+        }
+        if(type=="showpreview"){
+            showPreview = params;
+            if (showPreview) openPreviewPage(); else closePreviewPage();
             settingBox.querySelector("#vts-save").classList.remove("disable");
         }
         if(type=="radio") {
@@ -2062,6 +2071,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         GM_setValue("bottom_bar",bottomBarOn);
         GM_setValue("cycle_dwell",cycleDwell);
         GM_setValue("cycle_gap",cycleGap);
+        GM_setValue("show_preview",showPreview);
         GM_setValue("show_weather",weatherShow);
         GM_setValue("weather_city",weatherCity);
         GM_setValue("show_date",showDate);
@@ -2101,7 +2111,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu","cycle_dwell","cycle_gap"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","show_preview"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2201,6 +2211,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         bottomBarOn = true;
         cycleDwell = 30;
         cycleGap = 0;
+        showPreview = false;
+        closePreviewPage();
         rainbowText = false;
         rainbowStyle = "rainbow";
         weatherShow = true;
@@ -3725,6 +3737,74 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         return [s.date].concat(s.mids, [s.clock]).filter(Boolean).join(" ⭐ ");
     }
 
+    // ---- 独立信息页：新标签页集中展示各时区各类型内容 ----
+    var previewWin = null;
+    function vfcEscapeHtml(str) {
+        return String(str == null ? "" : str).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+    }
+    function buildPreviewPage() {
+        var now = new Date();
+        var zones = getZones();
+        var cardsHtml = zones.map(function (zone) {
+            var s = zoneSegs(zone, now);
+            var rows = [];
+            function row(key, val) {
+                if (val) rows.push('<div class="row"><span class="k">' + vfcT(key) + '</span><span class="v">' + vfcEscapeHtml(val) + '</span></div>');
+            }
+            row("z.pDate", s.date);
+            row("z.pWeekday", s.weekday);
+            row("z.pLunar", s.lunar);
+            row("z.pFestival", s.festival);
+            row("z.pTerm", s.term);
+            row("z.pFu", s.fu);
+            row("z.pWeather", s.weather);
+            rows.push('<div class="row"><span class="k">' + vfcT("z.pClock") + '</span><span class="v clock" data-tz="' + vfcEscapeHtml(zone.tz) + '">' + vfcEscapeHtml(s.clock) + '</span></div>');
+            return '<div class="card"><div class="name">' + vfcEscapeHtml(s.name || zone.tz || "") + '</div>' + rows.join("") + '</div>';
+        }).join("");
+        var html = [
+            "<!doctype html><html lang='zh'><head><meta charset='utf-8'>",
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>",
+            "<title>" + vfcEscapeHtml(vfcT("z.previewTitle")) + "</title>",
+            "<style>",
+            "body{margin:0;padding:18px;background:#111;color:#f5f5f5;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;}",
+            "h1{font-size:18px;margin:0 0 14px;}",
+            ".cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;}",
+            ".card{border:1px solid #333;border-radius:10px;padding:12px 14px;background:#1c1c1c;}",
+            ".name{font-size:16px;font-weight:600;margin-bottom:8px;}",
+            ".row{display:flex;justify-content:space-between;gap:10px;line-height:1.7;font-size:13px;}",
+            ".k{color:#999;}",
+            ".v{text-align:right;}",
+            ".clock{font-variant-numeric:tabular-nums;font-weight:600;}",
+            "</style></head><body>",
+            "<h1>" + vfcEscapeHtml(vfcT("z.previewTitle")) + "</h1>",
+            "<div class='cards'>" + cardsHtml + "</div>",
+            "<script>",
+            "function tick(){document.querySelectorAll('.clock[data-tz]').forEach(function(el){var tz=el.getAttribute('data-tz');try{var f=new Intl.DateTimeFormat('zh-CN',{timeZone:tz,hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});el.textContent=f.format(new Date());}catch(e){}});}",
+            "setInterval(tick,1000);tick();",
+            "<\/script></body></html>"
+        ].join("");
+        return html;
+    }
+    function openPreviewPage() {
+        if (!document.body) return;
+        if (previewWin && !previewWin.closed) {
+            try { previewWin.focus(); } catch (e) {}
+        } else {
+            previewWin = window.open("about:blank", "vfc-preview");
+        }
+        if (!previewWin) return;
+        var doc = previewWin.document;
+        doc.open();
+        doc.write(buildPreviewPage());
+        doc.close();
+    }
+    function closePreviewPage() {
+        if (previewWin && !previewWin.closed) { try { previewWin.close(); } catch (e) {} }
+        previewWin = null;
+    }
+
     // 把单个时区块（.vt-z）填成「日期 ⭐ 分类 ⭐ 时间」三段；日期固定列首、时间固定列尾，中部分类按「停留 + 空窗间隔」轮换
     var VFC_CYCLE_EPOCH = Date.now();
     function fillZoneBlock(z, s) {
@@ -3974,6 +4054,9 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
 
     // 启动计时器
     setTimer();
+
+    // 持久化开启独立信息页时，启动后自动打开该标签页
+    if (showPreview) openPreviewPage();
 
     // 移动设置窗口
     // 拖动面板：Pointer Events 同时覆盖鼠标 / 触屏，配合 title 上的 touch-action:none，
