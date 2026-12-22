@@ -2466,6 +2466,31 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return null;
     }
 
+    // 跨域帧：能否访问父文档（访问抛错即跨域）。顶层/同源返回 true。
+    function parentDocAccessible() {
+        if (!isInPlayerFrame() || !window.frameElement) return true;
+        try { void window.parent.document; return true; } catch (e) { return false; }
+    }
+
+    // 帧内当前是否处于全屏：本帧原生全屏 / 父页把本 iframe 全屏 / 顶层广播 fs。
+    function frameLocalFullscreenActive() {
+        if (parentShowsFrameFullscreen()) return true;
+        try {
+            if (document.fullscreenElement || document.webkitFullscreenElement ||
+                document.mozFullScreenElement || document.msFullscreenElement) return true;
+            const vids = document.getElementsByTagName('video');
+            for (let i = 0; i < vids.length; i++) {
+                if (vids[i].webkitDisplayingFullscreen) return true;
+            }
+        } catch (e) {}
+        return !!(__etsBroadcastTitle && __etsBroadcastTitle.fs);
+    }
+
+    // 跨域帧且非全屏：正本在顶层竖屏已画，帧内一律让位，避免两份叠字；只有全屏时帧内才补画。
+    function crossOriginFrameYieldsWhenNotFullscreen() {
+        return isInPlayerFrame() && !parentDocAccessible() && !frameLocalFullscreenActive();
+    }
+
     // 帧内：父页自己就有 video、而且已经画出剧名 → 帧内让位，别多画一份
     function frameYieldsToParent() {
         if (!isInPlayerFrame() || !window.frameElement) return false;
@@ -2489,7 +2514,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (!config || config.enabled === false) return;
             // 顶层定时把剧名重发一遍：覆盖晚加载的播放器帧，跨域帧靠这份兜底
             try { broadcastTitleToFrames(detectState.title, detectState.episode, lastRenderedText || ''); } catch (e) {}
-            if (frameYieldsToParent() || parentShouldYieldToFrame() || (isInPlayerFrame() && !ownDocHasPlayerSurface())) return;
+            if (frameYieldsToParent() || parentShouldYieldToFrame() || (isInPlayerFrame() && !ownDocHasPlayerSurface()) || crossOriginFrameYieldsWhenNotFullscreen()) return;
             if (!titleEl) { try { createTitleElement(); } catch (e) {} }
             if (!titleEl) return;
             if (titleEl.isConnected) {
@@ -2680,7 +2705,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 兼容修复：把五条总则重新走一遍
     function repairOverlay() {
         try {
-            if (frameYieldsToParent() || parentShouldYieldToFrame() || (isInPlayerFrame() && !ownDocHasPlayerSurface())) return;
+            if (frameYieldsToParent() || parentShouldYieldToFrame() || (isInPlayerFrame() && !ownDocHasPlayerSurface()) || crossOriginFrameYieldsWhenNotFullscreen()) return;
             if (isInPlayerFrame()) { try { adoptParentTitleText(); } catch (e) {} }
             if (!titleEl) { try { createTitleElement(); } catch (e) {} }
             if (titleEl) { try { sweepFrameTitleNodes(titleEl); } catch (e) {} }
@@ -2730,7 +2755,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (isInPlayerFrame() && isHuarenHost()) { titleEl = null; return; }
         // v10.2.5：父页自己就是播放器（有自己的 video）且已经画好了 → 帧内让位
         // 跨域帧读不到父页、且本帧也没有播放器表面（画面在更深层）→ 帧内不自建标题
-        if (frameYieldsToParent() || (isInPlayerFrame() && !ownDocHasPlayerSurface())) { titleEl = null; return; }
+        if (frameYieldsToParent() || (isInPlayerFrame() && !ownDocHasPlayerSurface()) || crossOriginFrameYieldsWhenNotFullscreen()) { titleEl = null; return; }
         if (titleEl) titleEl.remove();
         titleEl = document.createElement('div');
         titleEl.id = 'episode-vertical-title';
@@ -3280,7 +3305,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (isInPlayerFrame() && isHuarenHost()) return;
         // v10.2.5：画面在谁手里，谁画。另一种文档一律不画，避免「一层正常 + 一层镜像」。
         // 跨域帧读不到父页、且本帧也无播放器表面（画面在更深层）→ 帧内隐藏
-        if (frameYieldsToParent() || parentShouldYieldToFrame() || (isInPlayerFrame() && !ownDocHasPlayerSurface())) {
+        if (frameYieldsToParent() || parentShouldYieldToFrame() || (isInPlayerFrame() && !ownDocHasPlayerSurface()) || crossOriginFrameYieldsWhenNotFullscreen()) {
             try {
                 titleEl.style.setProperty('display', 'none', 'important');
                 titleEl.style.setProperty('opacity', '0', 'important');
