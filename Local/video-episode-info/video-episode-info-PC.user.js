@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.86
+// @version      11.9.0.4.2.87
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.9.0.4.2.87 设置面板各分区默认折叠，点击标题展开
 // @changelog   2026-12-22 11.9.0.4.2.86 设置面板「诊断」与「备份」拆成独立分区（⑩ 备份 / ⑪ 诊断）
 // @changelog   2026-12-22 11.9.0.4.2.85 设置面板各分区改为可展开/折叠（details/summary），标题行点击切换，默认展开
 // @changelog   2026-12-22 11.9.0.4.2.84 垂直位置分横排/竖排独立调节：新增横排专用 offsetYHoriz/offsetYPxHoriz（及非全屏档），面板与定位逻辑按当前排版取对应值
 // @changelog   2026-12-22 11.9.0.4.2.83 面板默认：按站独立配置关、字号50/非全屏40、炫彩渐变字开、列间距4、背景透明度0、位置50/偏移0；横排同样吃位置与像素偏移；通用分支噪声过滤补充
-// @changelog   2026-12-22 11.9.0.4.2.82 央视频补集号来源：信息条 .video-main-l-time 的完整文本（如「8.8万次观看 1987版 第1集」）参与第N集识别；无选集、无下一集的单片页仍留空
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -9560,7 +9560,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             </div>
             <div class="ets-body">
 
-                <details class="ets-section" open>
+                <details class="ets-section">
                     <summary class="ets-section-title">① 总开关 · 预设</summary>
                     <div class="ets-section-body">
 <div class="ets-row">
@@ -9573,7 +9573,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                                     </div>
                 </details>
 
-                <details class="ets-section" open>
+                <details class="ets-section">
                     <summary class="ets-section-title">② 布局与内容</summary>
                     <div class="ets-section-body">
 <label>位置</label>
@@ -9600,7 +9600,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                                     </div>
                 </details>
 
-                <details class="ets-section" open>
+                <details class="ets-section">
                     <summary class="ets-section-title">③ 外观 · 字号</summary>
                     <div class="ets-section-body">
 <label>主题</label>
@@ -9630,7 +9630,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                                     </div>
                 </details>
 
-                <details class="ets-section" open>
+                <details class="ets-section">
                     <summary class="ets-section-title">④ 排版 · 列</summary>
                     <div class="ets-section-body">
 <label>列间距: <span id="ets-colGap-val">${config.columnGap}</span>px</label>
@@ -9654,7 +9654,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                                     </div>
                 </details>
 
-                <details class="ets-section" open>
+                <details class="ets-section">
                     <summary class="ets-section-title">⑤ 位置 · 定位</summary>
                     <div class="ets-section-body">
 <div class="ets-subhead">竖排垂直位置</div>
@@ -9684,7 +9684,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                                     </div>
                 </details>
 
-                <details class="ets-section" open>
+                <details class="ets-section">
                     <summary class="ets-section-title">⑥ 显示行为</summary>
                     <div class="ets-section-body">
 <label><input type="checkbox" id="ets-animation"> 启用入场动画</label>
@@ -9697,7 +9697,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                                     </div>
                 </details>
 
-                <details class="ets-section" open>
+                <details class="ets-section">
                     <summary class="ets-section-title">⑦ 快捷键</summary>
                     <div class="ets-section-body">
 <label>切换显示: <span id="ets-hotkeyToggle" class="ets-kbd">${config.hotkeyToggle}</span> <button id="ets-setToggleKey" class="ets-mini-btn">修改</button></label>
@@ -9706,7 +9706,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                                     </div>
                 </details>
 
-                <details class="ets-section" open>
+                <details class="ets-section">
                     <summary class="ets-section-title">⑧ 悬浮入口 · 头像</summary>
                     <div class="ets-section-body">
 <label>头像图片地址（留空 = 内置头像）</label>
@@ -9727,7 +9727,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                                     </div>
                 </details>
 
-                <details class="ets-section" open>
+                <details class="ets-section">
                     <summary class="ets-section-title">⑨ 站点白名单</summary>
                     <div class="ets-section-body">
 <div class="ets-hint">门户/社交/电商等默认不启动；加入的域名强制启用（含子域）。</div>
@@ -9745,7 +9745,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                                     </div>
                 </details>
 
-                <details class="ets-section" open>
+                <details class="ets-section">
                     <summary class="ets-section-title">⑩ 备份</summary>
                     <div class="ets-section-body">
                     <div class="ets-row">
@@ -9758,7 +9758,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                                     </div>
                 </details>
 
-                <details class="ets-section" open>
+                <details class="ets-section">
                     <summary class="ets-section-title">⑪ 诊断</summary>
                     <div class="ets-section-body">
                     <div id="ets-detectState" class="ets-site-info">识别结果 → 剧名：—　集数：—</div>
@@ -9767,7 +9767,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                                     </div>
                 </details>
 
-                <details class="ets-section" open>
+                <details class="ets-section">
                     <summary class="ets-section-title">快捷键 / Shortcuts / Raccourcis</summary>
                     <div class="ets-section-body">
 <div class="ets-kbd-list">
