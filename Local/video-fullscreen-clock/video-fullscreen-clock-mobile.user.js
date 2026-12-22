@@ -1758,11 +1758,7 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-pos-radio2").addEventListener("change",function(){radioChange(2,'radio')});
         settingBox.querySelector("#vts-pos-top").addEventListener("input",function(){radioChange(this.value,'top')});
         settingBox.querySelector("#vts-pos-transverse").addEventListener("input",function(){radioChange(this.value,'transverse')});
-        settingBox.querySelector("#vts-font-size-min").addEventListener("input",function(){radioChange(this.value,'fontsize-min')});
-        settingBox.querySelector("#vts-font-size-small").addEventListener("input",function(){radioChange(this.value,'fontsize-small')});
-        settingBox.querySelector("#vts-font-size-medium").addEventListener("input",function(){radioChange(this.value,'fontsize-medium')});
-        settingBox.querySelector("#vts-font-size-large").addEventListener("input",function(){radioChange(this.value,'fontsize-large')});
-        settingBox.querySelector("#vts-font-size-max").addEventListener("input",function(){radioChange(this.value,'fontsize-max')});
+        settingBox.querySelector("#vts-font-size-top").addEventListener("input",function(){radioChange(this.value,'topfont')});
 
         settingBox.querySelector("#vts-font-color").addEventListener("input",function(){radioChange(this.value,'font-color')});
         settingBox.querySelector("#vts-font-opacity").addEventListener("input",function(){radioChange(this.value,'font-opacity')});
@@ -1889,11 +1885,7 @@ function __mkMPanel(key, titleText) {
         }
         settingBox.querySelector("#vts-pos-top").value = pos_top_space;
         settingBox.querySelector("#vts-pos-transverse").value = pos_transverse_space;
-        settingBox.querySelector("#vts-font-size-min").value = fontSize_min;
-        settingBox.querySelector("#vts-font-size-small").value = fontSize_small;
-        settingBox.querySelector("#vts-font-size-medium").value = fontSize_medium;
-        settingBox.querySelector("#vts-font-size-large").value = fontSize_large;
-        settingBox.querySelector("#vts-font-size-max").value = fontSize_max;
+        settingBox.querySelector("#vts-font-size-top").value = topFont;
         //document.querySelector("#vts-font-size-number").value = fontSize;
         // 字体下拉：老版本存的字体名或手写自定义值不在列表里时，补一项出来，避免回落到默认
         var fontSelect = settingBox.querySelector("#vts-font-style-name");
@@ -2043,26 +2035,14 @@ function __mkMPanel(key, titleText) {
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
-        if (type.indexOf("fontsize")==0) {
-            if ((params < 9 || params > 99)) {
+        if (type=="topfont") {
+            var topFsVal = Number(params);
+            if (isNaN(topFsVal) || topFsVal < 9 || topFsVal > 99) {
                 settingBox.querySelector("#vts-save").classList.add("disable");
             } else {
-                switch (type) {
-                    case "fontsize-min":
-                        fontSize_min = params;
-                        break;
-                    case "fontsize-small":
-                        fontSize_small = params;
-                        break;
-                    case "fontsize-medium":
-                        fontSize_medium = params;
-                        break;
-                    case "fontsize-large":
-                        fontSize_large = params;
-                        break;
-                    case "fontsize-max":
-                        fontSize_max = params;
-                }
+                topFont = Math.round(topFsVal);
+                var _fs = deriveFontSizes(topFont);
+                fontSize_min = _fs.min; fontSize_small = _fs.small; fontSize_medium = _fs.medium; fontSize_large = _fs.large; fontSize_max = _fs.max;
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
@@ -2193,11 +2173,7 @@ function __mkMPanel(key, titleText) {
         GM_setValue("pos",pos);
         GM_setValue("pos_top",pos_top_space);
         GM_setValue("pos_transverse",pos_transverse_space);
-        GM_setValue("min_font",fontSize_min);
-        GM_setValue("small_font",fontSize_small);
-        GM_setValue("medium_font",fontSize_medium);
-        GM_setValue("large_font",fontSize_large);
-        GM_setValue("max_font",fontSize_max);
+        GM_setValue("top_font",topFont);
 
         GM_setValue("font_color",fontColor);
         GM_setValue("font_style",fontStyle);
@@ -2223,7 +2199,7 @@ function __mkMPanel(key, titleText) {
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","min_font","small_font","medium_font","large_font","max_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cat_cycle","auto_shrink","cycle_margin","shrink_min"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cat_cycle","auto_shrink","cycle_margin","shrink_min"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
