@@ -3,7 +3,7 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.16
+// @version      12.8.0.2.17
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
@@ -1878,6 +1878,23 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return false;
     }
 
+    // 中转壳帧：播放器壳自己不渲染 video（video 在更深一层解析帧里），
+    // 典型两层链路 顶层 → dqplayer 壳(/player/) → analysis.php 解析帧。
+    // 壳帧内始终没有 video，若只等 video 才启动，桥接监听/转发就挂不上，
+    // 广播剧名传不到最内层。这类帧不等 video，直接启动挂桥接。
+    function isPlayerShellFrame() {
+        try {
+            if (window.top === window.self) return false;
+        } catch (e) { /* 跨域按帧内继续 */ }
+        try {
+            if (/\/Player\//i.test(location.pathname || '')) return true;
+        } catch (e) {}
+        try {
+            if (document.querySelectorAll('iframe').length > 0) return true;
+        } catch (e) {}
+        return false;
+    }
+
     // v10.2.2：父页发现 iframe 被原生全屏后，主动敲一下帧内，让它立刻重画镜像。
     // 帧自己的文档没有 fullscreenchange（全屏元素在父页），否则要等 2 秒轮询、先空一拍。
     function nudgeFrameMirror() {
@@ -2572,15 +2589,18 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             var fs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.webkitIsFullScreen);
             var br = __etsBroadcastTitle || {};
             var bt = getBroadcastTitleText().slice(0, 10);
+            var ut = getUrlParamTitleText().slice(0, 10);
             if (!__etsDiagTag) {
                 __etsDiagTag = document.createElement('div');
                 __etsDiagTag.id = 'ets-diag-tag';
-                __etsDiagTag.style.cssText = 'position:fixed;top:2px;left:2px;z-index:2147483647;font:10px/1.3 monospace;color:#fff;background:rgba(0,0,0,.68);padding:2px 5px;border-radius:4px;pointer-events:none;white-space:pre-wrap;max-width:70vw;';
+                __etsDiagTag.style.cssText = 'position:fixed;left:2px;z-index:2147483647;font:10px/1.3 monospace;color:#fff;background:rgba(0,0,0,.72);padding:2px 5px;border-radius:4px;pointer-events:none;white-space:pre-wrap;max-width:80vw;';
+                __etsDiagTag.style.top = inFrame ? '26px' : '2px';
                 (document.body || document.documentElement).appendChild(__etsDiagTag);
             }
-            var src = '';
-            try { var fe = window.frameElement; src = fe && fe.getAttribute('src') ? fe.getAttribute('src').slice(0, 30) : ''; } catch (e) {}
-            __etsDiagTag.textContent = (inFrame ? 'F' : 'T') + ' v' + v + ' fs' + (fs ? 1 : 0) + ' b' + (br.fs ? 1 : 0) + ' t' + (bt ? 1 : 0) + ' [' + bt + ']' + (src ? ' ' + src : '');
+            var host = String(location.hostname || '') + String(location.pathname || '').slice(0, 18);
+            __etsDiagTag.textContent = (inFrame ? 'F' : 'T') + ' v' + v + ' fs' + (fs ? 1 : 0)
+                + ' bc' + __etsBroadcastCount + ' b' + (br.fs ? 1 : 0) + ' t' + (bt ? 1 : 0)
+                + ' [' + bt + '] u[' + ut + '] ' + host;
         } catch (e) {}
     }
 
@@ -9813,7 +9833,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             var ok = false;
             try {
                 ok = /\/Player\//i.test(location.pathname || '')
-                    || !!document.querySelector('video, .dplayer');
+                    || !!document.querySelector('video, .dplayer')
+                    || isPlayerShellFrame();
             } catch (e) {}
             if (!ok) return;
         }
@@ -9828,7 +9849,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // 播放器 iframe 里没有剧名信息，且会重复注入，直接不在框架内工作
         // 播放器帧才在帧内工作（通用识别，不再只认华人站/Player 路径）
         if (window.top !== window.self && !looksLikePlayerFrame()) return;
-        if (pageHasVideo()) { start(); return; }
+        if (pageHasVideo() || isPlayerShellFrame()) { start(); return; }
 
         let queued = false;
         const gateStartAt = Date.now();
@@ -9838,7 +9859,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 queued = true;
                 setTimeout(() => {
                     queued = false;
-                    if (!started && pageHasVideo()) start();
+                    if (!started && (pageHasVideo() || isPlayerShellFrame())) start();
                 }, 800);
             });
             gateObserver.observe(document.documentElement, { childList: true, subtree: true });
@@ -9856,11 +9877,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 }
                 clearInterval(gateTimer);
                 gateTimer = setInterval(() => {
-                    if (!started && pageHasVideo()) start();
+                    if (!started && (pageHasVideo() || isPlayerShellFrame())) start();
                 }, 5000);
                 return;
             }
-            if (pageHasVideo()) start();
+            if (pageHasVideo() || isPlayerShellFrame()) start();
         }, 1500);
     }
 
