@@ -387,11 +387,8 @@ function __mkMPanel(key, titleText) {
     let pos = GM_getValue("pos");//左(0)、中(1)、右(2)
     let pos_top_space = GM_getValue("pos_top");//标签和顶部的距离
     let pos_transverse_space = GM_getValue("pos_transverse");//标签左右偏移
-    let fontSize_min = GM_getValue("min_font");//最小
-    let fontSize_small = GM_getValue("small_font");//小
-    let fontSize_medium = GM_getValue("medium_font");//中等
-    let fontSize_large = GM_getValue("large_font");//大
-    let fontSize_max = GM_getValue("max_font");//最大
+    let topFont = GM_getValue("top_font");//v12.2.0.2.7：顶端基准字号，其余四档按它等比派生
+    let fontSize_min, fontSize_small, fontSize_medium, fontSize_large, fontSize_max;//由 topFont 派生（min/small/medium/large/max）
     let fontStyle = GM_getValue("font_style");//字体样式
     let fontColor = GM_getValue("font_color");//字体颜色
     let bgColor = GM_getValue("bg_color");//背景颜色
@@ -1035,6 +1032,17 @@ function __mkMPanel(key, titleText) {
     const DEFAULT_BG_COLOR     = "#00000000"; // 默认不要底色，只留虚影
     const DEFAULT_OPACITY      = 0.85;        // 整体半透明
     const DEFAULT_FONT_SIZES   = {min: 18, small: 24, medium: 34, large: 44, max: 54};
+    // 以 medium 档为基准字号，其余四档按基准等比派生（沿用原 18/24/34/44/54 的比例）
+    function deriveFontSizes(base) {
+        base = Math.max(9, Math.round(Number(base) || DEFAULT_FONT_SIZES.medium));
+        return {
+            min: Math.max(9, Math.round(base * DEFAULT_FONT_SIZES.min / DEFAULT_FONT_SIZES.medium)),
+            small: Math.max(9, Math.round(base * DEFAULT_FONT_SIZES.small / DEFAULT_FONT_SIZES.medium)),
+            medium: base,
+            large: Math.max(9, Math.round(base * DEFAULT_FONT_SIZES.large / DEFAULT_FONT_SIZES.medium)),
+            max: Math.max(9, Math.round(base * DEFAULT_FONT_SIZES.max / DEFAULT_FONT_SIZES.medium))
+        };
+    }
     // ============ 字体库（0.6.6 扩充：影视字幕类 / 科技数码类 / 系统字体） ============
     // 选项文字里的「☁」= 这款需要联网从字体源加载；只加载当前选中的那一款，拉不到就自动回退系统字体
     const DEFAULT_FONT_CSS_SOURCE = "https://fonts.loli.net/css2";
@@ -1197,11 +1205,14 @@ function __mkMPanel(key, titleText) {
     pos_top_space = (pos_top_space == undefined)?14:pos_top_space;
     pos_transverse_space = (pos_transverse_space == undefined)?0:pos_transverse_space;
 
-    fontSize_min = (fontSize_min == undefined)?DEFAULT_FONT_SIZES.min:fontSize_min;
-    fontSize_small = (fontSize_small == undefined)?DEFAULT_FONT_SIZES.small:fontSize_small;
-    fontSize_medium = (fontSize_medium == undefined)?DEFAULT_FONT_SIZES.medium:fontSize_medium;
-    fontSize_large = (fontSize_large == undefined)?DEFAULT_FONT_SIZES.large:fontSize_large;
-    fontSize_max = (fontSize_max == undefined)?DEFAULT_FONT_SIZES.max:fontSize_max;
+    // 兼容旧版：未存顶端基准时，沿用旧的 medium 档作为基准
+    if (topFont == undefined || topFont === null) {
+        var legacyMedium = GM_getValue("medium_font");
+        topFont = (legacyMedium != undefined) ? legacyMedium : DEFAULT_FONT_SIZES.medium;
+    }
+    topFont = Math.max(9, Math.min(99, Math.round(Number(topFont) || DEFAULT_FONT_SIZES.medium)));
+    var _fs = deriveFontSizes(topFont);
+    fontSize_min = _fs.min; fontSize_small = _fs.small; fontSize_medium = _fs.medium; fontSize_large = _fs.large; fontSize_max = _fs.max;
 
     fontColor = (fontColor == undefined)?DEFAULT_FONT_COLOR:fontColor;
     fontStyle = (fontStyle == undefined)?"LXGW WenKai Mono TC":fontStyle;
@@ -1246,21 +1257,15 @@ function __mkMPanel(key, titleText) {
         bgColor = DEFAULT_BG_COLOR;
         barOpacity = DEFAULT_OPACITY;
         showStroke = true;
-        fontSize_min = DEFAULT_FONT_SIZES.min;
-        fontSize_small = DEFAULT_FONT_SIZES.small;
-        fontSize_medium = DEFAULT_FONT_SIZES.medium;
-        fontSize_large = DEFAULT_FONT_SIZES.large;
-        fontSize_max = DEFAULT_FONT_SIZES.max;
+        topFont = DEFAULT_FONT_SIZES.medium;
+        var _fsInit = deriveFontSizes(topFont);
+        fontSize_min = _fsInit.min; fontSize_small = _fsInit.small; fontSize_medium = _fsInit.medium; fontSize_large = _fsInit.large; fontSize_max = _fsInit.max;
         GM_setValue("font_color", fontColor);
         GM_setValue("stroke_color", strokeColor);
         GM_setValue("bg_color", bgColor);
         GM_setValue("bar_opacity", barOpacity);
         GM_setValue("show_stroke", showStroke);
-        GM_setValue("min_font", fontSize_min);
-        GM_setValue("small_font", fontSize_small);
-        GM_setValue("medium_font", fontSize_medium);
-        GM_setValue("large_font", fontSize_large);
-        GM_setValue("max_font", fontSize_max);
+        GM_setValue("top_font", topFont);
         GM_setValue(STYLE_VERSION_TAG, true);
     }
 
@@ -1662,16 +1667,8 @@ function __mkMPanel(key, titleText) {
     <div id="vts-font">
         <fieldset class="vts-fieldset">
             <legend data-i18n="f.legend">计时器字体</legend>
-            <label title="视频画幅很小时，显示最小字体" data-i18n="f.min" data-i18n-title="f.min.t">最小💬：</label><input type="number" name="fontSize" id="vts-font-size-min"
-                class="vts-input-number" min="9" max="99" value="18"><br>
-            <label title="视频画幅小时，显示较小字体" data-i18n="f.small" data-i18n-title="f.small.t">较小💬：</label><input type="number" name="fontSize" id="vts-font-size-small"
-                class="vts-input-number" min="9" max="99" value="24"><br>
-            <label title="视频画幅一般大小时，显示一般大小字体" data-i18n="f.medium" data-i18n-title="f.medium.t">一般💬：</label><input type="number" name="fontSize"
-                id="vts-font-size-medium" class="vts-input-number" min="9" max="99" value="34"><br>
-            <label title="视频画幅大时，显示较大字体" data-i18n="f.large" data-i18n-title="f.large.t">较大💬：</label><input type="number" name="fontSize" id="vts-font-size-large"
-                class="vts-input-number" min="9" max="99" value="44"><br>
-            <label title="视频画幅很大时，显示最大字体" data-i18n="f.max" data-i18n-title="f.max.t">最大💬：</label><input type="number" name="fontSize" id="vts-font-size-max"
-                class="vts-input-number" min="9" max="99" value="54"><br />
+            <label title="顶端（顶部时间条）基准字号；其余档位按它等比派生，随视频画幅大小自动伸缩" data-i18n="f.topfont" data-i18n-title="f.topfont.t">顶端字号💬：</label><input type="number" name="fontSize" id="vts-font-size-top"
+                class="vts-input-number" min="9" max="99" value="34"><br>
             <label title="非全屏（网页页面、内嵌视频、Reels/Shorts）时的时间字号，独立于上面五档；填 0 表示仍按画幅自动" data-i18n="f.page" data-i18n-title="f.page.t">网页字号💬：</label><input type="number" name="fontSize" id="vts-page-font-size"
                 class="vts-input-number" min="0" max="99" value="16"><br />
             <label title="页面底部多时区条的字号；填 0 表示自动（跟随「较小」字号，桌面封顶 20px、手机封顶 15px）。颜色/透明度/虚影/字体仍沿用上面与「颜色/透明度」里的通用设置" data-i18n="f.bottom" data-i18n-title="f.bottom.t">底部条字号💬：</label><input type="number" name="fontSize" id="vts-bottom-font-size"
