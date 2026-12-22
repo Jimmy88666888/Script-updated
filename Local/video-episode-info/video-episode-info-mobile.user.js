@@ -2242,6 +2242,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 el.style.setProperty('writing-mode', 'horizontal-tb', 'important');
             } else {
                 // 竖排：贴边 + 垂直居中百分比，稳定不抖
+                // 必须显式写竖排 writing-mode，否则节点退回默认 horizontal-tb，全屏就成横排一行
+                el.style.setProperty('writing-mode', (cfg.verticalDir === 'rl' ? 'vertical-rl' : 'vertical-lr'), 'important');
+                el.style.setProperty('text-orientation', 'upright', 'important');
                 if (pos === 'right') {
                     el.style.setProperty('right', '0px', 'important');
                     el.style.setProperty('left', 'auto', 'important');
