@@ -857,6 +857,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         displayMode: 'both',
         // v6.7：侧边默认只显示「剧名+数字集数」（红日第一集 → 红日1），单列显示；关闭后回到两列旧样式。
         compactEp: true,
+        showSubtitle: true, // v11.9.0.4.2.80：显示副标题；有副标时日期/集数/季数/期数移到剧名一侧，不显示时还原到副标侧占位
         customText: '',
         customTextEnabled: false, // v10.1.7：只有本次升级后自己填的文字才算数
         offsetY: 50,
@@ -2691,7 +2692,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const epTail = s.match(/[\u2009\u00a0　]?(\d{1,4})$/);
         if (epTail && config.compactEp !== false) {
             s = s.slice(0, -epTail[0].length);
-            epCells = 1;
+            // v11.9.0.4.2.80：1~3 位压成 1 格；≥4 位长数列逐字占格，不参与合一字位
+            epCells = epTail[1].length >= 4 ? epTail[1].length : 1;
         }
         const upright = config.uprightDigits !== false;
         const combine = config.combineShortWords !== false;
@@ -2794,6 +2796,39 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return { mainText: mainText, epRaw: epRaw, epKind: epKind, subRaw: subRaw };
     }
 
+    // v11.9.0.4.2.80：把副标题拆成「编号段」（日期 / 集数 / 季数 / 期数 / 话数 / 章数 / EP / SxxEyy）
+    // 与「叙述小标题」。有副标时编号段移到剧名一侧；隐藏副标时编号段还原到副标侧补位。
+    // 例：「2026-12-17梁云滔做饭顶级厨灵根」→ { indexText: '2026-12-17', narrative: '梁云滔做饭顶级厨灵根' }
+    function splitSubtitleIndexParts(sub) {
+        const raw = String(sub == null ? '' : sub).replace(/\s+/g, ' ').trim();
+        if (!raw) return { indexText: '', narrative: '' };
+        const picked = [];
+        let rest = raw;
+        const takeRe = (re, keepPrefix) => {
+            rest = rest.replace(re, function (m0) {
+                const hit = String(m0).replace(/^([^\d第EPSeps]+)/, '');
+                if (hit) picked.push(hit.replace(/\s+/g, ' ').trim());
+                return ' ';
+            });
+            void keepPrefix;
+        };
+        // 日期：2026-12-17 / 2026/12/17 / 2026.12.17 / 2026年12月17日 / 连续 8 位日期号
+        takeRe(/\d{4}\s*[-/.年]\s*\d{1,2}\s*[-/.月]\s*\d{1,2}\s*日?/g);
+        takeRe(/(?:^|[^\d])\d{8}(?!\d)/g);
+        // 集/话/期/章/季 标签（第N集、第N季第M期等逐个命中）
+        takeRe(/第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章季]\s*[上下]?/g);
+        // EP / SxxEyy 外文标记
+        takeRe(/\bEP\s*\d{1,4}\s*[上下]?(?![\d])/gi);
+        takeRe(/\bS\s*\d{1,2}\s*E\s*\d{1,3}(?:\s*[-–]?\s*\d)?/gi);
+        // 去掉编号段后剩下的叙述小标题：掐掉残留的分隔符号
+        const narrative = rest
+            .replace(/\s+/g, ' ')
+            .replace(/^[\s\-—–_|·:：,，、/]+/, '')
+            .replace(/[\s\-—–_|·:：,，、/]+$/, '')
+            .trim();
+        return { indexText: picked.join(' '), narrative: narrative };
+    }
+
     // 按标点把长标题切成短句（标点保留句尾）；用于长标题左右均分两侧
     function splitSentences(title) {
         const raw = String(title || '').replace(/\s+/g, ' ').trim();
@@ -2814,9 +2849,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 按「第 + 数字字数 + 单位」真实字数计（二十四 → 第/二/十/四/集 共 5 格）。
     function epCellCount(epRaw, epKind) {
         if (!epRaw) return 0;
-        if (epKind !== 'tag') return 1;
+        if (epKind !== 'tag') {
+            const d = String(epRaw).replace(/\D/g, '');
+            return d.length >= 4 ? d.length : 1;
+        }
         const m = String(epRaw).match(/^第\s*(\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*([集话期章季])$/);
         if (m && /[零一二两三四五六七八九十百]/.test(m[1])) return 1 + m[1].length + 1;
+        if (m && m[1].length >= 4) return 1 + m[1].length + 1;
         return 3;
     }
 
@@ -3434,6 +3473,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             Math.max(0, Number(config.columnGap) || 0),
             String(config.columns == null ? 'auto' : config.columns),
             config.compactEp === false ? 0 : 1,
+            config.showSubtitle === false ? 0 : 1,
             config.centerRestCols === false ? 0 : 1,
             config.verticalDir === 'rl' ? 'rl' : 'lr',
             config.layout,
@@ -7057,7 +7097,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         try {
             if (detectState && detectState.title) namePart = String(detectState.title);
             if (detectState && detectState.episode) epPart = String(detectState.episode);
-            if (detectState && detectState.subtitle) subPart = String(detectState.subtitle);
+            if (detectState && detectState.subtitle && config.showSubtitle !== false) subPart = String(detectState.subtitle);
         } catch (e) {}
         // 剧名文本若混了末尾集数标签，剥掉再判，避免期号日期号触发整块横排
         namePart = namePart
