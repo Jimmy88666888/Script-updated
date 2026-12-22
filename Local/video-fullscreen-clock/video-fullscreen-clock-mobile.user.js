@@ -4,17 +4,17 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.2.9
-// @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类每 30 秒轮换一种。
+// @version      12.2.0.2.10
+// @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.2.0.2.10 段间分隔符改为 ⭐；设置新增停留显示时间与间隔时间（停留 + 空窗循环）；数九数伏显示为「几九 / 几伏第几天」，天气与温度间用顿号隔开
 // @changelog   2026-12-22 12.2.0.2.9 退回轮显：删除左右走马灯双份轨道 / 类型数阈值 / 滚速可调；日期固定列首、时间固定列尾，中部分类每次只显示一种，每 30 秒轮换到下一种，依次循环
 // @changelog   2026-12-22 12.2.0.2.8 走马灯跳过隐藏 / 零宽时区块，段宽为 0 不参与滚动，避免周期为 0 导致位移无限累积、全屏显示时错位
 // @changelog   2026-12-22 12.2.0.2.7 修复分类段走马灯：滚动时窗口钉到单份段宽、双份循环补位不露白，静止只留一份不再重复显示；循环周期按一份宽计算
 // @changelog   2026-12-22 12.2.0.2.6 滚动触发改为按自定义类型数阈值（最少 2 类）：节日/节气/数九数伏/星期/时区名各自成类，够类数即滚、与单列是否放得下无关；移除旧 30″ 轮显开关、边距与缩字号下限设置及相关死代码
-// @changelog   2026-12-22 12.2.0.2.5 顶栏/底栏改时区流式分列块树：日期与时间固定，其余分类段单向右→左走马灯（放不下才滚、放得下静止），滚速 px/s 可调（默认 60，10–300）；网页悬浮时钟保持多行静态
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -2184,7 +2184,7 @@ function __mkMPanel(key, titleText) {
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cycle_dwell","cycle_gap"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2281,6 +2281,8 @@ function __mkMPanel(key, titleText) {
         pageFontSize = 16;
         bottomFontSize = 0;
         bottomBarOn = true;
+        cycleDwell = 30;
+        cycleGap = 0;
         rainbowText = false;
         rainbowStyle = "rainbow";
         weatherShow = true;
@@ -3003,7 +3005,7 @@ function __mkMPanel(key, titleText) {
         if (!(diff >= 0 && diff < 81)) return "";
         const n = Math.floor(diff / 9) + 1;
         const dayN = diff % 9 + 1;
-        return VFC_NUM_CN[n - 1] + "九" + (dayN > 1 ? "第" + dayN + "天" : "");
+        return VFC_NUM_CN[n - 1] + "九" + "第" + dayN + "天";
     }
 
     // 干支纪日的庚日：儒略日编号 + 9 对 10 余 6（2025-07-20、2026-07-15 初伏已核对）
@@ -3030,9 +3032,9 @@ function __mkMPanel(key, titleText) {
         }
         if (!mo) return "";
         const dayOf = function (start) { return Math.round((t - start) / VFC_MS_DAY) + 1; };
-        if (t >= chu && t < chu + 10 * VFC_MS_DAY) return "初伏" + (t > chu ? "第" + dayOf(chu) + "天" : "");
-        if (t >= zhong && t < mo) return "中伏" + (t > zhong ? "第" + dayOf(zhong) + "天" : "");
-        if (t >= mo && t < mo + 10 * VFC_MS_DAY) return "末伏" + (t > mo ? "第" + dayOf(mo) + "天" : "");
+        if (t >= chu && t < chu + 10 * VFC_MS_DAY) return "初伏第" + dayOf(chu) + "天";
+        if (t >= zhong && t < mo) return "中伏第" + dayOf(zhong) + "天";
+        if (t >= mo && t < mo + 10 * VFC_MS_DAY) return "末伏第" + dayOf(mo) + "天";
         if (t === mo + 10 * VFC_MS_DAY) return "出伏";
         return "";
     }
@@ -3532,7 +3534,7 @@ function __mkMPanel(key, titleText) {
             try { o = JSON.parse(body); } catch (e) { o = null; }
             const t = o ? parseFloat(o.temp) : NaN;
             if (!o || !isFinite(t)) { done(""); return; }
-            done(String(o.weather || "天气") + " " + Math.round(t) + "°");
+            done(String(o.weather || "天气") + "、" + Math.round(t) + "°");
         }, function () { done(""); });
     }
 
@@ -3581,7 +3583,7 @@ function __mkMPanel(key, titleText) {
         fetchJson(url, 8000, function (j) {
             const c = j && j.current;
             if (c && typeof c.temperature_2m === "number") {
-                done((WCODE[c.weather_code] || "天气") + " " + Math.round(c.temperature_2m) + "°");
+                done((WCODE[c.weather_code] || "天气") + "、" + Math.round(c.temperature_2m) + "°");
             } else {
                 done("");
             }
@@ -3801,13 +3803,13 @@ function __mkMPanel(key, titleText) {
     // 整串拼接：网页悬浮时钟仍用多行静态文本；顶栏 / 底栏改用 zoneSegs 块树
     function zoneLineText(zone, date) {
         const s = zoneSegs(zone, date);
-        return [s.date].concat(s.mids, [s.clock]).filter(Boolean).join(" · ");
+        return [s.date].concat(s.mids, [s.clock]).filter(Boolean).join(" ⭐ ");
     }
 
-    // 把单个时区块（.vt-z）填成「日期 / 分类 / 时间」三段；日期固定列首、时间固定列尾，中部分类每 30 秒轮换一种
+    // 把单个时区块（.vt-z）填成「日期 ⭐ 分类 ⭐ 时间」三段；日期固定列首、时间固定列尾，中部分类按「停留 + 空窗间隔」轮换
     var VFC_CYCLE_EPOCH = Date.now();
-    var VFC_CYCLE_MS = 30000;
     function fillZoneBlock(z, s) {
+        // 日期（列首）
         var dEl = z.querySelector(":scope > .vt-z-date");
         if (s.date) {
             if (!dEl) {
@@ -3820,6 +3822,15 @@ function __mkMPanel(key, titleText) {
             dEl.parentNode.removeChild(dEl);
         }
 
+        // 中部分类：每条停留 dwell 秒，之后空窗 gap 秒，再轮换到下一种
+        var dwellMs = Math.max(1, cycleDwell) * 1000;
+        var gapMs = Math.max(0, cycleGap) * 1000;
+        var cycleMs = dwellMs + gapMs;
+        var t = Date.now() - VFC_CYCLE_EPOCH;
+        var phase = cycleMs > 0 ? t % cycleMs : 0;
+        var ix = cycleMs > 0 ? Math.floor(t / cycleMs) % s.mids.length : 0;
+        var showMid = s.mids.length <= 1 || phase < dwellMs;
+
         var mEl = z.querySelector(":scope > .vt-z-mids");
         if (s.mids.length) {
             if (!mEl) {
@@ -3827,13 +3838,42 @@ function __mkMPanel(key, titleText) {
                 mEl.className = "vt-z-mids";
                 z.insertBefore(mEl, z.querySelector(":scope > .vt-z-clock"));
             }
-            // 中部每次只显示一种分类；30 秒轮换到下一种，依次循环
-            var ix = s.mids.length > 1 ? Math.floor((Date.now() - VFC_CYCLE_EPOCH) / VFC_CYCLE_MS) % s.mids.length : 0;
-            mEl.textContent = s.mids[ix] || "";
+            mEl.textContent = showMid ? (s.mids[ix] || "") : "";
+            mEl.style.display = showMid ? "" : "none";
         } else if (mEl) {
             mEl.parentNode.removeChild(mEl);
         }
 
+        // 分隔符：日期与中部之间、中部与时间之间各一个 ⭐；空窗时隐藏左侧分隔与中部，保留右侧分隔
+        var sepL = z.querySelector(":scope > .vt-z-sep-l");
+        var sepR = z.querySelector(":scope > .vt-z-sep-r");
+        if (s.mids.length && showMid) {
+            if (!sepL) {
+                sepL = document.createElement("span");
+                sepL.className = "vt-z-sep vt-z-sep-l";
+                z.insertBefore(sepL, mEl);
+            }
+            sepL.textContent = "⭐"; sepL.style.display = "";
+            if (!sepR) {
+                sepR = document.createElement("span");
+                sepR.className = "vt-z-sep vt-z-sep-r";
+                z.insertBefore(sepR, z.querySelector(":scope > .vt-z-clock"));
+            }
+            sepR.textContent = "⭐"; sepR.style.display = "";
+        } else if (s.mids.length && !showMid) {
+            if (sepL) sepL.style.display = "none";
+            if (!sepR) {
+                sepR = document.createElement("span");
+                sepR.className = "vt-z-sep vt-z-sep-r";
+                z.insertBefore(sepR, z.querySelector(":scope > .vt-z-clock"));
+            }
+            sepR.textContent = "⭐"; sepR.style.display = "";
+        } else {
+            if (sepL) sepL.parentNode.removeChild(sepL);
+            if (sepR) sepR.parentNode.removeChild(sepR);
+        }
+
+        // 时间（列尾）
         var cEl = z.querySelector(":scope > .vt-z-clock");
         if (!cEl) {
             cEl = document.createElement("span");
