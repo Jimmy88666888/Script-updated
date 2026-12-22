@@ -233,6 +233,8 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
     let pageFontSize = GM_getValue("page_font");//0.6.18：网页页面时间显示独立字号（非全屏时用，0=按画幅自动）
     let bottomFontSize = GM_getValue("bottom_font");//0.6.19：底部多时区条独立字号（0=自动，沿用「较小」字号并封顶）
     let bottomBarOn = GM_getValue("bottom_bar");//页面底部多时区时间条
+    let cycleDwell = GM_getValue("cycle_dwell");//中部分类每条停留显示秒数
+    let cycleGap = GM_getValue("cycle_gap");//两条分类之间的空窗间隔秒数
     let rainbowText = GM_getValue("rainbow_text");//炫彩渐变字（v1.0.1）
     let rainbowStyle = GM_getValue("rainbow_style");//渐变配色：rainbow/neon/aurora/sunset/gold
     let weatherShow = GM_getValue("show_weather");//显示实时天气
@@ -302,6 +304,10 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.term.t": "二十四节气当天在对应时区行显示（如 冬至 / 清明）",
             "g.fu": "显示数九 / 数伏💬",
             "g.fu.t": "冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天",
+            "g.dwell": "停留显示时间💬：",
+            "g.dwell.t": "中部分类每条在画面上停留多少秒（1–600，默认 30）；到点后轮换到下一种",
+            "g.gap": "间隔时间💬：",
+            "g.gap.t": "两条分类之间中部留空多少秒（0–600，默认 0 表示无缝轮换）；空窗期只保留日期与时间",
             "g.hideZoneName": "隐藏时区名称💬",
             "g.hideZoneName.t": "多时区时隐藏城市/时区名称，只保留时间、日期等实际内容",
             "z.legend": "多时区",
@@ -423,6 +429,10 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.term.t": "Show the 24 solar terms (e.g. 冬至 / 清明) on the day they fall",
             "g.fu": "Show 数九 / 数伏💬",
             "g.fu.t": "Show the 数九 cold spell (from the winter solstice) and the 三伏 hot spell (from the summer solstice), with the current day number",
+            "g.dwell": "Dwell time💬：",
+            "g.dwell.t": "Seconds each middle category stays on screen (1–600, default 30) before rotating to the next one",
+            "g.gap": "Gap time💬：",
+            "g.gap.t": "Seconds the middle stays empty between two categories (0–600, default 0 = seamless); only date and time remain during the gap",
             "g.hideZoneName": "Hide zone names💬",
             "g.hideZoneName.t": "With several zones, hide the city / zone name and keep only time, date and the rest",
             "z.legend": "Time zones",
@@ -544,6 +554,10 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "g.term.t": "Afficher les 24 termes solaires (ex. 冬至 / 清明) le jour où ils tombent",
             "g.fu": "Afficher 数九 / 数伏💬",
             "g.fu.t": "Afficher la période froide 数九 (dès le solstice d’hiver) et la période chaude 三伏 (dès le solstice d’été), avec le jour en cours",
+            "g.dwell": "Durée d’affichage💬：",
+            "g.dwell.t": "Secondes pendant lesquelles chaque catégorie centrale reste à l’écran (1–600, défaut 30) avant de passer à la suivante",
+            "g.gap": "Intervalle💬：",
+            "g.gap.t": "Secondes où la partie centrale reste vide entre deux catégories (0–600, défaut 0 = sans pause) ; il ne reste que la date et l’heure",
             "g.hideZoneName": "Masquer les noms de fuseaux💬",
             "g.hideZoneName.t": "Avec plusieurs fuseaux, masquer la ville / le fuseau et ne garder que l’heure, la date, etc.",
             "z.legend": "Fuseaux horaires",
@@ -1016,6 +1030,10 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     pageFontSize = (pageFontSize == undefined)?16:pageFontSize;
     bottomFontSize = (bottomFontSize == undefined || isNaN(Number(bottomFontSize)))?0:Number(bottomFontSize);
     bottomBarOn = (bottomBarOn == undefined)?true:bottomBarOn;
+    cycleDwell = Math.max(1, Math.min(600, Number(cycleDwell)));
+    if (cycleDwell !== cycleDwell) cycleDwell = 30; // NaN 兜底，默认停留 30 秒
+    cycleGap = Math.max(0, Math.min(600, Number(cycleGap)));
+    if (cycleGap !== cycleGap) cycleGap = 0; // NaN 兜底，默认无空窗
     rainbowText = (rainbowText == undefined)?false:rainbowText;
     if (!RAINBOW_PALETTES[rainbowStyle]) rainbowStyle = "rainbow";
     weatherShow = (weatherShow == undefined)?true:weatherShow;
@@ -1487,6 +1505,10 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             <label for="left" title="二十四节气当天在对应时区行显示（如 冬至 / 清明）" data-i18n="g.term" data-i18n-title="g.term.t">显示节气💬</label><br>
             <input type="checkbox" name="show-fu" id="vts-general-check15">
             <label for="left" title="冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天" data-i18n="g.fu" data-i18n-title="g.fu.t">显示数九 / 数伏💬</label>
+            <br><label for="fontSize" title="中部分类每条在画面上停留多少秒（1–600，默认 30）；到点后轮换到下一种" data-i18n="g.dwell" data-i18n-title="g.dwell.t">停留显示时间💬：</label><input type="number" name="fontSize" id="vts-cycle-dwell"
+                class="vts-input-number" min="1" max="600" value="30">
+            <label for="fontSize" title="两条分类之间中部留空多少秒（0–600，默认 0 表示无缝轮换）；空窗期只保留日期与时间" data-i18n="g.gap" data-i18n-title="g.gap.t">间隔时间💬：</label><input type="number" name="fontSize" id="vts-cycle-gap"
+                class="vts-input-number" min="0" max="600" value="0">
         </fieldset>
     </div>
     <div id="vts-zone">
@@ -1626,6 +1648,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-general-check12").addEventListener("change",function(){radioChange(this.checked,'zonesplit')});
         settingBox.querySelector("#vts-page-font-size").addEventListener("input",function(){radioChange(this.value,'pagefont')});
         settingBox.querySelector("#vts-bottom-font-size").addEventListener("input",function(){radioChange(this.value,'bottomfont')});
+        settingBox.querySelector("#vts-cycle-dwell").addEventListener("input",function(){radioChange(this.value,'cycledwell')});
+        settingBox.querySelector("#vts-cycle-gap").addEventListener("input",function(){radioChange(this.value,'cyclegap')});
         settingBox.querySelector("#vts-general-check5").addEventListener("change",function(){radioChange(this.checked,'bottombar')});
         settingBox.querySelector("#vts-general-check6").addEventListener("change",function(){radioChange(this.checked,'weather')});
         settingBox.querySelector("#vts-general-weathercity").addEventListener("change",function(){setWeatherCity(this.value)});
@@ -1711,6 +1735,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-general-check12").checked = zoneSplit;
         settingBox.querySelector("#vts-page-font-size").value = pageFontSize;
         settingBox.querySelector("#vts-bottom-font-size").value = bottomFontSize;
+        settingBox.querySelector("#vts-cycle-dwell").value = cycleDwell;
+        settingBox.querySelector("#vts-cycle-gap").value = cycleGap;
         settingBox.querySelector("#vts-zone-list").value = multiZone;
         switch (pos) {
             case 0:
@@ -1952,6 +1978,24 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                 settingBox.querySelector("#vts-save").classList.add("disable");
             } else {
                 bottomFontSize = Math.round(bottomFsVal);
+                settingBox.querySelector("#vts-save").classList.remove("disable");
+            }
+        }
+        if (type=="cycledwell") {
+            var dwellVal = Number(params);
+            if (isNaN(dwellVal) || dwellVal < 1 || dwellVal > 600) {
+                settingBox.querySelector("#vts-save").classList.add("disable");
+            } else {
+                cycleDwell = Math.round(dwellVal);
+                settingBox.querySelector("#vts-save").classList.remove("disable");
+            }
+        }
+        if (type=="cyclegap") {
+            var gapVal = Number(params);
+            if (isNaN(gapVal) || gapVal < 0 || gapVal > 600) {
+                settingBox.querySelector("#vts-save").classList.add("disable");
+            } else {
+                cycleGap = Math.round(gapVal);
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
