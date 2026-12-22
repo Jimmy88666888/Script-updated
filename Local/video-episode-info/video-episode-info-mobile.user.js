@@ -2442,6 +2442,13 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         try { return !!document.querySelector('video'); } catch (e) { return false; }
     }
 
+    // 本帧文档自身是否存在播放器表面（video 或常见播放器容器）。
+    // 跨域帧读不到 parent.document，frameYieldsToParent 恒 false；此时若本帧连播放器表面都没有，
+    // 说明画面在更深一层，本帧只是中转壳，不应在壳上自建可见标题。
+    function ownDocHasPlayerSurface() {
+        return ownDocHasVideo() || hasPlayerSurface();
+    }
+
     // 父页里有没有「跑着本脚本的同源播放器帧」
     function scriptedPlayerFrame() {
         try {
@@ -2719,7 +2726,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // 帧内自识别的名字是 iframe 的 document.title（「视频播放器」），画出来就是多出来的一层。
         if (isInPlayerFrame() && isHuarenHost()) { titleEl = null; return; }
         // v10.2.5：父页自己就是播放器（有自己的 video）且已经画好了 → 帧内让位
-        if (frameYieldsToParent()) { titleEl = null; return; }
+        // 跨域帧读不到父页、且本帧也没有播放器表面（画面在更深层）→ 帧内不自建标题
+        if (frameYieldsToParent() || (isInPlayerFrame() && !ownDocHasPlayerSurface())) { titleEl = null; return; }
         if (titleEl) titleEl.remove();
         titleEl = document.createElement('div');
         titleEl.id = 'episode-vertical-title';
@@ -3268,7 +3276,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // 帧内统一由父页镜像绘制（paintFrameLocalTitle），否则同一文档会出现第二份标题与父页叠字。
         if (isInPlayerFrame() && isHuarenHost()) return;
         // v10.2.5：画面在谁手里，谁画。另一种文档一律不画，避免「一层正常 + 一层镜像」。
-        if (frameYieldsToParent() || parentShouldYieldToFrame()) {
+        // 跨域帧读不到父页、且本帧也无播放器表面（画面在更深层）→ 帧内隐藏
+        if (frameYieldsToParent() || parentShouldYieldToFrame() || (isInPlayerFrame() && !ownDocHasPlayerSurface())) {
             try {
                 titleEl.style.setProperty('display', 'none', 'important');
                 titleEl.style.setProperty('opacity', '0', 'important');
