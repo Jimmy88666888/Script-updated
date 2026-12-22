@@ -238,7 +238,6 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
     let autoShrink = GM_getValue("auto_shrink");//v11.2.0：列满溢出时先自动缩字号
     let cycleMargin = GM_getValue("cycle_margin");//v11.2.0.2.6：轮显判定线距屏幕左右边距（px）
     let shrinkMin = GM_getValue("shrink_min");//v11.2.0.2.6：缩字号下限（基准字号的百分比，硬底 9px）
-    let cycleSpeed = GM_getValue("cycle_speed");//v11.2.0.2.8：分类走马灯速度（px/秒，10–300）
     let hideZoneName = GM_getValue("hide_zone_name");//多时区隐藏城市/时区名称，只保留时间日期等
     let onlineFont = GM_getValue("online_font");//允许联网加载在线字体
     let fontCssSource = GM_getValue("font_css_source");//在线字体CSS源
