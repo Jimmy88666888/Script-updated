@@ -1915,7 +1915,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     let __etsFrameTitleEl = null;
     let __etsFrameMirrorOn = false;
     // 跨域两层外链帧：顶层把识别到的剧名 postMessage 广播给帧，帧内缓存作祖先链取不到时的兜底
-    let __etsBroadcastTitle = { title: '', episode: '', text: '' };
+    let __etsBroadcastTitle = { title: '', episode: '', text: '', fs: false };
     let __etsBridgeBound = false;
 
     /** 本帧是否正处于父页的原生全屏（fullscreenElement === 本 iframe）：只有这时父页看不见，才需要帧内镜像 */
@@ -2021,7 +2021,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 }
             }
         } catch (e) {}
-        if (!parentShowsFrameFullscreen() && !localFs) {
+        // 跨域两层帧：帧内读不到父页全屏状态，localFs 也可能判不到；父页是否全屏由顶层广播 fs 带下来兜底
+        var broadcastFs = !!__etsBroadcastTitle.fs;
+        if (!parentShowsFrameFullscreen() && !localFs && !broadcastFs) {
             if (__etsFrameMirrorOn || el.style.display !== 'none') {
                 __etsFrameMirrorOn = false;
                 el.style.setProperty('display', 'none', 'important');
@@ -2488,10 +2490,19 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         } catch (e) {}
     }
 
-    // 顶层把识别到的剧名广播给所有播放器帧（含后加载帧，由定时重发覆盖）
+    // 顶层当前是否处于原生/CSS 全屏（跨域帧内拿不到父页全屏状态，靠广播把这个标记带下去）
+    function isTopFullscreenNow() {
+        try { if (getNativeFullscreenElement()) return true; } catch (e) {}
+        try { if (document.webkitIsFullScreen === true) return true; } catch (e) {}
+        try { if (__etsCssFsActive) return true; } catch (e) {}
+        return false;
+    }
+
+    // 顶层把识别到的剧名 + 当前全屏状态广播给所有播放器帧（含后加载帧，由定时重发覆盖）
     function broadcastTitleToFrames(title, episode, text) {
         if (isInPlayerFrame()) return;
-        const msg = { __etsTitleMsg: 'v1', title: String(title || ''), episode: String(episode || ''), text: String(text || '') };
+        const msg = { __etsTitleMsg: 'v1', title: String(title || ''), episode: String(episode || ''),
+            text: String(text || ''), fs: isTopFullscreenNow() };
         try {
             const frames = document.querySelectorAll('iframe');
             for (let i = 0; i < frames.length; i++) {
@@ -2511,7 +2522,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 __etsBroadcastTitle = {
                     title: String(d.title || ''),
                     episode: String(d.episode || ''),
-                    text: String(d.text || '')
+                    text: String(d.text || ''),
+                    fs: !!d.fs
                 };
                 try {
                     const frames = document.querySelectorAll('iframe');
