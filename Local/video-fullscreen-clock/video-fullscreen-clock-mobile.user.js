@@ -369,9 +369,7 @@ function __mkMPanel(key, titleText) {
         ".vt-timer { display: flex; flex-wrap: nowrap; align-items: baseline; column-gap: 8px; }",
         ".vt-z { display: inline-flex; flex: 0 0 auto; align-items: baseline; white-space: nowrap; }",
         ".vt-z-date, .vt-z-clock { flex: 0 0 auto; white-space: nowrap; }",
-        ".vt-z-mids { display: inline-block; flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; vertical-align: baseline; max-width: 60vw; }",
-        ".vt-z-track { display: inline-block; white-space: nowrap; will-change: transform; }",
-        ".vt-z-seg { display: inline-block; flex: 0 0 auto; white-space: nowrap; padding-right: 12px; }",
+        ".vt-z-mids { display: inline-block; flex: 0 1 auto; min-width: 0; white-space: nowrap; vertical-align: baseline; }",
     ].join("\n");
     (document.head || document.documentElement).appendChild(vfcBlockStyleTag);
 
@@ -424,8 +422,6 @@ function __mkMPanel(key, titleText) {
     let showFestival = GM_getValue("show_festival");//v12.2.0：节日（公历 / 农历，地区跟随天气城市）
     let showTerm = GM_getValue("show_term");//v12.2.0：二十四节气
     let showFu = GM_getValue("show_fu");//v12.2.0：数九 / 数伏
-    let categoryCount = GM_getValue("category_count");//v12.2.0.2.9：分类段达到这么多类即滚动（最少 2 类，不看宽度）
-    let cycleSpeed = GM_getValue("cycle_speed");//v12.2.0.2.5：分类走马灯速度（px/秒，10–300）
     let hideZoneName = GM_getValue("hide_zone_name");//多时区隐藏城市/时区名称，只保留时间日期等
     let onlineFont = GM_getValue("online_font");//允许联网加载在线字体
     let fontCssSource = GM_getValue("font_css_source");//在线字体CSS源
@@ -1241,10 +1237,6 @@ function __mkMPanel(key, titleText) {
     showFestival = (showFestival == undefined)?true:showFestival;
     showTerm = (showTerm == undefined)?true:showTerm;
     showFu = (showFu == undefined)?true:showFu;
-    categoryCount = Math.max(2, Math.min(7, Number(categoryCount)));
-    if (categoryCount !== categoryCount) categoryCount = 2; // NaN 兜底，默认 2 类
-    cycleSpeed = Math.max(10, Math.min(300, Number(cycleSpeed)));
-    if (cycleSpeed !== cycleSpeed) cycleSpeed = 60; // NaN 兜底，默认 60 px/s
     hideZoneName = (hideZoneName == undefined)?false:hideZoneName;
     onlineFont = (onlineFont == undefined)?true:onlineFont;
     fontCssSource = (fontCssSource == undefined || fontCssSource === "")?DEFAULT_FONT_CSS_SOURCE:fontCssSource;
