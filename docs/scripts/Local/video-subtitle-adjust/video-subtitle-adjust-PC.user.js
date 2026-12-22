@@ -4,14 +4,14 @@
 // @name:en      🖥️ Subtitle Adjuster (Desktop)
 // @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.1.3
+// @version      11.6.1.1.4
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.6.1.1.4 聚合页/无播放器不再接管字幕：回调去掉按域名放行的已知站兜底，只认真播放器；无播放器宿主时页面普通节点不再被当成字幕层，首页/频道聚合/推荐流不再误挂字幕样式
 // @changelog   2026-12-22 11.6.1.1.3 放行搜狐视频（sohu.com）：移除整域 @exclude；加入视频站白名单并从新闻门户黑名单移除，字幕调节层在搜狐视频页正常启用
 // @changelog   2026-12-22 11.6.1.1.2 设置面板各分区改为可折叠/展开下拉条（details/summary），默认折叠，标题行点击切换，右侧箭头指示开合
 // @changelog   2026-12-20 11.6.1.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.6.1.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
-// @changelog   2026-12-20 11.6.1.0.0 补 @name:zh-CN（带 🖥️ 前缀），中英法三个语种名齐全；其余不变
 
 
 
@@ -2954,6 +2954,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (!pool.length) return null;
         const outer = pool.filter((el) => !pool.some((o) => o !== el && o.contains(el)));
         const host = currentPlayerHost();
+        // 无播放器（首页/频道聚合/推荐流）时宿主不存在，页面普通节点一律不当字幕层
+        if (!host) return null;
         const score = (el) => {
             let s = 0;
             const sig = String(el.className || '') + ' ' + String(el.id || '');
@@ -4991,7 +4993,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             const run = () => {
                 scheduled = false;
                 lastRun = Date.now();
-                if (hasVideo() || isKnownPlayerPage()) applyStyle();
+                if (hasVideo()) applyStyle();
             };
             const wait = Math.max(0, MIN_GAP - (Date.now() - lastRun));
             requestAnimationFrame(() => {
@@ -5042,7 +5044,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         });
         // SPA 切集 / 站点重绘字幕层时回刷
         setInterval(() => {
-            if (hasVideo() || isKnownPlayerPage()) {
+            if (hasVideo()) {
                 if (__vsaInFrame) { try { config = loadConfig(); } catch (e) { /* ignore */ } }
                 applyStyle();
                 try { syncSubTypeSoft(); } catch (e) { /* ignore */ }
