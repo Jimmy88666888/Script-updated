@@ -314,6 +314,17 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "z.legend": "多时区",
             "z.list": "时区列表💬：",
             "z.list.t": "每行一个时区；第一行为主时区（显示完整日期和星期）。写「时区ID 显示名」，也认「显示名 时区ID」、纯城市名、UTC+8 这类写法；行尾再加「@城市」可单独指定该行的天气城市",
+            "z.preview": "实时预览💬",
+            "z.preview.t": "按当前时区列表与各开关实时显示每行各类型内容；只读，不可编辑",
+            "z.pName": "时区",
+            "z.pDate": "日期",
+            "z.pWeekday": "星期",
+            "z.pLunar": "农历",
+            "z.pFestival": "节日",
+            "z.pTerm": "节气",
+            "z.pFu": "数九数伏",
+            "z.pWeather": "天气",
+            "z.pClock": "时间",
             "z.defaultBtn": "填入常用三时区",
             "z.sample": "北京 / 纽约 / 伦敦",
             "z.hint1": "每行一个，例：",
@@ -3678,7 +3689,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         if (fp.fu) mids.push(fp.fu);
         if (showWeekday) mids.push(o.weekday);
         if (w) mids.push(w);
-        return { date: datePart, mids: mids, clock: clock };
+        return { date: datePart, mids: mids, clock: clock, name: namePart, lunar: lu, festival: fp.festival, term: fp.term, fu: fp.fu, weekday: showWeekday ? o.weekday : "", weather: w };
     }
 
     // 整串拼接：网页悬浮时钟仍用多行静态文本；顶栏 / 底栏改用 zoneSegs 块树
