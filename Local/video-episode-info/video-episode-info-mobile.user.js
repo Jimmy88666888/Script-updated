@@ -1898,13 +1898,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (titleEl && (titleEl.textContent || '').trim()) return (titleEl.textContent || '').trim();
         } catch (e) {}
         try {
-            if (isInPlayerFrame() && window.parent) {
-                const pdoc = window.parent.document;
-                const pel = pdoc.getElementById('episode-vertical-title');
+            if (isInPlayerFrame()) {
+                const pel = findAncestorTitleNode();
                 if (pel && (pel.textContent || '').trim()) return (pel.textContent || '').trim();
-                // 父页常见标题节点
-                const h = pdoc.querySelector('h1, h2, .title, .vod-title, .episode-title, [class*="title"]');
-                if (h && (h.textContent || '').trim().length < 80) return (h.textContent || '').trim();
             }
         } catch (e) {}
         try {
