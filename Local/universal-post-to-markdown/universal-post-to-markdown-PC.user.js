@@ -1660,6 +1660,7 @@ try {
     const menu = document.createElement("div");
     menu.id = "upmd-menu";
     function rebuildMenu() {
+        const panelVer = (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '';
         const webBtns = {
             x: [["w.xtracticle", "web-xtracticle"], ["w.anypost", "web-anypost"]],
             threads: [["w.threadsdl", "web-threads-dl"], ["w.anypost", "web-anypost"]],
@@ -1682,6 +1683,7 @@ try {
         const masterLocked = (typeof isMasterLocked === "function" && (() => { try { return isMasterLocked(); } catch (_) { return false; } })());
         const masterHidden = (typeof isMasterHidden === "function" && (() => { try { return isMasterHidden(); } catch (_) { return false; } })());
         menu.innerHTML = `
+        ${panelVer ? `<div style="padding:4px 12px 0;font-size:11px;opacity:.6">v${panelVer}</div>` : ''}
         ${langBarHTML(true)}
         ${secHTML("h.local", true)}
         <button data-action="save-folder">📁 ${upmdT("m.saveFolder")}</button>
