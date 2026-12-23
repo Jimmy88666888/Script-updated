@@ -6882,35 +6882,49 @@ generic: [
 
     // v11.9.0.4.2.37：全站排除短剧/竖屏短视频类型页（正片大站内的短剧专区、短视频内容页），不挂剧集标题。
     // 仅依据 URL 专区路径段 或 详情页类型/分类标签判定；导航、推荐位里的短剧/短视频链接不计入，避免误伤正片。
+    // v11.9.0.4.3.1：收紧标签判定——播放器/推荐/相关/简介/详情/选集/列表/评论/排行/卡片/页脚等区块内的标签一律不计；
+    // 标签所在祖先含链接即视为导航/推荐入口；命中元素记入 shortVideoHit 供诊断导出，避免正片被角落「短剧」标签误判隐藏。
+    let shortVideoHit = null;
     function isShortVideoPage() {
+        shortVideoHit = null;
         try {
             const u = String(location.href || '');
-            if (/\/(short|shorts|duanju|micro-?drama|vertical|duanju)\//i.test(u)) return true;
+            if (/\/(short|shorts|duanju|micro-?drama|vertical)\//i.test(u)) { shortVideoHit = { via: 'url' }; return true; }
+            // 排除区块关键词：这些容器里出现的「短剧/短视频」是推荐入口或信息标签，不是页面类型标识
+            const BLOCK_ANC_RE = /(player|video-?layer|recommend|related|suggest|intro|detail|episode|playlist|list|comment|search|rank|hot|card|footer|sidebar|aside|reco|star|actor|album|tag-?panel|genre-?panel)/i;
             const tagSel = '[class*="genre" i],[class*="category" i],[class*="tag" i]';
             const nodes = document.querySelectorAll(tagSel);
             for (let i = 0; i < nodes.length && i < 30; i++) {
                 const el = nodes[i];
                 const t = (el.textContent || '').replace(/\s+/g, '').trim();
                 if (!/^(微?短剧|短视频)$/.test(t)) continue;
-                // 主导航/推荐容器通常含多个链接；向上三层内若有多链接容器，视为导航，跳过
+                // 向上四层：命中排除区块，或祖先内存在链接（导航/推荐入口），都不算页面类型标识
                 let anc = el;
-                let navLike = false;
-                for (let j = 0; j < 3 && anc; j++) {
-                    if (anc.querySelectorAll && anc.querySelectorAll('a').length > 3) { navLike = true; break; }
+                let blocked = false;
+                let linkCount = 0;
+                for (let j = 0; j < 4 && anc; j++) {
+                    const cls = String(anc.className || '');
+                    const id = String(anc.id || '');
+                    if (BLOCK_ANC_RE.test(cls) || BLOCK_ANC_RE.test(id)) { blocked = true; break; }
+                    try { linkCount += (anc.querySelectorAll ? anc.querySelectorAll('a').length : 0); } catch (e) {}
                     anc = anc.parentElement;
                 }
-                if (!navLike) return true;
+                if (blocked || linkCount > 0) continue;
+                shortVideoHit = { via: 'tag', tag: el.tagName, cls: String(el.className || '').slice(0, 60), text: t };
+                return true;
             }
         } catch (e) {}
         return false;
     }
 
     function getEpisodeInfo() {
-        // v11.9.0.4.2.37：短剧/短视频类型页直接不显示剧集标题
-        if (isShortVideoPage()) return { title: '', episode: '', subtitle: '' };
         // v10.1.4：自定义文字只覆盖「剧名」，集数仍按页面识别并保留排版所需的集数标记。
         // 旧写法（非空即整体返回、episode 置空）会让竖排折列、集数补零等新规则整段失效。
         const info = getEpisodeInfoAuto();
+        // v11.9.0.4.2.37：短剧/短视频类型页直接不显示剧集标题。
+        // v11.9.0.4.3.1：先跑自动识别，若已取到有效正片剧名，说明是正片播放页——页面角落的类型标签/推荐入口
+        // 不应把正片名隐藏（修复爱奇艺电视剧页被误判成短剧、全屏剧名与齿轮一起消失）。
+        if (isShortVideoPage() && !info.title) return { title: '', episode: '', subtitle: '' };
         const custom = activeCustomText();
         if (!custom) return info;
         return { title: custom, episode: info.episode || '', subtitle: info.subtitle || '' };
