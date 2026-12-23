@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.105
+// @version      11.9.0.4.2.106
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.9.0.4.2.106 跨域帧内兜底剧名对齐顶层：URL 参数/标题兜底剥离开头类型词前缀（电视剧/电影/综艺…）与末尾集数标记，集数由广播带下；下层帧晚注入时主动向上请求重发广播，修复两层解析站全屏帧内剧名残留类型前缀和集数尾巴、与页面不一致
 // @changelog   2026-12-23 11.9.0.4.2.105 跨域帧内镜像兜底竖排：拷不到祖先 computedStyle 时按配置补齐 writing-mode/竖排方向/字号，修复两层解析站全屏剧名退化成横排显示
 // @changelog   2026-12-23 11.9.0.4.2.104 跨域两层解析站全屏剧名补画：顶层把识别到的剧名+全屏状态广播给播放器帧，帧内接收缓存并向下转发、全屏时按广播/URL 参数兜底补画帧内镜像；修复 iysdq2 等两层 iframe 解析站进全屏后剧名浮层消失
 // @changelog   2026-12-23 11.9.0.4.2.103 横向越界兜底：水平偏移把标题整体推出参照框左/右边界（整块不可见）时自动拉回贴边，正常微调不干预；修复爱奇艺等站非全屏横排偏移过负导致剧名层跑出屏外不显示
 // @changelog   2026-12-23 11.9.0.4.2.102 面板诊断「显示链路」再补配置档位（位置/布局/水平偏移/全屏判定）与标题层内联边距/宽度/书写模式快照，定位竖排标题层横向落出屏外的偏移来源
-// @changelog   2026-12-23 11.9.0.4.2.101 面板诊断「显示链路」补参照框矩形与标题层定位/配色/层级快照（rect/position/color/fill/background/z-index/transform），定位识别正常但浮层肉眼不可见的坐标错位或配色透明问题
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -2418,6 +2418,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     // 这里仅标记已挂桥接，避免 start 帧内分支重复绑定。
     function installTitleBridge() {
         __etsBridgeBound = true;
+    }
+
+    // 下层帧脚本晚于顶层广播注入时，主动向上层请求重发一次剧名 / 全屏状态，避免错过首段广播
+    function requestTitleBroadcast() {
+        try {
+            if (window.parent && window.parent !== window.self) {
+                window.parent.postMessage({ __etsTitleReq: '1' }, '*');
+            }
+        } catch (e) {}
     }
 
     function getHuarenTitleText() {
@@ -11862,6 +11871,22 @@ generic: [
             try {
                 const data = ev && ev.data;
                 if (!data || typeof data !== 'object') return;
+                // 下层帧主动请求重发：顶层用最新识别结果广播；中转壳帧把缓存广播再向下转发一层
+                if (data.__etsTitleReq === '1') {
+                    try {
+                        if (typeof detectState !== 'undefined' && detectState.title) {
+                            broadcastTitleToFrames(detectState.title, detectState.episode, lastRenderedText || '');
+                        } else if (typeof __etsBroadcastCount !== 'undefined' && __etsBroadcastCount > 0) {
+                            const b = __etsBroadcastTitle;
+                            const rep = { __etsTitleMsg: 'v1', title: String(b.title || ''), episode: String(b.episode || ''), text: String(b.text || ''), fs: !!b.fs };
+                            const frames = document.querySelectorAll('iframe');
+                            for (let i = 0; i < frames.length; i++) {
+                                try { frames[i].contentWindow.postMessage(rep, '*'); } catch (e) {}
+                            }
+                        }
+                    } catch (e) {}
+                    return;
+                }
                 // 顶层广播的剧名 + 全屏状态：缓存并转发给下一层帧，穿透两层嵌套到放 video 的那一层
                 if (data.__etsTitleMsg === 'v1') {
                     __etsBroadcastTitle = {
@@ -12109,9 +12134,16 @@ generic: [
         if (isPureShellFrame() || crossOriginFrame) {
             try { installTitleBridge(); } catch (e) {}
             try {
+                requestTitleBroadcast();
                 paintFrameLocalTitle();
+                let reqRounds = 0;
                 if (!window.__etsMirrorTimer) {
-                    window.__etsMirrorTimer = setInterval(function () { try { paintFrameLocalTitle(); } catch (e) {} }, 1500);
+                    window.__etsMirrorTimer = setInterval(function () {
+                        try {
+                            paintFrameLocalTitle();
+                            if (++reqRounds % 4 === 0) requestTitleBroadcast();
+                        } catch (e) {}
+                    }, 1500);
                 }
             } catch (e) {}
             return;
