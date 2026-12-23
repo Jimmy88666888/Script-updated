@@ -1724,7 +1724,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         } catch (e) { /* ignore */ }
         // 播放器容器兜底：<video> 还没注入时也能认出来，但必须可见且够大
         try {
-            const box = document.querySelector('.artplayer, .art-video-player, .dplayer, .jwplayer, .plyr, .video-js, .vjs-tech, .xgplayer, #movie_player, .html5-video-player, .MacPlayer, #player-con, #playleft, .hl-player-wrap, #m-player, .player-box');
+            const box = document.querySelector('.artplayer, .art-video-player, .dplayer, .jwplayer, .plyr, .video-js, .vjs-tech, .xgplayer, .yzmplayer, #movie_player, .html5-video-player, .MacPlayer, #player-con, #playleft, .hl-player-wrap, #m-player, .player-box');
             if (vsaBigEnough(box, 240, 130, 0.06)) return true;
         } catch (e) { /* ignore */ }
         return false;
@@ -1970,7 +1970,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (!video) return null;
         try {
             const known = video.closest && video.closest(
-                '.artplayer, .art-video-player, [class*="artplayer"], .dplayer, .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap, .player-box'
+                '.artplayer, .art-video-player, [class*="artplayer"], .dplayer, .jwplayer, .plyr, .video-js, .yzmplayer, .MacPlayer, .hl-player-wrap, .player-box'
             );
             if (known && known !== document.body && known !== document.documentElement) return known;
         } catch (e) {}
@@ -2142,7 +2142,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // ============ 参照系（参照剧集移动快照） ============
     // 页面模式：一切定位/容量以「播放窗口」为准（活动 video 矩形，播放器容器兜底）；
     // 全屏 / PiP：以整个屏幕（视口）为准。页面模式不再按整屏算边界。
-    const SUB_SITE_BOX_SEL = '.artplayer, .art-video-player, .dplayer, .jwplayer, .plyr, .video-js, .vjs-tech, .xgplayer, #movie_player, .html5-video-player, .MacPlayer, #player-con, #playleft, .hl-player-wrap, #m-player, .player-box';
+    const SUB_SITE_BOX_SEL = '.artplayer, .art-video-player, .dplayer, .jwplayer, .plyr, .video-js, .vjs-tech, .xgplayer, .yzmplayer, #movie_player, .html5-video-player, .MacPlayer, #player-con, #playleft, .hl-player-wrap, #m-player, .player-box';
     function refBox() {
         if (isFullscreen() || isPip()) {
             return { left: 0, top: 0, width: window.innerWidth || 1200, height: window.innerHeight || 720, right: window.innerWidth || 1200, bottom: window.innerHeight || 720, fs: true };
@@ -2673,7 +2673,8 @@ span.bili-subtitle-x-subtitle-panel-text,
 }
 .art-subtitle,
 .dplayer-subtitle,
-.vjs-text-track-display {
+.vjs-text-track-display,
+.yzmplayer-subtitle {
     pointer-events: none !important;
 }
 .dplayer-subtitle,
@@ -2689,6 +2690,9 @@ span.bili-subtitle-x-subtitle-panel-text,
 .art-video-player .art-subtitle span,
 [class*="artplayer"] .art-subtitle,
 [class*="artplayer"] .art-subtitle span,
+.yzmplayer-subtitle,
+.yzmplayer-subtitle span,
+.yzmplayer-subtitle div,
 .plyr__captions,
 .plyr__caption {
     ${textProps}
@@ -2699,12 +2703,15 @@ span.bili-subtitle-x-subtitle-panel-text,
 .artplayer .art-subtitle,
 .art-video-player .art-subtitle,
 [class*="artplayer"] .art-subtitle,
+.yzmplayer-subtitle,
 .plyr__captions {
     bottom: ${subBottom} !important;
     max-width: ${maxW}% !important;
 }
 .dplayer-subtitle span,
 .vjs-text-track-cue > div,
+.yzmplayer-subtitle span,
+.yzmplayer-subtitle div,
 .art-subtitle span,
 .artplayer .art-subtitle span,
 .art-video-player .art-subtitle span,
@@ -4836,7 +4843,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         '.bpx-player-subtitle-panel-text', '.bpx-player-subtitle-panel', '.bpx-player-subtitle-area',
         '.ytp-caption-segment', '.caption-visual-line', '.ytp-caption-window span',
         '.vjs-text-track-cue', '.vjs-text-track-display',
-        '.art-subtitle', '.dplayer-subtitle', '.xgplayer-subtitle',
+        '.art-subtitle', '.dplayer-subtitle', '.xgplayer-subtitle', '.yzmplayer-subtitle',
         '.jw-text-track-display', '.plyr__captions', '.shaka-text-container',
         '.txp-subtitles', '.iqp-subtitle-text', '.youku-subtitle', '#subtitleContainer',
         '[class*="subtitle-text"]', '[class*="caption-line"]', '[class*="caption-window"]'
@@ -5833,7 +5840,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         '.txp-subtitle-container', '.txp_subtitle_container',
         '.subtitle-container', '.youku-subtitle', '.yk-subtitle', '.h5-subtitle',
         '.vjs-text-track-display', '.jw-text-track-container', '.jw-text-track-display',
-        '.dplayer-subtitle', '.xgplayer-subtitle', '.art-subtitle',
+        '.dplayer-subtitle', '.xgplayer-subtitle', '.art-subtitle', '.yzmplayer-subtitle',
         '#captionsComponent', '.captions-component',
         '.plyr__captions', '.mejs__captions-layer', '.mejs-captions-layer',
         '.fp-captions', '.shaka-text-container',
@@ -6059,7 +6066,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         '.html5-video-player .ytp-caption-segment', '.html5-video-player .caption-window span',
         '.html5-video-player .ytp-caption-window-imsc span', '.ytp-caption-window-imsc span',
         '.caption-window-imsc span', '.ytp-caption-segment',
-        '.vjs-text-track-cue', '.jw-text-track-cue', '.dplayer-subtitle', '.xgplayer-subtitle',
+        '.vjs-text-track-cue', '.jw-text-track-cue', '.dplayer-subtitle', '.xgplayer-subtitle', '.yzmplayer-subtitle',
         '.iqp-subtitle-text', '.txp-subtitles', '.youku-subtitle', '.art-subtitle',
         '.fp-captions', '.plyr__caption', '.mejs-captions-text', '.shaka-text-container span',
         '#captionsComponent span', '[class*="subtitle-text"] span',
