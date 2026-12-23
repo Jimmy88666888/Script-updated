@@ -3,15 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.103
+// @version      11.9.0.4.2.104
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.9.0.4.2.104 跨域两层解析站全屏剧名补画：顶层把识别到的剧名+全屏状态广播给播放器帧，帧内接收缓存并向下转发、全屏时按广播/URL 参数兜底补画帧内镜像；修复 iysdq2 等两层 iframe 解析站进全屏后剧名浮层消失
 // @changelog   2026-12-23 11.9.0.4.2.103 横向越界兜底：水平偏移把标题整体推出参照框左/右边界（整块不可见）时自动拉回贴边，正常微调不干预；修复爱奇艺等站非全屏横排偏移过负导致剧名层跑出屏外不显示
 // @changelog   2026-12-23 11.9.0.4.2.102 面板诊断「显示链路」再补配置档位（位置/布局/水平偏移/全屏判定）与标题层内联边距/宽度/书写模式快照，定位竖排标题层横向落出屏外的偏移来源
 // @changelog   2026-12-23 11.9.0.4.2.101 面板诊断「显示链路」补参照框矩形与标题层定位/配色/层级快照（rect/position/color/fill/background/z-index/transform），定位识别正常但浮层肉眼不可见的坐标错位或配色透明问题
 // @changelog   2026-12-23 11.9.0.4.2.100 在场守卫探测同源播放器帧：顶层探测不到播放器时再进同源 iframe 查 video/播放器容器，修复爱奇艺等播放器壳在同源帧时被误判无播放器而收起剧名层；面板诊断补「显示链路」快照（可见性因子/标题层节点状态）
-// @changelog   2026-12-22 11.9.0.4.2.99 续集编号 Part N 不再误触发整块横排：Part 2 与 EP/季号同类，从外文单词判定中剥离，中文为主标题保持竖排并按竖排容量自动折列，避免误转横排后列满不折列
-// @changelog   2026-12-22 11.9.0.4.2.97 乐视视频/PPTV 专用识别：乐视取播放器内剧名 juji_bar.j_jujiName（剥热映大片/为你推荐等板块名）；PPTV 取 aside-detail-title 干净剧名并清洗 _电视剧_高清在线观看-PP视频-原PPTV聚力视频 尾巴、剥更新周期尾词；两端站点白名单补 pptv.com
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -2250,17 +2249,171 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     function isInPlayerFrame() {
         try { return window.top !== window.self; } catch (e) { return true; }
     }
+
+    // ===== 跨域两层解析站：帧内判定 / 广播桥接 / 兜底取剧名（对齐 mobile 范式） =====
+
+    // 本帧是否自带真实播放器表面（video / 常见播放器容器）
+    function hasPlayerSurface() {
+        try {
+            return !!document.querySelector('video, .dplayer, .artplayer, .art-video-player, .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap');
+        } catch (e) { return false; }
+    }
+
+    // 通用识别「本帧是不是播放器帧」：路径带 /Player/、帧内有播放器表面、或在父页里已铺得够大
+    function looksLikePlayerFrame() {
+        try { if (window.top === window.self) return false; } catch (e) { /* 跨域按帧内继续 */ }
+        try {
+            if (/\/Player\//i.test(location.pathname || '')) return true;
+            if (hasPlayerSurface()) return true;
+        } catch (e) {}
+        try {
+            const fe = window.frameElement;
+            if (fe && fe.getBoundingClientRect) {
+                const r = fe.getBoundingClientRect();
+                let vw = 0, vh = 0;
+                try { vw = (window.parent && window.parent.innerWidth) || 0; vh = (window.parent && window.parent.innerHeight) || 0; } catch (e2) {}
+                if (!vw || !vh) { vw = window.innerWidth || 0; vh = window.innerHeight || 0; }
+                if (vw && vh && r.width >= vw * 0.5 && r.height >= vh * 0.35) return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    // 中转壳帧：自己不渲染 video（video 在更深一层解析帧里），典型两层链路 顶层 → dqplayer 壳(/player/) → 解析帧
+    function isPlayerShellFrame() {
+        try { if (window.top === window.self) return false; } catch (e) { /* 跨域按帧内继续 */ }
+        try { if (/\/Player\//i.test(location.pathname || '')) return true; } catch (e) {}
+        try { if (document.querySelectorAll('iframe').length > 0) return true; } catch (e) {}
+        return false;
+    }
+
+    // 纯中转壳：帧内没有播放器表面，只把画面再套一层 iframe。这类帧只挂桥接/转发，不跑整套标题绘制。
+    function isPureShellFrame() {
+        try { if (window.top === window.self) return false; } catch (e) { /* 跨域按帧内继续 */ }
+        if (hasPlayerSurface()) return false;
+        try { if (/\/Player\//i.test(location.pathname || '')) return true; } catch (e) {}
+        try { if (document.querySelectorAll('iframe').length > 0) return true; } catch (e) {}
+        return false;
+    }
+
+    // 跨域帧：能否访问父文档（访问抛错即跨域）。顶层/同源返回 true。
+    function parentDocAccessible() {
+        if (!isInPlayerFrame() || !window.frameElement) return true;
+        try { void window.parent.document; return true; } catch (e) { return false; }
+    }
+
+    // 本帧是否正处于父页的原生全屏（fullscreenElement === 本 iframe）
+    function parentShowsFrameFullscreen() {
+        try {
+            if (!isInPlayerFrame() || !window.frameElement) return false;
+            const pd = window.parent.document;
+            const fsEl = pd.fullscreenElement || pd.webkitFullscreenElement ||
+                pd.mozFullScreenElement || pd.msFullscreenElement || null;
+            return !!fsEl && fsEl === window.frameElement;
+        } catch (e) { return false; }
+    }
+
+    // 帧内当前是否全屏：本帧原生全屏 / 父页把本 iframe 全屏 / 顶层广播 fs。
+    function frameLocalFullscreenActive() {
+        if (parentShowsFrameFullscreen()) return true;
+        try {
+            if (document.fullscreenElement || document.webkitFullscreenElement ||
+                document.mozFullScreenElement || document.msFullscreenElement) return true;
+            const vids = document.getElementsByTagName('video');
+            for (let i = 0; i < vids.length; i++) {
+                if (vids[i].webkitDisplayingFullscreen) return true;
+            }
+        } catch (e) {}
+        return !!(__etsBroadcastTitle && __etsBroadcastTitle.fs);
+    }
+
+    // 沿父帧链向上找带文本的剧名节点（播放器可能嵌套两层 iframe，直接 parent 里没有剧名）
+    function findAncestorTitleNode() {
+        try {
+            let w = window.parent;
+            let depth = 0;
+            while (w && depth < 6) {
+                try {
+                    const d = w.document;
+                    if (d) {
+                        const n = d.getElementById('episode-vertical-title');
+                        if (n && String(n.textContent || '').trim()) return n;
+                    }
+                } catch (e) { /* 跨域帧，继续上一层 */ }
+                if (w.parent === w) break;
+                w = w.parent;
+                depth++;
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    // 跨域两层外链帧：顶层把识别到的剧名 postMessage 广播给帧，帧内缓存作祖先链取不到时的兜底
+    let __etsBroadcastTitle = { title: '', episode: '', text: '', fs: false };
+    let __etsBroadcastCount = 0;
+    let __etsBridgeBound = false;
+
+    function getBroadcastTitleText() {
+        const b = __etsBroadcastTitle;
+        const t = (b && b.text) || [b && b.title, b && b.episode].filter(Boolean).join(' ');
+        return String(t || '').replace(/\s+/g, ' ').trim();
+    }
+
+    // 跨域帧拿不到顶层、又收不到广播时，从本帧自身地址的 tittle/title 参数取剧名兜底
+    // （MacCMS 解析层 iframe 地址形如 analysis.php?v=...&tittle=电视剧《剧名》第01集在线观看）
+    function getUrlParamTitleText() {
+        try {
+            var m = String(location.href || '').match(/[?&]tittle=([^&]*)/)
+                || String(location.href || '').match(/[?&]title=([^&]*)/);
+            if (!m) return '';
+            var raw = decodeURIComponent(m[1] || '').replace(/\+/g, ' ').replace(/\s+/g, ' ').trim();
+            if (!raw) return '';
+            var c = (typeof cleanTitle === 'function') ? cleanTitle(raw) : raw;
+            return String(c || '').trim();
+        } catch (e) { return ''; }
+    }
+
+    // 顶层当前是否处于原生全屏（跨域帧内拿不到父页全屏状态，靠广播把这个标记带下去）
+    function isTopFullscreenNow() {
+        try { if (getNativeFullscreenElement()) return true; } catch (e) {}
+        try { if (document.webkitIsFullScreen === true) return true; } catch (e) {}
+        try { if (typeof __etsCssFsActive !== 'undefined' && __etsCssFsActive) return true; } catch (e) {}
+        return false;
+    }
+
+    // 顶层把识别到的剧名 + 当前全屏状态广播给所有播放器帧（含后加载帧，由定时重发覆盖）
+    function broadcastTitleToFrames(title, episode, text) {
+        if (isInPlayerFrame()) return;
+        const msg = { __etsTitleMsg: 'v1', title: String(title || ''), episode: String(episode || ''),
+            text: String(text || ''), fs: isTopFullscreenNow() };
+        try {
+            const frames = document.querySelectorAll('iframe');
+            for (let i = 0; i < frames.length; i++) {
+                try { frames[i].contentWindow.postMessage(msg, '*'); } catch (e) {}
+            }
+        } catch (e) {}
+    }
+
+    // 帧内桥接：广播接收/转发已由 IIFE 顶层无条件绑定的 message 监听覆盖（帧内注入即生效），
+    // 这里仅标记已挂桥接，避免 start 帧内分支重复绑定。
+    function installTitleBridge() {
+        __etsBridgeBound = true;
+    }
+
     function getHuarenTitleText() {
         try {
             if (titleEl && (titleEl.textContent || '').trim()) return (titleEl.textContent || '').trim();
         } catch (e) {}
         try {
-            if (isInPlayerFrame() && window.parent) {
-                const pdoc = window.parent.document;
-                const pel = pdoc.getElementById('episode-vertical-title');
-                if (pel && (pel.textContent || '').trim()) return (pel.textContent || '').trim();
-                const h = pdoc.querySelector('h1, h2, .title, .vod-title, .episode-title');
-                if (h && (h.textContent || '').trim().length < 80) return (h.textContent || '').trim();
+            if (isInPlayerFrame()) {
+                // 沿父帧链向上找剧名节点（跨域层自动跳过）
+                const anc = findAncestorTitleNode();
+                if (anc && (anc.textContent || '').trim()) return (anc.textContent || '').trim();
+                // 跨域帧读不到祖先链：先用顶层广播剧名，再用本帧 URL 参数里的剧名兜底
+                const bt = getBroadcastTitleText();
+                if (bt) return bt;
+                const ut = getUrlParamTitleText();
+                if (ut) return ut;
             }
         } catch (e) {}
         try {
@@ -2330,23 +2483,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     /** 仅原生全屏链路需要帧内剧名；网页全屏 dplayer-fulled 仍由父页显示，避免双层 */
     function needFrameLocalTitle() {
         if (!isInPlayerFrame()) return false;
-        try {
-            const fs = document.fullscreenElement || document.webkitFullscreenElement ||
-                document.mozFullScreenElement || document.msFullscreenElement;
-            if (fs) return true;
-        } catch (e) {}
-        try {
-            if (window.parent && window.parent !== window) {
-                const pd = window.parent.document;
-                const pfs = pd.fullscreenElement || pd.webkitFullscreenElement ||
-                    pd.mozFullScreenElement || pd.msFullscreenElement;
-                if (pfs && String(pfs.tagName || '').toUpperCase() === 'IFRAME') {
-                    try { if (pfs.contentWindow === window) return true; } catch (e) {}
-                    try { if (pfs.contentDocument === document) return true; } catch (e) {}
-                }
-            }
-        } catch (e) {}
-        return false;
+        // 本帧全屏 / 父页把本 iframe 全屏 / 顶层广播 fs（跨域两层帧读不到父页状态时兜底）
+        return frameLocalFullscreenActive();
     }
 
     function hideFrameLocalTitle() {
@@ -2377,12 +2515,9 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const el = ensureFrameLocalTitle();
         if (!el) return;
 
+        // 沿父帧链向上找剧名节点（跨域层自动跳过）；取不到时由 getHuarenTitleText 走广播/URL 兜底
         let parentEl = null;
-        try {
-            if (window.parent && window.parent !== window) {
-                parentEl = window.parent.document.getElementById('episode-vertical-title');
-            }
-        } catch (e) {}
+        try { parentEl = findAncestorTitleNode(); } catch (e) {}
 
         const src = parentEl || titleEl;
         let text = '';
@@ -2415,9 +2550,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
 
         try {
             if (src) {
-                const cs = (window.parent && parentEl)
-                    ? window.parent.getComputedStyle(parentEl)
-                    : window.getComputedStyle(src);
+                // src 可能在祖先帧里：跨帧拿不到 computedStyle，置空对象走下方兜底样式
+                const cs = (src.ownerDocument === document) ? window.getComputedStyle(src) : {};
                 const copyProps = [
                     'fontSize', 'fontFamily', 'fontWeight', 'lineHeight', 'letterSpacing',
                     'writingMode', 'textOrientation', 'textAlign',
@@ -8752,6 +8886,8 @@ generic: [
         const boxMoved = sig !== lastBoxSig;
         lastBoxSig = sig;
         if (force || fsChanged || hostChanged || fadeChanged || boxMoved) checkFullscreen();
+        // 顶层定时把剧名 + 全屏状态广播给播放器帧（含后加载帧）；帧内再向下转发到最内层
+        try { broadcastTitleToFrames(detectState.title, detectState.episode, lastRenderedText || ''); } catch (e) {}
     }
 
     ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange']
@@ -11568,6 +11704,8 @@ generic: [
                     }
                 } catch (e) {}
                 try { clearIframeTitleMirror(); } catch (e) {}
+                // 立刻把剧名 + 全屏状态广播给帧（不等 1 秒周期），跨域两层帧靠这份缓存补画镜像
+                try { broadcastTitleToFrames(detectState.title, detectState.episode, lastRenderedText || ''); } catch (e) {}
                 try {
                     if (fsEl && fsEl.contentWindow) {
                         fsEl.contentWindow.postMessage({ type: 'ets-paint-frame-title' }, '*');
@@ -11598,6 +11736,7 @@ generic: [
             } else {
                 // 网页全屏 / 普通：只保留父页一层；清镜像并通知帧内隐藏
                 try { clearIframeTitleMirror(); } catch (e) {}
+                try { broadcastTitleToFrames(detectState.title, detectState.episode, lastRenderedText || ''); } catch (e) {}
                 try {
                     document.querySelectorAll('iframe').forEach(function (ifr) {
                         try {
@@ -11682,7 +11821,25 @@ generic: [
         window.addEventListener('message', function (ev) {
             try {
                 const data = ev && ev.data;
-                if (!data || !data.type) return;
+                if (!data || typeof data !== 'object') return;
+                // 顶层广播的剧名 + 全屏状态：缓存并转发给下一层帧，穿透两层嵌套到放 video 的那一层
+                if (data.__etsTitleMsg === 'v1') {
+                    __etsBroadcastTitle = {
+                        title: String(data.title || ''),
+                        episode: String(data.episode || ''),
+                        text: String(data.text || ''),
+                        fs: !!data.fs
+                    };
+                    __etsBroadcastCount++;
+                    try {
+                        const frames = document.querySelectorAll('iframe');
+                        for (let i = 0; i < frames.length; i++) {
+                            try { frames[i].contentWindow.postMessage(data, '*'); } catch (e) {}
+                        }
+                    } catch (e) {}
+                    return;
+                }
+                if (!data.type) return;
                 if (data.type === 'ets-hide-frame-title') {
                     if (typeof hideFrameLocalTitle === 'function') hideFrameLocalTitle();
                     return;
@@ -11901,18 +12058,32 @@ generic: [
 
     function start() {
         if (started) return;
-        if (window.top !== window.self && !looksLikePlayerFrame()) return;
+        if (window.top !== window.self && !looksLikePlayerFrame() && !isPlayerShellFrame()) return;
         started = true;
         if (gateObserver) { try { gateObserver.disconnect(); } catch (e) {} gateObserver = null; }
         if (gateTimer) { clearInterval(gateTimer); gateTimer = null; }
+
+        // 纯中转壳 / 跨域帧：读不到父页、也没有自己的画面，只挂消息桥接（监听+向下转发）
+        // + 周期帧内镜像补画；不跑整套 init 自建标题，避免空壳上反复建节点、与镜像互相覆盖成两份。
+        const crossOriginFrame = isInPlayerFrame() && !parentDocAccessible();
+        if (isPureShellFrame() || crossOriginFrame) {
+            try { installTitleBridge(); } catch (e) {}
+            try {
+                paintFrameLocalTitle();
+                if (!window.__etsMirrorTimer) {
+                    window.__etsMirrorTimer = setInterval(function () { try { paintFrameLocalTitle(); } catch (e) {} }, 1500);
+                }
+            } catch (e) {}
+            return;
+        }
         init();
         try { installPresenceGuard(); } catch (e) {}
     }
 
     function watchForVideo() {
-        // 播放器 iframe 里没有剧名信息，且会重复注入，直接不在框架内工作
-        if (window.top !== window.self) return;
-        if (pageHasVideo()) { start(); return; }
+        // 播放器 iframe 里没有剧名信息，且会重复注入；只有播放器帧 / 中转壳帧才在帧内工作
+        if (window.top !== window.self && !looksLikePlayerFrame() && !isPlayerShellFrame()) return;
+        if (pageHasVideo() || isPlayerShellFrame()) { start(); return; }
 
         let queued = false;
         const gateStartAt = Date.now();
@@ -11922,7 +12093,7 @@ generic: [
                 queued = true;
                 setTimeout(() => {
                     queued = false;
-                    if (!started && pageHasVideo()) start();
+                    if (!started && (pageHasVideo() || isPlayerShellFrame())) start();
                 }, 800);
             });
             gateObserver.observe(document.documentElement, { childList: true, subtree: true });
@@ -11940,11 +12111,11 @@ generic: [
                 }
                 clearInterval(gateTimer);
                 gateTimer = setInterval(() => {
-                    if (!started && pageHasVideo()) start();
+                    if (!started && (pageHasVideo() || isPlayerShellFrame())) start();
                 }, 5000);
                 return;
             }
-            if (pageHasVideo()) start();
+            if (pageHasVideo() || isPlayerShellFrame()) start();
         }, 1500);
     }
 
