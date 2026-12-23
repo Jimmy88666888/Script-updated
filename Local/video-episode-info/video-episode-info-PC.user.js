@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.109
+// @version      11.9.0.4.2.110
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.9.0.4.2.110 剧名间隔号「·」后段不再被截断：作品名内部间隔号（扫黑·决不放弃）不再当作分段符，document.title 首段切分与站点尾巴段拆分都保留「·」前后整段；修复爱奇艺等电影名只剩间隔号前半段
 // @changelog   2026-12-23 11.9.0.4.2.109 特殊播放层不再重复建悬浮面板/齿轮：iframe 播放器帧内不创建设置面板与悬浮齿轮，配置入口只保留顶层那份，避免两层解析站出现两套悬浮控件；帧内标题仍按让位/镜像链路显示
 // @changelog   2026-12-23 11.9.0.4.2.108 双层让位 + 8 位日期期数拆分：华人站 /Player/ 帧内不自建标题（只留父页镜像，全屏由帧内镜像补画）；同源帧父页已画出剧名时帧内让位、跨域帧非全屏让位、本帧无播放器表面时不自建，周期自检残留帧内标题并隐藏，修复父页与帧内两份竖排剧名错位叠加；「第20261218期」这类 8 位日期期数正则数字段由 4 位放宽到 8 位，集数可从剧名拆出、独立到右侧副列，日期数字逐字单格竖排，修复 huaren.live 综艺期数整段混进主剧名、右侧后缀数列缺失
 // @changelog   2026-12-23 11.9.0.4.2.107 日期标题不再截胡标题区干净剧名：标签标题带 5 位以上日期串（综艺《剧名》20251221在线观看…）时，先看页面标题区有无干净作品名（h2/播内标题链接），有则取标题区名、跳过带日期整串；修复 iysdq2 等 MacCMS 站剧名残留「综艺」类型前缀和日期尾巴
 // @changelog   2026-12-23 11.9.0.4.2.106 跨域帧内兜底剧名对齐顶层：URL 参数/标题兜底剥离开头类型词前缀（电视剧/电影/综艺…）与末尾集数标记，集数由广播带下；下层帧晚注入时主动向上请求重发广播，修复两层解析站全屏帧内剧名残留类型前缀和集数尾巴、与页面不一致
-// @changelog   2026-12-23 11.9.0.4.2.105 跨域帧内镜像兜底竖排：拷不到祖先 computedStyle 时按配置补齐 writing-mode/竖排方向/字号，修复两层解析站全屏剧名退化成横排显示
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -5461,7 +5461,7 @@ generic: [
         t = t.replace(/【[^】]*(频道|CHINA|MOVIE|官方|studio|精选)[^】]*】\s*$/i, '').trim();
         // 通用：从右往左逐段剥掉末尾的站点名 / 类型 / 在线观看等营销尾巴段（只剥整段命中的尾段，正文中间类型词不动）
         const TAIL_SEG = /^(?:在线观看|免费在线观看|免费观看|在线播放|免费在线|高清在线|在线|电视剧|電視劇|电影|電影|大片|综艺|綜藝|动漫|動漫|美剧|美劇|日剧|日劇|韩剧|韓劇|泰剧|泰劇|港剧|港劇|台剧|台劇|国产剧|大陸劇|大陆剧|全集|完整版|高清|超清|蓝光|藍光|4K|HD|免费|VIP|会员|风行网|风行|fun\.tv)$/i;
-        const SEG_SPLIT = /[-_|｜丨—–·\s]+/;
+        const SEG_SPLIT = /[-_|｜丨—–\s]+/;
         for (let guard = 0; guard < 6; guard++) {
             const parts = t.split(SEG_SPLIT).filter(Boolean);
             if (parts.length <= 1) break;
@@ -7163,7 +7163,8 @@ generic: [
         // 且正好是它的前缀时，说明标题区被副标题污染，取更干净的那个。
         const pageOk = !isJunkSource(page);
         // 腾讯/优酷等标题用 _ 拼接：作品名_当期小标题_平台；先取首段，再剥尾部集号（季号归入剧名，不切）
-        const pageSeg = String(page).split(/[-_|｜丨—–·]/)[0] || '';
+        // 注意：「·」是中文剧名内部间隔号（扫黑·决不放弃），不能当分段符切掉后半段
+        const pageSeg = String(page).split(/[-_|｜丨—–]/)[0] || '';
         const fromPageRaw = pageSeg.split(/第\s*[\d一二三四五六七八九十百零两]{1,8}\s*[集话期章]/)[0] || pageSeg;
         const fromPage = pageOk ? cleanTitle(stripSiteTails(fromPageRaw)) : '';
         const ld = readJsonLdInfo(); // v6.0 通用站结构化数据兜底

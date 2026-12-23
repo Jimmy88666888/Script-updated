@@ -3,17 +3,17 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.24
+// @version      12.8.0.2.25
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 12.8.0.2.25 剧名间隔号「·」后段不再被截断：作品名内部间隔号（扫黑·决不放弃）不再当作分段符，document.title 首段切分与站点尾巴段拆分都保留「·」前后整段；修复电影名只剩间隔号前半段
 // @changelog   2026-12-23 12.8.0.2.24 特殊播放层不再重复建悬浮面板/齿轮：iframe 播放器帧内不创建设置面板与悬浮齿轮，配置入口只保留顶层那份，避免两层解析站出现两套悬浮控件；帧内标题仍按让位/镜像链路显示
 // @changelog   2026-12-23 12.8.0.2.23 日期标题不再截胡标题区干净剧名：标签标题带 5 位以上日期串（综艺《剧名》20251221在线观看…）时，先看页面标题区有无干净作品名，有则取标题区名、跳过带日期整串；修复 MacCMS 站剧名残留类型前缀和日期尾巴
 // @changelog   2026-12-22 12.8.0.2.22 修复帧内镜像全屏字号过大：跨域抄不到顶层字号时旧兜底固定 36px，横屏全屏视口小也不收缩；现按顶层同款视口缩放（vw/1200、vh/720）等比收缩，竖排再按可用高度与字数逐轮缩字号，镜像全屏字号与页面一致
 // @changelog   2026-12-22 12.8.0.2.21 跨域帧不跑整套 init：读不到父页、旧让位判定恒失效，帧内自建标题会与镜像互相覆盖成两份、字序错乱；跨域帧只挂消息桥接监听/转发 + 周期镜像补画，非全屏一律让位隐藏（顶层竖排负责显示），全屏才由镜像补画，消除竖屏双份叠加与全屏竖排列序错位
-// @changelog   2026-12-22 12.8.0.2.20 修复帧内补画层全屏退化成横排：竖排分支漏写 writing-mode，节点退回默认 horizontal-tb；现按配置竖排方向显式写 vertical-rl/lr + text-orientation:upright，全屏剧名保持竖排与页面一致
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
@@ -4637,7 +4637,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         t = t.replace(/【[^】]*(频道|CHINA|MOVIE|官方|studio|精选)[^】]*】\s*$/i, '').trim();
         // 通用：从右往左逐段剥掉末尾的站点名 / 类型 / 在线观看等营销尾巴段（只剥整段命中的尾段，正文中间类型词不动）
         const TAIL_SEG = /^(?:在线观看|免费在线观看|免费观看|在线播放|免费在线|高清在线|在线|电视剧|電視劇|电影|電影|大片|综艺|綜藝|动漫|動漫|美剧|美劇|日剧|日劇|韩剧|韓劇|泰剧|泰劇|港剧|港劇|台剧|台劇|国产剧|大陸劇|大陆剧|全集|完整版|高清|超清|蓝光|藍光|4K|HD|免费|VIP|会员|风行网|风行|fun\.tv)$/i;
-        const SEG_SPLIT = /[-_|｜丨—–·\s]+/;
+        const SEG_SPLIT = /[-_|｜丨—–\s]+/;
         for (let guard = 0; guard < 6; guard++) {
             const parts = t.split(SEG_SPLIT).filter(Boolean);
             if (parts.length <= 1) break;
@@ -5875,7 +5875,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // 若副标题前没有集数可切（head 未渲染期号），document.title 解析出的更短剧名
         // 且正好是它的前缀时，说明标题区被副标题污染，取更干净的那个。
         const pageOk = !isJunkSource(page);
-        const pageSeg = String(page).split(/[-_|｜丨—–·]/)[0] || '';
+        // 「·」是中文剧名内部间隔号（扫黑·决不放弃），不能当分段符切掉后半段
+        const pageSeg = String(page).split(/[-_|｜丨—–]/)[0] || '';
         const fromPageRaw = pageSeg.split(/第\s*\d{1,8}\s*[集话期章]/)[0] || pageSeg;
         const fromPage = pageOk ? cleanTitle(stripSiteTails(fromPageRaw)) : '';
         const ld = readJsonLdInfo(); // v6.0 通用站结构化数据兜底
