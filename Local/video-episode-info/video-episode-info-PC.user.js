@@ -3811,6 +3811,26 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         scheduleClampRecheck(fs, h);
     }
 
+    // v11.9.0.4.2.103：水平偏移把标题整体推出参照框左/右边界（整块不可见）时，
+    // 拉回边界内贴边；只兜底完全出界，正常范围内的微调不干预。
+    function clampHorizontalInFrame() {
+        if (!titleEl) return;
+        const br = refBox();
+        if (!br || !br.width) return;
+        const r = titleEl.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const bl = br.left, brr = br.left + br.width;
+        if (r.right <= bl) {
+            titleEl.style.left = '5px';
+            titleEl.style.right = 'auto';
+            titleEl.style.marginLeft = '0px';
+        } else if (r.left >= brr) {
+            titleEl.style.right = '5px';
+            titleEl.style.left = 'auto';
+            titleEl.style.marginRight = '0px';
+        }
+    }
+
     function applyTitleStyle(forcePaint) {
         try {
             if (titleEl) {
@@ -4157,6 +4177,8 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             delete titleEl.dataset.epTopClamped;
             fitHorizontalTitle(fs);
         }
+        // v11.9.0.4.2.103：水平偏移把标题整体推出参照框左/右边界（完全不可见）时拉回边界内
+        clampHorizontalInFrame();
         // v6.8.72：盒子高度后续再变（字体/列数定稿）时也要重新贴底
         watchTitleSize();
     }
