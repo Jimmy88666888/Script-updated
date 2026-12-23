@@ -4,14 +4,14 @@
 // @name:en      🖥️ Subtitle Adjuster (Desktop)
 // @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.1.5
+// @version      11.6.1.1.6
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 11.6.1.1.6 嵌套播放器帧内不再重复挂载悬浮按钮/设置面板：帧内只做字幕层样式覆盖，入口与面板只在顶层文档一套，消除两层解析站顶层一套、窗口内一套且关不掉的重复按钮
 // @changelog   2026-12-22 11.6.1.1.5 补 yzmplayer 二层跨域解析帧播放器字幕层选择器（CSS 文字/定位/背景 + 中文过滤/外挂隐藏/软字幕识别三串），字幕样式在跨域帧内正常生效
 // @changelog   2026-12-22 11.6.1.1.4 聚合页/无播放器不再接管字幕：回调去掉按域名放行的已知站兜底，只认真播放器；无播放器宿主时页面普通节点不再被当成字幕层，首页/频道聚合/推荐流不再误挂字幕样式
 // @changelog   2026-12-22 11.6.1.1.3 放行搜狐视频（sohu.com）：移除整域 @exclude；加入视频站白名单并从新闻门户黑名单移除，字幕调节层在搜狐视频页正常启用
 // @changelog   2026-12-22 11.6.1.1.2 设置面板各分区改为可折叠/展开下拉条（details/summary），默认折叠，标题行点击切换，右侧箭头指示开合
-// @changelog   2026-12-20 11.6.1.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 
 
 
@@ -2052,6 +2052,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     }
 
     function mountUiChrome() {
+        if (__vsaInFrame) return;   // 帧内不搬运/挂载面板与悬浮钮
         const host = getUiHost();
         [panelEl, fabEl, document.getElementById('vsa-toast'), document.getElementById('vsa-sub-state')].forEach(function (el) {
             if (!el) return;
@@ -2069,6 +2070,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
      * 于是「进全屏后站点又重建了一次播放器 DOM」就没人再搬一次 —— 悬浮钮留在被丢弃的节点里，全屏下看不见。
      */
     function syncToFullscreen() {
+        if (__vsaInFrame) return;
         const host = getUiHost();
         try { mountUiChrome(); } catch (e) { /* ignore */ }
         if (!fabEl || !fabEl.isConnected) return;
@@ -6774,6 +6776,8 @@ aa-videoplayer .vjs-text-track-cue > div,
 
     /** force=true：菜单/快捷键强制打开（不 toggle）；默认点击悬浮钮仍可 toggle */
     function openPanel(force) {
+        // 帧内不创建设置面板：面板只挂顶层，避免嵌套帧里多出一套关不掉的副本
+        if (__vsaInFrame) return;
         try {
             // 隐藏悬浮按钮是用户显式选择，菜单/快捷键打开面板时不要强制写回并保存
             // （否则「隐藏悬浮按钮」只能当前页生效，一开菜单或刷新就失效）
@@ -7750,6 +7754,10 @@ aa-videoplayer .vjs-text-track-cue > div,
     }
 
     function ensureFab() {
+        // 嵌套播放器帧内不独立挂悬浮按钮/面板：悬浮入口与设置面板只在顶层文档挂载一套，
+        // 帧内只做字幕层样式覆盖（applyStyle/ensureObserver）。否则两层解析站顶层一套、
+        // 帧内再一套重复按钮，且顶层隐藏/关闭联动不到帧内副本。
+        if (__vsaInFrame) return;
         if (!config.fabVisible) {
             removeFab();
             return;
@@ -7970,10 +7978,13 @@ aa-videoplayer .vjs-text-track-cue > div,
         try { bridgeVideoFullscreen(); } catch (e) {}
         applyStyle();
         ensureObserver();
-        ensureFab();
         try { mirrorSyncOnConfig(); } catch (e) { /* ignore */ }
-        document.addEventListener('keydown', onKey, true);
-        document.addEventListener('pointerdown', onDocPointerDown, true);
+        // 悬浮按钮、面板与快捷键入口只在顶层文档挂载；帧内只做字幕样式覆盖
+        if (!__vsaInFrame) {
+            ensureFab();
+            document.addEventListener('keydown', onKey, true);
+            document.addEventListener('pointerdown', onDocPointerDown, true);
+        }
         if (typeof GM_registerMenuCommand === 'function' && !window.__vsaMenusDone) {
             window.__vsaMenusDone = true;   // SPA 反复重进只注册一次，避免菜单条目翻倍
             // 菜单一律 force 打开，避免「看不见的面板被当成已打开 → 点菜单反而关掉」看起来像没反应
@@ -7981,8 +7992,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         }
         setTimeout(applyStyle, 1000);
         setTimeout(applyStyle, 3000);
-        // YouTube / SPA：节点被摘掉后自动补回悬浮钮（每 2s，很轻）
-        if (!window.__vsaFabWatch) {
+        // YouTube / SPA：节点被摘掉后自动补回悬浮钮（每 2s，很轻）；帧内不补按钮
+        if (!__vsaInFrame && !window.__vsaFabWatch) {
             window.__vsaFabWatch = setInterval(() => {
                 try {
                     if (!config.fabVisible) return;
