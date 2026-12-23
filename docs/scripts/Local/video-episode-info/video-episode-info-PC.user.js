@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.111
-// 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// @version      11.9.0.4.3.0
+// 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.9.0.4.3.0 版本号末段进位：补丁号不再三位数累加，改为上一段进位、末段归 0，修复脚本管理器把 .111 按文本比较误判成低于 .91、更新弹窗误显示「降级」的问题；诊断出口新增精简状态（剔除 globalRaw/siteRaw 长串），脚本菜单挂「诊断：精简状态」一键弹窗，便于定位全屏标题/齿轮不显示
 // @changelog   2026-12-23 11.9.0.4.2.111 全空识别结果不再写入缓存：某一拍剧名/集数都取不到时不占住 detectCache，避免后续轮询一直复用空识别导致标题层持续隐藏；诊断出口补充短剧页判定、在场播放器判定与当前缓存状态导出
 // @changelog   2026-12-23 11.9.0.4.2.110 剧名间隔号「·」后段不再被截断：作品名内部间隔号（扫黑·决不放弃）不再当作分段符，document.title 首段切分与站点尾巴段拆分都保留「·」前后整段；修复爱奇艺等电影名只剩间隔号前半段
 // @changelog   2026-12-23 11.9.0.4.2.109 特殊播放层不再重复建悬浮面板/齿轮：iframe 播放器帧内不创建设置面板与悬浮齿轮，配置入口只保留顶层那份，避免两层解析站出现两套悬浮控件；帧内标题仍按让位/镜像链路显示
 // @changelog   2026-12-23 11.9.0.4.2.108 双层让位 + 8 位日期期数拆分：华人站 /Player/ 帧内不自建标题（只留父页镜像，全屏由帧内镜像补画）；同源帧父页已画出剧名时帧内让位、跨域帧非全屏让位、本帧无播放器表面时不自建，周期自检残留帧内标题并隐藏，修复父页与帧内两份竖排剧名错位叠加；「第20261218期」这类 8 位日期期数正则数字段由 4 位放宽到 8 位，集数可从剧名拆出、独立到右侧副列，日期数字逐字单格竖排，修复 huaren.live 综艺期数整段混进主剧名、右侧后缀数列缺失
-// @changelog   2026-12-23 11.9.0.4.2.106 跨域帧内兜底剧名对齐顶层：URL 参数/标题兜底剥离开头类型词前缀（电视剧/电影/综艺…）与末尾集数标记，集数由广播带下；下层帧晚注入时主动向上请求重发广播，修复两层解析站全屏帧内剧名残留类型前缀和集数尾巴、与页面不一致
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -11646,6 +11646,15 @@ generic: [
             showToast(config.touchMode ? '触摸手势已开' : '触摸手势已关');
             refreshMenuCommands();
         });
+
+        add('🔍 诊断：精简状态', () => {
+            try {
+                let fn = (typeof window !== 'undefined' && typeof window.__etsDiag === 'function') ? window.__etsDiag : null;
+                if (!fn && typeof unsafeWindow !== 'undefined' && unsafeWindow && typeof unsafeWindow.__etsDiag === 'function') fn = unsafeWindow.__etsDiag;
+                const d = (typeof fn === 'function') ? fn() : null;
+                alert(JSON.stringify(d, null, 1));
+            } catch (e) { alert('诊断失败: ' + String(e)); }
+        });
     }
 
     // ============ 初始化 ============
@@ -11752,6 +11761,18 @@ generic: [
             } catch (e) { return { error: String(e) }; }
         };
         try { window.__etsDebug = diagWin.__etsDebug; } catch (e) {}
+        // 精简诊断：剔除 globalRaw/siteRaw 等超长配置串与中段调试快照，只保留识别结果、标题/齿轮/宿主状态，便于弹窗一眼定位全屏不显示问题
+        try {
+            diagWin.__etsDiag = function () {
+                try {
+                    const d = (typeof diagWin.__etsDebug === 'function') ? diagWin.__etsDebug() : null;
+                    if (!d || d.error) return d;
+                    const { globalRaw, siteRaw, layout, detailScan, timers, detectHistory, ...rest } = d;
+                    return rest;
+                } catch (e) { return { error: String(e) }; }
+            };
+            try { window.__etsDiag = diagWin.__etsDiag; } catch (e) {}
+        } catch (e) {}
     } catch (e) {}
 
     function init() {
