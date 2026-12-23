@@ -7343,6 +7343,28 @@ generic: [
             if (frames.length) out.push('帧地址：' + frames.join('  '));
         } catch (e) { out.push('环境：err'); }
         out.push('旧覆盖：' + (purgeReport && purgeReport.hit ? ('已清 ' + purgeReport.hit + ' 条') : '无'));
+        // 显示链路快照：定位「识别到剧名但浮层不显示」是配置关闭 / presence 误判 / 标题层宿主或样式问题
+        try {
+            let vis = '?', en = '?', fso = '?', ah = '?', oht = '?';
+            try { en = config.enabled; fso = config.fullscreenOnly; ah = config.autoHideFullscreen; oht = overlayHasText; vis = isTitleVisibleNow(); } catch (e) { en = 'err:' + e; }
+            let np = '?', hp = '?', vInfo = '?';
+            try { np = document.documentElement.classList.contains('ets-no-player'); } catch (e) { np = 'err'; }
+            try {
+                hp = hasRealPlayer();
+                const vlist = document.querySelectorAll('video');
+                vInfo = vlist.length + ' 个' + (vlist[0] ? '(' + Math.round(vlist[0].getBoundingClientRect().width) + '×' + Math.round(vlist[0].getBoundingClientRect().height) + ',r' + vlist[0].readyState + ',m' + (vlist[0].muted ? 1 : 0) + ')' : '');
+            } catch (e) { vInfo = 'err'; }
+            let tInfo = '无标题层';
+            try {
+                if (titleEl) {
+                    const r = titleEl.getBoundingClientRect();
+                    const cs = getComputedStyle(titleEl);
+                    tInfo = [titleEl.isConnected ? '已连' : '未连', titleEl.parentElement ? (titleEl.parentElement.tagName + '#' + titleEl.parentElement.id) : '?',
+                        Math.round(r.width) + '×' + Math.round(r.height), 'op=' + cs.opacity, 'dp=' + cs.display, '文本=' + clip(titleEl.textContent, 12)].join(' ');
+                }
+            } catch (e) { tInfo = 'err:' + e; }
+            out.push('显示链路：可见=' + vis + ' 开关=' + en + ' 仅全屏=' + fso + ' 全屏隐藏=' + ah + ' 有文本=' + oht + ' 无播放器class=' + np + ' 播放器判定=' + hp + ' 视频=' + vInfo + ' ｜标题层：' + tInfo);
+        } catch (e) {}
         const d = layoutDbg || {};
         out.push('布局：字号' + (d.fs || '—') + ' 屏高' + (d.vh || '—') + ' 估算步进' + (d.step || '—') +
             ' 实步' + (d.realStep || '—') + ' 单列' + (d.perCol || '—') + '格 可排' + (d.fit || '—') + '格' +
