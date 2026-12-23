@@ -3,17 +3,17 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.21
+// @version      12.8.0.2.22
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-22 12.8.0.2.22 修复帧内镜像全屏字号过大：跨域抄不到顶层字号时旧兜底固定 36px，横屏全屏视口小也不收缩；现按顶层同款视口缩放（vw/1200、vh/720）等比收缩，竖排再按可用高度与字数逐轮缩字号，镜像全屏字号与页面一致
 // @changelog   2026-12-22 12.8.0.2.21 跨域帧不跑整套 init：读不到父页、旧让位判定恒失效，帧内自建标题会与镜像互相覆盖成两份、字序错乱；跨域帧只挂消息桥接监听/转发 + 周期镜像补画，非全屏一律让位隐藏（顶层竖排负责显示），全屏才由镜像补画，消除竖屏双份叠加与全屏竖排列序错位
 // @changelog   2026-12-22 12.8.0.2.20 修复帧内补画层全屏退化成横排：竖排分支漏写 writing-mode，节点退回默认 horizontal-tb；现按配置竖排方向显式写 vertical-rl/lr + text-orientation:upright，全屏剧名保持竖排与页面一致
 // @changelog   2026-12-22 12.8.0.2.19 跨域中转/解析帧不再自建可见标题：跨域帧读不到父页节点、让位判定恒失效，本帧又无播放器表面（画面在更深层）时，建标题/上样式/自检定时器一律隐藏帧内标题，消除竖屏顶层竖排与帧内误画横排叠加的双份抖动；画面所在帧（有 video/播放器容器）仍正常补画
 // @changelog   2026-12-22 12.8.0.2.18 中转壳帧不再跑整套初始化：无播放器表面的 /player/ 壳帧只挂消息桥接监听与向下转发，不创建标题节点/面板、不挂 1~2 秒重绘定时器，修复壳帧空建节点与顶层、最内层帧叠加导致的标题来回横跳抖动
-// @changelog   2026-12-22 12.8.0.2.17 两层外链帧中转壳帧不再只等 video：dqplayer 壳(/player/)自己不渲染 video（画面在更深解析帧），只等 video 会导致桥接监听/转发挂不上、最内层收不到广播剧名；壳帧路径命中或含子 iframe 即启动挂桥接并向下转发；最内层取不到广播时改从本帧地址 tittle 参数清洗取剧名兜底；诊断角标补充消息计数/来源地址/URL 参数剧名
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
