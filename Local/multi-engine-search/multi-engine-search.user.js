@@ -4,17 +4,17 @@
 // @name:en      🖥️ Multi-Engine Search (PC)
 // @name:fr      🖥️ Recherche multi-moteurs (PC)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      11.3.1.0.0
+// @version      11.3.1.0.1
 // @description  多引擎搜索（电脑版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
 // @description:en  Multi-engine search (PC): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
 // @description:fr  Recherche multi-moteurs (PC) : envoie un mot-clé à Google / Bing / Baidu / Sogou / 360 / DuckDuckGo, moteurs personnalisés, blocage des publicités, surlignage des mots-clés, restauration des liens, blocage de domaines suspects, mode sombre, colonnes multiples et copie débloquée.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.3.1.0.1 「拉黑本站」自定义颜色在深色/浅色/暖色等全部页面主题下强制生效（提高选择器优先级，避免主题 a/button 色覆盖）
 // @changelog   2026-12-23 11.3.1.0.0 新增安全防护：拦截无手势的跨站 location/open/meta 跳转；扫描并禁用大面积透明点击层（防图片/文字点击劫持）；设置可开关
 // @changelog   2026-12-23 11.3.0.1.0 外链跳转加强：扩展中继站直达规则、多级解包、更多搜索引擎跳转还原、请求解析增强；「拉黑本站」图标支持自定义颜色（blkColor）
 // @changelog   2026-12-20 11.3.0.0.0 面板文案中英法三语全覆盖：标题栏内置「中 / EN / FR」切换并记忆（mes-lang），面板重建与动态插入内容自动回译；设置页新增「快捷键」清单（逐条对照实际监听）；新增「/」（含小键盘 /）面板上移、「*」（含小键盘 * 与 Shift+8）面板下移约 0.6 屏平滑滚动；@name 加 🖥️ 前缀并补 zh-CN / fr 名称
 // @changelog   2026-12-19 11.2.0.1.0 面板拖拽改 Pointer Events（鼠标/触摸通用、指针捕获与指针校验）；边界放宽允许部分移出屏幕、四周留 24px 一条方便拖回，位置记忆不变；锁定位置时不可拖动
-// @changelog   2026-12-16 11.2.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+S 直接开 / 关脚本自己的面板；那些命令本来就在面板「⋯」菜单里，不再重复挂一项；插件菜单新增「悬浮按钮」开关（对应 showFab，点了即切）
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
 
@@ -291,7 +291,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
 (function () {
   'use strict';
 
-  var VERSION = '11.3.1.0.0';
+  var VERSION = '11.3.1.0.1';
   var FORCE_MOBILE = false;
   var CFG_KEY = 'mes_cfg_v1';
   var MAX_RULES = 20000;   // 单次编译的规则上限，超大订阅只取前 2 万条
@@ -2108,6 +2108,13 @@ PCP.bindHotkey('Ctrl+Alt+S');
       '[data-mes-blk-btn]:hover>.mes-blk-add,.mes-blk-add:hover,.mes-blk-add:focus{opacity:1}',
       '.mes-blk-add:hover{background:var(--mes-blk-bg-hover,rgba(255,120,120,.22));color:var(--mes-blk-fg-hover,#c0392b)}',
       'html.mes-dark .mes-blk-add{color:var(--mes-blk-fg,#ffb3a8);border-color:var(--mes-blk-border,rgba(255,120,120,.5));background:var(--mes-blk-bg,rgba(255,120,120,.14))}',
+
+      /* 拉黑按钮色：全主题强制吃 CSS 变量，压过 html.mes-dark body button / a 的主题色 */
+      '.mes-blk-add,.mes-blk-add-mini{color:var(--mes-blk-fg,#e0857d)!important;border-color:var(--mes-blk-border,rgba(255,120,120,.45))!important;background:var(--mes-blk-bg,rgba(255,120,120,.12))!important}',
+      'html.mes-dark .mes-blk-add,html.mes-dark .mes-blk-add-mini,html.mes-light-page .mes-blk-add,html.mes-light-page .mes-blk-add-mini,html.mes-warm .mes-blk-add,html.mes-warm .mes-blk-add-mini{color:var(--mes-blk-fg,#e0857d)!important;border-color:var(--mes-blk-border,rgba(255,120,120,.45))!important;background:var(--mes-blk-bg,rgba(255,120,120,.12))!important}',
+      'html.mes-dark body .mes-blk-add,html.mes-dark body .mes-blk-add-mini,html.mes-light-page body .mes-blk-add,html.mes-light-page body .mes-blk-add-mini{color:var(--mes-blk-fg,#e0857d)!important;border-color:var(--mes-blk-border,rgba(255,120,120,.45))!important;background:var(--mes-blk-bg,rgba(255,120,120,.12))!important}',
+      '.mes-blk-add:hover,.mes-blk-add:focus,.mes-blk-add-mini:hover,.mes-blk-add-mini:focus{color:var(--mes-blk-fg-hover,var(--mes-blk-fg,#c0392b))!important;background:var(--mes-blk-bg-hover,rgba(255,120,120,.26))!important}',
+
       '#mes-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);z-index:2147483600;max-width:80vw;padding:8px 14px;border-radius:10px;background:rgba(28,32,40,.94);color:#f0f3f8;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}',
       '#mes-toast.on{opacity:1;transform:translate(-50%,0)}',
       'body[data-mes-clean] a[href]{text-decoration:none!important}',
@@ -3943,8 +3950,19 @@ PCP.bindHotkey('Ctrl+Alt+S');
     var fgHover = c;
     var targets = [];
     try { if (document.documentElement) targets.push(document.documentElement); } catch (e) {}
+    try { if (document.body) targets.push(document.body); } catch (e) {}
     try { if (ui && ui.root) targets.push(ui.root); } catch (e) {}
     try { if (ui && ui.panel) targets.push(ui.panel); } catch (e) {}
+    try { if (ui && ui.host) targets.push(ui.host); } catch (e) {}
+    // 已插入的拉黑按钮直接写内联，彻底压过主题
+    try {
+      var btns = document.querySelectorAll('.mes-blk-add, .mes-blk-add-mini');
+      for (var bi = 0; bi < btns.length; bi++) {
+        btns[bi].style.setProperty('color', fg, 'important');
+        btns[bi].style.setProperty('border-color', border, 'important');
+        btns[bi].style.setProperty('background', bg, 'important');
+      }
+    } catch (e) {}
     for (var i = 0; i < targets.length; i++) {
       try {
         targets[i].style.setProperty('--mes-blk-fg', fg);
@@ -4056,6 +4074,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
 
   // 页面主题只作用在搜索结果页：暗黑/暖色挂 mes-dark，浅色挂 mes-light-page
   function applyTheme() {
+    try { if (typeof applyBlkColor === "function") setTimeout(applyBlkColor, 0); } catch (e) {}
     var root = document.documentElement;
     if (!root || !document.body) return;
     var isLight = cfg.theme === 'light';
@@ -4286,7 +4305,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
     ':host(.mes-light) .mes-blk-item .mes-blk-t{color:#5f6368}',
     ':host(.mes-light) .mes-blk-name{color:#80868b}',
     ':host(.mes-light) .mes-flag-block{background:rgba(95,99,104,.75);color:#fff}',
-    ':host(.mes-light) .mes-blk-add-mini{border-color:rgba(200,60,50,.35);background:rgba(200,60,50,.06);color:#c0392b}',
+    ':host(.mes-light) .mes-blk-add-mini{border-color:var(--mes-blk-border,rgba(200,60,50,.35))!important;background:var(--mes-blk-bg,rgba(200,60,50,.06))!important;color:var(--mes-blk-fg,#c0392b)!important}',
     ':host(.mes-light) .mes-crow b{color:#202124}',
     ':host(.mes-light) .mes-file{color:#5f6368}',
     ':host(.mes-light) .mes-color{border-color:#dadce0}',

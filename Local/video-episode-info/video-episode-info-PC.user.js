@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.3.8
+// @version      11.9.0.4.4.0
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.9.0.4.4.0 同侧剧名与集数/期数等后缀用 ☞（横排）/ ☟（竖排）占一字位分隔；标题内已有同类分隔符则不再重复插入
+// @changelog   2026-12-23 11.9.0.4.3.9 炫彩渐变字：七彩等色阶加密，新增光谱/糖果/深海/森林/烈焰/冰晶/马卡龙/赛博/玫瑰/热带/葡萄/岩浆/薄荷共 18 套配色
 // @changelog   2026-12-23 11.9.0.4.3.8 默认白名单写入独播库/多瑙/7喜/胖子/泥巴/老地方及 Prime/AppleTV+/Pluto/Tubi/Roku（与内置 isVideoHost 同步）
 // @changelog   2026-12-23 11.9.0.4.3.7 适配独播库/多瑙/7喜/胖子视频/泥巴(chinachuo)/老地方等苹果CMS系影院：白名单与标题尾巴
 // @changelog   2026-12-23 11.9.0.4.3.6 适配 Prime Video / Apple TV+ / Pluto TV / Tubi / Roku Channel：放行域名与标题尾巴；收窄 amazon 排除
-// @changelog   2026-12-23 11.9.0.4.3.5 全盘修复：短剧解析接入主链路；TYPE 全局正则 lastIndex 误判；extractWork 缩进；网页全屏宿主与短剧路径自检
-// @changelog   2026-12-23 11.9.0.4.3.4 补充未适配播放器壳：NPlayer/CKPlayer/Ali·Prism/TCPlayer/xgplayer/MuiPlayer/Fluid；全屏与 overlay 宿主同步识别
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -829,13 +829,27 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 文字本身画成多色渐变：渐变层铺满标题盒、用 background-clip:text 只染字形，
     // 药丸底作为第二层按 border-box 裁切 —— 两层写在同一个 background 里，互不抢位。
     const RAINBOW_PALETTES = {
-        rainbow: { name: '七彩', stops: ['#ff2d55', '#ff9f0a', '#ffd60a', '#32d74b', '#0a84ff', '#5e5ce6', '#ff2d55'] },
-        neon: { name: '霓虹', stops: ['#00e5ff', '#00ff9d', '#c6ff00', '#ff00d4', '#00e5ff'] },
-        aurora: { name: '极光', stops: ['#00c6ff', '#7f5bff', '#00ffc6', '#d6f7ff', '#00c6ff'] },
-        sunset: { name: '晚霞', stops: ['#ff512f', '#f09819', '#ffd194', '#ff7a45', '#ff512f'] },
-        gold: { name: '流金', stops: ['#ffe259', '#ffa751', '#ffd86f', '#c99700', '#ffe259'] },
+        // 色停更密、跨色更完整；首尾同色保证流动无缝
+        rainbow: { name: '七彩', stops: ['#ff1744', '#ff6d00', '#ffd600', '#00e676', '#00e5ff', '#2979ff', '#d500f9', '#ff1744'] },
+        spectrum: { name: '光谱', stops: ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#00acc1', '#1e88e5', '#8e24aa', '#e53935'] },
+        neon: { name: '霓虹', stops: ['#00e5ff', '#00ff9d', '#c6ff00', '#ffea00', '#ff00d4', '#7c4dff', '#00e5ff'] },
+        aurora: { name: '极光', stops: ['#00c6ff', '#5b8cff', '#7f5bff', '#b388ff', '#00ffc6', '#64ffda', '#00c6ff'] },
+        sunset: { name: '晚霞', stops: ['#ff1744', '#ff512f', '#ff8a00', '#f09819', '#ffd194', '#ff6b9d', '#ff1744'] },
+        gold: { name: '流金', stops: ['#fff8e1', '#ffe259', '#ffd86f', '#ffa751', '#c99700', '#ffb300', '#fff8e1'] },
+        candy: { name: '糖果', stops: ['#ff80ab', '#ff4081', '#ea80fc', '#b388ff', '#82b1ff', '#80d8ff', '#ff80ab'] },
+        ocean: { name: '深海', stops: ['#01579b', '#0277bd', '#00b0ff', '#18ffff', '#00e5a8', '#004d40', '#01579b'] },
+        forest: { name: '森林', stops: ['#1b5e20', '#43a047', '#aeea00', '#c6ff00', '#69f0ae', '#00695c', '#1b5e20'] },
+        fire: { name: '烈焰', stops: ['#b71c1c', '#e53935', '#ff6d00', '#ffab00', '#ffea00', '#ff3d00', '#b71c1c'] },
+        ice: { name: '冰晶', stops: ['#e3f2fd', '#90caf9', '#40c4ff', '#18ffff', '#b388ff', '#e1bee7', '#e3f2fd'] },
+        pastel: { name: '马卡龙', stops: ['#ffcdd2', '#f8bbd0', '#e1bee7', '#c5cae9', '#b2ebf2', '#c8e6c9', '#fff9c4', '#ffcdd2'] },
+        cyber: { name: '赛博', stops: ['#00f0ff', '#00ff9f', '#bd00ff', '#ff00e5', '#00f0ff'] },
+        rose: { name: '玫瑰', stops: ['#ffc1e3', '#ff80ab', '#f50057', '#c51162', '#ff8a80', '#ffc1e3'] },
+        tropical: { name: '热带', stops: ['#ff6f00', '#ffab00', '#00e676', '#1de9b6', '#00b0ff', '#ea80fc', '#ff6f00'] },
+        grape: { name: '葡萄', stops: ['#4a148c', '#7b1fa2', '#ce93d8', '#ea80fc', '#5c6bc0', '#4a148c'] },
+        magma: { name: '岩浆', stops: ['#3e2723', '#bf360c', '#ff6f00', '#ffd600', '#ff3d00', '#3e2723'] },
+        mint: { name: '薄荷', stops: ['#e0f7fa', '#80deea', '#26a69a', '#69f0ae', '#b2ff59', '#e0f7fa'] },
     };
-    const RAINBOW_PERIOD = 6000; // 渐变流动一轮的周期(ms)
+    const RAINBOW_PERIOD = 7200; // 色停更多，略放慢流动以免闪
 
     function rainbowPalette() {
         return RAINBOW_PALETTES[config.rainbowStyle] || RAINBOW_PALETTES.rainbow;
@@ -8299,27 +8313,44 @@ generic: [
         return raw;
     }
 
-    // 最终显示的文本：合并模式是「剧名 + 空字位 + 两位集数」（红日第一集 → 红日 01）
+    // 最终显示：同侧「剧名 + 分隔符 + 集数/期数」；分隔符横排 ☞、竖排 ☟，各占一字位
+    // 标题内已有 ☞/☟/·/|／等分隔且后缀已在右侧时，优先沿用标题自带分隔，不再叠一个
+    function titleEpisodeSep() {
+        return config.layout === 'vertical' ? '\u21F3' : '\u21DB'; // ☟ : ☞
+    }
+    function titleHasSepNearEnd(t) {
+        // 末尾一段里已有常见分隔符
+        return /[\u21DB\u21F3·•\|｜/／\-–—_:：]\s*[^ \u21DB\u21F3·•\|｜/／\-–—_:：]{0,12}$/.test(String(t || ''));
+    }
     function displayText(title, episode) {
         const t = config.displayMode !== 'episode' && title ? tidyTitleSymbols(title) : '';
         const e = config.displayMode !== 'title' && episode ? String(episode).trim() : '';
         if (config.compactEp !== false) {
             const num = episodeNumberText(e);
             if (t && num) {
-                // 剧名末尾已是同一集号（含补零形式）则不再追加
                 const tail = t.match(/(\d+)\s*$/);
                 const norm = (s) => String(s).replace(/^0+(?=\d)/, '');
                 if (tail && norm(tail[1]) === norm(num)) return t;
-                // 标题尾巴已带「第01集 / EP01 / S01E01」且集号相同，不再重复追加
                 const tagTail = t.match(/(?:第|EP|S\d{1,2}E)\s*0*(\d{1,4})\s*[集话期章季]?\s*$/i);
                 if (tagTail && norm(tagTail[1]) === norm(num)) return t;
-                // v6.8.5：剧名与集数之间空一个字位（全角空格，竖排/横排都占一格）
-                return t + '\u2009\u2060' + num; // v6.8.28：半角细空格，拉近剧名与集数
+                // 标题末尾已带分隔符（用户/站点自带），直接拼数字，不重复插入 ☞/☟
+                if (titleHasSepNearEnd(t)) {
+                    if (/[\u21DB\u21F3·•\|｜/／\-–—_:：]\s*$/.test(t)) return t + num;
+                    return t; // 分隔后已有内容且集号已在其中时上面已 return；此处保守不叠
+                }
+                return t + titleEpisodeSep() + num;
             }
             return t || num || '';
         }
-        // 横排用空格连接，避免与 nowrap 冲突导致第二行不可见
-        return [t, e].filter(Boolean).join(config.layout === 'horizontal' ? ' · ' : '\n');
+        if (t && e) {
+            if (titleHasSepNearEnd(t)) {
+                if (/[\u21DB\u21F3·•\|｜/／\-–—_:：]\s*$/.test(t)) return t + e;
+                return t;
+            }
+            // 非合并模式：同侧仍用方向分隔符；若布局把集数另列则 join 换行由渲染层处理
+            return t + titleEpisodeSep() + e;
+        }
+        return t || e || '';
     }
 
     // v6.8.60：把两位集数压成约 1 个汉字字位，追加到给定容器（列盒或单 span）
