@@ -3,17 +3,17 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.35
+// @version      12.8.0.2.36
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 12.8.0.2.36 移除移动端页面临时诊断角标（T v1 fs0 bc0…），不再在页面上显示调试信息
 // @changelog   2026-12-23 12.8.0.2.35 YouTube 营销标签修复：【2026最新战争剧】等必剥；标签后「剧名 04 | 简介」优先取剧名+集数，不再把竖线后宣传语整段当标题
 // @changelog   2026-12-23 12.8.0.2.34 同侧剧名与集数/期数等后缀用 ☞（横排）/ ☟（竖排）占一字位分隔；标题内已有同类分隔符则不再重复插入
 // @changelog   2026-12-23 12.8.0.2.33 炫彩渐变字：七彩等色阶加密，新增光谱/糖果/深海/森林/烈焰/冰晶/马卡龙/赛博/玫瑰/热带/葡萄/岩浆/薄荷共 18 套配色
 // @changelog   2026-12-23 12.8.0.2.32 默认白名单写入独播库/多瑙/7喜/胖子/泥巴/老地方及 Prime/AppleTV+/Pluto/Tubi/Roku（与内置 isVideoHost 同步）
-// @changelog   2026-12-23 12.8.0.2.31 适配独播库/多瑙/7喜/胖子视频/泥巴(chinachuo)/老地方等苹果CMS系影院：白名单与标题尾巴
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
@@ -2756,30 +2756,6 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             var c = (typeof cleanTitle === 'function') ? cleanTitle(raw) : raw;
             return String(c || '').trim();
         } catch (e) { return ''; }
-    }
-
-    // ===== 临时诊断角标（跨域两层帧全屏剧名定位用，验收后移除）=====
-    let __etsDiagTag = null;
-    function renderDiagTag() {
-        try {
-            var inFrame = isInPlayerFrame();
-            var v = document.querySelectorAll('video').length;
-            var fs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.webkitIsFullScreen);
-            var br = __etsBroadcastTitle || {};
-            var bt = getBroadcastTitleText().slice(0, 10);
-            var ut = getUrlParamTitleText().slice(0, 10);
-            if (!__etsDiagTag) {
-                __etsDiagTag = document.createElement('div');
-                __etsDiagTag.id = 'ets-diag-tag';
-                __etsDiagTag.style.cssText = 'position:fixed;left:2px;z-index:2147483647;font:10px/1.3 monospace;color:#fff;background:rgba(0,0,0,.72);padding:2px 5px;border-radius:4px;pointer-events:none;white-space:pre-wrap;max-width:80vw;';
-                __etsDiagTag.style.top = inFrame ? '26px' : '2px';
-                (document.body || document.documentElement).appendChild(__etsDiagTag);
-            }
-            var host = String(location.hostname || '') + String(location.pathname || '').slice(0, 18);
-            __etsDiagTag.textContent = (inFrame ? 'F' : 'T') + ' v' + v + ' fs' + (fs ? 1 : 0)
-                + ' bc' + __etsBroadcastCount + ' b' + (br.fs ? 1 : 0) + ' t' + (bt ? 1 : 0)
-                + ' [' + bt + '] u[' + ut + '] ' + host;
-        } catch (e) {}
     }
 
     // ==========================================================================
@@ -9895,7 +9871,6 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         try { mountOverlays(); } catch (e) {}
         try { bridgeVideoFullscreen(); } catch (e) {}
         try { installTitleBridge(); } catch (e) {}
-        try { renderDiagTag(); setInterval(renderDiagTag, 1500); } catch (e) {}
         try { if (typeof clearCssFullscreenIframe === 'function') clearCssFullscreenIframe(); } catch (e) {}
 
     // ===== 移动版华人直播：帧内画字 + 父页防重复 =====
@@ -10118,8 +10093,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     window.__etsMirrorTimer = setInterval(function () { try { paintFrameLocalTitle(); } catch (e) {} }, 1500);
                 }
             } catch (e) {}
-            try { renderDiagTag(); setInterval(renderDiagTag, 1500); } catch (e) {}
-            return;
+                return;
         }
         init();
         try { installPresenceGuard(); } catch (e) {}
