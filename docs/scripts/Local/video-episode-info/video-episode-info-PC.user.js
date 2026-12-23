@@ -2359,6 +2359,26 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         return String(t || '').replace(/\s+/g, ' ').trim();
     }
 
+    // 帧内兜底专用清洗：URL 参数 / document.title 这类串常带「电视剧《剧名》第01集在线观看」，
+    // cleanTitle 只剥尾部类型词，开头类型前缀与末尾集数在帧内路径残留；这里再做一次剥离。
+    // 帧内兜底只留剧名，集数由顶层广播带下来；「第N季」属剧名一部分，予以保留。
+    function sanitizeFrameTitleText(raw) {
+        if (!raw) return '';
+        let t = String(raw || '').replace(/\s+/g, ' ').trim();
+        if (!t) return '';
+        if (typeof cleanTitle === 'function') { const c = cleanTitle(t); if (c) t = c; }
+        const LEAD_TYPE = /^(?:电视剧|電視劇|电视连续剧|连续剧|网络剧|网剧|網劇|综艺|綜藝|动漫|動畫|动画片?|纪录片|紀錄片|电影|電影|短剧|国产剧|國產劇|美剧|美劇|日剧|日劇|韩剧|韓劇|泰剧|泰劇|港剧|港劇|台剧|台劇|大陆剧|大陸劇|海外剧)\s*/;
+        t = t.replace(/[《〈]([^》〉]+)[》〉]/g, '$1').trim();
+        t = t.replace(LEAD_TYPE, '').trim();
+        t = t.replace(/\s*第\s*[0-9零一二两三四五六七八九十百]+\s*[集话期章]\s*$/, '')
+             .replace(/\s*(?:EP|Episode)\s*0*\d+\s*$/i, '')
+             .replace(/\s*P\s*0*\d+\s*$/i, '')
+             .trim();
+        t = t.replace(/\s*(?:在线观看|在线播放|免费观看|免费在线观看|全集|完整版|高清版?|超清|蓝光|手机观看|正片|剧情介绍|预告片|片花)\s*$/i, '').trim();
+        t = t.replace(LEAD_TYPE, '').trim();
+        return t;
+    }
+
     // 跨域帧拿不到顶层、又收不到广播时，从本帧自身地址的 tittle/title 参数取剧名兜底
     // （MacCMS 解析层 iframe 地址形如 analysis.php?v=...&tittle=电视剧《剧名》第01集在线观看）
     function getUrlParamTitleText() {
@@ -2368,7 +2388,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             if (!m) return '';
             var raw = decodeURIComponent(m[1] || '').replace(/\+/g, ' ').replace(/\s+/g, ' ').trim();
             if (!raw) return '';
-            var c = (typeof cleanTitle === 'function') ? cleanTitle(raw) : raw;
+            var c = sanitizeFrameTitleText(raw);
             return String(c || '').trim();
         } catch (e) { return ''; }
     }
@@ -2417,7 +2437,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             }
         } catch (e) {}
         try {
-            const tt = document.title || '';
+            const tt = sanitizeFrameTitleText(document.title || '');
             if (tt && tt !== '视频播放器' && tt.length < 80) return tt;
         } catch (e) {}
         return '';
