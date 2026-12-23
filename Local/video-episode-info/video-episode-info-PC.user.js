@@ -7362,6 +7362,11 @@ generic: [
                     fInfo = [Math.round(fr.left) + ',' + Math.round(fr.top), Math.round(fr.width) + '×' + Math.round(fr.height), 'pos=' + fcs.position, 'z=' + fcs.zIndex].join(' ');
                 }
             } catch (e) { fInfo = 'err:' + e; }
+            let cInfo = '?';
+            try {
+                cInfo = ['pos=' + config.position, 'lay=' + config.layout, 'ox=' + config.offsetXPx, 'oxW=' + config.offsetXPxWindow,
+                    'isFS=' + isStrictFullscreen(), 'fFs=' + refBox().fs].join(' ');
+            } catch (e) { cInfo = 'err:' + e; }
             let tInfo = '无标题层';
             try {
                 if (titleEl) {
@@ -7371,11 +7376,13 @@ generic: [
                     tInfo = [titleEl.isConnected ? '已连' : '未连', titleEl.parentElement ? (titleEl.parentElement.tagName + '#' + titleEl.parentElement.id) : '?',
                         Math.round(r.width) + '×' + Math.round(r.height), 'rect=' + Math.round(r.left) + ',' + Math.round(r.top),
                         'pos=' + cs.position, 'op=' + cs.opacity, 'dp=' + cs.display, 'vis=' + cs.visibility,
+                        'il=' + titleEl.style.left, 'ir=' + titleEl.style.right, 'ml=' + titleEl.style.marginLeft, 'mr=' + titleEl.style.marginRight,
+                        'cml=' + cs.marginLeft, 'cw=' + cs.width, 'wm=' + cs.writingMode,
                         'color=' + cs.color, 'fill=' + cs.webkitTextFillColor, 'bg=' + String(bg).slice(0, 18),
                         'z=' + cs.zIndex, 'tf=' + String(cs.transform).slice(0, 16), '文本=' + clip(titleEl.textContent, 12)].join(' ');
                 }
             } catch (e) { tInfo = 'err:' + e; }
-            out.push('显示链路：可见=' + vis + ' 开关=' + en + ' 仅全屏=' + fso + ' 全屏隐藏=' + ah + ' 有文本=' + oht + ' 无播放器class=' + np + ' 播放器判定=' + hp + ' 视频=' + vInfo + ' ｜参照框：' + fInfo + ' ｜标题层：' + tInfo);
+            out.push('显示链路：可见=' + vis + ' 开关=' + en + ' 仅全屏=' + fso + ' 全屏隐藏=' + ah + ' 有文本=' + oht + ' 无播放器class=' + np + ' 播放器判定=' + hp + ' 视频=' + vInfo + ' ｜配置：' + cInfo + ' ｜参照框：' + fInfo + ' ｜标题层：' + tInfo);
         } catch (e) {}
         const d = layoutDbg || {};
         out.push('布局：字号' + (d.fs || '—') + ' 屏高' + (d.vh || '—') + ' 估算步进' + (d.step || '—') +
