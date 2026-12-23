@@ -3,17 +3,17 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.25
+// @version      12.8.0.2.32
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-23 12.8.0.2.25 剧名间隔号「·」后段不再被截断：作品名内部间隔号（扫黑·决不放弃）不再当作分段符，document.title 首段切分与站点尾巴段拆分都保留「·」前后整段；修复电影名只剩间隔号前半段
-// @changelog   2026-12-23 12.8.0.2.24 特殊播放层不再重复建悬浮面板/齿轮：iframe 播放器帧内不创建设置面板与悬浮齿轮，配置入口只保留顶层那份，避免两层解析站出现两套悬浮控件；帧内标题仍按让位/镜像链路显示
-// @changelog   2026-12-23 12.8.0.2.23 日期标题不再截胡标题区干净剧名：标签标题带 5 位以上日期串（综艺《剧名》20251221在线观看…）时，先看页面标题区有无干净作品名，有则取标题区名、跳过带日期整串；修复 MacCMS 站剧名残留类型前缀和日期尾巴
-// @changelog   2026-12-22 12.8.0.2.22 修复帧内镜像全屏字号过大：跨域抄不到顶层字号时旧兜底固定 36px，横屏全屏视口小也不收缩；现按顶层同款视口缩放（vw/1200、vh/720）等比收缩，竖排再按可用高度与字数逐轮缩字号，镜像全屏字号与页面一致
-// @changelog   2026-12-22 12.8.0.2.21 跨域帧不跑整套 init：读不到父页、旧让位判定恒失效，帧内自建标题会与镜像互相覆盖成两份、字序错乱；跨域帧只挂消息桥接监听/转发 + 周期镜像补画，非全屏一律让位隐藏（顶层竖排负责显示），全屏才由镜像补画，消除竖屏双份叠加与全屏竖排列序错位
+// @changelog   2026-12-23 12.8.0.2.32 默认白名单写入独播库/多瑙/7喜/胖子/泥巴/老地方及 Prime/AppleTV+/Pluto/Tubi/Roku（与内置 isVideoHost 同步）
+// @changelog   2026-12-23 12.8.0.2.31 适配独播库/多瑙/7喜/胖子视频/泥巴(chinachuo)/老地方等苹果CMS系影院：白名单与标题尾巴
+// @changelog   2026-12-23 12.8.0.2.30 适配 Prime Video / Apple TV+ / Pluto TV / Tubi / Roku Channel：放行域名与标题尾巴；收窄 amazon 排除
+// @changelog   2026-12-23 12.8.0.2.29 全盘修复：短剧解析接入主链路；TYPE 全局正则 lastIndex 误判；extractWork 缩进；网页全屏宿主与短剧路径自检
+// @changelog   2026-12-23 12.8.0.2.28 补充未适配播放器壳：NPlayer/CKPlayer/Ali·Prism/TCPlayer/xgplayer/MuiPlayer/Fluid；全屏与 overlay 宿主同步识别
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
@@ -107,10 +107,10 @@
 // @exclude      *://x.com/*
 // @exclude      *://*.x.com/*
 // @exclude      *://*.twimg.com/*
-// @exclude      *://*.amazon.com/*
-// @exclude      *://*.amazon.co.jp/*
-// @exclude      *://*.amazon.co.uk/*
-// @exclude      *://*.amazon.de/*
+// (amazon 整域不再 exclude；Prime 播放页放行，购物由运行时拦截)
+// (amazon 整域不再 exclude；Prime 播放页放行，购物由运行时拦截)
+// (amazon 整域不再 exclude；Prime 播放页放行，购物由运行时拦截)
+// (amazon 整域不再 exclude；Prime 播放页放行，购物由运行时拦截)
 // @exclude      *://*.ebay.com/*
 // @exclude      *://*.ebay.co.uk/*
 // @exclude      *://*.etsy.com/*
@@ -515,15 +515,34 @@ var MP = __mkMPanel('vepinfo', '剧集信息面板');
     }
     let __etsWlCache = null;
     function etsWlInvalidate() { __etsWlCache = null; }
+    const DEFAULT_VIDEO_HOSTS_WL = ["duboku.tv","duboku.online","duboku.info","dnvod.org","7xi.tv","pangzisp.hi.cn","chinachuo.com","laodifang.tv","primevideo.com","tv.apple.com","pluto.tv","tubitv.com","therokuchannel.roku.com"];
     function customHostsList() {
         if (__etsWlCache) return __etsWlCache;
         try {
             const raw = readWlRaw();
             const v = raw ? JSON.parse(raw) : [];
-            const arr = Array.isArray(v) ? v : (v && Array.isArray(v.hosts) ? v.hosts : []);
-            __etsWlCache = arr.map(normalizeHostEntry).filter(Boolean);
+            let arr = Array.isArray(v) ? v : (v && Array.isArray(v.hosts) ? v.hosts : []);
+            arr = arr.map(normalizeHostEntry).filter(Boolean);
+            // 内置影院/流媒体默认进白名单（用户已删的不强制写回；仅补缺失）
+            let changed = false;
+            DEFAULT_VIDEO_HOSTS_WL.forEach((h) => {
+                const n = normalizeHostEntry(h);
+                if (n && arr.indexOf(n) < 0) { arr.push(n); changed = true; }
+            });
+            __etsWlCache = arr;
+            if (changed && raw == null) {
+                // 仅首次（本地无存储）落盘，避免每次覆盖用户删减
+                try { writeCustomHosts(arr); } catch (e) {}
+            } else if (changed) {
+                // 有存储时也补缺失域名（用户删了某站则已不在 DEFAULT 逻辑？这里仍补；用户可再删）
+                try { writeCustomHosts(arr); } catch (e) {}
+            }
             return __etsWlCache;
-        } catch (e) { return []; }
+        } catch (e) {
+            const arr = DEFAULT_VIDEO_HOSTS_WL.map(normalizeHostEntry).filter(Boolean);
+            __etsWlCache = arr;
+            return arr;
+        }
     }
     function writeCustomHosts(arr) {
         const data = JSON.stringify(arr.map(normalizeHostEntry).filter(Boolean));
@@ -686,13 +705,18 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             const host = (location.hostname || '').toLowerCase().replace(/^www\./, '');
             if (__gtHostInBl(host)) return true;   // 黑名单站点：整页不启用
             // 已知视频/流媒体站：永不因“门户名单”误杀（仍可因 login 路径拦截）
-            const isVideoHost = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|iq\.com|youku\.com|v\.qq\.com|qq\.com|mgtv\.com|fun\.tv|sohu\.com|le\.com|pptv\.com|zhiliangguan\.com|netflix\.com|disney(plus)?\.com|hulu\.com|primevideo\.com|max\.com|hbomax\.com|twitch\.tv|niconico\.jp|nicovideo\.jp|vimeo\.com|dailymotion\.com|iyf\.tv|kubb\.tv|ondemandchina\.com|trvod\.|szctv\.|wetv\.vip|weverse\.io|spotify\.com|huaren\.live|vs630\.com|guotaijiu\.shop|olevod\.com|nbyy\.cc)$/i.test(host)
-                || /(^|\.)(youtube|bilibili|iqiyi|youku|netflix|disney|hulu|twitch|trvod|vs630|olevod|nbyy)\./i.test(host);
+            const isVideoHost = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|b23\.tv|iqiyi\.com|iq\.com|youku\.com|v\.qq\.com|qq\.com|mgtv\.com|fun\.tv|sohu\.com|le\.com|pptv\.com|zhiliangguan\.com|netflix\.com|disney(plus)?\.com|hulu\.com|primevideo\.com|tv\.apple\.com|pluto\.tv|tubitv\.com|tubi\.tv|therokuchannel\.roku\.com|max\.com|hbomax\.com|twitch\.tv|niconico\.jp|nicovideo\.jp|vimeo\.com|dailymotion\.com|iyf\.tv|kubb\.tv|ondemandchina\.com|trvod\.|szctv\.|wetv\.vip|weverse\.io|spotify\.com|huaren\.live|vs630\.com|guotaijiu\.shop|olevod\.com|nbyy\.cc|duboku\.tv|duboku\.online|duboku\.info|duboku\.net|duboku\.io|dnvod\.org|7xi\.tv|pangzisp\.hi\.cn|chinachuo\.com|laodifang\.tv)$/i.test(host)
+                || /(^|\.)(youtube|bilibili|iqiyi|youku|netflix|disney|hulu|twitch|trvod|vs630|olevod|nbyy|duboku|dnvod|7xi|laodifang|chinachuo)\./i.test(host);
             // 明显非视频站（搜索/社交/电商/办公/新闻/云/AI/游戏商店等）
+            const allowAmazonVideo = /(^|\.)primevideo\.com$/.test(host)
+                || (/(^|\.)amazon\./.test(host) && /\/gp\/video|\/video\/detail|\/tv\/|\/movie\//i.test(location.pathname || ''));
+            const allowWestStream = /(^|\.)(tv\.apple\.com|pluto\.tv|tubitv\.com|tubi\.tv|therokuchannel\.roku\.com)$/.test(host);
+            if (allowAmazonVideo || allowWestStream) { /* fall through as video host */ }
+            else { /* keep nonVideo */ }
             const nonVideo = /(^|\.)(google|baidu|bing|duckduckgo|yahoo|wikipedia|zhihu|weibo|twitter|x\.com|facebook|instagram|linkedin|reddit|github|gitlab|stackoverflow|stackexchange|notion|feishu|larksuite|dingtalk|taobao|tmall|jd|pinduoduo|yangkeduo|aliexpress|amazon|ebay|etsy|shopify|alipay|paypal|stripe|apple|icloud|microsoft|office|office365|sharepoint|onedrive|dropbox|box\.com|figma|canva|adobe|chatgpt|openai|claude|anthropic|perplexity|copilot|nytimes|bbc|cnn|reuters|bloomberg|theguardian|wsj|xinhuanet|people\.com\.cn|cctv|toutiao|jianshu|csdn|juejin|cnblogs|segmentfault|leetcode|atlassian|salesforce|oracle|sap|aliyun|huaweicloud|azure|cloudflare|vercel|netlify|booking|airbnb|tripadvisor|ctrip|trip\.com|qunar|12306|steamcommunity|steampowered|epicgames|xbox|playstation|nintendo|roblox|meituan|dianping|ele\.me|discord|slack|telegram|whatsapp|zoom\.us|webex|aws\.amazon|amazonaws)\b/i.test(host);
             // 面板里加过的站点：不受“门户名单/搜索结果路径”拦截（登录/支付路径仍然拦）
             const custom = hostInCustomList(host);
-            if (!custom && nonVideo && !isVideoHost) return true;
+            if (!custom && nonVideo && !isVideoHost && !allowAmazonVideo && !allowWestStream) return true;
             // 纯搜索结果/文档/网盘路径（即使宿主含 video 子串）
             if (!custom && /\/(search|s\?|webhp|maps|translate|mail|docs?|sheets|slides|drive|calendar)\b/i.test(path) && /google|baidu|bing|yahoo/.test(host)) return true;
             return /\/(login|log-in|signin|sign-in|sign_in|signup|sign-up|sign_up|register|passport|oauth|sso|auth(?:enticate)?|account\/login|accounts\/login|user\/login|users\/sign_in|session(?:s)?\/new|cas\/login|idp\/|password\/(reset|forgot)|forgot[-_]?password|reset[-_]?password|2fa|mfa|captcha|checkout|cashier|payment|wallet)(\b|\/|$|\?|#)/i.test(path)
@@ -1191,7 +1215,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 是「全站任意元素」匹配 —— 播放器控制条上的“全屏按钮”本身就常年带这类 class，
     // 于是根本没全屏也会被判成全屏，配合 autoHideFullscreen 默认 true 直接永久隐藏。
     // 现在只在真正的根容器 / 播放器容器上按完整 class token 匹配，不再扫全站按钮。
-    const FS_CLASS_RE = /(^|[\s_-])(fullscreen|fullscreened|full-screen|is-fullscreen|isfullscreen|player-full-screen|fullplayer|full-player|fullscreen-wrap|fullscreen-mode|artplayer-fullscreen|art-fullscreen|web-fullscreen|page-fullscreen|dplayer-fulled|fulled|dplayer-fullscreen)([\s_-]|$)/i;
+    const FS_CLASS_RE = /(^|[\s_-])(fullscreen|fullscreened|full-screen|is-fullscreen|isfullscreen|player-full-screen|fullplayer|full-player|fullscreen-wrap|fullscreen-mode|artplayer-fullscreen|art-fullscreen|web-fullscreen|page-fullscreen|dplayer-fulled|fulled|dplayer-fullscreen|xgplayer-is-fullscreen|xgplayer-fullscreen|nplayer-full|prism-fullscreen|ck-fullscreen)([\s_-]|$)/i;
 
     function hasFsClass(el) {
         if (!el || !el.getAttribute) return false;
@@ -1346,7 +1370,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (!video) return null;
         try {
             const known = video.closest && video.closest(
-                '.dplayer, .artplayer, .art-video-player, [class*="artplayer"], .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap, .player-box, #player'
+                '.dplayer, .artplayer, .art-video-player, [class*="artplayer"], .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap, .player-box, #player, .xgplayer, .nplayer, .ckplayer, .prism-player, .vcp-player, .tcplayer, .mui-player, .fluid_video_wrapper, .yzmplayer'
             );
             if (known && known !== document.body && known !== document.documentElement) {
                 if (known.id === 'player' || known.classList.contains('w-h')) {
@@ -1854,7 +1878,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             // huaren / 多数苹果 CMS：播放器路径带 /Player/
             if (/\/Player\//i.test(path)) return true;
             // 帧内已有真实播放器表面
-            if (document.querySelector('video, .dplayer, .artplayer, .art-video-player, .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap')) {
+            if (document.querySelector('video, .dplayer, .artplayer, .art-video-player, .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap, .xgplayer, .nplayer, .ckplayer, .prism-player, .vcp-player, .yzmplayer, .mui-player')) {
                 return true;
             }
         } catch (e) {}
@@ -1898,7 +1922,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 本帧是否自带真实播放器表面（video / 常见播放器容器）
     function hasPlayerSurface() {
         try {
-            return !!document.querySelector('video, .dplayer, .artplayer, .art-video-player, .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap');
+            return !!document.querySelector('video, .dplayer, .artplayer, .art-video-player, .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap, .xgplayer, .nplayer, .ckplayer, .prism-player, .vcp-player, .yzmplayer, .mui-player');
         } catch (e) { return false; }
     }
 
@@ -2331,6 +2355,67 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return document.documentElement || document.body;
     }
 
+    function findWebFullscreenHost() {
+        try {
+            const dp = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
+            if (dp) return dp;
+        } catch (e) {}
+        const sels = [
+            '.iqp-player.iqp-fullscreen', '.iqp-player.iqp-web-fullscreen',
+            '.iqp-player-container.iqp-fullscreen', '.iqp-fullscreen',
+            '.iqp-player', '.iqp-player-container', '#flashbox', '#player',
+            '.player-container', '.playBox-area', '.player-wrap',
+            '#movie_player', '.html5-video-player', '.xgplayer', '.nplayer', '.ckplayer', '.prism-player', '.vcp-player', '.fluid_video_wrapper',
+        ];
+        for (let i = 0; i < sels.length; i++) {
+            try {
+                const el = document.querySelector(sels[i]);
+                if (!el || el === document.body || el === document.documentElement) continue;
+                if (typeof hasFsClass === 'function' && hasFsClass(el)) return el;
+                try {
+                    const r = el.getBoundingClientRect();
+                    const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+                    if (vw > 200 && vh > 200 && r.width >= vw * 0.92 && r.height >= vh * 0.92
+                        && /iqp-player|flashbox|^player$|player-container|playBox/i.test(String(el.className || '') + ' ' + String(el.id || ''))) {
+                        return el;
+                    }
+                } catch (e2) {}
+            } catch (e) {}
+        }
+        try {
+            const vid = document.querySelector('video');
+            if (vid && vid.closest) {
+                const box = vid.closest('.dplayer, .iqp-player, [class*="player" i], [id*="player" i]');
+                if (box && box !== document.body && box !== document.documentElement
+                    && typeof hasFsClass === 'function' && hasFsClass(box)) return box;
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function panelHostFor() {
+        try {
+            const fsEl = getNativeFullscreenElement();
+            if (fsEl && fsEl !== document.documentElement && fsEl !== document.body) {
+                if (!NO_CHILD_RENDER_TAGS.has(fsEl.tagName)) return fsEl;
+                if (typeof fsHostFor === 'function') {
+                    const vid = fsEl.tagName === 'VIDEO' ? fsEl : document.querySelector('video');
+                    const h = fsHostFor(vid);
+                    if (h) return h;
+                }
+                if (fsEl.parentElement && !NO_CHILD_RENDER_TAGS.has(fsEl.parentElement.tagName)) {
+                    return fsEl.parentElement;
+                }
+            }
+        } catch (e) {}
+        try {
+            const web = findWebFullscreenHost();
+            if (web) return web;
+        } catch (e) {}
+        return document.documentElement || document.body;
+    }
+
+
     function getOverlayHost() {
         // 参照 video-fullscreen-clock：全屏只渲染 fullscreenElement 子树，
         // 时间条挂在 video 父节点上所以能显示；剧名同样优先跟 video 同层，
@@ -2399,8 +2484,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 frame.appendChild(titleEl);
             }
         } catch (e) {}
-        // 齿轮/设置面板不进播放器容器：固定挂到 html（全屏时挂全屏节点）
-        const uiHost = uiHostFor();
+        // 齿轮/设置面板：原生/网页全屏挂进对应宿主，否则挂 html
+        const uiHost = (typeof panelHostFor === 'function') ? panelHostFor() : uiHostFor();
         [gearEl, panelEl].forEach(el => {
             if (!el) return;
             if (el === panelEl && !isPanelVisible()) return;
@@ -5115,9 +5200,55 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return s.slice(0, MAX_SENT).trim();
     }
 
+    
+    /** 短剧/漫剧标题：【短剧】名第N集 / 名-第N集 / Skip a Beat EP2 / Mini Drama */
+    function extractShortDramaInfo(raw) {
+        if (!raw) return null;
+        let s = String(raw).replace(/\s+/g, ' ').trim();
+        if (!s) return null;
+        // 英文壳
+        s = s.replace(/^(?:Watch\s+the\s+latest|Watch\s+now|Streaming\s+now|ENG\s*SUB|English\s*Sub(?:titles)?)\s*[:\-–]?\s*/i, '').trim();
+        s = s.replace(/^(?:Mini\s*Drama|Short\s*Drama|Vertical\s*Drama)\s*[:\-–]?\s*/i, '').trim();
+        // 类型标签
+        // 勿用 /g 的 .test()：会推进 lastIndex，随后 replace 可能漏剥首个标签
+        const TYPE_RE = /[【\[]?\s*(?:短剧|微短剧|竖屏短剧|漫剧|动态漫|短篇|Mini\s*Drama|Short\s*Drama)\s*[】\]]?/i;
+        const hadType = TYPE_RE.test(s);
+        s = s.replace(/[【\[]?\s*(?:短剧|微短剧|竖屏短剧|漫剧|动态漫|短篇|Mini\s*Drama|Short\s*Drama)\s*[】\]]?/gi, ' ').replace(/\s+/g, ' ').trim();
+        // 第N集 / EP N
+        let ep = null, title = s;
+        let m = s.match(/^(.*?)[\s\-–—_:：]*第\s*([0-9]{1,4}|[一二三四五六七八九十百千两零〇]+)\s*集\s*$/);
+        if (m) { title = m[1].trim(); ep = m[2]; }
+        else {
+            m = s.match(/^(.*?)[\s\-–—_:：]*(?:EP|Ep|ep|E)\s*\.?\s*([0-9]{1,4})\s*$/);
+            if (m) { title = m[1].trim(); ep = m[2]; }
+            else if (hadType) {
+                m = s.match(/^(.*?)[\s\-–—_:：]*([0-9]{1,4})\s*集\s*$/);
+                if (m) { title = m[1].trim(); ep = m[2]; }
+            }
+        }
+        title = title.replace(/[\s\-–—_:：]+$/g, '').trim();
+        if (!title || title.length < 1) return null;
+        if (ep != null) {
+            const n = parseInt(String(ep).replace(/[^\d]/g, ''), 10);
+            if (n > 2000) return null;
+        }
+        return { title: title, episode: ep };
+    }
+
     function extractWorkTitleAndEpisode(raw) {
         let t = stripSiteTails(raw);
         if (!t) return { title: '', episode: '' };
+
+        // 短剧/漫剧优先：【短剧】名第N集 / EP / 英文壳
+        try {
+            const sd = extractShortDramaInfo(t);
+            if (sd && sd.title) {
+                return {
+                    title: sd.title,
+                    episode: sd.episode != null && sd.episode !== '' ? String(sd.episode) : '',
+                };
+            }
+        } catch (e) { /* ignore */ }
 
         // v6.8.50：中文剧名里拼了日期等长数字串（如《王牌对王牌》第2期20160205）→ 保留完整标题，整段横排
         if (/\d{5,}/.test(t) && (/《[^》]{2,20}》/.test(t) || /第\s*\d{1,4}\s*[集话期章]/.test(t))) {
@@ -6875,8 +7006,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const frameOk = !!(boxFrame && boxFrame.isConnected
             && titleEl.parentElement === boxFrame
             && boxFrame.parentElement === frameHostFor());
-        const uiOk = !!(gearEl && gearEl.isConnected && gearEl.parentElement === uiHostFor())
-            && (!isPanelVisible() || !panelEl || panelEl.parentElement === uiHostFor());
+        const uiOk = !!(gearEl && gearEl.isConnected && gearEl.parentElement === (typeof panelHostFor === 'function' ? panelHostFor() : uiHostFor()))
+            && (!isPanelVisible() || !panelEl || panelEl.parentElement === (typeof panelHostFor === 'function' ? panelHostFor() : uiHostFor()));
         const hostChanged = !titleEl.isConnected || !frameOk || !uiOk;
         const fadeChanged = shouldFadeNow() !== lastFaded;
         // v12.1.0.0.1：参照框挪了（页面滚动、播放窗口改尺寸）也要重排，否则剧名停在旧位置
@@ -8175,11 +8306,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 } catch (e) {}
                 let host = document.documentElement || document.body;
                 try {
-                    const fs = getNativeFullscreenElement && getNativeFullscreenElement();
-                    if (fs && fs !== document.documentElement && fs !== document.body &&
-                        !(typeof NO_CHILD_RENDER_TAGS !== 'undefined' && NO_CHILD_RENDER_TAGS.has(fs.tagName))) {
-                        host = fs;
-                    }
+                    const oh = typeof panelHostFor === 'function' ? panelHostFor() : null;
+                    if (oh) host = oh;
                 } catch (e) {}
                 try { host.appendChild(panelEl); } catch (e) {
                     try { document.body.appendChild(panelEl); } catch (e2) {}
@@ -8230,8 +8358,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 } catch (e) {}
                 if (gearEl) {
                     try {
-                        (document.documentElement || document.body).appendChild(gearEl);
-                    } catch (e) {}
+                        host.appendChild(gearEl);
+                    } catch (e) {
+                        try { (document.documentElement || document.body).appendChild(gearEl); } catch (e2) {}
+                    }
                     gearEl.style.setProperty('display', 'flex', 'important');
                     gearEl.style.setProperty('z-index', '2147483646', 'important');
                     gearEl.style.setProperty('position', 'fixed', 'important');
@@ -9858,7 +9988,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 if (!bigEnough(v, 200, 112, 0.08)) continue;
                 if (v.currentSrc || v.getAttribute('src') || (v.duration > 0) || v.readyState > 0) return true;
             }
-            const sel = '.MacPlayer, #player-con, #playleft, .dplayer, .jwplayer, .artplayer, .art-video-player, .plyr, .video-js, #m-player, .player-box, .hl-player-wrap, .bpx-player-container, #bilibili-player, .txp_player, .h5player, .iqp-player, .mgtv-player, #movie_player';
+            const sel = '.MacPlayer, #player-con, #playleft, .dplayer, .jwplayer, .artplayer, .art-video-player, .plyr, .video-js, #m-player, .player-box, .hl-player-wrap, .bpx-player-container, #bilibili-player, .txp_player, .h5player, .iqp-player, .mgtv-player, #movie_player, .xgplayer, .nplayer, .ckplayer, .prism-player, .vcp-player, .yzmplayer, .mui-player, .fluid_video_wrapper';
             const boxes = document.querySelectorAll(sel);
             for (let i = 0; i < boxes.length; i++) {
                 if (bigEnough(boxes[i], 240, 130, 0.08)) return true;

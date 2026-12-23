@@ -4,14 +4,14 @@
 // @name:en      🖥️ Subtitle Adjuster (Desktop)
 // @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.1.7
+// @version      11.6.1.1.9
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.6.1.1.9 覆盖层分支自动切换（主流站默认 auto）+ 短剧/网页全屏 iqp·txp 宿主与竖屏 hasVideo
 // @changelog   2026-12-23 11.6.1.1.7 对齐剧集脚本补齐帧内适配：新增播放器表面/壳帧/跨域可达性/帧内全屏判定函数群；帧内放行不再只认路径关键词，本帧有播放器表面或在父页铺得够大的跨域解析帧也放行；全屏判定补 video webkit 全屏、iframe 原生全屏与明确网页全屏 class，跨域大全屏/移动端 video 全屏时「仅全屏」不再误判失效
 // @changelog   2026-12-22 11.6.1.1.6 嵌套播放器帧内不再重复挂载悬浮按钮/设置面板：帧内只做字幕层样式覆盖，入口与面板只在顶层文档一套，消除两层解析站顶层一套、窗口内一套且关不掉的重复按钮
 // @changelog   2026-12-22 11.6.1.1.5 补 yzmplayer 二层跨域解析帧播放器字幕层选择器（CSS 文字/定位/背景 + 中文过滤/外挂隐藏/软字幕识别三串），字幕样式在跨域帧内正常生效
 // @changelog   2026-12-22 11.6.1.1.4 聚合页/无播放器不再接管字幕：回调去掉按域名放行的已知站兜底，只认真播放器；无播放器宿主时页面普通节点不再被当成字幕层，首页/频道聚合/推荐流不再误挂字幕样式
-// @changelog   2026-12-22 11.6.1.1.3 放行搜狐视频（sohu.com）：移除整域 @exclude；加入视频站白名单并从新闻门户黑名单移除，字幕调节层在搜狐视频页正常启用
 
 
 
@@ -1719,7 +1719,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 本帧是否自带真实播放器表面（video / 常见播放器容器）
     function vsaHasPlayerSurface() {
         try {
-            return !!document.querySelector('video, .dplayer, .artplayer, .art-video-player, .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap, .xgplayer, .yzmplayer, .player-box, #movie_player, .html5-video-player');
+            return !!document.querySelector('video, .dplayer, .artplayer, .art-video-player, .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap, .xgplayer, .yzmplayer, .player-box, #movie_player, .html5-video-player, .iqp-player, .iqp-player-container, #flashbox, .txp-player, [class*="txp-player"], [class*="iqp-player"]');
         } catch (e) { return false; }
     }
 
@@ -1799,14 +1799,21 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             const list = document.querySelectorAll('video');
             for (let i = 0; i < list.length; i++) {
                 const v = list[i];
-                if (v.muted && v.loop && !v.controls) continue;   // 背景 / 预览循环小片
-                if (!vsaBigEnough(v, 200, 112, 0.06)) continue;
+                if (v.muted && v.loop && !v.controls) continue;
+                let okSize = vsaBigEnough(v, 200, 112, 0.06);
+                if (!okSize) {
+                    try {
+                        const r = v.getBoundingClientRect();
+                        if (r.height >= 220 && r.width >= 120 && r.height > r.width * 1.15) okSize = true;
+                    } catch (e) {}
+                }
+                if (!okSize) continue;
                 if (v.currentSrc || v.getAttribute('src') || (v.duration > 0) || v.readyState > 0) return true;
             }
         } catch (e) { /* ignore */ }
         // 播放器容器兜底：<video> 还没注入时也能认出来，但必须可见且够大
         try {
-            const box = document.querySelector('.artplayer, .art-video-player, .dplayer, .jwplayer, .plyr, .video-js, .vjs-tech, .xgplayer, .yzmplayer, #movie_player, .html5-video-player, .MacPlayer, #player-con, #playleft, .hl-player-wrap, #m-player, .player-box');
+            const box = document.querySelector('.artplayer, .art-video-player, .dplayer, .jwplayer, .plyr, .video-js, .vjs-tech, .xgplayer, .yzmplayer, #movie_player, .html5-video-player, .MacPlayer, #player-con, #playleft, .hl-player-wrap, #m-player, .player-box, .iqp-player, .iqp-player-container, #flashbox, .txp-player, [class*="txp-player"]');
             if (vsaBigEnough(box, 240, 130, 0.06)) return true;
         } catch (e) { /* ignore */ }
         return false;
@@ -1880,7 +1887,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         } catch (e) {}
         // 部分站「网页全屏」（伪全屏）
         const cls = (document.documentElement.className + ' ' + (document.body && document.body.className || '')).toLowerCase();
-        if (/player-full|is-fullscreen|bpx-player-full|web-fullscreen|page-fullscreen|full-mode|isfullscreen|ytp-fullscreen|dplayer-fulled|art-fullscreen/.test(cls)) return true;
+        if (/player-full|is-fullscreen|bpx-player-full|web-fullscreen|page-fullscreen|full-mode|isfullscreen|ytp-fullscreen|dplayer-fulled|art-fullscreen|iqp-fullscreen|iqp-web-fullscreen|txp-fullscreen/.test(cls)) return true;
         // 播放器容器占满视口（且贴边）才算全屏；只比视口大但偏移的不算
         const v = pickVideo();
         if (v) {
@@ -2064,7 +2071,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (!video) return null;
         try {
             const known = video.closest && video.closest(
-                '.artplayer, .art-video-player, [class*="artplayer"], .dplayer, .jwplayer, .plyr, .video-js, .yzmplayer, .MacPlayer, .hl-player-wrap, .player-box'
+                '.artplayer, .art-video-player, [class*="artplayer"], .dplayer, .jwplayer, .plyr, .video-js, .yzmplayer, .MacPlayer, .hl-player-wrap, .player-box, .iqp-player, .iqp-player-container, #flashbox, .txp-player, [class*="txp-player"]'
             );
             if (known && known !== document.body && known !== document.documentElement) return known;
         } catch (e) {}
@@ -2138,10 +2145,46 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     }
 
     // 全屏元素存在时，面板 / 悬浮入口 / toast 必须搬进 top layer 的那棵子树，否则不可见
+
+    function findWebFullscreenHost() {
+        try {
+            const dp = document.querySelector('.dplayer.dplayer-fulled, .dplayer-fulled');
+            if (dp) return dp;
+        } catch (e) {}
+        const sels = [
+            '.iqp-player.iqp-fullscreen', '.iqp-player.iqp-web-fullscreen',
+            '.iqp-player-container.iqp-fullscreen', '.iqp-fullscreen',
+            '.iqp-player', '.iqp-player-container', '#flashbox',
+            '.txp-player', '[class*="txp-player"]',
+            '#player', '.player-container', '.playBox-area', '.player-wrap',
+            '#movie_player', '.html5-video-player',
+        ];
+        for (let i = 0; i < sels.length; i++) {
+            try {
+                const el = document.querySelector(sels[i]);
+                if (!el || el === document.body || el === document.documentElement) continue;
+                const cls = String(el.className || '') + ' ' + String(el.id || '');
+                if (/(^|[\s_-])(fullscreen|fullscreened|full-screen|is-fullscreen|web-fullscreen|page-fullscreen|iqp-fullscreen|iqp-web-fullscreen)([\s_-]|$)/i.test(cls)) return el;
+                try {
+                    const r = el.getBoundingClientRect();
+                    const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+                    if (vw > 200 && vh > 200 && r.width >= vw * 0.92 && r.height >= vh * 0.92
+                        && /iqp-player|flashbox|txp-player|player-container|playBox|html5-video-player/i.test(cls)) return el;
+                } catch (e2) {}
+            } catch (e) {}
+        }
+        return null;
+    }
+
     function getUiHost() {
-        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement
+            || document.mozFullScreenElement || document.msFullscreenElement;
         if (fsEl && fsEl !== document.documentElement && fsEl !== document.body
             && !FS_NO_CHILD_TAGS[fsEl.tagName]) return fsEl;
+        try {
+            const web = findWebFullscreenHost();
+            if (web) return web;
+        } catch (e) {}
         return document.documentElement;
     }
 
@@ -2957,32 +3000,32 @@ aa-videoplayer .vjs-text-track-cue > div,
             mark: /iqp-subtitle|subtitleContainer|player-hook/i,
         },
         {
-            id: 'tencent', name: '腾讯视频/WeTV', auto: false,
+            id: 'tencent', name: '腾讯视频/WeTV', auto: true,
             // 国内 v.qq.com + 国际版 WeTV（wetv.vip / m.wetv.vip）；播放器同系 txp，类名前缀有 txp- / txp_
             host: /(^|\.)(v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip)$/i,
             layer: '.txp-subtitles, .txp-subtitles-container, .txp_subtitles, .txp_subtitles_container, .txp-subtitle-wrap, .txp_subtitle_wrap, .intl-subtitle, [class*="txp-subtitle"], [class*="txp_subtitle"]',
             mark: /txp[-_]?subtitle|intl-subtitle|subtitle-text/i,
         },
         {
-            id: 'youku', name: '优酷', auto: false,
+            id: 'youku', name: '优酷', auto: true,
             host: /(^|\.)(youku\.com|youku\.tv)$/i,
             layer: '.subtitle-container, .youku-subtitle, .yk-subtitle, .h5-subtitle, [class*="youku-subtitle"], [class*="subtitle"]',
             mark: /youku-subtitle|yk-subtitle|h5-subtitle|subtitle/i,
         },
         {
-            id: 'mgtv', name: '芒果TV', auto: false,
+            id: 'mgtv', name: '芒果TV', auto: true,
             host: /(^|\.)mgtv\.com$/i,
             layer: '[class*="mgtv"][class*="subtitle"], [class*="subtitle"]',
             mark: /mgtv.*subtitle|subtitle/i,
         },
         {
-            id: 'bilibili', name: '哔哩哔哩', auto: false,
+            id: 'bilibili', name: '哔哩哔哩', auto: true,
             host: /(^|\.)(bilibili\.com|bilibili\.tv|b23\.tv)$/i,
             layer: '.bpx-player-subtitle-panel-text, .bpx-player-subtitle-wrap, .bpx-player-subtitle-panel-position, [class*="subtitle"]',
             mark: /bpx-player-subtitle|bili-subtitle|subtitle/i,
         },
         {
-            id: 'youtube', name: 'YouTube', auto: false,
+            id: 'youtube', name: 'YouTube', auto: true,
             // youtube.com / youtu.be / m.youtube.com；字幕层为 caption-window + ytp-caption-segment
             host: /(^|\.)(youtube\.com|youtu\.be)$/i,
             layer: '.ytp-caption-window-container, .ytp-caption-window, .caption-window, .ytp-caption-segment, [class*="caption"]',
@@ -3021,11 +3064,22 @@ aa-videoplayer .vjs-text-track-cue > div,
         return hit || null;
     }
 
-    /** 覆盖层是否启用：iqiyi 默认开，其余站点要显式打开（老配置里的 true 也算显式） */
+    let __vsaBelowAutoCache = { t: 0, key: '', on: false };
     function belowBarOn(profile) {
         const v = config.iqBelowBar;
-        if (v === 'auto' || v === undefined || v === null) return !!(profile && profile.auto);
-        return !!v;
+        if (v === true) return true;
+        if (v === false) return false;
+        if (!profile || profile.id === 'generic') return false;
+        if (profile.auto) return true;
+        try {
+            const key = String(location.hostname || '') + '|' + profile.id;
+            const now = Date.now();
+            if (__vsaBelowAutoCache.key === key && (now - __vsaBelowAutoCache.t) < 600) return __vsaBelowAutoCache.on;
+            let on = false;
+            try { on = !!(typeof findSubLayer === 'function' && findSubLayer(profile)); } catch (e) { on = false; }
+            __vsaBelowAutoCache = { t: now, key: key, on: on };
+            return on;
+        } catch (e) { return false; }
     }
 
     function iqiyiCandidates(selector) {
@@ -7573,7 +7627,8 @@ aa-videoplayer .vjs-text-track-cue > div,
             const prof = currentSubProfile();
             iqBelowBar.checked = belowBarOn(prof);
             iqBelowBar.onchange = (e) => {
-                config.iqBelowBar = !!e.target.checked;
+                config.iqBelowBar = e.target.checked ? 'auto' : false;
+                try { __vsaBelowAutoCache = { t: 0, key: '', on: false }; } catch (err) {}
                 applyStyle();
                 if (config.iqBelowBar) {
                     toast('字幕已改到屏幕底部显示（' + ((prof && prof.name) || '本页') + '），可用「位置微调」往上挪');
