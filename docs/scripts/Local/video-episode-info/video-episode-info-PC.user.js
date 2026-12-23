@@ -2302,6 +2302,36 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         try { void window.parent.document; return true; } catch (e) { return false; }
     }
 
+    // 本帧文档自身是否有 video（画面归属判定用）
+    function ownDocHasVideo() {
+        try { return !!document.querySelector('video'); } catch (e) { return false; }
+    }
+
+    // 本帧文档自身是否存在播放器表面（video 或常见播放器容器）
+    function ownDocHasPlayerSurface() {
+        return ownDocHasVideo() || hasPlayerSurface();
+    }
+
+    // 帧内：父页自己就有剧名、而且已经画出 → 帧内让位，别多画一份（同源播放器帧防双层叠加）
+    function frameYieldsToParent() {
+        if (!isInPlayerFrame() || !window.frameElement) return false;
+        try {
+            // 全屏落在本帧文档里时，父页整页不渲染，帧内必须自己画，不能让位
+            if (document.fullscreenElement || document.webkitFullscreenElement) return false;
+            const pd = window.parent.document;
+            const pfs = pd.fullscreenElement || pd.webkitFullscreenElement;
+            if (pfs && pfs === window.frameElement) return false;
+            const pt = pd.getElementById('episode-vertical-title');
+            if (!pt || !String(pt.textContent || '').trim()) return false;
+            return true;
+        } catch (e) { return false; }
+    }
+
+    // 跨域帧且非全屏：正本在顶层已画，帧内让位，避免两份叠字；只有全屏时帧内才补画镜像
+    function crossOriginFrameYieldsWhenNotFullscreen() {
+        return isInPlayerFrame() && !parentDocAccessible() && !frameLocalFullscreenActive();
+    }
+
     // 本帧是否正处于父页的原生全屏（fullscreenElement === 本 iframe）
     function parentShowsFrameFullscreen() {
         try {
@@ -2963,6 +2993,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
     }
 
     function createTitleElement() {
+        // 帧内让位：父页已有剧名（同源播放器帧）/ 跨域帧非全屏 / 本帧无播放器表面 → 不自建标题，避免与父页双层叠加
+        if (frameYieldsToParent() || (isInPlayerFrame() && !ownDocHasPlayerSurface()) || crossOriginFrameYieldsWhenNotFullscreen()) {
+            titleEl = null;
+            return;
+        }
         if (titleEl) titleEl.remove();
         titleEl = document.createElement('div');
         titleEl.id = 'episode-vertical-title';
