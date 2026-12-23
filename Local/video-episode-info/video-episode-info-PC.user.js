@@ -11774,19 +11774,33 @@ generic: [
     }
 
     // 真正的播放器：可见的 video 且已经装载媒体，或够大的播放器容器
+    const REAL_PLAYER_BOX_SEL = '.MacPlayer, #player-con, #playleft, .dplayer, .jwplayer, .artplayer, .art-video-player, .plyr, .video-js, #m-player, .player-box, .hl-player-wrap, .bpx-player-container, #bilibili-player, .txp_player, .h5player, .iqp-player, .mgtv-player, #movie_player';
+
+    function realPlayerInDoc(doc) {
+        if (!doc) return false;
+        const vids = doc.querySelectorAll('video');
+        for (let i = 0; i < vids.length; i++) {
+            const v = vids[i];
+            if (v.muted && v.loop && !v.controls) continue;   // 背景 / 预览循环小片
+            if (!bigEnough(v, 240, 120)) continue;
+            if (v.currentSrc || v.getAttribute('src') || (v.duration > 0) || v.readyState > 0) return true;
+        }
+        const boxes = doc.querySelectorAll(REAL_PLAYER_BOX_SEL);
+        for (let i = 0; i < boxes.length; i++) {
+            if (bigEnough(boxes[i], 240, 120)) return true;
+        }
+        return false;
+    }
+
     function hasRealPlayer() {
+        try { if (realPlayerInDoc(document)) return true; } catch (e) {}
+        // 同源播放器壳帧（如爱奇艺 javascript:void(0) 承载的播放器）：顶层探测不到时，
+        // 进同源 iframe 再查一次；跨域帧读不到 contentDocument，自动跳过。
         try {
-            const vids = document.querySelectorAll('video');
-            for (let i = 0; i < vids.length; i++) {
-                const v = vids[i];
-                if (v.muted && v.loop && !v.controls) continue;   // 背景 / 预览循环小片
-                if (!bigEnough(v, 240, 120)) continue;
-                if (v.currentSrc || v.getAttribute('src') || (v.duration > 0) || v.readyState > 0) return true;
-            }
-            const sel = '.MacPlayer, #player-con, #playleft, .dplayer, .jwplayer, .artplayer, .art-video-player, .plyr, .video-js, #m-player, .player-box, .hl-player-wrap, .bpx-player-container, #bilibili-player, .txp_player, .h5player, .iqp-player, .mgtv-player, #movie_player';
-            const boxes = document.querySelectorAll(sel);
-            for (let i = 0; i < boxes.length; i++) {
-                if (bigEnough(boxes[i], 240, 120)) return true;
+            const ifrs = document.querySelectorAll('iframe');
+            for (let i = 0; i < ifrs.length; i++) {
+                const idoc = getSameOriginIframeDoc(ifrs[i]);
+                if (idoc && realPlayerInDoc(idoc)) return true;
             }
         } catch (e) {}
         return false;
