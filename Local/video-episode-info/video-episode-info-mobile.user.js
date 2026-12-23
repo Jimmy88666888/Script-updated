@@ -2168,7 +2168,27 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         try {
             if (!el.style.fontSize) {
                 const cfgF = (typeof config !== 'undefined' && config) ? config : {};
-                const fsF = Math.round(Number(cfgF.fontSize) || 36);
+                let baseFs = Math.max(10, Number(cfgF.fontSize) || 36);
+                // 与顶层同款视口缩放：横屏全屏视口小，字号等比收缩，避免镜像字顶满整屏
+                const vwScale = cfgF.adaptiveFontSize ? Math.min(1, viewportWidth() / 1200, viewportHeight() / 720) : 1;
+                let fsF = Math.max(14, Math.round(baseFs * vwScale));
+                const rawTxt = String(text || el.textContent || '').trim();
+                const isVertF = String(cfgF.layout || 'vertical') !== 'horizontal'
+                    && !/horizontal-tb/i.test(el.style.writingMode || '');
+                // 竖排按可用高度与字数逐轮收缩，列数超屏宽时继续缩字号，和顶层竖排口径一致
+                if (isVertF && rawTxt) {
+                    let guard = 0;
+                    while (guard++ < 16) {
+                        const perCol = verticalColCapacity(fsF, rawTxt, 0);
+                        const need = Math.max(1, Math.ceil(verticalCellCount(rawTxt) / perCol));
+                        const widthCols = verticalMaxCols(fsF);
+                        if (need <= widthCols || fsF <= 12) break;
+                        const ratio = Math.max(0.4, Math.sqrt(widthCols / need));
+                        const next = Math.max(12, Math.floor(fsF * Math.min(0.94, ratio)));
+                        if (next >= fsF) break;
+                        fsF = next;
+                    }
+                }
                 const colF = cfgF.color || '#ffffff';
                 el.style.setProperty('font-size', fsF + 'px', 'important');
                 el.style.setProperty('line-height', Math.round(fsF * 1.35) + 'px', 'important');
