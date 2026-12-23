@@ -853,6 +853,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         schema: 3,             // 配置结构版本：老配置（无此字段或更小）用于迁移判断
         enabled: true,
         fontSize: 22,
+        adaptiveFontSize: true, // 字号随视口缩放：小屏按 min(1, 视宽/1200, 视高/720) 收缩，大屏不放大
         fontSizeWindow: 0,     // px：非全屏（页面模式）专用字号；0 = 跟随上面的 fontSize
         fontWeight: 600,
         color: '#ffffff',
@@ -890,7 +891,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     };
 
     const SITE_STORAGE_KEY = 'video_subtitle_adjust_site_v1';
-    const SITE_KEYS = ['fontSize', 'fontSizeWindow', 'fontWeight', 'color', 'strokeColor', 'strokeWidth', 'bgColor', 'bgOpacity', 'bottom', 'bottomOffset', 'iqBelowBar', 'letterbox', 'cropBars', 'opacity', 'letterSpacing', 'lineHeight', 'maxWidth', 'fullscreenOnly'];
+    const SITE_KEYS = ['fontSize', 'adaptiveFontSize', 'fontSizeWindow', 'fontWeight', 'color', 'strokeColor', 'strokeWidth', 'bgColor', 'bgOpacity', 'bottom', 'bottomOffset', 'iqBelowBar', 'letterbox', 'cropBars', 'opacity', 'letterSpacing', 'lineHeight', 'maxWidth', 'fullscreenOnly'];
     let siteOverrides = {};
     let globalConfig = null;
 
@@ -1852,12 +1853,24 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return Math.max(-30, Math.min(150, Math.round(Number(config.bottomOffset) || 0)));
     }
 
-    /** 当前生效字号：非全屏且单独设了「非全屏字号」时用它，否则用主字号 */
+    /** 参照视口宽/高：读不到时兜底文档尺寸，再不行用 1200×720 基准，避免除零 */
+    function viewportWidth() {
+        return window.innerWidth || document.documentElement.clientWidth || 1200;
+    }
+    function viewportHeight() {
+        return window.innerHeight || document.documentElement.clientHeight || 720;
+    }
+
+    /** 当前生效字号：非全屏且单独设了「非全屏字号」时用它，否则用主字号；自适应开启时按视口收缩 */
     function effectiveFontSize() {
         const main = Math.max(10, Math.min(100, Number(config.fontSize) || 22));
         const win = Number(config.fontSizeWindow) || 0;
-        if (win > 0 && !isFullscreen()) return Math.max(10, Math.min(100, win));
-        return main;
+        let base = (win > 0 && !isFullscreen()) ? Math.max(10, Math.min(100, win)) : main;
+        if (config.adaptiveFontSize) {
+            const scale = Math.min(1, viewportWidth() / 1200, viewportHeight() / 720);
+            base = Math.max(10, Math.round(base * scale));
+        }
+        return base;
     }
 
     /** 把面板配置折算成一组样式值：站点字幕与本地外挂字幕共用同一套口径 */
