@@ -5855,13 +5855,18 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const joined = heads.join(' ');
         const unit = unitHintOf(page) || unitHintOf(joined) || '集';
 
+        // 标题区干净候选提前算：带日期的整串标题截胡前，先看标题区有没有干净作品名
+        const headsCleanEarly = heads.map(cleanTitle).filter((c) => c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c) && !CARD_JUNK_RE.test(c) && !CARD_JUNK_SUB_RE.test(c));
+        const headTitleEarly = headsCleanEarly[0] || '';
+
         // v6.8.50：document.title 里拼了日期等长数字串（如《王牌对王牌》第2期20160205 完整版）
-        // → 不做营销精简，保留完整标题交给横排，避免竖排把日期拉成一长列
+        // → 不做营销精简，保留完整标题交给横排，避免竖排把日期拉成一长列。
+        // v12.8.0.2.13：标题区已有干净作品名时不让日期整串截胡，落到下面正常优先流程；仅标题区取不到干净名才保留日期整串。
         try {
             const dateTitle = String(page || '').replace(/\s+/g, ' ').trim();
             if (/\d{5,}/.test(dateTitle) && (/《[^》]{2,20}》/.test(dateTitle) || /第\s*\d{1,4}\s*[集话期章]/.test(dateTitle))) {
                 const keep = dateTitle.replace(/[《》【】]/g, ' ').replace(/[|｜]/g, ' ').replace(/\s+/g, ' ').trim();
-                if (keep.length >= 6 && keep.length <= 80) return { title: keep, episode: '' };
+                if (!headTitleEarly && keep.length >= 6 && keep.length <= 80) return { title: keep, episode: '' };
             }
         } catch (e) {}
         // 兜底标题里没有集数，unit 猜不出来就用默认“集”，不影响后续降级
