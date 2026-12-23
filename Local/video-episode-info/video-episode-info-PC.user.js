@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.102
+// @version      11.9.0.4.2.103
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.9.0.4.2.103 横向越界兜底：水平偏移把标题整体推出参照框左/右边界（整块不可见）时自动拉回贴边，正常微调不干预；修复爱奇艺等站非全屏横排偏移过负导致剧名层跑出屏外不显示
 // @changelog   2026-12-23 11.9.0.4.2.102 面板诊断「显示链路」再补配置档位（位置/布局/水平偏移/全屏判定）与标题层内联边距/宽度/书写模式快照，定位竖排标题层横向落出屏外的偏移来源
 // @changelog   2026-12-23 11.9.0.4.2.101 面板诊断「显示链路」补参照框矩形与标题层定位/配色/层级快照（rect/position/color/fill/background/z-index/transform），定位识别正常但浮层肉眼不可见的坐标错位或配色透明问题
 // @changelog   2026-12-23 11.9.0.4.2.100 在场守卫探测同源播放器帧：顶层探测不到播放器时再进同源 iframe 查 video/播放器容器，修复爱奇艺等播放器壳在同源帧时被误判无播放器而收起剧名层；面板诊断补「显示链路」快照（可见性因子/标题层节点状态）
 // @changelog   2026-12-22 11.9.0.4.2.99 续集编号 Part N 不再误触发整块横排：Part 2 与 EP/季号同类，从外文单词判定中剥离，中文为主标题保持竖排并按竖排容量自动折列，避免误转横排后列满不折列
-// @changelog   2026-12-22 11.9.0.4.2.98 推荐/明星/评论/合规提示类板块标题统一过滤：新增子串噪声表，剧名 heads 与副标兜底都不再误取「猜你喜欢换一换/看过的人也爱看/相关明星/网络暴力有害信息/高能剧透社/乐迷评论」等；标题区多条命中时取互为前缀的最短干净剧名，播内整句小标题（剧名+日期+当期名）让位于区外短剧名；白名单补 zhiliangguan.com
 // @changelog   2026-12-22 11.9.0.4.2.97 乐视视频/PPTV 专用识别：乐视取播放器内剧名 juji_bar.j_jujiName（剥热映大片/为你推荐等板块名）；PPTV 取 aside-detail-title 干净剧名并清洗 _电视剧_高清在线观看-PP视频-原PPTV聚力视频 尾巴、剥更新周期尾词；两端站点白名单补 pptv.com
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
