@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.104
+// @version      11.9.0.4.2.105
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.9.0.4.2.105 跨域帧内镜像兜底竖排：拷不到祖先 computedStyle 时按配置补齐 writing-mode/竖排方向/字号，修复两层解析站全屏剧名退化成横排显示
 // @changelog   2026-12-23 11.9.0.4.2.104 跨域两层解析站全屏剧名补画：顶层把识别到的剧名+全屏状态广播给播放器帧，帧内接收缓存并向下转发、全屏时按广播/URL 参数兜底补画帧内镜像；修复 iysdq2 等两层 iframe 解析站进全屏后剧名浮层消失
 // @changelog   2026-12-23 11.9.0.4.2.103 横向越界兜底：水平偏移把标题整体推出参照框左/右边界（整块不可见）时自动拉回贴边，正常微调不干预；修复爱奇艺等站非全屏横排偏移过负导致剧名层跑出屏外不显示
 // @changelog   2026-12-23 11.9.0.4.2.102 面板诊断「显示链路」再补配置档位（位置/布局/水平偏移/全屏判定）与标题层内联边距/宽度/书写模式快照，定位竖排标题层横向落出屏外的偏移来源
 // @changelog   2026-12-23 11.9.0.4.2.101 面板诊断「显示链路」补参照框矩形与标题层定位/配色/层级快照（rect/position/color/fill/background/z-index/transform），定位识别正常但浮层肉眼不可见的坐标错位或配色透明问题
-// @changelog   2026-12-23 11.9.0.4.2.100 在场守卫探测同源播放器帧：顶层探测不到播放器时再进同源 iframe 查 video/播放器容器，修复爱奇艺等播放器壳在同源帧时被误判无播放器而收起剧名层；面板诊断补「显示链路」快照（可见性因子/标题层节点状态）
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -2577,6 +2577,26 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 }
                 el.style.setProperty('color', color, 'important');
                 el.style.setProperty('-webkit-text-fill-color', color, 'important');
+            }
+        } catch (e) {}
+
+        // 跨域帧拷不到祖先 computedStyle 时，按 config 补齐布局/字号关键属性，避免退化成横排小字
+        try {
+            const csMissing = !(src && src.ownerDocument === document);
+            const isVertical = !(config && config.layout === 'horizontal');
+            if (csMissing) {
+                el.style.setProperty('writing-mode', isVertical
+                    ? ((config && config.verticalDir === 'rl') ? 'vertical-rl' : 'vertical-lr')
+                    : 'horizontal-tb', 'important');
+                el.style.setProperty('text-orientation', 'upright', 'important');
+                el.style.setProperty('white-space', isVertical ? 'pre' : 'pre-wrap', 'important');
+                el.style.setProperty('letter-spacing', isVertical ? '6px' : '2px', 'important');
+                el.style.setProperty('max-height', isVertical ? '90%' : 'none', 'important');
+                if (!el.style.fontSize) {
+                    let baseFs = Math.max(10, Number(config && config.fontSize) || 50);
+                    el.style.setProperty('font-size', baseFs + 'px', 'important');
+                    el.style.setProperty('line-height', isVertical ? (baseFs + 6) + 'px' : Math.round(baseFs * 1.35) + 'px', 'important');
+                }
             }
         } catch (e) {}
 
