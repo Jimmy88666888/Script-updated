@@ -7096,13 +7096,24 @@ generic: [
         const joined = heads.join(' ');
         const unit = unitHintOf(page) || unitHintOf(joined) || '集';
 
+        // 当期小节目标题特征：纯享版/完整版/《剧目》/解说/预告/花絮/片段等；
+        // 命中这类的播内标题不是作品名，应让位于标题首段解析出的作品名。
+        const CUR_TITLE_RE = /纯享版|纯享|完整版|全集|抢先|会员专享|剧情解说|解说|reaction|纯cut|预告|花絮|片段|看点|彩蛋|加更|抢先看|上集|下集|《[^》]{2,20}》/;
+
+        // 标题区干净候选提前算：带日期的整串标题截胡前，先看标题区有没有干净作品名
+        const headsClean = heads.map(cleanTitle).filter((c) => c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c) && !CARD_JUNK_RE.test(c) && !CARD_JUNK_SUB_RE.test(c));
+        const headTitleEarly = headsClean[0] || '';
+
         // v6.8.50：document.title 里拼了日期等长数字串（如《王牌对王牌》第2期20160205 完整版）
-        // → 不做营销精简，保留完整标题交给横排，避免竖排把日期拉成一长列
+        // → 不做营销精简，保留完整标题交给横排，避免竖排把日期拉成一长列。
+        // v11.9.0.4.2.107：标题区已有干净作品名（非当期小标题/占位/卡片噪声）时不让日期整串截胡，
+        // 落到下面「播放器标题区 > document.title」的正常优先流程；仅标题区取不到干净名才保留日期整串。
         try {
             const dateTitle = String(page || '').replace(/\s+/g, ' ').trim();
             if (/\d{5,}/.test(dateTitle) && (/《[^》]{2,20}》/.test(dateTitle) || /第\s*\d{1,4}\s*[集话期章]/.test(dateTitle))) {
                 const keep = dateTitle.replace(/[《》【】]/g, ' ').replace(/[|｜]/g, ' ').replace(/\s+/g, ' ').trim();
-                if (keep.length >= 6 && keep.length <= 80) return { title: keep, episode: '' };
+                const headIsWork = headTitleEarly && !CUR_TITLE_RE.test(headTitleEarly) && !isPureEpisodeLike(headTitleEarly) && !PLACEHOLDER_TITLE_RE.test(headTitleEarly);
+                if (!headIsWork && keep.length >= 6 && keep.length <= 80) return { title: keep, episode: '' };
             }
         } catch (e) {}
         // 兜底标题里没有集数，unit 猜不出来就用默认“集”，不影响后续降级
@@ -7117,13 +7128,9 @@ generic: [
         const fromPage = pageOk ? cleanTitle(stripSiteTails(fromPageRaw)) : '';
         const ld = readJsonLdInfo(); // v6.0 通用站结构化数据兜底
 
-        // 当期小节目标题特征：纯享版/完整版/《剧目》/解说/预告/花絮/片段等；
-        // 命中这类的播内标题不是作品名，应让位于标题首段解析出的作品名。
-        const CUR_TITLE_RE = /纯享版|纯享|完整版|全集|抢先|会员专享|剧情解说|解说|reaction|纯cut|预告|花絮|片段|看点|彩蛋|加更|抢先看|上集|下集|《[^》]{2,20}》/;
         let title = '';
         let subtitle = '';
-        const headsClean = heads.map(cleanTitle).filter((c) => c.length >= 2 && c.length <= 60 && !isPureEpisodeLike(c) && !PLACEHOLDER_TITLE_RE.test(c) && !CARD_JUNK_RE.test(c) && !CARD_JUNK_SUB_RE.test(c));
-        let headTitle = headsClean[0] || '';
+        let headTitle = headTitleEarly;
         // 播内当期小标题候选：heads 中命中当期特征、且不与作品名重复的条目
         const currentHead = headsClean.find((c) => CUR_TITLE_RE.test(c) && c !== headTitle) || '';
         const pageIsWork = fromPage.length >= 2 && !isPureEpisodeLike(fromPage) && !PLACEHOLDER_TITLE_RE.test(fromPage) && !CUR_TITLE_RE.test(fromPage);
