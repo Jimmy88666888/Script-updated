@@ -3191,7 +3191,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             subRaw = raw.slice(si + 1).replace(/[\u2009\u00a0　\s]+/g, ' ').trim();
             mainText = raw.slice(0, si);
         }
-        const mTag = mainText.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*(?:\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章季])$/i);
+        const mTag = mainText.match(/^(.*?)[\u2009\u00a0　\s]*\u2060\s*(EP\s*\d{1,4}\s*[上下]?|S\d{1,2}E\d{1,3}(?:\s*[-–]?\s*\d)?|第\s*(?:\d{1,8}|[零一二两三四五六七八九十百]{1,4})\s*[集话期章季])$/i);
         const mNum = !mTag && mainText.match(/^(.*?)[\u2009\u00a0　]?\u2060(\d{1,4})$/);
         if (mTag) { mainText = mTag[1]; epRaw = mTag[2].replace(/\s+/g, ''); epKind = 'tag'; }
         else if (mNum) { mainText = mNum[1]; epRaw = mNum[2]; epKind = 'num'; }
@@ -3256,7 +3256,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             const d = String(epRaw).replace(/\D/g, '');
             return d.length >= 4 ? d.length : 1;
         }
-        const m = String(epRaw).match(/^第\s*(\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*([集话期章季])$/);
+        const m = String(epRaw).match(/^第\s*(\d{1,8}|[零一二两三四五六七八九十百]{1,4})\s*([集话期章季])$/);
         if (m && /[零一二两三四五六七八九十百]/.test(m[1])) return 1 + m[1].length + 1;
         if (m && m[1].length >= 4) return 1 + m[1].length + 1;
         return 3;
@@ -8238,7 +8238,7 @@ generic: [
             // v6.8.67：EP 合一字 + 数字合一字；第N集/期/季 完整显示，其中集数数字（集/话/章）补零并合一字位，季/期数字不补零也合一字位
             const epMatch = String(raw).match(/^EP\s*(\d{1,4})\s*([上下])?$/i);
             const sMatch = String(raw).match(/^S\s*(\d{1,2})\s*E\s*(\d{1,3})(?:\s*[-–]?\s*(\d))?$/i);
-            const diMatch = String(raw).match(/^第\s*(\d{1,4}|[零一二两三四五六七八九十百]{1,4})\s*([集话期章季])$/);
+            const diMatch = String(raw).match(/^第\s*(\d{1,8}|[零一二两三四五六七八九十百]{1,4})\s*([集话期章季])$/);
             if (isVert && epMatch) {
                 const epCell = document.createElement('span');
                 epCell.className = 'evt-ep-digits evt-ep-prefix';
