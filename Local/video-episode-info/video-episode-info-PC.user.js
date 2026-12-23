@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.106
+// @version      11.9.0.4.2.107
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.9.0.4.2.107 日期标题不再截胡标题区干净剧名：标签标题带 5 位以上日期串（综艺《剧名》20251221在线观看…）时，先看页面标题区有无干净作品名（h2/播内标题链接），有则取标题区名、跳过带日期整串；修复 iysdq2 等 MacCMS 站剧名残留「综艺」类型前缀和日期尾巴
 // @changelog   2026-12-23 11.9.0.4.2.106 跨域帧内兜底剧名对齐顶层：URL 参数/标题兜底剥离开头类型词前缀（电视剧/电影/综艺…）与末尾集数标记，集数由广播带下；下层帧晚注入时主动向上请求重发广播，修复两层解析站全屏帧内剧名残留类型前缀和集数尾巴、与页面不一致
 // @changelog   2026-12-23 11.9.0.4.2.105 跨域帧内镜像兜底竖排：拷不到祖先 computedStyle 时按配置补齐 writing-mode/竖排方向/字号，修复两层解析站全屏剧名退化成横排显示
 // @changelog   2026-12-23 11.9.0.4.2.104 跨域两层解析站全屏剧名补画：顶层把识别到的剧名+全屏状态广播给播放器帧，帧内接收缓存并向下转发、全屏时按广播/URL 参数兜底补画帧内镜像；修复 iysdq2 等两层 iframe 解析站进全屏后剧名浮层消失
 // @changelog   2026-12-23 11.9.0.4.2.103 横向越界兜底：水平偏移把标题整体推出参照框左/右边界（整块不可见）时自动拉回贴边，正常微调不干预；修复爱奇艺等站非全屏横排偏移过负导致剧名层跑出屏外不显示
-// @changelog   2026-12-23 11.9.0.4.2.102 面板诊断「显示链路」再补配置档位（位置/布局/水平偏移/全屏判定）与标题层内联边距/宽度/书写模式快照，定位竖排标题层横向落出屏外的偏移来源
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
