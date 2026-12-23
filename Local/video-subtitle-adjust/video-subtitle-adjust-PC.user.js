@@ -1710,6 +1710,87 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         } catch (e) { return true; }
     }
 
+    // ===== 帧内判定（对齐剧集脚本：两层解析站 / 跨域帧 / 壳帧识别） =====
+    function vsaIsInPlayerFrame() {
+        try { return window.top !== window.self; } catch (e) { return true; }
+    }
+
+    // 本帧是否自带真实播放器表面（video / 常见播放器容器）
+    function vsaHasPlayerSurface() {
+        try {
+            return !!document.querySelector('video, .dplayer, .artplayer, .art-video-player, .jwplayer, .plyr, .video-js, .MacPlayer, .hl-player-wrap, .xgplayer, .yzmplayer, .player-box, #movie_player, .html5-video-player');
+        } catch (e) { return false; }
+    }
+
+    // 通用识别「本帧是不是播放器帧」：路径带 /Player/、帧内有播放器表面、或在父页里铺得够大
+    function vsaLooksLikePlayerFrame() {
+        try { if (window.top === window.self) return false; } catch (e) { /* 跨域按帧内继续 */ }
+        try {
+            if (/\/Player\//i.test(location.pathname || '')) return true;
+            if (vsaHasPlayerSurface()) return true;
+        } catch (e) {}
+        try {
+            const fe = window.frameElement;
+            if (fe && fe.getBoundingClientRect) {
+                const r = fe.getBoundingClientRect();
+                let vw = 0, vh = 0;
+                try { vw = (window.parent && window.parent.innerWidth) || 0; vh = (window.parent && window.parent.innerHeight) || 0; } catch (e2) {}
+                if (!vw || !vh) { vw = window.innerWidth || 0; vh = window.innerHeight || 0; }
+                if (vw && vh && r.width >= vw * 0.5 && r.height >= vh * 0.35) return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    // 纯中转壳帧：自己不渲染 video（video 在更深一层解析帧里）
+    function vsaIsPureShellFrame() {
+        try { if (window.top === window.self) return false; } catch (e) { /* 跨域按帧内继续 */ }
+        if (vsaHasPlayerSurface()) return false;
+        try { if (/\/Player\//i.test(location.pathname || '')) return true; } catch (e) {}
+        try { if (document.querySelectorAll('iframe').length > 0) return true; } catch (e) {}
+        return false;
+    }
+
+    // 跨域帧：能否访问父文档（抛错即跨域）。顶层/同源返回 true。
+    function vsaParentDocAccessible() {
+        if (!vsaIsInPlayerFrame() || !window.frameElement) return true;
+        try { void window.parent.document; return true; } catch (e) { return false; }
+    }
+
+    // 本帧文档自身是否有 video
+    function vsaOwnDocHasVideo() {
+        try { return !!document.querySelector('video'); } catch (e) { return false; }
+    }
+
+    function vsaOwnDocHasPlayerSurface() {
+        return vsaOwnDocHasVideo() || vsaHasPlayerSurface();
+    }
+
+    // 本帧是否正处于父页原生全屏（fullscreenElement === 本 iframe）
+    function vsaParentShowsFrameFullscreen() {
+        try {
+            if (!vsaIsInPlayerFrame() || !window.frameElement) return false;
+            const pd = window.parent.document;
+            const fsEl = pd.fullscreenElement || pd.webkitFullscreenElement ||
+                pd.mozFullScreenElement || pd.msFullscreenElement || null;
+            return !!fsEl && fsEl === window.frameElement;
+        } catch (e) { return false; }
+    }
+
+    // 帧内当前是否全屏：本帧原生全屏 / 父页把本 iframe 全屏 / video webkit 全屏。
+    function vsaFrameLocalFullscreenActive() {
+        if (vsaParentShowsFrameFullscreen()) return true;
+        try {
+            if (document.fullscreenElement || document.webkitFullscreenElement ||
+                document.mozFullScreenElement || document.msFullscreenElement) return true;
+            const vids = document.getElementsByTagName('video');
+            for (let i = 0; i < vids.length; i++) {
+                if (vids[i].webkitDisplayingFullscreen) return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
     function hasVideo() {
         // 只看「真的在用的播放器」：可见、有尺寸、已装载媒体。
         // 首页 / 详情页的隐藏壳子、卡片上的悬停预览小视频都不再算命中。
@@ -1783,10 +1864,22 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     }
 
     function isFullscreen() {
+        // 本帧原生全屏 / 父页把本 iframe 全屏 / video webkit 全屏（对齐剧集脚本帧内判定）
+        if (typeof vsaFrameLocalFullscreenActive === 'function' && vsaFrameLocalFullscreenActive()) return true;
         if (document.fullscreenElement || document.webkitFullscreenElement) return true;
+        try {
+            if (document.webkitIsFullScreen === true || document.msFullscreenElement) return true;
+        } catch (e) {}
+        // video 本身 webkit 全屏（移动端 / 部分站点）
+        try {
+            const vids = document.getElementsByTagName('video');
+            for (let i = 0; i < vids.length; i++) {
+                if (vids[i].webkitDisplayingFullscreen) return true;
+            }
+        } catch (e) {}
         // 部分站「网页全屏」（伪全屏）
         const cls = (document.documentElement.className + ' ' + (document.body && document.body.className || '')).toLowerCase();
-        if (/player-full|is-fullscreen|bpx-player-full|web-fullscreen|page-fullscreen|full-mode/.test(cls)) return true;
+        if (/player-full|is-fullscreen|bpx-player-full|web-fullscreen|page-fullscreen|full-mode|isfullscreen|ytp-fullscreen|dplayer-fulled|art-fullscreen/.test(cls)) return true;
         // 播放器容器占满视口（且贴边）才算全屏；只比视口大但偏移的不算
         const v = pickVideo();
         if (v) {
