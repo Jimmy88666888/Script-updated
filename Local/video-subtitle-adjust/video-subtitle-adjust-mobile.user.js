@@ -598,10 +598,11 @@ var MP = __mkMPanel('vsadj', '字幕调节面板');
             var __playerFrame = /(^|\.)(huaren\.live|szctv\.net|szctv\.com)$/i.test(__fh) &&
                 (/\/Player\//i.test(__fp) || /player/i.test(__fp) || /\/play/i.test(__fp));
             var __playerPath = /\/Player\//i.test(__fp) || /\/player\//i.test(__fp) || /play\./i.test(__fp);
+            // 已适配大站的广告/嵌套 iframe 不跑；但本帧自带播放器表面或在父页铺得够大（跨域解析帧）仍放行
+            var __looksPlayer = (typeof vsaLooksLikePlayerFrame === 'function') && vsaLooksLikePlayerFrame();
             if (hostInCustomList(__fh)) { /* 自定义白名单站：帧内也允许 */ }
-            // 已适配大站的广告/嵌套 iframe 一律不跑；播放器帧才跑
-            else if (__adapted && !__playerFrame) return;
-            if (!__playerFrame && !__playerPath) {
+            else if (__adapted && !__playerFrame && !__looksPlayer) return;
+            if (!__playerFrame && !__playerPath && !__looksPlayer) {
                 // 非播放器路径先放行，后面 hasVideo() 会再挡一次（避免广告/统计帧空转）
             }
         } catch (e) { return; }
