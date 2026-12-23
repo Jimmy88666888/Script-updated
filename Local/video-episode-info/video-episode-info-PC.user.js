@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.3.0
+// @version      11.9.0.4.3.1
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.9.0.4.3.1 修复爱奇艺电视剧页被误判短剧：短剧闸门收紧，播放器/推荐/相关/简介/详情/选集/列表/评论/排行/卡片/页脚等区块内的类型标签不计入，祖先含链接即视为导航/推荐入口；自动识别已取到正片剧名时不再被闸门清空；诊断导出 shortVideoHit 命中元素
 // @changelog   2026-12-23 11.9.0.4.3.0 版本号末段进位：补丁号不再三位数累加，改为上一段进位、末段归 0，修复脚本管理器把 .111 按文本比较误判成低于 .91、更新弹窗误显示「降级」的问题；诊断出口新增精简状态（剔除 globalRaw/siteRaw 长串），脚本菜单挂「诊断：精简状态」一键弹窗，便于定位全屏标题/齿轮不显示
 // @changelog   2026-12-23 11.9.0.4.2.111 全空识别结果不再写入缓存：某一拍剧名/集数都取不到时不占住 detectCache，避免后续轮询一直复用空识别导致标题层持续隐藏；诊断出口补充短剧页判定、在场播放器判定与当前缓存状态导出
 // @changelog   2026-12-23 11.9.0.4.2.110 剧名间隔号「·」后段不再被截断：作品名内部间隔号（扫黑·决不放弃）不再当作分段符，document.title 首段切分与站点尾巴段拆分都保留「·」前后整段；修复爱奇艺等电影名只剩间隔号前半段
 // @changelog   2026-12-23 11.9.0.4.2.109 特殊播放层不再重复建悬浮面板/齿轮：iframe 播放器帧内不创建设置面板与悬浮齿轮，配置入口只保留顶层那份，避免两层解析站出现两套悬浮控件；帧内标题仍按让位/镜像链路显示
-// @changelog   2026-12-23 11.9.0.4.2.108 双层让位 + 8 位日期期数拆分：华人站 /Player/ 帧内不自建标题（只留父页镜像，全屏由帧内镜像补画）；同源帧父页已画出剧名时帧内让位、跨域帧非全屏让位、本帧无播放器表面时不自建，周期自检残留帧内标题并隐藏，修复父页与帧内两份竖排剧名错位叠加；「第20261218期」这类 8 位日期期数正则数字段由 4 位放宽到 8 位，集数可从剧名拆出、独立到右侧副列，日期数字逐字单格竖排，修复 huaren.live 综艺期数整段混进主剧名、右侧后缀数列缺失
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -11734,6 +11734,7 @@ generic: [
                     isFs: isFullscreen(),
                     overlayHasText: overlayHasText,
                     shortVideo: (typeof isShortVideoPage === 'function') ? (function(){ try { return isShortVideoPage(); } catch (e) { return 'err'; } })() : null,
+                    shortVideoHit: (typeof shortVideoHit !== 'undefined') ? shortVideoHit : null,
                     hasPlayer: (typeof hasRealPlayer === 'function') ? (function(){ try { return hasRealPlayer(); } catch (e) { return 'err'; } })() : null,
                     cacheKey: (typeof detectCache !== 'undefined') ? detectCache.key : null,
                     cacheInfo: (typeof detectCache !== 'undefined') ? detectCache.info : null,
