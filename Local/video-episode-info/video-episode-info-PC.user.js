@@ -10227,6 +10227,8 @@ generic: [
     }
 
     function createPanel() {
+        // 特殊播放层（iframe 帧）不重复建设置面板，配置入口只保留顶层那份，避免两层解析站出现两套悬浮控件
+        if (isInPlayerFrame()) return;
         if (panelEl) panelEl.remove();
         const theme = getTheme();
         const panelVer = (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || '';
@@ -11457,6 +11459,8 @@ generic: [
     }
 
     function createGearButton() {
+        // 帧内不重复建悬浮齿轮，避免两层解析站出现两套控件；入口只留顶层那份
+        if (isInPlayerFrame()) return;
         const btn = document.createElement('div');
         gearEl = btn;
         btn.id = 'episode-title-gear';
