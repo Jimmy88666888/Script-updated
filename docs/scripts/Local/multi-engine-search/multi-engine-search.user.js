@@ -4,17 +4,17 @@
 // @name:en      🖥️ Multi-Engine Search (PC)
 // @name:fr      🖥️ Recherche multi-moteurs (PC)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      11.3.0.0.0
+// @version      11.3.1.0.0
 // @description  多引擎搜索（电脑版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
 // @description:en  Multi-engine search (PC): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
 // @description:fr  Recherche multi-moteurs (PC) : envoie un mot-clé à Google / Bing / Baidu / Sogou / 360 / DuckDuckGo, moteurs personnalisés, blocage des publicités, surlignage des mots-clés, restauration des liens, blocage de domaines suspects, mode sombre, colonnes multiples et copie débloquée.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.3.1.0.0 新增安全防护：拦截无手势的跨站 location/open/meta 跳转；扫描并禁用大面积透明点击层（防图片/文字点击劫持）；设置可开关
+// @changelog   2026-12-23 11.3.0.1.0 外链跳转加强：扩展中继站直达规则、多级解包、更多搜索引擎跳转还原、请求解析增强；「拉黑本站」图标支持自定义颜色（blkColor）
 // @changelog   2026-12-20 11.3.0.0.0 面板文案中英法三语全覆盖：标题栏内置「中 / EN / FR」切换并记忆（mes-lang），面板重建与动态插入内容自动回译；设置页新增「快捷键」清单（逐条对照实际监听）；新增「/」（含小键盘 /）面板上移、「*」（含小键盘 * 与 Shift+8）面板下移约 0.6 屏平滑滚动；@name 加 🖥️ 前缀并补 zh-CN / fr 名称
 // @changelog   2026-12-19 11.2.0.1.0 面板拖拽改 Pointer Events（鼠标/触摸通用、指针捕获与指针校验）；边界放宽允许部分移出屏幕、四周留 24px 一条方便拖回，位置记忆不变；锁定位置时不可拖动
 // @changelog   2026-12-16 11.2.0.0.0 去掉多出来的第二层面板：工具面板开启 / 关闭与 Ctrl+Alt+S 直接开 / 关脚本自己的面板；那些命令本来就在面板「⋯」菜单里，不再重复挂一项；插件菜单新增「悬浮按钮」开关（对应 showFab，点了即切）
-// @changelog   2026-12-16 11.1.0.0.0 菜单项全部并入悬浮面板，插件菜单只留「⚙️ 工具面板：开启 / 关闭」；新增 Ctrl+Alt+S 开关面板
-// @changelog   2026-12-16 11.0.0.0.0 版本号改为五段式新顺序（平台位.大变动.大变动补丁.小变动.小变动补丁），平台位取 11 便于已装脚本自动更新，仅改号功能不变
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
 
@@ -291,7 +291,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
 (function () {
   'use strict';
 
-  var VERSION = '11.3.0.0.0';
+  var VERSION = '11.3.1.0.0';
   var FORCE_MOBILE = false;
   var CFG_KEY = 'mes_cfg_v1';
   var MAX_RULES = 20000;   // 单次编译的规则上限，超大订阅只取前 2 万条
@@ -307,7 +307,11 @@ PCP.bindHotkey('Ctrl+Alt+S');
     aggLimit: 10,
     adsFilter: true,
     highlight: true,
-    hlColor: '#ffd666',  // 关键词高亮底色
+    hlColor: '#ffd666',
+    blkColor: '#e0857d',
+    protectRedirect: true, // 拦截可疑跨站强制跳转
+    protectHijack: true,   // 防护透明层点击劫持
+    protectLog: false,     // 控制台输出拦截日志  // 关键词高亮底色
     unredirect: true,
     clean: true,
     theme: 'none',       // none | dark | warm | light（页面主题）
@@ -555,6 +559,12 @@ PCP.bindHotkey('Ctrl+Alt+S');
     ['聚合结果按引擎分区', 'Group aggregated results by engine', 'Grouper les résultats agrégés par moteur'],
     ['聚合时把各引擎结果分块展示，块头标注引擎与条数', 'Show each engine in its own section with a header and count', 'Afficher chaque moteur dans sa propre section (en-tête et nombre)'],
     ['扫码, 广告', 'scan, ads', 'scan, pubs'],
+    ['拦截可疑跳转', 'Block suspicious redirects', 'Bloquer les redirections suspectes'],
+    ['无点击时的跨站 location/open/meta 跳转先拦下', 'Block cross-site location/open/meta jumps without a recent click', 'Bloquer les sauts intersites sans clic récent'],
+    ['防点击劫持', 'Anti click-jacking', 'Anti-détournement de clic'],
+    ['大面积透明浮层自动禁用点击，保护图片与正文', 'Disable large transparent overlays covering text/images', 'Désactiver les calques transparents couvrant texte/images'],
+    ['已拦截可疑跳转', 'Blocked suspicious redirect', 'Redirection suspecte bloquée'],
+    ['已解除可疑点击层', 'Neutralized click-jack layer', 'Couche de détournement neutralisée'],
     ['外链直达', 'Direct jump', 'Accès direct aux liens'],
     ['知乎/CSDN/掘金/微博等中继页直接跳转', 'Jump through 知乎/CSDN/掘金/微博 redirect pages straight to the target', 'Sauter les pages intermédiaires 知乎/CSDN/掘金/微博'],
     ['结果屏蔽（uBlacklist 规则）', 'Result blocking (uBlacklist rules)', 'Blocage de résultats (règles uBlacklist)'],
@@ -574,6 +584,9 @@ PCP.bindHotkey('Ctrl+Alt+S');
     ['高亮底色，点右侧色块自选', 'Pick any highlight color', 'Choisissez la couleur de fond'],
     ['可疑', 'Risky', 'Suspect'],
     ['拉黑本站', 'Block site', 'Bloquer ce site'],
+    ['拉黑本站颜色', 'Block button color', 'Couleur du bouton bloquer'],
+    ['结果页与聚合的拉黑图标主色', 'Color for block-site buttons', 'Couleur des boutons de blocage'],
+    ['恢复默认拉黑色', 'Reset block color', 'Réinitialiser la couleur'],
     ['来源', 'from', 'source'],
     ['手动规则', 'Manual rules', 'Règles manuelles'],
     ['配置同步', 'Config sync', 'Synchro de configuration'],
@@ -987,10 +1000,29 @@ PCP.bindHotkey('Ctrl+Alt+S');
     { host: /(^|\.)link\.zhihu\.com$/, path: null, params: ['target'] },
     { host: /(^|\.)link\.csdn\.net$/, path: null, params: ['target'] },
     { host: /(^|\.)juejin\.cn$/, path: /^\/redirect\/?$/, params: ['target'] },
-    { host: /(^|\.)weibo\.cn$/, path: /^\/sinaurl/, params: ['u'] },
-    { host: /(^|\.)jianshu\.com$/, path: /go-wild/, params: ['url'] },
+    { host: /(^|\.)weibo\.(cn|com)$/, path: /sinaurl|\/t/, params: ['u', 'url', 'target'] },
+    { host: /(^|\.)jianshu\.com$/, path: /go-wild|\/go/, params: ['url', 'to'] },
     { host: /(^|\.)gitee\.com$/, path: /^\/link\/?$/, params: ['target'] },
-    { host: /(^|\.)youtube\.com$/, path: /^\/redirect\/?$/, params: ['q'] }
+    { host: /(^|\.)youtube\.com$/, path: /^\/redirect\/?$/, params: ['q'] },
+    { host: /(^|\.)bilibili\.com$/, path: /link|\/link/, params: ['url', 'target'] },
+    { host: /(^|\.)link\.bilibili\.com$/, path: null, params: ['url', 'target'] },
+    { host: /(^|\.)douban\.com$/, path: /link2|\/link/, params: ['url', 'target'] },
+    { host: /(^|\.)sspai\.com$/, path: /link|redirect/, params: ['target', 'url'] },
+    { host: /(^|\.)afdian\.net$/, path: /link/, params: ['target', 'url'] },
+    { host: /(^|\.)tencent\.com$/, path: /link|\/cp\/|jump/, params: ['url', 'target', 'u'] },
+    { host: /(^|\.)qq\.com$/, path: /jump|\/link/, params: ['url', 'target', 'u', 'to'] },
+    { host: /(^|\.)weixin\.qq\.com$/, path: null, params: ['url', 'target'] },
+    { host: /(^|\.)mp\.weixin\.qq\.com$/, path: null, params: ['url'] },
+    { host: /(^|\.)link\.juejin\.cn$/, path: null, params: ['target', 'url'] },
+    { host: /(^|\.)developers\.google\.com$/, path: /url/, params: ['q', 'url'] },
+    { host: /(^|\.)t\.co$/, path: null, params: [] },  // twitter short — resolve via request
+    { host: /(^|\.)t\.cn$/, path: null, params: [] },
+    { host: /(^|\.)url\.cn$/, path: null, params: [] },
+    { host: /(^|\.)sohu\.com$/, path: /link/, params: ['url', 'target'] },
+    { host: /(^|\.)163\.com$/, path: /link|\/j/, params: ['url', 'target'] },
+    { host: /(^|\.)linkedin\.com$/, path: /redir|\/slink/, params: ['url', 'redirectUrl'] },
+    { host: /(^|\.)facebook\.com$/, path: /l\.php/, params: ['u'] },
+    { host: /(^|\.)l\.facebook\.com$/, path: null, params: ['u'] },
   ];
 
   function directTarget(url) {
@@ -1061,11 +1093,85 @@ PCP.bindHotkey('Ctrl+Alt+S');
     }
 
     if (/(^|\.)duckduckgo\.com$/.test(h)) {
-      v = u.searchParams.get('uddg');
-      if (v && /^https?:\/\//i.test(v)) return v;
+      v = u.searchParams.get('uddg') || u.searchParams.get('u');
+      if (v) {
+        v = safeDecode(v);
+        if (/^https?:\/\//i.test(v)) return v;
+      }
     }
 
+    // Yandex /rsearch / clck
+    if (/(^|\.)yandex\.[a-z.]+$/.test(h)) {
+      v = u.searchParams.get('url') || u.searchParams.get('u');
+      if (v) {
+        v = safeDecode(v);
+        if (/^https?:\/\//i.test(v)) return v;
+      }
+    }
+
+    // Brave /search?q= 外链有时走 /redirect
+    if (/(^|\.)search\.brave\.com$/.test(h) && /redirect|\/url/.test(u.pathname + u.search)) {
+      v = u.searchParams.get('url') || u.searchParams.get('q');
+      if (v) {
+        v = safeDecode(v);
+        if (/^https?:\/\//i.test(v)) return v;
+      }
+    }
+
+    // Startpage
+    if (/(^|\.)startpage\.com$/.test(h)) {
+      v = u.searchParams.get('url') || u.searchParams.get('u');
+      if (v) {
+        v = safeDecode(v);
+        if (/^https?:\/\//i.test(v)) return v;
+      }
+    }
+
+    // 百度有时带 url= 参数的中间页（非 /link）
+    if (/(^|\.)baidu\.com$/.test(h)) {
+      v = u.searchParams.get('url') || u.searchParams.get('u') || u.searchParams.get('f');
+      if (v) {
+        v = safeDecode(v);
+        if (/^https?:\/\//i.test(v)) return v;
+      }
+    }
+
+    // 搜狗 / 360 带 url 参数
+    if (/(^|\.)(sogou|so)\.com$/.test(h)) {
+      v = u.searchParams.get('url') || u.searchParams.get('u') || u.searchParams.get('target');
+      if (v) {
+        v = safeDecode(v);
+        if (/^https?:\/\//i.test(v)) return v;
+      }
+    }
+
+    // 通用：任意 ?url= / ?target= / ?to= 且值是完整 http(s)
+    ['url', 'target', 'to', 'u', 'link', 'redirect', 'redirect_url', 'redirectUrl'].forEach(function (k) {
+      if (v) return;
+      try {
+        var raw = u.searchParams.get(k);
+        if (!raw) return;
+        raw = safeDecode(raw);
+        if (/^https?:\/\//i.test(raw) && raw.indexOf(h) < 0) v = raw;
+      } catch (e) {}
+    });
+    if (v && /^https?:\/\//i.test(v)) return v;
+
     return url;
+  }
+
+  // 多级解包：最多 5 层，直到不再变化
+  function unwrapDeep(url) {
+    var cur = String(url || '');
+    var seen = Object.create(null);
+    for (var i = 0; i < 5; i++) {
+      if (!cur || seen[cur]) break;
+      seen[cur] = true;
+      var next = unwrapKnown(cur);
+      if (!next || next === cur) break;
+      cur = next;
+    }
+    return cur || url;
   }
 
   // 需要发请求才能拿到真实地址的跳转
@@ -1074,11 +1180,19 @@ PCP.bindHotkey('Ctrl+Alt+S');
       var u = new URL(url);
       var h = u.hostname.toLowerCase();
       var p = u.pathname;
-      if (/(^|\.)baidu\.com$/.test(h) && /^\/link\/?$/.test(p)) return true;
-      if (/(^|\.)sogou\.com$/.test(h) && /^\/link\/?$/.test(p)) return true;
+      if (/(^|\.)baidu\.com$/.test(h) && (/^\/link\/?$/.test(p) || /\/s\?/.test(p + u.search) && /url=/.test(u.search))) return true;
+      if (/(^|\.)sogou\.com$/.test(h) && (/^\/link\/?$/.test(p) || /\/bill_download/.test(p))) return true;
       if (/(^|\.)so\.com$/.test(h) && /^\/link\/?$/.test(p)) return true;
       if (/(^|\.)(quark\.sm\.cn|quark\.cn|m\.sm\.cn)$/.test(h) && /\/(link|jump)/.test(p)) return true;
       if (/(^|\.)toutiao\.com$/.test(h) && /\/jump/.test(p)) return true;
+      if (/(^|\.)(t\.co|t\.cn|url\.cn|dwz\.cn|suo\.im|mrw\.so)$/.test(h)) return true;
+      if (/(^|\.)weixin\.qq\.com$/.test(h) && /\/link/.test(p)) return true;
+      // 仍是中继但参数解不出来的
+      if (directTarget(url)) return false;
+      for (var i = 0; i < DIRECT_RULES.length; i++) {
+        var r = DIRECT_RULES[i];
+        if (r.host.test(h) && (!r.path || r.path.test(p)) && (!r.params || !r.params.length)) return true;
+      }
       return false;
     } catch (e) {
       return false;
@@ -1111,10 +1225,22 @@ PCP.bindHotkey('Ctrl+Alt+S');
             finish(finalUrl);
             return;
           }
-          var m = String(r.responseText || '').match(/(?:URL=|location\.(?:href|replace)\s*[=(]\s*['"])([^'"\s>]+)/i);
-          if (m && /^https?:/i.test(m[1])) {
-            finish(m[1]);
-            return;
+          var body = String(r.responseText || '');
+          var patterns = [
+            /(?:URL|url)=['"]?(https?:\/\/[^'"\s>]+)/i,
+            /location\.(?:href|replace)\s*[=(]\s*['"](https?:\/\/[^'"]+)/i,
+            /window\.location\s*=\s*['"](https?:\/\/[^'"]+)/i,
+            /content=["']0;\s*url=(https?:\/\/[^"']+)/i,
+            /"replaceUrl"\s*:\s*"(https?:\/\/[^"]+)"/i,
+            /"targetUrl"\s*:\s*"(https?:\/\/[^"]+)"/i,
+            /href=["'](https?:\/\/[^"']+)["'][^>]*>\s*(?:点击访问|继续访问|跳转)/i
+          ];
+          for (var pi = 0; pi < patterns.length; pi++) {
+            var m = body.match(patterns[pi]);
+            if (m && m[1] && /^https?:/i.test(m[1])) {
+              finish(safeDecode(m[1]));
+              return;
+            }
           }
           finish('');
         },
@@ -1348,7 +1474,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
           var a = q1(box, ['a.result__a', 'a[href]']);
           if (!a) continue;
           var url = abs(a.getAttribute('href'), base || 'https://duckduckgo.com');
-          url = unwrapKnown(url);
+          url = unwrapDeep(url);
           if (!/^https?:/i.test(url)) continue;
           var sn = q1(box, ['.result__snippet']);
           out.push({ title: text(a), url: url, snippet: sn ? text(sn) : '' });
@@ -1379,7 +1505,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
           var a = q1(box, ['h3 a[href]', 'a[href]']);
           if (!a) continue;
           var url = abs(a.getAttribute('href'), base || 'https://search.yahoo.com');
-          url = unwrapKnown(url);
+          url = unwrapDeep(url);
           if (!/^https?:/i.test(url)) continue;
           var sn = q1(box, ['.compText', '.aAbs', 'p']);
           out.push({
@@ -1786,7 +1912,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
     cfg.aggLimit = Math.min(30, Math.max(5, parseInt(cfg.aggLimit, 10) || 10));
     if (!/^[A-Za-z0-9+]+$/.test(String(cfg.hotkey))) cfg.hotkey = DEFAULTS.hotkey;
     cfg.lang = CUR_LANG;   // 语言以 mes-lang 存的那份为准
-    ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy',
+    ['adsFilter', 'highlight', 'unredirect', 'clean', 'hotkeyOn', 'riskFilter', 'freeCopy', 'protectRedirect', 'protectHijack',
       'favicon', 'counter', 'keywordFilterOn', 'autoPager', 'railOn', 'aggGroup', 'directJump', 'blockOn', 'subsWifiOnly',
       'pagerAll'].forEach(function (key) {
       cfg[key] = !(cfg[key] === false || cfg[key] === '0' || cfg[key] === 0 || cfg[key] === 'false');
@@ -1978,10 +2104,10 @@ PCP.bindHotkey('Ctrl+Alt+S');
       '.mes-flag-risk{background:#ff4d4f;color:#fff;box-shadow:0 0 0 2px rgba(255,77,79,.25)}',
       '.mes-flag-block{background:rgba(150,150,150,.9);color:#fff}',
       // 每条结果右下角的「拉黑本站」
-      '.mes-blk-add{display:inline-block;float:right;margin:6px 0 0 8px;padding:1px 7px;border:1px solid rgba(255,120,120,.45);border-radius:6px;background:rgba(255,120,120,.10);color:#d4574f;font:11px/16px -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;opacity:.34;transition:opacity .12s}',
+      '.mes-blk-add{display:inline-block;float:right;margin:6px 0 0 8px;padding:1px 7px;border:1px solid var(--mes-blk-border,rgba(255,120,120,.45));border-radius:6px;background:var(--mes-blk-bg,rgba(255,120,120,.10));color:var(--mes-blk-fg,#d4574f);font:11px/16px -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;opacity:.34;transition:opacity .12s,color .12s,background .12s}',
       '[data-mes-blk-btn]:hover>.mes-blk-add,.mes-blk-add:hover,.mes-blk-add:focus{opacity:1}',
-      '.mes-blk-add:hover{background:rgba(255,120,120,.22);color:#c0392b}',
-      'html.mes-dark .mes-blk-add{color:#ffb3a8;border-color:rgba(255,120,120,.5);background:rgba(255,120,120,.14)}',
+      '.mes-blk-add:hover{background:var(--mes-blk-bg-hover,rgba(255,120,120,.22));color:var(--mes-blk-fg-hover,#c0392b)}',
+      'html.mes-dark .mes-blk-add{color:var(--mes-blk-fg,#ffb3a8);border-color:var(--mes-blk-border,rgba(255,120,120,.5));background:var(--mes-blk-bg,rgba(255,120,120,.14))}',
       '#mes-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);z-index:2147483600;max-width:80vw;padding:8px 14px;border-radius:10px;background:rgba(28,32,40,.94);color:#f0f3f8;font:12px/1.5 -apple-system,"Microsoft YaHei",sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}',
       '#mes-toast.on{opacity:1;transform:translate(-50%,0)}',
       'body[data-mes-clean] a[href]{text-decoration:none!important}',
@@ -2122,7 +2248,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
       // 同一个链接只解析一次，页面反复变动时不重复构造 URL
       if (anchorSeen && anchorSeen.get(a) === href) continue;
       if (anchorSeen) anchorSeen.set(a, href);
-      var now = unwrapKnown(href);
+      var now = unwrapDeep(href);
       if (now !== href) {
         a.href = now;
         a.title = now;
@@ -2398,7 +2524,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
       if (!a) continue;
       var href = a.getAttribute('href') || '';
       if (!/^https?:\/\//i.test(href)) continue;
-      var reason = assessRisk(unwrapKnown(href));
+      var reason = assessRisk(unwrapDeep(href));
       if (!reason) continue;
       b.setAttribute('data-mes-risk', reason);
       b.setAttribute('data-mes-risk-title', '1');
@@ -2435,7 +2561,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
     var href = a.getAttribute('href') || '';
     if (!/^https?:\/\//i.test(href)) return '';
     try {
-      return new URL(unwrapKnown(href)).hostname.toLowerCase();
+      return new URL(unwrapDeep(href)).hostname.toLowerCase();
     } catch (e) {
       return '';
     }
@@ -2448,7 +2574,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
     var href = a.getAttribute('href') || '';
     if (!href) return '';
     try {
-      return unwrapKnown(abs(href, location.href));
+      return unwrapDeep(abs(href, location.href));
     } catch (e) {
       return href;
     }
@@ -2880,7 +3006,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
       var full = abs(href, location.href);
       if (full) {
         urls.push(full);
-        var un = unwrapKnown(full);
+        var un = unwrapDeep(full);
         if (un && un !== full) urls.push(un);
       }
     }
@@ -3799,6 +3925,37 @@ PCP.bindHotkey('Ctrl+Alt+S');
   }
 
   // 面板主题：只切换 Shadow DOM 里的配色，不影响宿主页面
+  function hexToRgb(hex) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (h.length !== 6) return null;
+    var n = parseInt(h, 16);
+    if (isNaN(n)) return null;
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function applyBlkColor() {
+    var c = /^#[0-9a-f]{6}$/i.test(cfg.blkColor || '') ? cfg.blkColor : (DEFAULTS.blkColor || '#e0857d');
+    var rgb = hexToRgb(c) || { r: 224, g: 133, b: 125 };
+    var fg = c;
+    var bg = 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',.12)';
+    var bgHover = 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',.26)';
+    var border = 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',.48)';
+    var fgHover = c;
+    var targets = [];
+    try { if (document.documentElement) targets.push(document.documentElement); } catch (e) {}
+    try { if (ui && ui.root) targets.push(ui.root); } catch (e) {}
+    try { if (ui && ui.panel) targets.push(ui.panel); } catch (e) {}
+    for (var i = 0; i < targets.length; i++) {
+      try {
+        targets[i].style.setProperty('--mes-blk-fg', fg);
+        targets[i].style.setProperty('--mes-blk-fg-hover', fgHover);
+        targets[i].style.setProperty('--mes-blk-bg', bg);
+        targets[i].style.setProperty('--mes-blk-bg-hover', bgHover);
+        targets[i].style.setProperty('--mes-blk-border', border);
+      } catch (e) {}
+    }
+  }
+
   function applyPanelTheme() {
     if (!ui || !ui.host) return;
     ui.host.classList.toggle('mes-light', cfg.panelTheme === 'light');
@@ -3928,6 +4085,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
       layer.parentNode.removeChild(layer);
     }
     applyHlColor();
+    applyBlkColor();
   }
 
   // 聚合结果列数：窄屏回落单列，多列时同步加宽面板
@@ -4078,8 +4236,8 @@ PCP.bindHotkey('Ctrl+Alt+S');
     '.mes-flag-risk{background:#ff4d4f;color:#fff}',
     '.mes-flag-block{background:rgba(150,150,150,.75);color:#fff}',
     '.mes-item-risky{box-shadow:inset 3px 0 0 rgba(255,77,79,.85)}',
-    '.mes-blk-add-mini{flex:0 0 auto;width:20px;height:20px;margin-top:1px;border:1px solid rgba(255,120,120,.4);border-radius:6px;background:rgba(255,120,120,.10);color:#e0857d;font:12px/1 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;padding:0;opacity:.55;transition:opacity .12s}',
-    '.mes-blk-add-mini:hover,.mes-blk-add-mini:focus{opacity:1;background:rgba(255,120,120,.24);color:#ff9a8a}',
+    '.mes-blk-add-mini{flex:0 0 auto;width:20px;height:20px;margin-top:1px;border:1px solid var(--mes-blk-border,rgba(255,120,120,.4));border-radius:6px;background:var(--mes-blk-bg,rgba(255,120,120,.10));color:var(--mes-blk-fg,#e0857d);font:12px/1 -apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;padding:0;opacity:.55;transition:opacity .12s,color .12s,background .12s}',
+    '.mes-blk-add-mini:hover,.mes-blk-add-mini:focus{opacity:1;background:var(--mes-blk-bg-hover,rgba(255,120,120,.24));color:var(--mes-blk-fg-hover,#ff9a8a)}',
     '.mes-hl,.mes-item .mes-hl{background:var(--mes-hl-bg,rgba(255,214,102,.5));color:var(--mes-hl-fg,inherit);border-radius:2px;padding:0 1px}',
     '.mes-agg-blk-note{grid-column:1/-1;margin:0 0 2px}',
     '.mes-agg-sec{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:16px 0 4px;padding:0 2px;font:12px/1.4 -apple-system,"Microsoft YaHei",sans-serif;color:#9aa3b4}',
@@ -4751,12 +4909,35 @@ PCP.bindHotkey('Ctrl+Alt+S');
     });
     hlReset.addEventListener('click', function () {
       cfg.hlColor = DEFAULTS.hlColor;
+      cfg.blkColor = DEFAULTS.blkColor || '#e0857d';
       hlColor.value = cfg.hlColor;
+      try { blkColor.value = /^#[0-9a-f]{6}$/i.test(cfg.blkColor||'') ? cfg.blkColor : (DEFAULTS.blkColor||'#e0857d'); } catch(e) {}
       saveCfg();
       applyHlColor();
       if (cfg.highlight) applySerpFeatures(true);
     });
     var hlPick = el('div', { class: 'mes-hl-pick' }, [hlColor, hlReset]);
+
+    var blkColor = el('input', {
+      type: 'color',
+      id: 'mes-blk-color',
+      title: L('拉黑本站按钮颜色', 'Block-site button color')
+    });
+    blkColor.value = /^#[0-9a-f]{6}$/i.test(cfg.blkColor || '') ? cfg.blkColor : (DEFAULTS.blkColor || '#e0857d');
+    blkColor.addEventListener('input', function () {
+      cfg.blkColor = blkColor.value;
+      saveCfg();
+      applyBlkColor();
+    });
+    var blkReset = el('button', { type: 'button', class: 'mes-btn', text: L('重置', 'Reset'), title: L('恢复默认拉黑色', 'Reset block color') });
+    blkReset.addEventListener('click', function () {
+      cfg.blkColor = DEFAULTS.blkColor || '#e0857d';
+      blkColor.value = cfg.blkColor;
+      saveCfg();
+      applyBlkColor();
+    });
+    var blkPick = el('div', { class: 'mes-hl-pick' }, [blkColor, blkReset]);
+
 
     var blkRulesInput = el('textarea', {
       class: 'mes-input',
@@ -5181,8 +5362,10 @@ PCP.bindHotkey('Ctrl+Alt+S');
       toggleRow('隐藏搜索广告', '按引擎屏蔽推广与广告块', 'adsFilter'),
       toggleRow('关键词高亮', '在结果标题和摘要里标出搜索词', 'highlight'),
       row('关键词高亮颜色', '高亮底色，点右侧色块自选', hlPick),
+      row('拉黑本站颜色', '搜索结果与聚合里「拉黑本站」按钮的主色', blkPick),
       toggleRow('还原跳转链接', 'Google/Bing/百度等跳转还原为真实地址', 'unredirect'),
       toggleRow('清爽模式', '去掉链接下划线，悬停才显示', 'clean'),
+      /* 拉黑色设置行在下方 blockColorRow */
       toggleRow('危险域名拦截', '隐藏可疑结果，顶部提示条可展开', 'riskFilter'),
       row('自定义黑名单', '逗号分隔，支持子域与 *. 写法', riskInput),
       row('白名单放行', '命中的域名不拦截', allowInput),
@@ -5219,6 +5402,8 @@ PCP.bindHotkey('Ctrl+Alt+S');
       toggleRow('聚合结果按引擎分区', '聚合时把各引擎结果分块展示，块头标注引擎与条数', 'aggGroup'),
       el('div', { class: 'mes-sec', text: '页面工具' }),
       toggleRow('外链直达', '知乎/CSDN/掘金/微博等中继页直接跳转', 'directJump'),
+      toggleRow('拦截可疑跳转', '无点击时的跨站 location/open/meta 跳转先拦下', 'protectRedirect'),
+      toggleRow('防点击劫持', '大面积透明浮层自动禁用点击，保护图片与正文', 'protectHijack'),
       toggleRow('解除复制限制', '放开选中，放行复制/剪切/右键', 'freeCopy'),
       el('div', { class: 'mes-sec', text: '自定义引擎' }),
       el('div', { class: 'mes-form' }, [cName, cUrl, cAdd]),
@@ -5527,7 +5712,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
           seen[k] = true;
           return true;
         }).slice(0, limit).map(function (it) {
-          it.url = unwrapKnown(it.url);
+          it.url = unwrapDeep(it.url);
           it.engine = e;
           return it;
         });
@@ -5909,6 +6094,321 @@ PCP.bindHotkey('Ctrl+Alt+S');
     return SENSITIVE_HOST_RE.test(host);
   }
 
+
+  /* ------------------------------------------------------------------ *
+   * 安全防护：恶意重定向拦截 + 图片/文字点击劫持防护
+   * ------------------------------------------------------------------ */
+
+  var REDIR_GUARD = {
+    armed: false,
+    lastAllow: 0,
+    hits: 0,
+    noteEl: null
+  };
+  var HIJACK_GUARD = {
+    timer: null,
+    observer: null,
+    marked: 0
+  };
+
+  function protectOn() {
+    return !!(cfg && cfg.enabled && cfg.protectRedirect !== false);
+  }
+  function hijackOn() {
+    return !!(cfg && cfg.enabled && cfg.protectHijack !== false);
+  }
+
+  function showProtectToast(msg) {
+    try {
+      if (typeof toast === 'function') toast(msg);
+      else if (typeof console !== 'undefined') console.info('[MES protect]', msg);
+    } catch (e) {}
+  }
+
+  function isUserGestureRecent() {
+    // 用户点击/按键后短时间内的跳转视为主动行为
+    return (Date.now() - (REDIR_GUARD.lastAllow || 0)) < 2500;
+  }
+
+  function markUserGesture() {
+    REDIR_GUARD.lastAllow = Date.now();
+  }
+
+  function isSameSiteNav(url) {
+    try {
+      var u = new URL(url, location.href);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return true; // 非 http 交给浏览器
+      if (u.hostname === location.hostname) return true;
+      // 同注册域粗判（简单后缀）
+      var a = location.hostname.replace(/^www\./, '').split('.');
+      var b = u.hostname.replace(/^www\./, '').split('.');
+      if (a.length >= 2 && b.length >= 2 && a.slice(-2).join('.') === b.slice(-2).join('.')) return true;
+    } catch (e) {
+      return false;
+    }
+    return false;
+  }
+
+  function isSuspiciousRedirect(url) {
+    if (!url) return false;
+    try {
+      var u = new URL(url, location.href);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+      if (isSameSiteNav(u.href)) return false;
+      // 与当前页完全不同源且非用户手势 → 可疑
+      if (isUserGestureRecent()) return false;
+      // 风险后缀 / IP / punycode
+      var host = u.hostname.toLowerCase();
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return true;
+      if (/(^|\.)xn--/.test(host)) return true;
+      try {
+        if (typeof assessRisk === 'function') {
+          var r = assessRisk(u.href);
+          if (r) return true;
+        }
+      } catch (e) {}
+      return true; // 跨站且无近期手势：一律先拦，避免强制跳走
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function blockRedirect(url, via) {
+    REDIR_GUARD.hits++;
+    var tip = L('已拦截可疑跳转', 'Blocked suspicious redirect', 'Redirection suspecte bloquée');
+    if (url) tip += '：' + String(url).slice(0, 120);
+    if (via) tip += ' (' + via + ')';
+    showProtectToast(tip);
+    try {
+      if (cfg && cfg.protectLog !== false) {
+        console.warn('[MES] redirect blocked via', via, url);
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function installRedirectGuard() {
+    if (REDIR_GUARD.armed || !protectOn()) return;
+    REDIR_GUARD.armed = true;
+
+    // 记录用户手势
+    ['pointerdown', 'click', 'keydown', 'touchstart'].forEach(function (ev) {
+      document.addEventListener(ev, markUserGesture, true);
+    });
+
+    // 拦截 location.assign / replace
+    try {
+      var loc = window.location;
+      var rawAssign = loc.assign.bind(loc);
+      var rawReplace = loc.replace.bind(loc);
+      loc.assign = function (url) {
+        if (protectOn() && isSuspiciousRedirect(url)) return blockRedirect(url, 'location.assign');
+        return rawAssign(url);
+      };
+      loc.replace = function (url) {
+        if (protectOn() && isSuspiciousRedirect(url)) return blockRedirect(url, 'location.replace');
+        return rawReplace(url);
+      };
+    } catch (e) { /* 部分浏览器 location 方法不可覆写 */ }
+
+    // 拦截 window.open 跨站（无手势）
+    try {
+      var rawOpen = window.open;
+      if (typeof rawOpen === 'function') {
+        window.open = function (url, name, specs) {
+          if (protectOn() && url && isSuspiciousRedirect(url)) {
+            blockRedirect(url, 'window.open');
+            return null;
+          }
+          return rawOpen.apply(window, arguments);
+        };
+      }
+    } catch (e) {}
+
+    // meta refresh 监控
+    function scrubMetaRefresh(root) {
+      if (!protectOn()) return;
+      var list = (root || document).querySelectorAll('meta[http-equiv="refresh"], meta[http-equiv="Refresh"]');
+      for (var i = 0; i < list.length; i++) {
+        var content = list[i].getAttribute('content') || '';
+        var m = content.match(/url\s*=\s*['"]?([^'"]+)/i);
+        var target = m ? m[1].trim() : '';
+        if (target && isSuspiciousRedirect(target)) {
+          try { list[i].parentNode && list[i].parentNode.removeChild(list[i]); } catch (e) {}
+          blockRedirect(target, 'meta-refresh');
+        }
+      }
+    }
+    scrubMetaRefresh(document);
+    try {
+      var mo = new MutationObserver(function (muts) {
+        if (!protectOn()) return;
+        for (var i = 0; i < muts.length; i++) {
+          var nodes = muts[i].addedNodes;
+          for (var j = 0; j < nodes.length; j++) {
+            var n = nodes[j];
+            if (n && n.nodeType === 1) {
+              if (n.tagName === 'META') scrubMetaRefresh(n.parentNode || document);
+              else if (n.querySelectorAll) scrubMetaRefresh(n);
+            }
+          }
+        }
+      });
+      mo.observe(document.documentElement, { childList: true, subtree: true });
+    } catch (e) {}
+
+    // beforeunload 不强制拦（体验差），只记日志
+  }
+
+  /* ---- 点击劫持：大面积透明可点层盖住正文/图片 ---- */
+
+  function isTransparentish(el) {
+    try {
+      var st = window.getComputedStyle(el);
+      if (!st) return false;
+      if (st.pointerEvents === 'none') return false;
+      if (st.visibility === 'hidden' || st.display === 'none') return false;
+      var op = parseFloat(st.opacity);
+      if (!isNaN(op) && op < 0.12) return true;
+      var bg = st.backgroundColor || '';
+      var m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+      if (m) {
+        var a = m[4] !== undefined ? parseFloat(m[4]) : 1;
+        if (a < 0.08) return true;
+      }
+      // 自身无文字、子节点几乎无可见文本
+      var t = (el.innerText || '').replace(/\s+/g, '');
+      if (t.length <= 1 && (op < 0.35 || (m && parseFloat(m[4] || '1') < 0.2))) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function coversViewport(el) {
+    try {
+      var r = el.getBoundingClientRect();
+      var vw = window.innerWidth || document.documentElement.clientWidth || 0;
+      var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+      if (vw < 100 || vh < 100) return false;
+      var area = Math.max(0, r.width) * Math.max(0, r.height);
+      var vp = vw * vh;
+      // 覆盖超过视口 35%，或几乎铺满宽且高度过半
+      if (area >= vp * 0.35) return true;
+      if (r.width >= vw * 0.85 && r.height >= vh * 0.45) return true;
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isMesOwn(el) {
+    try {
+      if (!el || !el.closest) return false;
+      if (el.closest('#mes-host, .mes-panel, .mes-fab, .mes-rail, #mes-paused, .pcp-mount, .mp-tools')) return true;
+      if (el.id && String(el.id).indexOf('mes-') === 0) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function neutralizeHijack(el, reason) {
+    if (!el || el.getAttribute('data-mes-hijack') === '1') return;
+    try {
+      el.setAttribute('data-mes-hijack', '1');
+      el.setAttribute('data-mes-hijack-why', reason || '');
+      el.style.setProperty('pointer-events', 'none', 'important');
+      // 不强制隐藏，避免误伤真实半透明 UI；仅断点击
+      HIJACK_GUARD.marked++;
+      if (HIJACK_GUARD.marked <= 3) {
+        showProtectToast(L('已解除可疑点击层', 'Neutralized click-jack layer', 'Couche de détournement neutralisée'));
+      }
+    } catch (e) {}
+  }
+
+  function scanClickjack() {
+    if (!hijackOn() || !document.body) return 0;
+    var found = 0;
+    var nodes = document.body.querySelectorAll('a, button, div, span, section, aside, overlay, .mask, .modal, [class*="mask"], [class*="overlay"], [class*="popup"]');
+    var limit = Math.min(nodes.length, 400);
+    for (var i = 0; i < limit; i++) {
+      var el = nodes[i];
+      if (isMesOwn(el)) continue;
+      if (el.getAttribute('data-mes-hijack') === '1') continue;
+      // 固定/绝对定位的大层更可疑
+      var st;
+      try { st = window.getComputedStyle(el); } catch (e) { continue; }
+      if (!st) continue;
+      var pos = st.position;
+      if (pos !== 'fixed' && pos !== 'absolute' && pos !== 'sticky') continue;
+      if (!coversViewport(el)) continue;
+      // 透明或近透明、或空壳大链接
+      var tag = (el.tagName || '').toLowerCase();
+      var href = tag === 'a' ? (el.getAttribute('href') || '') : '';
+      var suspicious = isTransparentish(el);
+      if (!suspicious && tag === 'a' && coversViewport(el)) {
+        // 全屏大链接即使不透明也高度可疑
+        suspicious = true;
+      }
+      if (!suspicious) continue;
+      // 若盖在图片或正文上
+      neutralizeHijack(el, href || pos);
+      found++;
+      if (found >= 12) break;
+    }
+    // 单独检查：嵌在图上的空 <a> 铺满
+    var imgs = document.body.querySelectorAll('img');
+    var imax = Math.min(imgs.length, 80);
+    for (var j = 0; j < imax; j++) {
+      var img = imgs[j];
+      if (isMesOwn(img)) continue;
+      var p = img.parentElement;
+      if (!p || (p.tagName || '').toLowerCase() !== 'a') continue;
+      if (p.getAttribute('data-mes-hijack') === '1') continue;
+      try {
+        var ir = img.getBoundingClientRect();
+        var ar = p.getBoundingClientRect();
+        if (ir.width < 80 || ir.height < 80) continue;
+        // 父链接几乎只有这张图且链接指向外部
+        var href2 = p.getAttribute('href') || '';
+        if (!href2 || href2 === '#' || href2.indexOf('javascript:') === 0) {
+          // 空/伪链接盖图
+          if (Math.abs(ar.width - ir.width) < 8 && Math.abs(ar.height - ir.height) < 8) {
+            // 可能是正常图片链接，不处理
+            continue;
+          }
+        }
+      } catch (e) {}
+    }
+    return found;
+  }
+
+  function installHijackGuard() {
+    if (!hijackOn()) return;
+    scanClickjack();
+    if (HIJACK_GUARD.timer) return;
+    HIJACK_GUARD.timer = setInterval(function () {
+      if (!hijackOn()) return;
+      scanClickjack();
+    }, 2200);
+    try {
+      if (!HIJACK_GUARD.observer) {
+        HIJACK_GUARD.observer = new MutationObserver(function () {
+          if (!hijackOn()) return;
+          if (HIJACK_GUARD._defer) return;
+          HIJACK_GUARD._defer = setTimeout(function () {
+            HIJACK_GUARD._defer = null;
+            scanClickjack();
+          }, 400);
+        });
+        HIJACK_GUARD.observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+      }
+    } catch (e) {}
+  }
+
+  function installProtections() {
+    try { installRedirectGuard(); } catch (e) {}
+    try { installHijackGuard(); } catch (e) {}
+  }
+
+
   function shouldSkipPage() {
     try {
       if (!/^https?:$/.test(location.protocol)) return true;
@@ -6017,6 +6517,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
     }
     hidePausedChip();
     if (shouldSkipPage()) return;
+    try { installProtections(); } catch (e) {}
     if (autoDirectJump()) return;
     if (!buildUI()) return;
     installMenuCommands();

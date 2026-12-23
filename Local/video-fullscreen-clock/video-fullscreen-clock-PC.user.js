@@ -4,17 +4,17 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.3.2
+// @version      11.2.0.3.3
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.2.0.3.3 炫彩渐变字配色与剧集脚本对齐：加密七彩色阶并新增光谱/糖果/深海/森林/烈焰/冰晶/马卡龙/赛博/玫瑰/热带/葡萄/岩浆/薄荷共 18 套
 // @changelog   2026-12-22 11.2.0.3.2 底部多时区条只在普通网页页面显示：标准全屏与站内播放器伪全屏（铺满视口/全屏 class）下均隐藏，电脑版与手机版同规则
 // @changelog   2026-12-22 11.2.0.3.1 星期显示改为全称（星期三）；天气与温度之间去掉顿号、以空格相连（晴 23°）；独立信息页节日/节气/数九数伏无条件取值，不再跟随主时钟开关
 // @changelog   2026-12-22 11.2.0.3.0 设置面板各分区改为可折叠/展开下拉条（details/summary），默认折叠，标题行点击切换，右侧箭头指示开合
 // @changelog   2026-12-22 11.2.0.2.16 独立信息页不跟随主时钟勾选：每个写入时区的日期、星期、农历、节日、节气、数九数伏、天气、时间全部无条件显示，独立页开启时也拉取天气
-// @changelog   2026-12-22 11.2.0.2.15 面板新增独立信息页开关：开启后在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间，关闭即关闭该页
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -144,11 +144,25 @@
     // 时间文字画成多色渐变：第一层渐变按 text 裁切只染字芯，第二层透明占位层按 border-box，
     // 这样元素自己的 backgroundColor（时间条底色）仍然铺满整条，不会被一起裁进字里。
     const RAINBOW_PALETTES = {
-        rainbow: { name: "七彩", stops: ["#ff2d55", "#ff9f0a", "#ffd60a", "#32d74b", "#0a84ff", "#5e5ce6", "#ff2d55"] },
-        neon: { name: "霓虹", stops: ["#00e5ff", "#00ff9d", "#c6ff00", "#ff00d4", "#00e5ff"] },
-        aurora: { name: "极光", stops: ["#00c6ff", "#7f5bff", "#00ffc6", "#d6f7ff", "#00c6ff"] },
-        sunset: { name: "晚霞", stops: ["#ff512f", "#f09819", "#ffd194", "#ff7a45", "#ff512f"] },
-        gold: { name: "流金", stops: ["#ffe259", "#ffa751", "#ffd86f", "#c99700", "#ffe259"] },
+        // 与剧集脚本对齐：色停更密 + 18 套配色
+        rainbow: { name: "七彩", stops: ["#ff1744", "#ff6d00", "#ffd600", "#00e676", "#00e5ff", "#2979ff", "#d500f9", "#ff1744"] },
+        spectrum: { name: "光谱", stops: ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#00acc1", "#1e88e5", "#8e24aa", "#e53935"] },
+        neon: { name: "霓虹", stops: ["#00e5ff", "#00ff9d", "#c6ff00", "#ffea00", "#ff00d4", "#7c4dff", "#00e5ff"] },
+        aurora: { name: "极光", stops: ["#00c6ff", "#5b8cff", "#7f5bff", "#b388ff", "#00ffc6", "#64ffda", "#00c6ff"] },
+        sunset: { name: "晚霞", stops: ["#ff1744", "#ff512f", "#ff8a00", "#f09819", "#ffd194", "#ff6b9d", "#ff1744"] },
+        gold: { name: "流金", stops: ["#fff8e1", "#ffe259", "#ffd86f", "#ffa751", "#c99700", "#ffb300", "#fff8e1"] },
+        candy: { name: "糖果", stops: ["#ff80ab", "#ff4081", "#ea80fc", "#b388ff", "#82b1ff", "#80d8ff", "#ff80ab"] },
+        ocean: { name: "深海", stops: ["#01579b", "#0277bd", "#00b0ff", "#18ffff", "#00e5a8", "#004d40", "#01579b"] },
+        forest: { name: "森林", stops: ["#1b5e20", "#43a047", "#aeea00", "#c6ff00", "#69f0ae", "#00695c", "#1b5e20"] },
+        fire: { name: "烈焰", stops: ["#b71c1c", "#e53935", "#ff6d00", "#ffab00", "#ffea00", "#ff3d00", "#b71c1c"] },
+        ice: { name: "冰晶", stops: ["#e3f2fd", "#90caf9", "#40c4ff", "#18ffff", "#b388ff", "#e1bee7", "#e3f2fd"] },
+        pastel: { name: "马卡龙", stops: ["#ffcdd2", "#f8bbd0", "#e1bee7", "#c5cae9", "#b2ebf2", "#c8e6c9", "#fff9c4", "#ffcdd2"] },
+        cyber: { name: "赛博", stops: ["#00f0ff", "#00ff9f", "#bd00ff", "#ff00e5", "#00f0ff"] },
+        rose: { name: "玫瑰", stops: ["#ffc1e3", "#ff80ab", "#f50057", "#c51162", "#ff8a80", "#ffc1e3"] },
+        tropical: { name: "热带", stops: ["#ff6f00", "#ffab00", "#00e676", "#1de9b6", "#00b0ff", "#ea80fc", "#ff6f00"] },
+        grape: { name: "葡萄", stops: ["#4a148c", "#7b1fa2", "#ce93d8", "#ea80fc", "#5c6bc0", "#4a148c"] },
+        magma: { name: "岩浆", stops: ["#3e2723", "#bf360c", "#ff6f00", "#ffd600", "#ff3d00", "#3e2723"] },
+        mint: { name: "薄荷", stops: ["#e0f7fa", "#80deea", "#26a69a", "#69f0ae", "#b2ff59", "#e0f7fa"] },
     };
 
     function rainbowGradientCss() {
@@ -172,7 +186,7 @@
         "  color: transparent !important;",
         "  -webkit-text-fill-color: transparent !important;",
         "  text-shadow: none !important;",
-        "  animation: vtc-rainbow-flow 6s linear infinite !important;",
+        "  animation: vtc-rainbow-flow 7.2s linear infinite !important;",
         "  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.75));",
         "}",
         "@keyframes vtc-rainbow-flow {",
@@ -390,6 +404,19 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "rb.aurora": "极光",
             "rb.sunset": "晚霞",
             "rb.gold": "流金",
+            "rb.spectrum": "光谱",
+            "rb.candy": "糖果",
+            "rb.ocean": "深海",
+            "rb.forest": "森林",
+            "rb.fire": "烈焰",
+            "rb.ice": "冰晶",
+            "rb.pastel": "马卡龙",
+            "rb.cyber": "赛博",
+            "rb.rose": "玫瑰",
+            "rb.tropical": "热带",
+            "rb.grape": "葡萄",
+            "rb.magma": "岩浆",
+            "rb.mint": "薄荷",
             "b.save": "保存",
             "b.close": "关闭",
             "b.reset": "重置",
@@ -527,6 +554,7 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "rb.aurora": "Aurora",
             "rb.sunset": "Sunset",
             "rb.gold": "Gold",
+            "rb.spectrum": "Spectrum",
             "b.save": "Save",
             "b.close": "Close",
             "b.reset": "Reset",
@@ -664,6 +692,19 @@ let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工�
             "rb.aurora": "Aurore",
             "rb.sunset": "Crépuscule",
             "rb.gold": "Or fondu",
+            "rb.spectrum": "光谱",
+            "rb.candy": "糖果",
+            "rb.ocean": "深海",
+            "rb.forest": "森林",
+            "rb.fire": "烈焰",
+            "rb.ice": "冰晶",
+            "rb.pastel": "马卡龙",
+            "rb.cyber": "赛博",
+            "rb.rose": "玫瑰",
+            "rb.tropical": "热带",
+            "rb.grape": "葡萄",
+            "rb.magma": "岩浆",
+            "rb.mint": "薄荷",
             "b.save": "Enregistrer",
             "b.close": "Fermer",
             "b.reset": "Réinitialiser",
@@ -1632,7 +1673,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             <label title="整体透明度(范围0-1,可以为小数)" data-i18n="c.global" data-i18n-title="c.global.t">全局透明度💬：</label><input type="number" name="opacity" id="vts-opacity"
                 class="vts-input-number" step="0.05" min="0" max="1" value="0.85"><br>
             <label title="把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」" data-i18n-title="c.rainbow.t"><input type="checkbox" name="rainbow" id="vts-rainbow"> <span data-i18n="c.rainbow">炫彩渐变字</span></label>
-            <select id="vts-rainbow-style" class="vts-input"><option value="rainbow" data-i18n="rb.rainbow">七彩</option><option value="neon" data-i18n="rb.neon">霓虹</option><option value="aurora" data-i18n="rb.aurora">极光</option><option value="sunset" data-i18n="rb.sunset">晚霞</option><option value="gold" data-i18n="rb.gold">流金</option></select><br>
+            <select id="vts-rainbow-style" class="vts-input"><option value="rainbow" data-i18n="rb.rainbow">七彩</option><option value="spectrum" data-i18n="rb.spectrum">光谱</option><option value="neon" data-i18n="rb.neon">霓虹</option><option value="aurora" data-i18n="rb.aurora">极光</option><option value="sunset" data-i18n="rb.sunset">晚霞</option><option value="gold" data-i18n="rb.gold">流金</option><option value="candy" data-i18n="rb.candy">糖果</option><option value="ocean" data-i18n="rb.ocean">深海</option><option value="forest" data-i18n="rb.forest">森林</option><option value="fire" data-i18n="rb.fire">烈焰</option><option value="ice" data-i18n="rb.ice">冰晶</option><option value="pastel" data-i18n="rb.pastel">马卡龙</option><option value="cyber" data-i18n="rb.cyber">赛博</option><option value="rose" data-i18n="rb.rose">玫瑰</option><option value="tropical" data-i18n="rb.tropical">热带</option><option value="grape" data-i18n="rb.grape">葡萄</option><option value="magma" data-i18n="rb.magma">岩浆</option><option value="mint" data-i18n="rb.mint">薄荷</option></select><br>
         </details>
     </div>
     <div id="vts-submit">
@@ -1840,7 +1881,23 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-stroke-color").value = strokeColor.substring(0,7);
         settingBox.querySelector("#vts-stroke-opacity").value = parseInt(strokeColor.substring(7),16);
         settingBox.querySelector("#vts-rainbow").checked = !!rainbowText;
-        settingBox.querySelector("#vts-rainbow-style").value = RAINBOW_PALETTES[rainbowStyle] ? rainbowStyle : "rainbow";
+                (function () {
+            var sel = settingBox.querySelector("#vts-rainbow-style");
+            if (!sel) return;
+            var cur = RAINBOW_PALETTES[rainbowStyle] ? rainbowStyle : "rainbow";
+            // 用调色板重建选项，保证与 RAINBOW_PALETTES 同步
+            if (sel.options.length < Object.keys(RAINBOW_PALETTES).length) {
+                sel.innerHTML = "";
+                Object.keys(RAINBOW_PALETTES).forEach(function (k) {
+                    var o = document.createElement("option");
+                    o.value = k;
+                    o.textContent = RAINBOW_PALETTES[k].name;
+                    sel.appendChild(o);
+                });
+            }
+            sel.value = cur;
+        })();
+
     }
 
     function radioChange(params,type) {
