@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.4.0
+// @version      11.9.0.4.4.1
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.9.0.4.4.1 YouTube 营销标签修复：【2026最新战争剧】等必剥；标签后「剧名 04 | 简介」优先取剧名+集数，不再把竖线后宣传语整段当标题
 // @changelog   2026-12-23 11.9.0.4.4.0 同侧剧名与集数/期数等后缀用 ☞（横排）/ ☟（竖排）占一字位分隔；标题内已有同类分隔符则不再重复插入
 // @changelog   2026-12-23 11.9.0.4.3.9 炫彩渐变字：七彩等色阶加密，新增光谱/糖果/深海/森林/烈焰/冰晶/马卡龙/赛博/玫瑰/热带/葡萄/岩浆/薄荷共 18 套配色
 // @changelog   2026-12-23 11.9.0.4.3.8 默认白名单写入独播库/多瑙/7喜/胖子/泥巴/老地方及 Prime/AppleTV+/Pluto/Tubi/Roku（与内置 isVideoHost 同步）
 // @changelog   2026-12-23 11.9.0.4.3.7 适配独播库/多瑙/7喜/胖子视频/泥巴(chinachuo)/老地方等苹果CMS系影院：白名单与标题尾巴
-// @changelog   2026-12-23 11.9.0.4.3.6 适配 Prime Video / Apple TV+ / Pluto TV / Tubi / Roku Channel：放行域名与标题尾巴；收窄 amazon 排除
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -4902,13 +4902,25 @@ generic: [
             const rest = (tagM[2] || '').trim();
             const isMeta = (typeof isMarketingBracketTag === 'function')
                 ? isMarketingBracketTag(tag)
-                : (/(\d{4}|最新|电影|電影|电视剧|预告|花絮|合集|HD|超清|4K|VIP|ENG\s*SUB|频道|影院|字幕|FULL\s*MOV)/i.test(tag) || isEnMarketingTag(tag));
+                : (/(\d{4}|最新|热播|熱播|电影|電影|电视剧|電視劇|战争剧|戰爭劇|网剧|预告|花絮|合集|HD|超清|4K|VIP|ENG\s*SUB|频道|影院|字幕|FULL\s*MOV)/i.test(tag) || isEnMarketingTag(tag));
             if (isMeta) {
                 src = rest || '';
-                // 标签后整段：剧情长句整句保留
+                // 标签后优先「剧名 + 集数 | 简介」；不要把竖线后宣传语整段塞进剧名
                 if (src) {
-                    const compact = (typeof compactPlotTitle === 'function') ? compactPlotTitle(src) : src;
-                    if (compact && compact.length >= 2) themeName = compact;
+                    const leadEp = src.match(/^([一-鿿A-Za-z0-9·•\s]{2,24}?)\s*0*(\d{1,3})\s*[|｜丨／/]/);
+                    if (leadEp) {
+                        const nm = leadEp[1].replace(/[\s\-—_]+$/g, '').trim();
+                        const n = parseInt(leadEp[2], 10);
+                        if (nm.length >= 2 && n >= 1 && n <= 800 && !(typeof isGenreOrMarketing === 'function' && isGenreOrMarketing(nm))) {
+                            themeName = nm + ' 第' + (n < 10 ? '0' + n : String(n)) + '集';
+                            src = themeName;
+                        }
+                    }
+                    if (!themeName) {
+                        const beforePipe = src.split(/\s*[|｜丨]\s*/)[0].trim();
+                        const compact = (typeof compactPlotTitle === 'function') ? compactPlotTitle(beforePipe || src) : (beforePipe || src);
+                        if (compact && compact.length >= 2) themeName = compact;
+                    }
                 }
             } else if (rest.length >= 4 && !/第\s*\d/.test(rest) && !/\bEP\s*\d/i.test(rest) && !/^[^\s|｜丨]{2,20}?\s*0*\d{1,3}\s*[|｜丨／/]/.test(rest)) {
                 if (!isGenreOrMarketing(tag)) themeName = tag;
@@ -5646,7 +5658,8 @@ generic: [
         if (isEnMarketingTag(t)) return true;
         // v12.8：年份+最新/类型 的标签（2026最新電影 / 2026最新戰爭電影）、「最新战争电影」
         const flatT = t.replace(/\s+/g, '');
-        if (/^\d{4}(?:最新|熱門|热门)?(?:战争|戰爭|动作|動作|犯罪|悬疑|喜剧|愛情|爱情|剧情|紀錄|纪录|动画|動畫|恐怖|科幻)?(?:电影|電影|大片|电视剧|電視劇|网剧|網劇|综艺|綜藝|动漫|動漫)?$/.test(flatT)) return true;
+        if (/^\d{4}(?:最新|熱門|热门|热门推荐|必看)?(?:战争|戰爭|动作|動作|犯罪|悬疑|喜剧|愛情|爱情|剧情|紀錄|纪录|动画|動畫|恐怖|科幻|枪战|槍戰)?(?:电影|電影|大片|电视剧|電視劇|网剧|網劇|战争剧|戰爭劇|连续剧|連續劇|剧|劇|综艺|綜藝|动漫|動漫)?$/.test(flatT)) return true;
+        if (/^(?:\d{4})?.{0,6}(?:最新|热播|熱播).{0,8}(?:剧|劇|电影|電影)$/.test(flatT) && flatT.length <= 16) return true;
         if (/^(?:最新|爆款|热播|熱播)?(?:战争|戰爭|动作|動作|犯罪|悬疑|喜剧|愛情|爱情|剧情|紀錄|纪录)?(?:电影|電影|大片|电视剧|電視劇)$/.test(flatT)) return true;
         if (GENRE_OR_MARKETING.test(t)) return true;
         // 「必看/推荐/热播」+ 类型词 整段也算营销（必看抗战经典剧）
@@ -6082,7 +6095,7 @@ generic: [
 
         // v12.8：先剥「【2026最新電影】」这类年份+类型标签（营销规则别把它当片名），营销感叹词也别当片名
         t = t
-            .replace(/[【\[][^】\]]{0,30}(?:\d{4}|最新|高清|超清|藍光|蓝光|4K|HD|中字|字幕|完整版|全集|合集|预告|花絮|解說|解说|推薦|推荐)[^】\]]{0,30}[】\]]/g, ' ')
+            .replace(/[【\[][^】\]]{0,36}(?:\d{4}|最新|热播|熱播|高清|超清|藍光|蓝光|4K|HD|中字|字幕|完整版|全集|合集|预告|花絮|解說|解说|推薦|推荐|战争剧|戰爭劇|网剧|電視劇|电视剧|电影|電影)[^】\]]{0,36}[】\]]/g, ' ')
             .replace(/[【\[]\s*(?:full|movie|moive|film|episode|episodes|drama|series|complete|hd|4k|1080p|720p|480p|official|trailer|teaser|clip|subtitled|eng\s*sub|dubbed|anime|cartoon|documentary|short|online|watch|free)(?:\s+(?:full|movie|moive|film|episode|hd|4k|1080p|720p|complete|series|official|trailer|sub|subtitled|dubbed|anime|short|clip|online|watch|free))*(?:\s*[·•・‧/\-]\s*[\u4e00-\u9fff]{1,8})?\s*[】\]]/gi, ' ')
             .replace(/[【\[]\s*(?:full\s*movies?|full\s*moive|complete\s*series|official\s*trailer)[^】\]]{0,20}[】\]]/gi, ' ')
             .replace(/[【\[]\s*[^】\]]{0,40}[】\]]/g, function (m) {
