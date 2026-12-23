@@ -5657,7 +5657,7 @@ generic: [
             episode = '第' + seM[1] + '季第' + parseInt(seM[2], 10) + (seM[3] || '集');
             t = t.replace(seM[0], ' ').replace(/\s+/g, ' ').trim();
         }
-        let epM = t.match(/第\s*0*(\d{1,4})\s*([集话期章])\s*([上下])?/);
+        let epM = t.match(/第\s*0*(\d{1,8})\s*([集话期章])\s*([上下])?/);
         if (!episode && epM) episode = '第' + parseInt(epM[1], 10) + epM[2] + (epM[3] || '');
         if (!episode) {
             // v6.8.65：EP7上 / EP7下 等综艺半集标记，保留「上/下」
@@ -5720,7 +5720,7 @@ generic: [
                 if (em) {
                     episode = 'EP' + parseInt(em[1], 10) + (em[2] || '');
                 } else {
-                    em = after.match(/^\s*第\s*0*(\d{1,4})\s*([集话期章])?\s*([上下])?/);
+                    em = after.match(/^\s*第\s*0*(\d{1,8})\s*([集话期章])?\s*([上下])?/);
                     if (em) episode = '第' + parseInt(em[1], 10) + (em[2] || '集') + (em[3] || '');
                     else {
                         em = after.match(/^\s*0*(\d{1,3})\b/);
