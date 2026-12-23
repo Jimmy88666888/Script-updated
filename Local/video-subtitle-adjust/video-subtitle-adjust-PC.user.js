@@ -635,9 +635,10 @@ PCP.bindHotkey('Ctrl+Alt+U');
             var __adapted = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|huaren\.live|szctv\.net|szctv\.com)$/i.test(__h);
             var __huarenPlayer = /(^|\.)(huaren\.live|szctv\.net|szctv\.com)$/i.test(__h) && (/\/Player\//i.test(__p) || /player/i.test(__p) || /\/play/i.test(__p));
             var __playerPath = /\/Player\//i.test(__p) || /\/player\//i.test(__p) || /play\./i.test(__p);
-            // 已适配站的 iframe（广告/嵌套）不跑；非适配播放器帧或华人播放器帧才跑
-            if (__adapted && !__huarenPlayer) return;
-            if (!__huarenPlayer && !__playerPath) {
+            // 已适配站的广告/嵌套 iframe 不跑；但本帧自带播放器表面或在父页铺得够大（跨域解析帧）仍放行
+            var __looksPlayer = (typeof vsaLooksLikePlayerFrame === 'function') && vsaLooksLikePlayerFrame();
+            if (__adapted && !__huarenPlayer && !__looksPlayer) return;
+            if (!__huarenPlayer && !__playerPath && !__looksPlayer) {
                 // 稍后 start 里若有大 video 仍可工作：先放行非适配帧，由 isBlockedHost 再挡
                 if (__adapted) return;
             }
