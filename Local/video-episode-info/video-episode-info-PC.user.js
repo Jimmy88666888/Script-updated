@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.2.99
+// @version      11.9.0.4.2.100
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.9.0.4.2.100 在场守卫探测同源播放器帧：顶层探测不到播放器时再进同源 iframe 查 video/播放器容器，修复爱奇艺等播放器壳在同源帧时被误判无播放器而收起剧名层；面板诊断补「显示链路」快照（可见性因子/标题层节点状态）
 // @changelog   2026-12-22 11.9.0.4.2.99 续集编号 Part N 不再误触发整块横排：Part 2 与 EP/季号同类，从外文单词判定中剥离，中文为主标题保持竖排并按竖排容量自动折列，避免误转横排后列满不折列
 // @changelog   2026-12-22 11.9.0.4.2.98 推荐/明星/评论/合规提示类板块标题统一过滤：新增子串噪声表，剧名 heads 与副标兜底都不再误取「猜你喜欢换一换/看过的人也爱看/相关明星/网络暴力有害信息/高能剧透社/乐迷评论」等；标题区多条命中时取互为前缀的最短干净剧名，播内整句小标题（剧名+日期+当期名）让位于区外短剧名；白名单补 zhiliangguan.com
 // @changelog   2026-12-22 11.9.0.4.2.97 乐视视频/PPTV 专用识别：乐视取播放器内剧名 juji_bar.j_jujiName（剥热映大片/为你推荐等板块名）；PPTV 取 aside-detail-title 干净剧名并清洗 _电视剧_高清在线观看-PP视频-原PPTV聚力视频 尾巴、剥更新周期尾词；两端站点白名单补 pptv.com
 // @changelog   2026-12-22 11.9.0.4.2.96 同步手机端：内置白名单（唐人街/VS/大地/欧乐/泥巴/Plex 等）、MacCMS/Plex 专用识别、欧乐 URL 集数、通用选择器与中文集数判定
-// @changelog   2026-12-22 11.9.0.4.2.95 专用分支按本站域名守卫：跨站不再拿标签标题整句兜底抢先返回，落回通用兜底由标题区干净剧名优先；收紧爱奇艺选择器、过滤「精彩短视频/猜你喜欢」等推荐板块名，不再把板块卡片标题当剧名
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
