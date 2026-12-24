@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.4.10
+// @version      11.9.0.4.4.12
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.9.0.4.4.12 设置面板「⑩ 备份」增加配置导出与云存储：导出全部、保存到网盘同步文件夹、从网盘文件夹导入、复制 JSON；同步修复双列主题渐变被 background-image:none 清掉
 // @changelog   2026-12-24 11.9.0.4.4.10 修复加深背景透明度后双列/多列间出现连片深色黑条：背景下沉到各列，外层透明、列间距透出视频
 // @changelog   2026-12-24 11.9.0.4.4.9 修复后台标签切集后标题闪一下永久透明：后台标签不再播放入场动画，rAF 未回补时超时兜底回显，重绘前纠正遗留的透明态
 // @changelog   2026-12-24 11.9.0.4.4.8 回退上两版双列背景下沉改动（导致标题闪一下后不显示），背景恢复外层整盒药丸，标题正常显示；悬浮按钮状态同步保留
 // @changelog   2026-12-23 11.9.0.4.4.5 悬浮按钮显隐三处状态同步：两套面板勾选双向对齐、菜单项文案随状态切换、页面按钮一致；隐藏后仍可从菜单/面板强制开回
-// @changelog   2026-12-23 11.9.0.4.4.4 修复 SPA 换集仍显示上一部标题：监听 pushState/popstate/YouTube 导航事件，换页立即清空缓存与浮层并加速重识别
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -962,8 +962,14 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     c.style.setProperty('text-shadow', 'none', 'important');
                     c.style.setProperty('filter', 'drop-shadow(0 2px 4px rgba(0,0,0,0.75))', 'important');
                 } else {
+                    // 主题渐变写在 background 简写里会落到 background-image；
+                    // 若再强制 background-image:none 会把渐变清掉，导致两侧/多列渐变色失效。
                     c.style.setProperty('background', bgStyle, 'important');
-                    c.style.setProperty('background-image', 'none', 'important');
+                    if (!/gradient\(/i.test(String(bgStyle || ''))) {
+                        c.style.setProperty('background-image', 'none', 'important');
+                    } else {
+                        try { c.style.removeProperty('background-image'); } catch (e) {}
+                    }
                     c.style.removeProperty('background-clip');
                     c.style.removeProperty('-webkit-background-clip');
                     c.style.removeProperty('color');
@@ -1380,6 +1386,125 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         data[siteStoreKey(merged.perSite)] = JSON.stringify(merged);
         data[KV_GLOBAL] = JSON.stringify(pickGlobal(merged));
         return { __backup: true, script: BACKUP_SCRIPT, kind: 'site', data: data };
+    }
+
+    // ============ 云存储（网盘同步文件夹）============
+    // 浏览器不提供通用「上传到云」API；用 File System Access 让用户选 OneDrive /
+    // Google Drive / Dropbox 等本地同步目录，客户端会自动上传。无该 API 时回退为下载。
+    function fullBackupBundle() {
+        return backupEnvelope('full', storedSnapshot());
+    }
+
+    function backupFileName(kind) {
+        const d = new Date();
+        const p = (n) => (n < 10 ? '0' : '') + n;
+        const stamp = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+        return kind === 'site'
+            ? ('episode-title-config-' + location.hostname + '-' + stamp + '.json')
+            : ('video-episode-info-full-' + stamp + '.json');
+    }
+
+    function copyTextFallback(text) {
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text);
+                return true;
+            }
+        } catch (e) {}
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.cssText = 'position:fixed;opacity:0;left:-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            return !!ok;
+        } catch (e) { return false; }
+    }
+
+    /** 保存 JSON 到用户所选路径（可指向网盘同步文件夹）；返回 Promise<string> 说明文案 */
+    function saveJsonToCloudFolder(name, obj) {
+        const text = typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2);
+        const blob = new Blob([text], { type: 'application/json' });
+        return new Promise(function (resolve) {
+            const fallback = function () {
+                try {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = name;
+                    a.style.display = 'none';
+                    (document.body || document.documentElement).appendChild(a);
+                    a.click();
+                    setTimeout(function () { try { URL.revokeObjectURL(url); a.remove(); } catch (e) {} }, 5000);
+                    resolve('已下载到本机（可手动移到 OneDrive / 坚果云 / 百度网盘同步目录）');
+                } catch (e) { resolve('导出失败：' + (e && e.message ? e.message : e)); }
+            };
+            let picker = null;
+            try { picker = window.showSaveFilePicker; } catch (e) { picker = null; }
+            if (typeof picker !== 'function') { fallback(); return; }
+            try {
+                picker.call(window, {
+                    suggestedName: name,
+                    types: [{ description: 'JSON 备份', accept: { 'application/json': ['.json'] } }]
+                }).then(function (h) {
+                    return h.createWritable().then(function (w) {
+                        return w.write(blob).then(function () { return w.close(); });
+                    });
+                }).then(function () {
+                    resolve('已保存到所选文件夹（若选的是网盘同步目录，客户端会自动上传）');
+                }).catch(function (e) {
+                    if (e && e.name === 'AbortError') resolve('已取消');
+                    else fallback();
+                });
+            } catch (e) { fallback(); }
+        });
+    }
+
+    /** 从用户所选文件读取文本（可从网盘同步文件夹打开） */
+    function openJsonFromCloudFolder() {
+        return new Promise(function (resolve, reject) {
+            let opener = null;
+            try { opener = window.showOpenFilePicker; } catch (e) { opener = null; }
+            if (typeof opener === 'function') {
+                opener.call(window, {
+                    multiple: false,
+                    types: [{ description: 'JSON 备份', accept: { 'application/json': ['.json'] } }]
+                }).then(function (handles) {
+                    const h = handles && handles[0];
+                    if (!h) { reject(new Error('cancelled')); return; }
+                    return h.getFile().then(function (f) { return f.text(); });
+                }).then(function (text) { resolve(text); })
+                  .catch(function (e) {
+                      if (e && e.name === 'AbortError') reject(new Error('cancelled'));
+                      else reject(e || new Error('open failed'));
+                  });
+                return;
+            }
+            const inp = document.createElement('input');
+            inp.type = 'file';
+            inp.accept = '.json,application/json';
+            inp.style.display = 'none';
+            inp.onchange = function () {
+                const f = inp.files && inp.files[0];
+                inp.remove();
+                if (!f) { reject(new Error('cancelled')); return; }
+                const reader = new FileReader();
+                reader.onload = function () { resolve(String(reader.result || '')); };
+                reader.onerror = function () { reject(new Error('read failed')); };
+                reader.readAsText(f);
+            };
+            (document.body || document.documentElement).appendChild(inp);
+            inp.click();
+        });
+    }
+
+    function applyBackupTextAndReload(text) {
+        const box = readBackupBox(JSON.parse(text));
+        const n = applyStoredSnapshot(box.data);
+        if (!n) throw new Error('empty');
+        return n;
     }
 
     // ============ 环境判断 ============
@@ -10868,12 +10993,23 @@ generic: [
                 <details class="ets-section">
                     <summary class="ets-section-title">⑩ 备份</summary>
                     <div class="ets-section-body">
+                    <div class="ets-subhead">本站配置</div>
                     <div class="ets-row">
                         <button id="ets-export" class="ets-half-btn">导出当前配置</button>
                         <button id="ets-import" class="ets-half-btn">导入配置</button>
                     </div>
                     <input type="file" id="ets-fileInput" accept=".json" style="display:none">
-                    <div class="ets-hint">改动即时保存；跨站备份见面板底部「备份 / 导入设置」。</div>
+                    <div class="ets-subhead">全部配置 · 云存储</div>
+                    <div class="ets-hint">保存到 OneDrive / Google Drive / 坚果云 / 百度网盘等「同步文件夹」，客户端会自动上传；换电脑后从同一文件夹导入即可。</div>
+                    <div class="ets-row">
+                        <button id="ets-exportFull" class="ets-half-btn">导出全部配置</button>
+                        <button id="ets-copyFull" class="ets-half-btn">复制全部 JSON</button>
+                    </div>
+                    <div class="ets-row">
+                        <button id="ets-cloudSave" class="ets-half-btn">保存到网盘文件夹…</button>
+                        <button id="ets-cloudOpen" class="ets-half-btn">从网盘文件夹导入…</button>
+                    </div>
+                    <div id="ets-cloudStatus" class="ets-hint" style="min-height:1.2em"></div>
                     <button id="ets-reset">重置默认</button>
                                     </div>
                 </details>
@@ -11498,7 +11634,7 @@ generic: [
             const data = {};
             data[siteKey] = rawGet(siteKey) || JSON.stringify(config);
             data[KV_GLOBAL] = rawGet(KV_GLOBAL) || JSON.stringify(pickGlobal(config));
-            downloadJsonFile(backupEnvelope('site', data), `episode-title-config-${location.hostname}-${Date.now()}.json`);
+            downloadJsonFile(backupEnvelope('site', data), backupFileName('site'));
         };
 
         const fileInput = panelEl.querySelector('#ets-fileInput');
@@ -11509,9 +11645,7 @@ generic: [
             const reader = new FileReader();
             reader.onload = (ev) => {
                 try {
-                    const box = readBackupBox(JSON.parse(ev.target.result));
-                    const n = applyStoredSnapshot(box.data);
-                    if (!n) throw new Error('empty');
+                    const n = applyBackupTextAndReload(ev.target.result);
                     alert(xiTf('已导入 {0} 项配置，页面将刷新生效', [n]));
                     location.reload();
                 } catch (err) {
@@ -11522,8 +11656,57 @@ generic: [
             fileInput.value = '';
         };
 
-        // v11.6：跨站点「备份 / 恢复」按面板去重，统一走面板底部工具条里的「备份 / 导入设置」
-
+        // 全部配置 + 云存储（网盘同步文件夹）
+        const cloudStatus = panelEl.querySelector('#ets-cloudStatus');
+        const sayCloud = (msg) => { if (cloudStatus) cloudStatus.textContent = msg || ''; };
+        const exportFullBtn = panelEl.querySelector('#ets-exportFull');
+        if (exportFullBtn) {
+            exportFullBtn.onclick = () => {
+                const bundle = fullBackupBundle();
+                const n = Object.keys(bundle.data || {}).length;
+                downloadJsonFile(bundle, backupFileName('full'));
+                sayCloud('已导出全部 ' + n + ' 项配置');
+            };
+        }
+        const copyFullBtn = panelEl.querySelector('#ets-copyFull');
+        if (copyFullBtn) {
+            copyFullBtn.onclick = () => {
+                const text = JSON.stringify(fullBackupBundle(), null, 2);
+                const ok = copyTextFallback(text);
+                sayCloud(ok ? ('已复制全部 JSON（' + text.length + ' 字符）') : '复制失败，请改用导出');
+            };
+        }
+        const cloudSaveBtn = panelEl.querySelector('#ets-cloudSave');
+        if (cloudSaveBtn) {
+            cloudSaveBtn.onclick = () => {
+                const bundle = fullBackupBundle();
+                const n = Object.keys(bundle.data || {}).length;
+                sayCloud('请在弹出框中选择网盘同步文件夹…');
+                saveJsonToCloudFolder(backupFileName('full'), bundle).then(function (msg) {
+                    sayCloud(msg + (n ? '（' + n + ' 项）' : ''));
+                });
+            };
+        }
+        const cloudOpenBtn = panelEl.querySelector('#ets-cloudOpen');
+        if (cloudOpenBtn) {
+            cloudOpenBtn.onclick = () => {
+                sayCloud('请选择备份 JSON…');
+                openJsonFromCloudFolder().then(function (text) {
+                    try {
+                        const n = applyBackupTextAndReload(text);
+                        sayCloud('已导入 ' + n + ' 项，即将刷新…');
+                        alert(xiTf('已导入 {0} 项配置，页面将刷新生效', [n]));
+                        location.reload();
+                    } catch (err) {
+                        sayCloud('配置文件无效');
+                        alert(xiT('配置文件无效！'));
+                    }
+                }).catch(function (e) {
+                    if (e && String(e.message) === 'cancelled') sayCloud('已取消');
+                    else sayCloud('打开失败');
+                });
+            };
+        }
 
         panelEl.querySelector('#ets-reset').onclick = () => {
             if (confirm(xiT('确认重置为默认配置？'))) {
@@ -12929,13 +13112,13 @@ generic: [
       'font:11px/1.5 ui-monospace,Consolas,monospace;outline:none}',
       '.st{margin-top:6px;font-size:11px;color:#86efac;min-height:15px;word-break:break-all}',
       '</style>',
-      '<div class="m"><div class="h"><span>' + TITLE + ' · 备份 / 导入</span><span class="x">×</span></div>',
+      '<div class="m"><div class="h"><span>' + TITLE + ' · 备份 / 云存储</span><span class="x">×</span></div>',
       '<div class="b">',
-      '<div class="tip">导出把本脚本的全部设置（含白/黑名单）打包成 JSON；导入按「同名键以文件为准」合并，不会清空其它设置。</div>',
+      '<div class="tip">导出全部设置（含白/黑名单）为 JSON。云存储：在保存框里选 OneDrive / Google Drive / 坚果云等同步文件夹，客户端会自动上传；换机后用「从网盘导入」选同一文件即可。</div>',
       '<div class="row"><button class="p" data-a="exp">导出到文件…</button><button data-a="cpy">复制 JSON</button></div>',
-      '<div class="row"><button data-a="one">另存到 OneDrive 文件夹…</button></div>',
+      '<div class="row"><button data-a="one">保存到网盘文件夹…</button><button data-a="open">从网盘导入…</button></div>',
       '<textarea placeholder="粘贴备份 JSON 后点导入"></textarea>',
-      '<div class="row"><button data-a="imp">导入</button></div>',
+      '<div class="row"><button data-a="imp">导入粘贴内容</button></div>',
       '<div class="st"></div>',
       '</div></div>'
     ].join('');
@@ -12955,10 +13138,26 @@ generic: [
         const bundle = collect();
         const n = Object.keys(bundle.data).length;
         const name = APP + '-' + stamp() + '.json';
+        if (act === 'one') say('在弹出的保存框里选网盘同步文件夹，客户端会自动上传');
         saveJson(name, JSON.stringify(bundle, null, 2)).then(function (how) {
           say(how + '：' + n + ' 项设置');
         });
-        if (act === 'one') say('在弹出的保存框里选 OneDrive 同步文件夹，客户端会自动上传');
+        return;
+      }
+
+      if (act === 'open') {
+        say('请选择备份 JSON…');
+        openFromCloud().then(function (text) {
+          let obj = null;
+          try { obj = JSON.parse(text); } catch (e) { say('JSON 解析失败：' + e.message); return; }
+          const r = merge(obj);
+          if (r.err) { say(r.err); return; }
+          say('导入完成：新增 ' + r.added + ' / 覆盖 ' + r.replaced + ' / 相同 ' + r.same +
+            (r.skipped ? ' / 忽略 ' + r.skipped + ' 个无关键' : '') + '，刷新页面后生效');
+        }).catch(function (e) {
+          if (e && e.message === 'cancelled') say('已取消');
+          else say('打开失败');
+        });
         return;
       }
 
@@ -12984,7 +13183,44 @@ generic: [
     (document.body || document.documentElement).appendChild(host);
   }
 
+  function openFromCloud() {
+    return new Promise(function (resolve, reject) {
+      let opener = null;
+      try { opener = window.showOpenFilePicker; } catch (e) { opener = null; }
+      if (typeof opener === 'function') {
+        opener.call(window, {
+          multiple: false,
+          types: [{ description: 'JSON 备份', accept: { 'application/json': ['.json'] } }]
+        }).then(function (handles) {
+          const h = handles && handles[0];
+          if (!h) { reject(new Error('cancelled')); return; }
+          return h.getFile().then(function (f) { return f.text(); });
+        }).then(function (text) { resolve(text); })
+          .catch(function (e) {
+            if (e && e.name === 'AbortError') reject(new Error('cancelled'));
+            else reject(e || new Error('open failed'));
+          });
+        return;
+      }
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.json,application/json';
+      inp.style.display = 'none';
+      inp.onchange = function () {
+        const f = inp.files && inp.files[0];
+        inp.remove();
+        if (!f) { reject(new Error('cancelled')); return; }
+        const reader = new FileReader();
+        reader.onload = function () { resolve(String(reader.result || '')); };
+        reader.onerror = function () { reject(new Error('read failed')); };
+        reader.readAsText(f);
+      };
+      (document.body || document.documentElement).appendChild(inp);
+      inp.click();
+    });
+  }
+
   try {
-    PCP.reg('💾 ' + TITLE + '：备份 / 导入设置', open);
+    PCP.reg('💾 ' + TITLE + '：备份 / 云存储', open);
   } catch (e) {}
 })();
