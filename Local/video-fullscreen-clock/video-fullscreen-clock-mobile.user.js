@@ -4,12 +4,13 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.6.0
+// @version      12.2.0.6.1
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 12.2.0.6.1 修复全屏不显示时间：时间条挂入 fullscreenElement、提高 z-index；手机端贴底条仅在真全屏时隐藏（伪全屏仍贴底兜底），避免「滑到网页底才看到时间」
 // @changelog   2026-12-24 12.2.0.6.0 面板改版与电脑版对齐：通用设置每条单列；「网页也显示时钟」→「网页时钟」、「网页/内嵌视频显示」→「内嵌视频」、「底部多时区条」→「贴底」、位置分组「播放窗口非全屏」→「内嵌视频」；内嵌字号与炫彩渐变字移入「计时器字体」
 // @changelog   2026-12-24 12.2.0.5.0 底部多时区条新增左/中/右独立对齐调节，在面板「计时器位置」分组内可选
 // @changelog   2026-12-24 12.2.0.4.0 手机端规则对齐：仅全屏显示顶部时间条，其余页面（含短视频站、普通视频页）统一由底部时间条承接；识别 YouTube 影院模式、放宽 Instagram Reel/TV/分享链路径；补齐页面/播放窗口分工链路
@@ -2767,7 +2768,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         timeBar.className = "vt-timer";
         timeBar.title = "点击隐藏本视频的时间条（10 分钟后自动恢复）";
         timeBar.style.cssText = [
-            "z-index: 101",
+            "z-index: 2147483646",
             // 0.6.20：未定位前先别露脸 —— 没有 left/top 的绝对定位元素会落在父容器的静态位置（播放器常居中），
             // 字号也还没套用，于是切换页面/全屏/换集时会先在画面中间闪一小段默认小字号。
             "display: none",
@@ -2841,12 +2842,24 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         const effTr = fs ? Number(pos_transverse_space) : Number(pos_transverse_page);
         var box, width;
         // 1.0.2：全屏态贴屏幕顶端固定，按视口宽定位，不跟视频画幅/黑边走
+        // 真全屏且时间条已挂在 fullscreenElement 内：用 absolute（fixed 在全屏子树里不可靠）
         if (fs) {
             const vw = window.innerWidth || document.documentElement.clientWidth || 0;
             const vh = window.innerHeight || document.documentElement.clientHeight || 0;
             width = vw;
             box = { left: 0, top: 0, width: vw, height: vh };
-            timeBar.style.position = "fixed";
+            if (timeBar.__vtNativeFs && timeBar.parentNode && timeBar.parentNode !== document.documentElement && timeBar.parentNode !== document.body) {
+                timeBar.style.position = "absolute";
+                try {
+                    const host = timeBar.parentNode;
+                    const cs = window.getComputedStyle(host);
+                    if (cs.position === "static") {
+                        host.style.position = "relative";
+                    }
+                } catch (e) {}
+            } else {
+                timeBar.style.position = "fixed";
+            }
         } else {
             box = getPlacement(video, timeBar);
             width = box.width;
@@ -2995,10 +3008,16 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
     function ensureTimer(video) {
         if (!video) return null;
         const fs = (typeof clockFs === "function") ? clockFs() : false;
-        // 全屏：挂到 documentElement，fixed 铺顶；避免挂在 video 兄弟节点后进 video 全屏不可见
+        // 真全屏：必须挂进 fullscreenElement（原生全屏只渲染该子树，挂到 documentElement 会完全看不见）
+        // 伪全屏 / 铺满视口：挂到 documentElement + fixed 贴顶
+        // 普通内嵌：挂到 video 父容器
+        const fsRoot = (typeof fullscreenRoot === "function") ? fullscreenRoot() : null;
+        const nativeFs = !!(fsRoot && fsRoot !== document.documentElement && fsRoot !== document.body);
         const preferRoot = fs || (video === document.fullscreenElement) || (video === document.webkitFullscreenElement);
         let host = null;
-        if (preferRoot) {
+        if (nativeFs) {
+            host = fsRoot;
+        } else if (preferRoot) {
             host = document.documentElement || document.body;
         } else {
             if (!video.parentElement) return null;
@@ -3007,8 +3026,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         }
         let timeBar = video.__vtTimer;
         const needRemount = !timeBar || !timeBar.parentNode || !document.contains(timeBar)
-            || (preferRoot && timeBar.parentNode !== host)
-            || (!preferRoot && timeBar.parentNode !== video.parentElement);
+            || (timeBar.parentNode !== host);
         if (needRemount) {
             if (timeBar && timeBar.parentNode) {
                 try { timeBar.parentNode.removeChild(timeBar); } catch (e) {}
@@ -3018,12 +3036,14 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
                 addElementEvent(timeBar);
             }
             try {
-                if (preferRoot) host.appendChild(timeBar);
+                if (nativeFs || preferRoot) host.appendChild(timeBar);
                 else host.insertBefore(timeBar, video);
             } catch (e) {
                 try { (document.body || document.documentElement).appendChild(timeBar); } catch (e2) {}
             }
             video.__vtTimer = timeBar;
+            timeBar.__vtHost = host;
+            timeBar.__vtNativeFs = nativeFs;
             timeBar.__vtPlaced = false;
         }
         return timeBar;
@@ -4147,6 +4167,8 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
             "z-index: 2147483000",
             "pointer-events: none",
             "box-sizing: border-box",
+            "transform: translateZ(0)",
+            "-webkit-transform: translateZ(0)",
             IS_MOBILE ? "padding: 2px 10px calc(4px + " + SAFE_BOTTOM + ")" : "padding: 2px 14px 3px",
             "display: flex",
             "flex-wrap: nowrap",
@@ -4423,13 +4445,26 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         // 注意：不因设置窗口打开而隐藏，否则编辑时区时看不到实时效果
         const off = !bottomBarOn || hideTimeBar;
         const fs = !!isFullscreen();
-        // v12.2.0.2.14：底部多时区条只在普通页面显示，标准全屏或站内伪全屏都隐藏
+        // v12.2.0.2.14：桌面端——标准全屏或站内伪全屏都隐藏贴底条
+        // v12.2.0.6.1：手机端——仅真全屏隐藏贴底条；大视频/伪全屏仍贴底兜底，
+        // 避免顶端条因 z-index/挂载失败时「整页没有时间、滑到网页底才出现」
         const pfs = !!isPlayerFullscreen();
-        // 手机端规则：除全屏/伪全屏外，其余页面（含短视频站、普通视频页）都由底部时间条承接，不因有视频而隐藏
-        if (off || pfs) {
+        const hidePageBottom = IS_MOBILE ? fs : pfs;
+        if (off || hidePageBottom) {
             if (bottomBarEl) bottomBarEl.style.display = "none";
         } else {
-            paintBottomBar(getBottomBarEl(), date, bottomBarEl);
+            const el = getBottomBarEl();
+            if (el) {
+                // 防止站点样式覆盖 fixed，每次显示时重新钉死贴底
+                el.style.position = "fixed";
+                el.style.left = "0";
+                el.style.right = "0";
+                el.style.bottom = "0";
+                el.style.zIndex = "2147483000";
+                el.style.transform = "translateZ(0)";
+                el.style.webkitTransform = "translateZ(0)";
+            }
+            paintBottomBar(el, date, bottomBarEl);
         }
         // 1.0.2：全屏底栏贴屏幕底，挂到 fullscreenRoot（标准全屏或 YouTube ytp-fullscreen）
         if (off || !fs || zoneSplit) {
