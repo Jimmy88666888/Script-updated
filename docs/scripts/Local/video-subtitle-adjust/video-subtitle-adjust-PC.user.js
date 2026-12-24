@@ -4,14 +4,14 @@
 // @name:en      🖥️ Subtitle Adjuster (Desktop)
 // @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.1.16
+// @version      11.6.1.1.17
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.6.1.1.17 弹幕/评论/聊天/消息层在候选节点收集阶段即剔除，早于打分与接管，堵住评论类节点漏进字幕池的口子
 // @changelog   2026-12-23 11.6.1.1.16 合并两条改动线：帧内适配/网页全屏宿主(iqp·txp·竖屏 hasVideo·覆盖层 auto) + 站点白名单与软硬字幕判断(西方流媒体/苹果CMS/空壳层与 textTrack 探测)
 // @changelog   2026-12-23 11.6.1.1.15 加强硬/软字幕判断：扩展播放器字幕层选择器与 textTrack/空壳层探测；软迹象优先；DRM 跨域采样 blocked 不再直接判硬字幕
 // @changelog   2026-12-23 11.6.1.1.14 默认 customHosts 白名单写入独播库/多瑙/7喜/胖子/泥巴/老地方及西方流媒体
 // @changelog   2026-12-23 11.6.1.1.13 西方流媒体(Prime/AppleTV+/Pluto/Tubi/Roku)+CMS影院(独播库/多瑙/7喜/胖子/泥巴chinachuo/老地方)；覆盖层自动；网页全屏宿主；竖屏短剧
-// @changelog   2026-12-23 11.6.1.1.9 覆盖层分支自动切换（主流站默认 auto）+ 短剧/网页全屏 iqp·txp 宿主与竖屏 hasVideo
 
 
 
@@ -3156,6 +3156,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             const id = String(el.id || '');
             const sig = cls + ' ' + id;
             if (!cls || IQ_UI_RE.test(sig) || IQ_POP_RE.test(sig)) return;
+            if (DANMU_RE.test(sig)) return;
             // 落在字幕语言/格式设置弹层内部的节点也一律跳过（弹层本身可能没带完整前缀）
             if (el.closest && el.closest('[class*="iqp-pop"], [class*="pop-subtitle"], [class*="subtitle-lang"]')) return;
             if (el.tagName === 'BUTTON') return;
