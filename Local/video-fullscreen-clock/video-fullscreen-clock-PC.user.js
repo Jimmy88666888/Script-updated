@@ -2577,6 +2577,10 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             timeBar.style.top = (box.top + pos_top_space) + "px";
         }
 
+        // 量宽前先进入可布局状态：display:none 的节点 offsetWidth 恒为 0，
+        // 右对齐/居中会把整条定位到视口外（原生全屏下表现为时间条看不见）。
+        // 同一同步帧内完成量宽与定位，paint 前位置已就位，不会闪到画面中间。
+        if (timeBar.style.display === "none") timeBar.style.display = "block";
         const tagWidth = timeBar.offsetWidth || 0;
         let leftPos;
         switch (pos) {
