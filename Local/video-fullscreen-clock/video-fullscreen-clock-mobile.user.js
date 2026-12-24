@@ -541,6 +541,7 @@ function __mkMPanel(key, titleText) {
             "p.transverse": "左右偏移：",
             "p.fs": "全屏 / 页面全屏",
             "p.page": "播放窗口非全屏",
+            "p.bottomBar": "底部多时区条",
             "p.pageTop": "顶部距离：",
             "p.pageTransverse": "左右偏移：",
             "f.legend": "计时器字体",
@@ -704,6 +705,7 @@ function __mkMPanel(key, titleText) {
             "p.transverse": "Horizontal offset:",
             "p.fs": "Fullscreen / page fullscreen",
             "p.page": "Player window (non-fullscreen)",
+            "p.bottomBar": "Bottom multi-zone bar",
             "p.pageTop": "Top offset:",
             "p.pageTransverse": "Horizontal offset:",
             "f.legend": "Timer font",
@@ -855,6 +857,7 @@ function __mkMPanel(key, titleText) {
             "p.transverse": "Décalage horizontal :",
             "p.fs": "Plein écran / plein écran page",
             "p.page": "Fenêtre lecture (hors plein écran)",
+            "p.bottomBar": "Barre multi-fuseaux du bas",
             "p.pageTop": "Décalage vers le haut :",
             "p.pageTransverse": "Décalage horizontal :",
             "f.legend": "Police du minuteur",
@@ -1312,6 +1315,7 @@ function __mkMPanel(key, titleText) {
     pos_page = (pos_page == undefined)? Number(pos) : Number(pos_page);
     pos_top_page = (pos_top_page == undefined)? Number(pos_top_space) : Number(pos_top_page);
     pos_transverse_page = (pos_transverse_page == undefined)? Number(pos_transverse_space) : Number(pos_transverse_page);
+    bottom_pos = (bottom_pos == undefined)? 1 : Number(bottom_pos);
 
     // 兼容旧版：未存顶端基准时，沿用旧的 medium 档作为基准
     if (topFont == undefined || topFont === null) {
@@ -1793,6 +1797,12 @@ function __mkMPanel(key, titleText) {
                 <br><label for="fontSize" title="播放窗口未全屏时的时间条字号，独立于全屏五档与网页时钟字号；填 0 表示按画幅自动" data-i18n="f.pageWindow" data-i18n-title="f.pageWindow.t">非全屏字号💬：</label><input type="number" name="fontSize" id="vts-page-window-font"
                     class="vts-input-number" min="0" max="99" value="0">
             </div>
+            <div class="vts-subgroup">
+                <div class="vts-subgroup-title" data-i18n="p.bottomBar">底部多时区条</div>
+                <input type="radio" name="timer-position-bottom" id="vts-pos-bottom-radio0"><label for="left" data-i18n="p.left">左</label>
+                <input type="radio" name="timer-position-bottom" id="vts-pos-bottom-radio1"><label for="left" data-i18n="p.center">中</label>
+                <input type="radio" name="timer-position-bottom" id="vts-pos-bottom-radio2"><label for="left" data-i18n="p.right">右</label>
+            </div>
         </fieldset>
     </div>
     <div id="vts-font">
@@ -1892,6 +1902,9 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-pos-page-radio0").addEventListener("change",function(){radioChange(0,'radio-page')});
         settingBox.querySelector("#vts-pos-page-radio1").addEventListener("change",function(){radioChange(1,'radio-page')});
         settingBox.querySelector("#vts-pos-page-radio2").addEventListener("change",function(){radioChange(2,'radio-page')});
+        settingBox.querySelector("#vts-pos-bottom-radio0").addEventListener("change",function(){radioChange(0,'radio-bottom')});
+        settingBox.querySelector("#vts-pos-bottom-radio1").addEventListener("change",function(){radioChange(1,'radio-bottom')});
+        settingBox.querySelector("#vts-pos-bottom-radio2").addEventListener("change",function(){radioChange(2,'radio-bottom')});
         settingBox.querySelector("#vts-pos-top-page").addEventListener("input",function(){radioChange(this.value,'top-page')});
         settingBox.querySelector("#vts-pos-transverse-page").addEventListener("input",function(){radioChange(this.value,'transverse-page')});
         settingBox.querySelector("#vts-font-size-top").addEventListener("input",function(){radioChange(this.value,'topfont')});
@@ -2033,6 +2046,16 @@ function __mkMPanel(key, titleText) {
             default:
                 settingBox.querySelector("#vts-pos-page-radio2").checked = true;
         }
+        switch (bottom_pos) {
+            case 0:
+                settingBox.querySelector("#vts-pos-bottom-radio0").checked = true;
+                break;
+            case 2:
+                settingBox.querySelector("#vts-pos-bottom-radio2").checked = true;
+                break;
+            default:
+                settingBox.querySelector("#vts-pos-bottom-radio1").checked = true;
+        }
         settingBox.querySelector("#vts-pos-top-page").value = pos_top_page;
         settingBox.querySelector("#vts-pos-transverse-page").value = pos_transverse_page;
         settingBox.querySelector("#vts-font-size-top").value = topFont;
@@ -2162,6 +2185,11 @@ function __mkMPanel(key, titleText) {
         }
         if(type=="radio-page") {
             pos_page = params;
+        }
+        if(type=="radio-bottom") {
+            bottom_pos = params;
+            try { updateBottomBar(new Date()); } catch (e) {}
+            settingBox.querySelector("#vts-save").classList.remove("disable");
         }
         if(type=="font-style") {
             fontStyle = params;
@@ -2371,6 +2399,7 @@ function __mkMPanel(key, titleText) {
         GM_setValue("pos_page",pos_page);
         GM_setValue("pos_top_page",pos_top_page);
         GM_setValue("pos_transverse_page",pos_transverse_page);
+        GM_setValue("bottom_pos",bottom_pos);
         GM_setValue("page_window_font",pageWindowFont);
         GM_setValue("top_font",topFont);
 
@@ -2398,7 +2427,7 @@ function __mkMPanel(key, titleText) {
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","pos_page","pos_top_page","pos_transverse_page","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","page_window_font","bottom_font","bottom_bar","zone_split","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","show_preview"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","pos_page","pos_top_page","pos_transverse_page","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","page_window_font","bottom_font","bottom_bar","bottom_pos","zone_split","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","show_preview"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -4046,7 +4075,14 @@ function __mkMPanel(key, titleText) {
     // ---- 页面底部多时区时间条 ----
     let bottomBarEl = null;
     let fsBottomBarEl = null;
+    function bottomAlign() {
+        var a = Number(bottom_pos);
+        if (a === 0) return { justify: "flex-start", textAlign: "left" };
+        if (a === 2) return { justify: "flex-end", textAlign: "right" };
+        return { justify: "center", textAlign: "center" };
+    }
     function bottomBarCssText() {
+        var al = bottomAlign();
         return [
             "position: fixed",
             "left: 0",
@@ -4058,13 +4094,13 @@ function __mkMPanel(key, titleText) {
             IS_MOBILE ? "padding: 2px 10px calc(4px + " + SAFE_BOTTOM + ")" : "padding: 2px 14px 3px",
             "display: flex",
             "flex-wrap: nowrap",
-            "justify-content: center",
+            "justify-content: " + al.justify,
             "align-items: baseline",
             IS_MOBILE ? "column-gap: 8px" : "column-gap: 14px",
             "line-height: 1.3em",
             "letter-spacing: 0.5px",
             "user-select: none",
-            "text-align: center"
+            "text-align: " + al.textAlign
         ].join(";") + ";";
     }
     function getBottomBarEl() {
@@ -4295,6 +4331,9 @@ function __mkMPanel(key, titleText) {
         if (!bar) return;
         renderZoneBlocks(bar, date);
         if (bar.style.display !== "flex") bar.style.display = "flex";
+        var al = bottomAlign();
+        bar.style.justifyContent = al.justify;
+        bar.style.textAlign = al.textAlign;
         // v1.0.3：底部条背景固定纯透明，不跟全局「背景色 / 背景透明度」，样式签名也不再包含 bgColor
         const sig = [fontColor, barOpacity, fontStyle, fontCustom, onlineFont ? 1 : 0,
             showStroke ? 1 : 0, strokeColor, fontSize_small, bottomFontSize,
