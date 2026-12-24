@@ -19,17 +19,21 @@
 - 仓库 D:\script 由 auto-push.ps1（Git Data API，node 生成 README/updates.json）自动提交推送；`docs/scripts/Local/html5-video` 目前仅镜像 PC 版。
 
 ### 规划及进度
-- [ ] 在脚本中加入运行时排除守卫（URL 变化监听 + 排除态判定 + 手势短路 + UI 隐藏/恢复）
-- [ ] 版本号与 @changelog 更新，语法校验（node --check）
-- [ ] 同步仓库说明文件并核对状态
+- [x] 在脚本中加入运行时排除守卫（URL 变化监听 + 排除态判定 + 手势短路 + UI 隐藏/恢复）
+- [x] 版本号与 @changelog 更新，语法校验（node --check）
+- [x] 同步仓库说明文件并核对状态
 
 ### 未解决项与下一步
-- 待实施运行时守卫。
+- 真实 YouTube 站内点进 Shorts 的行为需用户实测（脚本侧逻辑已用 vm stub 用例覆盖）。
+- 电脑版（html5-video-PC.user.js）有同类 @exclude shorts 一次性判定问题，本次按用户要求只改手机版。
 
 ### 关键证据及证据分析
-- 首帧排除：html5-video-mobile.user.js:902-919（isSensitivePage + `return`）
-- 手势入口：html5-video-mobile.user.js:4008-4039（installGestureHooks）、onStart:3699、onMove:3820、onEnd:3969
-- UI 层：html5-video-mobile.user.js:2978-2989（buildUI，`#gt-ui-<rand>`）
+- 首帧排除：html5-video-mobile.user.js（原 902-919）isSensitivePage + `return`；@exclude 第 109 行 `*://*.youtube.com/shorts*` 仅在页面加载时评估。
+- 手势入口：installGestureHooks（document 级 touchstart/move/end + pointer/click/dblclick 捕获）、onStart/onMove/onEnd。
+- UI 层：buildUI 生成 `#gt-ui-<rand>.gt-ui-layer`（按钮行、右侧信息列、进度条都在层内）；toast `#gt-toast-global`/`.gt-toast`；漂浮条 `.gt-float-bar`；覆盖样式 `#gt-fit-style`、`#gt-ambient-structural-css`、`#gt-adblock-style`。
+- 本次改动（v112.7.4.2.2）：新增运行时守卫块（`__gtOffNow` / `__gtRuntimeExcluded` / `__gtApplyRuntimeOff` / `__gtSyncRuntimeOff` / `__gtWatchRuntimeUrl`，包装 history.pushState/replaceState + popstate/hashchange + 700ms 轮询），并在 ensureActivated、onStart/onMove/onEnd、pointer/click/dblclick 捕获监听、play/loadedmetadata 监听入口加 `if (__gtOffNow) return;`。排除态用 `html.gt-runtime-off` + GM_addStyle 隐藏脚本自绘 UI，恢复时移除并尝试 `ensureActivated('runtime-resume')`。
+- 校验证据：`node --check` 通过；vm stub 用例 5/5 通过（/watch 起始不算排除 → push /shorts 命中排除且加 class → 回 /watch 恢复 → /account 命中 → /feed 不命中）。
+- 仓库状态：auto-push 已提交 `c05874fb`，updates.json 与 README 版本表均为 112.7.4.2.2；`node tools/push-api.mjs --dry-run` 报告「本地 HEAD 与远端内容一致」；archive 已有 112.7.4.2.1 旧版归档。
 
 ### 工具使用与问题反馈
 - 无
