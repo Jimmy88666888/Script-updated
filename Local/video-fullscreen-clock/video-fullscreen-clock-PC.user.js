@@ -240,6 +240,13 @@
         } catch (e) { return "__local__"; }
     }
     // 开关本身存在通用命名空间，跨站点都能看到并切换
+    // 默认不勾选：旧版本若存过 true，这里一次性归零（只做一次，之后仍可手动勾选；本站已存的配置不删）
+    try {
+        if (GM_getValue("per_site_default_off") !== true) {
+            if (GM_getValue("per_site") !== undefined) GM_setValue("per_site", false);
+            GM_setValue("per_site_default_off", true);
+        }
+    } catch (e) {}
     var perSite = (GM_getValue("per_site") === true || GM_getValue("per_site") === "true");
     function vtsNsKey(key) {
         return perSite ? ("vt@" + vtsMainHost() + "::" + key) : key;
@@ -2461,6 +2468,9 @@
         hideZoneName = false;
         multiZone = DEFAULT_ZONE_LIST;
         zoneCache.raw = null;
+        // 重置也回到「默认不勾选」的全局模式（本站已存的配置保留，不主动删除）
+        perSite = false;
+        try { GM_setValue("per_site", false); } catch (e) {}
 
         initSetting();
         vfcSetTips("reset");
