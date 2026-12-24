@@ -3449,6 +3449,12 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const faded = shouldFadeNow();
         lastFaded = faded;
         const paintOpacity = !visible ? 0 : (faded ? 0.28 : 1);
+        // 兜底：入场动画遗留内联 opacity:0（后台节流、rAF 未回补）时，下一轮重绘先纠正，避免标题永久透明
+        try {
+            if (titleEl.style.opacity === '0' && visible) {
+                titleEl.style.setProperty('opacity', String(paintOpacity || 1), 'important');
+            }
+        } catch (e) {}
 
         const textLen = verticalCellCount(textNow);
         const latinMode = isMostlyLatinTitle(textNow);
@@ -3765,6 +3771,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     function playEntranceAnimation() {
         if (!titleEl) return;
+        // 后台标签 requestAnimationFrame 会被节流/丢弃：此时不播动画，避免把透明度置 0 后回补不上、标题永久透明
+        if (typeof document !== 'undefined' && document.hidden) return;
         // 瞬时标记：既方便外部样式钩子，也让自动化测试能稳定断言动画确实重播过
         titleEl.dataset.epFlash = '1';
         setTimeout(() => { if (titleEl) delete titleEl.dataset.epFlash; }, 700);
@@ -3794,13 +3802,17 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         titleEl.style.transform = endTransform === 'none'
             ? `translateX(${slide})`
             : `${endTransform}${startExtra}`;
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                titleEl.style.transition = 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)';
-                titleEl.style.opacity = '1';
-                titleEl.style.transform = endTransform;
-            });
-        });
+        // 回补到可见态；动画期间若被判定为应隐藏（仅全屏等），不强行抬起
+        const restoreEntrance = () => {
+            if (!titleEl) return;
+            if (typeof isTitleVisibleNow === 'function' && !isTitleVisibleNow()) return;
+            titleEl.style.transition = 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)';
+            titleEl.style.opacity = '1';
+            titleEl.style.transform = endTransform;
+        };
+        requestAnimationFrame(() => requestAnimationFrame(restoreEntrance));
+        // 兜底：rAF 被节流/取消时，超时也强制回到可见态，避免卡在 opacity:0
+        setTimeout(restoreEntrance, 450);
     }
 
     // ============ 剧集信息识别（v4.6：按真实 DOM 重写） ============
