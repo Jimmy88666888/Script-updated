@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.4.8
+// @version      11.9.0.4.4.10
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.9.0.4.4.10 修复加深背景透明度后双列/多列间出现连片深色黑条：背景下沉到各列，外层透明、列间距透出视频
+// @changelog   2026-12-24 11.9.0.4.4.9 修复后台标签切集后标题闪一下永久透明：后台标签不再播放入场动画，rAF 未回补时超时兜底回显，重绘前纠正遗留的透明态
 // @changelog   2026-12-24 11.9.0.4.4.8 回退上两版双列背景下沉改动（导致标题闪一下后不显示），背景恢复外层整盒药丸，标题正常显示；悬浮按钮状态同步保留
 // @changelog   2026-12-23 11.9.0.4.4.5 悬浮按钮显隐三处状态同步：两套面板勾选双向对齐、菜单项文案随状态切换、页面按钮一致；隐藏后仍可从菜单/面板强制开回
 // @changelog   2026-12-23 11.9.0.4.4.4 修复 SPA 换集仍显示上一部标题：监听 pushState/popstate/YouTube 导航事件，换页立即清空缓存与浮层并加速重识别
-// @changelog   2026-12-23 11.9.0.4.4.3 中文标题下集/季/期等后缀改用中文数字（第一集/第二期）；日期与≥5位长数字串保持阿拉伯数字
-// @changelog   2026-12-23 11.9.0.4.4.2 修复短剧解析误吞：无短剧标签且无集数时不再返回整段标题，YouTube 营销标题可正常剥成剧名+集数
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -886,7 +886,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const phase = (Date.now() % RAINBOW_PERIOD) / RAINBOW_PERIOD;
         const p = (phase * 100).toFixed(1) + '%';
         const isVert = /^vertical/.test(String(titleEl.style.writingMode || ''));
-        titleEl.style.setProperty('background-position', isVert ? `0% ${p}, 0% 0%` : `${p} 0%, 0% 0%`, 'important');
+        const pos = isVert ? `0% ${p}, 0% 0%` : `${p} 0%, 0% 0%`;
+        // 双列模式下背景在各列上，需同步滚动渐变；单列仍刷外层
+        const cols = titleEl.querySelectorAll('.evt-col');
+        if (cols && cols.length) {
+            for (let i = 0; i < cols.length; i++) {
+                try { cols[i].style.setProperty('background-position', pos, 'important'); } catch (e) {}
+            }
+        } else {
+            titleEl.style.setProperty('background-position', pos, 'important');
+        }
     }
     function ensureRainbowTicker() {
         if (rainbowTimer) return;
@@ -897,6 +906,75 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         clearInterval(rainbowTimer);
         rainbowTimer = null;
     }
+
+    // 双列/多列背景下沉：每列各自画药丸底，外层保持透明，列间距透出视频不连成黑条
+    function applyColumnBackgrounds(sink, isVertical, bgStyle, rainbowOn, pos) {
+        if (!titleEl) return;
+        const cols = titleEl.querySelectorAll('.evt-col');
+        if (!cols || !cols.length) return;
+        if (!sink) {
+            // 恢复：清掉列上遗留的背景样式，避免切回单列后残留
+            for (let i = 0; i < cols.length; i++) {
+                const c = cols[i];
+                try {
+                    c.style.removeProperty('background');
+                    c.style.removeProperty('background-image');
+                    c.style.removeProperty('background-repeat');
+                    c.style.removeProperty('background-size');
+                    c.style.removeProperty('background-position');
+                    c.style.removeProperty('background-clip');
+                    c.style.removeProperty('-webkit-background-clip');
+                    c.style.removeProperty('padding');
+                    c.style.removeProperty('border-radius');
+                    c.style.removeProperty('color');
+                    c.style.removeProperty('-webkit-text-fill-color');
+                    c.style.removeProperty('filter');
+                    c.style.removeProperty('text-shadow');
+                } catch (e) {}
+            }
+            return;
+        }
+        const pad = isVertical ? '10px 6px 6px' : '6px 10px';
+        const rad = isVertical
+            ? (pos === 'center' ? '10px' : (pos === 'left' ? '0 10px 10px 0' : '10px 0 0 10px'))
+            : '10px';
+        for (let i = 0; i < cols.length; i++) {
+            const c = cols[i];
+            try {
+                c.style.setProperty('padding', pad, 'important');
+                c.style.setProperty('border-radius', rad, 'important');
+                c.style.setProperty('box-sizing', 'border-box', 'important');
+                if (rainbowOn) {
+                    // 与外层同口径：渐变字 + 药丸底叠在同一元素
+                    const css = rainbowBackgroundCss(isVertical, bgStyle);
+                    // css 是多行声明，拆开写入
+                    css.split(';').forEach(function (decl) {
+                        const t = decl.trim();
+                        if (!t) return;
+                        const idx = t.indexOf(':');
+                        if (idx < 0) return;
+                        const prop = t.slice(0, idx).trim();
+                        const val = t.slice(idx + 1).trim();
+                        if (prop) c.style.setProperty(prop, val, 'important');
+                    });
+                    c.style.setProperty('color', 'transparent', 'important');
+                    c.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
+                    c.style.setProperty('text-shadow', 'none', 'important');
+                    c.style.setProperty('filter', 'drop-shadow(0 2px 4px rgba(0,0,0,0.75))', 'important');
+                } else {
+                    c.style.setProperty('background', bgStyle, 'important');
+                    c.style.setProperty('background-image', 'none', 'important');
+                    c.style.removeProperty('background-clip');
+                    c.style.removeProperty('-webkit-background-clip');
+                    c.style.removeProperty('color');
+                    c.style.removeProperty('-webkit-text-fill-color');
+                    c.style.removeProperty('filter');
+                    c.style.removeProperty('text-shadow');
+                }
+            } catch (e) {}
+        }
+    }
+
 
     // ============ 一键预设 ============
     // 只覆盖“显示相关”参数；左右位置、启用开关、自定义文字、快捷键属于用户习惯，预设一律不碰。
@@ -4227,6 +4305,18 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 if (fsNow && hostNow !== fsNow) {
                     // need full repaint path
                 } else {
+                    // 列盒可能刚被 renderTitleParts 重建，需补回列背景（避免跳过整段 cssText 后黑条/无底）
+                    try {
+                        if (layoutColsMode && Number(config.bgOpacity) > 0) {
+                            const theme0 = THEMES[config.theme] || THEMES.default;
+                            const isGrad0 = config.theme !== 'default' && config.theme !== 'minimal';
+                            const bg0 = isGrad0
+                                ? `linear-gradient(${isVertical ? 'to bottom' : 'to right'}, ${theme0.bgFrom}${config.bgOpacity}) 0%, ${theme0.bgTo}${config.bgOpacity * 0.5}) 100%)`
+                                : `${theme0.bgFrom}${config.bgOpacity})`;
+                            const pos0 = config.position === 'right' ? 'right' : config.position === 'center' ? 'center' : 'left';
+                            applyColumnBackgrounds(true, isVertical, bg0, !!config.rainbowText, pos0);
+                        }
+                    } catch (e) {}
                     if (isVertical) clampVerticalTitleTop(fs);
                     return;
                 }
@@ -4252,7 +4342,13 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             bgStyle = `${theme.bgFrom}${config.bgOpacity})`;
         }
         const rainbowOn = !!config.rainbowText;
-        const rainbowBgCSS = rainbowOn ? rainbowBackgroundCss(isVertical, bgStyle) : `background: ${bgStyle} !important;`;
+        // 双列/多列：背景下沉到各 .evt-col，外层透明，避免列间距被整盒不透明底连成深色黑条
+        const colsBgSink = !!layoutColsMode && Number(config.bgOpacity) > 0;
+        const rainbowBgCSS = colsBgSink
+            ? (rainbowOn
+                ? 'background-image: none !important; background: transparent !important; -webkit-background-clip: border-box !important; background-clip: border-box !important;'
+                : 'background: transparent !important;')
+            : (rainbowOn ? rainbowBackgroundCss(isVertical, bgStyle) : `background: ${bgStyle} !important;`);
         const rainbowFgCSS = rainbowOn
             ? 'color: transparent !important; -webkit-text-fill-color: transparent !important;'
             : `color: ${config.color} !important;`;
@@ -4423,7 +4519,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             font-weight: ${config.fontWeight} !important;
             ${rainbowFgCSS}
             ${rainbowBgCSS}
-            padding: ${isVertical ? '20px 8px 4px' : '8px 16px'} !important;
+            padding: ${colsBgSink ? '0' : (isVertical ? '20px 8px 4px' : '8px 16px')} !important;
             border-radius: ${!isVertical
                 ? '10px'
                 : (pos === 'center' ? '12px' : (pos === 'left' ? '0 12px 12px 0' : '12px 0 0 12px'))} !important;
@@ -4448,6 +4544,11 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             overflow: visible;
             ${extraCSS}
         `;
+
+        // 双列/多列：把背景/内边距/圆角落到每列，外层只做定位容器（避免加深透明度后列间出现连片黑条）
+        try {
+            if (typeof applyColumnBackgrounds === 'function') applyColumnBackgrounds(colsBgSink, isVertical, bgStyle, rainbowOn, pos);
+        } catch (e) {}
 
         // 全屏时 overlay 必须待在 fullscreenElement 内部（top layer），
         // 退出全屏再自动搬回 body —— 旧版钉死在 body 是本次 bug 的根因。
