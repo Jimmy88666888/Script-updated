@@ -4,16 +4,16 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.5.0
+// @version      12.2.0.6.0
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 12.2.0.6.0 面板改版与电脑版对齐：通用设置每条单列；「网页也显示时钟」→「网页时钟」、「网页/内嵌视频显示」→「内嵌视频」、「底部多时区条」→「贴底」、位置分组「播放窗口非全屏」→「内嵌视频」；内嵌字号与炫彩渐变字移入「计时器字体」
 // @changelog   2026-12-24 12.2.0.5.0 底部多时区条新增左/中/右独立对齐调节，在面板「计时器位置」分组内可选
 // @changelog   2026-12-24 12.2.0.4.0 手机端规则对齐：仅全屏显示顶部时间条，其余页面（含短视频站、普通视频页）统一由底部时间条承接；识别 YouTube 影院模式、放宽 Instagram Reel/TV/分享链路径；补齐页面/播放窗口分工链路
 // @changelog   2026-12-24 12.2.0.2.19 短视频/信息流站点（抖音/TikTok/快手/小红书/视频号/Shorts/Reels 等）非全屏不在视频上叠时间条，时间改由网页底部条承接；全屏观看仍显示视频时间条，铺满视口的信息流不算伪全屏
-// @changelog   2026-12-24 12.2.0.2.18 计时器位置拆分两组：原位置条只管全屏/页面全屏，另增播放窗口非全屏位置（对齐/顶部距离/左右偏移）；新增独立的非全屏字号，与全屏五档、网页时钟字号脱钩
 // @changelog   2026-12-23 12.2.0.2.17 有播放窗口时隐藏页面底部常驻多时区条，时间只留在播放器上；无视频的普通页面才显示底部条
 
 // @author       Jackson Smith
@@ -480,19 +480,19 @@ function __mkMPanel(key, titleText) {
             "g.seconds": "显示秒",
             "g.stroke": "显示虚影💬",
             "g.stroke.t": "显示描边/虚影的时候会“隐藏”背景颜色",
-            "g.webClock": "网页也显示时钟💬",
+            "g.webClock": "网页时钟💬",
             "g.webClock.t": "没有视频（或视频时间条不显示）时，在网页角落显示一个悬浮时钟",
-            "g.inline": "网页/内嵌视频显示💬",
+            "g.inline": "内嵌视频💬",
             "g.inline.t": "网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示",
             "g.weather": "显示实时天气💬",
             "g.weather.t": "在每个时区后面追加实时天气（中国天气网/Open-Meteo，需联网；取不到就自动不显示）",
             "g.weatherCity": "默认天气城市💬：",
             "g.weatherCity.t": "默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。支持「浙江省杭州市」「北京市朝阳区」这类全称，也认城市名/时区名；县级市/县/区可直接写（昆山市/原平市/五台县）；只写县区名（如 朝阳）同名时不会猜",
             "g.weatherCity.ph": "留空跟随时区；如 北京 / 原平市",
-            "g.bottomBar": "底部多时区条💬",
-            "g.bottomBar.t": "在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）",
+            "g.bottomBar": "贴底💬",
+            "g.bottomBar.t": "在页面最下方固定显示一条包含全部时区的时间（「页面/播放窗口分工」打开时全屏隐藏）",
             "g.zoneSplit": "页面/播放窗口分工💬",
-            "g.zoneSplit.t": "打开后两处分工：底部多时区条只在网页页面显示（全屏时隐藏），顶部时间条只在全屏/播放窗口显示（页面里不挂）。关掉则两处都按各自的开关来",
+            "g.zoneSplit.t": "打开后两处分工：贴底条只在网页页面显示（全屏时隐藏），顶部时间条只在全屏/播放窗口显示（页面里不挂）。关掉则两处都按各自的开关来",
             "g.date": "显示日期💬",
             "g.date.t": "是否显示年-月-日",
             "g.weekday": "显示星期💬",
@@ -540,8 +540,8 @@ function __mkMPanel(key, titleText) {
             "p.top": "顶部距离：",
             "p.transverse": "左右偏移：",
             "p.fs": "全屏 / 页面全屏",
-            "p.page": "播放窗口非全屏",
-            "p.bottomBar": "底部多时区条",
+            "p.page": "内嵌视频",
+            "p.bottomBar": "贴底",
             "p.pageTop": "顶部距离：",
             "p.pageTransverse": "左右偏移：",
             "f.legend": "计时器字体",
@@ -558,9 +558,9 @@ function __mkMPanel(key, titleText) {
             "f.max": "最大💬：",
             "f.max.t": "视频画幅很大时，显示最大字体",
             "f.page": "网页时钟字号💬：",
-            "f.page.t": "网页悬浮时钟（无视频的普通页面）的字号；播放窗口未全屏的时间条字号见下方「非全屏字号」。填 0 表示按画幅自动",
-            "f.pageWindow": "非全屏字号💬：",
-            "f.pageWindow.t": "播放窗口未全屏时的时间条字号，独立于全屏五档与网页时钟字号；填 0 表示按画幅自动",
+            "f.page.t": "网页悬浮时钟（无视频的普通页面）的字号；播放窗口未全屏的时间条字号见下方「内嵌字号」。填 0 表示按画幅自动",
+            "f.pageWindow": "内嵌字号💬：",
+            "f.pageWindow.t": "内嵌视频（播放窗口未全屏）时间条的字号，独立于全屏五档与网页时钟字号；填 0 表示按画幅自动",
             "f.bottom": "底部条字号💬：",
             "f.bottom.t": "页面底部多时区条的字号；填 0 表示自动（跟随「较小」字号，桌面封顶 20px、手机封顶 15px）。颜色/透明度/虚影/字体仍沿用上面与「颜色/透明度」里的通用设置",
             "f.font": "字体☁💬：",
@@ -644,19 +644,19 @@ function __mkMPanel(key, titleText) {
             "g.seconds": "Show seconds",
             "g.stroke": "Show glow💬",
             "g.stroke.t": "Turning the glow on hides the background color",
-            "g.webClock": "Clock on web pages💬",
+            "g.webClock": "Page clock💬",
             "g.webClock.t": "With no video (or no video time bar), show a floating clock in the page corner",
-            "g.inline": "Show on pages / embeds💬",
+            "g.inline": "Embedded video💬",
             "g.inline.t": "Embedded videos (home feed, Reels, Shorts, live cards…) also get the time bar; turn it off to keep fullscreen only",
             "g.weather": "Show live weather💬",
             "g.weather.t": "Append live weather to each time zone (China Weather / Open-Meteo, needs network; hidden when unavailable)",
             "g.weatherCity": "Default weather city💬:",
             "g.weatherCity.t": "Default weather city: leave empty so each zone uses its own city; if filled, every zone uses it (an @city at the end of a zone line still wins). Full names such as 浙江省杭州市 or 北京市朝阳区 work, as do plain city and zone names; county-level cities, counties and districts can be written directly (昆山市 / 原平市 / 五台县); a bare district name (e.g. 朝阳) is never guessed",
             "g.weatherCity.ph": "Empty = follow the zone; e.g. 北京 / 原平市",
-            "g.bottomBar": "Bottom multi-zone bar💬",
-            "g.bottomBar.t": "Pin a bar with all time zones at the bottom of the page (hidden in fullscreen)",
+            "g.bottomBar": "Stick to bottom💬",
+            "g.bottomBar.t": "Pin a bar with all time zones at the bottom of the page (hidden in fullscreen when Page / player split is on)",
             "g.zoneSplit": "Page / player split💬",
-            "g.zoneSplit.t": "When on, the work splits: the bottom multi-zone bar shows on web pages only (hidden in fullscreen) and the top time bar shows in fullscreen / the player only. When off, both follow their own switches",
+            "g.zoneSplit.t": "When on, the work splits: the stick-to-bottom bar shows on web pages only (hidden in fullscreen) and the top time bar shows in fullscreen / the player only. When off, both follow their own switches",
             "g.date": "Show date💬",
             "g.date.t": "Show year-month-day",
             "g.weekday": "Show weekday💬",
@@ -704,8 +704,8 @@ function __mkMPanel(key, titleText) {
             "p.top": "Top offset:",
             "p.transverse": "Horizontal offset:",
             "p.fs": "Fullscreen / page fullscreen",
-            "p.page": "Player window (non-fullscreen)",
-            "p.bottomBar": "Bottom multi-zone bar",
+            "p.page": "Embedded video",
+            "p.bottomBar": "Stick to bottom",
             "p.pageTop": "Top offset:",
             "p.pageTransverse": "Horizontal offset:",
             "f.legend": "Timer font",
@@ -722,9 +722,9 @@ function __mkMPanel(key, titleText) {
             "f.max": "Max💬:",
             "f.max.t": "Largest size for a very big frame",
             "f.page": "Web clock size💬:",
-            "f.page.t": "Size of the web floating clock (plain pages without video); the non-fullscreen player time bar uses the \"Non-fullscreen size\" below. 0 = automatic frame-based size",
-            "f.pageWindow": "Non-fullscreen size💬:",
-            "f.pageWindow.t": "Size of the time bar when the player window is not fullscreen; independent of the fullscreen steps and the web clock size; 0 keeps the automatic frame-based size",
+            "f.page.t": "Size of the web floating clock (plain pages without video); the embedded-video time bar uses the \"Embedded size\" below. 0 = automatic frame-based size",
+            "f.pageWindow": "Embedded size💬:",
+            "f.pageWindow.t": "Size of the embedded-video time bar (player window not fullscreen); independent of the fullscreen steps and the web clock size; 0 keeps the automatic frame-based size",
             "f.bottom": "Bottom bar size💬:",
             "f.bottom.t": "Font size of the bottom multi-zone bar; 0 = auto (follows Small, capped at 20px on desktop and 15px on mobile). Color, opacity, glow and font still follow the settings above and under Color / opacity",
             "f.font": "Font☁💬:",
@@ -796,19 +796,19 @@ function __mkMPanel(key, titleText) {
             "g.seconds": "Afficher les secondes",
             "g.stroke": "Afficher le halo💬",
             "g.stroke.t": "Le halo masque la couleur de fond",
-            "g.webClock": "Horloge sur les pages💬",
+            "g.webClock": "Horloge de page💬",
             "g.webClock.t": "Sans vidéo (ou sans barre d’heure), afficher une horloge flottante dans un coin de la page",
-            "g.inline": "Pages / vidéos intégrées💬",
+            "g.inline": "Vidéo intégrée💬",
             "g.inline.t": "Les vidéos intégrées (fil d’accueil, Reels, Shorts, cartes live…) affichent aussi la barre ; désactivé, seul le plein écran l’affiche",
             "g.weather": "Météo en direct💬",
             "g.weather.t": "Ajouter la météo en direct à chaque fuseau (China Weather / Open-Meteo, réseau requis ; masquée si indisponible)",
             "g.weatherCity": "Ville météo par défaut💬 :",
             "g.weatherCity.t": "Ville météo par défaut : vide, chaque fuseau utilise sa ville ; remplie, tous les fuseaux l’utilisent (@ville en fin de ligne reste prioritaire). Les noms complets comme 浙江省杭州市 ou 北京市朝阳区 sont acceptés, ainsi que les noms de ville et de fuseau ; villes-comtés, comtés et districts s’écrivent directement (昆山市 / 原平市 / 五台县) ; un simple nom de district (ex. 朝阳) n’est jamais deviné",
             "g.weatherCity.ph": "Vide = suivre le fuseau ; ex. 北京 / 原平市",
-            "g.bottomBar": "Barre multi-fuseaux en bas💬",
-            "g.bottomBar.t": "Épingler en bas de page une barre avec tous les fuseaux (masquée en plein écran)",
+            "g.bottomBar": "Collé en bas💬",
+            "g.bottomBar.t": "Épingler en bas de page une barre avec tous les fuseaux (masquée en plein écran quand « Répartition page / lecteur » est activée)",
             "g.zoneSplit": "Répartition page / lecteur💬",
-            "g.zoneSplit.t": "Activé : la barre multi-fuseaux ne s’affiche que sur les pages (masquée en plein écran) et la barre du haut seulement en plein écran / dans le lecteur. Désactivé : chacune suit son propre réglage",
+            "g.zoneSplit.t": "Activé : la barre collée en bas ne s’affiche que sur les pages (masquée en plein écran) et la barre du haut seulement en plein écran / dans le lecteur. Désactivé : chacune suit son propre réglage",
             "g.date": "Afficher la date💬",
             "g.date.t": "Afficher année-mois-jour",
             "g.weekday": "Jour de la semaine💬",
@@ -856,8 +856,8 @@ function __mkMPanel(key, titleText) {
             "p.top": "Décalage vers le haut :",
             "p.transverse": "Décalage horizontal :",
             "p.fs": "Plein écran / plein écran page",
-            "p.page": "Fenêtre lecture (hors plein écran)",
-            "p.bottomBar": "Barre multi-fuseaux du bas",
+            "p.page": "Vidéo intégrée",
+            "p.bottomBar": "Collé en bas",
             "p.pageTop": "Décalage vers le haut :",
             "p.pageTransverse": "Décalage horizontal :",
             "f.legend": "Police du minuteur",
@@ -874,9 +874,9 @@ function __mkMPanel(key, titleText) {
             "f.max": "Maximal💬 :",
             "f.max.t": "Taille maximale pour une très grande image",
             "f.page": "Taille horloge web💬 :",
-            "f.page.t": "Taille de l’horloge flottante web (pages sans vidéo) ; la barre d’heure hors plein écran utilise la « Taille hors plein écran » ci-dessous. 0 = taille automatique selon l’image",
-            "f.pageWindow": "Taille hors plein écran💬 :",
-            "f.pageWindow.t": "Taille de la barre d’heure quand la fenêtre de lecture n’est pas en plein écran ; indépendante des paliers plein écran et de l’horloge web ; 0 = taille automatique selon l’image",
+            "f.page.t": "Taille de l’horloge flottante web (pages sans vidéo) ; la barre d’heure de la vidéo intégrée utilise la « Taille intégrée » ci-dessous. 0 = taille automatique selon l’image",
+            "f.pageWindow": "Taille intégrée💬 :",
+            "f.pageWindow.t": "Taille de la barre d’heure de la vidéo intégrée (fenêtre de lecture hors plein écran) ; indépendante des paliers plein écran et de l’horloge web ; 0 = taille automatique selon l’image",
             "f.bottom": "Taille barre du bas💬 :",
             "f.bottom.t": "Taille de la barre multi-fuseaux ; 0 = auto (suit « Petit », plafonné à 20 px sur ordinateur et 15 px sur mobile). Couleur, opacité, halo et police suivent les réglages ci-dessus et « Couleur / opacité »",
             "f.font": "Police☁💬 :",
@@ -1551,6 +1551,19 @@ function __mkMPanel(key, titleText) {
         div#vts-general {
             margin-top: 5px;
         }
+        .vts-check, .vts-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin: 6px 0;
+        }
+        .vts-check {
+            cursor: pointer;
+        }
+        .vts-check input, .vts-row input {
+            flex: none;
+            margin: 0;
+        }
         #vts-pos input,#vts-general input {
             margin-right: 5px;
         }
@@ -1718,44 +1731,34 @@ function __mkMPanel(key, titleText) {
     <div id="vts-general">
         <fieldset class="vts-fieldset">
             <legend data-i18n="g.legend">通用设置</legend>
-            <input type="checkbox" name="show-full-screen" id="vts-general-check0">
-            <label for="left" data-i18n="g.fullOnly">仅全屏时显示</label>
-            <input type="checkbox" name="hide-time-bar" id="vts-general-check1">
-            <label for="left" data-i18n="g.hideBar">隐藏时间条</label><br>
-            <input type="checkbox" name="show-second" id="vts-general-check2">
-            <label for="left" data-i18n="g.seconds">显示秒</label>
-            <input type="checkbox" name="show-stroke" id="vts-general-check3">
-            <label title="显示描边/虚影的时候会“隐藏”背景颜色" data-i18n="g.stroke" data-i18n-title="g.stroke.t">显示虚影💬</label><br>
-            <input type="checkbox" name="web-clock" id="vts-general-check4">
-            <label for="left" title="没有视频（或视频时间条不显示）时，在网页角落显示一个悬浮时钟" data-i18n="g.webClock" data-i18n-title="g.webClock.t">网页也显示时钟💬</label><br>
-            <input type="checkbox" name="inline-show" id="vts-general-check11">
-            <label for="left" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示" data-i18n="g.inline" data-i18n-title="g.inline.t">网页/内嵌视频显示💬</label><br>
-            <input type="checkbox" name="show-weather" id="vts-general-check6">
-            <label for="left" title="在每个时区后面追加实时天气（中国天气网/Open-Meteo，需联网；取不到就自动不显示）" data-i18n="g.weather" data-i18n-title="g.weather.t">显示实时天气💬</label><br>
-            <label title="默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。支持「浙江省杭州市」「北京市朝阳区」这类全称，也认城市名/时区名；县级市/县/区可直接写（昆山市/原平市/五台县）；只写县区名（如 朝阳）同名时不会猜" data-i18n="g.weatherCity" data-i18n-title="g.weatherCity.t">默认天气城市💬：</label>
-            <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京 / 原平市" data-i18n-ph="g.weatherCity.ph" spellcheck="false"><br>
-            <input type="checkbox" name="bottom-bar" id="vts-general-check5">
-            <label for="left" title="在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）" data-i18n="g.bottomBar" data-i18n-title="g.bottomBar.t">底部多时区条💬</label><br>
-            <input type="checkbox" name="zone-split" id="vts-general-check12">
-            <label for="left" title="打开后两处分工：底部多时区条只在网页页面显示（全屏时隐藏），顶部时间条只在全屏/播放窗口显示（页面里不挂）。关掉则两处都按各自的开关来" data-i18n="g.zoneSplit" data-i18n-title="g.zoneSplit.t">页面/播放窗口分工💬</label><br>
-            <input type="checkbox" name="show-date" id="vts-general-check7">
-            <label for="left" title="是否显示年-月-日" data-i18n="g.date" data-i18n-title="g.date.t">显示日期💬</label>
-            <input type="checkbox" name="show-weekday" id="vts-general-check8">
-            <label for="left" title="是否显示周几" data-i18n="g.weekday" data-i18n-title="g.weekday.t">显示星期💬</label><br>
-            <input type="checkbox" name="show-lunar" id="vts-general-check9">
-            <label for="left" title="北京时间额外显示农历日期" data-i18n="g.lunar" data-i18n-title="g.lunar.t">显示农历💬</label>
-            <input type="checkbox" name="hide-zone-name" id="vts-general-check10">
-            <label for="left" title="多时区时隐藏城市/时区名称，只保留时间、日期等实际内容" data-i18n="g.hideZoneName" data-i18n-title="g.hideZoneName.t">隐藏时区名称💬</label><br>
-            <input type="checkbox" name="show-festival" id="vts-general-check13">
-            <label for="left" title="公历 + 农历节日（春节、元宵、端午、七夕、中秋、重阳、腊八、除夕等），地区跟随「默认天气城市」/ 行尾 @城市：中国大陆 / 香港 / 台湾 / 国际" data-i18n="g.festival" data-i18n-title="g.festival.t">显示节日💬</label>
-            <input type="checkbox" name="show-term" id="vts-general-check14">
-            <label for="left" title="二十四节气当天在对应时区行显示（如 冬至 / 清明）" data-i18n="g.term" data-i18n-title="g.term.t">显示节气💬</label><br>
-            <input type="checkbox" name="show-fu" id="vts-general-check15">
-            <label for="left" title="冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天" data-i18n="g.fu" data-i18n-title="g.fu.t">显示数九 / 数伏💬</label>
-            <br><label for="fontSize" title="中部分类每条在画面上停留多少秒（1–600，默认 30）；到点后轮换到下一种" data-i18n="g.dwell" data-i18n-title="g.dwell.t">停留显示时间💬：</label><input type="number" name="fontSize" id="vts-cycle-dwell"
-                class="vts-input-number" min="1" max="600" value="30">
-            <label for="fontSize" title="两条分类之间中部留空多少秒（0–600，默认 0 表示无缝轮换）；空窗期只保留日期与时间" data-i18n="g.gap" data-i18n-title="g.gap.t">间隔时间💬：</label><input type="number" name="fontSize" id="vts-cycle-gap"
-                class="vts-input-number" min="0" max="600" value="0">
+            <label class="vts-check"><input type="checkbox" name="show-full-screen" id="vts-general-check0"> <span data-i18n="g.fullOnly">仅全屏时显示</span></label>
+            <label class="vts-check"><input type="checkbox" name="hide-time-bar" id="vts-general-check1"> <span data-i18n="g.hideBar">隐藏时间条</span></label>
+            <label class="vts-check"><input type="checkbox" name="show-second" id="vts-general-check2"> <span data-i18n="g.seconds">显示秒</span></label>
+            <label class="vts-check" title="显示描边/虚影的时候会“隐藏”背景颜色" data-i18n-title="g.stroke.t"><input type="checkbox" name="show-stroke" id="vts-general-check3"> <span data-i18n="g.stroke">显示虚影💬</span></label>
+            <label class="vts-check" title="没有视频（或视频时间条不显示）时，在网页角落显示一个悬浮时钟" data-i18n-title="g.webClock.t"><input type="checkbox" name="web-clock" id="vts-general-check4"> <span data-i18n="g.webClock">网页时钟💬</span></label>
+            <label class="vts-check" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示" data-i18n-title="g.inline.t"><input type="checkbox" name="inline-show" id="vts-general-check11"> <span data-i18n="g.inline">内嵌视频💬</span></label>
+            <label class="vts-check" title="在每个时区后面追加实时天气（中国天气网/Open-Meteo，需联网；取不到就自动不显示）" data-i18n-title="g.weather.t"><input type="checkbox" name="show-weather" id="vts-general-check6"> <span data-i18n="g.weather">显示实时天气💬</span></label>
+            <div class="vts-row">
+                <label title="默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。支持「浙江省杭州市」「北京市朝阳区」这类全称，也认城市名/时区名；县级市/县/区可直接写（昆山市/原平市/五台县）；只写县区名（如 朝阳）同名时不会猜" data-i18n="g.weatherCity" data-i18n-title="g.weatherCity.t">默认天气城市💬：</label>
+                <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京 / 原平市" data-i18n-ph="g.weatherCity.ph" spellcheck="false">
+            </div>
+            <label class="vts-check" title="在页面最下方固定显示一条包含全部时区的时间（「页面/播放窗口分工」打开时全屏隐藏）" data-i18n-title="g.bottomBar.t"><input type="checkbox" name="bottom-bar" id="vts-general-check5"> <span data-i18n="g.bottomBar">贴底💬</span></label>
+            <label class="vts-check" title="打开后两处分工：贴底条只在网页页面显示（全屏时隐藏），顶部时间条只在全屏/播放窗口显示（页面里不挂）。关掉则两处都按各自的开关来" data-i18n-title="g.zoneSplit.t"><input type="checkbox" name="zone-split" id="vts-general-check12"> <span data-i18n="g.zoneSplit">页面/播放窗口分工💬</span></label>
+            <label class="vts-check" title="是否显示年-月-日" data-i18n-title="g.date.t"><input type="checkbox" name="show-date" id="vts-general-check7"> <span data-i18n="g.date">显示日期💬</span></label>
+            <label class="vts-check" title="是否显示周几" data-i18n-title="g.weekday.t"><input type="checkbox" name="show-weekday" id="vts-general-check8"> <span data-i18n="g.weekday">显示星期💬</span></label>
+            <label class="vts-check" title="北京时间额外显示农历日期" data-i18n-title="g.lunar.t"><input type="checkbox" name="show-lunar" id="vts-general-check9"> <span data-i18n="g.lunar">显示农历💬</span></label>
+            <label class="vts-check" title="多时区时隐藏城市/时区名称，只保留时间、日期等实际内容" data-i18n-title="g.hideZoneName.t"><input type="checkbox" name="hide-zone-name" id="vts-general-check10"> <span data-i18n="g.hideZoneName">隐藏时区名称💬</span></label>
+            <label class="vts-check" title="公历 + 农历节日（春节、元宵、端午、七夕、中秋、重阳、腊八、除夕等），地区跟随「默认天气城市」/ 行尾 @城市：中国大陆 / 香港 / 台湾 / 国际" data-i18n-title="g.festival.t"><input type="checkbox" name="show-festival" id="vts-general-check13"> <span data-i18n="g.festival">显示节日💬</span></label>
+            <label class="vts-check" title="二十四节气当天在对应时区行显示（如 冬至 / 清明）" data-i18n-title="g.term.t"><input type="checkbox" name="show-term" id="vts-general-check14"> <span data-i18n="g.term">显示节气💬</span></label>
+            <label class="vts-check" title="冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天" data-i18n-title="g.fu.t"><input type="checkbox" name="show-fu" id="vts-general-check15"> <span data-i18n="g.fu">显示数九 / 数伏💬</span></label>
+            <div class="vts-row">
+                <label title="中部分类每条在画面上停留多少秒（1–600，默认 30）；到点后轮换到下一种" data-i18n="g.dwell" data-i18n-title="g.dwell.t">停留显示时间💬：</label>
+                <input type="number" name="fontSize" id="vts-cycle-dwell" class="vts-input-number" min="1" max="600" value="30">
+            </div>
+            <div class="vts-row">
+                <label title="两条分类之间中部留空多少秒（0–600，默认 0 表示无缝轮换）；空窗期只保留日期与时间" data-i18n="g.gap" data-i18n-title="g.gap.t">间隔时间💬：</label>
+                <input type="number" name="fontSize" id="vts-cycle-gap" class="vts-input-number" min="0" max="600" value="0">
+            </div>
         </fieldset>
     </div>
     <div id="vts-zone">
@@ -1786,7 +1789,7 @@ function __mkMPanel(key, titleText) {
                     class="vts-input-number" min="-2000" max="2000" value="10">
             </div>
             <div class="vts-subgroup">
-                <div class="vts-subgroup-title" data-i18n="p.page">播放窗口非全屏</div>
+                <div class="vts-subgroup-title" data-i18n="p.page">内嵌视频</div>
                 <input type="radio" name="timer-position-page" id="vts-pos-page-radio0"><label for="left" data-i18n="p.left">左</label>
                 <input type="radio" name="timer-position-page" id="vts-pos-page-radio1"><label for="left" data-i18n="p.center">中</label>
                 <input type="radio" name="timer-position-page" id="vts-pos-page-radio2"><label for="left" data-i18n="p.right">右</label>
@@ -1794,8 +1797,6 @@ function __mkMPanel(key, titleText) {
                     class="vts-input-number" min="-1000" max="1000" value="10">
                 <br><label for="fontSize" data-i18n="p.pageTransverse">左右偏移：</label><input type="number" name="fontSize" id="vts-pos-transverse-page"
                     class="vts-input-number" min="-2000" max="2000" value="10">
-                <br><label for="fontSize" title="播放窗口未全屏时的时间条字号，独立于全屏五档与网页时钟字号；填 0 表示按画幅自动" data-i18n="f.pageWindow" data-i18n-title="f.pageWindow.t">非全屏字号💬：</label><input type="number" name="fontSize" id="vts-page-window-font"
-                    class="vts-input-number" min="0" max="99" value="0">
             </div>
             <div class="vts-subgroup">
                 <div class="vts-subgroup-title" data-i18n="p.bottomBar">底部多时区条</div>
@@ -1810,13 +1811,17 @@ function __mkMPanel(key, titleText) {
             <legend data-i18n="f.legend">计时器字体</legend>
             <label title="顶端（顶部时间条）基准字号；其余档位按它等比派生，随视频画幅大小自动伸缩" data-i18n="f.topfont" data-i18n-title="f.topfont.t">顶端字号💬：</label><input type="number" name="fontSize" id="vts-font-size-top"
                 class="vts-input-number" min="9" max="99" value="34"><br>
-            <label title="网页悬浮时钟（无视频的普通页面）的字号；播放窗口未全屏的时间条字号见下方「非全屏字号」。填 0 表示按画幅自动" data-i18n="f.page" data-i18n-title="f.page.t">网页时钟字号💬：</label><input type="number" name="fontSize" id="vts-page-font-size"
+            <label title="网页悬浮时钟（无视频的普通页面）的字号；播放窗口未全屏的时间条字号见下方「内嵌字号」。填 0 表示按画幅自动" data-i18n="f.page" data-i18n-title="f.page.t">网页时钟字号💬：</label><input type="number" name="fontSize" id="vts-page-font-size"
                 class="vts-input-number" min="0" max="99" value="16"><br />
             <label title="页面底部多时区条的字号；填 0 表示自动（跟随「较小」字号，桌面封顶 20px、手机封顶 15px）。颜色/透明度/虚影/字体仍沿用上面与「颜色/透明度」里的通用设置" data-i18n="f.bottom" data-i18n-title="f.bottom.t">底部条字号💬：</label><input type="number" name="fontSize" id="vts-bottom-font-size"
                 class="vts-input-number" min="0" max="99" value="0"><br />
+            <label title="内嵌视频（播放窗口未全屏）时间条的字号，独立于全屏五档与网页时钟字号；填 0 表示按画幅自动" data-i18n="f.pageWindow" data-i18n-title="f.pageWindow.t">内嵌字号💬：</label><input type="number" name="fontSize" id="vts-page-window-font"
+                class="vts-input-number" min="0" max="99" value="0"><br />
+            <label title="把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」" data-i18n-title="c.rainbow.t"><input type="checkbox" name="rainbow" id="vts-rainbow"> <span data-i18n="c.rainbow">炫彩渐变字</span></label>
+            <select id="vts-rainbow-style" class="vts-input"><option value="rainbow" data-i18n="rb.rainbow">七彩</option><option value="spectrum" data-i18n="rb.spectrum">光谱</option><option value="neon" data-i18n="rb.neon">霓虹</option><option value="aurora" data-i18n="rb.aurora">极光</option><option value="sunset" data-i18n="rb.sunset">晚霞</option><option value="gold" data-i18n="rb.gold">流金</option><option value="candy" data-i18n="rb.candy">糖果</option><option value="ocean" data-i18n="rb.ocean">深海</option><option value="forest" data-i18n="rb.forest">森林</option><option value="fire" data-i18n="rb.fire">烈焰</option><option value="ice" data-i18n="rb.ice">冰晶</option><option value="pastel" data-i18n="rb.pastel">马卡龙</option><option value="cyber" data-i18n="rb.cyber">赛博</option><option value="rose" data-i18n="rb.rose">玫瑰</option><option value="tropical" data-i18n="rb.tropical">热带</option><option value="grape" data-i18n="rb.grape">葡萄</option><option value="magma" data-i18n="rb.magma">岩浆</option><option value="mint" data-i18n="rb.mint">薄荷</option></select><br>
             <br style="display:none;" />
             <label title="带 ☁ 的要联网加载（只下载当前选中这一款），拉不到自动回退系统字体" for="fontStyle" data-i18n="f.font" data-i18n-title="f.font.t">字体☁💬：</label>
-            <select name="fontStyle" class="vts-select" id="vts-font-style-name">${buildFontOptions()}</select>
+            <select name="fontStyle" class="vts-select" id="vts-font-style-name">${buildFontOptions()}</select><br>
             <input type="checkbox" id="vts-online-font">
             <label title="关掉后完全不联网加载字体，只用内置字体和系统字体" for="left" data-i18n="f.online" data-i18n-title="f.online.t">在线字体☁💬</label><br>
             <label title="在线字体的CSS来源；前面不行就换下一个" for="left" data-i18n="f.source" data-i18n-title="f.source.t">字体源💬：</label>
@@ -1840,8 +1845,6 @@ function __mkMPanel(key, titleText) {
                 class="vts-opacity-input-number" step="1" min="0" max="255" value="255"><br>
             <label title="整体透明度(范围0-1,可以为小数)" data-i18n="c.global" data-i18n-title="c.global.t">全局透明度💬：</label><input type="number" name="opacity" id="vts-opacity"
                 class="vts-input-number" step="0.05" min="0" max="1" value="0.85"><br>
-            <label title="把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」" data-i18n-title="c.rainbow.t"><input type="checkbox" name="rainbow" id="vts-rainbow"> <span data-i18n="c.rainbow">炫彩渐变字</span></label>
-            <select id="vts-rainbow-style" class="vts-input"><option value="rainbow" data-i18n="rb.rainbow">七彩</option><option value="spectrum" data-i18n="rb.spectrum">光谱</option><option value="neon" data-i18n="rb.neon">霓虹</option><option value="aurora" data-i18n="rb.aurora">极光</option><option value="sunset" data-i18n="rb.sunset">晚霞</option><option value="gold" data-i18n="rb.gold">流金</option><option value="candy" data-i18n="rb.candy">糖果</option><option value="ocean" data-i18n="rb.ocean">深海</option><option value="forest" data-i18n="rb.forest">森林</option><option value="fire" data-i18n="rb.fire">烈焰</option><option value="ice" data-i18n="rb.ice">冰晶</option><option value="pastel" data-i18n="rb.pastel">马卡龙</option><option value="cyber" data-i18n="rb.cyber">赛博</option><option value="rose" data-i18n="rb.rose">玫瑰</option><option value="tropical" data-i18n="rb.tropical">热带</option><option value="grape" data-i18n="rb.grape">葡萄</option><option value="magma" data-i18n="rb.magma">岩浆</option><option value="mint" data-i18n="rb.mint">薄荷</option></select><br>
         </fieldset>
     </div>
     <div id="vts-gestures">
@@ -2814,7 +2817,7 @@ function __mkMPanel(key, titleText) {
         // 手机上封顶 22px：窄屏按宽度算出来的字号常常偏大，多时区多行会盖住半个画面
         var tagFontSize = fontSizeFor(width);
         if (IS_MOBILE) tagFontSize = Math.min(tagFontSize, 22);
-        // 非全屏播放窗口用独立的「非全屏字号」，0 表示仍按画幅自动
+        // 非全屏播放窗口用独立的「内嵌字号」，0 表示仍按画幅自动
         if (!fs) {
             var pwFs = Number(pageWindowFont) || 0;
             tagFontSize = pwFs > 0 ? pwFs : Math.min(tagFontSize, IS_MOBILE ? 18 : 22);
