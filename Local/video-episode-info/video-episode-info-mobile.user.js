@@ -3,17 +3,17 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.40
+// @version      12.8.0.2.41
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 12.8.0.2.41 双列排版药丸背景下沉到各列，外层标题盒透明，消除调高背景透明度时两列之间的中间黑条；炫彩渐变动画同步到各列
 // @changelog   2026-12-23 12.8.0.2.40 悬浮按钮显隐三处状态同步：面板勾选、菜单项文案、页面按钮一致；隐藏后仍可从菜单强制开回
 // @changelog   2026-12-23 12.8.0.2.39 修复 SPA 换集仍显示上一部标题：监听 pushState/popstate/YouTube 导航事件，换页立即清空缓存与浮层并加速重识别
 // @changelog   2026-12-23 12.8.0.2.38 中文标题下集/季/期等后缀改用中文数字（第一集/第二期）；日期与≥5位长数字串保持阿拉伯数字
 // @changelog   2026-12-23 12.8.0.2.37 修复短剧解析误吞：无短剧标签且无集数时不再返回整段标题，YouTube 营销标题可正常剥成剧名+集数
-// @changelog   2026-12-23 12.8.0.2.36 移除移动端页面临时诊断角标（T v1 fs0 bc0…），不再在页面上显示调试信息
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
@@ -836,7 +836,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const phase = (Date.now() % RAINBOW_PERIOD) / RAINBOW_PERIOD;
         const p = (phase * 100).toFixed(1) + '%';
         const isVert = /^vertical/.test(String(titleEl.style.writingMode || ''));
-        titleEl.style.setProperty('background-position', isVert ? `0% ${p}, 0% 0%` : `${p} 0%, 0% 0%`, 'important');
+        const pos = isVert ? `0% ${p}, 0% 0%` : `${p} 0%, 0% 0%`;
+        titleEl.style.setProperty('background-position', pos, 'important');
+        try { (titleEl._etsColGroups || []).forEach(function (g) { if (g) g.style.setProperty('background-position', pos, 'important'); }); } catch (e) {}
     }
     function ensureRainbowTicker() {
         if (rainbowTimer) return;
@@ -6763,6 +6765,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (!titleEl) return;
         while (titleEl.firstChild) titleEl.removeChild(titleEl.firstChild);
         layoutColsMode = false;
+        try { titleEl._etsColGroups = []; } catch (e) {}
         if (config.compactEp !== false) {
             const text = displayText(title, episode);
             // v6.8.0：固定列数时按列数均分；单列会把多余换行去掉
@@ -6798,6 +6801,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 // 多列竖排拆成独立列盒——首列垂直居中，其余列靠列底对齐。
                 // 列内字序保持从上到下不颠倒；固定列与自动折列统一走列盒。
                 layoutColsMode = true;
+                const colGroups = [];
                 colTexts.forEach((ct, i) => {
                     const col = document.createElement('span');
                     col.className = 'evt-col' + (i === 0 ? ' evt-col-first' : ' evt-col-rest');
@@ -6807,6 +6811,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                         'min-width:1.05em',
                         'white-space:pre',
                         'text-align:inherit',
+                        rainbowBgCSS,
+                        'padding:2px 8px',
+                        'border-radius:8px',
                         // 用 margin auto 强化交叉轴对齐，避免部分剧名在 writing-mode:vertical 下 align-self 未把短列推到底
                         i === 0 ? 'align-self:center;margin-top:auto;margin-bottom:auto' : 'align-self:flex-end;margin-top:auto',
                     ].join(';');
@@ -6818,7 +6825,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                         if (config.layout === 'vertical') appendVerticalOrientedText(col, ct); else col.textContent = ct;
                     }
                     titleEl.appendChild(col);
+                    colGroups.push(col);
                 });
+                try { titleEl._etsColGroups = colGroups; } catch (e) {}
                 applyEpisodeFontSize();
                 return;
             }
