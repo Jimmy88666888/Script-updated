@@ -4,14 +4,14 @@
 // @name:en      🖥️ Subtitle Adjuster (Desktop)
 // @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.1.20
+// @version      11.6.1.1.21
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.6.1.1.21 悬浮按钮显隐三处状态同步：面板勾选、油猴菜单项文案、页面按钮一致；隐藏后仍可从菜单/面板强制开回
 // @changelog   2026-12-23 11.6.1.1.20 排除滑块设置面板（slider-container）与 VIP 入口/会员副标题（vipentrance、member-subtitle）；弹幕设置面板标题整行判为标签，不再当成字幕
 // @changelog   2026-12-23 11.6.1.1.19 镜像观察/显示日志补充候选层标签、父链 class 与 outerHTML，便于定位被误选的非字幕层
 // @changelog   2026-12-23 11.6.1.1.18 排除片头预热/海报遮罩层（preplay-layer、kui-layer、poster、cover-layer），不再被当成字幕层
 // @changelog   2026-12-23 11.6.1.1.17 弹幕/评论/聊天/消息层在候选节点收集阶段即剔除，早于打分与接管，堵住评论类节点漏进字幕池的口子
-// @changelog   2026-12-23 11.6.1.1.16 合并两条改动线：帧内适配/网页全屏宿主(iqp·txp·竖屏 hasVideo·覆盖层 auto) + 站点白名单与软硬字幕判断(西方流媒体/苹果CMS/空壳层与 textTrack 探测)
 
 
 
