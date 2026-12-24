@@ -414,6 +414,9 @@ function __mkMPanel(key, titleText) {
     let pos = GM_getValue("pos");//左(0)、中(1)、右(2)
     let pos_top_space = GM_getValue("pos_top");//标签和顶部的距离
     let pos_transverse_space = GM_getValue("pos_transverse");//标签左右偏移
+    let pos_page = GM_getValue("pos_page");//非全屏(播放窗口)对齐：左0/中1/右2
+    let pos_top_page = GM_getValue("pos_top_page");//非全屏顶部距离
+    let pos_transverse_page = GM_getValue("pos_transverse_page");//非全屏左右偏移
     let topFont = GM_getValue("top_font");//v12.2.0.2.7：顶端基准字号，其余四档按它等比派生
     let fontSize_min, fontSize_small, fontSize_medium, fontSize_large, fontSize_max;//由 topFont 派生（min/small/medium/large/max）
     let fontStyle = GM_getValue("font_style");//字体样式
@@ -426,7 +429,8 @@ function __mkMPanel(key, titleText) {
     let multiZone = GM_getValue("multi_zone");//多时区列表，每行：时区ID 显示名
     let webClock = GM_getValue("web_clock");//网页上也显示悬浮时钟
     let inlineShow = GM_getValue("inline_show");//0.6.18：网页/内嵌视频（含 Reels/Shorts、首页 feed）也显示时间条
-    let pageFontSize = GM_getValue("page_font");//0.6.18：网页页面时间显示独立字号（非全屏时用，0=按画幅自动）
+    let pageFontSize = GM_getValue("page_font");//网页悬浮时钟独立字号（无视频普通页面，0=自动）
+    let pageWindowFont = GM_getValue("page_window_font");//非全屏播放窗口时间条字号（0=自动）
     let bottomFontSize = GM_getValue("bottom_font");//0.6.19：底部多时区条独立字号（0=自动，沿用「较小」字号并封顶）
     let bottomBarOn = GM_getValue("bottom_bar");//页面底部多时区时间条
     let cycleDwell = GM_getValue("cycle_dwell");//中部分类每条停留显示秒数
@@ -535,6 +539,10 @@ function __mkMPanel(key, titleText) {
             "p.right": "右",
             "p.top": "顶部距离：",
             "p.transverse": "左右偏移：",
+            "p.fs": "全屏 / 页面全屏",
+            "p.page": "播放窗口非全屏",
+            "p.pageTop": "顶部距离：",
+            "p.pageTransverse": "左右偏移：",
             "f.legend": "计时器字体",
             "f.topfont": "顶端字号💬：",
             "f.topfont.t": "顶端（顶部时间条）基准字号；其余档位按它等比派生，随视频画幅大小自动伸缩",
@@ -548,8 +556,10 @@ function __mkMPanel(key, titleText) {
             "f.large.t": "视频画幅大时，显示较大字体",
             "f.max": "最大💬：",
             "f.max.t": "视频画幅很大时，显示最大字体",
-            "f.page": "网页字号💬：",
-            "f.page.t": "非全屏（网页页面、内嵌视频、Reels/Shorts）时的时间字号，独立于上面五档；填 0 表示仍按画幅自动",
+            "f.page": "网页时钟字号💬：",
+            "f.page.t": "网页悬浮时钟（无视频的普通页面）的字号；播放窗口未全屏的时间条字号见下方「非全屏字号」。填 0 表示按画幅自动",
+            "f.pageWindow": "非全屏字号💬：",
+            "f.pageWindow.t": "播放窗口未全屏时的时间条字号，独立于全屏五档与网页时钟字号；填 0 表示按画幅自动",
             "f.bottom": "底部条字号💬：",
             "f.bottom.t": "页面底部多时区条的字号；填 0 表示自动（跟随「较小」字号，桌面封顶 20px、手机封顶 15px）。颜色/透明度/虚影/字体仍沿用上面与「颜色/透明度」里的通用设置",
             "f.font": "字体☁💬：",
@@ -692,6 +702,10 @@ function __mkMPanel(key, titleText) {
             "p.right": "Right",
             "p.top": "Top offset:",
             "p.transverse": "Horizontal offset:",
+            "p.fs": "Fullscreen / page fullscreen",
+            "p.page": "Player window (non-fullscreen)",
+            "p.pageTop": "Top offset:",
+            "p.pageTransverse": "Horizontal offset:",
             "f.legend": "Timer font",
             "f.topfont": "Top font size💬:",
             "f.topfont.t": "Base size for the top time bar; the other levels derive from it proportionally and scale with the video size",
@@ -705,8 +719,10 @@ function __mkMPanel(key, titleText) {
             "f.large.t": "Larger size for a big frame",
             "f.max": "Max💬:",
             "f.max.t": "Largest size for a very big frame",
-            "f.page": "Page size💬:",
-            "f.page.t": "Font size when not fullscreen (page, embedded video, Reels/Shorts), independent of the five steps above; 0 keeps the automatic frame-based size",
+            "f.page": "Web clock size💬:",
+            "f.page.t": "Size of the web floating clock (plain pages without video); the non-fullscreen player time bar uses the \"Non-fullscreen size\" below. 0 = automatic frame-based size",
+            "f.pageWindow": "Non-fullscreen size💬:",
+            "f.pageWindow.t": "Size of the time bar when the player window is not fullscreen; independent of the fullscreen steps and the web clock size; 0 keeps the automatic frame-based size",
             "f.bottom": "Bottom bar size💬:",
             "f.bottom.t": "Font size of the bottom multi-zone bar; 0 = auto (follows Small, capped at 20px on desktop and 15px on mobile). Color, opacity, glow and font still follow the settings above and under Color / opacity",
             "f.font": "Font☁💬:",
@@ -837,6 +853,10 @@ function __mkMPanel(key, titleText) {
             "p.right": "Droite",
             "p.top": "Décalage vers le haut :",
             "p.transverse": "Décalage horizontal :",
+            "p.fs": "Plein écran / plein écran page",
+            "p.page": "Fenêtre lecture (hors plein écran)",
+            "p.pageTop": "Décalage vers le haut :",
+            "p.pageTransverse": "Décalage horizontal :",
             "f.legend": "Police du minuteur",
             "f.topfont": "Taille de police principale💬 :",
             "f.topfont.t": "Taille de base de la barre d’heure supérieure ; les autres niveaux en dérivent proportionnellement et s’adaptent à la taille de la vidéo",
@@ -850,8 +870,10 @@ function __mkMPanel(key, titleText) {
             "f.large.t": "Grande taille pour une grande image",
             "f.max": "Maximal💬 :",
             "f.max.t": "Taille maximale pour une très grande image",
-            "f.page": "Taille page💬 :",
-            "f.page.t": "Taille hors plein écran (page, vidéo intégrée, Reels/Shorts), indépendante des cinq paliers ci-dessus ; 0 = taille automatique selon l’image",
+            "f.page": "Taille horloge web💬 :",
+            "f.page.t": "Taille de l’horloge flottante web (pages sans vidéo) ; la barre d’heure hors plein écran utilise la « Taille hors plein écran » ci-dessous. 0 = taille automatique selon l’image",
+            "f.pageWindow": "Taille hors plein écran💬 :",
+            "f.pageWindow.t": "Taille de la barre d’heure quand la fenêtre de lecture n’est pas en plein écran ; indépendante des paliers plein écran et de l’horloge web ; 0 = taille automatique selon l’image",
             "f.bottom": "Taille barre du bas💬 :",
             "f.bottom.t": "Taille de la barre multi-fuseaux ; 0 = auto (suit « Petit », plafonné à 20 px sur ordinateur et 15 px sur mobile). Couleur, opacité, halo et police suivent les réglages ci-dessus et « Couleur / opacité »",
             "f.font": "Police☁💬 :",
@@ -1287,6 +1309,9 @@ function __mkMPanel(key, titleText) {
     pos = (pos == undefined)?2:pos;
     pos_top_space = (pos_top_space == undefined)?14:pos_top_space;
     pos_transverse_space = (pos_transverse_space == undefined)?0:pos_transverse_space;
+    pos_page = (pos_page == undefined)? Number(pos) : Number(pos_page);
+    pos_top_page = (pos_top_page == undefined)? Number(pos_top_space) : Number(pos_top_page);
+    pos_transverse_page = (pos_transverse_page == undefined)? Number(pos_transverse_space) : Number(pos_transverse_page);
 
     // 兼容旧版：未存顶端基准时，沿用旧的 medium 档作为基准
     if (topFont == undefined || topFont === null) {
@@ -1308,6 +1333,7 @@ function __mkMPanel(key, titleText) {
     webClock = (webClock == undefined)?true:webClock;
     inlineShow = (inlineShow == undefined)?true:inlineShow;
     pageFontSize = (pageFontSize == undefined)?16:pageFontSize;
+    pageWindowFont = (pageWindowFont == undefined)? 0 : Number(pageWindowFont);
     bottomFontSize = (bottomFontSize == undefined || isNaN(Number(bottomFontSize)))?0:Number(bottomFontSize);
     bottomBarOn = (bottomBarOn == undefined)?true:bottomBarOn;
     cycleDwell = Math.max(1, Math.min(600, Number(cycleDwell)));
@@ -1537,7 +1563,10 @@ function __mkMPanel(key, titleText) {
             width: auto;
             padding: 0px 5px;
         }
-        #vts-font input,#vts-pos-top,#vts-pos-transverse,#vts-font-style-name,#vts-color input {
+        .vts-subgroup { margin: 6px 0; padding: 4px 2px; border-top: 1px dashed rgba(128,128,128,.35); }
+        .vts-subgroup:first-of-type { border-top: none; margin-top: 2px; }
+        .vts-subgroup-title { font-size: 11px; color: gray; margin-bottom: 3px; }
+        #vts-font input,#vts-pos-top,#vts-pos-transverse,#vts-pos-top-page,#vts-pos-transverse-page,#vts-page-window-font,#vts-font-style-name,#vts-color input {
             width: 110px;
             font-size: revert;
             outline: revert;
@@ -1739,13 +1768,28 @@ function __mkMPanel(key, titleText) {
     <div id="vts-pos">
         <fieldset class="vts-fieldset">
             <legend data-i18n="p.legend">计时器位置</legend>
-            <input type="radio" name="timer-position" id="vts-pos-radio0"><label for="left" data-i18n="p.left">左</label>
-            <input type="radio" name="timer-position" id="vts-pos-radio1"><label for="left" data-i18n="p.center">中</label>
-            <input type="radio" name="timer-position" id="vts-pos-radio2"><label for="left" data-i18n="p.right">右</label>
-            <br><label for="fontSize" data-i18n="p.top">顶部距离：</label><input type="number" name="fontSize" id="vts-pos-top"
-                class="vts-input-number" min="-1000" max="1000" value="10">
-            <br><label for="fontSize" data-i18n="p.transverse">左右偏移：</label><input type="number" name="fontSize" id="vts-pos-transverse"
-                class="vts-input-number" min="-2000" max="2000" value="10">
+            <div class="vts-subgroup">
+                <div class="vts-subgroup-title" data-i18n="p.fs">全屏 / 页面全屏</div>
+                <input type="radio" name="timer-position" id="vts-pos-radio0"><label for="left" data-i18n="p.left">左</label>
+                <input type="radio" name="timer-position" id="vts-pos-radio1"><label for="left" data-i18n="p.center">中</label>
+                <input type="radio" name="timer-position" id="vts-pos-radio2"><label for="left" data-i18n="p.right">右</label>
+                <br><label for="fontSize" data-i18n="p.top">顶部距离：</label><input type="number" name="fontSize" id="vts-pos-top"
+                    class="vts-input-number" min="-1000" max="1000" value="10">
+                <br><label for="fontSize" data-i18n="p.transverse">左右偏移：</label><input type="number" name="fontSize" id="vts-pos-transverse"
+                    class="vts-input-number" min="-2000" max="2000" value="10">
+            </div>
+            <div class="vts-subgroup">
+                <div class="vts-subgroup-title" data-i18n="p.page">播放窗口非全屏</div>
+                <input type="radio" name="timer-position-page" id="vts-pos-page-radio0"><label for="left" data-i18n="p.left">左</label>
+                <input type="radio" name="timer-position-page" id="vts-pos-page-radio1"><label for="left" data-i18n="p.center">中</label>
+                <input type="radio" name="timer-position-page" id="vts-pos-page-radio2"><label for="left" data-i18n="p.right">右</label>
+                <br><label for="fontSize" data-i18n="p.pageTop">顶部距离：</label><input type="number" name="fontSize" id="vts-pos-top-page"
+                    class="vts-input-number" min="-1000" max="1000" value="10">
+                <br><label for="fontSize" data-i18n="p.pageTransverse">左右偏移：</label><input type="number" name="fontSize" id="vts-pos-transverse-page"
+                    class="vts-input-number" min="-2000" max="2000" value="10">
+                <br><label for="fontSize" title="播放窗口未全屏时的时间条字号，独立于全屏五档与网页时钟字号；填 0 表示按画幅自动" data-i18n="f.pageWindow" data-i18n-title="f.pageWindow.t">非全屏字号💬：</label><input type="number" name="fontSize" id="vts-page-window-font"
+                    class="vts-input-number" min="0" max="99" value="0">
+            </div>
         </fieldset>
     </div>
     <div id="vts-font">
@@ -1753,7 +1797,7 @@ function __mkMPanel(key, titleText) {
             <legend data-i18n="f.legend">计时器字体</legend>
             <label title="顶端（顶部时间条）基准字号；其余档位按它等比派生，随视频画幅大小自动伸缩" data-i18n="f.topfont" data-i18n-title="f.topfont.t">顶端字号💬：</label><input type="number" name="fontSize" id="vts-font-size-top"
                 class="vts-input-number" min="9" max="99" value="34"><br>
-            <label title="非全屏（网页页面、内嵌视频、Reels/Shorts）时的时间字号，独立于上面五档；填 0 表示仍按画幅自动" data-i18n="f.page" data-i18n-title="f.page.t">网页字号💬：</label><input type="number" name="fontSize" id="vts-page-font-size"
+            <label title="网页悬浮时钟（无视频的普通页面）的字号；播放窗口未全屏的时间条字号见下方「非全屏字号」。填 0 表示按画幅自动" data-i18n="f.page" data-i18n-title="f.page.t">网页时钟字号💬：</label><input type="number" name="fontSize" id="vts-page-font-size"
                 class="vts-input-number" min="0" max="99" value="16"><br />
             <label title="页面底部多时区条的字号；填 0 表示自动（跟随「较小」字号，桌面封顶 20px、手机封顶 15px）。颜色/透明度/虚影/字体仍沿用上面与「颜色/透明度」里的通用设置" data-i18n="f.bottom" data-i18n-title="f.bottom.t">底部条字号💬：</label><input type="number" name="fontSize" id="vts-bottom-font-size"
                 class="vts-input-number" min="0" max="99" value="0"><br />
@@ -1842,6 +1886,11 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-pos-radio2").addEventListener("change",function(){radioChange(2,'radio')});
         settingBox.querySelector("#vts-pos-top").addEventListener("input",function(){radioChange(this.value,'top')});
         settingBox.querySelector("#vts-pos-transverse").addEventListener("input",function(){radioChange(this.value,'transverse')});
+        settingBox.querySelector("#vts-pos-page-radio0").addEventListener("change",function(){radioChange(0,'radio-page')});
+        settingBox.querySelector("#vts-pos-page-radio1").addEventListener("change",function(){radioChange(1,'radio-page')});
+        settingBox.querySelector("#vts-pos-page-radio2").addEventListener("change",function(){radioChange(2,'radio-page')});
+        settingBox.querySelector("#vts-pos-top-page").addEventListener("input",function(){radioChange(this.value,'top-page')});
+        settingBox.querySelector("#vts-pos-transverse-page").addEventListener("input",function(){radioChange(this.value,'transverse-page')});
         settingBox.querySelector("#vts-font-size-top").addEventListener("input",function(){radioChange(this.value,'topfont')});
 
         settingBox.querySelector("#vts-font-color").addEventListener("input",function(){radioChange(this.value,'font-color')});
@@ -1862,6 +1911,7 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-general-check4").addEventListener("change",function(){radioChange(this.checked,'webclock')});
         settingBox.querySelector("#vts-general-check11").addEventListener("change",function(){radioChange(this.checked,'inlineshow')});
         settingBox.querySelector("#vts-page-font-size").addEventListener("input",function(){radioChange(this.value,'pagefont')});
+        settingBox.querySelector("#vts-page-window-font").addEventListener("input",function(){radioChange(this.value,'pagewindowfont')});
         settingBox.querySelector("#vts-bottom-font-size").addEventListener("input",function(){radioChange(this.value,'bottomfont')});
         settingBox.querySelector("#vts-cycle-dwell").addEventListener("input",function(){radioChange(this.value,'cycledwell')});
         settingBox.querySelector("#vts-cycle-gap").addEventListener("input",function(){radioChange(this.value,'cyclegap')});
@@ -1950,6 +2000,7 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-general-check15").checked = showFu;
         settingBox.querySelector("#vts-general-check11").checked = inlineShow;
         settingBox.querySelector("#vts-page-font-size").value = pageFontSize;
+        settingBox.querySelector("#vts-page-window-font").value = pageWindowFont;
         settingBox.querySelector("#vts-bottom-font-size").value = bottomFontSize;
         settingBox.querySelector("#vts-cycle-dwell").value = cycleDwell;
         settingBox.querySelector("#vts-cycle-gap").value = cycleGap;
@@ -1967,6 +2018,18 @@ function __mkMPanel(key, titleText) {
         }
         settingBox.querySelector("#vts-pos-top").value = pos_top_space;
         settingBox.querySelector("#vts-pos-transverse").value = pos_transverse_space;
+        switch (pos_page) {
+            case 0:
+                settingBox.querySelector("#vts-pos-page-radio0").checked = true;
+                break;
+            case 1:
+                settingBox.querySelector("#vts-pos-page-radio1").checked = true;
+                break;
+            default:
+                settingBox.querySelector("#vts-pos-page-radio2").checked = true;
+        }
+        settingBox.querySelector("#vts-pos-top-page").value = pos_top_page;
+        settingBox.querySelector("#vts-pos-transverse-page").value = pos_transverse_page;
         settingBox.querySelector("#vts-font-size-top").value = topFont;
         //document.querySelector("#vts-font-size-number").value = fontSize;
         // 字体下拉：老版本存的字体名或手写自定义值不在列表里时，补一项出来，避免回落到默认
@@ -2088,6 +2151,9 @@ function __mkMPanel(key, titleText) {
         if(type=="radio") {
             pos = params;
         }
+        if(type=="radio-page") {
+            pos_page = params;
+        }
         if(type=="font-style") {
             fontStyle = params;
             applyOnlineFontStyle();// 换字体就按需挂载/换掉在线字体
@@ -2120,6 +2186,22 @@ function __mkMPanel(key, titleText) {
                 settingBox.querySelector("#vts-save").classList.add("disable");
             } else {
                 pos_transverse_space = Number(params);
+                settingBox.querySelector("#vts-save").classList.remove("disable");
+            }
+        }
+        if (type=="top-page") {
+            if ((params < -1000 || params > 1000)) {
+                settingBox.querySelector("#vts-save").classList.add("disable");
+            } else {
+                pos_top_page = Number(params);
+                settingBox.querySelector("#vts-save").classList.remove("disable");
+            }
+        }
+        if (type=="transverse-page") {
+            if ((params < -2000 || params > 2000)) {
+                settingBox.querySelector("#vts-save").classList.add("disable");
+            } else {
+                pos_transverse_page = Number(params);
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
@@ -2203,6 +2285,15 @@ function __mkMPanel(key, titleText) {
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
+        if (type=="pagewindowfont") {
+            var pwFsVal = Number(params);
+            if (isNaN(pwFsVal) || pwFsVal < 0 || pwFsVal > 99) {
+                settingBox.querySelector("#vts-save").classList.add("disable");
+            } else {
+                pageWindowFont = Math.round(pwFsVal);
+                settingBox.querySelector("#vts-save").classList.remove("disable");
+            }
+        }
         if (type=="bottomfont") {
             var bottomFsVal = Number(params);
             if (isNaN(bottomFsVal) || bottomFsVal < 0 || bottomFsVal > 99) {
@@ -2267,6 +2358,10 @@ function __mkMPanel(key, titleText) {
         GM_setValue("pos",pos);
         GM_setValue("pos_top",pos_top_space);
         GM_setValue("pos_transverse",pos_transverse_space);
+        GM_setValue("pos_page",pos_page);
+        GM_setValue("pos_top_page",pos_top_page);
+        GM_setValue("pos_transverse_page",pos_transverse_page);
+        GM_setValue("page_window_font",pageWindowFont);
         GM_setValue("top_font",topFont);
 
         GM_setValue("font_color",fontColor);
@@ -2293,7 +2388,7 @@ function __mkMPanel(key, titleText) {
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","show_preview"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","pos_page","pos_top_page","pos_transverse_page","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","page_window_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","show_preview"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2369,6 +2464,10 @@ function __mkMPanel(key, titleText) {
         pos = 2;
         pos_top_space = 14;
         pos_transverse_space = 0;
+        pos_page = 2;
+        pos_top_page = 14;
+        pos_transverse_page = 0;
+        pageWindowFont = 0;
         topFont = DEFAULT_FONT_SIZES.medium;
         var _fsReset = deriveFontSizes(topFont);
         fontSize_min = _fsReset.min; fontSize_small = _fsReset.small; fontSize_medium = _fsReset.medium; fontSize_large = _fsReset.large; fontSize_max = _fsReset.max;
@@ -2616,6 +2715,10 @@ function __mkMPanel(key, titleText) {
     function applyTagStyle(video, timeBar) {
         if (!video || !timeBar) return;
         const fs = !!clockFs();
+        // 位置分两套：全屏/页面全屏用 pos/pos_top/pos_transverse；播放窗口非全屏用 pos_page 系列
+        const effPos = fs ? Number(pos) : Number(pos_page);
+        const effTop = fs ? Number(pos_top_space) : Number(pos_top_page);
+        const effTr = fs ? Number(pos_transverse_space) : Number(pos_transverse_page);
         var box, width;
         // 1.0.2：全屏态贴屏幕顶端固定，按视口宽定位，不跟视频画幅/黑边走
         if (fs) {
