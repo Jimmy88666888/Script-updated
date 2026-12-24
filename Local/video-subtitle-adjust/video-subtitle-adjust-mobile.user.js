@@ -7628,6 +7628,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 config.fabVisible = !e.target.checked;
                 saveConfig();
                 ensureFab();
+                MP.refreshFab();
                 toast(config.fabVisible ? '已显示页面悬浮按钮' : '已隐藏页面悬浮按钮（仍可用菜单打开面板）');
             };
         }
@@ -8097,6 +8098,11 @@ aa-videoplayer .vjs-text-track-cue > div,
     setHidden: function (h) {
       config.fabVisible = !h;
       try { if (h) removeFab(); else ensureFab(); } catch (e) {}
+      try {
+        var cb = panelEl && panelEl.querySelector && panelEl.querySelector('#vsa-fabhidden');
+        if (cb) cb.checked = h;
+        MP.refreshFab();
+      } catch (e) {}
     }
   });
 })();

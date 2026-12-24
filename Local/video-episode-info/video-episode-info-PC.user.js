@@ -447,7 +447,7 @@ function __mkPCPanel(key, titleText) {
   return {
     reg: reg, unreg: unreg, attach: attach, attachFab: attachFab, mount: mount, block: block,
     open: open, close: close, toggle: toggle, isOn: isOn,
-    bindHotkey: bindHotkey, list: function () { return entries.slice(); }
+    bindHotkey: bindHotkey, refreshFab: refreshFabMenu, list: function () { return entries.slice(); }
   };
 }
 
@@ -10336,6 +10336,13 @@ generic: [
         setHidden: function (h) {
             try { config.showFloatingSettings = !h; saveConfig(); } catch (e) {}
             try { if (h) { if (gearEl) gearEl.remove(); } else { createGearButton(); } } catch (e) {}
+            try {
+                var hcb = document.querySelector('#ets-hideFloatSettings');
+                if (hcb) hcb.checked = h;
+                var scb = document.querySelector('#ets-showFloatingSettings');
+                if (scb) scb.checked = !h;
+                PCP.refreshFab();
+            } catch (e) {}
         }
     });
 
@@ -10507,6 +10514,12 @@ generic: [
         addCheck('ets-showFloatingSettings', '显示页面悬浮设置按钮', config.showFloatingSettings !== false, function () {
             config.showFloatingSettings = this.checked;
             try { saveConfig(); applyAvatarStyle(); } catch (e) {}
+            try {
+                // 与主面板「隐藏悬浮按钮」勾选双向同步，菜单文案一并刷新
+                var hcb = document.querySelector('#ets-hideFloatSettings');
+                if (hcb) hcb.checked = !this.checked;
+                PCP.refreshFab();
+            } catch (e) {}
         });
         addCheck('ets-showSubtitle', '显示副标题（当期小标题单独成列）', config.showSubtitle !== false, function () {
             config.showSubtitle = this.checked;
@@ -11265,7 +11278,12 @@ generic: [
                 config.showFloatingSettings = !floatEl.checked;
                 saveConfig();
                 applyAvatarStyle();
-                try { showToast(config.showFloatingSettings ? '已显示页面悬浮设置' : '已隐藏页面悬浮设置，可用 Alt+J 或油猴菜单打开设置'); } catch (e) {}
+                try {
+                    var scb = document.querySelector('#ets-showFloatingSettings');
+                    if (scb) scb.checked = !floatEl.checked;
+                    PCP.refreshFab();
+                } catch (e) {}
+                try { showToast(config.showFloatingSettings ? '已显示页面悬浮设置' : '已隐藏页面悬浮设置，可用快捷键或油猴菜单打开设置'); } catch (e) {}
             };
         }
         const floatLockEl = panelEl.querySelector('#ets-floatLocked');
