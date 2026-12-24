@@ -1239,6 +1239,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function storedSnapshot() {
         const data = {};
         storedKeys().forEach((k) => {
+            if (k === 'ets.sync') return;   // 云存储口令只留本机，任何备份包里都不带
             const v = rawGet(k);
             if (v !== null && v !== undefined && v !== '') data[k] = v;
         });
