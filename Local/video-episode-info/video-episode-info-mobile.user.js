@@ -418,6 +418,7 @@ function __mkMPanel(key, titleText) {
     reg: reg, unreg: unreg,
     open: open, close: close, toggle: toggle, isOn: isOn,
     attach: attach, attachFab: attachFab, mount: mount,
+    refreshFab: refresh,
     list: function () { return entries.slice(); },
     tools: function () { return tools.slice(); },
     title: titleText || '面板',
@@ -9355,6 +9356,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 config.showFloatingSettings = !floatEl.checked;
                 saveConfig();
                 applyAvatarStyle();
+                try { MP.refreshFab(); } catch (e) {}
                 try { showToast(config.showFloatingSettings ? tr('toastFloatOn') : tr('toastFloatOff')); } catch (e) {}
             };
         }
@@ -10004,6 +10006,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             showToast(config.touchMode ? tr('toastTouchGesturesOn') : tr('toastTouchGesturesOff'));
             refreshMenuCommands();
         });
+        try { MP.refreshFab(); } catch (e) {}
     }
 
     // ============ 初始化 ============
@@ -10323,6 +10326,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (h) { if (gearEl && gearEl.isConnected) gearEl.remove(); gearEl = null; }
         else if (!gearEl || !gearEl.isConnected) createGearButton();
         else applyAvatarStyle();
+      } catch (e) {}
+      try {
+        var cb = document.querySelector('#ets-hideFloatSettings');
+        if (cb) cb.checked = h;
+        MP.refreshFab();
       } catch (e) {}
     }
   });

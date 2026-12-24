@@ -11914,23 +11914,8 @@ generic: [
             }
             try { showToast(ok ? '已打开设置' : '打开设置失败，请刷新页面重试'); } catch (e) {}
         });
-        add('🙈 隐藏悬浮设置按钮', () => {
-            config.showFloatingSettings = false;
-            saveConfig();
-            try { if (gearEl && gearEl.isConnected) gearEl.remove(); } catch (e) {}
-            gearEl = null;
-            try { showToast('已隐藏悬浮设置按钮，面板仍可从菜单打开'); } catch (e) {}
-        });
-        add('👁 显示悬浮设置按钮', () => {
-            config.showFloatingSettings = true;
-            config.avatarFullscreenOnly = false;
-            saveConfig();
-            try {
-                if (!gearEl || !gearEl.isConnected) createGearButton();
-                else applyAvatarStyle();
-            } catch (e) {}
-            try { showToast('已显示悬浮设置按钮'); } catch (e) {}
-        });
+        // 悬浮按钮显隐统一由 PCP.attachFab 动态菜单项管理（文案随当前状态切换），
+        // 不再在此注册写死的「隐藏/显示」两项，避免菜单与面板勾选状态不一致。
 
         add(config.enabled ? '⏸ 关闭剧集显示' : '▶️ 开启剧集显示', () => {
             config.enabled = !config.enabled;
@@ -11981,6 +11966,7 @@ generic: [
                 alert(JSON.stringify(d, null, 1));
             } catch (e) { alert('诊断失败: ' + String(e)); }
         });
+        try { PCP.refreshFab(); } catch (e) {}
     }
 
     // ============ 初始化 ============
