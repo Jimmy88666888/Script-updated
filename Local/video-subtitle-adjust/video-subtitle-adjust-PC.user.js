@@ -4,14 +4,14 @@
 // @name:en      🖥️ Subtitle Adjuster (Desktop)
 // @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.1.17
+// @version      11.6.1.1.18
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.6.1.1.18 排除片头预热/海报遮罩层（preplay-layer、kui-layer、poster、cover-layer），不再被当成字幕层
 // @changelog   2026-12-23 11.6.1.1.17 弹幕/评论/聊天/消息层在候选节点收集阶段即剔除，早于打分与接管，堵住评论类节点漏进字幕池的口子
 // @changelog   2026-12-23 11.6.1.1.16 合并两条改动线：帧内适配/网页全屏宿主(iqp·txp·竖屏 hasVideo·覆盖层 auto) + 站点白名单与软硬字幕判断(西方流媒体/苹果CMS/空壳层与 textTrack 探测)
 // @changelog   2026-12-23 11.6.1.1.15 加强硬/软字幕判断：扩展播放器字幕层选择器与 textTrack/空壳层探测；软迹象优先；DRM 跨域采样 blocked 不再直接判硬字幕
 // @changelog   2026-12-23 11.6.1.1.14 默认 customHosts 白名单写入独播库/多瑙/7喜/胖子/泥巴/老地方及西方流媒体
-// @changelog   2026-12-23 11.6.1.1.13 西方流媒体(Prime/AppleTV+/Pluto/Tubi/Roku)+CMS影院(独播库/多瑙/7喜/胖子/泥巴chinachuo/老地方)；覆盖层自动；网页全屏宿主；竖屏短剧
 
 
 
@@ -3000,9 +3000,9 @@ aa-videoplayer .vjs-text-track-cue > div,
     // UI 控件前缀：含 iqp-pop（语言/格式设置弹层）、subtitle-lang 等，绝不能当台词层
     const IQ_UI_RE = /(btn|button|menu|setting|switch|select|slider|icon|logo|tip|toast|notice|alert|popup|pop-|list|control|feedback|lang|modal|dialog|tooltip|notify)/i;
     // 非字幕语义：标题 / 推荐流 / 简介 / 评论 / 作者等，播放器外命中即重罚，避免被当成字幕层
-    const NON_SUB_RE = /(feed|ellipsis|recommend|related|rank|hot-list|comment|danmu|danmaku|barrage|bullet|dm-|dmitem|video-title|play-title|drama-name|episode-title|desc|description|intro|summary|author|nickname|nick|avatar|share|toast|notice|alert|tip-layer|floating|mask|overlay-tip|screen-tip)/i;
+    const NON_SUB_RE = /(feed|ellipsis|recommend|related|rank|hot-list|comment|danmu|danmaku|barrage|bullet|dm-|dmitem|video-title|play-title|drama-name|episode-title|desc|description|intro|summary|author|nickname|nick|avatar|share|toast|notice|alert|tip-layer|floating|mask|overlay-tip|screen-tip|preplay|kui-layer|poster|cover-layer)/i;
     // 弹幕 / 评论 / 聊天 / 消息层：即使落在播放器画面内也一律排除，不参与字幕打分与接管
-    const DANMU_RE = /(danmu|danmaku|barrage|bullet|bpx-player-row-dm|comment|comments|chat|reply|message|dm-|dmitem|say-|toast|notice|alert|tooltip|notify|tip-layer|floating-msg)/i;
+    const DANMU_RE = /(danmu|danmaku|barrage|bullet|bpx-player-row-dm|comment|comments|chat|reply|message|dm-|dmitem|say-|toast|notice|alert|tooltip|notify|tip-layer|floating-msg|preplay|kui-layer|poster)/i;
     // 爱奇艺「字幕设置」弹层：没台词时/点控制栏「字幕」会弹出，整页语言列表带 subtitle 类名，必须整枝排除
     const IQ_POP_RE = /iqp-pop|pop-subtitle|subtitle-lang|subtitle-setting|subtitle-format|subtitle-font|danmaku|danmu|barrage|bpx-player-row-dm|bilibili-player-video-danmaku/i;
 
@@ -4669,6 +4669,8 @@ aa-videoplayer .vjs-text-track-cue > div,
                 '[class*="iqp-ctrl"], [class*="iqp-mb-c-"], ' +
                 // 优酷
                 '[class*="yk-ctrl"], [class*="controlbar"], [class*="h5-ctrl"], ' +
+                // 片头预热 / 海报遮罩 / 站点弹层（preplay-layer、kui-layer、poster）
+                '[class*="preplay"], [class*="kui-layer"], [class*="poster"], [class*="cover-layer"], ' +
                 // 通用弹窗 / Toast / 提示
                 '[class*="toast"], [class*="notice"], [class*="alert"], [class*="tooltip"], ' +
                 '[class*="notify"], [class*="tip-layer"], [class*="floating-msg"], ' +
