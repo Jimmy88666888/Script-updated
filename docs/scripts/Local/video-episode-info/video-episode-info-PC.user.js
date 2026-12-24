@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.4.15
+// @version      11.9.0.4.4.16
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.9.0.4.4.16 修复取消「显示副标题」后集数等后缀仍粘在主侧：displayText 的 ☞/☟ 拼集数抽不出 epRaw，现补抽并在隐藏副标时强制移到对向侧
 // @changelog   2026-12-24 11.9.0.4.4.15 炫彩字改为配色表流动实色（不再用 background-clip:text），换配色立刻可见，避免透明字/纯黑/播放器环境裁切失败
 // @changelog   2026-12-24 11.9.0.4.4.14 修复炫彩字变成纯黑：双值 background-clip 失效时透明字+黑阴影只剩黑影；改为单层文字渐变，阴影改轻描边，失效时回退可见字色
 // @changelog   2026-12-24 11.9.0.4.4.13 修复炫彩渐变字切换配色/开关后不变化：去掉与 background-clip:text 冲突的 filter、彩虹属性全部 !important、换配色强制重绘并重置流动相位
 // @changelog   2026-12-24 11.9.0.4.4.12 设置面板「⑩ 备份」增加配置导出与云存储：导出全部、保存到网盘同步文件夹、从网盘文件夹导入、复制 JSON；同步修复双列主题渐变被 background-image:none 清掉
-// @changelog   2026-12-24 11.9.0.4.4.10 修复加深背景透明度后双列/多列间出现连片深色黑条：背景下沉到各列，外层透明、列间距透出视频
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -3392,6 +3392,41 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const x = norm(a), y = norm(b);
         if (!x || !y) return false;
         return x === y || x.indexOf(y) >= 0 || y.indexOf(x) >= 0;
+    }
+
+    // displayText 用 ☞/☟ 拼集数时 splitMainAndEpisode（只认 \u2060）抽不出 epRaw。
+    // 从 currentParts().episode 补抽，并从主文本末尾剥掉同一份后缀，避免主列/副列各挂一份。
+    function recoverEpisodeFromParts(mainText, epRaw, epKind) {
+        let main = String(mainText == null ? '' : mainText);
+        let ep = String(epRaw == null ? '' : epRaw).trim();
+        let kind = epKind || '';
+        if (!ep) {
+            try {
+                const p = (typeof currentParts === 'function') ? currentParts() : null;
+                const cand = p && p.episode ? String(p.episode).trim() : '';
+                if (cand) {
+                    ep = cand;
+                    kind = /^(?:EP|S\s*\d|第)/i.test(cand) ? 'tag' : 'num';
+                }
+            } catch (e) {}
+        }
+        if (!ep) return { mainText: main, epRaw: '', epKind: kind || '' };
+        const esc = ep.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const numOnly = String(ep).replace(/\D+/g, '');
+        const seps = '[\\s\\u2009\\u00a0　]*[\\u2060\\u21DB\\u21F3·•|｜/／\\-–—_:：][\\s\\u2009\\u00a0　]*';
+        const patterns = [
+            new RegExp('(?:' + seps + ')' + esc + '\\s*$', 'i'),
+            new RegExp('(?:' + seps + ')?第\\s*' + (numOnly || '\\d{1,8}') + '\\s*[集话期章季][上下]?\\s*$', 'i'),
+            new RegExp('(?:' + seps + ')?(?:EP\\s*)?' + (numOnly || '\\d{1,4}') + '\\s*$', 'i'),
+        ];
+        for (let i = 0; i < patterns.length; i++) {
+            if (patterns[i].test(main)) {
+                main = main.replace(patterns[i], '').replace(/[\s\u2009\u00a0　\u2060\u21DB\u21F3]+$/g, '').trim();
+                break;
+            }
+        }
+        if (!kind) kind = /^(?:EP|S\s*\d|第)/i.test(ep) ? 'tag' : 'num';
+        return { mainText: main, epRaw: ep, epKind: kind };
     }
 
     function verticalCellCount(text) {
@@ -8914,7 +8949,14 @@ generic: [
             // v6.8.60：集数独立成列；剧名主体按列容量装满到底再换列，集数两位压成一个汉字字位
             // v10.0.8：与字号估算共用同一份拆分，保证「字格」口径一致（末列合并才靠得住）
             const titleParts = splitMainAndEpisode(text);
-            const mainText = titleParts.mainText, epRaw = titleParts.epRaw, epKind = titleParts.epKind;
+            let mainText = titleParts.mainText, epRaw = titleParts.epRaw, epKind = titleParts.epKind;
+            // displayText 的 ☞/☟ 拼集数抽不出 epRaw → 补抽并剥离，隐藏副标时才能把集数移到对向侧
+            try {
+                const recovered = recoverEpisodeFromParts(mainText, epRaw, epKind);
+                mainText = recovered.mainText;
+                epRaw = recovered.epRaw;
+                epKind = recovered.epKind;
+            } catch (e) {}
 
             let mainCols;
             if (colsFixed) {
@@ -8928,13 +8970,19 @@ generic: [
                 mainCols = mainText;
             }
             // 长标题（YouTube/B站等）按整句均分两侧：四句 2-2、三句 2-1；均分布局两端分列，不跟随位置钉单边
-            // v11.9.0.4.2.80：面板「显示副标题」关闭后，当期小标题不再显示；
-            // 只把日期/集数/期数/季数等编号后缀补到副标位置，横竖排同一口径。
+            // v11.9.0.4.2.80 / v11.9.0.4.4.16：
+            // 显示副标：对向侧放叙述小标题，编号段+集数放主侧；
+            // 隐藏副标：叙述不显示，编号段+集数强制放到对向侧（副标位置）。
             const showSub = config.showSubtitle !== false;
             const rawSub = (typeof currentParts === 'function') ? (currentParts().subtitle || '') : '';
             const subParts = rawSub ? splitSubtitleIndexParts(rawSub) : { indexText: '', narrative: '' };
-            const subtitle = showSub ? rawSub : '';
-            const suffixText = showSub ? '' : subParts.indexText;
+            const subtitle = showSub ? (subParts.narrative || '') : '';
+            // 隐藏副标时：副标里的日期/期号等编号 + 主集数，都落到对向侧
+            let suffixText = showSub ? '' : String(subParts.indexText || '').trim();
+            if (!showSub && epRaw && suffixText && sameIndexSuffix(suffixText, epRaw)) {
+                // 编号与集数重复时，后缀列只保留一份（后面 appendEpCell 再挂规范化集数格）
+                suffixText = '';
+            }
             const sentParts = splitSentences(mainText);
             // 无剧名的长标题按符号均分两侧；隐藏副标后，标题本身占满两侧时不再要求 10 格门槛
             const longMulti = sentParts.length >= 2 && verticalCellCount(mainText) >= (subtitle ? 10 : 4);
@@ -9052,8 +9100,16 @@ generic: [
                         subCols.push(col);
                     });
                 }
-                // 有独立副标时，集数并入主列首列（与剧名同侧）
-                if (epRaw && subtitle && mainCols[0]) appendEpCell(mainCols[0], epRaw, epKind);
+                // 显示副标时：编号段 + 集数并入主列首列（与剧名同侧）；隐藏副标时由 suffixCol 承接
+                if (showSub && mainCols[0]) {
+                    if (subParts.indexText && !sameIndexSuffix(subParts.indexText, epRaw)) {
+                        try {
+                            if (isVert) appendVerticalOrientedText(mainCols[0], subParts.indexText);
+                            else mainCols[0].appendChild(document.createTextNode(subParts.indexText));
+                        } catch (e) {}
+                    }
+                    if (epRaw) appendEpCell(mainCols[0], epRaw, epKind);
+                }
                 // 归属规则：有独立副标题时，剧名+集数在主侧、播内整句在对侧；
                 // 主副一致（无独立副标）时，集数移到对侧。靠右位置整体镜像。
                 // 主列（剧名折列）与副列（集数/小标题）分组：
