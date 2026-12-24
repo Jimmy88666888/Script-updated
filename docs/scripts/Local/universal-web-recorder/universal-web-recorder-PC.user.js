@@ -10,7 +10,7 @@
 // @description  电脑版：屏幕/标签页录制、仅视频画面录制（不含悬浮层）、真实像素截图、单文件下载，画质与帧率可调。
 // @description:en  PC edition: screen/tab recording, video-only recording without overlays, real-pixel screenshots, single-file download with adjustable quality and frame rate.
 // @description:fr  Version PC : enregistrement d'écran/onglet, enregistrement de la seule vidéo (sans superpositions), captures en pixels réels, téléchargement en fichier unique avec qualité et fréquence d'images réglables.
-// 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-20 11.3.1.0.1 更换醒目应用图标：深靛蓝→紫罗兰渐变底 + 白色显示器/竖屏手机轮廓 + 红色录制点，电脑版与手机版各用适配造型（128×128 PNG 内嵌 @icon）
 // @changelog   2026-12-20 11.3.1.0.0 中文名补 🖥️ 前缀，三个语种名统一带平台图标（原来只有英 / 法文名带）；其余不变

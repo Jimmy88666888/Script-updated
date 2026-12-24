@@ -8,7 +8,7 @@
 // @description  [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis 格式｜自用版
 // @description:en  Download the Android version from the cloud storage. Multi-cloud direct link helper: Baidu / Aliyun / 139 / 189 / Xunlei / Quark / UC / 123 + Google Drive / OneDrive / SharePoint / Dropbox.
 // @description:fr  Version mobile fusionnee : liens directs pour huit clouds chinois (Baidu / Aliyun / 139 / 189 / Xunlei / Quark / UC / 123) et trois internationaux (Google Drive / OneDrive / SharePoint / Dropbox), copie au format 1DM+ / ytdlnis.
-// 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-22 12.3.0.1.1 面板标题旁同步显示脚本版本号（小字半透明，取自 GM_info.script.version）；版本号改为标题同级节点，修复语言切换重绘后被标题清空的问题
 // @changelog   2026-12-20 12.3.0.1.0 三种语言 @name 统一加 📱 前缀（原只有中文名带）

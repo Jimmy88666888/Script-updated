@@ -8,7 +8,7 @@
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
 // @description:en  Mobile build: bottom-sheet panel with large touch targets; same subtitle size/color/outline/background/position/opacity controls; ignores danmaku and overlays.
 // @description:fr  Version mobile/tablette : panneau en tiroir inférieur et grands contrôles ; mêmes réglages de taille, couleur, contour, fond, position et opacité des sous-titres ; ignore les danmaku et les superpositions.
-// 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-23 12.7.0.1.17 悬浮按钮显隐三处状态同步：面板勾选、菜单项文案、页面按钮一致；隐藏后仍可从菜单强制开回
 // @changelog   2026-12-23 12.7.0.1.16 同步 PC 排除规则：弹幕/评论/消息层、预热遮罩、滑块面板与 VIP 入口副标题整枝剔除；弹幕设置标题判为标签；优酷字幕层只认自家前缀

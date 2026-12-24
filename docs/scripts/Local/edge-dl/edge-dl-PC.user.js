@@ -8,7 +8,7 @@
 // @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。3.0.0 起更名「EdgeDL 下载接管（电脑版）」，与手机版共用 3.x 版本线。
 // @description:en  Hand downloads in Edge/Chrome over to Mister Download Manager / IDM / aria2 / BitComet, sniff page media, floating image download, resolve page videos via yt-dlp and push to a local player.
 // @description:fr  Confie les telechargements d'Edge/Chrome a Mister Download Manager / IDM / aria2 / BitComet, detecte les medias de la page, telecharge les images en flottant, analyse les videos via yt-dlp et les envoie au lecteur local, avec retour de progression.
-// 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
+// 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-20 11.5.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-20 11.5.0.0.0 面板文案补齐中 / 英 / 法三语，标题栏「中 / EN / FR」切换即时生效并记在 edgedl-lang；面板底部新增快捷键清单；面板打开时按 / 上移、* 下移面板内容（含数字区 ÷ ×，一次约 0.6 屏、平滑滚动）；头部补 @name:zh-CN 与 @name:fr
