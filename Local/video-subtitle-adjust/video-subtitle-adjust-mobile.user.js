@@ -492,6 +492,7 @@ function __mkMPanel(key, titleText) {
     reg: reg, unreg: unreg,
     open: open, close: close, toggle: toggle, isOn: isOn,
     attach: attach, attachFab: attachFab, mount: mount,
+    refreshFab: refresh,
     list: function () { return entries.slice(); },
     tools: function () { return tools.slice(); },
     title: titleText || '面板',

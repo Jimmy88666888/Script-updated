@@ -520,7 +520,7 @@ function __mkPCPanel(key, titleText) {
   return {
     reg: reg, unreg: unreg, attach: attach, attachFab: attachFab, mount: mount, block: block,
     open: open, close: close, toggle: toggle, isOn: isOn,
-    bindHotkey: bindHotkey, list: function () { return entries.slice(); }
+    bindHotkey: bindHotkey, refreshFab: refreshFabMenu, list: function () { return entries.slice(); }
   };
 }
 
@@ -7000,7 +7000,7 @@ aa-videoplayer .vjs-text-track-cue > div,
         });
         addCheck('vsa-fabhidden', '隐藏页面设置悬浮按钮', config.fabVisible === false, function () {
             config.fabVisible = !this.checked;
-            try { saveConfig(); ensureFab(); } catch (e) {}
+            try { saveConfig(); ensureFab(); PCP.refreshFab(); } catch (e) {}
         });
 
         const saveBtn = document.createElement('button');
@@ -7062,6 +7062,12 @@ aa-videoplayer .vjs-text-track-cue > div,
         setHidden: function (h) {
             try { config.fabVisible = !h; saveConfig(); } catch (e) {}
             try { if (h) { if (typeof removeFab === 'function') removeFab(); else if (fabEl) fabEl.remove(); } else { ensureFab(); } } catch (e) {}
+            try {
+                // 菜单文案与面板勾选同步，避免面板勾了、菜单仍显示旧状态
+                var cb = panelEl && panelEl.querySelector && panelEl.querySelector('#vsa-fabhidden');
+                if (cb) cb.checked = h;
+                PCP.refreshFab();
+            } catch (e) {}
         }
     });
 
@@ -7810,7 +7816,8 @@ aa-videoplayer .vjs-text-track-cue > div,
                 config.fabVisible = !e.target.checked;
                 saveConfig();
                 ensureFab();
-                toast(config.fabVisible ? '已显示页面悬浮按钮' : '已隐藏页面悬浮按钮（仍可用 Alt+C 或菜单打开面板）');
+                PCP.refreshFab();
+                toast(config.fabVisible ? '已显示页面悬浮按钮' : '已隐藏页面悬浮按钮（仍可用快捷键或菜单打开面板）');
             };
         }
         const fabLock = panelEl.querySelector('#vsa-fablocked');
