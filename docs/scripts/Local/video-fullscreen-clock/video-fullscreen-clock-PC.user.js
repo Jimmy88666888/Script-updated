@@ -1960,6 +1960,7 @@
         settingBox.querySelector("#vts-backup").addEventListener("click",vtsExportBackup);
         settingBox.querySelector("#vts-restore").addEventListener("click",function(){ settingBox.querySelector("#vts-backup-input").click(); });
         settingBox.querySelector("#vts-backup-input").addEventListener("change",vtsImportBackupFile);
+        vtsBindCloud();
         initSetting();
         // 使设置窗口可拖动:
         // dragElement(document.getElementById("vt-setting"));
@@ -2565,6 +2566,75 @@
         var h = { "Content-Type": "application/json; charset=utf-8" };
         if (user) h.Authorization = "Basic " + vtsCloudB64(user + ":" + pass);
         return h;
+    }
+
+    // 面板里的云存储区：地址/用户名/口令三项记忆 + 上传/恢复两个按钮
+    function vtsBindCloud() {
+        if (!settingBox) return;
+        var urlEl = settingBox.querySelector("#vts-sync-url");
+        var userEl = settingBox.querySelector("#vts-sync-user");
+        var passEl = settingBox.querySelector("#vts-sync-pass");
+        var upBtn = settingBox.querySelector("#vts-cloud-up");
+        var downBtn = settingBox.querySelector("#vts-cloud-down");
+        var statusEl = settingBox.querySelector("#vts-cloud-status");
+        if (!urlEl || !upBtn || !downBtn) return;
+        var say = function (msg) { if (statusEl) statusEl.textContent = msg || ""; };
+        var saved = vtsCloudRead();
+        urlEl.value = saved.url;
+        if (userEl) userEl.value = saved.user;
+        if (passEl) passEl.value = saved.pass;
+        var fields = function () {
+            return {
+                url: urlEl.value.trim(),
+                user: userEl ? userEl.value.trim() : "",
+                pass: passEl ? passEl.value : ""
+            };
+        };
+        var persist = function () { var f = fields(); vtsCloudWrite(f.url, f.user, f.pass); };
+        [urlEl, userEl, passEl].forEach(function (inp) { if (inp) inp.addEventListener("change", persist); });
+
+        upBtn.addEventListener("click", function () {
+            persist();
+            var f = fields();
+            if (!/^https?:\/\//i.test(f.url)) { say(vfcT("cloud.needUrl")); return; }
+            var pack = vtsCollectBackupData();
+            if (!pack.n) { say(vfcT("alert.noBackup")); return; }
+            upBtn.disabled = true;
+            say(vfcT("cloud.uploading"));
+            vtsCloudReq({
+                method: "PUT",
+                url: f.url,
+                headers: vtsCloudHeaders(f.user, f.pass),
+                data: JSON.stringify(vtsBackupEnvelope("full", pack.data), null, 2)
+            }).then(function (r) {
+                upBtn.disabled = false;
+                if (r.ok) say(vfcT("cloud.uploaded") + " " + new Date().toLocaleTimeString());
+                else say(vfcT("cloud.uploadFail") + (r.status ? "HTTP " + r.status : (r.err || "")));
+            });
+        });
+
+        downBtn.addEventListener("click", function () {
+            persist();
+            var f = fields();
+            if (!/^https?:\/\//i.test(f.url)) { say(vfcT("cloud.needUrl")); return; }
+            downBtn.disabled = true;
+            say(vfcT("cloud.loading"));
+            var bust = f.url + (f.url.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now();
+            vtsCloudReq({ method: "GET", url: bust, headers: vtsCloudHeaders(f.user, f.pass) }).then(function (r) {
+                downBtn.disabled = false;
+                if (!r.ok) { say(vfcT("cloud.loadFail") + (r.status ? "HTTP " + r.status : (r.err || ""))); return; }
+                try {
+                    var obj = JSON.parse(r.data);
+                    var data = (obj && obj.__backup && obj.data) ? obj.data : obj;
+                    var n = vtsApplyBackupData(data);
+                    say(vfcTf("cloud.restored", n));
+                    alert(vfcTf("alert.restored", n));
+                    location.reload();
+                } catch (err) {
+                    say(vfcT("cloud.bad"));
+                }
+            });
+        });
     }
 
     // 取消按钮
