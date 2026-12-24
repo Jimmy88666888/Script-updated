@@ -3,17 +3,17 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.2.45
+// @version      12.8.0.2.46
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 12.8.0.2.46 备份页新增云存储（与多引擎脚本同一套 WebDAV 直传）：填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部配置；口令只留本机、不写进备份文件
 // @changelog   2026-12-24 12.8.0.2.45 修复加深背景透明度后双列/多列间出现连片深色黑条：背景下沉到各列，外层透明、列间距透出视频
 // @changelog   2026-12-24 12.8.0.2.44 修复后台标签切集后标题闪一下永久透明：后台标签不再播放入场动画，rAF 未回补时超时兜底回显，重绘前纠正遗留的透明态
 // @changelog   2026-12-24 12.8.0.2.43 回退上两版双列背景下沉改动（导致标题闪一下后不显示），背景恢复外层整盒药丸，标题正常显示；悬浮按钮状态同步保留
 // @changelog   2026-12-23 12.8.0.2.40 悬浮按钮显隐三处状态同步：面板勾选、菜单项文案、页面按钮一致；隐藏后仍可从菜单强制开回
-// @changelog   2026-12-23 12.8.0.2.39 修复 SPA 换集仍显示上一部标题：监听 pushState/popstate/YouTube 导航事件，换页立即清空缓存与浮层并加速重识别
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
@@ -22,6 +22,7 @@
 // @grant        GM_unregisterMenuCommand
 // @grant        GM_getValue
 // @grant        GM_setValue
+// @grant        GM_xmlhttpRequest
 // @run-at       document-body
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js
@@ -1288,6 +1289,66 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         data[siteStoreKey(merged.perSite)] = JSON.stringify(merged);
         data[KV_GLOBAL] = JSON.stringify(pickGlobal(merged));
         return { __backup: true, script: BACKUP_SCRIPT, kind: 'site', data: data };
+    }
+
+    // ============ 云存储（WebDAV 直传，v12.8.0.2.46）============
+    // 与「多引擎搜索」同一套做法：只认一个支持 PUT/GET 的地址（坚果云 WebDAV 的文件链接等），
+    // 用户名 / 口令走 Basic 认证；三个值单独存一个键，口令只留本机、不写进备份文件。
+    const CLOUD_KEY = 'ets.sync';
+
+    function cloudReadCfg() {
+        const s = { url: '', user: '', pass: '' };
+        try {
+            const raw = rawGet(CLOUD_KEY);
+            const o = raw ? JSON.parse(raw) : null;
+            if (o && typeof o === 'object') {
+                s.url = String(o.url || '');
+                s.user = String(o.user || '');
+                s.pass = String(o.pass || '');
+            }
+        } catch (e) {}
+        return s;
+    }
+
+    function cloudWriteCfg(url, user, pass) {
+        try { rawSet(CLOUD_KEY, JSON.stringify({ url: url || '', user: user || '', pass: pass || '' })); } catch (e) {}
+    }
+
+    function cloudB64(str) {
+        try { return btoa(unescape(encodeURIComponent(String(str || '')))); }
+        catch (e) { try { return btoa(String(str || '')); } catch (e2) { return ''; } }
+    }
+
+    // GM_xmlhttpRequest 包一层：带超时与失败原因，绕开页面 CSP 对跨域请求的限制
+    function cloudReq(opts) {
+        return new Promise(function (resolve) {
+            if (typeof GM_xmlhttpRequest !== 'function') { resolve({ ok: false, err: tr('cloudNoXhr') }); return; }
+            try {
+                GM_xmlhttpRequest({
+                    method: opts.method || 'GET',
+                    url: opts.url,
+                    headers: opts.headers || {},
+                    data: opts.data,
+                    timeout: 20000,
+                    onload: function (r) { resolve({ ok: r.status >= 200 && r.status < 300, status: r.status, data: r.responseText || '' }); },
+                    onerror: function () { resolve({ ok: false, err: tr('cloudNetErr') }); },
+                    ontimeout: function () { resolve({ ok: false, err: tr('cloudTimeout') }); }
+                });
+            } catch (e) { resolve({ ok: false, err: tr('cloudNetErr') }); }
+        });
+    }
+
+    function cloudHeaders(user, pass) {
+        const h = { 'Content-Type': 'application/json; charset=utf-8' };
+        if (user) h.Authorization = 'Basic ' + cloudB64(user + ':' + pass);
+        return h;
+    }
+
+    // 上传内容与「备份全部」一致，只是去掉云存储口令键
+    function cloudPayload() {
+        const data = storedSnapshot();
+        try { delete data[CLOUD_KEY]; } catch (e) {}
+        return JSON.stringify(backupEnvelope('full', data), null, 2);
     }
 
     // ============ 环境判断 ============
@@ -7479,6 +7540,23 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             btnImportCfg: "导入配置",
             btnBackup: "备份全部",
             btnRestore: "恢复备份",
+            secCloud: "云存储（WebDAV 直传）",
+            hintCloud: "填一个支持读取和写入的地址，例如坚果云 WebDAV 的文件链接；口令只存本机，不会写进备份文件。",
+            phCloudUser: "用户名",
+            phCloudPass: "口令",
+            btnCloudUp: "上传到云",
+            btnCloudDown: "从云恢复",
+            cloudNeedUrl: "请先填写云存储地址",
+            cloudUploading: "正在上传…",
+            cloudUploaded: "已上传 {t}",
+            cloudUploadFail: "上传失败：{e}",
+            cloudLoading: "正在读取云端配置…",
+            cloudLoadFail: "读取失败：{e}",
+            cloudRestored: "已恢复 {n} 项，即将刷新…",
+            cloudBad: "云端备份无效",
+            cloudNoXhr: "脚本管理器未开放跨站请求",
+            cloudNetErr: "网络错误",
+            cloudTimeout: "超时",
             btnReset: "重置默认",
             lblSiteInfo: "当前站点",
             lblStorage: "存储",
@@ -7650,6 +7728,23 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             btnImportCfg: "Import config",
             btnBackup: "Back up all",
             btnRestore: "Restore backup",
+            secCloud: "Cloud storage (direct WebDAV)",
+            hintCloud: "Enter a URL that supports reading and writing, e.g. a 坚果云 WebDAV file link; the password stays on this device and is never written into backups.",
+            phCloudUser: "Username",
+            phCloudPass: "Password",
+            btnCloudUp: "Upload to cloud",
+            btnCloudDown: "Restore from cloud",
+            cloudNeedUrl: "Fill in the cloud storage URL first",
+            cloudUploading: "Uploading…",
+            cloudUploaded: "Uploaded {t}",
+            cloudUploadFail: "Upload failed: {e}",
+            cloudLoading: "Loading from the cloud…",
+            cloudLoadFail: "Load failed: {e}",
+            cloudRestored: "Restored {n} items, reloading…",
+            cloudBad: "The cloud backup is invalid",
+            cloudNoXhr: "This userscript manager does not allow cross-site requests",
+            cloudNetErr: "Network error",
+            cloudTimeout: "Timed out",
             btnReset: "Reset defaults",
             lblSiteInfo: "Current site",
             lblStorage: "Storage",
@@ -7821,6 +7916,23 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             btnImportCfg: "Importer la config",
             btnBackup: "Sauvegarder tout",
             btnRestore: "Restaurer la sauvegarde",
+            secCloud: "Stockage cloud (WebDAV direct)",
+            hintCloud: "Indiquez une URL lisible et inscriptible, p. ex. un fichier WebDAV 坚果云 ; le mot de passe reste sur cet appareil et n’est jamais écrit dans les sauvegardes.",
+            phCloudUser: "Utilisateur",
+            phCloudPass: "Mot de passe",
+            btnCloudUp: "Envoyer vers le cloud",
+            btnCloudDown: "Restaurer depuis le cloud",
+            cloudNeedUrl: "Indiquez d’abord l’URL du stockage cloud",
+            cloudUploading: "Envoi…",
+            cloudUploaded: "Envoyé {t}",
+            cloudUploadFail: "Échec de l’envoi : {e}",
+            cloudLoading: "Lecture de la configuration cloud…",
+            cloudLoadFail: "Échec de la lecture : {e}",
+            cloudRestored: "{n} éléments restaurés, rechargement…",
+            cloudBad: "La sauvegarde cloud est invalide",
+            cloudNoXhr: "Ce gestionnaire de scripts n’autorise pas les requêtes intersites",
+            cloudNetErr: "Erreur réseau",
+            cloudTimeout: "Délai dépassé",
             btnReset: "Réinitialiser",
             lblSiteInfo: "Site actuel",
             lblStorage: "Stockage",
@@ -8355,6 +8467,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             #episode-title-settings-panel .ets-row {
                 display: flex;
                 gap: 8px;
+            }
+            /* 云存储一行里的两个输入框平分宽度，避免长地址把面板撑开 */
+            #episode-title-settings-panel .ets-row > input {
+                flex: 1 1 0;
+                min-width: 0;
             }
             #episode-title-settings-panel .ets-preset-on {
                 background: rgba(255,255,255,0.22);
@@ -8901,6 +9018,18 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     <button id="ets-restore" class="ets-half-btn">${tr('btnRestore')}</button>
                 </div>
                 <input type="file" id="ets-backupInput" accept=".json" style="display:none">
+                <div class="ets-divider">${tr('secCloud')}</div>
+                <div class="ets-hint">${tr('hintCloud')}</div>
+                <input type="text" id="ets-syncUrl" data-nonpreset placeholder="https://dav.jianguoyun.com/dav/backup/episode.json" spellcheck="false">
+                <div class="ets-row" data-nonpreset>
+                    <input type="text" id="ets-syncUser" data-nonpreset placeholder="${tr('phCloudUser')}" spellcheck="false">
+                    <input type="password" id="ets-syncPass" data-nonpreset placeholder="${tr('phCloudPass')}">
+                </div>
+                <div class="ets-row" data-nonpreset>
+                    <button id="ets-cloudUp" class="ets-half-btn">${tr('btnCloudUp')}</button>
+                    <button id="ets-cloudDown" class="ets-half-btn">${tr('btnCloudDown')}</button>
+                </div>
+                <div id="ets-cloudStatus" class="ets-hint" style="min-height:1.2em"></div>
                 <button id="ets-reset">${tr('btnReset')}</button>
                 <div id="ets-detectState" class="ets-site-info">${tr('detectPrefix')}—${tr('space')}${tr('detectEpisode')}—</div>
                 <div id="ets-diagBox" class="ets-site-info" style="white-space:pre-line"></div>
@@ -9633,6 +9762,70 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 location.reload();
             }
         };
+
+        // 云存储（WebDAV）：地址 + 用户名 + 口令，上传 / 恢复都用「备份全部」那份包
+        const cloudStatus = panelEl.querySelector('#ets-cloudStatus');
+        const sayCloud = (msg) => { if (cloudStatus) cloudStatus.textContent = msg || ''; };
+        const syncUrlEl = panelEl.querySelector('#ets-syncUrl');
+        const syncUserEl = panelEl.querySelector('#ets-syncUser');
+        const syncPassEl = panelEl.querySelector('#ets-syncPass');
+        const syncSaved = cloudReadCfg();
+        if (syncUrlEl) syncUrlEl.value = syncSaved.url;
+        if (syncUserEl) syncUserEl.value = syncSaved.user;
+        if (syncPassEl) syncPassEl.value = syncSaved.pass;
+        const syncFields = () => ({
+            url: syncUrlEl ? syncUrlEl.value.trim() : '',
+            user: syncUserEl ? syncUserEl.value.trim() : '',
+            pass: syncPassEl ? syncPassEl.value : ''
+        });
+        const saveSyncCfg = () => {
+            const f = syncFields();
+            cloudWriteCfg(f.url, f.user, f.pass);
+        };
+        [syncUrlEl, syncUserEl, syncPassEl].forEach((inp) => {
+            if (inp) inp.addEventListener('change', saveSyncCfg);
+        });
+
+        const cloudUpBtn = panelEl.querySelector('#ets-cloudUp');
+        if (cloudUpBtn) {
+            cloudUpBtn.onclick = () => {
+                saveSyncCfg();
+                const f = syncFields();
+                if (!/^https?:\/\//i.test(f.url)) { sayCloud(tr('cloudNeedUrl')); return; }
+                cloudUpBtn.disabled = true;
+                sayCloud(tr('cloudUploading'));
+                cloudReq({ method: 'PUT', url: f.url, headers: cloudHeaders(f.user, f.pass), data: cloudPayload() }).then(function (r) {
+                    cloudUpBtn.disabled = false;
+                    if (r.ok) sayCloud(tr('cloudUploaded', { t: new Date().toLocaleTimeString() }));
+                    else sayCloud(tr('cloudUploadFail', { e: r.status ? 'HTTP ' + r.status : (r.err || '') }));
+                });
+            };
+        }
+        const cloudDownBtn = panelEl.querySelector('#ets-cloudDown');
+        if (cloudDownBtn) {
+            cloudDownBtn.onclick = () => {
+                saveSyncCfg();
+                const f = syncFields();
+                if (!/^https?:\/\//i.test(f.url)) { sayCloud(tr('cloudNeedUrl')); return; }
+                cloudDownBtn.disabled = true;
+                sayCloud(tr('cloudLoading'));
+                const bust = f.url + (f.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+                cloudReq({ method: 'GET', url: bust, headers: cloudHeaders(f.user, f.pass) }).then(function (r) {
+                    cloudDownBtn.disabled = false;
+                    if (!r.ok) { sayCloud(tr('cloudLoadFail', { e: r.status ? 'HTTP ' + r.status : (r.err || '') })); return; }
+                    try {
+                        const box = readBackupBox(JSON.parse(r.data));
+                        const n = applyStoredSnapshot(box.data);
+                        if (!n) throw new Error('empty');
+                        sayCloud(tr('cloudRestored', { n: n }));
+                        alert(tr('alertRestoreOk', { n: n }));
+                        location.reload();
+                    } catch (err) {
+                        sayCloud(tr('cloudBad'));
+                    }
+                });
+            };
+        }
     }
 
     // 面板拖拽（鼠标 + 触摸）+ 位置记忆（同样走 GM 存储，避免被清理站点数据带走）
