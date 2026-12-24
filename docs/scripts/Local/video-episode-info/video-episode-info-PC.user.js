@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.4.14
+// @version      11.9.0.4.4.15
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.9.0.4.4.15 炫彩字改为配色表流动实色（不再用 background-clip:text），换配色立刻可见，避免透明字/纯黑/播放器环境裁切失败
 // @changelog   2026-12-24 11.9.0.4.4.14 修复炫彩字变成纯黑：双值 background-clip 失效时透明字+黑阴影只剩黑影；改为单层文字渐变，阴影改轻描边，失效时回退可见字色
 // @changelog   2026-12-24 11.9.0.4.4.13 修复炫彩渐变字切换配色/开关后不变化：去掉与 background-clip:text 冲突的 filter、彩虹属性全部 !important、换配色强制重绘并重置流动相位
 // @changelog   2026-12-24 11.9.0.4.4.12 设置面板「⑩ 备份」增加配置导出与云存储：导出全部、保存到网盘同步文件夹、从网盘文件夹导入、复制 JSON；同步修复双列主题渐变被 background-image:none 清掉
 // @changelog   2026-12-24 11.9.0.4.4.10 修复加深背景透明度后双列/多列间出现连片深色黑条：背景下沉到各列，外层透明、列间距透出视频
-// @changelog   2026-12-24 11.9.0.4.4.9 修复后台标签切集后标题闪一下永久透明：后台标签不再播放入场动画，rAF 未回补时超时兜底回显，重绘前纠正遗留的透明态
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -825,11 +825,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         },
     };
 
-    // ============ 炫彩渐变字（v10.0.1） ============
-    // 文字本身画成多色渐变：渐变层铺满标题盒、用 background-clip:text 只染字形，
-    // 药丸底作为第二层按 border-box 裁切 —— 两层写在同一个 background 里，互不抢位。
+    // ============ 炫彩渐变字（v10.0.1 / v11.9.0.4.4.15） ============
+    // 播放器页面对 background-clip:text + transparent fill 极不友好（常变成纯黑/不变色）。
+    // 现改为：按所选配色表在色停之间插值，直接写 color / -webkit-text-fill-color（实色流动）。
+    // 背景药丸仍用主题 background，与文字颜色分离。
     const RAINBOW_PALETTES = {
-        // 色停更密、跨色更完整；首尾同色保证流动无缝
         rainbow: { name: '七彩', stops: ['#ff1744', '#ff6d00', '#ffd600', '#00e676', '#00e5ff', '#2979ff', '#d500f9', '#ff1744'] },
         spectrum: { name: '光谱', stops: ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#00acc1', '#1e88e5', '#8e24aa', '#e53935'] },
         neon: { name: '霓虹', stops: ['#00e5ff', '#00ff9d', '#c6ff00', '#ffea00', '#ff00d4', '#7c4dff', '#00e5ff'] },
@@ -849,82 +849,107 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         magma: { name: '岩浆', stops: ['#3e2723', '#bf360c', '#ff6f00', '#ffd600', '#ff3d00', '#3e2723'] },
         mint: { name: '薄荷', stops: ['#e0f7fa', '#80deea', '#26a69a', '#69f0ae', '#b2ff59', '#e0f7fa'] },
     };
-    const RAINBOW_PERIOD = 7200; // 色停更多，略放慢流动以免闪
+    const RAINBOW_PERIOD = 6000;
 
     function rainbowPalette() {
         return RAINBOW_PALETTES[config.rainbowStyle] || RAINBOW_PALETTES.rainbow;
     }
 
-    // 竖排走 180°（自上而下），横排走 90°（自左而右）
-    function rainbowGradientCss(isVertical) {
-        const p = rainbowPalette();
-        const n = Math.max(2, p.stops.length);
-        const stops = p.stops.map((c, i) => `${c} ${Math.round((i / (n - 1)) * 100)}%`).join(', ');
-        return `linear-gradient(${isVertical ? '180deg' : '90deg'}, ${stops})`;
+    function parseHexColor(hex) {
+        let h = String(hex || '').replace('#', '').trim();
+        if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+        if (h.length !== 6) return [255, 224, 102];
+        const n = parseInt(h, 16);
+        if (!Number.isFinite(n)) return [255, 224, 102];
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
     }
 
-    // 一段完整 background 声明：渐变层在上（裁到文字），药丸层在下（裁到盒子）。
-    // 药丸可能是渐变（霓虹/赛博朋克这类主题）也可能是纯色（默认/极简），分开处理。
-    function rainbowBackgroundCss(isVertical, pillStyle) {
-        const grad = rainbowGradientCss(isVertical);
-        const size = isVertical ? '100% 300%' : '300% 100%';
-        // 单层文字渐变（只 clip 到字形）。双值 background-clip:text,border-box 在部分页面/
-        // 播放器环境会整段失效 → 字被设成 transparent 后只剩黑色 text-shadow，看起来「纯黑字」。
-        // 药丸底单独用 background-color（取主题色），不参与 text clip。
-        let pillColor = 'rgba(0,0,0,0.55)';
-        try {
-            const s = String(pillStyle || '');
-            const m = s.match(/rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,\s*[\d.]+\s*)?\)/i);
-            if (m) pillColor = m[0];
-            else if (/gradient\(/i.test(s)) {
-                const m2 = s.match(/#(?:[0-9a-f]{3,8})\b/i) || s.match(/rgba?\([^)]+\)/i);
-                if (m2) pillColor = m2[0];
-            }
-        } catch (e) {}
-        return `background-color: ${pillColor} !important;
-            background-image: ${grad} !important;
-            background-repeat: no-repeat !important;
-            background-size: ${size} !important;
-            background-position: 0% 0% !important;
-            -webkit-background-clip: text !important;
-            background-clip: text !important;`;
+    function lerpColorHex(a, b, t) {
+        const A = parseHexColor(a);
+        const B = parseHexColor(b);
+        t = Math.max(0, Math.min(1, t));
+        const r = Math.round(A[0] + (B[0] - A[0]) * t);
+        const g = Math.round(A[1] + (B[1] - A[1]) * t);
+        const bl = Math.round(A[2] + (B[2] - A[2]) * t);
+        return '#' + [r, g, bl].map(function (x) {
+            const s = x.toString(16);
+            return s.length < 2 ? '0' + s : s;
+        }).join('');
     }
 
-    // 让渐变缓慢流动：只改 background-position，不重写整段样式
-    let rainbowTimer = null;
-    function tickRainbow() {
-        if (!config.rainbowText || !titleEl) return;
-        const phase = (Date.now() % RAINBOW_PERIOD) / RAINBOW_PERIOD;
-        const p = (phase * 100).toFixed(1) + '%';
-        let isVert = false;
+    function rainbowColorAt(phase) {
+        const stops = (rainbowPalette().stops || []).slice();
+        if (stops.length < 2) return stops[0] || '#ffe066';
+        // 首尾已同色时按 n-1 段循环
+        const seg = stops.length - 1;
+        const x = ((phase % 1) + 1) % 1 * seg;
+        const i = Math.min(seg - 1, Math.floor(x));
+        const t = x - i;
+        return lerpColorHex(stops[i], stops[i + 1], t);
+    }
+
+    function rainbowTargets() {
+        const out = [];
+        if (!titleEl) return out;
+        out.push(titleEl);
         try {
-            const wm = (titleEl.style && titleEl.style.writingMode) || '';
-            isVert = /^vertical/i.test(wm);
-            if (!isVert) {
-                const cs = window.getComputedStyle(titleEl);
-                isVert = /^vertical/i.test(String((cs && cs.writingMode) || ''));
-            }
+            titleEl.querySelectorAll('.evt-col, .evt-title, .evt-episode, .evt-ep-digits, .evt-sym, .evt-combine').forEach(function (el) {
+                out.push(el);
+            });
         } catch (e) {}
-        // 单层渐变只需一个 background-position
-        const pos = isVert ? ('0% ' + p) : (p + ' 0%');
-        // 双列模式下背景在各列上，需同步滚动渐变；单列仍刷外层
-        const cols = titleEl.querySelectorAll('.evt-col');
-        if (cols && cols.length) {
-            for (let i = 0; i < cols.length; i++) {
-                try { cols[i].style.setProperty('background-position', pos, 'important'); } catch (e) {}
-            }
-        } else {
-            try { titleEl.style.setProperty('background-position', pos, 'important'); } catch (e) {}
+        return out;
+    }
+
+    function applyRainbowColor(color) {
+        const targets = rainbowTargets();
+        for (let i = 0; i < targets.length; i++) {
+            const el = targets[i];
+            try {
+                el.style.setProperty('color', color, 'important');
+                el.style.setProperty('-webkit-text-fill-color', color, 'important');
+                el.style.setProperty('background-image', 'none', 'important');
+                el.style.setProperty('-webkit-background-clip', 'border-box', 'important');
+                el.style.setProperty('background-clip', 'border-box', 'important');
+                el.style.setProperty('filter', 'none', 'important');
+            } catch (e) {}
         }
     }
+
+    // 兼容旧调用名：不再生成 clip 渐变 CSS，背景只保留主题药丸
+    function rainbowGradientCss(isVertical) {
+        return 'none';
+    }
+    function rainbowBackgroundCss(isVertical, pillStyle) {
+        // 文字颜色由 tickRainbow 写实色；这里只负责不破坏主题背景
+        return '';
+    }
+
+    let rainbowTimer = null;
+    let rainbowPhaseShift = 0;
+
+    function tickRainbow() {
+        if (!config.rainbowText || !titleEl) return;
+        const phase = ((Date.now() + rainbowPhaseShift) % RAINBOW_PERIOD) / RAINBOW_PERIOD;
+        const color = rainbowColorAt(phase);
+        applyRainbowColor(color);
+    }
+
     function ensureRainbowTicker() {
         if (rainbowTimer) return;
-        rainbowTimer = setInterval(tickRainbow, 120);
+        tickRainbow();
+        rainbowTimer = setInterval(tickRainbow, 80);
     }
+
     function stopRainbowTicker() {
         if (!rainbowTimer) return;
         clearInterval(rainbowTimer);
         rainbowTimer = null;
+    }
+
+    function resetRainbowPhase() {
+        // 换配色时从当前色停重新起相，立刻能看出差别
+        rainbowPhaseShift = -Date.now();
+        try { tickRainbow(); } catch (e) {}
     }
 
     // 双列/多列背景下沉：每列各自画药丸底，外层保持透明，列间距透出视频不连成黑条
@@ -965,24 +990,17 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 c.style.setProperty('border-radius', rad, 'important');
                 c.style.setProperty('box-sizing', 'border-box', 'important');
                 if (rainbowOn) {
-                    // 先清掉可能残留的 background 简写，再写长属性，否则换配色时旧渐变会被简写锁住
-                    try { c.style.removeProperty('background'); } catch (e) {}
-                    const css = rainbowBackgroundCss(isVertical, bgStyle);
-                    css.split(';').forEach(function (decl) {
-                        const t = decl.trim();
-                        if (!t) return;
-                        const idx = t.indexOf(':');
-                        if (idx < 0) return;
-                        const prop = t.slice(0, idx).trim();
-                        let val = t.slice(idx + 1).trim();
-                        // 声明里可能已带 !important，setProperty 第三参再写一遍前先剥掉
-                        if (/\s*!important\s*$/i.test(val)) val = val.replace(/\s*!important\s*$/i, '').trim();
-                        if (prop) c.style.setProperty(prop, val, 'important');
-                    });
-                    const fallbackColor = (config && config.color) ? config.color : '#ffe066';
-                    c.style.setProperty('color', fallbackColor, 'important');
-                    c.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
-                    c.style.setProperty('text-shadow', '0 0 1px rgba(0,0,0,0.55), 0 1px 2px rgba(0,0,0,0.35)', 'important');
+                    // 列背景用主题药丸；文字颜色交给 tickRainbow 写实色流动
+                    c.style.setProperty('background', bgStyle, 'important');
+                    if (!/gradient\(/i.test(String(bgStyle || ''))) {
+                        c.style.setProperty('background-image', 'none', 'important');
+                    }
+                    c.style.setProperty('background-clip', 'border-box', 'important');
+                    c.style.setProperty('-webkit-background-clip', 'border-box', 'important');
+                    const colColor = rainbowColorAt(0);
+                    c.style.setProperty('color', colColor, 'important');
+                    c.style.setProperty('-webkit-text-fill-color', colColor, 'important');
+                    c.style.setProperty('text-shadow', '0 0 2px rgba(0,0,0,0.75), 0 1px 3px rgba(0,0,0,0.55)', 'important');
                     c.style.setProperty('filter', 'none', 'important');
                 } else {
                     // 主题渐变写在 background 简写里会落到 background-image；
@@ -2007,18 +2025,20 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             titleEl.style.setProperty('opacity', '1', 'important');
             titleEl.style.setProperty('visibility', 'visible', 'important');
             titleEl.style.setProperty('pointer-events', 'none', 'important');
-            // 透明彩虹字在遮罩场景下容易看不见，CSS 全屏时回落可见色
+            // 仅在非炫彩模式下，把异常透明字回落为可见实色；炫彩由 tickRainbow 负责
             try {
-                const c = (window.getComputedStyle(titleEl).color || '').replace(/\s/g, '');
-                if (/transparent|rgba\((\d+,){3}0\)/i.test(c) || /transparent/i.test(titleEl.style.color || '')) {
-                    const fallback = (config && config.color) ? config.color : '#ffe100';
-                    titleEl.style.setProperty('color', fallback, 'important');
-                    titleEl.style.setProperty('-webkit-text-fill-color', fallback, 'important');
-                    titleEl.style.setProperty('background-image', 'none', 'important');
-                    titleEl.style.setProperty('-webkit-background-clip', 'border-box', 'important');
-                    titleEl.style.setProperty('background-clip', 'border-box', 'important');
-                    titleEl.style.setProperty('text-shadow', '0 0 4px #000, 0 0 8px #000, 1px 1px 2px #000', 'important');
-                    titleEl.style.setProperty('filter', 'none', 'important');
+                if (!(config && config.rainbowText)) {
+                    const c = (window.getComputedStyle(titleEl).color || '').replace(/\s/g, '');
+                    if (/transparent|rgba\((\d+,){3}0\)/i.test(c) || /transparent/i.test(titleEl.style.color || '')) {
+                        const fallback = (config && config.color) ? config.color : '#ffe100';
+                        titleEl.style.setProperty('color', fallback, 'important');
+                        titleEl.style.setProperty('-webkit-text-fill-color', fallback, 'important');
+                        titleEl.style.setProperty('background-image', 'none', 'important');
+                        titleEl.style.setProperty('-webkit-background-clip', 'border-box', 'important');
+                        titleEl.style.setProperty('background-clip', 'border-box', 'important');
+                        titleEl.style.setProperty('text-shadow', '0 0 4px #000, 0 0 8px #000, 1px 1px 2px #000', 'important');
+                        titleEl.style.setProperty('filter', 'none', 'important');
+                    }
                 }
             } catch (e) {}
         } catch (e) {}
@@ -4492,19 +4512,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const rainbowOn = !!config.rainbowText;
         // 双列/多列：背景下沉到各 .evt-col，外层透明，避免列间距被整盒不透明底连成深色黑条
         const colsBgSink = !!layoutColsMode && Number(config.bgOpacity) > 0;
+        // 炫彩不再走 background-clip；背景始终用主题药丸（多列下沉时外层透明）
         const rainbowBgCSS = colsBgSink
-            ? (rainbowOn
-                ? 'background-image: none !important; background: transparent !important; -webkit-background-clip: border-box !important; background-clip: border-box !important;'
-                : 'background: transparent !important;')
-            : (rainbowOn ? rainbowBackgroundCss(isVertical, bgStyle) : `background: ${bgStyle} !important;`);
-        // 先写实色作兜底：clip 生效时由 -webkit-text-fill-color:transparent 透出渐变；
-        // 若 clip 被环境清掉，至少仍是配置色而不是「透明+黑影=纯黑」。
-        const rainbowFgCSS = rainbowOn
-            ? `color: ${config.color || '#ffe066'} !important; -webkit-text-fill-color: transparent !important;`
-            : `color: ${config.color} !important; -webkit-text-fill-color: ${config.color} !important;`;
-        // filter 与 background-clip:text 冲突；阴影只做轻描边，避免 clip 失败时整块纯黑
+            ? 'background: transparent !important;'
+            : `background: ${bgStyle} !important;`;
+        // 炫彩开启时先写配色表当前色，ticker 会持续刷新；关闭时用用户文字颜色
+        const rainbowNowColor = rainbowOn ? rainbowColorAt(0) : (config.color || '#ffffff');
+        const rainbowFgCSS = `color: ${rainbowNowColor} !important; -webkit-text-fill-color: ${rainbowNowColor} !important;`;
         const rainbowShadowCSS = rainbowOn
-            ? 'text-shadow: 0 0 1px rgba(0,0,0,0.55), 0 1px 2px rgba(0,0,0,0.35) !important; filter: none !important;'
+            ? 'text-shadow: 0 0 2px rgba(0,0,0,0.75), 0 1px 3px rgba(0,0,0,0.55) !important; filter: none !important;'
             : `text-shadow: ${theme.textShadow} !important; filter: none !important;`;
         if (rainbowOn) ensureRainbowTicker(); else stopRainbowTicker();
 
@@ -11251,7 +11267,9 @@ generic: [
                 try { stopRainbowTicker(); } catch (e) {}
                 try { stableStyleKey = ''; } catch (e) {}
                 applyTitleStyle(true);
-                if (config.rainbowText) { try { ensureRainbowTicker(); tickRainbow(); } catch (e) {} }
+                if (config.rainbowText) {
+                    try { resetRainbowPhase(); ensureRainbowTicker(); } catch (e) {}
+                }
             };
         }
         if (rbStyleEl) {
@@ -11259,11 +11277,11 @@ generic: [
             rbStyleEl.onchange = () => {
                 config.rainbowStyle = rbStyleEl.value;
                 saveConfig();
-                // 换配色必须强制整段重绘，并重置流动相位，否则只改 position 看不出新色停
-                try { stopRainbowTicker(); } catch (e) {}
                 try { stableStyleKey = ''; } catch (e) {}
                 applyTitleStyle(true);
-                if (config.rainbowText) { try { ensureRainbowTicker(); tickRainbow(); } catch (e) {} }
+                if (config.rainbowText) {
+                    try { resetRainbowPhase(); ensureRainbowTicker(); } catch (e) {}
+                }
             };
         }
 
