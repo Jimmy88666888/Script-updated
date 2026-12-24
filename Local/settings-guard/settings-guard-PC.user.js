@@ -4,9 +4,10 @@
 // @name:en      🖥️ Site Settings Guard (Desktop)
 // @name:fr      🖥️ Garde des réglages de site (ordinateur)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      11.8.0.1.1
+// @version      11.8.0.2.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.8.0.2.0 备份页新增云存储（与多引擎脚本同一套 WebDAV 直传）：填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部站点规则与名单；口令只存本机、不写进备份文件
 // @changelog   2026-12-20 11.8.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.8.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-20 11.8.0.0.0 面板文案中英法三语 + 标题栏语言切换（中 / EN / FR，选择记入 sg-lang）；面板「说明」页新增快捷键清单；面板新增 / 上移、* 下移滚动快捷键；@name 加平台 Emoji
@@ -21,6 +22,7 @@
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
 // @grant        GM_unregisterMenuCommand
+// @grant        GM_xmlhttpRequest
 // @grant        unsafeWindow
 // 执行时机：本脚本必须在站点初始化写入默认值之前装好拦截，故用 document-start（视觉类脚本用 document-body 是排版需要，这里不适用）。
 // @run-at       document-start
@@ -588,6 +590,23 @@ PCP.bindHotkey('Ctrl+Alt+G');
       "不是本脚本的备份（app = {a}）": "Not a backup from this script (app = {a})",
       "备份里既没有 sites 也没有 hosts": "Backup has neither sites nor hosts",
       "导入完成：{s} 站，新增 {a} 项 / 覆盖 {r} 项，名单 +{n} 条（刷新后生效）": "Import done: {s} site(s), {a} added / {r} replaced, {n} list entries added (reload to apply)",
+      "云存储不可用（脚本管理器未开放跨站请求）": "Cloud storage unavailable (this userscript manager blocks cross-site requests)",
+      "网络错误": "Network error",
+      "超时": "Timed out",
+      "云存储（WebDAV 直传）": "Cloud storage (direct WebDAV)",
+      "填一个支持读取和写入的地址，例如坚果云 WebDAV 的文件链接；口令只存本机，不会写进备份文件。": "Enter a URL that supports reading and writing, e.g. a 坚果云 WebDAV file link; the password stays on this device and is never written into backups.",
+      "上传到云": "Upload to cloud",
+      "从云恢复": "Restore from cloud",
+      "请先填写云存储地址": "Fill in the cloud storage URL first",
+      "正在上传…": "Uploading…",
+      "已上传": "Uploaded",
+      "上传失败：": "Upload failed: ",
+      "正在读取云端配置…": "Loading from the cloud…",
+      "读取失败：": "Load failed: ",
+      "云端备份无效": "The cloud backup is invalid",
+      "已恢复 {s} 站，刷新后生效": "Restored {s} site(s); reload to apply",
+      "用户名": "Username",
+      "口令": "Password",
       "云盘同步": "Cloud sync",
       "另存到 OneDrive 文件夹…": "Save into a OneDrive folder…",
       "已取消": "Cancelled",
@@ -911,6 +930,23 @@ PCP.bindHotkey('Ctrl+Alt+G');
       "不是本脚本的备份（app = {a}）": "Sauvegarde d'un autre script (app = {a})",
       "备份里既没有 sites 也没有 hosts": "La sauvegarde n'a ni sites ni hosts",
       "导入完成：{s} 站，新增 {a} 项 / 覆盖 {r} 项，名单 +{n} 条（刷新后生效）": "Import terminé : {s} site(s), {a} ajout(s) / {r} remplacement(s), {n} entrées de liste (rechargez pour appliquer)",
+      "云存储不可用（脚本管理器未开放跨站请求）": "Stockage cloud indisponible (ce gestionnaire bloque les requêtes intersites)",
+      "网络错误": "Erreur réseau",
+      "超时": "Délai dépassé",
+      "云存储（WebDAV 直传）": "Stockage cloud (WebDAV direct)",
+      "填一个支持读取和写入的地址，例如坚果云 WebDAV 的文件链接；口令只存本机，不会写进备份文件。": "Indiquez une URL lisible et inscriptible, p. ex. un fichier WebDAV 坚果云 ; le mot de passe reste sur cet appareil et n'est jamais écrit dans les sauvegardes.",
+      "上传到云": "Envoyer vers le cloud",
+      "从云恢复": "Restaurer depuis le cloud",
+      "请先填写云存储地址": "Indiquez d'abord l'URL du stockage cloud",
+      "正在上传…": "Envoi…",
+      "已上传": "Envoyé",
+      "上传失败：": "Échec de l'envoi : ",
+      "正在读取云端配置…": "Lecture de la configuration cloud…",
+      "读取失败：": "Échec de la lecture : ",
+      "云端备份无效": "La sauvegarde cloud est invalide",
+      "已恢复 {s} 站，刷新后生效": "{s} site(s) restauré(s) ; rechargez pour appliquer",
+      "用户名": "Utilisateur",
+      "口令": "Mot de passe",
       "云盘同步": "Synchro cloud",
       "另存到 OneDrive 文件夹…": "Enregistrer dans un dossier OneDrive…",
       "已取消": "Annulé",
@@ -1956,6 +1992,7 @@ PCP.bindHotkey('Ctrl+Alt+G');
 .btn:disabled{opacity:.45;cursor:default}
 .bar{display:flex;gap:8px;margin-top:10px}
 .bar .btn{flex:1}
+.bar .inp{flex:1;min-width:0;width:auto}
 .inp{width:100%;padding:${IS_MOBILE ? '11px 12px' : '8px 10px'};border-radius:9px;
   border:1px solid rgba(140,180,255,.24);background:rgba(4,10,22,.7);color:#e6ecff;
   font-size:${IS_MOBILE ? '14px' : '12px'};font-family:inherit;outline:none}
@@ -3456,6 +3493,117 @@ PCP.bindHotkey('Ctrl+Alt+G');
     });
     b3.appendChild(toCloud);
     bd.appendChild(b3);
+
+    /* 云存储（WebDAV 直传）：只认一个支持 PUT/GET 的地址，用户名/口令走 Basic 认证，口令只留本机 */
+    bd.appendChild(el('div', 'sec', '云存储（WebDAV 直传）'));
+    bd.appendChild(el('div', 'hint', T(
+      '填一个支持读取和写入的地址，例如坚果云 WebDAV 的文件链接；口令只存本机，不会写进备份文件。')));
+
+    const syncCfg = jget('sg-cloud-sync', null) || {};
+    const sUrl = el('input', 'inp');
+    sUrl.type = 'text';
+    sUrl.spellcheck = false;
+    sUrl.placeholder = 'https://dav.jianguoyun.com/dav/backup/settings-guard.json';
+    sUrl.value = syncCfg.url || '';
+    bd.appendChild(sUrl);
+
+    const sRow = el('div', 'bar');
+    const sUser = el('input', 'inp');
+    sUser.type = 'text';
+    sUser.spellcheck = false;
+    sUser.placeholder = T('用户名');
+    sUser.value = syncCfg.user || '';
+    const sPass = el('input', 'inp');
+    sPass.type = 'password';
+    sPass.placeholder = T('口令');
+    sPass.value = syncCfg.pass || '';
+    sRow.appendChild(sUser);
+    sRow.appendChild(sPass);
+    bd.appendChild(sRow);
+
+    const cBar = el('div', 'bar');
+    const upBtn = el('button', 'btn pri', '上传到云');
+    const downBtn = el('button', 'btn gho', '从云恢复');
+    cBar.appendChild(upBtn);
+    cBar.appendChild(downBtn);
+    bd.appendChild(cBar);
+    const cStatus = el('div', 'hint');
+    cStatus.style.minHeight = '1.2em';
+    bd.appendChild(cStatus);
+
+    function cloudFields() {
+      return { url: (sUrl.value || '').trim(), user: (sUser.value || '').trim(), pass: sPass.value || '' };
+    }
+    function saveCloudCfg() {
+      try { jset('sg-cloud-sync', cloudFields()); } catch (e) {}
+    }
+    function cloudHeaders(f) {
+      const h = { 'Content-Type': 'application/json; charset=utf-8' };
+      if (f.user) {
+        let b64 = '';
+        try { b64 = btoa(unescape(encodeURIComponent(f.user + ':' + f.pass))); } catch (e) { b64 = ''; }
+        if (b64) h.Authorization = 'Basic ' + b64;
+      }
+      return h;
+    }
+    // GM_xmlhttpRequest 包一层：带超时与失败原因，绕开页面 CSP 对跨域请求的限制
+    function cloudReq(opts) {
+      return new Promise(function (resolve) {
+        if (typeof GM_xmlhttpRequest !== 'function') { resolve({ ok: false, err: T('云存储不可用（脚本管理器未开放跨站请求）') }); return; }
+        try {
+          GM_xmlhttpRequest({
+            method: opts.method || 'GET',
+            url: opts.url,
+            headers: opts.headers || {},
+            data: opts.data,
+            timeout: 20000,
+            onload: function (r) { resolve({ ok: r.status >= 200 && r.status < 300, status: r.status, data: r.responseText || '' }); },
+            onerror: function () { resolve({ ok: false, err: T('网络错误') }); },
+            ontimeout: function () { resolve({ ok: false, err: T('超时') }); }
+          });
+        } catch (e) { resolve({ ok: false, err: T('网络错误') }); }
+      });
+    }
+    [sUrl, sUser, sPass].forEach(function (inp) { inp.addEventListener('change', saveCloudCfg); });
+
+    upBtn.addEventListener('click', function () {
+      saveCloudCfg();
+      const f = cloudFields();
+      if (!/^https?:\/\//i.test(f.url)) { cStatus.textContent = T('请先填写云存储地址'); return; }
+      upBtn.disabled = true;
+      cStatus.textContent = T('正在上传…');
+      cloudReq({
+        method: 'PUT',
+        url: f.url,
+        headers: cloudHeaders(f),
+        data: JSON.stringify(buildBundle(true), null, 2)
+      }).then(function (r) {
+        upBtn.disabled = false;
+        cStatus.textContent = r.ok
+          ? (T('已上传') + ' ' + new Date().toLocaleTimeString())
+          : (T('上传失败：') + (r.status ? 'HTTP ' + r.status : (r.err || '')));
+      });
+    });
+
+    downBtn.addEventListener('click', function () {
+      saveCloudCfg();
+      const f = cloudFields();
+      if (!/^https?:\/\//i.test(f.url)) { cStatus.textContent = T('请先填写云存储地址'); return; }
+      downBtn.disabled = true;
+      cStatus.textContent = T('正在读取云端配置…');
+      const bust = f.url + (f.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+      cloudReq({ method: 'GET', url: bust, headers: cloudHeaders(f) }).then(function (r) {
+        downBtn.disabled = false;
+        if (!r.ok) { cStatus.textContent = T('读取失败：') + (r.status ? 'HTTP ' + r.status : (r.err || '')); return; }
+        let obj = null;
+        try { obj = JSON.parse(r.data); } catch (e) { cStatus.textContent = T('云端备份无效'); return; }
+        const res = mergeImport(obj);
+        if (res.err) { cStatus.textContent = res.err; return; }
+        cStatus.textContent = TF('已恢复 {s} 站，刷新后生效', { s: res.sites });
+        renderPanel();
+        toast(TF('已恢复 {s} 站，刷新后生效', { s: res.sites }));
+      });
+    });
   }
 
   /* ---------- 说明页 ---------- */
