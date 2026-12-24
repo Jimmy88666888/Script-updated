@@ -886,7 +886,9 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const phase = (Date.now() % RAINBOW_PERIOD) / RAINBOW_PERIOD;
         const p = (phase * 100).toFixed(1) + '%';
         const isVert = /^vertical/.test(String(titleEl.style.writingMode || ''));
-        titleEl.style.setProperty('background-position', isVert ? `0% ${p}, 0% 0%` : `${p} 0%, 0% 0%`, 'important');
+        const pos = isVert ? `0% ${p}, 0% 0%` : `${p} 0%, 0% 0%`;
+        titleEl.style.setProperty('background-position', pos, 'important');
+        try { (titleEl._etsColGroups || []).forEach(function (g) { if (g) g.style.setProperty('background-position', pos, 'important'); }); } catch (e) {}
     }
     function ensureRainbowTicker() {
         if (rainbowTimer) return;
@@ -4416,7 +4418,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             line-height: ${isVertical ? fs + (Number(config.columnGap) || 0) : Math.round(fs * 1.35)}px;
             font-weight: ${config.fontWeight} !important;
             ${rainbowFgCSS}
-            ${rainbowBgCSS}
+            ${layoutColsMode ? 'background: transparent !important;' : rainbowBgCSS}
             padding: ${isVertical ? '20px 8px 4px' : '8px 16px'} !important;
             border-radius: ${!isVertical
                 ? '10px'
@@ -8779,8 +8781,10 @@ generic: [
                 // 主列（剧名折列）与副列（集数/小标题）分组：
                 // space-between 只拉开「主组 ↔ 副组」，组内多列仅用 columnGap，避免折列后被拉满整宽。
                 const gapPx = Math.max(0, Number(config.columnGap) || 0);
+                // 方案 A：药丸背景下沉到各列组，外层标题盒透明，左右两列之间空白不带底色（消除双列中间黑条）
                 const groupStyle = 'display:flex !important;flex-direction:' + colDir + ' !important;justify-content:flex-start !important;align-items:center !important;gap:' +
-                    gapPx + 'px !important;flex:0 0 auto !important;';
+                    gapPx + 'px !important;flex:0 0 auto !important;' + rainbowBgCSS +
+                    ';padding:2px 8px !important;border-radius:8px !important;';
                 const mainGroupEl = document.createElement('span');
                 mainGroupEl.className = 'evt-cols-main';
                 mainGroupEl.style.cssText = groupStyle;
@@ -8795,6 +8799,7 @@ generic: [
                     restGroupEl.style.cssText = groupStyle;
                     restGroup.forEach((c) => { restGroupEl.appendChild(c); colEls.push(c); });
                 }
+                try { titleEl._etsColGroups = [mainGroupEl, restGroupEl].filter(Boolean); } catch (e) {}
                 // 外层：有副组时两端分列；仅主组时靠位置贴边，不再 width:100% + space-between 拉大列距
                 const mirror = config.position === 'right';
                 if (restGroupEl) {

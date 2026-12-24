@@ -3676,7 +3676,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             line-height: ${isVertical ? fs + (Number(config.columnGap) || 0) : Math.round(fs * 1.35)}px;
             font-weight: ${config.fontWeight} !important;
             ${rainbowFgCSS}
-            ${rainbowBgCSS}
+            ${layoutColsMode ? 'background: transparent !important;' : rainbowBgCSS}
             padding: ${isVertical ? '20px 8px 4px' : '8px 16px'} !important;
             border-radius: ${!isVertical
                 ? '0'
