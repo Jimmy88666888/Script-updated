@@ -4,17 +4,17 @@
 // @name:en      🖥️ Multi-Engine Search (PC)
 // @name:fr      🖥️ Recherche multi-moteurs (PC)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      11.3.1.0.1
+// @version      11.3.1.0.2
 // @description  多引擎搜索（电脑版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
 // @description:en  Multi-engine search (PC): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
 // @description:fr  Recherche multi-moteurs (PC) : envoie un mot-clé à Google / Bing / Baidu / Sogou / 360 / DuckDuckGo, moteurs personnalisés, blocage des publicités, surlignage des mots-clés, restauration des liens, blocage de domaines suspects, mode sombre, colonnes multiples et copie débloquée.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.3.1.0.2 防点击劫持扫描排除播放器/视频控件层（video、audio 及控件/弹幕/字幕容器），播放器页不再断其点击并归还此前误标层，修复视频站原生播放条悬停不出现、点不动与出现慢
 // @changelog   2026-12-23 11.3.1.0.1 「拉黑本站」自定义颜色在深色/浅色/暖色等全部页面主题下强制生效（提高选择器优先级，避免主题 a/button 色覆盖）
 // @changelog   2026-12-23 11.3.1.0.0 新增安全防护：拦截无手势的跨站 location/open/meta 跳转；扫描并禁用大面积透明点击层（防图片/文字点击劫持）；设置可开关
 // @changelog   2026-12-23 11.3.0.1.0 外链跳转加强：扩展中继站直达规则、多级解包、更多搜索引擎跳转还原、请求解析增强；「拉黑本站」图标支持自定义颜色（blkColor）
 // @changelog   2026-12-20 11.3.0.0.0 面板文案中英法三语全覆盖：标题栏内置「中 / EN / FR」切换并记忆（mes-lang），面板重建与动态插入内容自动回译；设置页新增「快捷键」清单（逐条对照实际监听）；新增「/」（含小键盘 /）面板上移、「*」（含小键盘 * 与 Shift+8）面板下移约 0.6 屏平滑滚动；@name 加 🖥️ 前缀并补 zh-CN / fr 名称
-// @changelog   2026-12-19 11.2.0.1.0 面板拖拽改 Pointer Events（鼠标/触摸通用、指针捕获与指针校验）；边界放宽允许部分移出屏幕、四周留 24px 一条方便拖回，位置记忆不变；锁定位置时不可拖动
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
 
@@ -291,7 +291,7 @@ PCP.bindHotkey('Ctrl+Alt+S');
 (function () {
   'use strict';
 
-  var VERSION = '11.3.1.0.1';
+  var VERSION = '11.3.1.0.2';
   var FORCE_MOBILE = false;
   var CFG_KEY = 'mes_cfg_v1';
   var MAX_RULES = 20000;   // 单次编译的规则上限，超大订阅只取前 2 万条
@@ -6328,8 +6328,45 @@ PCP.bindHotkey('Ctrl+Alt+S');
     return false;
   }
 
+  /* 播放器/视频控件层：防点击劫持扫描不得把这类层误判为透明劫持层，
+     否则会断其 pointer-events，导致视频站原生控制条悬停不出现、点不动。 */
+  function isPlayerLayer(el) {
+    try {
+      if (!el || !el.closest) return false;
+      if (el.closest('video, audio')) return true;
+      var pl = el.closest(
+        '[class*="player"],[class*="video-player"],[class*="movie-player"],[class*="media-player"],' +
+        '[class*="controls"],[class*="control-bar"],[class*="danmaku"],[class*="barrage"],' +
+        '[class*="subtitle"],[class*="caption"],[class*="vjs"],[class*="dplayer"],' +
+        '[class*="xgplayer"],[class*="art-player"],[class*="pcplayer"],[class*="bilibili-player"]'
+      );
+      if (pl && !isMesOwn(pl)) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  /* 页面是否存在主播放器（video/audio）。播放器页不跑透明层中性化，
+     既避免误伤原生控制条，也减少弹幕/进度高频变更下的重复扫描开销。 */
+  function hasPlayer() {
+    try { return !!document.querySelector('video, audio'); } catch (e) { return false; }
+  }
+
+  /* 恢复此前被误标为劫持层的播放器控件：解绑断点击并清掉标记。 */
+  function revertPlayerLayers() {
+    var marked = document.querySelectorAll('[data-mes-hijack="1"]');
+    for (var i = 0; i < marked.length; i++) {
+      var el = marked[i];
+      if (isPlayerLayer(el)) {
+        el.removeAttribute('data-mes-hijack');
+        el.removeAttribute('data-mes-hijack-why');
+        try { el.style.removeProperty('pointer-events'); } catch (e) {}
+      }
+    }
+  }
+
   function neutralizeHijack(el, reason) {
     if (!el || el.getAttribute('data-mes-hijack') === '1') return;
+    if (isPlayerLayer(el)) return; // 播放器控件层不参与中性化
     try {
       el.setAttribute('data-mes-hijack', '1');
       el.setAttribute('data-mes-hijack-why', reason || '');
@@ -6344,12 +6381,14 @@ PCP.bindHotkey('Ctrl+Alt+S');
 
   function scanClickjack() {
     if (!hijackOn() || !document.body) return 0;
+    revertPlayerLayers(); // 先归还此前被误标的播放器控件
+    if (hasPlayer()) return 0; // 播放器页不做透明层中性化
     var found = 0;
     var nodes = document.body.querySelectorAll('a, button, div, span, section, aside, overlay, .mask, .modal, [class*="mask"], [class*="overlay"], [class*="popup"]');
     var limit = Math.min(nodes.length, 400);
     for (var i = 0; i < limit; i++) {
       var el = nodes[i];
-      if (isMesOwn(el)) continue;
+      if (isMesOwn(el) || isPlayerLayer(el)) continue;
       if (el.getAttribute('data-mes-hijack') === '1') continue;
       // 固定/绝对定位的大层更可疑
       var st;

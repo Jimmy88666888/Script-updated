@@ -289,6 +289,7 @@
     const PAIR_CODE_KEY = 'edgedlpc-pair-code';
     const FAB_POS_KEY = 'edgedlpc-fab-pos';
     const FAB_LOCK_KEY = 'edgedlpc-fab-lock';
+    const FAB_DOCK_KEY = 'edgedlpc-fab-dock';   // 贴边侧：'left' | 'right' | null（半隐藏）
 
     /* =====================================================================
      * 0.1 面板多语言（中 / EN / FR）
@@ -1206,7 +1207,11 @@
             '@keyframes edpc-up{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}',
             '.edgedlpc-fab{position:fixed;right:18px;bottom:96px;width:52px;height:52px;border-radius:50%;z-index:2147483644;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;background:linear-gradient(135deg,#2563eb 0%,#06b6d4 55%,#22c55e 100%);border:2px solid rgba(255,255,255,.92);box-shadow:0 0 0 4px rgba(37,99,235,.22),0 10px 28px rgba(0,0,0,.42);transition:box-shadow .18s ease,transform .18s ease;}',
             '.edgedlpc-fab:hover{box-shadow:0 0 0 5px rgba(37,99,235,.28),0 12px 32px rgba(0,0,0,.48);transform:scale(1.04);}',
-            '.edgedlpc-fab.dragging{cursor:grabbing;transform:scale(1.06);}',
+            '.edgedlpc-fab.dragging{cursor:grabbing;transform:scale(1.06) !important;}',
+            '.edgedlpc-fab.dock-left{transform:translateX(-38px);}',
+            '.edgedlpc-fab.dock-right{transform:translateX(38px);}',
+            '.edgedlpc-fab.dock-left.fab-in,.edgedlpc-fab.dock-left:hover{transform:translateX(0);}',
+            '.edgedlpc-fab.dock-right.fab-in,.edgedlpc-fab.dock-right:hover{transform:translateX(0);}',
             '.edgedlpc-fab.locked{cursor:pointer;}',
             '.edgedlpc-fab svg.edpc-fab-main{width:30px;height:30px;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25));}',
             '.edgedlpc-fab-lock{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#111827;border:1.5px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.4);}',
@@ -1542,6 +1547,8 @@
 
     let fabEl = null;
     let fabDrag = null;
+    let fabDock = null;          // 'left' | 'right' | null
+    let fabHoverTimer = null;
 
     const FAB_MAIN_ICON = '<svg class="edpc-fab-main" viewBox="0 0 24 24" aria-hidden="true">' +
         '<path d="M4 6.5h6M14 6.5h6M4 12h9M17 12h3M4 17.5h3M11 17.5h9" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/>' +
@@ -1571,6 +1578,7 @@
         fabEl.title = locked
             ? T('EdgeDL 设置（位置已锁定；右键解锁）')
             : T('EdgeDL 设置（可拖动；右键锁定位置）');
+        applyDockVisual();
     }
 
     function applyFabPos() {
@@ -1591,7 +1599,47 @@
         fabEl.style.top = y + 'px';
         fabEl.style.right = 'auto';
         fabEl.style.bottom = 'auto';
+        fabDock = store(FAB_DOCK_KEY, null);
+        applyDockVisual();
         return { x, y };
+    }
+
+    /* 松手后按水平位置判断是否吸附到左 / 右边缘 */
+    function computeDock(x) {
+        const size = 56, threshold = 28;
+        if (x <= threshold) return 'left';
+        if (innerWidth - x - size <= threshold) return 'right';
+        return null;
+    }
+
+    /* 依据贴边侧 / 锁定 / 面板开合状态更新半隐藏视觉 */
+    function applyDockVisual() {
+        if (!fabEl) return;
+        const locked = fabLocked();
+        const dock = (!locked && fabDock) ? fabDock : null;
+        fabEl.classList.remove('dock-left', 'dock-right');
+        if (dock === 'left') fabEl.classList.add('dock-left');
+        else if (dock === 'right') fabEl.classList.add('dock-right');
+        const panelOpen = !!(typeof fpanel !== 'undefined' && fpanel && fpanel.isOpen && fpanel.isOpen());
+        if (dock && panelOpen) fabEl.classList.add('fab-in');
+        else fabEl.classList.remove('fab-in');
+    }
+
+    function fabEnter() {
+        if (!fabEl) return;
+        if (fabHoverTimer) { clearTimeout(fabHoverTimer); fabHoverTimer = null; }
+        fabEl.classList.add('fab-in');
+    }
+
+    function fabLeave() {
+        if (!fabEl) return;
+        if (fabHoverTimer) clearTimeout(fabHoverTimer);
+        fabHoverTimer = setTimeout(() => {
+            fabHoverTimer = null;
+            if (fabEl && !(typeof fpanel !== 'undefined' && fpanel && fpanel.isOpen && fpanel.isOpen())) {
+                fabEl.classList.remove('fab-in');
+            }
+        }, 1200);
     }
 
     function setFabLocked(next) {
@@ -2021,6 +2069,7 @@
             if (e.button !== 0 || e.target.closest('.edgedlpc-fab-lock') || fabLocked()) return;
             const r = el.getBoundingClientRect();
             fabDrag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: r.left, y: r.top, moved: false };
+            fabEnter();
             el.classList.add('dragging');
             try { el.setPointerCapture(e.pointerId); } catch (_) { }
             e.preventDefault();
@@ -2048,8 +2097,18 @@
             el.classList.remove('dragging');
             try { el.releasePointerCapture(e.pointerId); } catch (_) { }
             if (moved) {
+                const size = 56, margin = 6;
                 const r = el.getBoundingClientRect();
-                save(FAB_POS_KEY, { x: Math.round(r.left), y: Math.round(r.top) });
+                let x = Math.round(r.left), y = Math.round(r.top);
+                const dock = computeDock(x);
+                if (dock === 'left') x = margin;
+                else if (dock === 'right') x = innerWidth - size - margin;
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+                save(FAB_POS_KEY, { x, y });
+                fabDock = dock;
+                save(FAB_DOCK_KEY, dock);
+                applyDockVisual();
                 el.dataset.dragged = '1';
                 setTimeout(() => { try { delete el.dataset.dragged; } catch (_) { } }, 350);
             }
@@ -2061,7 +2120,13 @@
             if (e.target.closest('.edgedlpc-fab-lock')) return;
             if (el.dataset.dragged === '1') return;
             fpanel.toggle('settings');
+            applyDockVisual();
         });
+
+        el.addEventListener('pointerenter', fabEnter);
+        el.addEventListener('mouseenter', fabEnter);
+        el.addEventListener('pointerleave', fabLeave);
+        el.addEventListener('mouseleave', fabLeave);
 
         window.addEventListener('resize', () => { if (fabEl) applyFabPos(); }, true);
     }
