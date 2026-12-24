@@ -4,17 +4,17 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.8.0
+// @version      12.2.0.8.1
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 12.2.0.8.1 修复云存储上传报「网络错误」：header 补 @connect *；之前 @connect 只列了天气接口，油猴把发往 WebDAV 的跨域请求直接拦掉
 // @changelog   2026-12-24 12.2.0.8.0 合并 12.2.0.6.4 那条线（贴底条钉住视口 / 取消短视频站强制隐藏 / 内嵌视频条修复）并新增云存储：面板「云存储」折叠组填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部设置；口令只存本机、不写进备份文件
 // @changelog   2026-12-24 12.2.0.6.4 贴底时间条改为始终钉在屏幕视口底边：挂 documentElement + !important 样式 + visualViewport 校正，不随网页滚动
 // @changelog   2026-12-24 12.2.0.6.3 取消抖音/TikTok/Shorts 等短视频站对顶部时间条的强制隐藏，是否显示完全由「内嵌视频」开关决定
 // @changelog   2026-12-24 12.2.0.6.2 修复内嵌视频时间条不显示：尊重「内嵌视频」开关，不再手机端强制仅全屏才挂顶部条；短视频站非全屏仍走贴底条
-// @changelog   2026-12-24 12.2.0.6.1 修复全屏不显示时间：时间条挂入 fullscreenElement、提高 z-index；手机端贴底条仅在真全屏时隐藏（伪全屏仍贴底兜底），避免「滑到网页底才看到时间」
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -29,6 +29,7 @@
 // @connect      photon.komoot.io
 // @connect      toy1.weather.com.cn
 // @connect      d1.weather.com.cn
+// @connect      *
 // @run-at       document-end
 // @license      GPLv3
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js

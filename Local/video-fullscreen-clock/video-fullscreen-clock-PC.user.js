@@ -4,17 +4,17 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.8.0
+// @version      11.2.0.8.1
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.2.0.8.1 修复云存储上传报「网络错误」：header 补 @connect *；之前 @connect 只列了天气接口，油猴把发往 WebDAV 的跨域请求直接拦掉
 // @changelog   2026-12-24 11.2.0.8.0 新增云存储（与多引擎脚本同一套 WebDAV 直传）：面板「云存储」折叠组填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部设置；口令只存本机、不写进备份文件
 // @changelog   2026-12-24 11.2.0.7.0 面板改版：「仅对本站生效」移到首位，通用设置改为每条单列；「网页也显示时钟」→「网页时钟」、「网页/内嵌视频显示」→「内嵌视频」、「底部多时区条」→「贴底」、位置分组「播放窗口非全屏」→「内嵌视频」；内嵌字号与炫彩渐变字移入「计时器字体」
 // @changelog   2026-12-24 11.2.0.6.0 网页悬浮时钟、底部多时区条、网页内嵌视频时间条不再按有无视频/全屏/短视频站/页面分工自动隐藏，全部只由面板勾选框决定；移除「页面/播放窗口分工」开关
 // @changelog   2026-12-24 11.2.0.5.0 底部多时区条新增左/中/右独立对齐调节，在面板「计时器位置」分组内可选
-// @changelog   2026-12-24 11.2.0.4.0 PC 新增「仅对本站生效」开关：勾选后所有设置按主域名独立保存、互不影响，不勾选则全局通用；勾选瞬间把当前配置复制到本站
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -29,6 +29,7 @@
 // @connect      photon.komoot.io
 // @connect      toy1.weather.com.cn
 // @connect      d1.weather.com.cn
+// @connect      *
 // @run-at       document-end
 // @license      GPLv3
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js
