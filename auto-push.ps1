@@ -260,22 +260,24 @@ function Find-ScriptDirByText {
 }
 
 # 归档落名：优先 <版本>[变体].user.js；若该名字已被占用且内容不同（同版本号被改过或重发），
-# 依次试 <版本>-alt2[变体].user.js、-alt3 …，把内容不同的同名版本都收进 archive/，
-# 不再把收件箱原件挂起等人工确认。返回 Path=该写入的位置、Name=文件名、Same=那里已有逐字节相同的内容。
+# 依次试 <版本>-alt2[变体].user.js、-alt3 …，后缀紧贴版本号，变体（-mobile）仍在末尾，
+# 把内容不同的同名版本都收进 archive/，不再把收件箱原件挂起等人工确认。
+# 返回 Path=该写入的位置、Name=文件名、Same=那里已有逐字节相同的内容。
 function Resolve-ArchiveTarget {
-    param([string]$ArchDir, [string]$Base, [byte[]]$Bytes)
+    param([string]$ArchDir, [string]$Ver, [string]$Variant = '', [byte[]]$Bytes)
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try {
         $want = [System.BitConverter]::ToString($sha.ComputeHash($Bytes))
         for ($i = 1; $i -le 99; $i++) {
-            $name = if ($i -le 1) { $Base + '.user.js' } else { $Base + '-alt' + $i + '.user.js' }
+            $suffix = if ($i -le 1) { '' } else { '-alt' + $i }
+            $name = $Ver + $suffix + $Variant + '.user.js'
             $path = Join-Path $ArchDir $name
             if (-not (Test-Path -LiteralPath $path)) { return [pscustomobject]@{ Path = $path; Name = $name; Same = $false } }
             $cur = [System.IO.File]::ReadAllBytes($path)
             if ([System.BitConverter]::ToString($sha.ComputeHash($cur)) -eq $want) { return [pscustomobject]@{ Path = $path; Name = $name; Same = $true } }
         }
     } finally { $sha.Dispose() }
-    $fallback = $Base + '-alt' + [DateTime]::Now.ToString('yyyyMMddHHmmss') + '.user.js'
+    $fallback = $Ver + '-alt' + [DateTime]::Now.ToString('yyyyMMddHHmmss') + $Variant + '.user.js'
     return [pscustomobject]@{ Path = (Join-Path $ArchDir $fallback); Name = $fallback; Same = $false }
 }
 
@@ -342,10 +344,8 @@ $baseStem = $stem -replace '-mobile$', ''
             $archName = $oldVer + '.user.js'
             $archRel = if ($dirRel) { $dirRel + '/' + $stem + '/' + $oldVer + '.user.js' } else { $stem + '/' + $oldVer + '.user.js' }
         }
-        $archFile = Join-Path $archDir $archName
-
-        $archBase = $archName -replace '\.user\.js$', ''
-        $archTarget = Resolve-ArchiveTarget -ArchDir $archDir -Base $archBase -Bytes $oldBytes
+        $archVariant = if ($archName -ne ($oldVer + '.user.js')) { '-mobile' } else { '' }
+        $archTarget = Resolve-ArchiveTarget -ArchDir $archDir -Ver $oldVer -Variant $archVariant -Bytes $oldBytes
         if ($archTarget.Same) {
             Write-Log ('归档里已有逐字节相同的 v' + $oldVer + '，无需重复归档：' + $archTarget.Name)
             continue
@@ -637,9 +637,8 @@ function Repair-MisplacedScriptFolders {
                     $archDir = Join-Path $tDir 'archive'
                     if (-not (Test-Path -LiteralPath $archDir)) { New-Item -ItemType Directory -Path $archDir -Force | Out-Null }
                     $base = if ($ver) { $ver } else { 'legacy-' + $file.LastWriteTime.ToString('yyyyMMddHHmmss') }
-                    $base = $base + $variant
                     $payload = [System.Text.Encoding]::UTF8.GetBytes((Set-ScriptUpdateUrl -Text $text -Url $url))
-                    $dest = (Resolve-ArchiveTarget -ArchDir $archDir -Base $base -Bytes $payload).Path
+                    $dest = (Resolve-ArchiveTarget -ArchDir $archDir -Ver $base -Variant $variant -Bytes $payload).Path
                 }
                 if ($file.FullName -eq $dest) { continue }
                 $newText = Set-ScriptUpdateUrl -Text $text -Url $url
@@ -721,7 +720,7 @@ function Ingest-Inbox {
                     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
                     $archText = Set-ScriptUpdateUrl -Text $newText -Url $url
                     $archBytes = $utf8NoBom.GetBytes($archText)
-                    $archTarget = Resolve-ArchiveTarget -ArchDir $archDir -Base ($newVer + $variant) -Bytes $archBytes
+                    $archTarget = Resolve-ArchiveTarget -ArchDir $archDir -Ver $newVer -Variant $variant -Bytes $archBytes
                     if ($archTarget.Same) {
                         Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue
                         Write-Log ('旧版副本 v' + $newVer + ' 已有相同内容的归档，重复送达已清理：' + $f.Name)
@@ -772,7 +771,7 @@ function Ingest-Inbox {
                 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
                 $archText = Set-ScriptUpdateUrl -Text $newText -Url $url
                 $archBytes = $utf8NoBom.GetBytes($archText)
-                $archTarget = Resolve-ArchiveTarget -ArchDir $archDir -Base ($newVer + $variant) -Bytes $archBytes
+                $archTarget = Resolve-ArchiveTarget -ArchDir $archDir -Ver $newVer -Variant $variant -Bytes $archBytes
                 if ($archTarget.Same) {
                     Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue
                     Write-Log ('旧版副本 v' + $newVer + ' 已在归档中，重复送达已清理：' + $f.Name)
