@@ -4,12 +4,13 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.2.15
+// @version      12.2.0.2.16
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 12.2.0.2.16 全屏时钟秒显：伪全屏/站内全屏也算全屏；进入全屏立即多次刷新；时间条在全屏时改挂 document 并 fixed，避免挂在 video 兄弟节点进全屏后十来秒才出现
 // @changelog   2026-12-23 12.2.0.2.15 炫彩渐变字配色与剧集脚本对齐：加密七彩色阶并新增光谱/糖果/深海/森林/烈焰/冰晶/马卡龙/赛博/玫瑰/热带/葡萄/岩浆/薄荷共 18 套
 // @changelog   2026-12-22 12.2.0.2.14 底部多时区条只在普通网页页面显示：标准全屏与站内播放器伪全屏（铺满视口/全屏 class）下均隐藏，电脑版与手机版同规则
 // @changelog   2026-12-22 12.2.0.2.13 星期显示改为全称（星期三）；天气与温度之间去掉顿号、以空格相连（晴 23°）；独立信息页节日/节气/数九数伏无条件取值，不再跟随主时钟开关
@@ -2433,12 +2434,20 @@ function __mkMPanel(key, titleText) {
                 if (vids[i].webkitDisplayingFullscreen) return true;
             }
         }
-        // YouTube：播放器 class 伪全屏（部分端/嵌入页不全走 Fullscreen API）
+        // YouTube：播放器 class 伪全屏
         if (isYoutubeHost()) {
             try {
                 if (document.querySelector(".html5-video-player.ytp-fullscreen, .html5-main-video.ytp-fullscreen, ytd-player[fullscreen], ytd-app[fullscreen]")) return true;
             } catch (e) {}
         }
+        return false;
+    }
+    // 时间条显示用的「全屏」：标准全屏 + 站内伪全屏（铺满视口/全屏 class）
+    function clockFs() {
+        try {
+            if (isFullscreen()) return true;
+            if (typeof isPlayerFullscreen === "function" && isPlayerFullscreen()) return true;
+        } catch (e) {}
         return false;
     }
     function fullscreenRoot() {
@@ -2605,7 +2614,7 @@ function __mkMPanel(key, titleText) {
     // 统一计算并套用时间条的样式和位置
     function applyTagStyle(video, timeBar) {
         if (!video || !timeBar) return;
-        const fs = !!isFullscreen();
+        const fs = !!clockFs();
         var box, width;
         // 1.0.2：全屏态贴屏幕顶端固定，按视口宽定位，不跟视频画幅/黑边走
         if (fs) {
@@ -2619,11 +2628,17 @@ function __mkMPanel(key, titleText) {
             width = box.width;
             timeBar.style.position = "absolute";
         }
-        // 0.6.20：视频还没量出尺寸（换页/换集瞬间）就不排版也不显示，等下一拍量到再露出
+        // 非全屏且量不到尺寸：先藏；全屏用视口宽，不必等 video 布局
         if (!(width > 0)) {
-            timeBar.__vtPlaced = false;
-            if (timeBar.style.display !== "none") timeBar.style.display = "none";
-            return;
+            if (fs) {
+                width = window.innerWidth || document.documentElement.clientWidth || 360;
+                box = { left: 0, top: 0, width: width, height: window.innerHeight || 640 };
+                timeBar.style.position = "fixed";
+            } else {
+                timeBar.__vtPlaced = false;
+                if (timeBar.style.display !== "none") timeBar.style.display = "none";
+                return;
+            }
         }
         const space = width <= 200 ? 6 : 10;
 
@@ -2704,12 +2719,12 @@ function __mkMPanel(key, titleText) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             return;
         }
-        // 太小的视频（缩略图、预览窗等）不显示，避免全站匹配后满屏小字
-        if (element.offsetWidth < 160 || element.offsetHeight < 90) {
+        const fs = !!clockFs();
+        // 太小的视频（缩略图、预览窗等）不显示；全屏态放行（尺寸可能瞬间为 0）
+        if (!fs && (element.offsetWidth < 160 || element.offsetHeight < 90)) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             return;
         }
-        const fs = !!isFullscreen();
         // 0.6.18：非全屏时由「网页/内嵌视频显示」决定（首页 feed、Reels、Shorts 等内嵌视频都算）
         const shouldHide = hideTimeBar === true || (fs === false && (fullShow === true || inlineShow === false));
         if (shouldHide) {
@@ -2753,17 +2768,38 @@ function __mkMPanel(key, titleText) {
 
     // 为单个 video 准备好时间条（懒加载、父节点被换掉时自动补上）
     function ensureTimer(video) {
-        if (!video || !video.parentElement) return null;
-        ensurePlacementBase(video.parentElement);
+        if (!video) return null;
+        const fs = (typeof clockFs === "function") ? clockFs() : false;
+        // 全屏：挂到 documentElement，fixed 铺顶；避免挂在 video 兄弟节点后进 video 全屏不可见
+        const preferRoot = fs || (video === document.fullscreenElement) || (video === document.webkitFullscreenElement);
+        let host = null;
+        if (preferRoot) {
+            host = document.documentElement || document.body;
+        } else {
+            if (!video.parentElement) return null;
+            ensurePlacementBase(video.parentElement);
+            host = video.parentElement;
+        }
         let timeBar = video.__vtTimer;
-        if (!timeBar || !timeBar.parentNode || !document.contains(timeBar) || timeBar.parentNode !== video.parentElement) {
+        const needRemount = !timeBar || !timeBar.parentNode || !document.contains(timeBar)
+            || (preferRoot && timeBar.parentNode !== host)
+            || (!preferRoot && timeBar.parentNode !== video.parentElement);
+        if (needRemount) {
             if (timeBar && timeBar.parentNode) {
-                timeBar.parentNode.removeChild(timeBar);
+                try { timeBar.parentNode.removeChild(timeBar); } catch (e) {}
             }
-            timeBar = createTag(video);
-            addElementEvent(timeBar);
-            video.parentElement.insertBefore(timeBar, video);
+            if (!timeBar) {
+                timeBar = createTag(video);
+                addElementEvent(timeBar);
+            }
+            try {
+                if (preferRoot) host.appendChild(timeBar);
+                else host.insertBefore(timeBar, video);
+            } catch (e) {
+                try { (document.body || document.documentElement).appendChild(timeBar); } catch (e2) {}
+            }
             video.__vtTimer = timeBar;
+            timeBar.__vtPlaced = false;
         }
         return timeBar;
     }
@@ -4259,15 +4295,42 @@ function __mkMPanel(key, titleText) {
 
     function refreshAll(){
         var videoList = document.getElementsByTagName('video');
+        var now = new Date();
         for (var i = 0; i < videoList.length; i++) {
-            changeTag(videoList[i]);
+            var video = videoList[i];
+            try {
+                var tb = ensureTimer(video);
+                if (tb) {
+                    try { renderZoneBlocks(tb, now); } catch (e) {}
+                    changeTag(video);
+                }
+            } catch (e) {}
         }
+        try { updateBottomBar(now); } catch (e) {}
     }
-    window.addEventListener("resize", refreshAll);
-    document.addEventListener("fullscreenchange", refreshAll);
-    document.addEventListener("webkitfullscreenchange", refreshAll);
-    document.addEventListener("mozfullscreenchange", refreshAll);
-    document.addEventListener("MSFullscreenChange", refreshAll);
+    // 进入/退出全屏后连续多拍刷新，避免等整秒 tick 才出现（原先可拖到数秒～十来秒）
+    function burstRefresh() {
+        refreshAll();
+        [30, 80, 160, 320, 600, 1200, 2400].forEach(function (d) {
+            setTimeout(function () { try { refreshAll(); } catch (e) {} }, d);
+        });
+    }
+    window.addEventListener("resize", burstRefresh);
+    document.addEventListener("fullscreenchange", burstRefresh);
+    document.addEventListener("webkitfullscreenchange", burstRefresh);
+    document.addEventListener("mozfullscreenchange", burstRefresh);
+    document.addEventListener("MSFullscreenChange", burstRefresh);
+    // 伪全屏 class 变化（YouTube 等）
+    try {
+        var __vtFsObs = new MutationObserver(function () {
+            try { burstRefresh(); } catch (e) {}
+        });
+        __vtFsObs.observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["class", "style"] });
+    } catch (e) {}
+    try {
+        document.addEventListener("webkitbeginfullscreen", burstRefresh, true);
+        document.addEventListener("webkitendfullscreen", burstRefresh, true);
+    } catch (e) {}
 
     bridgeVideoFullscreen();
 
