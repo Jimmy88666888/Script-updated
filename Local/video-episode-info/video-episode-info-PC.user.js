@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.4.13
+// @version      11.9.0.4.4.14
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.9.0.4.4.14 修复炫彩字变成纯黑：双值 background-clip 失效时透明字+黑阴影只剩黑影；改为单层文字渐变，阴影改轻描边，失效时回退可见字色
 // @changelog   2026-12-24 11.9.0.4.4.13 修复炫彩渐变字切换配色/开关后不变化：去掉与 background-clip:text 冲突的 filter、彩虹属性全部 !important、换配色强制重绘并重置流动相位
 // @changelog   2026-12-24 11.9.0.4.4.12 设置面板「⑩ 备份」增加配置导出与云存储：导出全部、保存到网盘同步文件夹、从网盘文件夹导入、复制 JSON；同步修复双列主题渐变被 background-image:none 清掉
 // @changelog   2026-12-24 11.9.0.4.4.10 修复加深背景透明度后双列/多列间出现连片深色黑条：背景下沉到各列，外层透明、列间距透出视频
 // @changelog   2026-12-24 11.9.0.4.4.9 修复后台标签切集后标题闪一下永久透明：后台标签不再播放入场动画，rAF 未回补时超时兜底回显，重绘前纠正遗留的透明态
-// @changelog   2026-12-24 11.9.0.4.4.8 回退上两版双列背景下沉改动（导致标题闪一下后不显示），背景恢复外层整盒药丸，标题正常显示；悬浮按钮状态同步保留
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -868,17 +868,26 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function rainbowBackgroundCss(isVertical, pillStyle) {
         const grad = rainbowGradientCss(isVertical);
         const size = isVertical ? '100% 300%' : '300% 100%';
-        // 纯色药丸也包成一层渐变：background-clip 对 background-color 同样生效，
-        // 只把颜色写在 background-color 上会被裁进字芯，药丸底就丢了。
-        // 全部带 !important，避免被站点样式或 cssText 其它声明盖掉；换配色时才能立刻看见变化。
-        const pill = /gradient\(/i.test(pillStyle) ? pillStyle : `linear-gradient(${pillStyle}, ${pillStyle})`;
-        return `background-image: ${grad}, ${pill} !important;
-            background-repeat: no-repeat, no-repeat !important;
-            background-size: ${size}, 100% 100% !important;
-            background-position: 0% 0%, 0% 0% !important;
-            background-clip: text, border-box !important;
-            -webkit-background-clip: text, border-box !important;
-            background-color: transparent !important;`;
+        // 单层文字渐变（只 clip 到字形）。双值 background-clip:text,border-box 在部分页面/
+        // 播放器环境会整段失效 → 字被设成 transparent 后只剩黑色 text-shadow，看起来「纯黑字」。
+        // 药丸底单独用 background-color（取主题色），不参与 text clip。
+        let pillColor = 'rgba(0,0,0,0.55)';
+        try {
+            const s = String(pillStyle || '');
+            const m = s.match(/rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,\s*[\d.]+\s*)?\)/i);
+            if (m) pillColor = m[0];
+            else if (/gradient\(/i.test(s)) {
+                const m2 = s.match(/#(?:[0-9a-f]{3,8})\b/i) || s.match(/rgba?\([^)]+\)/i);
+                if (m2) pillColor = m2[0];
+            }
+        } catch (e) {}
+        return `background-color: ${pillColor} !important;
+            background-image: ${grad} !important;
+            background-repeat: no-repeat !important;
+            background-size: ${size} !important;
+            background-position: 0% 0% !important;
+            -webkit-background-clip: text !important;
+            background-clip: text !important;`;
     }
 
     // 让渐变缓慢流动：只改 background-position，不重写整段样式
@@ -896,7 +905,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 isVert = /^vertical/i.test(String((cs && cs.writingMode) || ''));
             }
         } catch (e) {}
-        const pos = isVert ? ('0% ' + p + ', 0% 0%') : (p + ' 0%, 0% 0%');
+        // 单层渐变只需一个 background-position
+        const pos = isVert ? ('0% ' + p) : (p + ' 0%');
         // 双列模式下背景在各列上，需同步滚动渐变；单列仍刷外层
         const cols = titleEl.querySelectorAll('.evt-col');
         if (cols && cols.length) {
@@ -969,9 +979,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                         if (/\s*!important\s*$/i.test(val)) val = val.replace(/\s*!important\s*$/i, '').trim();
                         if (prop) c.style.setProperty(prop, val, 'important');
                     });
-                    c.style.setProperty('color', 'transparent', 'important');
+                    const fallbackColor = (config && config.color) ? config.color : '#ffe066';
+                    c.style.setProperty('color', fallbackColor, 'important');
                     c.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
-                    c.style.setProperty('text-shadow', '0 0 2px rgba(0,0,0,0.85), 0 1px 3px rgba(0,0,0,0.75), 0 2px 6px rgba(0,0,0,0.55)', 'important');
+                    c.style.setProperty('text-shadow', '0 0 1px rgba(0,0,0,0.55), 0 1px 2px rgba(0,0,0,0.35)', 'important');
                     c.style.setProperty('filter', 'none', 'important');
                 } else {
                     // 主题渐变写在 background 简写里会落到 background-image；
@@ -4486,12 +4497,14 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
                 ? 'background-image: none !important; background: transparent !important; -webkit-background-clip: border-box !important; background-clip: border-box !important;'
                 : 'background: transparent !important;')
             : (rainbowOn ? rainbowBackgroundCss(isVertical, bgStyle) : `background: ${bgStyle} !important;`);
+        // 先写实色作兜底：clip 生效时由 -webkit-text-fill-color:transparent 透出渐变；
+        // 若 clip 被环境清掉，至少仍是配置色而不是「透明+黑影=纯黑」。
         const rainbowFgCSS = rainbowOn
-            ? 'color: transparent !important; -webkit-text-fill-color: transparent !important;'
-            : `color: ${config.color} !important;`;
-        // filter 会与 background-clip:text 冲突，导致渐变字不显示或换配色看不出变化；改用多层 text-shadow 做描边/阴影
+            ? `color: ${config.color || '#ffe066'} !important; -webkit-text-fill-color: transparent !important;`
+            : `color: ${config.color} !important; -webkit-text-fill-color: ${config.color} !important;`;
+        // filter 与 background-clip:text 冲突；阴影只做轻描边，避免 clip 失败时整块纯黑
         const rainbowShadowCSS = rainbowOn
-            ? 'text-shadow: 0 0 2px rgba(0,0,0,0.85), 0 1px 3px rgba(0,0,0,0.75), 0 2px 6px rgba(0,0,0,0.55) !important; filter: none !important;'
+            ? 'text-shadow: 0 0 1px rgba(0,0,0,0.55), 0 1px 2px rgba(0,0,0,0.35) !important; filter: none !important;'
             : `text-shadow: ${theme.textShadow} !important; filter: none !important;`;
         if (rainbowOn) ensureRainbowTicker(); else stopRainbowTicker();
 
