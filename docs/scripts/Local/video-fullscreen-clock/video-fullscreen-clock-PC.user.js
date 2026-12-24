@@ -1422,6 +1422,19 @@
         div#vts-general {
             margin-top: 5px;
         }
+        .vts-check, .vts-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin: 6px 0;
+        }
+        .vts-check {
+            cursor: pointer;
+        }
+        .vts-check input, .vts-row input {
+            flex: none;
+            margin: 0;
+        }
         #vts-pos input,#vts-general input {
             margin-right: 5px;
         }
@@ -1623,44 +1636,34 @@
     <div id="vts-general">
         <details class="vts-fieldset">
             <summary class="vts-fieldset-title" data-i18n="g.legend">通用设置</summary>
-            <input type="checkbox" name="show-full-screen" id="vts-general-check0">
-            <label for="left" data-i18n="g.fullOnly">仅全屏时显示</label>
-            <input type="checkbox" name="hide-time-bar" id="vts-general-check1">
-            <label for="left" data-i18n="g.hideBar">隐藏时间条</label><br>
-            <input type="checkbox" name="show-second" id="vts-general-check2">
-            <label for="left" data-i18n="g.seconds">显示秒</label>
-            <input type="checkbox" name="show-stroke" id="vts-general-check3">
-            <label title="显示描边/虚影的时候会“隐藏”背景颜色" data-i18n="g.stroke" data-i18n-title="g.stroke.t">显示虚影💬</label><br>
-            <input type="checkbox" name="web-clock" id="vts-general-check4">
-            <label for="left" title="没有视频（或视频时间条不显示）时，在网页角落显示一个悬浮时钟" data-i18n="g.webClock" data-i18n-title="g.webClock.t">网页也显示时钟💬</label><br>
-            <input type="checkbox" name="inline-show" id="vts-general-check11">
-            <label for="left" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示" data-i18n="g.inline" data-i18n-title="g.inline.t">网页/内嵌视频显示💬</label><br>
-            <input type="checkbox" name="show-weather" id="vts-general-check6">
-            <label for="left" title="在每个时区后面追加实时天气（中国天气网/Open-Meteo，需联网；取不到就自动不显示）" data-i18n="g.weather" data-i18n-title="g.weather.t">显示实时天气💬</label><br>
-            <label title="默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。支持「浙江省杭州市」「北京市朝阳区」这类全称，也认城市名/时区名；县级市/县/区可直接写（昆山市/原平市/五台县）；只写县区名（如 朝阳）同名时不会猜" data-i18n="g.weatherCity" data-i18n-title="g.weatherCity.t">默认天气城市💬：</label>
-            <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京 / 原平市" data-i18n-ph="g.weatherCity.ph" spellcheck="false"><br>
-            <input type="checkbox" name="bottom-bar" id="vts-general-check5">
-            <label for="left" title="在页面最下方固定显示一条包含全部时区的时间（全屏时贴屏幕底部）；是否显示只看这个勾选框" data-i18n="g.bottomBar" data-i18n-title="g.bottomBar.t">底部多时区条💬</label><br>
-            <input type="checkbox" name="per-site" id="vts-general-check16">
-            <label for="left" title="勾选后所有设置只在当前网站（按主域名）独立保存，不影响其他网站；不勾选则全部设置通用。勾选瞬间会把当前设置复制一份到本站，之后互不影响" data-i18n="g.perSite" data-i18n-title="g.perSite.t">仅对本站生效💬</label><br>
-            <input type="checkbox" name="show-date" id="vts-general-check7">
-            <label for="left" title="是否显示年-月-日" data-i18n="g.date" data-i18n-title="g.date.t">显示日期💬</label>
-            <input type="checkbox" name="show-weekday" id="vts-general-check8">
-            <label for="left" title="是否显示周几" data-i18n="g.weekday" data-i18n-title="g.weekday.t">显示星期💬</label><br>
-            <input type="checkbox" name="show-lunar" id="vts-general-check9">
-            <label for="left" title="北京时间额外显示农历日期" data-i18n="g.lunar" data-i18n-title="g.lunar.t">显示农历💬</label>
-            <input type="checkbox" name="hide-zone-name" id="vts-general-check10">
-            <label for="left" title="多时区时隐藏城市/时区名称，只保留时间、日期等实际内容" data-i18n="g.hideZoneName" data-i18n-title="g.hideZoneName.t">隐藏时区名称💬</label><br>
-            <input type="checkbox" name="show-festival" id="vts-general-check13">
-            <label for="left" title="公历 + 农历节日（春节、元宵、端午、七夕、中秋、重阳、腊八、除夕等），地区跟随「默认天气城市」/ 行尾 @城市：中国大陆 / 香港 / 台湾 / 国际" data-i18n="g.festival" data-i18n-title="g.festival.t">显示节日💬</label>
-            <input type="checkbox" name="show-term" id="vts-general-check14">
-            <label for="left" title="二十四节气当天在对应时区行显示（如 冬至 / 清明）" data-i18n="g.term" data-i18n-title="g.term.t">显示节气💬</label><br>
-            <input type="checkbox" name="show-fu" id="vts-general-check15">
-            <label for="left" title="冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天" data-i18n="g.fu" data-i18n-title="g.fu.t">显示数九 / 数伏💬</label>
-            <br><label for="fontSize" title="中部分类每条在画面上停留多少秒（1–600，默认 30）；到点后轮换到下一种" data-i18n="g.dwell" data-i18n-title="g.dwell.t">停留显示时间💬：</label><input type="number" name="fontSize" id="vts-cycle-dwell"
-                class="vts-input-number" min="1" max="600" value="30">
-            <label for="fontSize" title="两条分类之间中部留空多少秒（0–600，默认 0 表示无缝轮换）；空窗期只保留日期与时间" data-i18n="g.gap" data-i18n-title="g.gap.t">间隔时间💬：</label><input type="number" name="fontSize" id="vts-cycle-gap"
-                class="vts-input-number" min="0" max="600" value="0">
+            <label class="vts-check" title="勾选后所有设置只在当前网站（按主域名）独立保存，不影响其他网站；不勾选则全部设置通用。勾选瞬间会把当前设置复制一份到本站，之后互不影响" data-i18n-title="g.perSite.t"><input type="checkbox" name="per-site" id="vts-general-check16"> <span data-i18n="g.perSite">仅对本站生效💬</span></label>
+            <label class="vts-check"><input type="checkbox" name="show-full-screen" id="vts-general-check0"> <span data-i18n="g.fullOnly">仅全屏时显示</span></label>
+            <label class="vts-check"><input type="checkbox" name="hide-time-bar" id="vts-general-check1"> <span data-i18n="g.hideBar">隐藏时间条</span></label>
+            <label class="vts-check"><input type="checkbox" name="show-second" id="vts-general-check2"> <span data-i18n="g.seconds">显示秒</span></label>
+            <label class="vts-check" title="显示描边/虚影的时候会“隐藏”背景颜色" data-i18n-title="g.stroke.t"><input type="checkbox" name="show-stroke" id="vts-general-check3"> <span data-i18n="g.stroke">显示虚影💬</span></label>
+            <label class="vts-check" title="勾选后网页上就显示悬浮时钟，不再取决于有没有视频、是否全屏、是否短视频站" data-i18n-title="g.webClock.t"><input type="checkbox" name="web-clock" id="vts-general-check4"> <span data-i18n="g.webClock">网页时钟💬</span></label>
+            <label class="vts-check" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示" data-i18n-title="g.inline.t"><input type="checkbox" name="inline-show" id="vts-general-check11"> <span data-i18n="g.inline">内嵌视频💬</span></label>
+            <label class="vts-check" title="在页面最下方固定显示一条包含全部时区的时间（全屏时贴屏幕底部）；是否显示只看这个勾选框" data-i18n-title="g.bottomBar.t"><input type="checkbox" name="bottom-bar" id="vts-general-check5"> <span data-i18n="g.bottomBar">贴底💬</span></label>
+            <label class="vts-check" title="在每个时区后面追加实时天气（中国天气网/Open-Meteo，需联网；取不到就自动不显示）" data-i18n-title="g.weather.t"><input type="checkbox" name="show-weather" id="vts-general-check6"> <span data-i18n="g.weather">显示实时天气💬</span></label>
+            <div class="vts-row">
+                <label title="默认天气城市：留空则各时区取各自城市；填了则所有时区都用它（时区行尾 @城市 仍优先）。支持「浙江省杭州市」「北京市朝阳区」这类全称，也认城市名/时区名；县级市/县/区可直接写（昆山市/原平市/五台县）；只写县区名（如 朝阳）同名时不会猜" data-i18n="g.weatherCity" data-i18n-title="g.weatherCity.t">默认天气城市💬：</label>
+                <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京 / 原平市" data-i18n-ph="g.weatherCity.ph" spellcheck="false">
+            </div>
+            <label class="vts-check" title="是否显示年-月-日" data-i18n-title="g.date.t"><input type="checkbox" name="show-date" id="vts-general-check7"> <span data-i18n="g.date">显示日期💬</span></label>
+            <label class="vts-check" title="是否显示周几" data-i18n-title="g.weekday.t"><input type="checkbox" name="show-weekday" id="vts-general-check8"> <span data-i18n="g.weekday">显示星期💬</span></label>
+            <label class="vts-check" title="北京时间额外显示农历日期" data-i18n-title="g.lunar.t"><input type="checkbox" name="show-lunar" id="vts-general-check9"> <span data-i18n="g.lunar">显示农历💬</span></label>
+            <label class="vts-check" title="多时区时隐藏城市/时区名称，只保留时间、日期等实际内容" data-i18n-title="g.hideZoneName.t"><input type="checkbox" name="hide-zone-name" id="vts-general-check10"> <span data-i18n="g.hideZoneName">隐藏时区名称💬</span></label>
+            <label class="vts-check" title="公历 + 农历节日（春节、元宵、端午、七夕、中秋、重阳、腊八、除夕等），地区跟随「默认天气城市」/ 行尾 @城市：中国大陆 / 香港 / 台湾 / 国际" data-i18n-title="g.festival.t"><input type="checkbox" name="show-festival" id="vts-general-check13"> <span data-i18n="g.festival">显示节日💬</span></label>
+            <label class="vts-check" title="二十四节气当天在对应时区行显示（如 冬至 / 清明）" data-i18n-title="g.term.t"><input type="checkbox" name="show-term" id="vts-general-check14"> <span data-i18n="g.term">显示节气💬</span></label>
+            <label class="vts-check" title="冬至起数九（一九…九九），夏至三庚数伏（初伏 / 中伏 / 末伏 / 出伏），当天显示当前第几天" data-i18n-title="g.fu.t"><input type="checkbox" name="show-fu" id="vts-general-check15"> <span data-i18n="g.fu">显示数九 / 数伏💬</span></label>
+            <div class="vts-row">
+                <label title="中部分类每条在画面上停留多少秒（1–600，默认 30）；到点后轮换到下一种" data-i18n="g.dwell" data-i18n-title="g.dwell.t">停留显示时间💬：</label>
+                <input type="number" name="fontSize" id="vts-cycle-dwell" class="vts-input-number" min="1" max="600" value="30">
+            </div>
+            <div class="vts-row">
+                <label title="两条分类之间中部留空多少秒（0–600，默认 0 表示无缝轮换）；空窗期只保留日期与时间" data-i18n="g.gap" data-i18n-title="g.gap.t">间隔时间💬：</label>
+                <input type="number" name="fontSize" id="vts-cycle-gap" class="vts-input-number" min="0" max="600" value="0">
+            </div>
         </details>
     </div>
     <div id="vts-zone">
@@ -1691,7 +1694,7 @@
                     class="vts-input-number" min="-2000" max="2000" value="10">
             </div>
             <div class="vts-subgroup">
-                <div class="vts-subgroup-title" data-i18n="p.page">播放窗口非全屏</div>
+                <div class="vts-subgroup-title" data-i18n="p.page">内嵌视频</div>
                 <input type="radio" name="timer-position-page" id="vts-pos-page-radio0"><label data-i18n="p.left">左</label>
                 <input type="radio" name="timer-position-page" id="vts-pos-page-radio1"><label data-i18n="p.center">中</label>
                 <input type="radio" name="timer-position-page" id="vts-pos-page-radio2"><label data-i18n="p.right">右</label>
@@ -1699,8 +1702,6 @@
                     class="vts-input-number" min="-1000" max="1000" value="10">
                 <br><label data-i18n="p.pageTransverse">左右偏移：</label><input type="number" id="vts-pos-transverse-page"
                     class="vts-input-number" min="-2000" max="2000" value="10">
-                <br><label data-i18n="f.pageWindow" data-i18n-title="f.pageWindow.t">非全屏字号💬：</label><input type="number" id="vts-page-window-font"
-                    class="vts-input-number" min="0" max="99" value="0">
             </div>
             <div class="vts-subgroup">
                 <div class="vts-subgroup-title" data-i18n="p.bottomBar">底部多时区条</div>
@@ -1719,9 +1720,13 @@
                 class="vts-input-number" min="0" max="99" value="16"><br />
             <label title="页面底部多时区条的字号；填 0 表示自动（跟随「较小」字号，桌面封顶 20px、手机封顶 15px）。颜色/透明度/虚影/字体仍沿用上面与「颜色/透明度」里的通用设置" data-i18n="f.bottom" data-i18n-title="f.bottom.t">底部条字号💬：</label><input type="number" name="fontSize" id="vts-bottom-font-size"
                 class="vts-input-number" min="0" max="99" value="0"><br />
+            <label title="内嵌视频（播放窗口未全屏）时间条的字号，独立于全屏五档与网页时钟字号；填 0 表示按画幅自动" data-i18n="f.pageWindow" data-i18n-title="f.pageWindow.t">内嵌字号💬：</label><input type="number" name="fontSize" id="vts-page-window-font"
+                class="vts-input-number" min="0" max="99" value="0"><br />
+            <label title="把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」" data-i18n-title="c.rainbow.t"><input type="checkbox" name="rainbow" id="vts-rainbow"> <span data-i18n="c.rainbow">炫彩渐变字</span></label>
+            <select id="vts-rainbow-style" class="vts-input"><option value="rainbow" data-i18n="rb.rainbow">七彩</option><option value="spectrum" data-i18n="rb.spectrum">光谱</option><option value="neon" data-i18n="rb.neon">霓虹</option><option value="aurora" data-i18n="rb.aurora">极光</option><option value="sunset" data-i18n="rb.sunset">晚霞</option><option value="gold" data-i18n="rb.gold">流金</option><option value="candy" data-i18n="rb.candy">糖果</option><option value="ocean" data-i18n="rb.ocean">深海</option><option value="forest" data-i18n="rb.forest">森林</option><option value="fire" data-i18n="rb.fire">烈焰</option><option value="ice" data-i18n="rb.ice">冰晶</option><option value="pastel" data-i18n="rb.pastel">马卡龙</option><option value="cyber" data-i18n="rb.cyber">赛博</option><option value="rose" data-i18n="rb.rose">玫瑰</option><option value="tropical" data-i18n="rb.tropical">热带</option><option value="grape" data-i18n="rb.grape">葡萄</option><option value="magma" data-i18n="rb.magma">岩浆</option><option value="mint" data-i18n="rb.mint">薄荷</option></select><br>
             <br style="display:none;" />
             <label title="带 ☁ 的要联网加载（只下载当前选中这一款），拉不到自动回退系统字体" for="fontStyle" data-i18n="f.font" data-i18n-title="f.font.t">字体☁💬：</label>
-            <select name="fontStyle" class="vts-select" id="vts-font-style-name">${buildFontOptions()}</select>
+            <select name="fontStyle" class="vts-select" id="vts-font-style-name">${buildFontOptions()}</select><br>
             <input type="checkbox" id="vts-online-font">
             <label title="关掉后完全不联网加载字体，只用内置字体和系统字体" for="left" data-i18n="f.online" data-i18n-title="f.online.t">在线字体☁💬</label><br>
             <label title="在线字体的CSS来源；前面不行就换下一个" for="left" data-i18n="f.source" data-i18n-title="f.source.t">字体源💬：</label>
@@ -1745,8 +1750,6 @@
                 class="vts-opacity-input-number" step="1" min="0" max="255" value="255"><br>
             <label title="整体透明度(范围0-1,可以为小数)" data-i18n="c.global" data-i18n-title="c.global.t">全局透明度💬：</label><input type="number" name="opacity" id="vts-opacity"
                 class="vts-input-number" step="0.05" min="0" max="1" value="0.85"><br>
-            <label title="把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」" data-i18n-title="c.rainbow.t"><input type="checkbox" name="rainbow" id="vts-rainbow"> <span data-i18n="c.rainbow">炫彩渐变字</span></label>
-            <select id="vts-rainbow-style" class="vts-input"><option value="rainbow" data-i18n="rb.rainbow">七彩</option><option value="spectrum" data-i18n="rb.spectrum">光谱</option><option value="neon" data-i18n="rb.neon">霓虹</option><option value="aurora" data-i18n="rb.aurora">极光</option><option value="sunset" data-i18n="rb.sunset">晚霞</option><option value="gold" data-i18n="rb.gold">流金</option><option value="candy" data-i18n="rb.candy">糖果</option><option value="ocean" data-i18n="rb.ocean">深海</option><option value="forest" data-i18n="rb.forest">森林</option><option value="fire" data-i18n="rb.fire">烈焰</option><option value="ice" data-i18n="rb.ice">冰晶</option><option value="pastel" data-i18n="rb.pastel">马卡龙</option><option value="cyber" data-i18n="rb.cyber">赛博</option><option value="rose" data-i18n="rb.rose">玫瑰</option><option value="tropical" data-i18n="rb.tropical">热带</option><option value="grape" data-i18n="rb.grape">葡萄</option><option value="magma" data-i18n="rb.magma">岩浆</option><option value="mint" data-i18n="rb.mint">薄荷</option></select><br>
         </details>
     </div>
     <div id="vts-submit">
