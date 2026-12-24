@@ -259,6 +259,26 @@ function Find-ScriptDirByText {
     return $null
 }
 
+# 归档落名：优先 <版本>[变体].user.js；若该名字已被占用且内容不同（同版本号被改过或重发），
+# 依次试 <版本>-alt2[变体].user.js、-alt3 …，把内容不同的同名版本都收进 archive/，
+# 不再把收件箱原件挂起等人工确认。返回 Path=该写入的位置、Name=文件名、Same=那里已有逐字节相同的内容。
+function Resolve-ArchiveTarget {
+    param([string]$ArchDir, [string]$Base, [byte[]]$Bytes)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $want = [System.BitConverter]::ToString($sha.ComputeHash($Bytes))
+        for ($i = 1; $i -le 99; $i++) {
+            $name = if ($i -le 1) { $Base + '.user.js' } else { $Base + '-alt' + $i + '.user.js' }
+            $path = Join-Path $ArchDir $name
+            if (-not (Test-Path -LiteralPath $path)) { return [pscustomobject]@{ Path = $path; Name = $name; Same = $false } }
+            $cur = [System.IO.File]::ReadAllBytes($path)
+            if ([System.BitConverter]::ToString($sha.ComputeHash($cur)) -eq $want) { return [pscustomobject]@{ Path = $path; Name = $name; Same = $true } }
+        }
+    } finally { $sha.Dispose() }
+    $fallback = $Base + '-alt' + [DateTime]::Now.ToString('yyyyMMddHHmmss') + '.user.js'
+    return [pscustomobject]@{ Path = (Join-Path $ArchDir $fallback); Name = $fallback; Same = $false }
+}
+
 function Archive-OldVersions {
     # 同名 .user.js 被新版本覆盖时：先把 HEAD 里的旧版内容写到同级目录下
     # 与脚本同名的子目录中（如 LinkSwift.user.js v1.0.0 -> LinkSwift/1.0.0.user.js），
@@ -324,19 +344,17 @@ $baseStem = $stem -replace '-mobile$', ''
         }
         $archFile = Join-Path $archDir $archName
 
-        if (Test-Path -LiteralPath $archFile) {
-            $curBytes = [System.IO.File]::ReadAllBytes($archFile)
-            $sha = [System.Security.Cryptography.SHA256]::Create()
-            $sameBytes = ([System.BitConverter]::ToString($sha.ComputeHash($curBytes)) -eq [System.BitConverter]::ToString($sha.ComputeHash($oldBytes)))
-            $sha.Dispose()
-            if (-not $sameBytes) {
-                Write-Log ('归档目标已存在且内容不同，保留现有归档：' + $archRel) 'WARN'
-            }
+        $archBase = $archName -replace '\.user\.js$', ''
+        $archTarget = Resolve-ArchiveTarget -ArchDir $archDir -Base $archBase -Bytes $oldBytes
+        if ($archTarget.Same) {
+            Write-Log ('归档里已有逐字节相同的 v' + $oldVer + '，无需重复归档：' + $archTarget.Name)
             continue
         }
         New-Item -ItemType Directory -Path $archDir -Force | Out-Null
-        [System.IO.File]::WriteAllBytes($archFile, $oldBytes)
-        Write-Log ('已归档旧版：' + $rel + ' v' + $oldVer + ' -> ' + $archRel)
+        [System.IO.File]::WriteAllBytes($archTarget.Path, $oldBytes)
+        $archRelDir = $archRel.Substring(0, $archRel.LastIndexOf('/') + 1)
+        $archNote = if ($archTarget.Name -ne $archName) { '（同版本号内容不同，以 -alt 后缀区分）' } else { '' }
+        Write-Log ('已归档旧版：' + $rel + ' v' + $oldVer + ' -> ' + $archRelDir + $archTarget.Name + $archNote)
     }
 }
 
@@ -620,12 +638,8 @@ function Repair-MisplacedScriptFolders {
                     if (-not (Test-Path -LiteralPath $archDir)) { New-Item -ItemType Directory -Path $archDir -Force | Out-Null }
                     $base = if ($ver) { $ver } else { 'legacy-' + $file.LastWriteTime.ToString('yyyyMMddHHmmss') }
                     $base = $base + $variant
-                    $dest = Join-Path $archDir ($base + '.user.js')
-                    $i = 2
-                    while (Test-Path -LiteralPath $dest) {
-                        $dest = Join-Path $archDir ($base + '-alt' + $i + '.user.js')
-                        $i++
-                    }
+                    $payload = [System.Text.Encoding]::UTF8.GetBytes((Set-ScriptUpdateUrl -Text $text -Url $url))
+                    $dest = (Resolve-ArchiveTarget -ArchDir $archDir -Base $base -Bytes $payload).Path
                 }
                 if ($file.FullName -eq $dest) { continue }
                 $newText = Set-ScriptUpdateUrl -Text $text -Url $url
@@ -701,19 +715,22 @@ function Ingest-Inbox {
                 if ($newVer -and $oldVer -and ((Compare-ScriptVersion $newVer $oldVer) -lt 0)) {
                     $archDir = Join-Path $repoDir 'archive'
                     $variant = Get-ScriptVariant -Leaf (Split-Path -Leaf $repoDir) -Stem ($target -replace '\.user\.js$', '')
-                    $archFile = Join-Path $archDir ($newVer + $variant + '.user.js')
-                    if (Test-Path -LiteralPath $archFile) {
-                        Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue
-                        Write-Log ('旧版副本 v' + $newVer + ' 已有归档，重复送达已清理：' + $f.Name)
-                        continue
-                    }
                     if (-not (Test-Path -LiteralPath $archDir)) { New-Item -ItemType Directory -Path $archDir -Force | Out-Null }
                     $mainRel = ($repoFile.Substring($RepoPath.Length).TrimStart('\')) -replace '\\', '/'
                     $url = Get-CanonicalScriptUrl $mainRel
                     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-                    [System.IO.File]::WriteAllText($archFile, (Set-ScriptUpdateUrl -Text $newText -Url $url), $utf8NoBom)
+                    $archText = Set-ScriptUpdateUrl -Text $newText -Url $url
+                    $archBytes = $utf8NoBom.GetBytes($archText)
+                    $archTarget = Resolve-ArchiveTarget -ArchDir $archDir -Base ($newVer + $variant) -Bytes $archBytes
+                    if ($archTarget.Same) {
+                        Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue
+                        Write-Log ('旧版副本 v' + $newVer + ' 已有相同内容的归档，重复送达已清理：' + $f.Name)
+                        continue
+                    }
+                    [System.IO.File]::WriteAllText($archTarget.Path, $archText, $utf8NoBom)
                     Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue
-                    Write-Log ('旧版副本已归档：' + $f.Name + ' v' + $newVer + ' -> ' + $archFile)
+                    $archNote = if ($archTarget.Name -ne ($newVer + $variant + '.user.js')) { '（同版本号内容不同，以 -alt 后缀区分）' } else { '' }
+                    Write-Log ('旧版副本已归档：' + $f.Name + ' v' + $newVer + ' -> ' + $archTarget.Name + $archNote)
                     continue
                 }
             }
@@ -749,24 +766,21 @@ function Ingest-Inbox {
             if ($newVer -and $oldVer -and ((Compare-ScriptVersion $newVer $oldVer) -lt 0)) {
                 $archDir = Join-Path $destDir 'archive'
                 $variant = Get-ScriptVariant -Leaf (Split-Path -Leaf $destDir) -Stem ((Split-Path -Leaf $dest) -replace '\.user\.js$', '')
-                $archFile = Join-Path $archDir ($newVer + $variant + '.user.js')
-                if (Test-Path -LiteralPath $archFile) {
-                    $h1 = RunGit @('hash-object', '--', $f.FullName)
-                    $h2 = RunGit @('hash-object', '--', $archFile)
-                    if ($h1.Code -eq 0 -and $h2.Code -eq 0 -and $h1.Out[0] -ne $h2.Out[0]) {
-                        Write-Log ('旧版 v' + $newVer + ' 归档已存在且内容不同，保留收件箱原件待人工确认：' + $f.Name) 'WARN'
-                    } else {
-                        Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue
-                        Write-Log ('旧版副本 v' + $newVer + ' 已在归档中，重复送达已清理：' + $f.Name)
-                    }
-                } else {
-                    if (-not (Test-Path -LiteralPath $archDir)) { New-Item -ItemType Directory -Path $archDir -Force | Out-Null }
-                    $destRel = ($dest.Substring($RepoPath.Length).TrimStart('\')) -replace '\\', '/'
-                    $url = Get-CanonicalScriptUrl $destRel
-                    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-                    [System.IO.File]::WriteAllText($archFile, (Set-ScriptUpdateUrl -Text $newText -Url $url), $utf8NoBom)
+                if (-not (Test-Path -LiteralPath $archDir)) { New-Item -ItemType Directory -Path $archDir -Force | Out-Null }
+                $destRel = ($dest.Substring($RepoPath.Length).TrimStart('\')) -replace '\\', '/'
+                $url = Get-CanonicalScriptUrl $destRel
+                $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+                $archText = Set-ScriptUpdateUrl -Text $newText -Url $url
+                $archBytes = $utf8NoBom.GetBytes($archText)
+                $archTarget = Resolve-ArchiveTarget -ArchDir $archDir -Base ($newVer + $variant) -Bytes $archBytes
+                if ($archTarget.Same) {
                     Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue
-                    Write-Log ('旧版副本已归档：' + $f.Name + ' v' + $newVer + ' -> ' + $archFile)
+                    Write-Log ('旧版副本 v' + $newVer + ' 已在归档中，重复送达已清理：' + $f.Name)
+                } else {
+                    [System.IO.File]::WriteAllText($archTarget.Path, $archText, $utf8NoBom)
+                    Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue
+                    $archNote = if ($archTarget.Name -ne ($newVer + $variant + '.user.js')) { '（同版本号内容不同，以 -alt 后缀区分）' } else { '' }
+                    Write-Log ('旧版副本已归档：' + $f.Name + ' v' + $newVer + ' -> ' + $archTarget.Name + $archNote)
                 }
                 continue
             }
