@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.4.12
+// @version      11.9.0.4.4.13
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.9.0.4.4.13 修复炫彩渐变字切换配色/开关后不变化：去掉与 background-clip:text 冲突的 filter、彩虹属性全部 !important、换配色强制重绘并重置流动相位
 // @changelog   2026-12-24 11.9.0.4.4.12 设置面板「⑩ 备份」增加配置导出与云存储：导出全部、保存到网盘同步文件夹、从网盘文件夹导入、复制 JSON；同步修复双列主题渐变被 background-image:none 清掉
 // @changelog   2026-12-24 11.9.0.4.4.10 修复加深背景透明度后双列/多列间出现连片深色黑条：背景下沉到各列，外层透明、列间距透出视频
 // @changelog   2026-12-24 11.9.0.4.4.9 修复后台标签切集后标题闪一下永久透明：后台标签不再播放入场动画，rAF 未回补时超时兜底回显，重绘前纠正遗留的透明态
 // @changelog   2026-12-24 11.9.0.4.4.8 回退上两版双列背景下沉改动（导致标题闪一下后不显示），背景恢复外层整盒药丸，标题正常显示；悬浮按钮状态同步保留
-// @changelog   2026-12-23 11.9.0.4.4.5 悬浮按钮显隐三处状态同步：两套面板勾选双向对齐、菜单项文案随状态切换、页面按钮一致；隐藏后仍可从菜单/面板强制开回
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -870,13 +870,15 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const size = isVertical ? '100% 300%' : '300% 100%';
         // 纯色药丸也包成一层渐变：background-clip 对 background-color 同样生效，
         // 只把颜色写在 background-color 上会被裁进字芯，药丸底就丢了。
+        // 全部带 !important，避免被站点样式或 cssText 其它声明盖掉；换配色时才能立刻看见变化。
         const pill = /gradient\(/i.test(pillStyle) ? pillStyle : `linear-gradient(${pillStyle}, ${pillStyle})`;
-        return `background-image: ${grad}, ${pill};
-            background-repeat: no-repeat, no-repeat;
-            background-size: ${size}, 100% 100%;
-            background-position: 0% 0%, 0% 0%;
-            background-clip: text, border-box;
-            -webkit-background-clip: text, border-box;`;
+        return `background-image: ${grad}, ${pill} !important;
+            background-repeat: no-repeat, no-repeat !important;
+            background-size: ${size}, 100% 100% !important;
+            background-position: 0% 0%, 0% 0% !important;
+            background-clip: text, border-box !important;
+            -webkit-background-clip: text, border-box !important;
+            background-color: transparent !important;`;
     }
 
     // 让渐变缓慢流动：只改 background-position，不重写整段样式
@@ -885,8 +887,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (!config.rainbowText || !titleEl) return;
         const phase = (Date.now() % RAINBOW_PERIOD) / RAINBOW_PERIOD;
         const p = (phase * 100).toFixed(1) + '%';
-        const isVert = /^vertical/.test(String(titleEl.style.writingMode || ''));
-        const pos = isVert ? `0% ${p}, 0% 0%` : `${p} 0%, 0% 0%`;
+        let isVert = false;
+        try {
+            const wm = (titleEl.style && titleEl.style.writingMode) || '';
+            isVert = /^vertical/i.test(wm);
+            if (!isVert) {
+                const cs = window.getComputedStyle(titleEl);
+                isVert = /^vertical/i.test(String((cs && cs.writingMode) || ''));
+            }
+        } catch (e) {}
+        const pos = isVert ? ('0% ' + p + ', 0% 0%') : (p + ' 0%, 0% 0%');
         // 双列模式下背景在各列上，需同步滚动渐变；单列仍刷外层
         const cols = titleEl.querySelectorAll('.evt-col');
         if (cols && cols.length) {
@@ -894,7 +904,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 try { cols[i].style.setProperty('background-position', pos, 'important'); } catch (e) {}
             }
         } else {
-            titleEl.style.setProperty('background-position', pos, 'important');
+            try { titleEl.style.setProperty('background-position', pos, 'important'); } catch (e) {}
         }
     }
     function ensureRainbowTicker() {
@@ -945,22 +955,24 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 c.style.setProperty('border-radius', rad, 'important');
                 c.style.setProperty('box-sizing', 'border-box', 'important');
                 if (rainbowOn) {
-                    // 与外层同口径：渐变字 + 药丸底叠在同一元素
+                    // 先清掉可能残留的 background 简写，再写长属性，否则换配色时旧渐变会被简写锁住
+                    try { c.style.removeProperty('background'); } catch (e) {}
                     const css = rainbowBackgroundCss(isVertical, bgStyle);
-                    // css 是多行声明，拆开写入
                     css.split(';').forEach(function (decl) {
                         const t = decl.trim();
                         if (!t) return;
                         const idx = t.indexOf(':');
                         if (idx < 0) return;
                         const prop = t.slice(0, idx).trim();
-                        const val = t.slice(idx + 1).trim();
+                        let val = t.slice(idx + 1).trim();
+                        // 声明里可能已带 !important，setProperty 第三参再写一遍前先剥掉
+                        if (/\s*!important\s*$/i.test(val)) val = val.replace(/\s*!important\s*$/i, '').trim();
                         if (prop) c.style.setProperty(prop, val, 'important');
                     });
                     c.style.setProperty('color', 'transparent', 'important');
                     c.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
-                    c.style.setProperty('text-shadow', 'none', 'important');
-                    c.style.setProperty('filter', 'drop-shadow(0 2px 4px rgba(0,0,0,0.75))', 'important');
+                    c.style.setProperty('text-shadow', '0 0 2px rgba(0,0,0,0.85), 0 1px 3px rgba(0,0,0,0.75), 0 2px 6px rgba(0,0,0,0.55)', 'important');
+                    c.style.setProperty('filter', 'none', 'important');
                 } else {
                     // 主题渐变写在 background 简写里会落到 background-image；
                     // 若再强制 background-image:none 会把渐变清掉，导致两侧/多列渐变色失效。
@@ -4477,9 +4489,10 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         const rainbowFgCSS = rainbowOn
             ? 'color: transparent !important; -webkit-text-fill-color: transparent !important;'
             : `color: ${config.color} !important;`;
+        // filter 会与 background-clip:text 冲突，导致渐变字不显示或换配色看不出变化；改用多层 text-shadow 做描边/阴影
         const rainbowShadowCSS = rainbowOn
-            ? 'text-shadow: none !important; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.75)) !important;'
-            : `text-shadow: ${theme.textShadow} !important;`;
+            ? 'text-shadow: 0 0 2px rgba(0,0,0,0.85), 0 1px 3px rgba(0,0,0,0.75), 0 2px 6px rgba(0,0,0,0.55) !important; filter: none !important;'
+            : `text-shadow: ${theme.textShadow} !important; filter: none !important;`;
         if (rainbowOn) ensureRainbowTicker(); else stopRainbowTicker();
 
         const safeLeft = 'env(safe-area-inset-left, 0px)';
@@ -11222,7 +11235,10 @@ generic: [
                 if (rbStyleEl) rbStyleEl.disabled = !rbEl.checked;
                 if (colorEl) colorEl.disabled = rbEl.checked;
                 saveConfig();
-                applyTitleStyle();
+                try { stopRainbowTicker(); } catch (e) {}
+                try { stableStyleKey = ''; } catch (e) {}
+                applyTitleStyle(true);
+                if (config.rainbowText) { try { ensureRainbowTicker(); tickRainbow(); } catch (e) {} }
             };
         }
         if (rbStyleEl) {
@@ -11230,7 +11246,11 @@ generic: [
             rbStyleEl.onchange = () => {
                 config.rainbowStyle = rbStyleEl.value;
                 saveConfig();
-                applyTitleStyle();
+                // 换配色必须强制整段重绘，并重置流动相位，否则只改 position 看不出新色停
+                try { stopRainbowTicker(); } catch (e) {}
+                try { stableStyleKey = ''; } catch (e) {}
+                applyTitleStyle(true);
+                if (config.rainbowText) { try { ensureRainbowTicker(); tickRainbow(); } catch (e) {} }
             };
         }
 
