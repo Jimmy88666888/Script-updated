@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.4.16
+// @version      11.9.0.4.4.17
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.9.0.4.4.17 备份页云存储改为与多引擎脚本同一套 WebDAV 直传：填一个支持 PUT/GET 的地址（坚果云 WebDAV 等）+ 用户名口令，即可「上传到云 / 从云恢复」全部配置；口令只留本机、不写进备份文件
 // @changelog   2026-12-24 11.9.0.4.4.16 修复取消「显示副标题」后集数等后缀仍粘在主侧：displayText 的 ☞/☟ 拼集数抽不出 epRaw，现补抽并在隐藏副标时强制移到对向侧
 // @changelog   2026-12-24 11.9.0.4.4.15 炫彩字改为配色表流动实色（不再用 background-clip:text），换配色立刻可见，避免透明字/纯黑/播放器环境裁切失败
 // @changelog   2026-12-24 11.9.0.4.4.14 修复炫彩字变成纯黑：双值 background-clip 失效时透明字+黑阴影只剩黑影；改为单层文字渐变，阴影改轻描边，失效时回退可见字色
 // @changelog   2026-12-24 11.9.0.4.4.13 修复炫彩渐变字切换配色/开关后不变化：去掉与 background-clip:text 冲突的 filter、彩虹属性全部 !important、换配色强制重绘并重置流动相位
-// @changelog   2026-12-24 11.9.0.4.4.12 设置面板「⑩ 备份」增加配置导出与云存储：导出全部、保存到网盘同步文件夹、从网盘文件夹导入、复制 JSON；同步修复双列主题渐变被 background-image:none 清掉
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -25,6 +25,7 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_listValues
+// @grant        GM_xmlhttpRequest
 // @grant        unsafeWindow
 // @run-at       document-body
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-PC.user.js
@@ -1433,7 +1434,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 浏览器不提供通用「上传到云」API；用 File System Access 让用户选 OneDrive /
     // Google Drive / Dropbox 等本地同步目录，客户端会自动上传。无该 API 时回退为下载。
     function fullBackupBundle() {
-        return backupEnvelope('full', storedSnapshot());
+        const bundle = backupEnvelope('full', storedSnapshot());
+        // 云存储口令只留本机：导出 / 上传的包里一律去掉 ets.sync
+        if (bundle && bundle.data) { try { delete bundle.data['ets.sync']; } catch (e) {} }
+        return bundle;
     }
 
     function backupFileName(kind) {
@@ -1546,6 +1550,64 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const n = applyStoredSnapshot(box.data);
         if (!n) throw new Error('empty');
         return n;
+    }
+
+    // ============ 云存储（WebDAV 直传，v11.9.0.4.4.17）============
+    // 与「多引擎搜索」同一套做法：只认一个支持 PUT/GET 的地址（坚果云 WebDAV 的文件链接等），
+    // 用户名 / 口令走 Basic 认证；三个值单独存一个键，口令只留本机、不写进导出的备份文件。
+    const CLOUD_KEY = 'ets.sync';
+
+    function cloudReadCfg() {
+        const s = { url: '', user: '', pass: '' };
+        try {
+            const raw = rawGet(CLOUD_KEY);
+            const o = raw ? JSON.parse(raw) : null;
+            if (o && typeof o === 'object') {
+                s.url = String(o.url || '');
+                s.user = String(o.user || '');
+                s.pass = String(o.pass || '');
+            }
+        } catch (e) {}
+        return s;
+    }
+
+    function cloudWriteCfg(url, user, pass) {
+        try { rawSet(CLOUD_KEY, JSON.stringify({ url: url || '', user: user || '', pass: pass || '' })); } catch (e) {}
+    }
+
+    function cloudB64(str) {
+        try { return btoa(unescape(encodeURIComponent(String(str || '')))); }
+        catch (e) { try { return btoa(String(str || '')); } catch (e2) { return ''; } }
+    }
+
+    // GM_xmlhttpRequest 包一层：带超时与失败原因，绕开页面 CSP 对跨域请求的限制
+    function cloudReq(opts) {
+        return new Promise(function (resolve) {
+            if (typeof GM_xmlhttpRequest !== 'function') { resolve({ ok: false, err: '当前脚本管理器未开放跨站请求' }); return; }
+            try {
+                GM_xmlhttpRequest({
+                    method: opts.method || 'GET',
+                    url: opts.url,
+                    headers: opts.headers || {},
+                    data: opts.data,
+                    timeout: 20000,
+                    onload: function (r) { resolve({ ok: r.status >= 200 && r.status < 300, status: r.status, data: r.responseText || '' }); },
+                    onerror: function () { resolve({ ok: false, err: '网络错误' }); },
+                    ontimeout: function () { resolve({ ok: false, err: '超时' }); }
+                });
+            } catch (e) { resolve({ ok: false, err: '请求失败' }); }
+        });
+    }
+
+    function cloudHeaders(user, pass) {
+        const h = { 'Content-Type': 'application/json; charset=utf-8' };
+        if (user) h.Authorization = 'Basic ' + cloudB64(user + ':' + pass);
+        return h;
+    }
+
+    // 上传内容与「导出全部配置」完全一致（两端、各脚本的包都互相认识）
+    function cloudPayload() {
+        return JSON.stringify(fullBackupBundle(), null, 2);
     }
 
     // ============ 环境判断 ============
@@ -10440,6 +10502,11 @@ generic: [
                 display: flex;
                 gap: 8px;
             }
+            /* 云存储一行里的两个输入框平分宽度，避免长地址把面板撑开 */
+            #episode-title-settings-panel .ets-row > input {
+                flex: 1 1 0;
+                min-width: 0;
+            }
             #episode-title-settings-panel .ets-preset-on {
                 background: rgba(255,255,255,0.22);
                 border-color: ${theme.accent};
@@ -11108,6 +11175,17 @@ generic: [
                         <button id="ets-cloudOpen" class="ets-half-btn">从网盘文件夹导入…</button>
                     </div>
                     <div id="ets-cloudStatus" class="ets-hint" style="min-height:1.2em"></div>
+                    <div class="ets-subhead">云存储（WebDAV 直传）</div>
+                    <div class="ets-hint">填一个支持读取和写入的地址，例如坚果云 WebDAV 的文件链接；口令只存本机，不会写进备份文件。</div>
+                    <input type="text" id="ets-syncUrl" data-nonpreset placeholder="https://dav.jianguoyun.com/dav/backup/episode.json" spellcheck="false">
+                    <div class="ets-row" data-nonpreset>
+                        <input type="text" id="ets-syncUser" data-nonpreset placeholder="用户名" spellcheck="false">
+                        <input type="password" id="ets-syncPass" data-nonpreset placeholder="口令">
+                    </div>
+                    <div class="ets-row" data-nonpreset>
+                        <button id="ets-cloudUp" class="ets-half-btn">上传到云</button>
+                        <button id="ets-cloudDown" class="ets-half-btn">从云恢复</button>
+                    </div>
                     <button id="ets-reset">重置默认</button>
                                     </div>
                 </details>
@@ -11822,6 +11900,66 @@ generic: [
                 location.reload();
             }
         };
+
+        // 云存储（WebDAV）：地址 + 用户名 + 口令，上传 / 恢复都用整份「全部配置」包
+        const syncUrlEl = panelEl.querySelector('#ets-syncUrl');
+        const syncUserEl = panelEl.querySelector('#ets-syncUser');
+        const syncPassEl = panelEl.querySelector('#ets-syncPass');
+        const syncSaved = cloudReadCfg();
+        if (syncUrlEl) syncUrlEl.value = syncSaved.url;
+        if (syncUserEl) syncUserEl.value = syncSaved.user;
+        if (syncPassEl) syncPassEl.value = syncSaved.pass;
+        const syncFields = () => ({
+            url: syncUrlEl ? syncUrlEl.value.trim() : '',
+            user: syncUserEl ? syncUserEl.value.trim() : '',
+            pass: syncPassEl ? syncPassEl.value : ''
+        });
+        const saveSyncCfg = () => {
+            const f = syncFields();
+            cloudWriteCfg(f.url, f.user, f.pass);
+        };
+        [syncUrlEl, syncUserEl, syncPassEl].forEach((inp) => {
+            if (inp) inp.addEventListener('change', saveSyncCfg);
+        });
+
+        const cloudUpBtn = panelEl.querySelector('#ets-cloudUp');
+        if (cloudUpBtn) {
+            cloudUpBtn.onclick = () => {
+                saveSyncCfg();
+                const f = syncFields();
+                if (!/^https?:\/\//i.test(f.url)) { sayCloud('请先填写云存储地址'); return; }
+                cloudUpBtn.disabled = true;
+                sayCloud('正在上传…');
+                cloudReq({ method: 'PUT', url: f.url, headers: cloudHeaders(f.user, f.pass), data: cloudPayload() }).then(function (r) {
+                    cloudUpBtn.disabled = false;
+                    if (r.ok) sayCloud('已上传 ' + new Date().toLocaleTimeString());
+                    else sayCloud('上传失败：' + (r.status ? 'HTTP ' + r.status : r.err || ''));
+                });
+            };
+        }
+        const cloudDownBtn = panelEl.querySelector('#ets-cloudDown');
+        if (cloudDownBtn) {
+            cloudDownBtn.onclick = () => {
+                saveSyncCfg();
+                const f = syncFields();
+                if (!/^https?:\/\//i.test(f.url)) { sayCloud('请先填写云存储地址'); return; }
+                cloudDownBtn.disabled = true;
+                sayCloud('正在读取云端配置…');
+                const bust = f.url + (f.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+                cloudReq({ method: 'GET', url: bust, headers: cloudHeaders(f.user, f.pass) }).then(function (r) {
+                    cloudDownBtn.disabled = false;
+                    if (!r.ok) { sayCloud('读取失败：' + (r.status ? 'HTTP ' + r.status : r.err || '')); return; }
+                    try {
+                        const n = applyBackupTextAndReload(r.data);
+                        sayCloud('已恢复 ' + n + ' 项，即将刷新…');
+                        alert(xiTf('已导入 {0} 项配置，页面将刷新生效', [n]));
+                        location.reload();
+                    } catch (err) {
+                        sayCloud('云端备份无效');
+                    }
+                });
+            };
+        }
     }
 
     // 面板拖拽（鼠标 + 触摸）+ 位置记忆（同样走 GM 存储，避免被清理站点数据带走）
