@@ -3001,6 +3001,8 @@ aa-videoplayer .vjs-text-track-cue > div,
     const IQ_UI_RE = /(btn|button|menu|setting|switch|select|slider|icon|logo|tip|toast|notice|alert|popup|pop-|list|control|feedback|lang|modal|dialog|tooltip|notify)/i;
     // 非字幕语义：标题 / 推荐流 / 简介 / 评论 / 作者等，播放器外命中即重罚，避免被当成字幕层
     const NON_SUB_RE = /(feed|ellipsis|recommend|related|rank|hot-list|comment|danmu|danmaku|barrage|bullet|dm-|dmitem|video-title|play-title|drama-name|episode-title|desc|description|intro|summary|author|nickname|nick|avatar|share|toast|notice|alert|tip-layer|floating|mask|overlay-tip|screen-tip)/i;
+    // 弹幕 / 评论 / 聊天 / 消息层：即使落在播放器画面内也一律排除，不参与字幕打分与接管
+    const DANMU_RE = /(danmu|danmaku|barrage|bullet|bpx-player-row-dm|comment|comments|chat|reply|message|dm-|dmitem|say-|toast|notice|alert|tooltip|notify|tip-layer|floating-msg)/i;
     // 爱奇艺「字幕设置」弹层：没台词时/点控制栏「字幕」会弹出，整页语言列表带 subtitle 类名，必须整枝排除
     const IQ_POP_RE = /iqp-pop|pop-subtitle|subtitle-lang|subtitle-setting|subtitle-format|subtitle-font|danmaku|danmu|barrage|bpx-player-row-dm|bilibili-player-video-danmaku/i;
 
@@ -3030,8 +3032,9 @@ aa-videoplayer .vjs-text-track-cue > div,
         {
             id: 'youku', name: '优酷', auto: true,
             host: /(^|\.)(youku\.com|youku\.tv)$/i,
-            layer: '.subtitle-container, .youku-subtitle, .yk-subtitle, .h5-subtitle, [class*="youku-subtitle"], [class*="subtitle"]',
-            mark: /youku-subtitle|yk-subtitle|h5-subtitle|subtitle/i,
+            // 只认优酷自家前缀的字幕层；裸 [class*="subtitle"] 会吃到弹幕/设置弹层等带 subtitle 字样的控件，已去掉
+            layer: '.subtitle-container, .youku-subtitle, .yk-subtitle, .h5-subtitle, [class*="youku-subtitle"], [class*="yk-subtitle"], [class*="h5-subtitle"]',
+            mark: /youku-subtitle|yk-subtitle|h5-subtitle|subtitle-container/i,
         },
         {
             id: 'mgtv', name: '芒果TV', auto: true,
@@ -3183,7 +3186,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             // 语言/格式设置弹层：即使漏过 candidates 过滤，这里也直接打成负分
             if (IQ_POP_RE.test(sig) || IQ_UI_RE.test(sig)) return -999;
             // 弹幕层 / 屏幕弹窗即使落在播放器内也直接排除
-            if (/danmu|danmaku|barrage|bullet|bpx-player-row-dm|toast|notice|alert|tooltip|notify|tip-layer/i.test(sig)) return -999;
+            if (DANMU_RE.test(sig)) return -999;
             if (String(el.textContent || '').trim()) s += 200;
             // 含汉字的层略优先，避免电影双语时只吃到英文字幕层
             if (/[\u4e00-\u9fff]/.test(String(el.textContent || ''))) s += 35;
@@ -3231,8 +3234,9 @@ aa-videoplayer .vjs-text-track-cue > div,
                     return overlap;
                 } catch (e) { return false; }
             })
-            // 排除菜单/设置里的「中文」「English」选项
-            .filter((el) => !isSubUiChrome(el));
+            // 排除菜单/设置里的「中文」「English」选项；弹幕/评论/聊天/消息层一并跳过
+            .filter((el) => !isSubUiChrome(el))
+            .filter((el) => !DANMU_RE.test(String(el.className || '') + ' ' + String(el.id || '')));
         const outer = list.filter((el) => !list.some((o) => o !== el && o.contains(el)));
         const withText = outer.filter((el) => {
             const t = String(el.textContent || '').trim();
@@ -4658,6 +4662,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 '[class*="bpx-player-ctrl-subtitle"], ' +
                 '[class*="bpx-player-row-dm"], [class*="bilibili-player-video-danmaku"], ' +
                 '[class*="danmaku"], [class*="danmu"], [class*="barrage"], [class*="bullet-screen"], ' +
+                '[class*="comment"], [class*="chat"], [class*="reply"], [class*="message"], ' +
                 // 爱奇艺 iqp / intl
                 '[class*="iqp-menu"], [class*="iqp-panel"], [class*="iqp-setting"], ' +
                 '[class*="iqp-ctrl"], [class*="iqp-mb-c-"], ' +
@@ -4675,7 +4680,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             )) return true;
             const cls = String(el.className || '') + ' ' + String((el.parentElement && el.parentElement.className) || '');
             // 明确是菜单项/选项，且不是字幕文本层
-            if (/menu|panel|setting|control|listbox|dropdown|select|btn|button|tab|item-label|menu-item|vjs-menu|danmu|danmaku|barrage|toast|notice|alert|tooltip|notify/i.test(cls) &&
+            if (/menu|panel|setting|control|listbox|dropdown|select|btn|button|tab|item-label|menu-item|vjs-menu|danmu|danmaku|barrage|comment|chat|reply|message|toast|notice|alert|tooltip|notify/i.test(cls) &&
                 !/subtitle-text|subtitles-container|caption-window|caption-segment|text-track-cue|bpx-player-subtitle-panel-text|iqp-subtitle-text/i.test(cls)) {
                 if (/item|option|label|menu|panel|setting|ctrl/i.test(cls)) return true;
             }
@@ -6342,7 +6347,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             if (el.closest && el.closest('#vsa-local-sub, #vsa-host, .vsa-panel, .vsa-fab')) return null;
             if (typeof isSubUiChrome === 'function' && isSubUiChrome(el)) return null;
             const sig = String(el.className || '') + ' ' + String(el.id || '');
-            if (/danmu|danmaku|barrage|bullet|toast|notice|alert|tooltip|notify|comment|评论/i.test(sig)) return null;
+            if (DANMU_RE.test(sig) || /评论/.test(sig)) return null;
             const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
             if (!txt || txt.length < 1) return null;
             // 过长更像简介/评论
