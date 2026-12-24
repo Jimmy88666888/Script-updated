@@ -4,18 +4,18 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.3.6
+// @version      11.2.0.3.7
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.2.0.3.7 计时器位置拆分两组：原位置条只管全屏/页面全屏，另增播放窗口非全屏位置（对齐/顶部距离/左右偏移）；新增独立的非全屏字号，与全屏五档、网页时钟字号脱钩
 // @changelog   2026-12-23 11.2.0.3.6 有播放窗口时隐藏页面底部常驻多时区条，时间只留在播放器上；播放器内嵌页面也挂时间条（受内嵌视频开关控制），无视频的普通页面才显示底部条
 // @changelog   2026-12-23 11.2.0.3.5 全屏时间条改挂进 fullscreenRoot 内部（原先挂 documentElement 不在全屏子树内不渲染）；全屏时间条层级抬高，修复原生全屏下时间条不显示
 // @changelog   2026-12-23 11.2.0.3.4 全屏时钟秒显：伪全屏/站内全屏也算全屏；进入全屏立即多次刷新；时间条在全屏时改挂 document 并 fixed，避免挂在 video 兄弟节点进全屏后十来秒才出现
 // @changelog   2026-12-23 11.2.0.3.3 炫彩渐变字配色与剧集脚本对齐：加密七彩色阶并新增光谱/糖果/深海/森林/烈焰/冰晶/马卡龙/赛博/玫瑰/热带/葡萄/岩浆/薄荷共 18 套
 // @changelog   2026-12-22 11.2.0.3.2 底部多时区条只在普通网页页面显示：标准全屏与站内播放器伪全屏（铺满视口/全屏 class）下均隐藏，电脑版与手机版同规则
-// @changelog   2026-12-22 11.2.0.2.16 独立信息页不跟随主时钟勾选：每个写入时区的日期、星期、农历、节日、节气、数九数伏、天气、时间全部无条件显示，独立页开启时也拉取天气
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -250,7 +250,7 @@
     let webClock = GM_getValue("web_clock");//网页上也显示悬浮时钟
     let inlineShow = GM_getValue("inline_show");//0.6.18：网页/内嵌视频（含 Reels/Shorts、首页 feed）也显示时间条
 let zoneSplit = GM_getValue("zone_split");//v1.1.0：页面/播放窗口分工——底部多时区条只占页面，顶部时间条只占全屏
-    let pageFontSize = GM_getValue("page_font");//0.6.18：网页页面时间显示独立字号（非全屏时用，0=按画幅自动）
+    let pageFontSize = GM_getValue("page_font");//网页悬浮时钟独立字号（无视频普通页面，0=自动）
     let bottomFontSize = GM_getValue("bottom_font");//0.6.19：底部多时区条独立字号（0=自动，沿用「较小」字号并封顶）
     let bottomBarOn = GM_getValue("bottom_bar");//页面底部多时区时间条
     let cycleDwell = GM_getValue("cycle_dwell");//中部分类每条停留显示秒数
@@ -2418,6 +2418,16 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             return /(?:^|\.)youtube\.com$|(?:^|\.)youtu\.be$|(?:^|\.)youtube-nocookie\.com$/i.test(location.hostname || "");
         } catch (e) { return false; }
     }
+    // 短视频/信息流站点：非全屏时不在视频上叠时间条，时间改由网页底部条承接；全屏观看仍照常显示
+    function isShortVideoSite() {
+        try {
+            const host = location.hostname || "";
+            // YouTube Shorts、Instagram Reels：长视频站里的短视频路径
+            if (/youtube\.com$/i.test(host)) return /^\/shorts\//i.test(location.pathname || "");
+            if (/instagram\.com$/i.test(host)) return /^\/reels?\//i.test(location.pathname || "");
+            return /(?:^|\.)(douyin\.com|iesdouyin\.com|tiktok\.com|kuaishou\.com|kwai\.com|gifshow\.com|xiaohongshu\.com|xhslink\.com|rednote\.com|likee\.video|likeevideo\.com|triller\.co|pinterest\.com|pinimg\.com|tumblr\.com|weishi\.qq\.com|huoshan\.com|huoshanzhibo\.com|pipix\.com|zuiyou\.com|ixigua\.com|haokan\.baidu\.com|reddit\.com|redd\.it|snapchat\.com)$/i.test(host);
+        } catch (e) { return false; }
+    }
     function isFullscreen(){
         if (document.fullscreenElement    ||
             document.msFullscreenElement  ||
@@ -2733,7 +2743,9 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         }
         // 0.6.18：非全屏时由「网页/内嵌视频显示」决定（首页 feed、Reels、Shorts 等内嵌视频都算）
         // v1.1.0：分工打开后，顶部时间条只管播放窗口（全屏），页面里交给底部条
-        const shouldHide = hideTimeBar === true || (fs === false && (fullShow === true || inlineShow === false));
+        // 短视频/信息流站点：非全屏不在视频上叠时间条，时间改由底部条承接；全屏仍显示
+        const shortSite = isShortVideoSite();
+        const shouldHide = hideTimeBar === true || (fs === false && (fullShow === true || inlineShow === false || shortSite));
         if (shouldHide) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             timeBar.__vtPlaced = false;
@@ -3881,8 +3893,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
 
     function updatePageClock(text, videoVisible) {
         if (!document.body) return;
-        // 关闭该功能、视频上已有时间条、处于全屏、用户已手动隐藏时间条、或设置窗口打开时，都不显示网页时钟
-        if (!webClock || videoVisible || isFullscreen() || hideTimeBar || isPipActive() || document.getElementById("vt-setting-shadow")) {
+        // 关闭该功能、视频上已有时间条、处于全屏、用户已手动隐藏时间条、短视频站（时间走底部条）、画中画、或设置窗口打开时，都不显示网页时钟
+        if (!webClock || videoVisible || isFullscreen() || hideTimeBar || isPipActive() || isShortVideoSite() || document.getElementById("vt-setting-shadow")) {
             if (pageClock) pageClock.style.display = "none";
             return;
         }
@@ -4211,10 +4223,11 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         const fs = !!isFullscreen();
         // v11.2.0.3.2：底部多时区条只在普通页面显示，标准全屏或站内伪全屏都隐藏
         const pfs = !!isPlayerFullscreen();
-        // 有播放窗口（视频）时底部常驻条隐藏，时间只留在播放器上
+        // 有播放窗口（视频）时底部常驻条隐藏，时间只留在播放器上；短视频站例外，仍由底部条承接
         const hasVideo = !!document.querySelector('video');
-        // 页面常驻底栏：无播放窗口时才显示
-        if (off || pfs || hasVideo) {
+        const hideByVideo = hasVideo && !isShortVideoSite();
+        // 页面常驻底栏：无播放窗口时才显示（短视频站除外）
+        if (off || pfs || hideByVideo) {
             if (bottomBarEl) bottomBarEl.style.display = "none";
         } else {
             paintBottomBar(getBottomBarEl(), date, bottomBarEl);
