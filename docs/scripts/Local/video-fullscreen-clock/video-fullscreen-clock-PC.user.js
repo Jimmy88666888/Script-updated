@@ -2630,7 +2630,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         }
         // 0.6.18：非全屏时由「网页/内嵌视频显示」决定（首页 feed、Reels、Shorts 等内嵌视频都算）
         // v1.1.0：分工打开后，顶部时间条只管播放窗口（全屏），页面里交给底部条
-        const shouldHide = hideTimeBar === true || (fs === false && (zoneSplit === true || fullShow === true || inlineShow === false));
+        const shouldHide = hideTimeBar === true || (fs === false && (fullShow === true || inlineShow === false));
         if (shouldHide) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             timeBar.__vtPlaced = false;
@@ -4107,8 +4107,10 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         const fs = !!isFullscreen();
         // v11.2.0.3.2：底部多时区条只在普通页面显示，标准全屏或站内伪全屏都隐藏
         const pfs = !!isPlayerFullscreen();
-        // 页面常驻底栏：非全屏时显示
-        if (off || pfs) {
+        // 有播放窗口（视频）时底部常驻条隐藏，时间只留在播放器上
+        const hasVideo = !!document.querySelector('video');
+        // 页面常驻底栏：无播放窗口时才显示
+        if (off || pfs || hasVideo) {
             if (bottomBarEl) bottomBarEl.style.display = "none";
         } else {
             paintBottomBar(getBottomBarEl(), date, bottomBarEl);

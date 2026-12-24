@@ -4190,8 +4190,10 @@ function __mkMPanel(key, titleText) {
         const fs = !!isFullscreen();
         // v12.2.0.2.14：底部多时区条只在普通页面显示，标准全屏或站内伪全屏都隐藏
         const pfs = !!isPlayerFullscreen();
-        // 页面常驻底栏：非全屏时显示
-        if (off || pfs) {
+        // 有播放窗口（视频）时底部常驻条隐藏，时间只留在播放器上
+        const hasVideo = !!document.querySelector('video');
+        // 页面常驻底栏：无播放窗口时才显示
+        if (off || pfs || hasVideo) {
             if (bottomBarEl) bottomBarEl.style.display = "none";
         } else {
             paintBottomBar(getBottomBarEl(), date, bottomBarEl);

@@ -4,17 +4,17 @@
 // @name:en      📱 Subtitle Adjuster (Mobile)
 // @name:fr      📱 Réglage des sous-titres vidéo (version mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.7.0.1.15
+// @version      12.7.0.1.16
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
 // @description:en  Mobile build: bottom-sheet panel with large touch targets; same subtitle size/color/outline/background/position/opacity controls; ignores danmaku and overlays.
 // @description:fr  Version mobile/tablette : panneau en tiroir inférieur et grands contrôles ; mêmes réglages de taille, couleur, contour, fond, position et opacité des sous-titres ; ignore les danmaku et les superpositions.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 12.7.0.1.16 同步 PC 排除规则：弹幕/评论/消息层、预热遮罩、滑块面板与 VIP 入口副标题整枝剔除；弹幕设置标题判为标签；优酷字幕层只认自家前缀
 // @changelog   2026-12-23 12.7.0.1.15 合并两条改动线：未适配播放器分支(NPlayer/CK/Ali·Prism/TC/Mui/Chimee/Fluid/Vidstack)与全屏壳识别 + 站点白名单与软硬字幕判断(西方流媒体/苹果CMS/空壳层与 textTrack 探测)
 // @changelog   2026-12-23 12.7.0.1.14 加强硬/软字幕判断：扩展播放器字幕层选择器与 textTrack/空壳层探测；软迹象优先；DRM 跨域采样 blocked 不再直接判硬字幕
 // @changelog   2026-12-23 12.7.0.1.13 默认 customHosts 白名单写入独播库/多瑙/7喜/胖子/泥巴/老地方及西方流媒体
 // @changelog   2026-12-23 12.7.0.1.12 西方流媒体(Prime/AppleTV+/Pluto/Tubi/Roku)+CMS影院(独播库/多瑙/7喜/胖子/泥巴chinachuo/老地方)；覆盖层自动；网页全屏宿主；竖屏短剧
-// @changelog   2026-12-23 12.7.0.1.9 补充未适配播放器分支：NPlayer/CKPlayer/Ali·Prism/TCPlayer/MuiPlayer/Chimee/Fluid/Vidstack + xgplayer 字幕层；播放器壳与全屏识别同步
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22ring%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22bar%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c4b5fd%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23ring%29%22%20stroke-width%3D%222.2%22/%3E%20%3C%21--%20subtitle%20bars%20--%3E%20%3Crect%20x%3D%2214%22%20y%3D%2216%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.95%22/%3E%20%3Crect%20x%3D%2218%22%20y%3D%2225%22%20width%3D%2228%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.7%22/%3E%20%3C%21--%20big%20%E5%AD%97%20--%3E%20%3Ctext%20x%3D%2232%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2222%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%AD%97%3C/text%3E%20%3C/svg%3E
@@ -2834,8 +2834,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         {
             id: 'youku', name: '优酷', auto: true,
             host: /(^|\.)(youku\.com|youku\.tv)$/i,
-            layer: '.subtitle-container, .youku-subtitle, .yk-subtitle, .h5-subtitle, [class*="youku-subtitle"], [class*="subtitle"]',
-            mark: /youku-subtitle|yk-subtitle|h5-subtitle|subtitle/i,
+            layer: '.subtitle-container, .youku-subtitle, .yk-subtitle, .h5-subtitle, [class*="youku-subtitle"], [class*="yk-subtitle"], [class*="h5-subtitle"]',
+            mark: /youku-subtitle|yk-subtitle|h5-subtitle|subtitle-container/i,
             bar: '[class*="control"],[class*="progress"]',
         },
         {
@@ -4349,6 +4349,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (t.length >= 8 && SUB_SHOW_META_RE.test(t) && !/[吗呢吧啊呀了嘛，。！？我你他]/.test(t)) return true;
         // 热播列表常见纯类型词（2～4 字、无语气）：都市/家庭/战斗 等，仅当整行只有这些时丢
         if (t.length <= 4 && /^[\u4e00-\u9fff]+$/.test(t) && /^(玄幻|奇幻|仙侠|武侠|都市|言情|古装|现代|喜剧|爱情|悬疑|犯罪|动作|科幻|剧情|综艺|家庭|战斗|穿越|重生|甜宠|虐恋|谍战|军旅|年代|青春|校园)$/.test(t)) return true;
+        // 弹幕设置面板标题：屏蔽弹幕类型 / 弹幕开关 / 弹幕速度 等（整行短句、无对白语气）
+        if (t.length <= 12 && /弹幕/.test(t) && /(类型|屏蔽|设置|开关|显示|隐藏|速度|字号|颜色|透明度|位置|条数|滚动|样式|时段|层级)/.test(t)) return true;
         return false;
     }
     function dialogueScore(s) {
@@ -4438,6 +4440,12 @@ aa-videoplayer .vjs-text-track-cue > div,
                 '[class*="iqp-ctrl"], [class*="iqp-mb-c-"], ' +
                 // 优酷
                 '[class*="yk-ctrl"], [class*="controlbar"], [class*="h5-ctrl"], ' +
+                // 滑块设置面板（音量/亮度/弹幕类型滑块）与 VIP 入口/会员推荐副标题
+                '[class*="slider-container"], [class*="slider-wrap"], [class*="slider-panel"], ' +
+                '[class*="vipentrance"], [class*="vip-entrance"], [class*="member-entry"], ' +
+                '[class*="member-subtitle"], [class*="vip-subtitle"], ' +
+                // 片头预热 / 海报遮罩 / 站点弹层（preplay-layer、kui-layer、poster）
+                '[class*="preplay"], [class*="kui-layer"], [class*="poster"], [class*="cover-layer"], ' +
                 // 通用弹窗 / Toast / 提示
                 '[class*="toast"], [class*="notice"], [class*="alert"], [class*="tooltip"], ' +
                 '[class*="notify"], [class*="tip-layer"], [class*="floating-msg"], ' +
