@@ -10,10 +10,11 @@
 // @description:fr  Extension de gestes tactiles pour navigateurs mobiles (image dans l'image renforcee), limitee aux sites video et excluant les fils sociaux, videos courtes, musique, forums, documents collaboratifs, e-mails, paiements et chats IA.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-24 112.7.4.2.2 站内跳转进入 YouTube Shorts 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
+// @changelog   2026-12-24 112.7.4.2.2 站内跳转进入 YouTube Shorts 等排除路径时立即停手：隐藏自绘按钮与面板、不再接管触摸手势，回到普通播放页自动恢复，无需刷新
+// @changelog   2026-12-20 112.7.4.2.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 112.7.4.2.0 三种语言 @name 统一加 📱 前缀，补法文名，删掉多余的 zh-TW / ja / ko 名称
 // @changelog   2026-12-19 112.7.4.1.0 两类按钮组均支持自定义调位：功能钮组可调距左/距右/距顶，右侧信息竖列可调距右/距顶，面板滑杆实时调节并持久保存
-暂停钮，不再遮挡原生按钮点击；单列镶嵌优先、溢出多列换行
+// @changelog   2026-12-19 112.7.4.0.2 功能钮行移到画面上半部，避开原生中央播放/暂停钮，不再遮挡原生按钮点击；单列镶嵌优先、溢出多列换行
 // @author       Jackson Smith
 // @license      MIT
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FF6699'/%3E%3Cstop offset='100%25' stop-color='%23FF3366'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='3' opacity='0.9'/%3E%3Cpolygon points='28,22 28,42 44,32' fill='white'/%3E%3Cpath d='M14 50 Q20 44 28 48' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' opacity='0.85'/%3E%3C/svg%3E
@@ -918,6 +919,72 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         return;
     }
     const isSafeEnv = window.location.protocol.startsWith('http') && !isSensitivePage();
+
+    /* v112.7.4.2.2：SPA 运行时排除 —— 站内跳转进入 YouTube Shorts 等排除路径时立即停手，不必刷新 */
+    let __gtOffNow = false;
+    const __gtRuntimeExcluded = () => {
+        try {
+            const host = (location.hostname || '').toLowerCase();
+            const path = (location.pathname || '') + (location.search || '');
+            if (__gtHostInBl(host)) return true;
+            if (/\/shorts(?:\/|$|\?|#)/i.test(path)) return true;      // 短视频流页（YouTube Shorts 等）
+            if (hostInWhitelist(host)) return SENSITIVE_PATH_RE.test(path);
+            if (SENSITIVE_HOST_RE.test(host)) return true;
+            return SENSITIVE_PATH_RE.test(path);
+        } catch (e) { return false; }
+    };
+    const __gtApplyRuntimeOff = (on) => {
+        try { document.documentElement.classList.toggle('gt-runtime-off', on); } catch (e) {}
+        try { document.querySelectorAll('#gt-fit-style, #gt-ambient-structural-css, #gt-adblock-style').forEach((el) => { el.disabled = on; }); } catch (e) {}
+        try {
+            document.querySelectorAll('[id^="gt-ui-"], .gt-ui-layer').forEach((el) => {
+                if (on) { el.dataset.gtRto = '1'; el.style.setProperty('display', 'none', 'important'); }
+                else if (el.dataset.gtRto) { delete el.dataset.gtRto; el.style.removeProperty('display'); }
+            });
+        } catch (e) {}
+        if (!on) {
+            try { if (typeof ensureActivated === 'function' && __gtHasRealPlayer()) ensureActivated('runtime-resume'); } catch (e) {}
+            return;
+        }
+        try { const ov = document.getElementById('gt-settings-overlay'); if (ov) ov.remove(); } catch (e) {}
+        try { document.querySelectorAll('.gt-toast.show').forEach((t) => t.classList.remove('show')); } catch (e) {}
+    };
+    const __gtSyncRuntimeOff = () => {
+        const on = __gtRuntimeExcluded();
+        if (on === __gtOffNow) return on;
+        __gtOffNow = on;
+        __gtApplyRuntimeOff(on);
+        return on;
+    };
+    const __gtWatchRuntimeUrl = () => {
+        let lastUrl = location.href;
+        const check = () => {
+            let href = '';
+            try { href = location.href; } catch (e) {}
+            if (href === lastUrl) return;
+            lastUrl = href;
+            try { __gtSyncRuntimeOff(); } catch (e) {}
+        };
+        try {
+            ['pushState', 'replaceState'].forEach((fn) => {
+                const orig = history[fn];
+                if (typeof orig !== 'function' || orig.gtUrlWrapped) return;
+                const wrapped = function (...args) { const r = orig.apply(this, args); try { check(); } catch (e) {} return r; };
+                wrapped.gtUrlWrapped = true;
+                history[fn] = wrapped;
+            });
+        } catch (e) {}
+        try { window.addEventListener('popstate', check); } catch (e) {}
+        try { window.addEventListener('hashchange', check); } catch (e) {}
+        try { setInterval(check, 700); } catch (e) {}            // 兜底：站点走自带路由 API 时也能跟上
+        try { __gtSyncRuntimeOff(); } catch (e) {}
+    };
+    try {
+        if (typeof GM_addStyle === 'function') {
+            GM_addStyle('html.gt-runtime-off [id^="gt-ui-"],html.gt-runtime-off .gt-ui-layer,html.gt-runtime-off #gt-settings-overlay,html.gt-runtime-off .gt-toast,html.gt-runtime-off .gt-float-bar{display:none!important}');
+        }
+    } catch (e) {}
+    __gtWatchRuntimeUrl();
     // 已知视频站：可主动注入；其它站仅在检测到真实 video 后才挂钩
     const VIDEO_SITE_HOST_RE = /(?:youtube\.com|youtu\.be|bilibili\.com|b23\.tv|youku\.com|iqiyi\.com|v\.qq\.com|video\.qq\.com|mgtv\.com|pptv\.com|le\.com|sohu\.com|acfun\.cn|miguvideo\.com|ixigua\.com|douyu\.com|huya\.com|twitch\.tv|vimeo\.com|dailymotion\.com|nicovideo\.jp|netflix\.com|primevideo\.com|disneyplus\.com|hbo\.com|max\.com|hotstar\.com|iq\.com|wetv\.vip|tencentvideo\.com|fun\.tv|1905\.com|1905\.com\.cn|cctv\.com|mango\.com|yangkeduo\.com|pornhub\.com|xvideos\.com|xnxx\.com|xhamster\.com|missav\.|jable\.|hanime\.|nnyy\.|cupfox\.|dianying|ysgogo|libvio|ddys\.|zimuzu|agefans|yhdm|bangumi)/i;
     const isKnownVideoSite = () => {
@@ -956,6 +1023,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
     };
     const ensureActivated = (reason) => {
         if (__gtFullyActivated) return;
+        if (__gtOffNow) return;   // 运行时排除态（如站内切到 YouTube Shorts）不接管
         __gtFullyActivated = true;
         installNetworkHooks();
         if (typeof installGestureHooks === 'function') installGestureHooks();
@@ -3589,6 +3657,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         });
         ['play', 'loadedmetadata'].forEach(evt => {
             document.addEventListener(evt, (e) => {
+                if (__gtOffNow) return;
                 if (e.target && e.target.tagName === 'VIDEO') {
                     try { ensureActivated('media-event'); } catch (err) {}
                     initVideoCore(e.target);
@@ -3697,6 +3766,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         return { dist: Math.hypot(dx, dy), cx: (touches[0].clientX + touches[1].clientX) / 2, cy: (touches[0].clientY + touches[1].clientY) / 2 };
     };
     const onStart = (e) => {
+        if (__gtOffNow) return;
         const isEx = isExcludedZone(e);
         // 【修复1】：如果触摸点在悬浮窗等排除区域内(!isEx)，才允许清空 UI 显示状态
         if (!getFS() && !isEx) { document.querySelectorAll('.plyr--fullscreen-active, .jw-flag-fullscreen, .gt-fullscreen-active, .gt-ui-visible').forEach(el => { el.classList.remove('plyr--fullscreen-active', 'jw-flag-fullscreen', 'gt-fullscreen-active', 'gt-ui-visible'); el.style.cssText = ''; }); }
@@ -3818,6 +3888,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         }
     };
     const onMove = (e) => {
+        if (__gtOffNow) return;
         if (!targetV || !targetV.gtState) return;
         const vState = targetV.gtState;
         if (vState.isScreenLocked) {
@@ -3967,6 +4038,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         }
     };
     const onEnd = (e) => {
+        if (__gtOffNow) return;
         const now = Date.now();
         const isEx = isExcludedZone(e);
         
@@ -4015,6 +4087,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         document.addEventListener('touchcancel', onEnd, pOpt);
         ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click', 'dblclick'].forEach(evt => {
             document.addEventListener(evt, (e) => {
+                if (__gtOffNow) return;
                 const isEx = isExcludedZone(e);
                 if (evt === 'pointermove' && isTouch && action) {
                     if (action !== 'scroll') {
