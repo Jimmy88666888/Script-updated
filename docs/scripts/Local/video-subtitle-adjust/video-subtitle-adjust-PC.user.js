@@ -4,14 +4,14 @@
 // @name:en      🖥️ Subtitle Adjuster (Desktop)
 // @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.1.18
+// @version      11.6.1.1.19
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.6.1.1.19 镜像观察/显示日志补充候选层标签、父链 class 与 outerHTML，便于定位被误选的非字幕层
 // @changelog   2026-12-23 11.6.1.1.18 排除片头预热/海报遮罩层（preplay-layer、kui-layer、poster、cover-layer），不再被当成字幕层
 // @changelog   2026-12-23 11.6.1.1.17 弹幕/评论/聊天/消息层在候选节点收集阶段即剔除，早于打分与接管，堵住评论类节点漏进字幕池的口子
 // @changelog   2026-12-23 11.6.1.1.16 合并两条改动线：帧内适配/网页全屏宿主(iqp·txp·竖屏 hasVideo·覆盖层 auto) + 站点白名单与软硬字幕判断(西方流媒体/苹果CMS/空壳层与 textTrack 探测)
 // @changelog   2026-12-23 11.6.1.1.15 加强硬/软字幕判断：扩展播放器字幕层选择器与 textTrack/空壳层探测；软迹象优先；DRM 跨域采样 blocked 不再直接判硬字幕
-// @changelog   2026-12-23 11.6.1.1.14 默认 customHosts 白名单写入独播库/多瑙/7喜/胖子/泥巴/老地方及西方流媒体
 
 
 
@@ -4028,7 +4028,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             line.textContent = text;
         }
         iqMirrorEl.style.display = 'block';
-        vsaLogT('mirror-show', 2000, '镜像显示', { 层数: layers.length, 文字: String(text).slice(0, 24) });
+        vsaLogT('mirror-show', 2000, '镜像显示', { 层数: layers.length, 主层: layer ? (layer.id || layer.className || layer.tagName) : null, 文字: String(text).slice(0, 24) });
         markSubLive(text);             // 覆盖层真取到台词了，同样是「有外挂字幕可显示」的硬证据
         // 只有抄到「像真台词」的内容才永久藏原生层；仅轨名/标签时绝不藏，避免字幕整段消失
         if (isRealDialogueText(text)) {
@@ -4425,7 +4425,22 @@ aa-videoplayer .vjs-text-track-cue > div,
                     });
                 } catch (e) { /* ignore */ }
             });
-            vsaLog('镜像重绑观察', { 层数: observeTargets.length, 主层: layer ? (layer.id || layer.className || layer.tagName) : null });
+            vsaLog('镜像重绑观察', {
+                层数: observeTargets.length,
+                主层: layer ? (layer.id || layer.className || layer.tagName) : null,
+                层: observeTargets.map((el) => {
+                    try {
+                        const p = el.parentElement;
+                        return {
+                            tag: el.tagName,
+                            cls: String(el.className || '').slice(0, 60),
+                            pcls: p ? String(p.className || '').slice(0, 60) : '',
+                            txt: String(el.textContent || '').trim().slice(0, 16),
+                            html: String(el.outerHTML || '').replace(/\s+/g, ' ').slice(0, 160),
+                        };
+                    } catch (e) { return null; }
+                }),
+            });
         }
         syncIqMirror(layer);
         // 换句/换层时文字来源可能搬了家，每轮都重新算一遍要盖住的层
