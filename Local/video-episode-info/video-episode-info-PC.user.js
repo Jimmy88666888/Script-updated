@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.4.6
+// @version      11.9.0.4.4.7
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.9.0.4.4.7 修复双列背景下沉后整列无字：染字渐变层(clip:text)留在外层文字节点，仅药丸底(clip:border-box)下沉到各列组
 // @changelog   2026-12-24 11.9.0.4.4.6 双列排版药丸背景下沉到各列组，外层标题盒透明，消除调高背景透明度时两列之间的中间黑条；炫彩渐变动画同步到各列组
 // @changelog   2026-12-23 11.9.0.4.4.5 悬浮按钮显隐三处状态同步：两套面板勾选双向对齐、菜单项文案随状态切换、页面按钮一致；隐藏后仍可从菜单/面板强制开回
 // @changelog   2026-12-23 11.9.0.4.4.4 修复 SPA 换集仍显示上一部标题：监听 pushState/popstate/YouTube 导航事件，换页立即清空缓存与浮层并加速重识别
 // @changelog   2026-12-23 11.9.0.4.4.3 中文标题下集/季/期等后缀改用中文数字（第一集/第二期）；日期与≥5位长数字串保持阿拉伯数字
-// @changelog   2026-12-23 11.9.0.4.4.2 修复短剧解析误吞：无短剧标签且无集数时不再返回整段标题，YouTube 营销标题可正常剥成剧名+集数
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
