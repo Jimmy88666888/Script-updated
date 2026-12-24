@@ -4,17 +4,17 @@
 // @name:en      📱 HTML5 Video Gestures
 // @name:fr      📱 Gestes vidéo HTML5 (mobile)
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.7.4.2.2
+// @version      112.7.4.3.0
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:en  A mobile browser touch gesture plugin for video sites. (PiP enhanced, sensitive pages restricted)
 // @description:fr  Extension de gestes tactiles pour navigateurs mobiles (image dans l'image renforcee), limitee aux sites video et excluant les fils sociaux, videos courtes, musique, forums, documents collaboratifs, e-mails, paiements et chats IA.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 112.7.4.3.0 设置面板新增「云存储（WebDAV 直传）」：填地址 + 用户名 + 口令即可「上传到云 / 从云恢复」全部设置，换机或清缓存后一条地址就能拉回；口令只存本机，不进备份包
 // @changelog   2026-12-24 112.7.4.2.2 站内跳转进入 YouTube Shorts 等排除路径时立即停手：隐藏自绘按钮与面板、不再接管触摸手势，回到普通播放页自动恢复，无需刷新
 // @changelog   2026-12-20 112.7.4.2.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 112.7.4.2.0 三种语言 @name 统一加 📱 前缀，补法文名，删掉多余的 zh-TW / ja / ko 名称
 // @changelog   2026-12-19 112.7.4.1.0 两类按钮组均支持自定义调位：功能钮组可调距左/距右/距顶，右侧信息竖列可调距右/距顶，面板滑杆实时调节并持久保存
-// @changelog   2026-12-19 112.7.4.0.2 功能钮行移到画面上半部，避开原生中央播放/暂停钮，不再遮挡原生按钮点击；单列镶嵌优先、溢出多列换行
 // @author       Jackson Smith
 // @license      MIT
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FF6699'/%3E%3Cstop offset='100%25' stop-color='%23FF3366'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='3' opacity='0.9'/%3E%3Cpolygon points='28,22 28,42 44,32' fill='white'/%3E%3Cpath d='M14 50 Q20 44 28 48' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' opacity='0.85'/%3E%3C/svg%3E
@@ -50,6 +50,9 @@
 // @grant        GM_unregisterMenuCommand
 // @grant        GM_setValue
 // @grant        GM_getValue
+// @grant        GM_xmlhttpRequest
+// @grant        GM_listValues
+// @connect      *
 // @run-at       document-start
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/html5-video/html5-video-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/html5-video/html5-video-mobile.user.js
@@ -490,8 +493,8 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 wlGroup: '视频站白名单（自定义）', wlTip: '门户/社交/电商等默认不跑；加到这里的域名强制启用（子域自动包含），可粘贴多行或用逗号分隔。',
                 wlAdd: '添加域名', wlAddCur: '加入当前站点', wlExport: '导出名单', wlImport: '导入名单', wlEmpty: '还没有添加站点', wlHere: '（本站）', wlDel: '删除', wlRemoved: '已移出白名单',
                 wlBad: '没有识别到有效域名', wlAdded: '已加入 {n} 个站点（刷新后生效）', wlExists: '这些站点已在名单里', wlEmptyList: '白名单为空', wlExportOk: '已导出 {n} 个站点', wlExportFail: '导出失败：{e}', wlReadFail: '读取文件失败',
-                seriesGroup: '剧集片头 / 片尾记录', seriesTip: '按剧名保存的片头结束 / 片尾开始时间，可单条清除。', seriesEmpty: '还没有剧集片头 / 片尾记录', seriesDel: '清除', seriesCleared: '已清除本条记录', lblIntro: '片头', lblOutro: '片尾'
-            },
+                seriesGroup: '剧集片头 / 片尾记录', seriesTip: '按剧名保存的片头结束 / 片尾开始时间，可单条清除。', seriesEmpty: '还没有剧集片头 / 片尾记录', seriesDel: '清除', seriesCleared: '已清除本条记录', lblIntro: '片头', lblOutro: '片尾',
+                cloudGroup: '☁️ 云存储（WebDAV）', cloudTip: '填支持 PUT 的 WebDAV 地址（坚果云 / Nextcloud 等），上传把本机设置打包推上去，从云恢复按同名键覆盖。口令只存本机，不进备份包。', cloudUrlPh: 'https://…/html5-video-mobile.json', cloudUserPh: '用户名', cloudPassPh: '口令 / 应用密码', cloudUp: '上传到云', cloudDown: '从云恢复', cloudNeedUrl: '先填云存储地址', cloudBusy: '请求中…', cloudUpOk: '已上传 {n} 项设置', cloudDownOk: '已恢复 {n} 项，刷新页面后生效', cloudEmpty: '云端没有可恢复的设置', cloudBad: '云端不是本脚本的备份', cloudNet: '网络错误：检查地址 / 口令', cloudTimeout: '请求超时', cloudNoXhr: '当前浏览器不支持跨域请求'            },
             'en': {
                 switchSec: 'Mode: Sec', switchFrame: 'Mode: Frame', step: 'Step', fps: 'FPS',
                 jumpTitle: 'Jump to Time', jumpPrompt: 'Enter time (e.g. 1:23 / +0:30 / -1:00)', jumpOk: 'Jumped to ', jumpFail: 'Invalid format', jumpOut: 'Out of range',
@@ -521,8 +524,8 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 wlGroup: 'Video site whitelist (custom)', wlTip: 'Portals, social and shopping sites are skipped by default; domains added here are force-enabled (subdomains included). Paste multiple lines or separate them with commas.',
                 wlAdd: 'Add domain', wlAddCur: 'Add current site', wlExport: 'Export list', wlImport: 'Import list', wlEmpty: 'No site added yet', wlHere: ' (this site)', wlDel: 'Delete', wlRemoved: 'Removed from whitelist',
                 wlBad: 'No valid domain found', wlAdded: 'Added {n} site(s) (effective after reload)', wlExists: 'These sites are already listed', wlEmptyList: 'The whitelist is empty', wlExportOk: 'Exported {n} site(s)', wlExportFail: 'Export failed: {e}', wlReadFail: 'Failed to read the file',
-                seriesGroup: 'Series intro / outro records', seriesTip: 'Intro-end and outro-start times are saved per series name; you can delete them one by one.', seriesEmpty: 'No series intro / outro records yet', seriesDel: 'Clear', seriesCleared: 'Record cleared', lblIntro: 'Intro', lblOutro: 'Outro'
-            },
+                seriesGroup: 'Series intro / outro records', seriesTip: 'Intro-end and outro-start times are saved per series name; you can delete them one by one.', seriesEmpty: 'No series intro / outro records yet', seriesDel: 'Clear', seriesCleared: 'Record cleared', lblIntro: 'Intro', lblOutro: 'Outro',
+                cloudGroup: '☁️ Cloud storage (WebDAV)', cloudTip: 'Paste a WebDAV URL that accepts PUT (Nutstore / Nextcloud etc.). Upload pushes all local settings; Restore overwrites the same keys. The password never leaves this device.', cloudUrlPh: 'https://.../html5-video-mobile.json', cloudUserPh: 'Username', cloudPassPh: 'Password / app password', cloudUp: 'Upload', cloudDown: 'Restore', cloudNeedUrl: 'Enter the cloud URL first', cloudBusy: 'Requesting...', cloudUpOk: 'Uploaded {n} settings', cloudDownOk: 'Restored {n} settings, reload to apply', cloudEmpty: 'Nothing to restore in the cloud', cloudBad: 'The cloud file is not a backup of this script', cloudNet: 'Network error: check URL / password', cloudTimeout: 'Request timed out', cloudNoXhr: 'Cross-origin requests are not supported here'            },
             'fr': {
                 switchSec: 'Mode : secondes', switchFrame: 'Mode : images', step: 'Pas', fps: 'Images/s',
                 jumpTitle: 'Aller à un moment', jumpPrompt: 'Saisir un temps (ex. 1:23, +0:30 ou -1:00)', jumpOk: 'Allé à ', jumpFail: 'Format invalide', jumpOut: 'Hors de la vidéo',
@@ -552,8 +555,8 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 wlGroup: 'Liste blanche de sites vidéo (personnalisée)', wlTip: 'Les portails, réseaux sociaux et boutiques sont ignorés par défaut ; les domaines ajoutés ici sont activés de force (sous-domaines inclus). Collez plusieurs lignes ou séparez par des virgules.',
                 wlAdd: 'Ajouter le domaine', wlAddCur: 'Ajouter ce site', wlExport: 'Exporter la liste', wlImport: 'Importer la liste', wlEmpty: 'Aucun site ajouté', wlHere: ' (ce site)', wlDel: 'Supprimer', wlRemoved: 'Retiré de la liste blanche',
                 wlBad: 'Aucun domaine valide reconnu', wlAdded: '{n} site(s) ajouté(s) (effectif après rechargement)', wlExists: 'Ces sites sont déjà dans la liste', wlEmptyList: 'La liste blanche est vide', wlExportOk: '{n} site(s) exporté(s)', wlExportFail: 'Échec de l’export : {e}', wlReadFail: 'Échec de la lecture du fichier',
-                seriesGroup: 'Enregistrements générique début / fin', seriesTip: 'Les temps de fin de générique et de début de générique de fin sont enregistrés par nom de série ; supprimables un par un.', seriesEmpty: 'Aucun enregistrement générique pour l’instant', seriesDel: 'Effacer', seriesCleared: 'Enregistrement effacé', lblIntro: 'Générique', lblOutro: 'Générique fin'
-            }
+                seriesGroup: 'Enregistrements générique début / fin', seriesTip: 'Les temps de fin de générique et de début de générique de fin sont enregistrés par nom de série ; supprimables un par un.', seriesEmpty: 'Aucun enregistrement générique pour l’instant', seriesDel: 'Effacer', seriesCleared: 'Enregistrement effacé', lblIntro: 'Générique', lblOutro: 'Générique fin',
+                cloudGroup: '☁️ Stockage cloud (WebDAV)', cloudTip: 'Collez une URL WebDAV qui accepte PUT (Nutstore / Nextcloud...). Envoyer pousse tous les réglages locaux ; Restaurer écrase les mêmes clés. Le mot de passe reste sur cet appareil.', cloudUrlPh: 'https://.../html5-video-mobile.json', cloudUserPh: 'Identifiant', cloudPassPh: 'Mot de passe / mot de passe application', cloudUp: 'Envoyer', cloudDown: 'Restaurer', cloudNeedUrl: 'Renseignez d’abord l’URL du cloud', cloudBusy: 'Requête en cours...', cloudUpOk: '{n} réglages envoyés', cloudDownOk: '{n} réglages restaurés, rechargez pour appliquer', cloudEmpty: 'Rien à restaurer dans le cloud', cloudBad: 'Le fichier cloud n’est pas une sauvegarde de ce script', cloudNet: 'Erreur réseau : vérifiez l’URL / le mot de passe', cloudTimeout: 'Délai dépassé', cloudNoXhr: 'Les requêtes cross-origin ne sont pas prises en charge ici'            }
         };
         const obj = Object.assign({}, dicts['zh-cn'], dicts[gtDictKey(gtLang)]);
         obj.__dicts = dicts;
@@ -1794,6 +1797,18 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                             <div style="font-size:12px; color:rgba(255,255,255,0.6); line-height:1.5; margin-bottom:8px;">${i18n.seriesTip}</div>
                             <div id="ui-series-list" style="margin-top:8px;"></div>
                         </div>
+                        <div class="gt-group" style="margin-bottom: 20px;">
+                            <div class="gt-group-lbl">${i18n.cloudGroup}</div>
+                            <div style="font-size:12px; color:rgba(255,255,255,0.6); line-height:1.5; margin-bottom:8px;">${i18n.cloudTip}</div>
+                            <input type="text" id="ui-cloud-url" placeholder="${i18n.cloudUrlPh}" style="width:100%; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none; margin-bottom:8px;">
+                            <input type="text" id="ui-cloud-user" placeholder="${i18n.cloudUserPh}" style="width:100%; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none; margin-bottom:8px;">
+                            <input type="password" id="ui-cloud-pass" placeholder="${i18n.cloudPassPh}" style="width:100%; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none;">
+                            <div style="display:flex; gap:8px; margin-top:8px;">
+                                <div class="gt-btn gt-btn-secondary" id="ui-cloud-up" style="flex:1; padding:9px; font-size:14px;">${i18n.cloudUp}</div>
+                                <div class="gt-btn gt-btn-secondary" id="ui-cloud-down" style="flex:1; padding:9px; font-size:14px;">${i18n.cloudDown}</div>
+                            </div>
+                            <div id="ui-cloud-status" style="margin-top:8px; font-size:12px; color:rgba(134,239,172,0.9); line-height:1.5; word-break:break-all;"></div>
+                        </div>
                     </div>
                     <div class="gt-footer"><div class="gt-btn gt-btn-primary ui-close-btn">${i18n.btnClose}</div></div>
                 </div>
@@ -2108,6 +2123,107 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 try { fileEl.value = ''; } catch (err) {}
             });
             render();
+        })();
+
+        /* ===== 云存储（WebDAV 直传）：填地址 + 用户名 + 口令，上传 / 恢复全部设置 ===== */
+        (function () {
+            const CLOUD_KEY = 'h5_cloud_sync';
+            const APP = 'html5-video';
+            const elUrl = dialog.querySelector('#ui-cloud-url');
+            const elUser = dialog.querySelector('#ui-cloud-user');
+            const elPass = dialog.querySelector('#ui-cloud-pass');
+            const btnUp = dialog.querySelector('#ui-cloud-up');
+            const btnDown = dialog.querySelector('#ui-cloud-down');
+            const elSt = dialog.querySelector('#ui-cloud-status');
+            if (!elUrl || !btnUp || !btnDown) return;
+            const say = (t) => { if (elSt) elSt.textContent = t || ''; };
+            const readCfg = () => { try { const o = JSON.parse(GM_getValue(CLOUD_KEY, '') || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } };
+            const writeCfg = (o) => { try { GM_setValue(CLOUD_KEY, JSON.stringify(o || {})); } catch (e) {} };
+            const saved = readCfg();
+            elUrl.value = saved.url || '';
+            elUser.value = saved.user || '';
+            elPass.value = saved.pass || '';
+            const remember = () => { writeCfg({ url: (elUrl.value || '').trim(), user: (elUser.value || '').trim(), pass: elPass.value || '' }); };
+            elUrl.addEventListener('change', remember);
+            elUser.addEventListener('change', remember);
+            elPass.addEventListener('change', remember);
+            const keep = (k) => !!k && k !== CLOUD_KEY && (k === 'remberRate' || k.indexOf('gt_') === 0);
+            const collect = () => {
+                const data = {};
+                let keys = [];
+                try { if (typeof GM_listValues === 'function') keys = GM_listValues() || []; } catch (e) { keys = []; }
+                if (!keys.length) {
+                    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (keep(k)) keys.push(k); } } catch (e) {}
+                }
+                keys.forEach((k) => {
+                    if (!keep(k)) return;
+                    let v = null;
+                    try { v = GM_getValue(k, null); } catch (e) { v = null; }
+                    if (v !== null && v !== undefined) data[k] = v;
+                });
+                return { app: APP, schema: 1, exportedAt: new Date().toISOString(), platform: 'mobile', data: data };
+            };
+            const restore = (obj) => {
+                if (!obj || typeof obj !== 'object') return -2;
+                if (obj.app && obj.app !== APP) return -2;
+                const data = (obj.data && typeof obj.data === 'object') ? obj.data : null;
+                if (!data) return -1;
+                let n = 0;
+                Object.keys(data).forEach((k) => {
+                    if (!keep(k)) return;
+                    try { GM_setValue(k, data[k]); n++; } catch (e) {}
+                });
+                return n;
+            };
+            const b64 = (s) => { try { return btoa(unescape(encodeURIComponent(s))); } catch (e) { return ''; } };
+            const headers = (cfg) => {
+                const h = { 'Content-Type': 'application/json; charset=utf-8' };
+                const u = (cfg.user || '').trim();
+                if (u) h.Authorization = 'Basic ' + b64(u + ':' + (cfg.pass || ''));
+                return h;
+            };
+            const req = (opts) => new Promise((resolve) => {
+                if (typeof GM_xmlhttpRequest !== 'function') { resolve({ ok: false, err: i18n.cloudNoXhr }); return; }
+                try {
+                    GM_xmlhttpRequest({
+                        method: opts.method || 'GET',
+                        url: opts.url,
+                        headers: opts.headers || {},
+                        data: opts.data,
+                        timeout: 20000,
+                        onload: (r) => resolve({ ok: r.status >= 200 && r.status < 300, status: r.status, data: r.responseText || '' }),
+                        onerror: () => resolve({ ok: false, err: i18n.cloudNet }),
+                        ontimeout: () => resolve({ ok: false, err: i18n.cloudTimeout })
+                    });
+                } catch (e) { resolve({ ok: false, err: i18n.cloudNet }); }
+            });
+            const cfgNow = () => { remember(); return { url: (elUrl.value || '').trim(), user: (elUser.value || '').trim(), pass: elPass.value || '' }; };
+            btnUp.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                const c = cfgNow();
+                if (!c.url) { say(i18n.cloudNeedUrl); return; }
+                const bundle = collect();
+                const n = Object.keys(bundle.data).length;
+                say(i18n.cloudBusy);
+                req({ method: 'PUT', url: c.url, headers: headers(c), data: JSON.stringify(bundle, null, 2) }).then((r) => {
+                    say(r.ok ? i18n.cloudUpOk.replace('{n}', n) : ((r.err || '') + (r.status ? ' (HTTP ' + r.status + ')' : '')));
+                });
+            });
+            btnDown.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                const c = cfgNow();
+                if (!c.url) { say(i18n.cloudNeedUrl); return; }
+                say(i18n.cloudBusy);
+                req({ method: 'GET', url: c.url, headers: headers(c) }).then((r) => {
+                    if (!r.ok) { say((r.err || '') + (r.status ? ' (HTTP ' + r.status + ')' : '')); return; }
+                    let obj = null;
+                    try { obj = JSON.parse(r.data); } catch (err) { say(i18n.cloudBad); return; }
+                    const n = restore(obj);
+                    if (n === -2) { say(i18n.cloudBad); return; }
+                    if (n <= 0) { say(i18n.cloudEmpty); return; }
+                    say(i18n.cloudDownOk.replace('{n}', n));
+                });
+            });
         })();
         dialog.querySelectorAll('.btn-back-main').forEach(btn => {
             const handler = (e) => { e.preventDefault(); e.stopPropagation(); dialog.classList.remove('show-pb', 'show-ges', 'show-float'); setGtView('main'); };
