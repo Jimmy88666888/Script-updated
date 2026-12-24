@@ -3500,6 +3500,15 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
         const rainbowOn = !!config.rainbowText;
         const rainbowBgCSS = rainbowOn ? rainbowBackgroundCss(isVertical, bgStyle) : `background: ${bgStyle} !important;`;
+        // 双列分层：染字渐变层（clip:text）留在外层文字节点，药丸底（clip:border-box）下沉到各列。
+        // 两层若都挂到列元素，子列文字不属于列背景前景，clip:text 染不到字会导致整列透明无字。
+        const pillGrad = /gradient\(/i.test(bgStyle) ? bgStyle : `linear-gradient(${bgStyle}, ${bgStyle})`;
+        const rainbowTextLayerCss = rainbowOn
+            ? `background-image: ${rainbowGradientCss(isVertical)};background-repeat:no-repeat;background-size:${isVertical ? '100% 300%' : '300% 100%'};background-position:0% 0%;background-clip:text;-webkit-background-clip:text;`
+            : '';
+        const rainbowPillLayerCss = rainbowOn
+            ? `background-image: ${pillGrad};background-repeat:no-repeat;background-size:100% 100%;background-position:0% 0%;background-clip:border-box;-webkit-background-clip:border-box;`
+            : `background: ${bgStyle} !important;`;
         const rainbowFgCSS = rainbowOn
             ? 'color: transparent !important; -webkit-text-fill-color: transparent !important;'
             : `color: ${config.color} !important;`;
@@ -3678,7 +3687,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             line-height: ${isVertical ? fs + (Number(config.columnGap) || 0) : Math.round(fs * 1.35)}px;
             font-weight: ${config.fontWeight} !important;
             ${rainbowFgCSS}
-            ${layoutColsMode ? 'background: transparent !important;' : rainbowBgCSS}
+            ${layoutColsMode ? (rainbowOn ? rainbowTextLayerCss : 'background: transparent !important;') : rainbowBgCSS}
             padding: ${isVertical ? '20px 8px 4px' : '8px 16px'} !important;
             border-radius: ${!isVertical
                 ? '0'
@@ -6811,7 +6820,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                         'min-width:1.05em',
                         'white-space:pre',
                         'text-align:inherit',
-                        rainbowBgCSS,
+                        rainbowPillLayerCss,
                         'padding:2px 8px',
                         'border-radius:8px',
                         // 用 margin auto 强化交叉轴对齐，避免部分剧名在 writing-mode:vertical 下 align-self 未把短列推到底

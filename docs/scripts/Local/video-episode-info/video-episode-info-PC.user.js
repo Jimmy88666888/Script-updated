@@ -886,9 +886,12 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const phase = (Date.now() % RAINBOW_PERIOD) / RAINBOW_PERIOD;
         const p = (phase * 100).toFixed(1) + '%';
         const isVert = /^vertical/.test(String(titleEl.style.writingMode || ''));
-        const pos = isVert ? `0% ${p}, 0% 0%` : `${p} 0%, 0% 0%`;
+        const multi = !!(titleEl._etsColGroups && titleEl._etsColGroups.length);
+        // 双列：外层只有染字层（单层 position），组内药丸底固定不动；单列：外层两层，第 1 层流动、第 2 层固定
+        const pos = multi
+            ? (isVert ? `0% ${p}` : `${p} 0%`)
+            : (isVert ? `0% ${p}, 0% 0%` : `${p} 0%, 0% 0%`);
         titleEl.style.setProperty('background-position', pos, 'important');
-        try { (titleEl._etsColGroups || []).forEach(function (g) { if (g) g.style.setProperty('background-position', pos, 'important'); }); } catch (e) {}
     }
     function ensureRainbowTicker() {
         if (rainbowTimer) return;
@@ -4249,6 +4252,15 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
         }
         const rainbowOn = !!config.rainbowText;
         const rainbowBgCSS = rainbowOn ? rainbowBackgroundCss(isVertical, bgStyle) : `background: ${bgStyle} !important;`;
+        // 双列分层：染字渐变层（clip:text）留在外层文字节点，药丸底（clip:border-box）下沉到各列组。
+        // 两层若都挂到组元素，子列文字不属于组背景前景，clip:text 染不到字会导致整列透明无字。
+        const pillGrad = /gradient\(/i.test(bgStyle) ? bgStyle : `linear-gradient(${bgStyle}, ${bgStyle})`;
+        const rainbowTextLayerCss = rainbowOn
+            ? `background-image: ${rainbowGradientCss(isVertical)};background-repeat:no-repeat;background-size:${isVertical ? '100% 300%' : '300% 100%'};background-position:0% 0%;background-clip:text;-webkit-background-clip:text;`
+            : '';
+        const rainbowPillLayerCss = rainbowOn
+            ? `background-image: ${pillGrad};background-repeat:no-repeat;background-size:100% 100%;background-position:0% 0%;background-clip:border-box;-webkit-background-clip:border-box;`
+            : `background: ${bgStyle} !important;`;
         const rainbowFgCSS = rainbowOn
             ? 'color: transparent !important; -webkit-text-fill-color: transparent !important;'
             : `color: ${config.color} !important;`;
@@ -4418,7 +4430,7 @@ return !!(remote && doc.contains(remote) && (remote.textContent || '').trim());
             line-height: ${isVertical ? fs + (Number(config.columnGap) || 0) : Math.round(fs * 1.35)}px;
             font-weight: ${config.fontWeight} !important;
             ${rainbowFgCSS}
-            ${layoutColsMode ? 'background: transparent !important;' : rainbowBgCSS}
+            ${layoutColsMode ? (rainbowOn ? rainbowTextLayerCss : 'background: transparent !important;') : rainbowBgCSS}
             padding: ${isVertical ? '20px 8px 4px' : '8px 16px'} !important;
             border-radius: ${!isVertical
                 ? '10px'
@@ -8784,7 +8796,7 @@ generic: [
                 const gapPx = Math.max(0, Number(config.columnGap) || 0);
                 // 方案 A：药丸背景下沉到各列组，外层标题盒透明，左右两列之间空白不带底色（消除双列中间黑条）
                 const groupStyle = 'display:flex !important;flex-direction:' + colDir + ' !important;justify-content:flex-start !important;align-items:center !important;gap:' +
-                    gapPx + 'px !important;flex:0 0 auto !important;' + rainbowBgCSS +
+                    gapPx + 'px !important;flex:0 0 auto !important;' + rainbowPillLayerCss +
                     ';padding:2px 8px !important;border-radius:8px !important;';
                 const mainGroupEl = document.createElement('span');
                 mainGroupEl.className = 'evt-cols-main';
