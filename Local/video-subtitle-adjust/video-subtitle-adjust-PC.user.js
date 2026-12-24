@@ -4,14 +4,14 @@
 // @name:en      🖥️ Subtitle Adjuster (Desktop)
 // @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.1.19
+// @version      11.6.1.1.20
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.6.1.1.20 排除滑块设置面板（slider-container）与 VIP 入口/会员副标题（vipentrance、member-subtitle）；弹幕设置面板标题整行判为标签，不再当成字幕
 // @changelog   2026-12-23 11.6.1.1.19 镜像观察/显示日志补充候选层标签、父链 class 与 outerHTML，便于定位被误选的非字幕层
 // @changelog   2026-12-23 11.6.1.1.18 排除片头预热/海报遮罩层（preplay-layer、kui-layer、poster、cover-layer），不再被当成字幕层
 // @changelog   2026-12-23 11.6.1.1.17 弹幕/评论/聊天/消息层在候选节点收集阶段即剔除，早于打分与接管，堵住评论类节点漏进字幕池的口子
 // @changelog   2026-12-23 11.6.1.1.16 合并两条改动线：帧内适配/网页全屏宿主(iqp·txp·竖屏 hasVideo·覆盖层 auto) + 站点白名单与软硬字幕判断(西方流媒体/苹果CMS/空壳层与 textTrack 探测)
-// @changelog   2026-12-23 11.6.1.1.15 加强硬/软字幕判断：扩展播放器字幕层选择器与 textTrack/空壳层探测；软迹象优先；DRM 跨域采样 blocked 不再直接判硬字幕
 
 
 
@@ -3000,7 +3000,7 @@ aa-videoplayer .vjs-text-track-cue > div,
     // UI 控件前缀：含 iqp-pop（语言/格式设置弹层）、subtitle-lang 等，绝不能当台词层
     const IQ_UI_RE = /(btn|button|menu|setting|switch|select|slider|icon|logo|tip|toast|notice|alert|popup|pop-|list|control|feedback|lang|modal|dialog|tooltip|notify)/i;
     // 非字幕语义：标题 / 推荐流 / 简介 / 评论 / 作者等，播放器外命中即重罚，避免被当成字幕层
-    const NON_SUB_RE = /(feed|ellipsis|recommend|related|rank|hot-list|comment|danmu|danmaku|barrage|bullet|dm-|dmitem|video-title|play-title|drama-name|episode-title|desc|description|intro|summary|author|nickname|nick|avatar|share|toast|notice|alert|tip-layer|floating|mask|overlay-tip|screen-tip|preplay|kui-layer|poster|cover-layer)/i;
+    const NON_SUB_RE = /(feed|ellipsis|recommend|related|rank|hot-list|comment|danmu|danmaku|barrage|bullet|dm-|dmitem|video-title|play-title|drama-name|episode-title|desc|description|intro|summary|author|nickname|nick|avatar|share|toast|notice|alert|tip-layer|floating|mask|overlay-tip|screen-tip|preplay|kui-layer|poster|cover-layer|slider-container|vipentrance|member-subtitle|vip-entry|member-entry)/i;
     // 弹幕 / 评论 / 聊天 / 消息层：即使落在播放器画面内也一律排除，不参与字幕打分与接管
     const DANMU_RE = /(danmu|danmaku|barrage|bullet|bpx-player-row-dm|comment|comments|chat|reply|message|dm-|dmitem|say-|toast|notice|alert|tooltip|notify|tip-layer|floating-msg|preplay|kui-layer|poster)/i;
     // 爱奇艺「字幕设置」弹层：没台词时/点控制栏「字幕」会弹出，整页语言列表带 subtitle 类名，必须整枝排除
@@ -3157,6 +3157,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             const sig = cls + ' ' + id;
             if (!cls || IQ_UI_RE.test(sig) || IQ_POP_RE.test(sig)) return;
             if (DANMU_RE.test(sig)) return;
+            if (isSubUiChrome(el)) return;
             // 落在字幕语言/格式设置弹层内部的节点也一律跳过（弹层本身可能没带完整前缀）
             if (el.closest && el.closest('[class*="iqp-pop"], [class*="pop-subtitle"], [class*="subtitle-lang"]')) return;
             if (el.tagName === 'BUTTON') return;
@@ -3188,6 +3189,8 @@ aa-videoplayer .vjs-text-track-cue > div,
             if (IQ_POP_RE.test(sig) || IQ_UI_RE.test(sig)) return -999;
             // 弹幕层 / 屏幕弹窗即使落在播放器内也直接排除
             if (DANMU_RE.test(sig)) return -999;
+            // 滑块面板 / VIP 入口 / 控件弹层等（含父链前缀）直接排除
+            if (isSubUiChrome(el)) return -999;
             if (String(el.textContent || '').trim()) s += 200;
             // 含汉字的层略优先，避免电影双语时只吃到英文字幕层
             if (/[\u4e00-\u9fff]/.test(String(el.textContent || ''))) s += 35;
@@ -4594,6 +4597,8 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (t.length >= 8 && SUB_SHOW_META_RE.test(t) && !/[吗呢吧啊呀了嘛，。！？我你他]/.test(t)) return true;
         // 热播列表常见纯类型词（2～4 字、无语气）：都市/家庭/战斗 等，仅当整行只有这些时丢
         if (t.length <= 4 && /^[\u4e00-\u9fff]+$/.test(t) && /^(玄幻|奇幻|仙侠|武侠|都市|言情|古装|现代|喜剧|爱情|悬疑|犯罪|动作|科幻|剧情|综艺|家庭|战斗|穿越|重生|甜宠|虐恋|谍战|军旅|年代|青春|校园)$/.test(t)) return true;
+        // 弹幕设置面板标题：屏蔽弹幕类型 / 弹幕开关 / 弹幕速度 等（整行短句、无对白语气）
+        if (t.length <= 12 && /弹幕/.test(t) && /(类型|屏蔽|设置|开关|显示|隐藏|速度|字号|颜色|透明度|位置|条数|滚动|样式|时段|层级)/.test(t)) return true;
         return false;
     }
     function dialogueScore(s) {
@@ -4684,6 +4689,10 @@ aa-videoplayer .vjs-text-track-cue > div,
                 '[class*="iqp-ctrl"], [class*="iqp-mb-c-"], ' +
                 // 优酷
                 '[class*="yk-ctrl"], [class*="controlbar"], [class*="h5-ctrl"], ' +
+                // 滑块设置面板（音量/亮度/弹幕类型滑块）与 VIP 入口/会员推荐副标题
+                '[class*="slider-container"], [class*="slider-wrap"], [class*="slider-panel"], ' +
+                '[class*="vipentrance"], [class*="vip-entrance"], [class*="member-entry"], ' +
+                '[class*="member-subtitle"], [class*="vip-subtitle"], ' +
                 // 片头预热 / 海报遮罩 / 站点弹层（preplay-layer、kui-layer、poster）
                 '[class*="preplay"], [class*="kui-layer"], [class*="poster"], [class*="cover-layer"], ' +
                 // 通用弹窗 / Toast / 提示

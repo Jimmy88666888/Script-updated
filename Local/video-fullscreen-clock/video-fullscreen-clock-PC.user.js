@@ -4,17 +4,17 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.3.4
+// @version      11.2.0.3.5
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 11.2.0.3.5 全屏时间条改挂进 fullscreenRoot 内部（原先挂 documentElement 不在全屏子树内不渲染）；全屏时间条层级抬高，修复原生全屏下时间条不显示
 // @changelog   2026-12-23 11.2.0.3.4 全屏时钟秒显：伪全屏/站内全屏也算全屏；进入全屏立即多次刷新；时间条在全屏时改挂 document 并 fixed，避免挂在 video 兄弟节点进全屏后十来秒才出现
 // @changelog   2026-12-23 11.2.0.3.3 炫彩渐变字配色与剧集脚本对齐：加密七彩色阶并新增光谱/糖果/深海/森林/烈焰/冰晶/马卡龙/赛博/玫瑰/热带/葡萄/岩浆/薄荷共 18 套
 // @changelog   2026-12-22 11.2.0.3.2 底部多时区条只在普通网页页面显示：标准全屏与站内播放器伪全屏（铺满视口/全屏 class）下均隐藏，电脑版与手机版同规则
 // @changelog   2026-12-22 11.2.0.3.1 星期显示改为全称（星期三）；天气与温度之间去掉顿号、以空格相连（晴 23°）；独立信息页节日/节气/数九数伏无条件取值，不再跟随主时钟开关
-// @changelog   2026-12-22 11.2.0.3.0 设置面板各分区改为可折叠/展开下拉条（details/summary），默认折叠，标题行点击切换，右侧箭头指示开合
 // @changelog   2026-12-22 11.2.0.2.16 独立信息页不跟随主时钟勾选：每个写入时区的日期、星期、农历、节日、节气、数九数伏、天气、时间全部无条件显示，独立页开启时也拉取天气
 
 // @author       Jackson Smith
@@ -2521,6 +2521,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             width = vw;
             box = { left: 0, top: 0, width: vw, height: vh };
             timeBar.style.position = "fixed";
+            timeBar.style.zIndex = "99990";
         } else {
             box = getPlacement(video, timeBar);
             width = box.width;
@@ -2669,6 +2670,18 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         } catch (e) {}
     }
 
+    // 原生全屏只渲染 fullscreenElement 子树：挂到 documentElement/body 的节点不在全屏子树内，
+    // 照样不可见。时间条必须挂进 fullscreenRoot 内部；root 是 VIDEO 等不可挂标签时退回播放器容器。
+    function fsClockHost(video) {
+        const root = fullscreenRoot();
+        if (root) {
+            if (!FS_NO_CHILD_TAGS[root.tagName]) return root;
+            const host = fsHostFor(video);
+            if (host) return host;
+        }
+        return document.documentElement || document.body;
+    }
+
     // 为单个 video 准备好时间条（懒加载、父节点被换掉时自动补上）
     function ensureTimer(video) {
         if (!video) return null;
@@ -2677,7 +2690,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         const preferRoot = fs || (video === document.fullscreenElement) || (video === document.webkitFullscreenElement);
         let host = null;
         if (preferRoot) {
-            host = document.documentElement || document.body;
+            host = fsClockHost(video);
         } else {
             if (!video.parentElement) return null;
             ensurePlacementBase(video.parentElement);
