@@ -1811,7 +1811,7 @@
     "file": "Local/edge-dl/edge-dl-PC.user.js",
     "platform": "pc",
     "name": "🖥️ EdgeDL 下载接管（电脑版）",
-    "version": "11.5.0.1.0",
+    "version": "11.5.0.2.0",
     "author": "Jackson Smith",
     "license": "Apache-2.0",
     "namespace": "local.edge-userscripts/edge-dl",

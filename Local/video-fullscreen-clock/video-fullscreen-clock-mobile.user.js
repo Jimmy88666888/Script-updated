@@ -431,6 +431,7 @@ function __mkMPanel(key, titleText) {
     let pageWindowFont = GM_getValue("page_window_font");//非全屏播放窗口时间条字号（0=自动）
     let bottomFontSize = GM_getValue("bottom_font");//0.6.19：底部多时区条独立字号（0=自动，沿用「较小」字号并封顶）
     let bottomBarOn = GM_getValue("bottom_bar");//页面底部多时区时间条
+    let zoneSplit = GM_getValue("zone_split");//页面/播放窗口分工：底部条只占页面，顶部条只占全屏/播放窗口
     let cycleDwell = GM_getValue("cycle_dwell");//中部分类每条停留显示秒数
     let cycleGap = GM_getValue("cycle_gap");//两条分类之间的空窗间隔秒数
     let showPreview = GM_getValue("show_preview");//独立信息页（新标签页集中展示各时区各类型）
@@ -1334,6 +1335,7 @@ function __mkMPanel(key, titleText) {
     pageWindowFont = (pageWindowFont == undefined)? 0 : Number(pageWindowFont);
     bottomFontSize = (bottomFontSize == undefined || isNaN(Number(bottomFontSize)))?0:Number(bottomFontSize);
     bottomBarOn = (bottomBarOn == undefined)?true:bottomBarOn;
+    zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     cycleDwell = Math.max(1, Math.min(600, Number(cycleDwell)));
     if (cycleDwell !== cycleDwell) cycleDwell = 30; // NaN 兜底，默认停留 30 秒
     cycleGap = Math.max(0, Math.min(600, Number(cycleGap)));
@@ -1729,6 +1731,8 @@ function __mkMPanel(key, titleText) {
             <input type="text" id="vts-general-weathercity" class="vts-input-text" placeholder="留空跟随时区；如 北京 / 原平市" data-i18n-ph="g.weatherCity.ph" spellcheck="false"><br>
             <input type="checkbox" name="bottom-bar" id="vts-general-check5">
             <label for="left" title="在页面最下方固定显示一条包含全部时区的时间（全屏时隐藏）" data-i18n="g.bottomBar" data-i18n-title="g.bottomBar.t">底部多时区条💬</label><br>
+            <input type="checkbox" name="zone-split" id="vts-general-check12">
+            <label for="left" title="打开后两处分工：底部多时区条只在网页页面显示（全屏时隐藏），顶部时间条只在全屏/播放窗口显示（页面里不挂）。关掉则两处都按各自的开关来" data-i18n="g.zoneSplit" data-i18n-title="g.zoneSplit.t">页面/播放窗口分工💬</label><br>
             <input type="checkbox" name="show-date" id="vts-general-check7">
             <label for="left" title="是否显示年-月-日" data-i18n="g.date" data-i18n-title="g.date.t">显示日期💬</label>
             <input type="checkbox" name="show-weekday" id="vts-general-check8">
@@ -1914,6 +1918,7 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-cycle-dwell").addEventListener("input",function(){radioChange(this.value,'cycledwell')});
         settingBox.querySelector("#vts-cycle-gap").addEventListener("input",function(){radioChange(this.value,'cyclegap')});
         settingBox.querySelector("#vts-general-check5").addEventListener("change",function(){radioChange(this.checked,'bottombar')});
+        settingBox.querySelector("#vts-general-check12").addEventListener("change",function(){radioChange(this.checked,'zonesplit')});
         settingBox.querySelector("#vts-general-check6").addEventListener("change",function(){radioChange(this.checked,'weather')});
         settingBox.querySelector("#vts-general-weathercity").addEventListener("change",function(){setWeatherCity(this.value)});
         settingBox.querySelector("#vts-general-check7").addEventListener("change",function(){radioChange(this.checked,'showdate')});
@@ -1987,6 +1992,7 @@ function __mkMPanel(key, titleText) {
         settingBox.querySelector("#vts-general-check3").checked = showStroke;
         settingBox.querySelector("#vts-general-check4").checked = webClock;
         settingBox.querySelector("#vts-general-check5").checked = bottomBarOn;
+        settingBox.querySelector("#vts-general-check12").checked = zoneSplit;
         settingBox.querySelector("#vts-general-check6").checked = weatherShow;
         settingBox.querySelector("#vts-general-weathercity").value = weatherCity;
         settingBox.querySelector("#vts-general-check7").checked = showDate;
@@ -2100,6 +2106,10 @@ function __mkMPanel(key, titleText) {
         }
         if(type=="bottombar"){
             bottomBarOn = params;
+            settingBox.querySelector("#vts-save").classList.remove("disable");
+        }
+        if(type=="zonesplit"){
+            zoneSplit = params;
             settingBox.querySelector("#vts-save").classList.remove("disable");
         }
         if(type=="weather"){
@@ -2340,6 +2350,7 @@ function __mkMPanel(key, titleText) {
         GM_setValue("page_font",pageFontSize);
         GM_setValue("bottom_font",bottomFontSize);
         GM_setValue("bottom_bar",bottomBarOn);
+        GM_setValue("zone_split",zoneSplit);
         GM_setValue("cycle_dwell",cycleDwell);
         GM_setValue("cycle_gap",cycleGap);
         GM_setValue("show_preview",showPreview);
@@ -2386,7 +2397,7 @@ function __mkMPanel(key, titleText) {
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","pos_page","pos_top_page","pos_transverse_page","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","page_window_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","show_preview"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","pos_page","pos_top_page","pos_transverse_page","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","page_window_font","bottom_font","bottom_bar","zone_split","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","show_preview"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2487,6 +2498,7 @@ function __mkMPanel(key, titleText) {
         pageFontSize = 16;
         bottomFontSize = 0;
         bottomBarOn = true;
+        zoneSplit = true;
         cycleDwell = 30;
         cycleGap = 0;
         showPreview = false;
@@ -2525,8 +2537,18 @@ function __mkMPanel(key, titleText) {
             const host = location.hostname || "";
             // YouTube Shorts、Instagram Reels：长视频站里的短视频路径
             if (/youtube\.com$/i.test(host)) return /^\/shorts\//i.test(location.pathname || "");
-            if (/instagram\.com$/i.test(host)) return /^\/reels?\//i.test(location.pathname || "");
+            if (/instagram\.com$/i.test(host)) {
+                // 兼容 /reel/ID、/reels/ID、/用户名/reel/ID、/tv/ID(IGTV)、/share/ID 分享链
+                return /\/(reels?|tv|share)\//i.test(location.pathname || "");
+            }
             return /(?:^|\.)(douyin\.com|iesdouyin\.com|tiktok\.com|kuaishou\.com|kwai\.com|gifshow\.com|xiaohongshu\.com|xhslink\.com|rednote\.com|likee\.video|likeevideo\.com|triller\.co|pinterest\.com|pinimg\.com|tumblr\.com|weishi\.qq\.com|huoshan\.com|huoshanzhibo\.com|pipix\.com|zuiyou\.com|ixigua\.com|haokan\.baidu\.com|reddit\.com|redd\.it|snapchat\.com)$/i.test(host);
+        } catch (e) { return false; }
+    }
+    // YouTube 影院（theater）模式：播放器只是拉高铺满宽度，并非真全屏，不能算伪全屏
+    function isYoutubeTheater() {
+        try {
+            if (!isYoutubeHost()) return false;
+            return !!document.querySelector('ytd-watch[theater], ytd-watch-flexy[theater], ytd-watch-grid[theater]');
         } catch (e) { return false; }
     }
     function isFullscreen(){
@@ -2571,6 +2593,8 @@ function __mkMPanel(key, titleText) {
     // 供底部多时区条判断是否在页面隐藏；顶部时间条仍以 isFullscreen() 为准。
     function isPlayerFullscreen() {
         if (isFullscreen()) return true;
+        // YouTube 影院模式不是伪全屏，按普通页面处理
+        if (isYoutubeTheater()) return false;
         // 短视频/信息流站点：视频铺满视口是常态，不据此判为伪全屏；非真全屏一律按页面态处理
         if (isShortVideoSite()) return false;
         try {
@@ -2839,10 +2863,8 @@ function __mkMPanel(key, titleText) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             return;
         }
-        // 0.6.18：非全屏时由「网页/内嵌视频显示」决定（首页 feed、Reels、Shorts 等内嵌视频都算）
-        // 短视频/信息流站点：非全屏不在视频上叠时间条，时间改由底部条承接；全屏仍显示
-        const shortSite = isShortVideoSite();
-        const shouldHide = hideTimeBar === true || (fs === false && (fullShow === true || inlineShow === false || shortSite));
+        // 手机端规则：顶端时间条只在全屏显示；其余页面（含短视频站、普通视频页）一律隐藏，时间统一由底部条承接
+        const shouldHide = hideTimeBar === true || fs === false;
         if (shouldHide) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             timeBar.__vtPlaced = false;
@@ -4307,17 +4329,14 @@ function __mkMPanel(key, titleText) {
         const fs = !!isFullscreen();
         // v12.2.0.2.14：底部多时区条只在普通页面显示，标准全屏或站内伪全屏都隐藏
         const pfs = !!isPlayerFullscreen();
-        // 有播放窗口（视频）时底部常驻条隐藏，时间只留在播放器上；短视频站例外，仍由底部条承接
-        const hasVideo = !!document.querySelector('video');
-        const hideByVideo = hasVideo && !isShortVideoSite();
-        // 页面常驻底栏：无播放窗口时才显示（短视频站除外）
-        if (off || pfs || hideByVideo) {
+        // 手机端规则：除全屏/伪全屏外，其余页面（含短视频站、普通视频页）都由底部时间条承接，不因有视频而隐藏
+        if (off || pfs) {
             if (bottomBarEl) bottomBarEl.style.display = "none";
         } else {
             paintBottomBar(getBottomBarEl(), date, bottomBarEl);
         }
         // 1.0.2：全屏底栏贴屏幕底，挂到 fullscreenRoot（标准全屏或 YouTube ytp-fullscreen）
-        if (off || !fs) {
+        if (off || !fs || zoneSplit) {
             if (fsBottomBarEl) fsBottomBarEl.style.display = "none";
             return;
         }

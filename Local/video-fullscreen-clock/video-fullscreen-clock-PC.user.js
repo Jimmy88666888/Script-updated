@@ -2423,8 +2423,18 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             const host = location.hostname || "";
             // YouTube Shorts、Instagram Reels：长视频站里的短视频路径
             if (/youtube\.com$/i.test(host)) return /^\/shorts\//i.test(location.pathname || "");
-            if (/instagram\.com$/i.test(host)) return /^\/reels?\//i.test(location.pathname || "");
+            if (/instagram\.com$/i.test(host)) {
+                // 兼容 /reel/ID、/reels/ID、/用户名/reel/ID、/tv/ID(IGTV)、/share/ID 分享链
+                return /\/(reels?|tv|share)\//i.test(location.pathname || "");
+            }
             return /(?:^|\.)(douyin\.com|iesdouyin\.com|tiktok\.com|kuaishou\.com|kwai\.com|gifshow\.com|xiaohongshu\.com|xhslink\.com|rednote\.com|likee\.video|likeevideo\.com|triller\.co|pinterest\.com|pinimg\.com|tumblr\.com|weishi\.qq\.com|huoshan\.com|huoshanzhibo\.com|pipix\.com|zuiyou\.com|ixigua\.com|haokan\.baidu\.com|reddit\.com|redd\.it|snapchat\.com)$/i.test(host);
+        } catch (e) { return false; }
+    }
+    // YouTube 影院（theater）模式：播放器只是拉高铺满宽度，并非真全屏，不能算伪全屏
+    function isYoutubeTheater() {
+        try {
+            if (!isYoutubeHost()) return false;
+            return !!document.querySelector('ytd-watch[theater], ytd-watch-flexy[theater], ytd-watch-grid[theater]');
         } catch (e) { return false; }
     }
     function isFullscreen(){
@@ -2469,6 +2479,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // 供底部多时区条判断是否在页面隐藏；顶部时间条仍以 isFullscreen() 为准。
     function isPlayerFullscreen() {
         if (isFullscreen()) return true;
+        // YouTube 影院模式不是伪全屏，按普通页面处理
+        if (isYoutubeTheater()) return false;
         // 短视频/信息流站点：视频铺满视口是常态，不据此判为伪全屏；非真全屏一律按页面态处理
         if (isShortVideoSite()) return false;
         try {
