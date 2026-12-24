@@ -4,17 +4,17 @@
 // @name:en      📱 Subtitle Adjuster (Mobile)
 // @name:fr      📱 Réglage des sous-titres vidéo (version mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.7.0.1.9
+// @version      12.7.0.1.15
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
 // @description:en  Mobile build: bottom-sheet panel with large touch targets; same subtitle size/color/outline/background/position/opacity controls; ignores danmaku and overlays.
 // @description:fr  Version mobile/tablette : panneau en tiroir inférieur et grands contrôles ; mêmes réglages de taille, couleur, contour, fond, position et opacité des sous-titres ; ignore les danmaku et les superpositions.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-23 12.7.0.1.15 合并两条改动线：未适配播放器分支(NPlayer/CK/Ali·Prism/TC/Mui/Chimee/Fluid/Vidstack)与全屏壳识别 + 站点白名单与软硬字幕判断(西方流媒体/苹果CMS/空壳层与 textTrack 探测)
+// @changelog   2026-12-23 12.7.0.1.14 加强硬/软字幕判断：扩展播放器字幕层选择器与 textTrack/空壳层探测；软迹象优先；DRM 跨域采样 blocked 不再直接判硬字幕
+// @changelog   2026-12-23 12.7.0.1.13 默认 customHosts 白名单写入独播库/多瑙/7喜/胖子/泥巴/老地方及西方流媒体
+// @changelog   2026-12-23 12.7.0.1.12 西方流媒体(Prime/AppleTV+/Pluto/Tubi/Roku)+CMS影院(独播库/多瑙/7喜/胖子/泥巴chinachuo/老地方)；覆盖层自动；网页全屏宿主；竖屏短剧
 // @changelog   2026-12-23 12.7.0.1.9 补充未适配播放器分支：NPlayer/CKPlayer/Ali·Prism/TCPlayer/MuiPlayer/Chimee/Fluid/Vidstack + xgplayer 字幕层；播放器壳与全屏识别同步
-// @changelog   2026-12-23 12.7.0.1.8 覆盖层分支自动切换（主流站默认 auto）+ 短剧/网页全屏 iqp·txp 宿主与竖屏 hasVideo
-// @changelog   2026-12-23 12.7.0.1.6 对齐剧集脚本补齐帧内适配：新增播放器表面/壳帧/跨域可达性/帧内全屏判定函数群；帧内放行不再只认路径关键词，本帧有播放器表面或在父页铺得够大的跨域解析帧也放行；全屏判定补 video webkit 全屏、iframe 原生全屏与明确网页全屏 class，跨域大全屏/移动端 video 全屏时「仅全屏」不再误判失效
-// @changelog   2026-12-22 12.7.0.1.5 嵌套播放器帧内不再重复挂载悬浮按钮/设置面板：帧内只做字幕层样式覆盖，入口与面板只在顶层文档一套，消除两层解析站顶层一套、窗口内一套且关不掉的重复按钮
-// @changelog   2026-12-22 12.7.0.1.4 新增「字号随视口自适应」开关（默认开启，小屏按视口自动缩小，可手动关闭固定字号）；补 yzmplayer 二层跨域解析帧播放器字幕层选择器，字幕样式在跨域帧内正常生效
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22ring%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22bar%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c4b5fd%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23ring%29%22%20stroke-width%3D%222.2%22/%3E%20%3C%21--%20subtitle%20bars%20--%3E%20%3Crect%20x%3D%2214%22%20y%3D%2216%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.95%22/%3E%20%3Crect%20x%3D%2218%22%20y%3D%2225%22%20width%3D%2228%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.7%22/%3E%20%3C%21--%20big%20%E5%AD%97%20--%3E%20%3Ctext%20x%3D%2232%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2222%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%AD%97%3C/text%3E%20%3C/svg%3E
@@ -166,10 +166,10 @@
 // @exclude      *://*.tmall.com/*
 // @exclude      *://*.jd.com/*
 // @exclude      *://*.jd.hk/*
-// @exclude      *://*.amazon.com/*
-// @exclude      *://*.amazon.cn/*
-// @exclude      *://*.amazon.co.jp/*
-// @exclude      *://*.amazon.co.uk/*
+// (amazon 不整域 exclude，Prime /gp/video 放行)
+// (amazon 不整域 exclude，Prime /gp/video 放行)
+// (amazon 不整域 exclude，Prime /gp/video 放行)
+// (amazon 不整域 exclude，Prime /gp/video 放行)
 // @exclude      *://*.ebay.com/*
 // @exclude      *://*.ebay.cn/*
 // @exclude      *://*.aliexpress.com/*
@@ -594,8 +594,8 @@ var MP = __mkMPanel('vsadj', '字幕调节面板');
         try {
             var __fh = String(location.hostname || '').toLowerCase();
             var __fp = String(location.pathname || '');
-            var __adapted = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|huaren\.live|szctv\.net|szctv\.com)$/i.test(__fh);
-            var __playerFrame = /(^|\.)(huaren\.live|szctv\.net|szctv\.com)$/i.test(__fh) &&
+            var __adapted = /(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|mgtv\.com|ixigua\.com|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|huaren\.live|szctv\.net|szctv\.com|duboku\.tv|duboku\.online|duboku\.info|duboku\.net|duboku\.io|dnvod\.org|7xi\.tv|pangzisp\.hi\.cn|chinachuo\.com|laodifang\.tv|tv\.apple\.com|pluto\.tv|tubitv\.com|tubi\.tv|therokuchannel\.roku\.com|primevideo\.com)$/i.test(__fh);
+            var __playerFrame = /(^|\.)(huaren\.live|szctv\.net|szctv\.com|duboku\.tv|duboku\.online|duboku\.info|duboku\.net|duboku\.io|dnvod\.org|7xi\.tv|pangzisp\.hi\.cn|chinachuo\.com|laodifang\.tv|tv\.apple\.com|pluto\.tv|tubitv\.com|tubi\.tv|therokuchannel\.roku\.com|primevideo\.com)$/i.test(__fh) &&
                 (/\/Player\//i.test(__fp) || /player/i.test(__fp) || /\/play/i.test(__fp));
             var __playerPath = /\/Player\//i.test(__fp) || /\/player\//i.test(__fp) || /play\./i.test(__fp);
             // 已适配大站的广告/嵌套 iframe 不跑；但本帧自带播放器表面或在父页铺得够大（跨域解析帧）仍放行
@@ -809,12 +809,18 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     }
     /** 主机级黑名单：新闻/电商/社交/办公/AI 等，即使页面里有小 video 也不启动 */
     function isBlockedHost() {
+        try {
+            const __h = String(location.hostname || '').toLowerCase();
+            const __p = String(location.pathname || '');
+            if (/(^|\.)(duboku\.tv|duboku\.online|duboku\.info|duboku\.net|duboku\.io|dnvod\.org|7xi\.tv|pangzisp\.hi\.cn|chinachuo\.com|laodifang\.tv|tv\.apple\.com|pluto\.tv|tubitv\.com|tubi\.tv|therokuchannel\.roku\.com|primevideo\.com)$/.test(__h)) return false;
+            if (/(^|\.)amazon\./.test(__h) && /\/gp\/video|\/video\/detail|\/tv\/|\/movie\//i.test(__p)) return false;
+        } catch (e) {}
         const h = (location.hostname || '').toLowerCase();
         if (!h) return true;
         if (__gtHostInBl(h)) return true;   // 黑名单站点：整页不启用
         if (hostInCustomList(h)) return false;   // 面板里加过的视频站直接放行
         // 明显视频站白名单：命中则不拦（避免误伤子域）
-        if (/(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|mgtv\.com|sohu\.com|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|huaren\.live|szctv\.net|szctv\.com|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|hulu\.com|max\.com|hbomax\.com|vimeo\.com|dailymotion\.com)$/.test(h)) {
+        if (/(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|mgtv\.com|sohu\.com|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|huaren\.live|szctv\.net|szctv\.com|duboku\.tv|duboku\.online|duboku\.info|duboku\.net|duboku\.io|dnvod\.org|7xi\.tv|pangzisp\.hi\.cn|chinachuo\.com|laodifang\.tv|tv\.apple\.com|pluto\.tv|tubitv\.com|tubi\.tv|therokuchannel\.roku\.com|primevideo\.com|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|hulu\.com|max\.com|hbomax\.com|vimeo\.com|dailymotion\.com)$/.test(h)) {
             return false;
         }
         return (
@@ -865,7 +871,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         bottom: 12,            // % 距底部
         bottomOffset: 0,       // px：位置微调，正值 = 继续下移（最多 150，可越过播放条），负值 = 上移（最多 30）
         iqBelowBar: 'auto',    // 字幕搬到进度条下方（独立覆盖层）：'auto' = 按站点档案默认（爱奇艺默认开，其余默认关）；true/false = 用户显式指定
-        customHosts: [],       // 自定义视频站白名单（强制启用，子域自动包含）
+        customHosts: ["duboku.tv","duboku.online","duboku.info","dnvod.org","7xi.tv","pangzisp.hi.cn","chinachuo.com","laodifang.tv","primevideo.com","tv.apple.com","pluto.tv","tubitv.com","therokuchannel.roku.com"], // 默认视频站白名单（可面板增删；子域自动包含）
         perSite: false,        // 按站单独配置：外观设置只记到当前站点，未配置站点沿用全局
         letterbox: true,       // 有底部黑边时把字幕压进黑条里（无黑边仍按 bottom%）
         cropBars: false,       // 去四周黑边：letterbox 裁左右、pillarbox 裁上下，外圈空隙一并压掉
@@ -896,7 +902,21 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     let siteOverrides = {};
     let globalConfig = null;
 
+    const DEFAULT_VIDEO_HOSTS_WL = ["duboku.tv","duboku.online","duboku.info","dnvod.org","7xi.tv","pangzisp.hi.cn","chinachuo.com","laodifang.tv","primevideo.com","tv.apple.com","pluto.tv","tubitv.com","therokuchannel.roku.com"];
+    function ensureDefaultHosts() {
+        try {
+            if (!Array.isArray(config.customHosts)) config.customHosts = [];
+            let ch = false;
+            DEFAULT_VIDEO_HOSTS_WL.forEach((h) => {
+                const n = typeof normalizeHostEntry === 'function' ? normalizeHostEntry(h) : String(h || '').toLowerCase();
+                if (n && config.customHosts.indexOf(n) < 0) { config.customHosts.push(n); ch = true; }
+            });
+            if (ch && typeof saveConfig === 'function') try { saveConfig(); } catch (e) {}
+        } catch (e) {}
+    }
     let config = loadConfig();
+    ensureDefaultHosts();
+
     let panelEl = null;
     let fabEl = null;
     let styleEl = null;
@@ -1910,6 +1930,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             '.txp-player', '[class*="txp-player"]',
             '#player', '.player-container', '.playBox-area', '.player-wrap',
             '#movie_player', '.html5-video-player',
+            '.xgplayer', '.nplayer', '.ckplayer', '.prism-player', '.vcp-player', '.fluid_video_wrapper',
         ];
         for (let i = 0; i < sels.length; i++) {
             try {
@@ -1921,7 +1942,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     const r = el.getBoundingClientRect();
                     const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
                     if (vw > 200 && vh > 200 && r.width >= vw * 0.92 && r.height >= vh * 0.92
-                        && /iqp-player|flashbox|txp-player|player-container|playBox|html5-video-player/i.test(cls)) return el;
+                        && /iqp-player|flashbox|txp-player|player-container|playBox|html5-video-player|xgplayer|nplayer/i.test(cls)) return el;
                 } catch (e2) {}
             } catch (e) {}
         }
@@ -2855,6 +2876,49 @@ aa-videoplayer .vjs-text-track-cue > div,
             layer: '.vjs-text-track-display, [class*="subtitle"], [class*="caption"]',
             mark: /subtitle|caption|text-track/i,
             bar: '.vjs-control-bar,[class*="control"]',
+        },
+
+        {
+            id: 'primevideo', name: 'Prime Video', auto: true,
+            host: /(^|\.)(primevideo\.com|amazon\.(com|co\.jp|co\.uk|de|fr|ca|com\.au|in))$/i,
+            layer: '.atvwebplayersdk-captions-text, [class*="atvwebplayersdk-captions"]',
+            mark: /atvwebplayersdk-captions/i,
+            bar: '[class*="atvwebplayersdk-controls"], [class*="progress"]',
+        },
+        {
+            id: 'appletv', name: 'Apple TV+', auto: true,
+            host: /(^|\.)tv\.apple\.com$/i,
+            layer: '[class*="closed-caption"], [class*="closedCaption"], [data-testid*="caption"]',
+            mark: /closed-caption|closedCaption|caption/i,
+            bar: '[class*="control"], [class*="scrubber"]',
+        },
+        {
+            id: 'plutotv', name: 'Pluto TV', auto: true,
+            host: /(^|\.)pluto\.tv$/i,
+            layer: '[class*="captions-module"], .bitmovinplayer-subtitle, .bmpui-ui-subtitle-overlay, .bmpui-ui-subtitle-label',
+            mark: /captions-module|bitmovinplayer-subtitle|bmpui-ui-subtitle/i,
+            bar: '[class*="control"], [class*="progress"]',
+        },
+        {
+            id: 'rokuchannel', name: 'Roku Channel', auto: true,
+            host: /(^|\.)(therokuchannel\.roku\.com|roku\.com)$/i,
+            layer: '[class*="caption"], [class*="subtitle"], [data-testid*="caption"]',
+            mark: /caption|subtitle/i,
+            bar: '[class*="control"], [class*="progress"]',
+        },
+        {
+            id: 'tubi', name: 'Tubi', auto: true,
+            host: /(^|\.)(tubitv\.com|tubi\.tv)$/i,
+            layer: '#captionsComponent, .captions-component, [id*="captionsComponent"]',
+            mark: /captionsComponent|captions-component/i,
+            bar: '[class*="control"], [class*="progress"]',
+        },
+        {
+            id: 'maccms', name: '苹果CMS影院', auto: false,
+            host: /(^|\.)(duboku\.(tv|online|info|net|io)|dnvod\.org|7xi\.tv|pangzisp\.hi\.cn|chinachuo\.com|laodifang\.tv)$/i,
+            layer: '.dplayer-subtitle, .art-subtitle, .yzmplayer-subtitle, .xgplayer-texttrack, [class*="subtitle"]',
+            mark: /dplayer-subtitle|art-subtitle|xgplayer|subtitle/i,
+            bar: '[class*="control"],[class*="progress"],.dplayer-controller',
         },
 {
             id: 'sohu', name: '搜狐视频', auto: false,
@@ -5976,16 +6040,47 @@ aa-videoplayer .vjs-text-track-cue > div,
     //   2) 画面层（辅助）：把当前帧缩到小画布，看底部一段有没有「细、亮、横跨画面中段」的文字像素。
     //      跨域或 DRM 视频画布会被污染（getImageData 抛 SecurityError），这时只能给倾向性结论并写明依据。
     const SUB_DOM_SELECTORS = [
+        // B站
         '.bpx-player-subtitle-panel-text', '.bpx-player-subtitle-panel span',
         'span.bili-subtitle-x-subtitle-panel-text', '.bili-subtitle-x-subtitle-panel-text',
+        '.subtitle-item-text', '.bpx-player-subtitle-wrap',
+        // YouTube
         '.html5-video-player .ytp-caption-segment', '.html5-video-player .caption-window span',
         '.html5-video-player .ytp-caption-window-imsc span', '.ytp-caption-window-imsc span',
-        '.caption-window-imsc span', '.ytp-caption-segment',
-        '.vjs-text-track-cue', '.jw-text-track-cue', '.dplayer-subtitle', '.xgplayer-subtitle', '.yzmplayer-subtitle',
-        '.iqp-subtitle-text', '.txp-subtitles', '.youku-subtitle', '.art-subtitle',
-        '.fp-captions', '.plyr__caption', '.mejs-captions-text', '.shaka-text-container span',
+        '.caption-window-imsc span', '.ytp-caption-segment', '.caption-window span',
+        // 通用播放器
+        '.vjs-text-track-cue', '.vjs-text-track-display > div',
+        '.jw-text-track-cue', '.jw-text-track-container',
+        '.dplayer-subtitle', '.xgplayer-subtitle', '.yzmplayer-subtitle',
+        '.art-subtitle', '.artplayer-subtitle', '.art-danmuku',
+        '.plyr__captions', '.plyr__caption', '.mejs-captions-text', '.mejs-captions-layer',
+        '.shaka-text-container', '.shaka-text-container span',
+        '.fp-captions', '.fp-caption',
+        // 爱奇艺 / 腾讯 / 优酷 / 芒果
+        '.iqp-subtitle-text', '.iqp-player-subtitle', '[class*="iqp-subtitle"]',
+        '.txp-subtitles', '.txp-subtitle', '[class*="txp-sub"]',
+        '.youku-subtitle', '.yk-subtitle', '[class*="youku-sub"]',
+        '.mgtv-subtitle', '[class*="mgtv-sub"]',
+        // 国际站 / 其它
+        '.intl-subtitle', '[class*="subtitle-text"]', '[class*="SubtitleText"]',
+        '[class*="caption-text"]', '[class*="CaptionText"]',
         '#captionsComponent span', '[class*="subtitle-text"] span',
+        // NPlayer / CK / Ali / TC / Mui / Chimee / Fluid / Vidstack
+        '.nplayer-subtitle', '.nplayer-subtitle-item', '[class*="nplayer-subtitle"]',
+        '.ckplayer-subtitle', '.ck-subtitle',
+        '.prism-subtitle', '.aliplayer-subtitle', '[class*="prism-cue"]',
+        '.tcp-subtitle', '.vcp-player .vcp-videotexttrack',
+        '.mui-player-subtitle', '.chimee-subtitle',
+        '.fluid_video_wrapper .fluid_subtitles_container',
+        'media-theme-video [part~="cue"]', 'video::cue',
+        // 常见 CMS / 海螺
+        '.dplayer-subtitle-item', '.player-subtitle', '.video-subtitle',
+        '[class*="subtitle"] [class*="text"]',
+        '[class*="subtitles"] span', '[class*="captions"] span',
+        // 语义化
+        '[role="caption"]', '[aria-label*="字幕"]', '[aria-label*="subtitle" i]',
     ];
+
 
     // text 改成 key：语言切换后徽标按当前语言现取，不存死中文
     const SUB_KIND_META = {
@@ -6012,35 +6107,54 @@ aa-videoplayer .vjs-text-track-cue > div,
         return subType.detail || '';
     }
 
+
     /** 站点字幕层：节点要有可见文字，且位置压在视频画面范围内，避免把正文/弹幕当字幕 */
     function visibleDomSubLayer() {
         const v = pickVideo();
         const vr = v ? v.getBoundingClientRect() : null;
+        const tryEl = (el) => {
+            if (!el || el.nodeType !== 1) return null;
+            if (el.closest && el.closest('#vsa-local-sub, #vsa-host, .vsa-panel, .vsa-fab')) return null;
+            if (typeof isSubUiChrome === 'function' && isSubUiChrome(el)) return null;
+            const sig = String(el.className || '') + ' ' + String(el.id || '');
+            if (/danmu|danmaku|barrage|bullet|toast|notice|alert|tooltip|notify|comment|评论/i.test(sig)) return null;
+            const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!txt || txt.length < 1) return null;
+            // 过长更像简介/评论
+            if (txt.length > 120) return null;
+            const r = el.getBoundingClientRect();
+            if (r.width < 6 || r.height < 3) return null;
+            if (vr && vr.width > 0) {
+                // 允许字幕层略超出画面（进度条下方独立层）
+                const near = r.left < vr.right + 80 && r.right > vr.left - 80
+                    && r.top < vr.bottom + 120 && r.bottom > vr.top - 40;
+                if (!near) return null;
+                // 顶部导航/标题区排除
+                if (r.bottom < vr.top + vr.height * 0.18 && r.height < 40) return null;
+            }
+            return { text: txt, el: el };
+        };
         for (let i = 0; i < SUB_DOM_SELECTORS.length; i++) {
             let list;
             try { list = document.querySelectorAll(SUB_DOM_SELECTORS[i]); } catch (e) { continue; }
             for (let j = 0; j < list.length; j++) {
-                const el = list[j];
-                if (el.closest && el.closest('#vsa-local-sub')) continue; // 本脚本自己的层单独算
-                if (typeof isSubUiChrome === 'function' && isSubUiChrome(el)) continue; // 菜单/弹幕/弹窗
-                const sig = String(el.className || '') + ' ' + String(el.id || '');
-                if (/danmu|danmaku|barrage|bullet|toast|notice|alert|tooltip|notify/i.test(sig)) continue;
-                const txt = (el.textContent || '').trim();
-                if (!txt) continue;
-                const r = el.getBoundingClientRect();
-                if (r.width < 8 || r.height < 4) continue;
-                if (vr && vr.width > 0) {
-                    const near = r.left < vr.right + 40 && r.right > vr.left - 40
-                        && r.top < vr.bottom + 40 && r.bottom > vr.top - 40;
-                    if (!near) continue;
-                }
-                return { text: txt };
+                const hit = tryEl(list[j]);
+                if (hit) return hit;
             }
         }
+        // 兜底：视频容器内带 subtitle/caption 语义的可见短文本
+        try {
+            const root = (v && (v.parentElement || v.closest('.player, .video, [class*="player"]'))) || document;
+            const cands = root.querySelectorAll('[class*="subtitle" i], [class*="caption" i], [id*="subtitle" i], [id*="caption" i]');
+            for (let k = 0; k < Math.min(cands.length, 40); k++) {
+                const hit = tryEl(cands[k]);
+                if (hit) return hit;
+            }
+        } catch (e) {}
         return null;
     }
 
-    /** 结构层：所有能证明「字幕是可分离数据」的迹象 */
+    /** 结构层：所有能证明「字幕是可分离数据」的迹象（软字幕） */
     function softSubSignals() {
         const out = [];
         if (localCues.length) out.push({ key: 'sigLocal', vars: { n: localCues.length } });
@@ -6048,84 +6162,65 @@ aa-videoplayer .vjs-text-track-cue > div,
         if (v) {
             let loaded = 0;
             let declared = 0;
+            let showing = 0;
             try {
                 const tr = v.textTracks;
                 for (let i = 0; tr && i < tr.length; i++) {
-                    const t = tr[i];
-                    if (!t || (t.kind !== 'subtitles' && t.kind !== 'captions')) continue;
-                    if (t.cues && t.cues.length) loaded++;
+                    const tt = tr[i];
+                    if (!tt) continue;
+                    const kind = String(tt.kind || '').toLowerCase();
+                    // 部分站用 metadata 传字幕，或 kind 为空
+                    if (kind && kind !== 'subtitles' && kind !== 'captions' && kind !== 'metadata') continue;
+                    try {
+                        if (tt.mode === 'showing' || tt.mode === 'hidden') showing++;
+                    } catch (e) {}
+                    if (tt.cues && tt.cues.length) loaded++;
                     else declared++;
                 }
-                const tags = v.querySelectorAll('track[kind="subtitles"],track[kind="captions"]').length;
-                if (tags > declared) declared = tags;
+                const tags = v.querySelectorAll('track').length;
+                if (tags > declared + loaded) declared = Math.max(declared, tags);
             } catch (e) { /* ignore */ }
+            // 页面级 <track> 可能挂在 video 外的模板里
+            try {
+                const allTracks = document.querySelectorAll('track[kind="subtitles"],track[kind="captions"],track[src*=".vtt"],track[src*=".srt"]');
+                if (allTracks.length) declared = Math.max(declared, allTracks.length);
+            } catch (e) {}
             if (loaded) out.push({ key: 'sigTrackLoaded', vars: { n: loaded } });
+            else if (showing) out.push({ key: 'sigTrack', vars: { n: showing } });
             else if (declared) out.push({ key: 'sigTrack', vars: { n: declared } });
         }
         const dom = visibleDomSubLayer();
         if (dom) out.push({ key: 'sigDom', vars: { t: (dom.text.length > 14 ? dom.text.slice(0, 14) + '…' : dom.text) } });
+        // 空壳但明确的软字幕容器（尚未出字）也算结构迹象，避免误判硬字幕
+        try {
+            const shells = document.querySelectorAll(
+                '.ytp-caption-window-container, .bpx-player-subtitle-wrap, .bpx-player-subtitle-panel,'
+                + '.vjs-text-track-display, .jw-text-track-container, .dplayer-subtitle,'
+                + '.xgplayer-subtitle, .art-subtitle, .iqp-player-subtitle, .txp-subtitles,'
+                + '.nplayer-subtitle, .prism-subtitle, [class*="subtitle-panel"], [class*="caption-window"]'
+            );
+            for (let i = 0; i < shells.length; i++) {
+                const el = shells[i];
+                if (!el || (el.closest && el.closest('#vsa-local-sub'))) continue;
+                const r = el.getBoundingClientRect();
+                if (r.width < 4 || r.height < 2) continue;
+                if (v) {
+                    const vr = v.getBoundingClientRect();
+                    if (vr.width > 0) {
+                        const near = r.left < vr.right + 80 && r.right > vr.left - 80
+                            && r.top < vr.bottom + 120 && r.bottom > vr.top - 40;
+                        if (!near) continue;
+                    }
+                }
+                out.push({ key: 'sigDom', vars: { t: '(layer)' } });
+                break;
+            }
+        } catch (e) {}
         return out;
     }
 
-    /**
-     * 画面层采样：'text' 底部有文字迹象 / 'clear' 底部干净 / 'blocked' 画面读不到（跨域·DRM）/ 'pending' 还没画面
-     * 只看 60%~92% 高度这一段：字幕常驻区，且避开最底部 8% 的播放器控件（进度条会被误认成文字）
-     */
-    function sampleBurnedText() {
-        const v = pickVideo();
-        if (!v || !v.videoWidth || v.readyState < 2) return 'pending';
-        try {
-            const W = 320;
-            const H = Math.max(60, Math.round(W * (v.videoHeight / v.videoWidth)));
-            const cv = v.__vsaSampleCanvas || (v.__vsaSampleCanvas = document.createElement('canvas'));
-            cv.width = W;
-            cv.height = H;
-            const ctx = cv.getContext('2d', { willReadFrequently: true });
-            if (!ctx) return 'blocked';
-            ctx.drawImage(v, 0, 0, W, H);
-            const y0 = Math.round(H * 0.6);
-            const y1 = Math.round(H * 0.92);
-            const data = ctx.getImageData(0, y0, W, y1 - y0).data;
-            const rows = y1 - y0;
-            let textRows = 0;
-            let brightSum = 0;
-            for (let y = 0; y < rows; y++) {
-                let bright = 0;
-                let edges = 0;
-                let minX = W;
-                let maxX = -1;
-                let prev = -1;
-                for (let x = 0; x < W; x++) {
-                    const p = (y * W + x) * 4;
-                    const r = data[p];
-                    const g = data[p + 1];
-                    const b = data[p + 2];
-                    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                    const mx = Math.max(r, g, b);
-                    const mn = Math.min(r, g, b);
-                    if (lum > 198 && mx - mn < 80) { // 近白/浅色：字幕最常见的颜色
-                        bright++;
-                        if (x < minX) minX = x;
-                        if (x > maxX) maxX = x;
-                    }
-                    if (prev >= 0 && Math.abs(lum - prev) > 80) edges++; // 笔画边缘：文字多、纯色块少
-                    prev = lum;
-                }
-                const ratio = bright / W;
-                const span = maxX >= 0 ? (maxX - minX + 1) / W : 0;
-                brightSum += ratio;
-                if (ratio >= 0.02 && ratio <= 0.5 && span >= 0.25 && span <= 0.94 && edges >= 8) textRows++;
-            }
-            const avg = rows ? brightSum / rows : 1;
-            // 文字只占少数几行、整块亮度不高；整片发亮（天空/白墙/雪景）会被 avg 上限挡掉
-            if (textRows >= 2 && textRows <= 18 && avg <= 0.34) return 'text';
-            return 'clear';
-        } catch (e) {
-            return 'blocked'; // 跨域/DRM：画布被污染
-        }
-    }
 
-    /** 连续采样 8 帧（约 3.5s）：软字幕迹象优先；否则按画面层证据给结论 */
+    /** 连续采样：软字幕迹象优先；画面烧录仅在无任何软迹象时才判硬字幕 */
     function detectSubType() {
         if (subTypeBusy) return;
         const v = pickVideo();
@@ -6136,20 +6231,35 @@ aa-videoplayer .vjs-text-track-cue > div,
         let round = 0;
         const finish = () => {
             subTypeBusy = false;
+            // 结束前再扫一次软迹象（字幕层可能晚加载）
+            const late = softSubSignals();
+            if (late.length) {
+                setSubType('soft', '', null, late);
+                return;
+            }
             const cur = pickVideo();
-            if (hits.text >= 2) {
+            // 有 textTracks/track 声明但 cues 未到：仍倾向软字幕，不因 DRM 画布 blocked 判硬
+            try {
+                const tr = cur && cur.textTracks;
+                if (tr && tr.length) {
+                    setSubType('soft', 'sigTrack', { n: tr.length });
+                    return;
+                }
+            } catch (e) {}
+            if (hits.text >= 3) {
                 setSubType('hard', 'detailHardSampled', { n: hits.text });
                 return;
             }
-            if (hits.blocked && !hits.clear) {
-                setSubType('hard', 'detailHardBlocked');
+            // blocked 单独不足以定硬字幕（很多软字幕站也跨域）
+            if (hits.blocked >= 4 && hits.clear === 0 && hits.text === 0) {
+                setSubType('unknown', 'detailHardBlocked');
                 return;
             }
             if (cur && cur.paused) {
                 setSubType('unknown', 'detailPaused');
                 return;
             }
-            if (hits.text === 1) {
+            if (hits.text === 1 || hits.text === 2) {
                 setSubType('unknown', 'detailOneFrame');
                 return;
             }
@@ -6165,13 +6275,13 @@ aa-videoplayer .vjs-text-track-cue > div,
             }
             const r = sampleBurnedText();
             if (hits[r] !== undefined) hits[r]++;
-            if (round >= 8) { finish(); return; }
-            setTimeout(tick, 450);
+            if (round >= 10) { finish(); return; }
+            setTimeout(tick, 400);
         };
         tick();
     }
 
-    /** 只做结构层同步（轻量，给 4s 轮询用）：字幕轨/字幕层后出现或被关掉时跟着改口 */
+    /** 只做结构层同步（轻量）：字幕轨/字幕层后出现或被关掉时跟着改口 */
     function syncSubTypeSoft() {
         if (subTypeBusy) return;
         const sig = softSubSignals();
@@ -6179,6 +6289,7 @@ aa-videoplayer .vjs-text-track-cue > div,
             if (subType.kind !== 'soft') setSubType('soft', '', null, sig);
             return;
         }
+        // 软迹象消失：不要立刻改口硬字幕，回到 unknown 等完整 detect
         if (subType.kind === 'soft') setSubType('unknown', 'detailGone');
     }
 

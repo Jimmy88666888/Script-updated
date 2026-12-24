@@ -385,10 +385,22 @@ function Get-NormalizedInboxName {
 }
 
 # 版本号比较：6.7.3 与 6.7.10 必须按数值比（字符串比较会把 6.7.10 判得更小）。
+# 五段式（如 11.6.1.1.15）[version] 解析不了，改为逐段数值比，避免字符串序把 .15 判成比 .9 旧。
 # 解析不出的（带 -beta 之类）退回序数比较，只求稳定、不抛错。
 function Compare-ScriptVersion {
     param([string]$Left, [string]$Right)
     if (-not $Left -or -not $Right) { return 0 }
+    if ($Left -match '^\d+(\.\d+)*$' -and $Right -match '^\d+(\.\d+)*$') {
+        $la = $Left.Split('.'); $ra = $Right.Split('.')
+        $n = [Math]::Max($la.Length, $ra.Length)
+        for ($i = 0; $i -lt $n; $i++) {
+            $x = 0; $y = 0
+            if ($i -lt $la.Length) { $x = [int]$la[$i] }
+            if ($i -lt $ra.Length) { $y = [int]$ra[$i] }
+            if ($x -ne $y) { if ($x -lt $y) { return -1 } else { return 1 } }
+        }
+        return 0
+    }
     $lv = $null
     $rv = $null
     try { $lv = [version]$Left } catch { }
