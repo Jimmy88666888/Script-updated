@@ -886,12 +886,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const phase = (Date.now() % RAINBOW_PERIOD) / RAINBOW_PERIOD;
         const p = (phase * 100).toFixed(1) + '%';
         const isVert = /^vertical/.test(String(titleEl.style.writingMode || ''));
-        const multi = !!(titleEl._etsColGroups && titleEl._etsColGroups.length);
-        // 双列：外层只有染字层（单层 position），组内药丸底固定不动；单列：外层两层，第 1 层流动、第 2 层固定
-        const pos = multi
-            ? (isVert ? `0% ${p}` : `${p} 0%`)
-            : (isVert ? `0% ${p}, 0% 0%` : `${p} 0%, 0% 0%`);
-        titleEl.style.setProperty('background-position', pos, 'important');
+        titleEl.style.setProperty('background-position', isVert ? `0% ${p}, 0% 0%` : `${p} 0%, 0% 0%`, 'important');
     }
     function ensureRainbowTicker() {
         if (rainbowTimer) return;
@@ -8624,7 +8619,6 @@ generic: [
         if (!titleEl) return;
         while (titleEl.firstChild) titleEl.removeChild(titleEl.firstChild);
         layoutColsMode = false;
-        try { titleEl._etsColGroups = []; } catch (e) {}
         // 主/副列共用同一份有效布局判定（含副标），长数字/日期号/外文命中即整段横排，左右一致
         const isVert = effectiveLayout(displayText(title, episode)) === 'vertical';
         if (config.compactEp !== false) {
