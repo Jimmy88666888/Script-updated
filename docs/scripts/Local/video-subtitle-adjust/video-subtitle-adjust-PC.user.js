@@ -12,7 +12,6 @@
 // @changelog   2026-12-23 11.6.1.1.20 排除滑块设置面板（slider-container）与 VIP 入口/会员副标题（vipentrance、member-subtitle）；弹幕设置面板标题整行判为标签，不再当成字幕
 // @changelog   2026-12-23 11.6.1.1.19 镜像观察/显示日志补充候选层标签、父链 class 与 outerHTML，便于定位被误选的非字幕层
 // @changelog   2026-12-23 11.6.1.1.18 排除片头预热/海报遮罩层（preplay-layer、kui-layer、poster、cover-layer），不再被当成字幕层
-// @changelog   2026-12-23 11.6.1.1.17 弹幕/评论/聊天/消息层在候选节点收集阶段即剔除，早于打分与接管，堵住评论类节点漏进字幕池的口子
 
 
 
@@ -1662,13 +1661,14 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         try { return (typeof GM_info === 'object' && GM_info && GM_info.script && GM_info.script.version) || ''; } catch (e) { return ''; }
     }
 
-    function vsaExportBackup() {
+    // 打包当前真实已保存的配置（读油猴存储，不是面板默认值）；云存储上传也用它
+    function vsaBackupPayload() {
         let raw = null;
         try { raw = (typeof GM_getValue === 'function' ? GM_getValue(STORAGE_KEY, null) : null) || localStorage.getItem(STORAGE_KEY); } catch (e) {}
         let cfg = null;
         try { cfg = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : null; } catch (e) { cfg = null; }
         if (!cfg) cfg = Object.assign({}, config);
-        const payload = {
+        return {
             __backup: true,
             script: BACKUP_SCRIPT,
             version: vsaBackupVersion(),
@@ -1676,7 +1676,24 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             data: cfg,
             sites: siteOverrides || {},
         };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    }
+
+    // 应用一份备份文本（文件导入与云恢复共用）：整份覆盖配置后刷新页面
+    function vsaApplyBackupText(text) {
+        const obj = JSON.parse(text);
+        const data = (obj && obj.__backup && obj.data) ? obj.data : obj;
+        if (!data || typeof data !== 'object') throw new Error('bad');
+        config = Object.assign({}, DEFAULTS, data, { perSite: config.perSite });
+        if (obj && obj.sites && typeof obj.sites === 'object') {
+            siteOverrides = obj.sites;
+            writeSiteOverrides(siteOverrides);
+        }
+        saveConfig();
+        return true;
+    }
+
+    function vsaExportBackup() {
+        const blob = new Blob([JSON.stringify(vsaBackupPayload(), null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1692,15 +1709,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
             try {
-                const obj = JSON.parse(ev.target.result);
-                const data = (obj && obj.__backup && obj.data) ? obj.data : obj;
-                if (!data || typeof data !== 'object') throw new Error('bad');
-                config = Object.assign({}, DEFAULTS, data, { perSite: config.perSite });
-                if (obj && obj.sites && typeof obj.sites === 'object') {
-                    siteOverrides = obj.sites;
-                    writeSiteOverrides(siteOverrides);
-                }
-                saveConfig();
+                vsaApplyBackupText(ev.target.result);
                 toast('已恢复配置，页面将刷新生效');
                 setTimeout(() => location.reload(), 600);
             } catch (err) {
@@ -1709,6 +1718,63 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         };
         reader.readAsText(file);
         e.target.value = '';
+    }
+
+    // ============ 云存储（WebDAV 直传，v11.6.1.1.22）============
+    // 与「多引擎搜索」同一套做法：只认一个支持 PUT/GET 的地址（坚果云 WebDAV 的文件链接等），
+    // 用户名 / 口令走 Basic 认证；键名特意不带 video_subtitle_adjust 前缀，口令不会被顺手导出。
+    const CLOUD_SYNC_KEY = 'vsa_cloud_sync';
+
+    function vsaCloudRead() {
+        const s = { url: '', user: '', pass: '' };
+        try {
+            let raw = null;
+            try { raw = (typeof GM_getValue === 'function' ? GM_getValue(CLOUD_SYNC_KEY, null) : null); } catch (e) {}
+            if (!raw) raw = localStorage.getItem(CLOUD_SYNC_KEY);
+            const o = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : null;
+            if (o && typeof o === 'object') {
+                s.url = String(o.url || '');
+                s.user = String(o.user || '');
+                s.pass = String(o.pass || '');
+            }
+        } catch (e) {}
+        return s;
+    }
+
+    function vsaCloudWrite(url, user, pass) {
+        const raw = JSON.stringify({ url: url || '', user: user || '', pass: pass || '' });
+        try { if (typeof GM_setValue === 'function') GM_setValue(CLOUD_SYNC_KEY, raw); } catch (e) {}
+        try { localStorage.setItem(CLOUD_SYNC_KEY, raw); } catch (e) {}
+    }
+
+    function vsaCloudB64(str) {
+        try { return btoa(unescape(encodeURIComponent(String(str || '')))); }
+        catch (e) { try { return btoa(String(str || '')); } catch (e2) { return ''; } }
+    }
+
+    // GM_xmlhttpRequest 包一层：带超时与失败原因，绕开页面 CSP 对跨域请求的限制
+    function vsaCloudReq(opts) {
+        return new Promise(function (resolve) {
+            if (typeof GM_xmlhttpRequest !== 'function') { resolve({ ok: false, err: '当前管理器未开放跨站请求' }); return; }
+            try {
+                GM_xmlhttpRequest({
+                    method: opts.method || 'GET',
+                    url: opts.url,
+                    headers: opts.headers || {},
+                    data: opts.data,
+                    timeout: 20000,
+                    onload: function (r) { resolve({ ok: r.status >= 200 && r.status < 300, status: r.status, data: r.responseText || '' }); },
+                    onerror: function () { resolve({ ok: false, err: '网络错误' }); },
+                    ontimeout: function () { resolve({ ok: false, err: '超时' }); }
+                });
+            } catch (e) { resolve({ ok: false, err: '请求失败' }); }
+        });
+    }
+
+    function vsaCloudHeaders(user, pass) {
+        const h = { 'Content-Type': 'application/json; charset=utf-8' };
+        if (user) h.Authorization = 'Basic ' + vsaCloudB64(user + ':' + pass);
+        return h;
     }
 
     function vsaVisible(el) {
@@ -7291,6 +7357,18 @@ aa-videoplayer .vjs-text-track-cue > div,
                         <button type="button" id="vsa-restore">恢复配置</button>
                     </div>
                     <input type="file" id="vsa-backup-input" accept=".json" style="display:none">
+                    <div class="vsa-subhead" style="margin-top:10px">云存储（WebDAV 直传）</div>
+                    <p class="vsa-hint">填一个支持读取和写入的地址，例如坚果云 WebDAV 的文件链接；口令只存本机，不会写进备份文件。</p>
+                    <input type="text" id="vsa-sync-url" placeholder="https://dav.jianguoyun.com/dav/backup/subtitle.json" spellcheck="false">
+                    <div class="vsa-actions">
+                        <input type="text" id="vsa-sync-user" placeholder="用户名" spellcheck="false">
+                        <input type="password" id="vsa-sync-pass" placeholder="口令">
+                    </div>
+                    <div class="vsa-actions">
+                        <button type="button" id="vsa-cloud-up">上传到云</button>
+                        <button type="button" id="vsa-cloud-down">从云恢复</button>
+                    </div>
+                    <p class="vsa-hint" id="vsa-cloud-status" style="min-height:1.2em"></p>
                     <div class="vsa-hotkeys">
                         <div class="vsa-subhead">快捷键列表</div>
                         <ul class="vsa-hk-list">
@@ -7520,6 +7598,10 @@ aa-videoplayer .vjs-text-track-cue > div,
 #${PANEL_ID} input[type="text"], #${PANEL_ID} input[type="password"] {
     width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid #444;
     background: #111; color: #eee; font-size: 12px;
+}
+/* 云存储那一行里的两个输入框平分宽度，长地址不把面板撑开 */
+#${PANEL_ID} .vsa-actions > input[type="text"], #${PANEL_ID} .vsa-actions > input[type="password"] {
+    flex: 1 1 0; min-width: 0; width: auto;
 }
 #${PANEL_ID} #vsa-querystat { margin-left: auto; font-size: 11px; color: #8d8d8d; }
 #${PANEL_ID} #vsa-oslist {
@@ -7988,6 +8070,68 @@ aa-videoplayer .vjs-text-track-cue > div,
         const backupInput = panelEl.querySelector('#vsa-backup-input');
         if (restoreBtn && backupInput) restoreBtn.onclick = () => backupInput.click();
         if (backupInput) backupInput.onchange = (e) => vsaImportBackupFile(e);
+
+        // 云存储（WebDAV）：地址 + 用户名 + 口令，上传 / 恢复都用整份备份包
+        const cloudStatusEl = panelEl.querySelector('#vsa-cloud-status');
+        const sayCloud = (msg) => { if (cloudStatusEl) cloudStatusEl.textContent = msg || ''; };
+        const syncUrlEl = panelEl.querySelector('#vsa-sync-url');
+        const syncUserEl = panelEl.querySelector('#vsa-sync-user');
+        const syncPassEl = panelEl.querySelector('#vsa-sync-pass');
+        const syncSaved = vsaCloudRead();
+        if (syncUrlEl) syncUrlEl.value = syncSaved.url;
+        if (syncUserEl) syncUserEl.value = syncSaved.user;
+        if (syncPassEl) syncPassEl.value = syncSaved.pass;
+        const syncFields = () => ({
+            url: syncUrlEl ? syncUrlEl.value.trim() : '',
+            user: syncUserEl ? syncUserEl.value.trim() : '',
+            pass: syncPassEl ? syncPassEl.value : ''
+        });
+        const saveSyncCfg = () => {
+            const f = syncFields();
+            vsaCloudWrite(f.url, f.user, f.pass);
+        };
+        [syncUrlEl, syncUserEl, syncPassEl].forEach((inp) => {
+            if (inp) inp.addEventListener('change', saveSyncCfg);
+        });
+
+        const cloudUpBtn = panelEl.querySelector('#vsa-cloud-up');
+        if (cloudUpBtn) {
+            cloudUpBtn.onclick = () => {
+                saveSyncCfg();
+                const f = syncFields();
+                if (!/^https?:\/\//i.test(f.url)) { sayCloud('请先填写云存储地址'); return; }
+                cloudUpBtn.disabled = true;
+                sayCloud('正在上传…');
+                vsaCloudReq({ method: 'PUT', url: f.url, headers: vsaCloudHeaders(f.user, f.pass), data: JSON.stringify(vsaBackupPayload(), null, 2) }).then(function (r) {
+                    cloudUpBtn.disabled = false;
+                    if (r.ok) sayCloud('已上传 ' + new Date().toLocaleTimeString());
+                    else sayCloud('上传失败：' + (r.status ? 'HTTP ' + r.status : (r.err || '')));
+                });
+            };
+        }
+        const cloudDownBtn = panelEl.querySelector('#vsa-cloud-down');
+        if (cloudDownBtn) {
+            cloudDownBtn.onclick = () => {
+                saveSyncCfg();
+                const f = syncFields();
+                if (!/^https?:\/\//i.test(f.url)) { sayCloud('请先填写云存储地址'); return; }
+                cloudDownBtn.disabled = true;
+                sayCloud('正在读取云端配置…');
+                const bust = f.url + (f.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+                vsaCloudReq({ method: 'GET', url: bust, headers: vsaCloudHeaders(f.user, f.pass) }).then(function (r) {
+                    cloudDownBtn.disabled = false;
+                    if (!r.ok) { sayCloud('读取失败：' + (r.status ? 'HTTP ' + r.status : (r.err || ''))); return; }
+                    try {
+                        vsaApplyBackupText(r.data);
+                        sayCloud('已恢复，即将刷新…');
+                        toast('已从云恢复配置，页面将刷新生效');
+                        setTimeout(() => location.reload(), 600);
+                    } catch (err) {
+                        sayCloud('云端备份无效');
+                    }
+                });
+            };
+        }
         // 切语言时这几个节点的文字要按当前语言重取（它们在 I18N_DYN_SEL 里，不走静态扫描）
         try {
             panelEl.__vsaI18nRefresh = function () {
