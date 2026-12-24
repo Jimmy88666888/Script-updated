@@ -15,7 +15,6 @@
 // @changelog   2026-12-23 12.7.0.1.16 同步 PC 排除规则：弹幕/评论/消息层、预热遮罩、滑块面板与 VIP 入口副标题整枝剔除；弹幕设置标题判为标签；优酷字幕层只认自家前缀
 // @changelog   2026-12-23 12.7.0.1.15 合并两条改动线：未适配播放器分支(NPlayer/CK/Ali·Prism/TC/Mui/Chimee/Fluid/Vidstack)与全屏壳识别 + 站点白名单与软硬字幕判断(西方流媒体/苹果CMS/空壳层与 textTrack 探测)
 // @changelog   2026-12-23 12.7.0.1.14 加强硬/软字幕判断：扩展播放器字幕层选择器与 textTrack/空壳层探测；软迹象优先；DRM 跨域采样 blocked 不再直接判硬字幕
-// @changelog   2026-12-23 12.7.0.1.13 默认 customHosts 白名单写入独播库/多瑙/7喜/胖子/泥巴/老地方及西方流媒体
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22ring%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22bar%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c4b5fd%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23ring%29%22%20stroke-width%3D%222.2%22/%3E%20%3C%21--%20subtitle%20bars%20--%3E%20%3Crect%20x%3D%2214%22%20y%3D%2216%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.95%22/%3E%20%3Crect%20x%3D%2218%22%20y%3D%2225%22%20width%3D%2228%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22url%28%23bar%29%22%20opacity%3D%220.7%22/%3E%20%3C%21--%20big%20%E5%AD%97%20--%3E%20%3Ctext%20x%3D%2232%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2222%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%AD%97%3C/text%3E%20%3C/svg%3E
@@ -7199,6 +7198,18 @@ aa-videoplayer .vjs-text-track-cue > div,
                     <button type="button" id="vsa-restore">恢复配置</button>
                 </div>
                 <input type="file" id="vsa-backup-input" accept=".json" style="display:none">
+                <div class="vsa-subhead" style="margin-top:10px">云存储（WebDAV 直传）</div>
+                <p class="vsa-hint">填一个支持读取和写入的地址，例如坚果云 WebDAV 的文件链接；口令只存本机，不会写进备份文件。</p>
+                <input type="text" id="vsa-sync-url" placeholder="https://dav.jianguoyun.com/dav/backup/subtitle.json" spellcheck="false">
+                <div class="vsa-actions">
+                    <input type="text" id="vsa-sync-user" placeholder="用户名" spellcheck="false">
+                    <input type="password" id="vsa-sync-pass" placeholder="口令">
+                </div>
+                <div class="vsa-actions">
+                    <button type="button" id="vsa-cloud-up">上传到云</button>
+                    <button type="button" id="vsa-cloud-down">从云恢复</button>
+                </div>
+                <p class="vsa-hint" id="vsa-cloud-status" style="min-height:1.2em"></p>
                 <p class="vsa-hint">${IS_MOBILE ? '手机操作：点悬浮按钮打开面板，拖动按钮可换位置。' : '快捷键：' + config.hotkeyPanel + ' 面板 · ' + config.hotkeyToggle + ' 开关样式'}<br>
                 已适配：B站 / YouTube / 爱奇艺 / 优酷 / 腾讯 / 芒果 / 西瓜 / Tubi / OnDemandChina / 酷播及 DPlayer·Video.js 等。<br>硬字幕是烧进画面的文字，CSS 调不到；面板顶部会标出当前是硬字幕还是软字幕。</p>
 
@@ -7387,6 +7398,10 @@ aa-videoplayer .vjs-text-track-cue > div,
 #${PANEL_ID} input[type="text"], #${PANEL_ID} input[type="password"] {
     width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid #444;
     background: #111; color: #eee; font-size: 12px;
+}
+/* 云存储那一行里的两个输入框平分宽度，长地址不把面板撑开 */
+#${PANEL_ID} .vsa-actions > input[type="text"], #${PANEL_ID} .vsa-actions > input[type="password"] {
+    flex: 1 1 0; min-width: 0; width: auto;
 }
 #${PANEL_ID} #vsa-querystat { margin-left: auto; font-size: 11px; color: #8d8d8d; }
 #${PANEL_ID} #vsa-oslist {
@@ -7868,6 +7883,68 @@ aa-videoplayer .vjs-text-track-cue > div,
         const backupInput = panelEl.querySelector('#vsa-backup-input');
         if (restoreBtn && backupInput) restoreBtn.onclick = () => backupInput.click();
         if (backupInput) backupInput.onchange = (e) => vsaImportBackupFile(e);
+
+        // 云存储（WebDAV）：地址 + 用户名 + 口令，上传 / 恢复都用整份备份包
+        const cloudStatusEl = panelEl.querySelector('#vsa-cloud-status');
+        const sayCloud = (msg) => { if (cloudStatusEl) cloudStatusEl.textContent = msg || ''; };
+        const syncUrlEl = panelEl.querySelector('#vsa-sync-url');
+        const syncUserEl = panelEl.querySelector('#vsa-sync-user');
+        const syncPassEl = panelEl.querySelector('#vsa-sync-pass');
+        const syncSaved = vsaCloudRead();
+        if (syncUrlEl) syncUrlEl.value = syncSaved.url;
+        if (syncUserEl) syncUserEl.value = syncSaved.user;
+        if (syncPassEl) syncPassEl.value = syncSaved.pass;
+        const syncFields = () => ({
+            url: syncUrlEl ? syncUrlEl.value.trim() : '',
+            user: syncUserEl ? syncUserEl.value.trim() : '',
+            pass: syncPassEl ? syncPassEl.value : ''
+        });
+        const saveSyncCfg = () => {
+            const f = syncFields();
+            vsaCloudWrite(f.url, f.user, f.pass);
+        };
+        [syncUrlEl, syncUserEl, syncPassEl].forEach((inp) => {
+            if (inp) inp.addEventListener('change', saveSyncCfg);
+        });
+
+        const cloudUpBtn = panelEl.querySelector('#vsa-cloud-up');
+        if (cloudUpBtn) {
+            cloudUpBtn.onclick = () => {
+                saveSyncCfg();
+                const f = syncFields();
+                if (!/^https?:\/\//i.test(f.url)) { sayCloud('请先填写云存储地址'); return; }
+                cloudUpBtn.disabled = true;
+                sayCloud('正在上传…');
+                vsaCloudReq({ method: 'PUT', url: f.url, headers: vsaCloudHeaders(f.user, f.pass), data: JSON.stringify(vsaBackupPayload(), null, 2) }).then(function (r) {
+                    cloudUpBtn.disabled = false;
+                    if (r.ok) sayCloud('已上传 ' + new Date().toLocaleTimeString());
+                    else sayCloud('上传失败：' + (r.status ? 'HTTP ' + r.status : (r.err || '')));
+                });
+            };
+        }
+        const cloudDownBtn = panelEl.querySelector('#vsa-cloud-down');
+        if (cloudDownBtn) {
+            cloudDownBtn.onclick = () => {
+                saveSyncCfg();
+                const f = syncFields();
+                if (!/^https?:\/\//i.test(f.url)) { sayCloud('请先填写云存储地址'); return; }
+                cloudDownBtn.disabled = true;
+                sayCloud('正在读取云端配置…');
+                const bust = f.url + (f.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+                vsaCloudReq({ method: 'GET', url: bust, headers: vsaCloudHeaders(f.user, f.pass) }).then(function (r) {
+                    cloudDownBtn.disabled = false;
+                    if (!r.ok) { sayCloud('读取失败：' + (r.status ? 'HTTP ' + r.status : (r.err || ''))); return; }
+                    try {
+                        vsaApplyBackupText(r.data);
+                        sayCloud('已恢复，即将刷新…');
+                        toast('已从云恢复配置，页面将刷新生效');
+                        setTimeout(() => location.reload(), 600);
+                    } catch (err) {
+                        sayCloud('云端备份无效');
+                    }
+                });
+            };
+        }
         maybeAutoSearch();
         // 面板建好后立刻判一次（异步采样，不挡面板展开）
         detectSubType();

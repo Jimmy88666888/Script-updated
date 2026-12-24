@@ -4,17 +4,17 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.7.0
+// @version      11.2.0.8.0
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.2.0.8.0 新增云存储（与多引擎脚本同一套 WebDAV 直传）：面板「云存储」折叠组填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部设置；口令只存本机、不写进备份文件
 // @changelog   2026-12-24 11.2.0.7.0 面板改版：「仅对本站生效」移到首位，通用设置改为每条单列；「网页也显示时钟」→「网页时钟」、「网页/内嵌视频显示」→「内嵌视频」、「底部多时区条」→「贴底」、位置分组「播放窗口非全屏」→「内嵌视频」；内嵌字号与炫彩渐变字移入「计时器字体」
 // @changelog   2026-12-24 11.2.0.6.0 网页悬浮时钟、底部多时区条、网页内嵌视频时间条不再按有无视频/全屏/短视频站/页面分工自动隐藏，全部只由面板勾选框决定；移除「页面/播放窗口分工」开关
 // @changelog   2026-12-24 11.2.0.5.0 底部多时区条新增左/中/右独立对齐调节，在面板「计时器位置」分组内可选
 // @changelog   2026-12-24 11.2.0.4.0 PC 新增「仅对本站生效」开关：勾选后所有设置按主域名独立保存、互不影响，不勾选则全局通用；勾选瞬间把当前配置复制到本站
-// @changelog   2026-12-24 11.2.0.3.9 识别 YouTube 影院（theater）模式，不再误判为伪全屏叠顶部时间条；放宽 Instagram Reel 路径识别（/用户名/reel、/tv、/share），短视频站非全屏由底部时间条承接
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -460,6 +460,24 @@
             "b.reset": "重置",
             "b.backup": "备份配置",
             "b.restore": "恢复配置",
+            "b.cloudUp": "上传到云",
+            "b.cloudDown": "从云恢复",
+            "cloud.title": "云存储（WebDAV 直传）",
+            "cloud.hint": "填一个支持读取和写入的地址，例如坚果云 WebDAV 的文件链接；口令只存本机，不会写进备份文件。",
+            "cloud.urlPh": "https://dav.jianguoyun.com/dav/backup/clock.json",
+            "cloud.userPh": "用户名",
+            "cloud.passPh": "口令",
+            "cloud.needUrl": "请先填写云存储地址",
+            "cloud.uploading": "正在上传…",
+            "cloud.uploaded": "已上传",
+            "cloud.uploadFail": "上传失败：",
+            "cloud.loading": "正在读取云端配置…",
+            "cloud.loadFail": "读取失败：",
+            "cloud.restored": "已恢复 {n} 项设置，页面将刷新生效",
+            "cloud.bad": "云端备份无效",
+            "cloud.noXhr": "脚本管理器未开放跨站请求",
+            "cloud.netErr": "网络错误",
+            "cloud.timeout": "超时",
             "tips.default": "Tips：点击保存记住设置",
             "tips.saved": "Tips：保存成功！",
             "tips.savedAgain": "Tips：再次保存成功！",
@@ -605,6 +623,24 @@
             "b.reset": "Reset",
             "b.backup": "Export config",
             "b.restore": "Import config",
+            "b.cloudUp": "Upload to cloud",
+            "b.cloudDown": "Restore from cloud",
+            "cloud.title": "Cloud storage (direct WebDAV)",
+            "cloud.hint": "Enter a URL that supports reading and writing, e.g. a 坚果云 WebDAV file link; the password stays on this device and is never written into backups.",
+            "cloud.urlPh": "https://dav.jianguoyun.com/dav/backup/clock.json",
+            "cloud.userPh": "Username",
+            "cloud.passPh": "Password",
+            "cloud.needUrl": "Fill in the cloud storage URL first",
+            "cloud.uploading": "Uploading…",
+            "cloud.uploaded": "Uploaded",
+            "cloud.uploadFail": "Upload failed: ",
+            "cloud.loading": "Loading from the cloud…",
+            "cloud.loadFail": "Load failed: ",
+            "cloud.restored": "Restored {n} settings, reloading…",
+            "cloud.bad": "The cloud backup is invalid",
+            "cloud.noXhr": "This userscript manager does not allow cross-site requests",
+            "cloud.netErr": "Network error",
+            "cloud.timeout": "Timed out",
             "tips.default": "Tips: click Save to keep your settings",
             "tips.saved": "Tips: saved!",
             "tips.savedAgain": "Tips: saved again!",
@@ -762,6 +798,24 @@
             "b.reset": "Réinitialiser",
             "b.backup": "Exporter la config",
             "b.restore": "Importer la config",
+            "b.cloudUp": "Envoyer vers le cloud",
+            "b.cloudDown": "Restaurer depuis le cloud",
+            "cloud.title": "Stockage cloud (WebDAV direct)",
+            "cloud.hint": "Indiquez une URL lisible et inscriptible, p. ex. un fichier WebDAV 坚果云 ; le mot de passe reste sur cet appareil et n’est jamais écrit dans les sauvegardes.",
+            "cloud.urlPh": "https://dav.jianguoyun.com/dav/backup/clock.json",
+            "cloud.userPh": "Utilisateur",
+            "cloud.passPh": "Mot de passe",
+            "cloud.needUrl": "Indiquez d’abord l’URL du stockage cloud",
+            "cloud.uploading": "Envoi…",
+            "cloud.uploaded": "Envoyé",
+            "cloud.uploadFail": "Échec de l’envoi : ",
+            "cloud.loading": "Lecture de la configuration cloud…",
+            "cloud.loadFail": "Échec de la lecture : ",
+            "cloud.restored": "{n} réglages restaurés, rechargement…",
+            "cloud.bad": "La sauvegarde cloud est invalide",
+            "cloud.noXhr": "Ce gestionnaire de scripts n’autorise pas les requêtes intersites",
+            "cloud.netErr": "Erreur réseau",
+            "cloud.timeout": "Délai dépassé",
             "tips.default": "Astuce : cliquez sur Enregistrer pour garder vos réglages",
             "tips.saved": "Astuce : enregistré !",
             "tips.savedAgain": "Astuce : enregistré à nouveau !",
@@ -1596,6 +1650,31 @@
             margin-top: 4px;
             line-height: 1.4;
         }
+        /* 云存储：地址/用户名/口令各占一行，按钮与「备份配置」同款 */
+        #vts-cloud input[type="text"], #vts-cloud input[type="password"] {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            margin: 4px 0;
+            padding: 4px 6px;
+            border: 1px solid #c7c7c7;
+            border-radius: 4px;
+            background: rgba(255,255,255,.9);
+            color: #222;
+            font-size: 12px;
+        }
+        #vts-cloud input[type="button"] {
+            margin: 4px 6px 0 0;
+            padding: 0 10px;
+            min-width: 88px;
+            height: 28px;
+            border: 1px solid #c7c7c7;
+            border-radius: 4px;
+            background: rgba(255,255,255,.9);
+            color: #222;
+            cursor: pointer;
+        }
+        #vts-cloud-status { word-break: break-all; }
         ${IS_MOBILE ? `
         /* 手机上：控件给足点击高度，输入框 16px 起（iOS 小于 16px 聚焦会放大整页） */
         #vts-close-btn {
@@ -1757,6 +1836,18 @@
                 class="vts-opacity-input-number" step="1" min="0" max="255" value="255"><br>
             <label title="整体透明度(范围0-1,可以为小数)" data-i18n="c.global" data-i18n-title="c.global.t">全局透明度💬：</label><input type="number" name="opacity" id="vts-opacity"
                 class="vts-input-number" step="0.05" min="0" max="1" value="0.85"><br>
+        </details>
+    </div>
+    <div id="vts-cloud">
+        <details class="vts-fieldset">
+            <summary class="vts-fieldset-title" data-i18n="cloud.title">云存储（WebDAV 直传）</summary>
+            <div class="vts-hint" data-i18n="cloud.hint">填一个支持读取和写入的地址，例如坚果云 WebDAV 的文件链接；口令只存本机，不会写进备份文件。</div>
+            <input type="text" id="vts-sync-url" placeholder="https://dav.jianguoyun.com/dav/backup/clock.json" data-i18n-ph="cloud.urlPh" spellcheck="false">
+            <input type="text" id="vts-sync-user" placeholder="用户名" data-i18n-ph="cloud.userPh" spellcheck="false">
+            <input type="password" id="vts-sync-pass" placeholder="口令" data-i18n-ph="cloud.passPh">
+            <input id="vts-cloud-up" type="button" value="上传到云" data-i18n-value="b.cloudUp">
+            <input id="vts-cloud-down" type="button" value="从云恢复" data-i18n-value="b.cloudDown">
+            <div class="vts-hint" id="vts-cloud-status" style="min-height:1em"></div>
         </details>
     </div>
     <div id="vts-submit">
@@ -2374,15 +2465,30 @@
     }
 
     function vtsExportBackup() {
+        var pack = vtsCollectBackupData();
+        if (!pack.n) { alert(vfcT("alert.noBackup")); return; }
+        vtsDownloadJson(vtsBackupEnvelope("full", pack.data), "fullscreen-clock-backup-" + Date.now() + ".json");
+        alert(vfcTf("alert.exported", pack.n));
+    }
+
+    function vtsCollectBackupData() {
         var data = {};
         var n = 0;
         BACKUP_KEYS.forEach(function (k) {
             var v = vtsGet(k);
             if (v !== undefined && v !== null && v !== "") { data[k] = v; n++; }
         });
-        if (!n) { alert(vfcT("alert.noBackup")); return; }
-        vtsDownloadJson(vtsBackupEnvelope("full", data), "fullscreen-clock-backup-" + Date.now() + ".json");
-        alert(vfcTf("alert.exported", n));
+        return { data: data, n: n };
+    }
+
+    function vtsApplyBackupData(data) {
+        if (!data || typeof data !== "object") throw new Error("bad");
+        var n = 0;
+        BACKUP_KEYS.forEach(function (k) {
+            if (Object.prototype.hasOwnProperty.call(data, k)) { vtsSet(k, data[k]); n++; }
+        });
+        if (!n) throw new Error("empty");
+        return n;
     }
 
     function vtsImportBackupFile(e) {
@@ -2393,12 +2499,7 @@
             try {
                 var obj = JSON.parse(ev.target.result);
                 var data = (obj && obj.__backup && obj.data) ? obj.data : obj;
-                if (!data || typeof data !== "object") throw new Error("bad");
-                var n = 0;
-                BACKUP_KEYS.forEach(function (k) {
-                    if (Object.prototype.hasOwnProperty.call(data, k)) { vtsSet(k, data[k]); n++; }
-                });
-                if (!n) throw new Error("empty");
+                var n = vtsApplyBackupData(data);
                 alert(vfcTf("alert.restored", n));
                 location.reload();
             } catch (err) {
@@ -2407,6 +2508,63 @@
         };
         reader.readAsText(file);
         e.target.value = "";
+    }
+
+    // ============ 云存储（WebDAV 直传，v11.2.0.8.0）============
+    // 与「多引擎搜索」同一套做法：只认一个支持 PUT/GET 的地址（坚果云 WebDAV 的文件链接等），
+    // 用户名 / 口令走 Basic 认证；三项单独存固定键（不随「仅对本站生效」分站），口令不进备份文件。
+    var CLOUD_SYNC_KEY = "vt_cloud_sync";
+
+    function vtsCloudRead() {
+        var s = { url: "", user: "", pass: "" };
+        try {
+            var raw = null;
+            try { if (typeof GM_getValue === "function") raw = GM_getValue(CLOUD_SYNC_KEY); } catch (e) {}
+            if (!raw) raw = localStorage.getItem(CLOUD_SYNC_KEY);
+            var o = raw ? (typeof raw === "string" ? JSON.parse(raw) : raw) : null;
+            if (o && typeof o === "object") {
+                s.url = String(o.url || "");
+                s.user = String(o.user || "");
+                s.pass = String(o.pass || "");
+            }
+        } catch (e) {}
+        return s;
+    }
+
+    function vtsCloudWrite(url, user, pass) {
+        var raw = JSON.stringify({ url: url || "", user: user || "", pass: pass || "" });
+        try { if (typeof GM_setValue === "function") GM_setValue(CLOUD_SYNC_KEY, raw); } catch (e) {}
+        try { localStorage.setItem(CLOUD_SYNC_KEY, raw); } catch (e) {}
+    }
+
+    function vtsCloudB64(str) {
+        try { return btoa(unescape(encodeURIComponent(String(str || "")))); }
+        catch (e) { try { return btoa(String(str || "")); } catch (e2) { return ""; } }
+    }
+
+    // GM_xmlhttpRequest 包一层：带超时与失败原因，绕开页面 CSP 对跨域请求的限制
+    function vtsCloudReq(opts) {
+        return new Promise(function (resolve) {
+            if (typeof GM_xmlhttpRequest !== "function") { resolve({ ok: false, err: vfcT("cloud.noXhr") }); return; }
+            try {
+                GM_xmlhttpRequest({
+                    method: opts.method || "GET",
+                    url: opts.url,
+                    headers: opts.headers || {},
+                    data: opts.data,
+                    timeout: 20000,
+                    onload: function (r) { resolve({ ok: r.status >= 200 && r.status < 300, status: r.status, data: r.responseText || "" }); },
+                    onerror: function () { resolve({ ok: false, err: vfcT("cloud.netErr") }); },
+                    ontimeout: function () { resolve({ ok: false, err: vfcT("cloud.timeout") }); }
+                });
+            } catch (e) { resolve({ ok: false, err: vfcT("cloud.netErr") }); }
+        });
+    }
+
+    function vtsCloudHeaders(user, pass) {
+        var h = { "Content-Type": "application/json; charset=utf-8" };
+        if (user) h.Authorization = "Basic " + vtsCloudB64(user + ":" + pass);
+        return h;
     }
 
     // 取消按钮
