@@ -406,51 +406,75 @@ function __mkMPanel(key, titleText) {
 
     // Your code here...
     // let timerInterval = 0;
-    let fullShow = GM_getValue("fullShow");
-    let hideTimeBar = GM_getValue("hideTimeBar");
-    let showSecond = GM_getValue("showSecond");
-    let pos = GM_getValue("pos");//左(0)、中(1)、右(2)
-    let pos_top_space = GM_getValue("pos_top");//标签和顶部的距离
-    let pos_transverse_space = GM_getValue("pos_transverse");//标签左右偏移
-    let pos_page = GM_getValue("pos_page");//非全屏(播放窗口)对齐：左0/中1/右2
-    let pos_top_page = GM_getValue("pos_top_page");//非全屏顶部距离
-    let pos_transverse_page = GM_getValue("pos_transverse_page");//非全屏左右偏移
-    let bottom_pos = GM_getValue("bottom_pos");//底部多时区条水平对齐：左0/中1/右2
-    let topFont = GM_getValue("top_font");//v12.2.0.2.7：顶端基准字号，其余四档按它等比派生
+    // ============ 「仅对本站生效」：按主域名给设置键加命名空间 ============
+    function vtsMainHost() {
+        try {
+            var host = location.hostname || "";
+            var parts = host.split(".");
+            if (parts.length <= 2) return host || "__local__";
+            var TWO_LEVEL_TLDS = ["com.cn","net.cn","org.cn","gov.cn","edu.cn","ac.cn","co.uk","gov.uk","org.uk","ac.uk","com.hk","net.hk","org.hk","co.jp","ne.jp","or.jp","co.kr","com.tw","net.tw","org.tw","com.sg","com.au","net.au","org.au","com.ca","com.de","com.fr","com.es","com.it","com.nl","co.ru","com.in","com.br"];
+            var tail2 = parts.slice(-2).join(".");
+            var use3 = TWO_LEVEL_TLDS.indexOf(tail2) !== -1;
+            return use3 ? parts.slice(-3).join(".") : tail2;
+        } catch (e) { return "__local__"; }
+    }
+    // 默认不勾选：旧版本若存过 true，这里一次性归零（只做一次，之后仍可手动勾选；本站已存的配置不删）
+    try {
+        if (GM_getValue("per_site_default_off") !== true) {
+            if (GM_getValue("per_site") !== undefined) GM_setValue("per_site", false);
+            GM_setValue("per_site_default_off", true);
+        }
+    } catch (e) {}
+    var perSite = (GM_getValue("per_site") === true || GM_getValue("per_site") === "true");
+    function vtsNsKey(key) { return perSite ? ("vt@" + vtsMainHost() + "::" + key) : key; }
+    function vtsGet(key) { return GM_getValue(vtsNsKey(key)); }
+    function vtsSet(key, val) { GM_setValue(vtsNsKey(key), val); }
+
+    let fullShow = vtsGet("fullShow");
+    let hideTimeBar = vtsGet("hideTimeBar");
+    let showSecond = vtsGet("showSecond");
+    let pos = vtsGet("pos");//左(0)、中(1)、右(2)
+    let pos_top_space = vtsGet("pos_top");//标签和顶部的距离
+    let pos_transverse_space = vtsGet("pos_transverse");//标签左右偏移
+    let pos_page = vtsGet("pos_page");//非全屏(播放窗口)对齐：左0/中1/右2
+    let pos_top_page = vtsGet("pos_top_page");//非全屏顶部距离
+    let pos_transverse_page = vtsGet("pos_transverse_page");//非全屏左右偏移
+    let bottom_pos = vtsGet("bottom_pos");//底部多时区条水平对齐：左0/中1/右2
+    let topFont = vtsGet("top_font");//v12.2.0.2.7：顶端基准字号，其余四档按它等比派生
     let fontSize_min, fontSize_small, fontSize_medium, fontSize_large, fontSize_max;//由 topFont 派生（min/small/medium/large/max）
-    let fontStyle = GM_getValue("font_style");//字体样式
-    let fontColor = GM_getValue("font_color");//字体颜色
-    let bgColor = GM_getValue("bg_color");//背景颜色
-    let barOpacity = GM_getValue("bar_opacity");//时间标签整体透明度
-    let timeOffset = GM_getValue("time_offset");//时间偏移
-    let showStroke = GM_getValue("show_stroke");//启用字体描边，和背景色互斥
-    let strokeColor = GM_getValue("stroke_color");//描边颜色
-    let multiZone = GM_getValue("multi_zone");//多时区列表，每行：时区ID 显示名
-    let webClock = GM_getValue("web_clock");//网页上也显示悬浮时钟
-    let inlineShow = GM_getValue("inline_show");//0.6.18：网页/内嵌视频（含 Reels/Shorts、首页 feed）也显示时间条
-    let pageFontSize = GM_getValue("page_font");//网页悬浮时钟独立字号（无视频普通页面，0=自动）
-    let pageWindowFont = GM_getValue("page_window_font");//非全屏播放窗口时间条字号（0=自动）
-    let bottomFontSize = GM_getValue("bottom_font");//0.6.19：底部多时区条独立字号（0=自动，沿用「较小」字号并封顶）
-    let bottomBarOn = GM_getValue("bottom_bar");//页面底部多时区时间条
-    let zoneSplit = GM_getValue("zone_split");//页面/播放窗口分工：底部条只占页面，顶部条只占全屏/播放窗口
-    let cycleDwell = GM_getValue("cycle_dwell");//中部分类每条停留显示秒数
-    let cycleGap = GM_getValue("cycle_gap");//两条分类之间的空窗间隔秒数
-    let showPreview = GM_getValue("show_preview");//独立信息页（新标签页集中展示各时区各类型）
-    let rainbowText = GM_getValue("rainbow_text");//炫彩渐变字（v1.0.1）
-    let rainbowStyle = GM_getValue("rainbow_style");//渐变配色：rainbow/neon/aurora/sunset/gold
-    let weatherShow = GM_getValue("show_weather");//显示实时天气
-    let weatherCity = GM_getValue("weather_city");//天气固定城市（留空则跟随时区城市）
-    let showDate = GM_getValue("show_date");//显示日期（年-月-日）
-    let showWeekday = GM_getValue("show_weekday");//显示星期
-    let showLunar = GM_getValue("show_lunar");//显示农历（北京时间）
-    let showFestival = GM_getValue("show_festival");//v12.2.0：节日（公历 / 农历，地区跟随天气城市）
-    let showTerm = GM_getValue("show_term");//v12.2.0：二十四节气
-    let showFu = GM_getValue("show_fu");//v12.2.0：数九 / 数伏
-    let hideZoneName = GM_getValue("hide_zone_name");//多时区隐藏城市/时区名称，只保留时间日期等
-    let onlineFont = GM_getValue("online_font");//允许联网加载在线字体
-    let fontCssSource = GM_getValue("font_css_source");//在线字体CSS源
-    let fontCustom = GM_getValue("font_custom");//自定义字体名（本机已装字体，排在字族最前）
-    let fontCustomCss = GM_getValue("font_custom_css");//自定义字体CSS地址
+    let fontStyle = vtsGet("font_style");//字体样式
+    let fontColor = vtsGet("font_color");//字体颜色
+    let bgColor = vtsGet("bg_color");//背景颜色
+    let barOpacity = vtsGet("bar_opacity");//时间标签整体透明度
+    let timeOffset = vtsGet("time_offset");//时间偏移
+    let showStroke = vtsGet("show_stroke");//启用字体描边，和背景色互斥
+    let strokeColor = vtsGet("stroke_color");//描边颜色
+    let multiZone = vtsGet("multi_zone");//多时区列表，每行：时区ID 显示名
+    let webClock = vtsGet("web_clock");//网页上也显示悬浮时钟
+    let inlineShow = vtsGet("inline_show");//0.6.18：网页/内嵌视频（含 Reels/Shorts、首页 feed）也显示时间条
+    let pageFontSize = vtsGet("page_font");//网页悬浮时钟独立字号（无视频普通页面，0=自动）
+    let pageWindowFont = vtsGet("page_window_font");//非全屏播放窗口时间条字号（0=自动）
+    let bottomFontSize = vtsGet("bottom_font");//0.6.19：底部多时区条独立字号（0=自动，沿用「较小」字号并封顶）
+    let bottomBarOn = vtsGet("bottom_bar");//页面底部多时区时间条
+    let zoneSplit = vtsGet("zone_split");//页面/播放窗口分工：底部条只占页面，顶部条只占全屏/播放窗口
+    let cycleDwell = vtsGet("cycle_dwell");//中部分类每条停留显示秒数
+    let cycleGap = vtsGet("cycle_gap");//两条分类之间的空窗间隔秒数
+    let showPreview = vtsGet("show_preview");//独立信息页（新标签页集中展示各时区各类型）
+    let rainbowText = vtsGet("rainbow_text");//炫彩渐变字（v1.0.1）
+    let rainbowStyle = vtsGet("rainbow_style");//渐变配色：rainbow/neon/aurora/sunset/gold
+    let weatherShow = vtsGet("show_weather");//显示实时天气
+    let weatherCity = vtsGet("weather_city");//天气固定城市（留空则跟随时区城市）
+    let showDate = vtsGet("show_date");//显示日期（年-月-日）
+    let showWeekday = vtsGet("show_weekday");//显示星期
+    let showLunar = vtsGet("show_lunar");//显示农历（北京时间）
+    let showFestival = vtsGet("show_festival");//v12.2.0：节日（公历 / 农历，地区跟随天气城市）
+    let showTerm = vtsGet("show_term");//v12.2.0：二十四节气
+    let showFu = vtsGet("show_fu");//v12.2.0：数九 / 数伏
+    let hideZoneName = vtsGet("hide_zone_name");//多时区隐藏城市/时区名称，只保留时间日期等
+    let onlineFont = vtsGet("online_font");//允许联网加载在线字体
+    let fontCssSource = vtsGet("font_css_source");//在线字体CSS源
+    let fontCustom = vtsGet("font_custom");//自定义字体名（本机已装字体，排在字族最前）
+    let fontCustomCss = vtsGet("font_custom_css");//自定义字体CSS地址
     // ===== 面板语言：中(zh) / EN / FR =====
     // 只翻译面板自有文案（设置项、按钮、提示、时区列表标签、快捷键清单）；
     // 时钟显示内容（时间、日期、农历、天气、时区名）一律不翻译。
@@ -476,6 +500,8 @@ function __mkMPanel(key, titleText) {
             "title": "设置",
             "g.legend": "通用设置",
             "g.fullOnly": "仅全屏时显示",
+            "g.perSite": "仅对本站生效💬",
+            "g.perSite.t": "勾选后所有设置只在当前网站（按主域名）独立保存，不影响其他网站；不勾选则全部设置通用。勾选瞬间会把当前设置复制一份到本站，之后互不影响",
             "g.hideBar": "隐藏时间条",
             "g.seconds": "显示秒",
             "g.stroke": "显示虚影💬",
@@ -640,6 +666,8 @@ function __mkMPanel(key, titleText) {
             "title": "Settings",
             "g.legend": "General",
             "g.fullOnly": "Only in fullscreen",
+            "g.perSite": "Apply to this site only💬",
+            "g.perSite.t": "When on, all settings are stored independently for the current site (by main domain) and do not affect other sites; off keeps everything global. On enabling, current settings are copied to this site, after which they stay independent",
             "g.hideBar": "Hide time bar",
             "g.seconds": "Show seconds",
             "g.stroke": "Show glow💬",
@@ -792,6 +820,8 @@ function __mkMPanel(key, titleText) {
             "title": "Réglages",
             "g.legend": "Général",
             "g.fullOnly": "Seulement en plein écran",
+            "g.perSite": "Appliquer à ce site uniquement💬",
+            "g.perSite.t": "Activé : tous les réglages sont enregistrés indépendamment pour le site actuel (domaine principal) et n'affectent pas les autres sites ; désactivé, tout est global. À l'activation, les réglages actuels sont copiés vers ce site, ensuite ils restent indépendants",
             "g.hideBar": "Masquer la barre d’heure",
             "g.seconds": "Afficher les secondes",
             "g.stroke": "Afficher le halo💬",
@@ -1127,11 +1157,11 @@ function __mkMPanel(key, titleText) {
         vfcApplyLang();
     }
 //     if(pos == undefined){
-//         GM_setValue("pos",2);
+//         vtsSet("pos",2);
 //         pos = 2;
 //     }
 //     if(pos_top_space == undefined){
-//         GM_setValue("pos_top",10);
+//         vtsSet("pos_top",10);
 //         pos_top_space = 10;
 //     }
     // ---- 本版默认样式：黄字 + 白色发光虚影 + 半透明 + 大字号 ----
@@ -1319,7 +1349,7 @@ function __mkMPanel(key, titleText) {
 
     // 兼容旧版：未存顶端基准时，沿用旧的 medium 档作为基准
     if (topFont == undefined || topFont === null) {
-        var legacyMedium = GM_getValue("medium_font");
+        var legacyMedium = vtsGet("medium_font");
         topFont = (legacyMedium != undefined) ? legacyMedium : DEFAULT_FONT_SIZES.medium;
     }
     topFont = Math.max(9, Math.min(99, Math.round(Number(topFont) || DEFAULT_FONT_SIZES.medium)));
@@ -1373,12 +1403,12 @@ function __mkMPanel(key, titleText) {
         topFont = DEFAULT_FONT_SIZES.medium;
         var _fsInit = deriveFontSizes(topFont);
         fontSize_min = _fsInit.min; fontSize_small = _fsInit.small; fontSize_medium = _fsInit.medium; fontSize_large = _fsInit.large; fontSize_max = _fsInit.max;
-        GM_setValue("font_color", fontColor);
-        GM_setValue("stroke_color", strokeColor);
-        GM_setValue("bg_color", bgColor);
-        GM_setValue("bar_opacity", barOpacity);
-        GM_setValue("show_stroke", showStroke);
-        GM_setValue("top_font", topFont);
+        vtsSet("font_color", fontColor);
+        vtsSet("stroke_color", strokeColor);
+        vtsSet("bg_color", bgColor);
+        vtsSet("bar_opacity", barOpacity);
+        vtsSet("show_stroke", showStroke);
+        vtsSet("top_font", topFont);
         GM_setValue(STYLE_VERSION_TAG, true);
     }
 
@@ -1731,6 +1761,7 @@ function __mkMPanel(key, titleText) {
     <div id="vts-general">
         <fieldset class="vts-fieldset">
             <legend data-i18n="g.legend">通用设置</legend>
+            <label class="vts-check" title="勾选后所有设置只在当前网站（按主域名）独立保存，不影响其他网站；不勾选则全部设置通用。勾选瞬间会把当前设置复制一份到本站，之后互不影响" data-i18n-title="g.perSite.t"><input type="checkbox" name="per-site" id="vts-general-check16"> <span data-i18n="g.perSite">仅对本站生效💬</span></label>
             <label class="vts-check"><input type="checkbox" name="show-full-screen" id="vts-general-check0"> <span data-i18n="g.fullOnly">仅全屏时显示</span></label>
             <label class="vts-check"><input type="checkbox" name="hide-time-bar" id="vts-general-check1"> <span data-i18n="g.hideBar">隐藏时间条</span></label>
             <label class="vts-check"><input type="checkbox" name="show-second" id="vts-general-check2"> <span data-i18n="g.seconds">显示秒</span></label>
@@ -1894,6 +1925,7 @@ function __mkMPanel(key, titleText) {
         document.body.appendChild(rootBox);
         // 添加事件
         settingBox.querySelector("#vts-general-check0").addEventListener("change",function(){radioChange(this.checked,'check')});
+settingBox.querySelector("#vts-general-check16").addEventListener("change",function(){radioChange(this.checked,'persite')});
         settingBox.querySelector("#vts-general-check1").addEventListener("change",function(){radioChange(this.checked,'hidetimebar')});
         settingBox.querySelector("#vts-general-check2").addEventListener("change",function(){radioChange(this.checked,'showSecond')});
         settingBox.querySelector("#vts-general-check3").addEventListener("change",function(){radioChange(this.checked,'show-stroke')});
@@ -2004,6 +2036,7 @@ function __mkMPanel(key, titleText) {
     // 初始化设置界面
     function initSetting() {
         settingBox.querySelector("#vts-general-check0").checked = fullShow;
+        settingBox.querySelector("#vts-general-check16").checked = perSite;
         settingBox.querySelector("#vts-general-check1").checked = hideTimeBar;
         settingBox.querySelector("#vts-general-check2").checked = showSecond;
         settingBox.querySelector("#vts-general-check3").checked = showStroke;
@@ -2316,6 +2349,21 @@ function __mkMPanel(key, titleText) {
             inlineShow = params;
             settingBox.querySelector("#vts-save").classList.remove("disable");
         }
+        if (type=="persite") {
+            var nextPerSite = (params === true || params === "true");
+            if (nextPerSite && !perSite) {
+                // 勾选瞬间：把当前通用侧真实存储的配置复制一份到本站命名空间，之后本站独立
+                var nsPrefix = "vt@" + vtsMainHost() + "::";
+                BACKUP_KEYS.forEach(function (k) {
+                    var cur = GM_getValue(k);
+                    if (cur !== undefined && cur !== null) GM_setValue(nsPrefix + k, cur);
+                });
+            }
+            perSite = nextPerSite;
+            // 开关本身存通用命名空间，跨站都能看到并切换；取消勾选时本站数据保留、不主动删除
+            GM_setValue("per_site", nextPerSite);
+            settingBox.querySelector("#vts-save").classList.remove("disable");
+        }
         if (type=="pagefont") {
             var pageFsVal = Number(params);
             if (isNaN(pageFsVal) || pageFsVal < 0 || pageFsVal > 99) {
@@ -2373,52 +2421,53 @@ function __mkMPanel(key, titleText) {
 
     // 保存按钮
     function vtsSaveSetting() {
-        GM_setValue("fullShow",fullShow);
-        GM_setValue("hideTimeBar",hideTimeBar);
-        GM_setValue("showSecond",showSecond);
-        GM_setValue("show_stroke",showStroke);
-        GM_setValue("web_clock",webClock);
-        GM_setValue("inline_show",inlineShow);
-        GM_setValue("page_font",pageFontSize);
-        GM_setValue("bottom_font",bottomFontSize);
-        GM_setValue("bottom_bar",bottomBarOn);
-        GM_setValue("zone_split",zoneSplit);
-        GM_setValue("cycle_dwell",cycleDwell);
-        GM_setValue("cycle_gap",cycleGap);
-        GM_setValue("show_preview",showPreview);
-        GM_setValue("show_weather",weatherShow);
-        GM_setValue("weather_city",weatherCity);
-        GM_setValue("show_date",showDate);
-        GM_setValue("show_weekday",showWeekday);
-        GM_setValue("show_lunar",showLunar);
-        GM_setValue("show_festival",showFestival);
-        GM_setValue("show_term",showTerm);
-        GM_setValue("show_fu",showFu);
-        GM_setValue("hide_zone_name",hideZoneName);
-        GM_setValue("multi_zone",multiZone);
-        GM_setValue("pos",pos);
-        GM_setValue("pos_top",pos_top_space);
-        GM_setValue("pos_transverse",pos_transverse_space);
-        GM_setValue("pos_page",pos_page);
-        GM_setValue("pos_top_page",pos_top_page);
-        GM_setValue("pos_transverse_page",pos_transverse_page);
-        GM_setValue("bottom_pos",bottom_pos);
-        GM_setValue("page_window_font",pageWindowFont);
-        GM_setValue("top_font",topFont);
+        GM_setValue("per_site", perSite);
+        vtsSet("fullShow",fullShow);
+        vtsSet("hideTimeBar",hideTimeBar);
+        vtsSet("showSecond",showSecond);
+        vtsSet("show_stroke",showStroke);
+        vtsSet("web_clock",webClock);
+        vtsSet("inline_show",inlineShow);
+        vtsSet("page_font",pageFontSize);
+        vtsSet("bottom_font",bottomFontSize);
+        vtsSet("bottom_bar",bottomBarOn);
+        vtsSet("zone_split",zoneSplit);
+        vtsSet("cycle_dwell",cycleDwell);
+        vtsSet("cycle_gap",cycleGap);
+        vtsSet("show_preview",showPreview);
+        vtsSet("show_weather",weatherShow);
+        vtsSet("weather_city",weatherCity);
+        vtsSet("show_date",showDate);
+        vtsSet("show_weekday",showWeekday);
+        vtsSet("show_lunar",showLunar);
+        vtsSet("show_festival",showFestival);
+        vtsSet("show_term",showTerm);
+        vtsSet("show_fu",showFu);
+        vtsSet("hide_zone_name",hideZoneName);
+        vtsSet("multi_zone",multiZone);
+        vtsSet("pos",pos);
+        vtsSet("pos_top",pos_top_space);
+        vtsSet("pos_transverse",pos_transverse_space);
+        vtsSet("pos_page",pos_page);
+        vtsSet("pos_top_page",pos_top_page);
+        vtsSet("pos_transverse_page",pos_transverse_page);
+        vtsSet("bottom_pos",bottom_pos);
+        vtsSet("page_window_font",pageWindowFont);
+        vtsSet("top_font",topFont);
 
-        GM_setValue("font_color",fontColor);
-        GM_setValue("font_style",fontStyle);
-        GM_setValue("online_font",onlineFont);
-        GM_setValue("font_css_source",fontCssSource);
-        GM_setValue("font_custom",fontCustom);
-        GM_setValue("font_custom_css",fontCustomCss);
-        GM_setValue("bg_color",bgColor);
-        GM_setValue("bar_opacity",barOpacity);
+        vtsSet("font_color",fontColor);
+        vtsSet("font_style",fontStyle);
+        vtsSet("online_font",onlineFont);
+        vtsSet("font_css_source",fontCssSource);
+        vtsSet("font_custom",fontCustom);
+        vtsSet("font_custom_css",fontCustomCss);
+        vtsSet("bg_color",bgColor);
+        vtsSet("bar_opacity",barOpacity);
 
-        GM_setValue("time_offset",timeOffset);
-        GM_setValue("stroke_color",strokeColor);
-        GM_setValue("rainbow_text",rainbowText);
-        GM_setValue("rainbow_style",rainbowStyle);
+        vtsSet("time_offset",timeOffset);
+        vtsSet("stroke_color",strokeColor);
+        vtsSet("rainbow_text",rainbowText);
+        vtsSet("rainbow_style",rainbowStyle);
 
         //fontSize = document.querySelector("#vts-font-size-number").value;
         // fontStyle = document.querySelector("#vts-font-style-name").value;
@@ -2459,7 +2508,7 @@ function __mkMPanel(key, titleText) {
         var data = {};
         var n = 0;
         BACKUP_KEYS.forEach(function (k) {
-            var v = GM_getValue(k);
+            var v = vtsGet(k);
             if (v !== undefined && v !== null && v !== "") { data[k] = v; n++; }
         });
         if (!n) { alert(vfcT("alert.noBackup")); return; }
@@ -2478,7 +2527,7 @@ function __mkMPanel(key, titleText) {
                 if (!data || typeof data !== "object") throw new Error("bad");
                 var n = 0;
                 BACKUP_KEYS.forEach(function (k) {
-                    if (Object.prototype.hasOwnProperty.call(data, k)) { GM_setValue(k, data[k]); n++; }
+                    if (Object.prototype.hasOwnProperty.call(data, k)) { vtsSet(k, data[k]); n++; }
                 });
                 if (!n) throw new Error("empty");
                 alert(vfcTf("alert.restored", n));
@@ -2541,7 +2590,7 @@ function __mkMPanel(key, titleText) {
         rainbowStyle = "rainbow";
         weatherShow = true;
         weatherCity = "";
-        try { GM_setValue("weather_city", ""); } catch (e) {}
+        try { vtsSet("weather_city", ""); } catch (e) {}
         showDate = true;
         showWeekday = true;
         showLunar = true;
@@ -2551,6 +2600,9 @@ function __mkMPanel(key, titleText) {
         hideZoneName = false;
         multiZone = DEFAULT_ZONE_LIST;
         zoneCache.raw = null;
+        // 重置也回到「默认不勾选」的全局模式（本站已存的配置保留，不主动删除）
+        perSite = false;
+        try { GM_setValue("per_site", false); } catch (e) {}
 
         initSetting();
         vfcSetTips("reset");
@@ -3989,7 +4041,7 @@ function __mkMPanel(key, titleText) {
         const next = String(value == null ? "" : value).trim();
         if (next === weatherCity) return;
         weatherCity = next;
-        GM_setValue("weather_city", weatherCity);
+        vtsSet("weather_city", weatherCity);
         delete weatherState[WEATHER_CUSTOM_KEY];
         weatherLastCheck = 0;
         refreshWeather(true);
