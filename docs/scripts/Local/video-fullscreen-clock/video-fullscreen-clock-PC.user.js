@@ -2470,6 +2470,8 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // 供底部多时区条判断是否在页面隐藏；顶部时间条仍以 isFullscreen() 为准。
     function isPlayerFullscreen() {
         if (isFullscreen()) return true;
+        // 短视频/信息流站点：视频铺满视口是常态，不据此判为伪全屏；非真全屏一律按页面态处理
+        if (isShortVideoSite()) return false;
         try {
             const vw = window.innerWidth || document.documentElement.clientWidth || 0;
             const vh = window.innerHeight || document.documentElement.clientHeight || 0;

@@ -2571,6 +2571,8 @@ function __mkMPanel(key, titleText) {
     // 供底部多时区条判断是否在页面隐藏；顶部时间条仍以 isFullscreen() 为准。
     function isPlayerFullscreen() {
         if (isFullscreen()) return true;
+        // 短视频/信息流站点：视频铺满视口是常态，不据此判为伪全屏；非真全屏一律按页面态处理
+        if (isShortVideoSite()) return false;
         try {
             const vw = window.innerWidth || document.documentElement.clientWidth || 0;
             const vh = window.innerHeight || document.documentElement.clientHeight || 0;
@@ -2838,7 +2840,9 @@ function __mkMPanel(key, titleText) {
             return;
         }
         // 0.6.18：非全屏时由「网页/内嵌视频显示」决定（首页 feed、Reels、Shorts 等内嵌视频都算）
-        const shouldHide = hideTimeBar === true || (fs === false && (fullShow === true || inlineShow === false));
+        // 短视频/信息流站点：非全屏不在视频上叠时间条，时间改由底部条承接；全屏仍显示
+        const shortSite = isShortVideoSite();
+        const shouldHide = hideTimeBar === true || (fs === false && (fullShow === true || inlineShow === false || shortSite));
         if (shouldHide) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             timeBar.__vtPlaced = false;
@@ -3974,8 +3978,8 @@ function __mkMPanel(key, titleText) {
 
     function updatePageClock(text, videoVisible) {
         if (!document.body) return;
-        // 关闭该功能、视频上已有时间条、处于全屏、用户已手动隐藏时间条、或设置窗口打开时，都不显示网页时钟
-        if (!webClock || videoVisible || isFullscreen() || hideTimeBar || isPipActive() || document.getElementById("vt-setting-shadow")) {
+        // 关闭该功能、视频上已有时间条、处于全屏、用户已手动隐藏时间条、短视频站（时间走底部条）、画中画、或设置窗口打开时，都不显示网页时钟
+        if (!webClock || videoVisible || isFullscreen() || hideTimeBar || isPipActive() || isShortVideoSite() || document.getElementById("vt-setting-shadow")) {
             if (pageClock) pageClock.style.display = "none";
             return;
         }
@@ -4303,10 +4307,11 @@ function __mkMPanel(key, titleText) {
         const fs = !!isFullscreen();
         // v12.2.0.2.14：底部多时区条只在普通页面显示，标准全屏或站内伪全屏都隐藏
         const pfs = !!isPlayerFullscreen();
-        // 有播放窗口（视频）时底部常驻条隐藏，时间只留在播放器上
+        // 有播放窗口（视频）时底部常驻条隐藏，时间只留在播放器上；短视频站例外，仍由底部条承接
         const hasVideo = !!document.querySelector('video');
-        // 页面常驻底栏：无播放窗口时才显示
-        if (off || pfs || hasVideo) {
+        const hideByVideo = hasVideo && !isShortVideoSite();
+        // 页面常驻底栏：无播放窗口时才显示（短视频站除外）
+        if (off || pfs || hideByVideo) {
             if (bottomBarEl) bottomBarEl.style.display = "none";
         } else {
             paintBottomBar(getBottomBarEl(), date, bottomBarEl);
