@@ -415,6 +415,7 @@ function __mkMPanel(key, titleText) {
     let pos_page = GM_getValue("pos_page");//非全屏(播放窗口)对齐：左0/中1/右2
     let pos_top_page = GM_getValue("pos_top_page");//非全屏顶部距离
     let pos_transverse_page = GM_getValue("pos_transverse_page");//非全屏左右偏移
+    let bottom_pos = GM_getValue("bottom_pos");//底部多时区条水平对齐：左0/中1/右2
     let topFont = GM_getValue("top_font");//v12.2.0.2.7：顶端基准字号，其余四档按它等比派生
     let fontSize_min, fontSize_small, fontSize_medium, fontSize_large, fontSize_max;//由 topFont 派生（min/small/medium/large/max）
     let fontStyle = GM_getValue("font_style");//字体样式

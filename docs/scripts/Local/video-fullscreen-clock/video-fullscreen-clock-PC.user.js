@@ -255,6 +255,7 @@
     let pos_page = vtsGet("pos_page");//非全屏(播放窗口)对齐：左0/中1/右2
     let pos_top_page = vtsGet("pos_top_page");//非全屏顶部距离
     let pos_transverse_page = vtsGet("pos_transverse_page");//非全屏左右偏移
+    let bottom_pos = vtsGet("bottom_pos");//底部多时区条水平对齐：左0/中1/右2
     let pageWindowFont = vtsGet("page_window_font");//非全屏播放窗口时间条字号（0=自动）
     let topFont = vtsGet("top_font");//v11.2.0.2.7：顶端基准字号，其余四档按它等比派生
     let fontSize_min, fontSize_small, fontSize_medium, fontSize_large, fontSize_max;//由 topFont 派生（min/small/medium/large/max）
@@ -382,6 +383,7 @@ let zoneSplit = vtsGet("zone_split");//v1.1.0：页面/播放窗口分工——�
             "p.transverse": "左右偏移：",
             "p.fs": "全屏 / 页面全屏",
             "p.page": "播放窗口非全屏",
+            "p.bottomBar": "底部多时区条",
             "p.pageTop": "顶部距离：",
             "p.pageTransverse": "左右偏移：",
             "f.pageWindow": "非全屏字号💬：",
@@ -540,6 +542,7 @@ let zoneSplit = vtsGet("zone_split");//v1.1.0：页面/播放窗口分工——�
             "p.transverse": "Horizontal offset:",
             "p.fs": "Fullscreen / page fullscreen",
             "p.page": "Player window (non-fullscreen)",
+            "p.bottomBar": "Bottom multi-zone bar",
             "p.pageTop": "Top offset:",
             "p.pageTransverse": "Horizontal offset:",
             "f.pageWindow": "Non-fullscreen size💬:",
@@ -686,6 +689,7 @@ let zoneSplit = vtsGet("zone_split");//v1.1.0：页面/播放窗口分工——�
             "p.transverse": "Décalage horizontal :",
             "p.fs": "Plein écran / plein écran page",
             "p.page": "Fenêtre lecture (hors plein écran)",
+            "p.bottomBar": "Barre multi-fuseaux du bas",
             "p.pageTop": "Décalage vers le haut :",
             "p.pageTransverse": "Décalage horizontal :",
             "f.pageWindow": "Taille hors plein écran💬 :",
@@ -1137,6 +1141,7 @@ let zoneSplit = vtsGet("zone_split");//v1.1.0：页面/播放窗口分工——�
     pos_top_page = (pos_top_page == undefined)? Number(pos_top_space) : Number(pos_top_page);
     pos_transverse_page = (pos_transverse_page == undefined)? Number(pos_transverse_space) : Number(pos_transverse_space);
     pageWindowFont = (pageWindowFont == undefined)? 0 : Number(pageWindowFont);
+    bottom_pos = (bottom_pos == undefined)? 1 : Number(bottom_pos);
 
     // 兼容旧版：未存顶端基准时，沿用旧的 medium 档作为基准
     if (topFont == undefined || topFont === null) {
@@ -1707,6 +1712,12 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
                 <br><label data-i18n="f.pageWindow" data-i18n-title="f.pageWindow.t">非全屏字号💬：</label><input type="number" id="vts-page-window-font"
                     class="vts-input-number" min="0" max="99" value="0">
             </div>
+            <div class="vts-subgroup">
+                <div class="vts-subgroup-title" data-i18n="p.bottomBar">底部多时区条</div>
+                <input type="radio" name="timer-position-bottom" id="vts-pos-bottom-radio0"><label data-i18n="p.left">左</label>
+                <input type="radio" name="timer-position-bottom" id="vts-pos-bottom-radio1"><label data-i18n="p.center">中</label>
+                <input type="radio" name="timer-position-bottom" id="vts-pos-bottom-radio2"><label data-i18n="p.right">右</label>
+            </div>
         </details>
     </div>
     <div id="vts-font">
@@ -1803,6 +1814,9 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         settingBox.querySelector("#vts-pos-page-radio0").addEventListener("change",function(){radioChange(0,'radio-page')});
         settingBox.querySelector("#vts-pos-page-radio1").addEventListener("change",function(){radioChange(1,'radio-page')});
         settingBox.querySelector("#vts-pos-page-radio2").addEventListener("change",function(){radioChange(2,'radio-page')});
+        settingBox.querySelector("#vts-pos-bottom-radio0").addEventListener("change",function(){radioChange(0,'radio-bottom')});
+        settingBox.querySelector("#vts-pos-bottom-radio1").addEventListener("change",function(){radioChange(1,'radio-bottom')});
+        settingBox.querySelector("#vts-pos-bottom-radio2").addEventListener("change",function(){radioChange(2,'radio-bottom')});
         settingBox.querySelector("#vts-pos-top-page").addEventListener("input",function(){radioChange(this.value,'top-page')});
         settingBox.querySelector("#vts-pos-transverse-page").addEventListener("input",function(){radioChange(this.value,'transverse-page')});
         settingBox.querySelector("#vts-page-window-font").addEventListener("input",function(){radioChange(this.value,'pagewindowfont')});
@@ -1944,6 +1958,16 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             default:
                 settingBox.querySelector("#vts-pos-page-radio2").checked = true;
         }
+        switch (bottom_pos) {
+            case 0:
+                settingBox.querySelector("#vts-pos-bottom-radio0").checked = true;
+                break;
+            case 2:
+                settingBox.querySelector("#vts-pos-bottom-radio2").checked = true;
+                break;
+            default:
+                settingBox.querySelector("#vts-pos-bottom-radio1").checked = true;
+        }
         settingBox.querySelector("#vts-pos-top-page").value = pos_top_page;
         settingBox.querySelector("#vts-pos-transverse-page").value = pos_transverse_page;
         settingBox.querySelector("#vts-page-window-font").value = pageWindowFont;
@@ -2070,6 +2094,11 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         }
         if(type=="radio-page") {
             pos_page = params;
+        }
+        if(type=="radio-bottom") {
+            bottom_pos = params;
+            try { updateBottomBar(new Date()); } catch (e) {}
+            settingBox.querySelector("#vts-save").classList.remove("disable");
         }
         if(type=="font-style") {
             fontStyle = params;
@@ -2301,6 +2330,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         vtsSet("pos_page",pos_page);
         vtsSet("pos_top_page",pos_top_page);
         vtsSet("pos_transverse_page",pos_transverse_page);
+        vtsSet("bottom_pos",bottom_pos);
         vtsSet("page_window_font",pageWindowFont);
         vtsSet("top_font",topFont);
 
@@ -2328,7 +2358,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","pos_page","pos_top_page","pos_transverse_page","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","page_window_font","bottom_font","bottom_bar","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","show_preview"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","pos_page","pos_top_page","pos_transverse_page","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","page_window_font","bottom_font","bottom_bar","bottom_pos","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","zone_split","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","show_preview"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2407,6 +2437,7 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         pos_page = 2;
         pos_top_page = 14;
         pos_transverse_page = 0;
+        bottom_pos = 1;
         pageWindowFont = 0;
         topFont = DEFAULT_FONT_SIZES.medium;
         var _fsReset = deriveFontSizes(topFont);
@@ -3996,7 +4027,14 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
     // ---- 页面底部多时区时间条 ----
     let bottomBarEl = null;
     let fsBottomBarEl = null;
+    function bottomAlign() {
+        var a = Number(bottom_pos);
+        if (a === 0) return { justify: "flex-start", textAlign: "left" };
+        if (a === 2) return { justify: "flex-end", textAlign: "right" };
+        return { justify: "center", textAlign: "center" };
+    }
     function bottomBarCssText() {
+        var al = bottomAlign();
         return [
             "position: fixed",
             "left: 0",
@@ -4008,13 +4046,13 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
             IS_MOBILE ? "padding: 2px 10px calc(4px + " + SAFE_BOTTOM + ")" : "padding: 2px 14px 3px",
             "display: flex",
             "flex-wrap: nowrap",
-            "justify-content: center",
+            "justify-content: " + al.justify,
             "align-items: baseline",
             IS_MOBILE ? "column-gap: 8px" : "column-gap: 14px",
             "line-height: 1.3em",
             "letter-spacing: 0.5px",
             "user-select: none",
-            "text-align: center"
+            "text-align: " + al.textAlign
         ].join(";") + ";";
     }
     function getBottomBarEl() {
@@ -4246,6 +4284,9 @@ zoneSplit = (zoneSplit == undefined)?true:zoneSplit;
         if (!bar) return;
         renderZoneBlocks(bar, date);
         if (bar.style.display !== "flex") bar.style.display = "flex";
+        var al = bottomAlign();
+        bar.style.justifyContent = al.justify;
+        bar.style.textAlign = al.textAlign;
         // v1.0.3：底部条背景固定纯透明，不跟全局「背景色 / 背景透明度」，样式签名也不再包含 bgColor
         const sig = [fontColor, barOpacity, fontStyle, fontCustom, onlineFont ? 1 : 0,
             showStroke ? 1 : 0, strokeColor, fontSize_small, bottomFontSize,
