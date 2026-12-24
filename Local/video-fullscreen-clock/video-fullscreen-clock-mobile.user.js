@@ -4,17 +4,17 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.7.0
+// @version      12.2.0.8.0
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-24 12.2.0.7.0 新增云存储（与多引擎脚本同一套 WebDAV 直传）：面板「云存储」折叠组填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部设置；口令只存本机、不写进备份文件
+// @changelog   2026-12-24 12.2.0.8.0 合并 12.2.0.6.4 那条线（贴底条钉住视口 / 取消短视频站强制隐藏 / 内嵌视频条修复）并新增云存储：面板「云存储」折叠组填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部设置；口令只存本机、不写进备份文件
+// @changelog   2026-12-24 12.2.0.6.4 贴底时间条改为始终钉在屏幕视口底边：挂 documentElement + !important 样式 + visualViewport 校正，不随网页滚动
+// @changelog   2026-12-24 12.2.0.6.3 取消抖音/TikTok/Shorts 等短视频站对顶部时间条的强制隐藏，是否显示完全由「内嵌视频」开关决定
+// @changelog   2026-12-24 12.2.0.6.2 修复内嵌视频时间条不显示：尊重「内嵌视频」开关，不再手机端强制仅全屏才挂顶部条；短视频站非全屏仍走贴底条
 // @changelog   2026-12-24 12.2.0.6.1 修复全屏不显示时间：时间条挂入 fullscreenElement、提高 z-index；手机端贴底条仅在真全屏时隐藏（伪全屏仍贴底兜底），避免「滑到网页底才看到时间」
-// @changelog   2026-12-24 12.2.0.6.0 面板改版与电脑版对齐：通用设置每条单列；「网页也显示时钟」→「网页时钟」、「网页/内嵌视频显示」→「内嵌视频」、「底部多时区条」→「贴底」、位置分组「播放窗口非全屏」→「内嵌视频」；内嵌字号与炫彩渐变字移入「计时器字体」
-// @changelog   2026-12-24 12.2.0.5.0 底部多时区条新增左/中/右独立对齐调节，在面板「计时器位置」分组内可选
-// @changelog   2026-12-24 12.2.0.4.0 手机端规则对齐：仅全屏显示顶部时间条，其余页面（含短视频站、普通视频页）统一由底部时间条承接；识别 YouTube 影院模式、放宽 Instagram Reel/TV/分享链路径；补齐页面/播放窗口分工链路
 
 // @author       Jackson Smith
 // @match        *://*/*
@@ -3189,8 +3189,14 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             return;
         }
-        // 手机端规则：顶端时间条只在全屏显示；其余页面（含短视频站、普通视频页）一律隐藏，时间统一由底部条承接
-        const shouldHide = hideTimeBar === true || fs === false;
+        // 显示规则（与设置面板一致）：
+        // - hideTimeBar：全局隐藏
+        // - fullShow：勾选后仅全屏/伪全屏显示
+        // - inlineShow：关闭后内嵌/非全屏播放窗口不挂顶部条
+        // 不再对抖音/TikTok/Shorts 等站点单独强制隐藏，全部交由上述开关决定
+        var shouldHide = hideTimeBar === true;
+        if (!shouldHide && fullShow && !fs) shouldHide = true;
+        if (!shouldHide && !fs && !inlineShow) shouldHide = true;
         if (shouldHide) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
             timeBar.__vtPlaced = false;
@@ -4378,11 +4384,44 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
     // ---- 页面底部多时区时间条 ----
     let bottomBarEl = null;
     let fsBottomBarEl = null;
+    let bottomBarStyleEl = null;
     function bottomAlign() {
         var a = Number(bottom_pos);
         if (a === 0) return { justify: "flex-start", textAlign: "left" };
         if (a === 2) return { justify: "flex-end", textAlign: "right" };
         return { justify: "center", textAlign: "center" };
+    }
+    // 用 stylesheet + !important 钉死贴底，避免站点全局样式把 fixed 冲掉
+    function ensureBottomBarStyle() {
+        if (bottomBarStyleEl && document.contains(bottomBarStyleEl)) return bottomBarStyleEl;
+        bottomBarStyleEl = document.createElement("style");
+        bottomBarStyleEl.id = "vt-bottom-zones-style";
+        bottomBarStyleEl.textContent = [
+            "#vt-bottom-zones, #vt-bottom-zones-fs {",
+            "  position: fixed !important;",
+            "  left: 0 !important;",
+            "  right: 0 !important;",
+            "  bottom: 0 !important;",
+            "  top: auto !important;",
+            "  margin: 0 !important;",
+            "  z-index: 2147483000 !important;",
+            "  pointer-events: none !important;",
+            "  box-sizing: border-box !important;",
+            "  transform: translate3d(0,0,0) !important;",
+            "  -webkit-transform: translate3d(0,0,0) !important;",
+            "  will-change: transform;",
+            "  max-width: 100vw !important;",
+            "}",
+            "#vt-bottom-zones[data-vt-hide='1'], #vt-bottom-zones-fs[data-vt-hide='1'] {",
+            "  display: none !important;",
+            "}"
+        ].join("\n");
+        try {
+            (document.documentElement || document.head || document.body).appendChild(bottomBarStyleEl);
+        } catch (e) {
+            try { document.head.appendChild(bottomBarStyleEl); } catch (e2) {}
+        }
+        return bottomBarStyleEl;
     }
     function bottomBarCssText() {
         var al = bottomAlign();
@@ -4391,11 +4430,12 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
             "left: 0",
             "right: 0",
             "bottom: 0",
+            "top: auto",
             "z-index: 2147483000",
             "pointer-events: none",
             "box-sizing: border-box",
-            "transform: translateZ(0)",
-            "-webkit-transform: translateZ(0)",
+            "transform: translate3d(0,0,0)",
+            "-webkit-transform: translate3d(0,0,0)",
             IS_MOBILE ? "padding: 2px 10px calc(4px + " + SAFE_BOTTOM + ")" : "padding: 2px 14px 3px",
             "display: flex",
             "flex-wrap: nowrap",
@@ -4405,21 +4445,60 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
             "line-height: 1.3em",
             "letter-spacing: 0.5px",
             "user-select: none",
-            "text-align: " + al.textAlign
+            "text-align: " + al.textAlign,
+            "max-width: 100vw"
         ].join(";") + ";";
     }
+    // 按 visualViewport 把条钉在「屏幕可见区域」底边（兼容手机地址栏伸缩、部分站点 transform 破坏 fixed）
+    function pinBottomBarToViewport(el) {
+        if (!el) return;
+        try {
+            el.style.setProperty("position", "fixed", "important");
+            el.style.setProperty("left", "0", "important");
+            el.style.setProperty("right", "0", "important");
+            el.style.setProperty("top", "auto", "important");
+            el.style.setProperty("z-index", "2147483000", "important");
+            el.style.setProperty("transform", "translate3d(0,0,0)", "important");
+            var bottomPx = 0;
+            if (window.visualViewport) {
+                var vv = window.visualViewport;
+                // layout 视口底到 visual 视口底的偏移；地址栏显隐时保持贴在可见底边
+                bottomPx = Math.max(0, Math.round((window.innerHeight || 0) - vv.height - vv.offsetTop));
+            }
+            el.style.setProperty("bottom", bottomPx + "px", "important");
+        } catch (e) {
+            try {
+                el.style.position = "fixed";
+                el.style.left = "0";
+                el.style.right = "0";
+                el.style.bottom = "0";
+            } catch (e2) {}
+        }
+    }
     function getBottomBarEl() {
-        if (bottomBarEl && document.contains(bottomBarEl)) return bottomBarEl;
-        if (!document.body) return null;
+        ensureBottomBarStyle();
+        var mount = document.documentElement || document.body;
+        if (!mount) return null;
+        if (bottomBarEl && document.contains(bottomBarEl)) {
+            // 若被站点挪走或挂回 body（易受 transform 影响），强制挂回 html
+            if (bottomBarEl.parentNode !== mount) {
+                try { mount.appendChild(bottomBarEl); } catch (e) {}
+            }
+            return bottomBarEl;
+        }
         bottomBarEl = document.createElement("div");
         bottomBarEl.id = "vt-bottom-zones";
         bottomBarEl.style.cssText = bottomBarCssText();
-        document.body.appendChild(bottomBarEl);
+        try { mount.appendChild(bottomBarEl); } catch (e) {
+            try { document.body.appendChild(bottomBarEl); } catch (e2) { return null; }
+        }
+        pinBottomBarToViewport(bottomBarEl);
         return bottomBarEl;
     }
     // 1.0.2：全屏时 body 上的固定条在 element fullscreen 里不可见，挂到 fullscreenRoot 内并贴底
     function getFsBottomBarEl(host) {
         if (!host) return null;
+        ensureBottomBarStyle();
         if (fsBottomBarEl && document.contains(fsBottomBarEl) && fsBottomBarEl.parentNode === host) {
             return fsBottomBarEl;
         }
@@ -4434,6 +4513,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         } catch (e) {
             return null;
         }
+        pinBottomBarToViewport(fsBottomBarEl);
         return fsBottomBarEl;
     }
 
@@ -4667,44 +4747,75 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         // v12.2.0.2.5：块树布局下分类段内部走马灯兜底，不再按整串探针锁宽 / 缩字号
     }
     function updateBottomBar(date) {
-        if (!document.body) return;
+        if (!document.documentElement && !document.body) return;
         // 关闭功能、隐藏时间条时不显示
         // 注意：不因设置窗口打开而隐藏，否则编辑时区时看不到实时效果
         const off = !bottomBarOn || hideTimeBar;
         const fs = !!isFullscreen();
         // v12.2.0.2.14：桌面端——标准全屏或站内伪全屏都隐藏贴底条
-        // v12.2.0.6.1：手机端——仅真全屏隐藏贴底条；大视频/伪全屏仍贴底兜底，
-        // 避免顶端条因 z-index/挂载失败时「整页没有时间、滑到网页底才出现」
+        // v12.2.0.6.1：手机端——仅真全屏隐藏贴底条；大视频/伪全屏仍贴底兜底
         const pfs = !!isPlayerFullscreen();
         const hidePageBottom = IS_MOBILE ? fs : pfs;
         if (off || hidePageBottom) {
-            if (bottomBarEl) bottomBarEl.style.display = "none";
+            if (bottomBarEl) {
+                bottomBarEl.setAttribute("data-vt-hide", "1");
+                bottomBarEl.style.display = "none";
+            }
         } else {
             const el = getBottomBarEl();
             if (el) {
-                // 防止站点样式覆盖 fixed，每次显示时重新钉死贴底
-                el.style.position = "fixed";
-                el.style.left = "0";
-                el.style.right = "0";
-                el.style.bottom = "0";
-                el.style.zIndex = "2147483000";
-                el.style.transform = "translateZ(0)";
-                el.style.webkitTransform = "translateZ(0)";
+                el.removeAttribute("data-vt-hide");
+                pinBottomBarToViewport(el);
             }
             paintBottomBar(el, date, bottomBarEl);
         }
         // 1.0.2：全屏底栏贴屏幕底，挂到 fullscreenRoot（标准全屏或 YouTube ytp-fullscreen）
         if (off || !fs || zoneSplit) {
-            if (fsBottomBarEl) fsBottomBarEl.style.display = "none";
+            if (fsBottomBarEl) {
+                fsBottomBarEl.setAttribute("data-vt-hide", "1");
+                fsBottomBarEl.style.display = "none";
+            }
             return;
         }
         const host = fullscreenRoot();
         if (!host) {
-            if (fsBottomBarEl) fsBottomBarEl.style.display = "none";
+            if (fsBottomBarEl) {
+                fsBottomBarEl.setAttribute("data-vt-hide", "1");
+                fsBottomBarEl.style.display = "none";
+            }
             return;
         }
-        paintBottomBar(getFsBottomBarEl(host), date, fsBottomBarEl);
+        var fsEl = getFsBottomBarEl(host);
+        if (fsEl) {
+            fsEl.removeAttribute("data-vt-hide");
+            pinBottomBarToViewport(fsEl);
+        }
+        paintBottomBar(fsEl, date, fsBottomBarEl);
     }
+
+    // 滚动/视口变化时重新钉底，保证始终贴屏幕底边、不随文档流走
+    function rePinBottomBars() {
+        try {
+            if (bottomBarEl && bottomBarEl.getAttribute("data-vt-hide") !== "1") {
+                if (bottomBarEl.parentNode !== document.documentElement && document.documentElement) {
+                    try { document.documentElement.appendChild(bottomBarEl); } catch (e) {}
+                }
+                pinBottomBarToViewport(bottomBarEl);
+            }
+            if (fsBottomBarEl && fsBottomBarEl.getAttribute("data-vt-hide") !== "1") {
+                pinBottomBarToViewport(fsBottomBarEl);
+            }
+        } catch (e) {}
+    }
+    window.addEventListener("scroll", rePinBottomBars, { passive: true, capture: true });
+    window.addEventListener("resize", rePinBottomBars, { passive: true });
+    document.addEventListener("scroll", rePinBottomBars, { passive: true, capture: true });
+    try {
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener("resize", rePinBottomBars, { passive: true });
+            window.visualViewport.addEventListener("scroll", rePinBottomBars, { passive: true });
+        }
+    } catch (e) {}
 
     // 设置计时器
     var vtTick = null;
