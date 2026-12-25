@@ -7,23 +7,23 @@
 
 | 时间 | 脚本 | 版本 | + 行 | − 行 | 改动块 | 详情 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-25 07:30 | video-subtitle-adjust-PC | `11.6.1.4.0` → `11.6.1.4.1` | 61 | 7 | 6 | [查看](changes/2026-12-25/11.6.1.4.1-video-subtitle-adjust-PC.md) |
-| 2026-12-25 07:29 | video-fullscreen-clock-PC | `11.2.0.10.0` → `11.2.0.11.0` | 63 | 2 | 2 | [查看](changes/2026-12-25/11.2.0.11.0-video-fullscreen-clock-PC.md) |
-| 2026-12-25 07:29 | universal-web-recorder-PC | `11.3.1.0.0` → `11.3.1.0.1` | 6 | 6 | 3 | [查看](changes/2026-12-25/11.3.1.0.1-universal-web-recorder-PC.md) |
-| 2026-12-25 07:29 | universal-post-to-markdown-PC | `11.3.3.0.0` → `11.3.3.1.0` | 188 | 2 | 19 | [查看](changes/2026-12-25/11.3.3.1.0-universal-post-to-markdown-PC.md) |
-| 2026-12-25 07:29 | settings-guard-PC | `11.8.0.6.0` → `11.8.0.6.1` | 29 | 58 | 3 | [查看](changes/2026-12-25/11.8.0.6.1-settings-guard-PC.md) |
-| 2026-12-25 07:29 | video-episode-info-PC | `11.9.0.8.7` → `11.9.0.8.9` | 114 | 21 | 4 | [查看](changes/2026-12-25/11.9.0.8.9-video-episode-info-PC.md) |
-| 2026-12-25 07:29 | video-fullscreen-clock-mobile | `12.2.0.10.0` → `12.2.0.11.0` | 63 | 2 | 2 | [查看](changes/2026-12-25/12.2.0.11.0-video-fullscreen-clock-mobile.md) |
-| 2026-12-25 07:29 | universal-post-to-markdown-mobile | `12.3.0.0.0` → `12.3.0.1.0` | 8 | 5 | 3 | [查看](changes/2026-12-25/12.3.0.1.0-universal-post-to-markdown-mobile.md) |
-| 2026-12-25 07:29 | universal-web-recorder-mobile | `12.3.0.1.0` → `12.3.0.1.1` | 6 | 6 | 3 | [查看](changes/2026-12-25/12.3.0.1.1-universal-web-recorder-mobile.md) |
-| 2026-12-25 07:29 | video-subtitle-adjust-mobile | `12.7.0.4.0` → `12.7.0.4.1` | 86 | 20 | 6 | [查看](changes/2026-12-25/12.7.0.4.1-video-subtitle-adjust-mobile.md) |
-| 2026-12-25 07:29 | video-episode-info-mobile | `12.8.0.6.7` → `12.8.0.6.9` | 113 | 22 | 4 | [查看](changes/2026-12-25/12.8.0.6.9-video-episode-info-mobile.md) |
-| 2026-12-25 07:28 | CloudLink-PC | `11.3.1.0.0` → `11.3.1.1.0` | 7 | 6 | 2 | [查看](changes/2026-12-25/11.3.1.1.0-CloudLink-PC.md) |
-| 2026-12-25 07:28 | multi-engine-search | `11.3.3.0.0` → `11.3.4.0.0` | 63 | 2 | 2 | [查看](changes/2026-12-25/11.3.4.0.0-multi-engine-search.md) |
-| 2026-12-25 07:28 | edge-dl-PC | `11.5.0.1.0` → `11.5.0.2.0` | 3 | 2 | 2 | [查看](changes/2026-12-25/11.5.0.2.0-edge-dl-PC.md) |
-| 2026-12-25 07:28 | html5-video-PC | `111.5.1.11.1` → `111.5.1.11.2` | 43 | 12 | 5 | [查看](changes/2026-12-25/111.5.1.11.2-html5-video-PC.md) |
-| 2026-12-25 07:28 | html5-video-mobile | `112.7.4.9.0` → `112.7.4.9.1` | 55 | 7 | 6 | [查看](changes/2026-12-25/112.7.4.9.1-html5-video-mobile.md) |
-| 2026-12-25 07:28 | edge-dl-mobile | `12.3.0.0.0` → `12.3.0.1.0` | 7 | 7 | 2 | [查看](changes/2026-12-25/12.3.0.1.0-edge-dl-mobile.md) |
-| 2026-12-25 07:28 | LinkSwift-CloudLink-mobile | `12.3.0.1.0` → `12.3.0.1.1` | 3 | 3 | 1 | [查看](changes/2026-12-25/12.3.0.1.1-LinkSwift-CloudLink-mobile.md) |
-| 2026-12-25 07:28 | multi-engine-search-mobile | `12.3.3.0.0` → `12.3.4.0.0` | 63 | 2 | 2 | [查看](changes/2026-12-25/12.3.4.0.0-multi-engine-search-mobile.md) |
-| 2026-12-25 07:28 | settings-guard-mobile | `12.8.0.6.0` → `12.8.0.6.1` | 29 | 58 | 3 | [查看](changes/2026-12-25/12.8.0.6.1-settings-guard-mobile.md) |
+| 2026-12-25 07:35 | video-fullscreen-clock-PC | `11.2.0.10.0` → `11.2.0.11.0` | 63 | 2 | 2 | [查看](2026-12-25/11.2.0.11.0-video-fullscreen-clock-PC.md) |
+| 2026-12-25 07:35 | video-subtitle-adjust-PC | `11.6.1.4.0` → `11.6.1.4.1` | 61 | 7 | 6 | [查看](2026-12-25/11.6.1.4.1-video-subtitle-adjust-PC.md) |
+| 2026-12-25 07:35 | video-subtitle-adjust-mobile | `12.7.0.4.0` → `12.7.0.4.1` | 86 | 20 | 6 | [查看](2026-12-25/12.7.0.4.1-video-subtitle-adjust-mobile.md) |
+| 2026-12-25 07:34 | universal-web-recorder-PC | `11.3.1.0.0` → `11.3.1.0.1` | 6 | 6 | 3 | [查看](2026-12-25/11.3.1.0.1-universal-web-recorder-PC.md) |
+| 2026-12-25 07:34 | universal-post-to-markdown-PC | `11.3.3.0.0` → `11.3.3.1.0` | 188 | 2 | 19 | [查看](2026-12-25/11.3.3.1.0-universal-post-to-markdown-PC.md) |
+| 2026-12-25 07:34 | multi-engine-search | `11.3.3.0.0` → `11.3.4.0.0` | 63 | 2 | 2 | [查看](2026-12-25/11.3.4.0.0-multi-engine-search.md) |
+| 2026-12-25 07:34 | settings-guard-PC | `11.8.0.6.0` → `11.8.0.6.1` | 29 | 58 | 3 | [查看](2026-12-25/11.8.0.6.1-settings-guard-PC.md) |
+| 2026-12-25 07:34 | video-episode-info-PC | `11.9.0.8.7` → `11.9.0.8.9` | 114 | 21 | 4 | [查看](2026-12-25/11.9.0.8.9-video-episode-info-PC.md) |
+| 2026-12-25 07:34 | video-fullscreen-clock-mobile | `12.2.0.10.0` → `12.2.0.11.0` | 63 | 2 | 2 | [查看](2026-12-25/12.2.0.11.0-video-fullscreen-clock-mobile.md) |
+| 2026-12-25 07:34 | universal-post-to-markdown-mobile | `12.3.0.0.0` → `12.3.0.1.0` | 8 | 5 | 3 | [查看](2026-12-25/12.3.0.1.0-universal-post-to-markdown-mobile.md) |
+| 2026-12-25 07:34 | universal-web-recorder-mobile | `12.3.0.1.0` → `12.3.0.1.1` | 6 | 6 | 3 | [查看](2026-12-25/12.3.0.1.1-universal-web-recorder-mobile.md) |
+| 2026-12-25 07:34 | settings-guard-mobile | `12.8.0.6.0` → `12.8.0.6.1` | 29 | 58 | 3 | [查看](2026-12-25/12.8.0.6.1-settings-guard-mobile.md) |
+| 2026-12-25 07:34 | video-episode-info-mobile | `12.8.0.6.7` → `12.8.0.6.9` | 113 | 22 | 4 | [查看](2026-12-25/12.8.0.6.9-video-episode-info-mobile.md) |
+| 2026-12-25 07:33 | CloudLink-PC | `11.3.1.0.0` → `11.3.1.1.0` | 7 | 6 | 2 | [查看](2026-12-25/11.3.1.1.0-CloudLink-PC.md) |
+| 2026-12-25 07:33 | edge-dl-PC | `11.5.0.1.0` → `11.5.0.2.0` | 3 | 2 | 2 | [查看](2026-12-25/11.5.0.2.0-edge-dl-PC.md) |
+| 2026-12-25 07:33 | html5-video-PC | `111.5.1.11.1` → `111.5.1.11.2` | 43 | 12 | 5 | [查看](2026-12-25/111.5.1.11.2-html5-video-PC.md) |
+| 2026-12-25 07:33 | html5-video-mobile | `112.7.4.9.0` → `112.7.4.9.1` | 55 | 7 | 6 | [查看](2026-12-25/112.7.4.9.1-html5-video-mobile.md) |
+| 2026-12-25 07:33 | edge-dl-mobile | `12.3.0.0.0` → `12.3.0.1.0` | 7 | 7 | 2 | [查看](2026-12-25/12.3.0.1.0-edge-dl-mobile.md) |
+| 2026-12-25 07:33 | LinkSwift-CloudLink-mobile | `12.3.0.1.0` → `12.3.0.1.1` | 3 | 3 | 1 | [查看](2026-12-25/12.3.0.1.1-LinkSwift-CloudLink-mobile.md) |
+| 2026-12-25 07:33 | multi-engine-search-mobile | `12.3.3.0.0` → `12.3.4.0.0` | 63 | 2 | 2 | [查看](2026-12-25/12.3.4.0.0-multi-engine-search-mobile.md) |

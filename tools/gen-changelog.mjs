@@ -373,7 +373,7 @@ function rebuildIndex() {
       if (!m) continue;
       let meta;
       try { meta = JSON.parse(m[1]); } catch { continue; }
-      items.push({ meta, link: rel(abs), title: txt.split('\n')[1]?.replace(/^#\s*/, '') || f.name });
+      items.push({ meta, link: rel(abs), shortLink: `${d.name}/${f.name}`, title: txt.split('\n')[1]?.replace(/^#\s*/, '') || f.name });
     }
   }
   items.sort((a, b) => (a.meta.time < b.meta.time ? 1 : a.meta.time > b.meta.time ? -1 : 0));
@@ -389,7 +389,7 @@ function rebuildIndex() {
   out.push('| --- | --- | --- | --- | --- | --- | --- |');
   for (const it of items) {
     const { meta } = it;
-    out.push(`| ${meta.time} | ${meta.script} | \`${meta.old}\` → \`${meta.new}\` | ${meta.added} | ${meta.removed} | ${meta.hunks} | [查看](${encodeURI(it.link)}) |`);
+    out.push(`| ${meta.time} | ${meta.script} | \`${meta.old}\` → \`${meta.new}\` | ${meta.added} | ${meta.removed} | ${meta.hunks} | [查看](${encodeURI(it.shortLink)}) |`);
   }
   out.push('');
   const file = path.join(CHANGES, 'README.md');
