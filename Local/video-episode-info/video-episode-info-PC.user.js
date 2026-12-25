@@ -3,9 +3,10 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.9.3
+// @version      11.9.0.9.4
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-25 11.9.0.9.4 修复 tv.cctv.com 点全屏瞬间退回：央视网（cctv/cntv）不再包装全屏 API
 // @changelog   2026-12-25 11.9.0.9.3 修复央视网不启用：去掉 @exclude 对 *.cctv.com 的整站排除，tv.cctv.com 等视频/直播子站不再按资讯站拦截（news、sports 等图文子站仍不启用）
 // @changelog   2026-12-25 11.9.0.9.2 加强【熱播諜戰劇】🔥 戾刃 01|：剥标签后去行首 emoji，允许 emoji 后剧名+集数
 // @changelog   2026-12-24 11.9.0.8.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
@@ -1815,7 +1816,18 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return false;
     }
 
+    // vCCTVFS：央视网（tv.cctv.com 等）播放器自己掌管全屏（video.js + canvas 镜像）。
+    // 桥接把 <video> 全屏改挂到播放器容器后，站点校验 document.fullscreenElement 对不上，会立刻 exitFullscreen，
+    // 表现正是「点全屏进去一瞬间又退回页面」。央视站整体放行，不包装任何全屏 API。
+    function __isCctvFsHost() {
+        try {
+            const h = String((location.hostname || '')).toLowerCase();
+            return /(^|\.)cctv\.com$/.test(h) || /(^|\.)cntv\.cn$/.test(h) || /(^|\.)cctv\.cn$/.test(h);
+        } catch (e) { return false; }
+    }
+
     function bridgeVideoFullscreen() {
+        if (__isCctvFsHost()) return;
         // 华人直播 / 播放器 iframe：不要改写 requestFullscreen。
         // 桥接曾把目标改挂到其它节点，配合 demote 会导致「点了全屏马上退出 / 进不去」。
         try {
