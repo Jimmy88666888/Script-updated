@@ -3,9 +3,10 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.4.4.17
+// @version      11.9.0.5.0
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.9.0.5.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器返回原文
 // @changelog   2026-12-24 11.9.0.4.4.17 备份页云存储改为与多引擎脚本同一套 WebDAV 直传：填一个支持 PUT/GET 的地址（坚果云 WebDAV 等）+ 用户名口令，即可「上传到云 / 从云恢复」全部配置；口令只留本机、不写进备份文件
 // @changelog   2026-12-24 11.9.0.4.4.16 修复取消「显示副标题」后集数等后缀仍粘在主侧：displayText 的 ☞/☟ 拼集数抽不出 epRaw，现补抽并在隐藏副标时强制移到对向侧
 // @changelog   2026-12-24 11.9.0.4.4.15 炫彩字改为配色表流动实色（不再用 background-clip:text），换配色立刻可见，避免透明字/纯黑/播放器环境裁切失败
@@ -11186,6 +11187,7 @@ generic: [
                     <div class="ets-row" data-nonpreset>
                         <button id="ets-cloudUp" class="ets-half-btn">上传到云</button>
                         <button id="ets-cloudDown" class="ets-half-btn">从云恢复</button>
+                        <button id="ets-cloudDiag" class="ets-half-btn">诊断</button>
                     </div>
                     <button id="ets-reset">重置默认</button>
                                     </div>
@@ -11934,7 +11936,7 @@ generic: [
                 cloudReq({ method: 'PUT', url: f.url, headers: cloudHeaders(f.user, f.pass), data: cloudPayload() }).then(function (r) {
                     cloudUpBtn.disabled = false;
                     if (r.ok) sayCloud('已上传 ' + new Date().toLocaleTimeString());
-                    else sayCloud('上传失败：' + (r.status ? 'HTTP ' + r.status : r.err || ''));
+                    else sayCloud('上传失败：' + cloudFailText(r));
                 });
             };
         }
@@ -11949,7 +11951,7 @@ generic: [
                 const bust = f.url + (f.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
                 cloudReq({ method: 'GET', url: bust, headers: cloudHeaders(f.user, f.pass) }).then(function (r) {
                     cloudDownBtn.disabled = false;
-                    if (!r.ok) { sayCloud('读取失败：' + (r.status ? 'HTTP ' + r.status : r.err || '')); return; }
+                    if (!r.ok) { sayCloud('读取失败：' + cloudFailText(r)); return; }
                     try {
                         const n = applyBackupTextAndReload(r.data);
                         sayCloud('已恢复 ' + n + ' 项，即将刷新…');
@@ -11959,6 +11961,99 @@ generic: [
                         sayCloud('云端备份无效');
                     }
                 });
+            };
+        }
+
+        /* ---- 云存储诊断：地址 → 目录 → 写入 → 读回 → 清理 ---- */
+        function cloudBrief(s) {
+            s = String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+            return s.length > 90 ? s.slice(0, 90) + '…' : s;
+        }
+        function cloudFailText(r) {
+            if (!r) return '';
+            if (r.err) return r.err;
+            return (r.status ? 'HTTP ' + r.status : '') + (r.data ? ' · ' + cloudBrief(r.data) : '');
+        }
+        function cloudEncUrl(u) {
+            u = String(u || '').trim();
+            if (!/[^\x00-\x7F]/.test(u)) return u;
+            try { return encodeURI(u); } catch (e) { return u; }
+        }
+        function cloudParentUrl(u) {
+            const s = String(u || '').split('?')[0];
+            const i = s.lastIndexOf('/');
+            return i > 7 ? s.slice(0, i + 1) : '';
+        }
+        function cloudStatusWord(c) {
+            if (c === 200 || c === 201 || c === 204 || c === 207 || c === 301 || c === 405) return 'ok';
+            if (c === 401) return 'auth-fail';
+            if (c === 403) return 'no-permission';
+            if (c === 404) return 'missing';
+            if (c === 409) return 'conflict';
+            return '';
+        }
+        const cloudDiagBtn = panelEl.querySelector('#ets-cloudDiag');
+        if (cloudDiagBtn) {
+            cloudDiagBtn.onclick = () => {
+                saveSyncCfg();
+                const f = syncFields();
+                const lines = [];
+                let probe = '';
+                if (cloudStatus) cloudStatus.style.whiteSpace = 'pre-line';
+                const render = () => sayCloud(lines.join('\n'));
+                const finish = (ok) => {
+                    lines.push(ok ? '✓ 诊断通过，可以点「上传到云」' : '✗ 诊断未通过，先按上面第一条错误处理');
+                    render();
+                    cloudDiagBtn.disabled = false;
+                    if (cloudUpBtn) cloudUpBtn.disabled = false;
+                    if (cloudDownBtn) cloudDownBtn.disabled = false;
+                };
+                cloudDiagBtn.disabled = true;
+                if (cloudUpBtn) cloudUpBtn.disabled = true;
+                if (cloudDownBtn) cloudDownBtn.disabled = true;
+                lines.push('诊断中…');
+                const url = cloudEncUrl(f.url);
+                const dir = cloudParentUrl(url);
+                if (!/^https?:\/\//i.test(url)) { lines.push('① 地址要以 http:// 或 https:// 开头'); finish(false); return; }
+                lines.push('① URL  ' + url);
+                if (!dir) { lines.push('② 地址末尾看不到目录层级'); finish(false); return; }
+                render();
+                cloudReq({ method: 'PROPFIND', url: dir, headers: Object.assign({ Depth: '0' }, cloudHeaders(f.user, f.pass)) })
+                    .then((r) => {
+                        lines.push('② DIR  ' + dir + '  ' + (r.status || r.err) + ' ' + cloudStatusWord(r.status) + (r.data ? '  ' + cloudBrief(r.data) : ''));
+                        render();
+                        if (r.ok || r.status === 405) return true;
+                        if (r.status === 400 || r.status === 404 || r.status === 409) {
+                            return cloudReq({ method: 'MKCOL', url: dir, headers: cloudHeaders(f.user, f.pass) }).then((r2) => {
+                                lines.push('② MKCOL  ' + (r2.status || r2.err) + ' ' + cloudStatusWord(r2.status));
+                                render();
+                                return r2.ok || r2.status === 405;
+                            });
+                        }
+                        return false;
+                    })
+                    .then((dirOk) => {
+                        if (!dirOk) { finish(false); return null; }
+                        probe = dir + '__diag-' + Date.now() + '.json';
+                        return cloudReq({ method: 'PUT', url: probe, headers: cloudHeaders(f.user, f.pass), data: JSON.stringify({ app: 'diag', at: Date.now() }) })
+                            .then((r) => {
+                                lines.push('③ PUT  ' + probe.split('/').pop() + '  ' + (r.status || r.err) + ' ' + cloudStatusWord(r.status) + (r.data ? '  ' + cloudBrief(r.data) : ''));
+                                render();
+                                if (!r.ok) { finish(false); return null; }
+                                return cloudReq({ method: 'GET', url: probe + '?t=' + Date.now(), headers: cloudHeaders(f.user, f.pass) }).then((r2) => {
+                                    const same = r2.ok && String(r2.data || '').indexOf('"diag"') >= 0;
+                                    lines.push('④ GET  ' + (r2.status || r2.err) + '  ' + (same ? 'match' : 'mismatch'));
+                                    render();
+                                    return cloudReq({ method: 'DELETE', url: probe, headers: cloudHeaders(f.user, f.pass) }).then((r3) => {
+                                        lines.push('⑤ DEL  ' + (r3.status || r3.err) + ' ' + cloudStatusWord(r3.status));
+                                        render();
+                                        finish(same);
+                                        return null;
+                                    });
+                                });
+                            });
+                    })
+                    .catch((e) => { lines.push('× ' + (e && e.message)); finish(false); });
             };
         }
     }

@@ -4,12 +4,13 @@
 // @name:en      📱 Multi-Engine Search (Mobile)
 // @name:fr      📱 Recherche multi-moteurs (mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      12.3.1.0.2
+// @version      12.3.2.0.0
 // @description  多引擎搜索（手机版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
 // @description:en  Multi-engine search (mobile): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
 // @description:fr  Recherche multi-moteurs (mobile) : envoie un mot-clé à Google / Bing / Baidu / Sogou / 360 / DuckDuckGo, moteurs personnalisés, blocage des publicités, surlignage des mots-clés, restauration des liens, blocage de domaines suspects, mode sombre, colonnes multiples et copie débloquée.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 12.3.2.0.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器原文
 // @changelog   2026-12-24 12.3.1.0.2 防点击劫持扫描排除播放器/视频控件层（video、audio 及控件/弹幕/字幕容器），播放器页不再断其点击并归还此前误标层，修复视频站原生播放条悬停不出现、点不动与出现慢
 // @changelog   2026-12-23 12.3.1.0.1 「拉黑本站」自定义颜色在深色/浅色/暖色等全部页面主题下强制生效（提高选择器优先级，避免主题 a/button 色覆盖）
 // @changelog   2026-12-23 12.3.1.0.0 新增安全防护：拦截无手势的跨站 location/open/meta 跳转；扫描并禁用大面积透明点击层（防图片/文字点击劫持）；设置可开关
@@ -5044,7 +5045,8 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     syncPass.value = cfg.syncPass || '';
     var btnUp = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '上传到云' });
     var btnDown = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '从云恢复' });
-    var syncNote = el('div', { class: 'mes-note' });
+    var btnDiag = el('button', { class: 'mes-btn mes-btn-mini', type: 'button', text: '诊断' });
+    var syncNote = el('div', { class: 'mes-note', style: 'white-space:pre-line' });
 
     [syncUrl, syncUser, syncPass].forEach(function (inp) {
       inp.addEventListener('change', function () {
@@ -5102,6 +5104,34 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       if (cfg.syncUser) h.Authorization = 'Basic ' + b64(cfg.syncUser + ':' + cfg.syncPass);
       return h;
     }
+    /* ---- 云存储诊断：地址 → 目录 → 写入 → 读回 → 清理 ---- */
+    function cloudBrief(s) {
+      s = String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      return s.length > 90 ? s.slice(0, 90) + '…' : s;
+    }
+    function cloudFailText(r) {
+      if (!r) return '';
+      if (r.err) return r.err;
+      return (r.status ? 'HTTP ' + r.status : '') + (r.data ? ' · ' + cloudBrief(r.data) : '');
+    }
+    function cloudEncUrl(u) {
+      u = String(u || '').trim();
+      if (!/[^\x00-\x7F]/.test(u)) return u;
+      try { return encodeURI(u); } catch (e) { return u; }
+    }
+    function cloudParentUrl(u) {
+      var s = String(u || '').split('?')[0];
+      var k = s.lastIndexOf('/');
+      return k > 7 ? s.slice(0, k + 1) : '';
+    }
+    function cloudStatusWord(c) {
+      if (c === 200 || c === 201 || c === 204 || c === 207 || c === 301 || c === 405) return 'ok';
+      if (c === 401) return 'auth-fail';
+      if (c === 403) return 'no-permission';
+      if (c === 404) return 'missing';
+      if (c === 409) return 'conflict';
+      return '';
+    }
 
     btnUp.addEventListener('click', function () {
       var url = String(syncUrl.value || '').trim();
@@ -5113,13 +5143,13 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       saveCfg();
       btnUp.disabled = true;
       syncNote.textContent = L('正在上传…', 'Uploading…');
-      httpReq({ method: 'PUT', url: url, headers: cloudHeaders(), data: exportConfigText() }).then(function (r) {
+      httpReq({ method: 'PUT', url: cloudEncUrl(url), headers: cloudHeaders(), data: exportConfigText() }).then(function (r) {
         btnUp.disabled = false;
         if (r.ok) {
           syncNote.textContent = L('已上传 ', 'Uploaded ') + new Date().toLocaleTimeString();
           toast(L('上传成功', 'Uploaded'));
         } else {
-          syncNote.textContent = L('上传失败：', 'Upload failed: ') + (r.status ? 'HTTP ' + r.status : r.err || '');
+          syncNote.textContent = L('上传失败：', 'Upload failed: ') + cloudFailText(r);
           toast(L('上传失败', 'Upload failed'));
         }
       });
@@ -5135,11 +5165,11 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       saveCfg();
       btnDown.disabled = true;
       syncNote.textContent = L('正在读取云端配置…', 'Loading from cloud…');
-      var bust = url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+      var bust = cloudEncUrl(url) + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
       httpReq({ method: 'GET', url: bust, headers: cloudHeaders() }).then(function (r) {
         btnDown.disabled = false;
         if (!r.ok) {
-          syncNote.textContent = L('读取失败：', 'Load failed: ') + (r.status ? 'HTTP ' + r.status : r.err || '');
+          syncNote.textContent = L('读取失败：', 'Load failed: ') + cloudFailText(r);
           toast(L('读取失败', 'Load failed'));
           return;
         }
@@ -5153,8 +5183,77 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       });
     });
 
+    btnDiag.addEventListener('click', function () {
+      var url = String(syncUrl.value || '').trim();
+      if (!/^https?:\/\//i.test(url)) {
+        toast(L('请先填写同步地址', 'Fill in the sync URL first'));
+        return;
+      }
+      cfg.syncUrl = url;
+      saveCfg();
+      var base = cloudEncUrl(url);
+      var dir = cloudParentUrl(base);
+      var lines = [];
+      var render = function () { syncNote.textContent = lines.join('\n'); };
+      var done = function (ok) {
+        lines.push(ok ? '✓ 诊断通过，可以点「上传到云」' : '✗ 诊断未通过，先按上面第一条错误处理');
+        render();
+        btnDiag.disabled = false;
+        btnUp.disabled = false;
+        btnDown.disabled = false;
+      };
+      btnDiag.disabled = true;
+      btnUp.disabled = true;
+      btnDown.disabled = true;
+      lines.push('诊断中…');
+      lines.push('① URL  ' + base);
+      if (!dir) {
+        lines.push('② 地址末尾看不到目录层级');
+        done(false);
+        return;
+      }
+      render();
+      var probe = '';
+      httpReq({ method: 'PROPFIND', url: dir, headers: Object.assign({ Depth: '0' }, cloudHeaders()) })
+        .then(function (r) {
+          lines.push('② DIR  ' + dir + '  ' + (r.status || r.err) + ' ' + cloudStatusWord(r.status) + (r.data ? '  ' + cloudBrief(r.data) : ''));
+          render();
+          if (r.ok || r.status === 405) return true;
+          if (r.status === 400 || r.status === 404 || r.status === 409) {
+            return httpReq({ method: 'MKCOL', url: dir, headers: cloudHeaders() }).then(function (r2) {
+              lines.push('② MKCOL  ' + (r2.status || r2.err) + ' ' + cloudStatusWord(r2.status));
+              render();
+              return r2.ok || r2.status === 405;
+            });
+          }
+          return false;
+        })
+        .then(function (dirOk) {
+          if (!dirOk) { done(false); return null; }
+          probe = dir + '__diag-' + Date.now() + '.json';
+          return httpReq({ method: 'PUT', url: probe, headers: cloudHeaders(), data: JSON.stringify({ app: 'diag', at: Date.now() }) })
+            .then(function (r) {
+              lines.push('③ PUT  ' + probe.split('/').pop() + '  ' + (r.status || r.err) + ' ' + cloudStatusWord(r.status) + (r.data ? '  ' + cloudBrief(r.data) : ''));
+              render();
+              if (!r.ok) { done(false); return null; }
+              return httpReq({ method: 'GET', url: probe + '?t=' + Date.now(), headers: cloudHeaders() }).then(function (r2) {
+                var same = r2.ok && String(r2.data || '').indexOf('"diag"') >= 0;
+                lines.push('④ GET  ' + (r2.status || r2.err) + '  ' + (same ? 'match' : 'mismatch'));
+                render();
+                return httpReq({ method: 'DELETE', url: probe, headers: cloudHeaders() }).then(function (r3) {
+                  lines.push('⑤ DEL  ' + (r3.status || r3.err) + ' ' + cloudStatusWord(r3.status));
+                  render();
+                  done(same);
+                  return null;
+                });
+              });
+            });
+        })
+        .catch(function (e) { lines.push('× ' + (e && e.message)); done(false); });
+    });
+
     var syncBtns = el('div', { class: 'mes-btnrow' }, [btnExport, btnDownload, btnImport, filePick]);
-    var cloudBtns = el('div', { class: 'mes-btnrow' }, [btnUp, btnDown]);
+    var cloudBtns = el('div', { class: 'mes-btnrow' }, [btnUp, btnDown, btnDiag]);
     var cloudBox = el('div', { class: 'mes-cloud' }, [
       syncUrl,
       el('div', { class: 'mes-btnrow' }, [syncUser, syncPass])

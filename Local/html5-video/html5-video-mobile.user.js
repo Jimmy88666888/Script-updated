@@ -4,12 +4,13 @@
 // @name:en      📱 HTML5 Video Gestures
 // @name:fr      📱 Gestes vidéo HTML5 (mobile)
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.7.4.5.0
+// @version      112.7.4.6.0
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:en  A mobile browser touch gesture plugin for video sites. (PiP enhanced, sensitive pages restricted)
 // @description:fr  Extension de gestes tactiles pour navigateurs mobiles (image dans l'image renforcee), limitee aux sites video et excluant les fils sociaux, videos courtes, musique, forums, documents collaboratifs, e-mails, paiements et chats IA.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 112.7.4.6.0 云存储新增「诊断」按钮：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动 MKCOL 补建；上传/恢复失败提示带上服务器原文，地址含中文自动编码
 // @changelog   2026-12-24 112.7.4.5.0 进度条上的片头 / 片尾标记点由纯黑改为大红（#FF0000），在黑色轨道和彩色进度上都看得清
 // @changelog   2026-12-24 112.7.4.4.0 播放进度条上标出「片头结束 / 片尾开始」两个纯黑竖线标记点（2px，按当前剧集的跳过记录定位；换集或重新标记后自动跟随，未设置就不显示）
 // @changelog   2026-12-24 112.7.4.3.0 设置面板新增「云存储（WebDAV 直传）」：填地址 + 用户名 + 口令即可「上传到云 / 从云恢复」全部设置，换机或清缓存后一条地址就能拉回；口令只存本机，不进备份包
@@ -494,7 +495,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 wlAdd: '添加域名', wlAddCur: '加入当前站点', wlExport: '导出名单', wlImport: '导入名单', wlEmpty: '还没有添加站点', wlHere: '（本站）', wlDel: '删除', wlRemoved: '已移出白名单',
                 wlBad: '没有识别到有效域名', wlAdded: '已加入 {n} 个站点（刷新后生效）', wlExists: '这些站点已在名单里', wlEmptyList: '白名单为空', wlExportOk: '已导出 {n} 个站点', wlExportFail: '导出失败：{e}', wlReadFail: '读取文件失败',
                 seriesGroup: '剧集片头 / 片尾记录', seriesTip: '按剧名保存的片头结束 / 片尾开始时间，可单条清除。', seriesEmpty: '还没有剧集片头 / 片尾记录', seriesDel: '清除', seriesCleared: '已清除本条记录', lblIntro: '片头', lblOutro: '片尾',
-                cloudGroup: '☁️ 云存储（WebDAV）', cloudTip: '填支持 PUT 的 WebDAV 地址（坚果云 / Nextcloud 等），上传把本机设置打包推上去，从云恢复按同名键覆盖。口令只存本机，不进备份包。', cloudUrlPh: 'https://…/html5-video-mobile.json', cloudUserPh: '用户名', cloudPassPh: '口令 / 应用密码', cloudUp: '上传到云', cloudDown: '从云恢复', cloudNeedUrl: '先填云存储地址', cloudBusy: '请求中…', cloudUpOk: '已上传 {n} 项设置', cloudDownOk: '已恢复 {n} 项，刷新页面后生效', cloudEmpty: '云端没有可恢复的设置', cloudBad: '云端不是本脚本的备份', cloudNet: '网络错误：检查地址 / 口令', cloudTimeout: '请求超时', cloudNoXhr: '当前浏览器不支持跨域请求'            },
+                cloudGroup: '☁️ 云存储（WebDAV）', cloudTip: '填支持 PUT 的 WebDAV 地址（坚果云 / Nextcloud 等），上传把本机设置打包推上去，从云恢复按同名键覆盖。口令只存本机，不进备份包。', cloudUrlPh: 'https://…/html5-video-mobile.json', cloudUserPh: '用户名', cloudPassPh: '口令 / 应用密码', cloudUp: '上传到云', cloudDown: '从云恢复', cloudDiag: '诊断', cloudDiagBusy: '诊断中…', cloudNeedUrl: '先填云存储地址', cloudBusy: '请求中…', cloudUpOk: '已上传 {n} 项设置', cloudDownOk: '已恢复 {n} 项，刷新页面后生效', cloudEmpty: '云端没有可恢复的设置', cloudBad: '云端不是本脚本的备份', cloudNet: '网络错误：检查地址 / 口令', cloudTimeout: '请求超时', cloudNoXhr: '当前浏览器不支持跨域请求'            },
             'en': {
                 switchSec: 'Mode: Sec', switchFrame: 'Mode: Frame', step: 'Step', fps: 'FPS',
                 jumpTitle: 'Jump to Time', jumpPrompt: 'Enter time (e.g. 1:23 / +0:30 / -1:00)', jumpOk: 'Jumped to ', jumpFail: 'Invalid format', jumpOut: 'Out of range',
@@ -525,7 +526,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 wlAdd: 'Add domain', wlAddCur: 'Add current site', wlExport: 'Export list', wlImport: 'Import list', wlEmpty: 'No site added yet', wlHere: ' (this site)', wlDel: 'Delete', wlRemoved: 'Removed from whitelist',
                 wlBad: 'No valid domain found', wlAdded: 'Added {n} site(s) (effective after reload)', wlExists: 'These sites are already listed', wlEmptyList: 'The whitelist is empty', wlExportOk: 'Exported {n} site(s)', wlExportFail: 'Export failed: {e}', wlReadFail: 'Failed to read the file',
                 seriesGroup: 'Series intro / outro records', seriesTip: 'Intro-end and outro-start times are saved per series name; you can delete them one by one.', seriesEmpty: 'No series intro / outro records yet', seriesDel: 'Clear', seriesCleared: 'Record cleared', lblIntro: 'Intro', lblOutro: 'Outro',
-                cloudGroup: '☁️ Cloud storage (WebDAV)', cloudTip: 'Paste a WebDAV URL that accepts PUT (Nutstore / Nextcloud etc.). Upload pushes all local settings; Restore overwrites the same keys. The password never leaves this device.', cloudUrlPh: 'https://.../html5-video-mobile.json', cloudUserPh: 'Username', cloudPassPh: 'Password / app password', cloudUp: 'Upload', cloudDown: 'Restore', cloudNeedUrl: 'Enter the cloud URL first', cloudBusy: 'Requesting...', cloudUpOk: 'Uploaded {n} settings', cloudDownOk: 'Restored {n} settings, reload to apply', cloudEmpty: 'Nothing to restore in the cloud', cloudBad: 'The cloud file is not a backup of this script', cloudNet: 'Network error: check URL / password', cloudTimeout: 'Request timed out', cloudNoXhr: 'Cross-origin requests are not supported here'            },
+                cloudGroup: '☁️ Cloud storage (WebDAV)', cloudTip: 'Paste a WebDAV URL that accepts PUT (Nutstore / Nextcloud etc.). Upload pushes all local settings; Restore overwrites the same keys. The password never leaves this device.', cloudUrlPh: 'https://.../html5-video-mobile.json', cloudUserPh: 'Username', cloudPassPh: 'Password / app password', cloudUp: 'Upload', cloudDown: 'Restore', cloudDiag: 'Diagnose', cloudDiagBusy: 'Diagnosing…', cloudNeedUrl: 'Enter the cloud URL first', cloudBusy: 'Requesting...', cloudUpOk: 'Uploaded {n} settings', cloudDownOk: 'Restored {n} settings, reload to apply', cloudEmpty: 'Nothing to restore in the cloud', cloudBad: 'The cloud file is not a backup of this script', cloudNet: 'Network error: check URL / password', cloudTimeout: 'Request timed out', cloudNoXhr: 'Cross-origin requests are not supported here'            },
             'fr': {
                 switchSec: 'Mode : secondes', switchFrame: 'Mode : images', step: 'Pas', fps: 'Images/s',
                 jumpTitle: 'Aller à un moment', jumpPrompt: 'Saisir un temps (ex. 1:23, +0:30 ou -1:00)', jumpOk: 'Allé à ', jumpFail: 'Format invalide', jumpOut: 'Hors de la vidéo',
@@ -556,7 +557,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 wlAdd: 'Ajouter le domaine', wlAddCur: 'Ajouter ce site', wlExport: 'Exporter la liste', wlImport: 'Importer la liste', wlEmpty: 'Aucun site ajouté', wlHere: ' (ce site)', wlDel: 'Supprimer', wlRemoved: 'Retiré de la liste blanche',
                 wlBad: 'Aucun domaine valide reconnu', wlAdded: '{n} site(s) ajouté(s) (effectif après rechargement)', wlExists: 'Ces sites sont déjà dans la liste', wlEmptyList: 'La liste blanche est vide', wlExportOk: '{n} site(s) exporté(s)', wlExportFail: 'Échec de l’export : {e}', wlReadFail: 'Échec de la lecture du fichier',
                 seriesGroup: 'Enregistrements générique début / fin', seriesTip: 'Les temps de fin de générique et de début de générique de fin sont enregistrés par nom de série ; supprimables un par un.', seriesEmpty: 'Aucun enregistrement générique pour l’instant', seriesDel: 'Effacer', seriesCleared: 'Enregistrement effacé', lblIntro: 'Générique', lblOutro: 'Générique fin',
-                cloudGroup: '☁️ Stockage cloud (WebDAV)', cloudTip: 'Collez une URL WebDAV qui accepte PUT (Nutstore / Nextcloud...). Envoyer pousse tous les réglages locaux ; Restaurer écrase les mêmes clés. Le mot de passe reste sur cet appareil.', cloudUrlPh: 'https://.../html5-video-mobile.json', cloudUserPh: 'Identifiant', cloudPassPh: 'Mot de passe / mot de passe application', cloudUp: 'Envoyer', cloudDown: 'Restaurer', cloudNeedUrl: 'Renseignez d’abord l’URL du cloud', cloudBusy: 'Requête en cours...', cloudUpOk: '{n} réglages envoyés', cloudDownOk: '{n} réglages restaurés, rechargez pour appliquer', cloudEmpty: 'Rien à restaurer dans le cloud', cloudBad: 'Le fichier cloud n’est pas une sauvegarde de ce script', cloudNet: 'Erreur réseau : vérifiez l’URL / le mot de passe', cloudTimeout: 'Délai dépassé', cloudNoXhr: 'Les requêtes cross-origin ne sont pas prises en charge ici'            }
+                cloudGroup: '☁️ Stockage cloud (WebDAV)', cloudTip: 'Collez une URL WebDAV qui accepte PUT (Nutstore / Nextcloud...). Envoyer pousse tous les réglages locaux ; Restaurer écrase les mêmes clés. Le mot de passe reste sur cet appareil.', cloudUrlPh: 'https://.../html5-video-mobile.json', cloudUserPh: 'Identifiant', cloudPassPh: 'Mot de passe / mot de passe application', cloudUp: 'Envoyer', cloudDown: 'Restaurer', cloudDiag: 'Diagnostic', cloudDiagBusy: 'Diagnostic…', cloudNeedUrl: 'Renseignez d’abord l’URL du cloud', cloudBusy: 'Requête en cours...', cloudUpOk: '{n} réglages envoyés', cloudDownOk: '{n} réglages restaurés, rechargez pour appliquer', cloudEmpty: 'Rien à restaurer dans le cloud', cloudBad: 'Le fichier cloud n’est pas une sauvegarde de ce script', cloudNet: 'Erreur réseau : vérifiez l’URL / le mot de passe', cloudTimeout: 'Délai dépassé', cloudNoXhr: 'Les requêtes cross-origin ne sont pas prises en charge ici'            }
         };
         const obj = Object.assign({}, dicts['zh-cn'], dicts[gtDictKey(gtLang)]);
         obj.__dicts = dicts;
@@ -1806,8 +1807,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                             <div style="display:flex; gap:8px; margin-top:8px;">
                                 <div class="gt-btn gt-btn-secondary" id="ui-cloud-up" style="flex:1; padding:9px; font-size:14px;">${i18n.cloudUp}</div>
                                 <div class="gt-btn gt-btn-secondary" id="ui-cloud-down" style="flex:1; padding:9px; font-size:14px;">${i18n.cloudDown}</div>
+                                <div class="gt-btn gt-btn-secondary" id="ui-cloud-diag" style="flex:1; padding:9px; font-size:14px;">${i18n.cloudDiag}</div>
                             </div>
-                            <div id="ui-cloud-status" style="margin-top:8px; font-size:12px; color:rgba(134,239,172,0.9); line-height:1.5; word-break:break-all;"></div>
+                            <div id="ui-cloud-status" style="margin-top:8px; font-size:12px; color:rgba(134,239,172,0.9); line-height:1.5; word-break:break-all; white-space:pre-line;"></div>
                         </div>
                     </div>
                     <div class="gt-footer"><div class="gt-btn gt-btn-primary ui-close-btn">${i18n.btnClose}</div></div>
@@ -2198,6 +2200,31 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 } catch (e) { resolve({ ok: false, err: i18n.cloudNet }); }
             });
             const cfgNow = () => { remember(); return { url: (elUrl.value || '').trim(), user: (elUser.value || '').trim(), pass: elPass.value || '' }; };
+            // 地址含中文 / 空格时做百分号编码（已编码的 %XX 原样保留）
+            const encUrl = (u) => {
+                u = String(u || '').trim();
+                if (!/[^\x00-\x7F]/.test(u)) return u;
+                try { return encodeURI(u); } catch (e) { return u; }
+            };
+            const brief = (s) => {
+                s = String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+                return s.length > 90 ? s.slice(0, 90) + '…' : s;
+            };
+            // 失败原因：带上服务器返回的原文，便于定位 400 一类问题
+            const fail = (r) => (r && r.err ? r.err : (r && r.status ? 'HTTP ' + r.status : '')) + (r && r.data ? ' · ' + brief(r.data) : '');
+            const word = (code) => {
+                if (code === 200 || code === 201 || code === 204 || code === 207 || code === 301 || code === 405) return 'ok';
+                if (code === 401) return 'auth-fail';
+                if (code === 403) return 'no-permission';
+                if (code === 404) return 'missing';
+                if (code === 409) return 'conflict';
+                return '';
+            };
+            const parentOf = (u) => {
+                const s = String(u || '').split('?')[0];
+                const j = s.lastIndexOf('/');
+                return j > 7 ? s.slice(0, j + 1) : '';
+            };
             btnUp.addEventListener('click', (e) => {
                 e.preventDefault(); e.stopPropagation();
                 const c = cfgNow();
@@ -2205,8 +2232,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 const bundle = collect();
                 const n = Object.keys(bundle.data).length;
                 say(i18n.cloudBusy);
-                req({ method: 'PUT', url: c.url, headers: headers(c), data: JSON.stringify(bundle, null, 2) }).then((r) => {
-                    say(r.ok ? i18n.cloudUpOk.replace('{n}', n) : ((r.err || '') + (r.status ? ' (HTTP ' + r.status + ')' : '')));
+                req({ method: 'PUT', url: encUrl(c.url), headers: headers(c), data: JSON.stringify(bundle, null, 2) }).then((r) => {
+                    say(r.ok ? i18n.cloudUpOk.replace('{n}', n) : ('✗ ' + fail(r)));
                 });
             });
             btnDown.addEventListener('click', (e) => {
@@ -2214,8 +2241,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 const c = cfgNow();
                 if (!c.url) { say(i18n.cloudNeedUrl); return; }
                 say(i18n.cloudBusy);
-                req({ method: 'GET', url: c.url, headers: headers(c) }).then((r) => {
-                    if (!r.ok) { say((r.err || '') + (r.status ? ' (HTTP ' + r.status + ')' : '')); return; }
+                req({ method: 'GET', url: encUrl(c.url), headers: headers(c) }).then((r) => {
+                    if (!r.ok) { say('✗ ' + fail(r)); return; }
                     let obj = null;
                     try { obj = JSON.parse(r.data); } catch (err) { say(i18n.cloudBad); return; }
                     const n = restore(obj);
@@ -2224,6 +2251,59 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     say(i18n.cloudDownOk.replace('{n}', n));
                 });
             });
+            const btnDiag = dialog.querySelector('#ui-cloud-diag');
+            if (btnDiag) {
+                btnDiag.addEventListener('click', (e) => {
+                    e.preventDefault(); e.stopPropagation();
+                    const c = cfgNow();
+                    if (!c.url) { say(i18n.cloudNeedUrl); return; }
+                    const base = encUrl(c.url);
+                    const dir = parentOf(base);
+                    const lines = [i18n.cloudDiagBusy];
+                    const render = () => say(lines.join('\n'));
+                    render();
+                    lines.push('① URL  ' + base);
+                    if (!dir) { lines.push('② 地址末尾看不到目录层级'); render(); return; }
+                    render();
+                    let probe = '';
+                    req({ method: 'PROPFIND', url: dir, headers: Object.assign({ Depth: '0' }, headers(c)) })
+                        .then((r) => {
+                            lines.push('② DIR  ' + dir + '  ' + (r.status || r.err) + ' ' + word(r.status) + (r.data ? '  ' + brief(r.data) : ''));
+                            render();
+                            if (r.ok || r.status === 405) return true;
+                            if (r.status === 400 || r.status === 404 || r.status === 409) {
+                                return req({ method: 'MKCOL', url: dir, headers: headers(c) }).then((r2) => {
+                                    lines.push('② MKCOL  ' + (r2.status || r2.err) + ' ' + word(r2.status));
+                                    render();
+                                    return r2.ok || r2.status === 405;
+                                });
+                            }
+                            return false;
+                        })
+                        .then((dirOk) => {
+                            if (!dirOk) { lines.push('✗ 目录不可用，先按上面这条处理'); render(); return null; }
+                            probe = dir + '__diag-' + Date.now() + '.json';
+                            return req({ method: 'PUT', url: probe, headers: headers(c), data: JSON.stringify({ app: 'diag', at: Date.now() }) })
+                                .then((r) => {
+                                    lines.push('③ PUT  ' + probe.split('/').pop() + '  ' + (r.status || r.err) + ' ' + word(r.status) + (r.data ? '  ' + brief(r.data) : ''));
+                                    render();
+                                    if (!r.ok) { lines.push('✗ 诊断未通过，先按上面第一条错误处理'); render(); return null; }
+                                    return req({ method: 'GET', url: probe + '?t=' + Date.now(), headers: headers(c) }).then((r2) => {
+                                        const same = r2.ok && String(r2.data || '').indexOf('"diag"') >= 0;
+                                        lines.push('④ GET  ' + (r2.status || r2.err) + '  ' + (same ? 'match' : 'mismatch'));
+                                        render();
+                                        return req({ method: 'DELETE', url: probe, headers: headers(c) }).then((r3) => {
+                                            lines.push('⑤ DEL  ' + (r3.status || r3.err) + ' ' + word(r3.status));
+                                            lines.push(same ? '✓ 诊断通过，可以点「上传到云」' : '✗ 诊断未通过，先按上面第一条错误处理');
+                                            render();
+                                            return null;
+                                        });
+                                    });
+                                });
+                        })
+                        .catch((err) => { lines.push('× ' + (err && err.message)); render(); });
+                });
+            }
         })();
         dialog.querySelectorAll('.btn-back-main').forEach(btn => {
             const handler = (e) => { e.preventDefault(); e.stopPropagation(); dialog.classList.remove('show-pb', 'show-ges', 'show-float'); setGtView('main'); };
