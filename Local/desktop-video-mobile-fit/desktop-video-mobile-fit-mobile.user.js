@@ -430,6 +430,8 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
         } catch (e) {}
 
         // 用属性标记而不是 class：站内脚本常整体重写 <html class>，属性不会被抹掉
+        // 先挂页面态，再找播放器：播放器探测出问题也不会让整页样式失效
+        de.setAttribute('data-dvmf', '1');
         const player = findPlayer();
         if (!player) {
             // 还没有播放器：先把页面壳子修好，等播放器出现再标记
