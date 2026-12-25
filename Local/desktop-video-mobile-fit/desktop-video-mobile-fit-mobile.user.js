@@ -369,10 +369,9 @@ html.dvmf body > header, html.dvmf .header-wrap, html.dvmf #header { max-height:
                 let hasVideo = false;
                 try { hasVideo = !!el.querySelector('video'); } catch (e) { hasVideo = true; }
                 if (hasVideo) continue;
-                // 玩家右侧、或上下堆叠但明显是“列表/推荐”区域的，收掉
-                const rightSide = r.left >= pr.right - 8;
-                const below = r.top >= pr.bottom + 40;
-                if (rightSide || below) {
+                // 只收“播放器右侧”的窄栏；播放器下方常是选集/剧集列表，不能误藏
+                const rightSide = r.left >= pr.right - 8 && r.left < window.innerWidth;
+                if (rightSide) {
                     if (!el.hasAttribute('data-dvmf-hide')) el.setAttribute('data-dvmf-hide', '1');
                 }
             }
@@ -618,8 +617,8 @@ html.dvmf body > header, html.dvmf .header-wrap, html.dvmf #header { max-height:
     function registerMenus() {
         if (typeof GM_registerMenuCommand !== 'function') return;
         try { GM_registerMenuCommand('手机适配：开 / 关（本页）', () => {
-            config.enabled = !active() ? true : false;
-            if (config.enabled && hostOff()) setHostOff(false);
+            if (active()) config.enabled = false;
+            else { if (hostOff()) setHostOff(false); config.enabled = true; }
             saveConfig(); apply(); syncPanel(); toast(active() ? '已开启适配' : '已关闭适配');
         }); } catch (e) {}
         try { GM_registerMenuCommand('手机适配：还原页面（不改设置）', () => { clearAll(); toast('已还原'); }); } catch (e) {}
@@ -641,10 +640,16 @@ html.dvmf body > header, html.dvmf .header-wrap, html.dvmf #header { max-height:
         tick();
         // 站点多为 SPA，播放器迟到 / 换集都要跟进；1.2 秒一次，成本只有属性检查
         setInterval(tick, 1200);
-        // 播放器重建时立刻补标记
+        // 播放器重建 / 换集时补标记；SPA 会大量变动 DOM，这里 400ms 合并一次，不做逐条回调
         try {
-            const mo = new MutationObserver(() => { tick(); });
-            mo.observe(document.documentElement, { childList: true, subtree: false });
+            let moAt = 0;
+            const mo = new MutationObserver(() => {
+                const now = Date.now();
+                if (now - moAt < 400) return;
+                moAt = now;
+                tick();
+            });
+            mo.observe(document.body, { childList: true, subtree: true });
         } catch (e) {}
         try { window.addEventListener('orientationchange', () => setTimeout(tick, 260)); } catch (e) {}
     }
