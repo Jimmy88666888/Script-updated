@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Install page](https://img.shields.io/badge/install-page-2ea44f)](https://jimmy88666888.github.io/Script-updated/)
 
-共 **35** 个用户脚本，顶层按作者归属分两层：`Local/` 收自建与本地改写，`Author/` 收第三方脚本。
+共 **36** 个用户脚本，顶层按作者归属分两层：`Local/` 收自建与本地改写，`Author/` 收第三方脚本。
 每个脚本一个**同名子目录**，目录内放电脑版 `<脚本名>.user.js` 与手机版 `<脚本名>-mobile.user.js`（该脚本没有手机版时就只放一份）。
 
 ## 快速安装
@@ -42,7 +42,7 @@ tools/gen-changelog.mjs    # 脚本改动记录生成器
 tools/sync.mjs             # 上游同步器
 tools/push-api.mjs         # 走 Git Data API 推送（本机直连 github.com 被重置时的推送通道）
 tools/apply-excludes.mjs   # 按 tools/excludes 规则裁剪脚本体量
-updates.json               # 机器可读清单（54 条：35 个脚本 × 电脑 / 手机）
+updates.json               # 机器可读清单（55 条：36 个脚本 × 电脑 / 手机）
 .github/workflows/sync.yml # 每日上游同步（03:17 UTC）
 auto-push.ps1              # 本地变动自动提交推送（旧版归档 + 收件箱摄取 + 说明与改动记录生成）
 LICENSE
@@ -59,11 +59,12 @@ LICENSE
 
 ## 脚本清单
 
-### Local（11 个，自建与本地改写）
+### Local（12 个，自建与本地改写）
 
 | 脚本 | 电脑端版本 | 手机端版本 | 安装 | 位置 |
 | --- | --- | --- | --- | --- |
 | [🖥️ CloudLink PC](Local/CloudLink/CloudLink-PC.user.js) | 11.3.1.1.0 | — | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/CloudLink/CloudLink-PC.user.js ) | `Local/CloudLink/` |
+| [📱 电脑版视频站手机适配](Local/desktop-video-mobile-fit/desktop-video-mobile-fit-mobile.user.js) | — | 12.1.0.0.0 | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/desktop-video-mobile-fit/desktop-video-mobile-fit-mobile.user.js ) | `Local/desktop-video-mobile-fit/` |
 | [🖥️ EdgeDL 下载接管（电脑版）](Local/edge-dl/edge-dl-PC.user.js) | 11.5.0.2.0 | 12.3.0.1.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/edge-dl/edge-dl-mobile.user.js ) | `Local/edge-dl/` |
 | [🖥️ HTML5视频播放工具（电脑版）](Local/html5-video/html5-video-PC.user.js) | 111.5.1.12.0 | 112.7.4.9.1 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/html5-video/html5-video-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/html5-video/html5-video-mobile.user.js ) | `Local/html5-video/` |
 | [📱 云链直链助手 手机版](Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js) | — | 12.3.0.1.1 | [安装]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js ) | `Local/LinkSwift-CloudLink/` |

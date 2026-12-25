@@ -2287,5 +2287,26 @@
     "update_url": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js",
     "raw": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js",
     "group": "Local"
+  },
+  {
+    "file": "Local/desktop-video-mobile-fit/desktop-video-mobile-fit-mobile.user.js",
+    "platform": "mobile",
+    "name": "📱 电脑版视频站手机适配",
+    "version": "12.1.0.0.0",
+    "author": "Jackson Smith",
+    "license": "",
+    "namespace": "https://jimmy88666888.github.io/Script-updated/",
+    "description": "在手机上打开爱奇艺、腾讯视频、优酷、芒果TV、哔哩哔哩等电脑版页面时，自动补齐 viewport、把播放器铺满屏宽并吸顶、隐藏推荐侧栏与广告浮层，附可关闭的悬浮面板；不影响站点自身全屏",
+    "upstream": "",
+    "upstream_install": "",
+    "match": [
+      "*://*/*"
+    ],
+    "update_channel": "repo-raw",
+    "mirror": "raw",
+    "universal": false,
+    "update_url": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/desktop-video-mobile-fit/desktop-video-mobile-fit-mobile.user.js",
+    "raw": "https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/desktop-video-mobile-fit/desktop-video-mobile-fit-mobile.user.js",
+    "group": "Local"
   }
 ]
