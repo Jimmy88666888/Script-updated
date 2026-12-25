@@ -424,9 +424,10 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
             return;
         }
 
-        // 登录/支付类页面不碰（含密码框且没有大视频）
+        // 登录/支付页不碰：只有“有密码框且整页没有 video”才认定为登录页。
+        // 视频站几乎都藏着登录弹窗（含密码框），按有无 video 判断才不会把正片页一起挡掉。
         try {
-            if (document.querySelector('input[type="password"]') && !curPlayer) return;
+            if (!document.querySelector('video') && document.querySelector('input[type="password"]')) return;
         } catch (e) {}
 
         // 用属性标记而不是 class：站内脚本常整体重写 <html class>，属性不会被抹掉
