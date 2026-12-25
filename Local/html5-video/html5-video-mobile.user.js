@@ -4,17 +4,17 @@
 // @name:en      📱 HTML5 Video Gestures
 // @name:fr      📱 Gestes vidéo HTML5 (mobile)
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.7.4.8.0
+// @version      112.7.4.9.0
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:en  A mobile browser touch gesture plugin for video sites. (PiP enhanced, sensitive pages restricted)
 // @description:fr  Extension de gestes tactiles pour navigateurs mobiles (image dans l'image renforcee), limitee aux sites video et excluant les fils sociaux, videos courtes, musique, forums, documents collaboratifs, e-mails, paiements et chats IA.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-25 112.7.4.9.0 进度条可直接标片头片尾：单击定位；长按 / 右键弹菜单选「设为片头结束 / 设为片尾开始」；两条红色竖线可拖动微调
 // @changelog   2026-12-24 112.7.4.8.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 112.7.4.7.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog   2026-12-24 112.7.4.6.0 云存储新增「诊断」按钮：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动 MKCOL 补建；上传/恢复失败提示带上服务器原文，地址含中文自动编码
 // @changelog   2026-12-24 112.7.4.5.0 进度条上的片头 / 片尾标记点由纯黑改为大红（#FF0000），在黑色轨道和彩色进度上都看得清
-// @changelog   2026-12-24 112.7.4.4.0 播放进度条上标出「片头结束 / 片尾开始」两个纯黑竖线标记点（2px，按当前剧集的跳过记录定位；换集或重新标记后自动跟随，未设置就不显示）
 // @author       Jackson Smith
 // @license      MIT
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FF6699'/%3E%3Cstop offset='100%25' stop-color='%23FF3366'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='3' opacity='0.9'/%3E%3Cpolygon points='28,22 28,42 44,32' fill='white'/%3E%3Cpath d='M14 50 Q20 44 28 48' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' opacity='0.85'/%3E%3C/svg%3E
@@ -2617,13 +2617,14 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const fsOffX = `calc(20px + var(--gt-margin-x, 0px))`;
         return `
         #${uid} { position: absolute !important; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none !important; z-index: 2147483647 !important; }
-        #${uid} .gt-mini-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: var(--gt-pb-h, 3px); background: rgba(255,255,255,0.15); z-index: 2147483640; pointer-events: none; overflow: hidden; transition: height 0.2s, opacity 0.3s; box-shadow: 0 -1px 1px rgba(0,0,0,0.2); ${nativeProgStyle} opacity: var(--gt-pb-opacity, 0.9) !important; display: var(--gt-pb-display-w, block) !important; }
+        #${uid} .gt-mini-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: var(--gt-pb-h, 3px); background: rgba(255,255,255,0.15); z-index: 2147483640; pointer-events: auto; overflow: visible; transition: height 0.2s, opacity 0.3s; box-shadow: 0 -1px 1px rgba(0,0,0,0.2); ${nativeProgStyle} opacity: var(--gt-pb-opacity, 0.9) !important; display: var(--gt-pb-display-w, block) !important; }
         #${uid} .gt-mini-progress .gt-ab-marker-a, #${uid} .gt-mini-progress .gt-ab-marker-b { position: absolute; top: -1px; width: 3px; height: calc(100% + 2px); background: var(--gt-ab-color, #00FFCC) !important; border-radius: 2px; z-index: 30; pointer-events: none; box-shadow: 0 0 6px var(--gt-ab-color, #00FFCC) !important; transition: left 0.1s; }
         
         #${uid} .gt-mini-progress .gt-buffer { position: absolute; height: 100%; left: 0; top: 0; width: 0%; transition: width 0.2s linear; z-index: 15; background: rgba(255,255,255,0.4) !important; border-right: 1px solid rgba(255,255,255,0.9); box-shadow: 1px 0 3px rgba(0,0,0,0.5); pointer-events: none; }
         #${uid} .gt-mini-progress .gt-fill { position: relative; height: 100%; width: 0%; transition: width 0.1s linear; z-index: 20; background-image: var(--gt-pb-fill, linear-gradient(90deg, var(--gt-pb-color, ${CFG.progressBarColor}) 0%, var(--gt-pb-color-2, ${PB_COLOR2_DEF}) 100%)) !important; background-color: var(--gt-pb-solid, transparent) !important; background-size: 100vw 100% !important; background-repeat: no-repeat !important; box-shadow: 0 0 4px var(--gt-pb-color, ${CFG.progressBarColor}) !important; }
         #${uid} .gt-mini-progress .gt-seek-marker { position: absolute; top: -1px; width: 2px; height: calc(100% + 2px); background: #fff !important; z-index: 25; pointer-events: none; box-shadow: 0 0 6px #fff !important; transition: left 0.1s, opacity 0.2s; }
-        #${uid} .gt-mini-progress .gt-intro-marker, #${uid} .gt-mini-progress .gt-outro-marker { position: absolute; top: 0; width: 2px; height: 100%; background: #FF0000 !important; z-index: 26; pointer-events: none; display: none; }
+        #${uid} .gt-mini-progress .gt-intro-marker, #${uid} .gt-mini-progress .gt-outro-marker { position: absolute; top: -7px; width: 14px; height: calc(100% + 14px); margin-left: -6px; background: transparent !important; z-index: 26; pointer-events: auto !important; display: none; touch-action: none; cursor: ew-resize; } 
+        #${uid} .gt-mini-progress .gt-intro-marker::after, #${uid} .gt-mini-progress .gt-outro-marker::after { content: ""; position: absolute; left: 6px; top: 0; width: 2px; height: 100%; background: #FF0000 !important; }
         :fullscreen #${uid} .gt-mini-progress, .gt-fullscreen-active #${uid} .gt-mini-progress { height: calc(var(--gt-pb-h, 3px) * 1.5) !important; display: var(--gt-pb-display-f, block) !important; }
         #${uid} .gt-mini-progress.gt-pos-top { top: 0 !important; bottom: auto !important; box-shadow: 0 1px 1px rgba(0,0,0,0.2) !important; }
         
@@ -3325,7 +3326,147 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         const bar = document.createElement('div'); bar.className = 'gt-mini-progress'; 
         bar.innerHTML = TT('<div class="gt-ab-marker-a" style="display:none;"></div><div class="gt-ab-marker-b" style="display:none;"></div><div class="gt-buffer"></div><div class="gt-fill"></div><div class="gt-intro-marker" style="display:none;"></div><div class="gt-outro-marker" style="display:none;"></div><div class="gt-seek-marker" style="opacity:0;"></div>');
         if (GM_getValue('gt_pb_pos', 'bottom') === 'top') bar.classList.add('gt-pos-top');
-        uiLayer.appendChild(bar); 
+        uiLayer.appendChild(bar);
+        // === 112.7.4.9：直接在进度条上拖动 / 点击标片头片尾 ===
+        // 单击 = 定位；长按 / 右键 = 弹出菜单选「设为片头结束 / 设为片尾开始」；红色竖线可拖动微调
+        (() => {
+            const barEl = bar;
+            let dragEl = null, dragField = '', holdT = 0, pressX = 0, pressY = 0, moved = false, tipEl = null, menuEl = null;
+            const barRect = () => barEl.getBoundingClientRect();
+            const dur = () => (video && isFinite(video.duration) ? video.duration : 0);
+            const ratioAt = (x) => { const r = barRect(); return (r && r.width > 0) ? Math.min(1, Math.max(0, (x - r.left) / r.width)) : 0; };
+            const isTop = () => barEl.classList.contains('gt-pos-top');
+            const tip = (txt, x) => {
+                if (!tipEl) {
+                    tipEl = document.createElement('div');
+                    tipEl.style.cssText = 'position:fixed;z-index:2147483647;transform:translateX(-50%);padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.86);color:#fff;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none;display:none;';
+                    uiLayer.appendChild(tipEl);
+                }
+                const r = barRect();
+                tipEl.textContent = txt;
+                tipEl.style.left = Math.round(Math.max(40, Math.min((window.innerWidth || 360) - 40, x))) + 'px';
+                tipEl.style.top = (isTop() ? ((r ? r.bottom : 0) + 8) : ((r ? r.top : 0) - 28)) + 'px';
+                tipEl.style.display = 'block';
+            };
+            const hideTip = () => { if (tipEl) tipEl.style.display = 'none'; };
+            const closeMenu = () => { if (menuEl && menuEl.style.display !== 'none') menuEl.style.display = 'none'; };
+            const paintMark = (field, sec) => {
+                const mk = barEl.querySelector(field === 'intro' ? '.gt-intro-marker' : '.gt-outro-marker');
+                if (!mk) return;
+                if (!(dur() > 0) || !(sec > 0)) { mk.style.display = 'none'; return; }
+                mk.style.display = 'block';
+                mk.style.left = (Math.min(100, Math.max(0, sec / dur() * 100))).toFixed(3) + '%';
+            };
+            const apply = (field, sec) => {
+                if (!setSeriesSkip(field, sec)) { showMsg('无法识别剧集名', video); return; }
+                const sk = getSeriesSkip() || {};
+                const v2 = field === 'intro' ? sk.intro : sk.outro;
+                paintMark(field, v2);
+                showMsg((field === 'intro' ? '已记录片头结束 ' : '已记录片尾开始 ') + formatTime(v2), video);
+            };
+            const openMenu = (clientX, ratio) => {
+                if (!dur()) return;
+                if (!menuEl) {
+                    menuEl = document.createElement('div');
+                    menuEl.style.cssText = 'position:fixed;z-index:2147483647;display:none;flex-direction:column;gap:4px;padding:6px;border-radius:9px;background:rgba(18,18,22,.96);box-shadow:0 6px 22px rgba(0,0,0,.55);font:600 12px/1.2 system-ui,sans-serif;color:#fff;';
+                    menuEl.addEventListener('pointerdown', e => e.stopPropagation(), true);
+                    menuEl.addEventListener('click', e => {
+                        const b = e.target && e.target.closest ? e.target.closest('[data-mk]') : null;
+                        if (!b) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const kind = b.getAttribute('data-mk');
+                        const rt = Number(menuEl.dataset.ratio) || 0;
+                        closeMenu();
+                        if (kind === 'cancel') return;
+                        apply(kind, rt * dur());
+                    }, true);
+                    uiLayer.appendChild(menuEl);
+                }
+                const sec = ratio * dur();
+                const mkBtn = (txt, kind, bg) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.setAttribute('data-mk', kind);
+                    b.textContent = txt;
+                    b.style.cssText = 'display:block;min-width:136px;padding:6px 10px;border:0;border-radius:6px;cursor:pointer;font:600 12px/1.3 system-ui,sans-serif;color:#fff;text-align:left;white-space:nowrap;background:' + bg + ';';
+                    return b;
+                };
+                menuEl.replaceChildren(
+                    mkBtn('设为片头结束 · ' + formatTime(sec), 'intro', 'rgba(255,0,0,.88)'),
+                    mkBtn('设为片尾开始 · ' + formatTime(sec), 'outro', 'rgba(255,0,0,.55)'),
+                    mkBtn('取消', 'cancel', 'rgba(255,255,255,.12)')
+                );
+                menuEl.dataset.ratio = String(ratio);
+                menuEl.style.display = 'flex';
+                const w = window.innerWidth || 360;
+                const mw = menuEl.offsetWidth || 150;
+                menuEl.style.left = Math.round(Math.max(6, Math.min(w - mw - 6, clientX - mw / 2))) + 'px';
+                const r = barRect();
+                const top = isTop() ? ((r ? r.bottom : 0) + 10) : ((r ? r.top : 0) - (menuEl.offsetHeight || 92) - 10);
+                menuEl.style.top = Math.round(Math.max(6, top)) + 'px';
+            };
+            barEl.addEventListener('contextmenu', e => {
+                if (!dur()) return;
+                e.preventDefault();
+                e.stopPropagation();
+                openMenu(e.clientX, ratioAt(e.clientX));
+            }, true);
+            barEl.addEventListener('pointerdown', e => {
+                if (!dur()) return;
+                closeMenu();
+                const mk = (e.target && e.target.closest) ? e.target.closest('.gt-intro-marker, .gt-outro-marker') : null;
+                if (mk) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dragEl = mk;
+                    dragField = mk.classList.contains('gt-intro-marker') ? 'intro' : 'outro';
+                    try { barEl.setPointerCapture(e.pointerId); } catch (_) {}
+                    const sk = getSeriesSkip() || {};
+                    tip((dragField === 'intro' ? '片头结束 ' : '片尾开始 ') + formatTime(dragField === 'intro' ? sk.intro : sk.outro), e.clientX);
+                    return;
+                }
+                e.preventDefault();
+                e.stopPropagation();
+                const k0 = ratioAt(e.clientX);
+                pressX = e.clientX;
+                pressY = e.clientY;
+                moved = false;
+                try { barEl.setPointerCapture(e.pointerId); } catch (_) {}
+                // 单击只弹菜单/不抢播放位置，拖动才真正定位，避免误触把进度跳走
+                if (holdT) clearTimeout(holdT);
+                // 长按不动 → 弹菜单（触屏没有 Shift / 右键，靠这个入口）
+                holdT = setTimeout(() => { holdT = 0; openMenu(e.clientX, k0); }, 550);
+            });
+            barEl.addEventListener('pointermove', e => {
+                if (dragEl) {
+                    e.preventDefault();
+                    const k = ratioAt(e.clientX);
+                    dragEl.style.left = (k * 100).toFixed(3) + '%';
+                    tip((dragField === 'intro' ? '片头结束 ' : '片尾开始 ') + formatTime(k * dur()), e.clientX);
+                    return;
+                }
+                if (!holdT) return;
+                if (Math.abs(e.clientX - pressX) > 6 || Math.abs(e.clientY - pressY) > 6) { clearTimeout(holdT); holdT = 0; moved = true; }
+                if (moved) { e.preventDefault(); try { video.currentTime = ratioAt(e.clientX) * dur(); } catch (_) {} }
+            });
+            const endDrag = () => {
+                if (holdT) { clearTimeout(holdT); holdT = 0; }
+                if (dragEl) {
+                    const field = dragField;
+                    const el = dragEl;
+                    dragEl = null;
+                    dragField = '';
+                    const k = Math.max(0, Math.min(1, (parseFloat(el.style.left) || 0) / 100));
+                    apply(field, k * dur());
+                    setTimeout(hideTip, 1200);
+                }
+                moved = false;
+            };
+            barEl.addEventListener('pointerup', endDrag, true);
+            barEl.addEventListener('pointercancel', () => { if (holdT) { clearTimeout(holdT); holdT = 0; } dragEl = null; dragField = ''; hideTip(); }, true);
+            document.addEventListener('pointerdown', () => closeMenu(), true);
+        })();
         
         const shield = document.createElement('div'); shield.className = 'gt-lock-shield';
         const blk = (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); wakeUpUI(root, video); };
