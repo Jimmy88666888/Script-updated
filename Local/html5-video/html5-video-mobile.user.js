@@ -4,7 +4,7 @@
 // @name:en      📱 HTML5 Video Gestures
 // @name:fr      📱 Gestes vidéo HTML5 (mobile)
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.7.4.9.0
+// @version      112.7.4.9.1
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:en  A mobile browser touch gesture plugin for video sites. (PiP enhanced, sensitive pages restricted)
 // @description:fr  Extension de gestes tactiles pour navigateurs mobiles (image dans l'image renforcee), limitee aux sites video et excluant les fils sociaux, videos courtes, musique, forums, documents collaboratifs, e-mails, paiements et chats IA.
@@ -763,9 +763,37 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
         try { localStorage.setItem('gt_hosts_wl', data); } catch (e) {}
         wlInvalidate();
     };
+    // 内置视频站白名单（统一版 2026-12-25）：只读，随脚本更新；与剧集 / 字幕 / 设置守护三套脚本内容一致，
+    // 含各站的分支域名（短链、移动版、海外版、镜像站），匹配时自动包含子域。面板白名单区可查看。
+    const GT_BUILTIN_WL = [
+        // —— 国内长视频 ——
+        'bilibili.com', 'b23.tv', 'acfun.cn', 'iqiyi.com', 'iq.com', 'youku.com', 'youku.tv',
+        'v.qq.com', 'video.qq.com', 'film.qq.com', 'wetv.vip', 'mgtv.com', 'sohu.com', 'tv.sohu.com',
+        'le.com', '1905.com', 'pptv.com', 'miguvideo.com', 'wasu.tv', 'cntv.cn', 'cctv.com',
+        'yangshipin.cn', 'fun.tv',
+        // —— 短视频 / 直播 ——
+        'douyin.com', 'iesdouyin.com', 'ixigua.com', 'kuaishou.com', 'haokan.baidu.com', 'douyu.com', 'huya.com',
+        // —— 海外 ——
+        'youtube.com', 'youtu.be', 'netflix.com', 'disneyplus.com', 'hulu.com', 'primevideo.com',
+        'max.com', 'hbomax.com', 'hbo.com', 'hotstar.com', 'peacocktv.com', 'paramountplus.com',
+        'twitch.tv', 'vimeo.com', 'dailymotion.com', 'crunchyroll.com', 'niconico.jp', 'nicovideo.jp',
+        'abema.tv', 'viki.com', 'ted.com', 'weverse.io',
+        // —— 影视聚合 / 小众站（含镜像分支域名）——
+        'olevod.com', 'trvod.com', 'vs630.com', 'guotaijiu.shop', 'nbyy.cc',
+        'iyf.tv', 'aiyifan.tv', 'yfsp.tv', 'yifan.tv', 'huaren.live', 'kubb.tv', 'ondemandchina.com',
+        'szctv.net', 'szctv.com', 'duboku.tv', 'duboku.online', 'duboku.info', 'duboku.net', 'duboku.io',
+        'dnvod.org', '7xi.tv', 'pangzisp.hi.cn', 'chinachuo.com', 'laodifang.tv', 'plex.tv',
+        'tv.apple.com', 'pluto.tv', 'tubitv.com', 'tubi.tv', 'therokuchannel.roku.com',
+    ];
+    const hostInBuiltinWhitelist = (host) => {
+        const h = normHost(host || (location.hostname || ''));
+        if (!h) return false;
+        return GT_BUILTIN_WL.some((e) => h === e || h.endsWith('.' + e));
+    };
     const hostInWhitelist = (host) => {
         const h = normHost(host || (location.hostname || ''));
         if (!h) return false;
+        if (hostInBuiltinWhitelist(h)) return true;
         return wlList().some((e) => h === e || h.endsWith('.' + e));
     };
     const addHostToWhitelist = (host) => {
@@ -1780,6 +1808,9 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         <div class="gt-group" style="margin-bottom: 20px;">
                             <div class="gt-group-lbl">${i18n.wlGroup}</div>
                             <div style="font-size:12px; color:rgba(255,255,255,0.6); line-height:1.5; margin-bottom:8px;">${i18n.wlTip}</div>
+                            <div id="ui-wl-builtin-head" style="font-size:12px; color:rgba(255,255,255,0.7); line-height:1.5; margin:2px 0 6px;"></div>
+                            <div id="ui-wl-builtin" style="margin-bottom:10px;"></div>
+                            <div id="ui-wl-custom-head" style="font-size:12px; color:rgba(255,255,255,0.7); line-height:1.5; margin:2px 0 6px;"></div>
                             <input type="text" id="ui-wl-input" placeholder="example.com" style="width:100%; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none;">
                             <div style="display:flex; gap:8px; margin-top:8px;">
                                 <div class="gt-btn gt-btn-secondary" id="ui-wl-add" style="flex:1; padding:9px; font-size:14px;">${i18n.wlAdd}</div>
@@ -2017,21 +2048,38 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             const inputEl = dialog.querySelector('#ui-wl-input');
             const fileEl = dialog.querySelector('#ui-wl-file');
             if (!listEl) return;
+            const builtinEl = dialog.querySelector('#ui-wl-builtin');
+            const builtinHeadEl = dialog.querySelector('#ui-wl-builtin-head');
+            const customHeadEl = dialog.querySelector('#ui-wl-custom-head');
+            const customOnly = () => wlList().filter((h) => !hostInBuiltinWhitelist(h));
+            const renderBuiltin = () => {
+                if (!builtinEl) return;
+                const cur = normHost(location.hostname);
+                builtinEl.innerHTML = GT_BUILTIN_WL.map((h) => {
+                    const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80;">' + i18n.wlHere + '</span>' : '';
+                    return '<span style="display:inline-block;padding:2px 7px;margin:3px 4px 0 0;border-radius:6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:11.5px;color:#ccc;">' + h + on + '</span>';
+                }).join('');
+                if (builtinHeadEl) builtinHeadEl.textContent = '内置白名单（脚本自带·只读）· ' + GT_BUILTIN_WL.length;
+            };
             const render = () => {
-                const list = wlList();
+                renderBuiltin();
+                const list = customOnly();
+                if (customHeadEl) customHeadEl.textContent = '自定义白名单 · ' + list.length;
                 if (!list.length) { listEl.innerHTML = '<div style="font-size:12px;opacity:.55;">' + i18n.wlEmpty + '</div>'; return; }
                 const cur = normHost(location.hostname);
-                listEl.innerHTML = list.map((h, i) => {
+                listEl.innerHTML = list.map((h) => {
                     const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80;">' + i18n.wlHere + '</span>' : '';
                     return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.12);font-size:13px;">' +
                         '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + h + on + '</span>' +
-                        '<span data-wl-del="' + i + '" style="flex:none;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.14);font-size:12px;cursor:pointer;">' + i18n.wlDel + '</span></div>';
+                        '<span data-wl-del="' + h + '" style="flex:none;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.14);font-size:12px;cursor:pointer;">' + i18n.wlDel + '</span></div>';
                 }).join('');
                 listEl.querySelectorAll('[data-wl-del]').forEach((btn) => {
                     btn.addEventListener('click', (e) => {
                         e.preventDefault(); e.stopPropagation();
-                        const i = Number(btn.getAttribute('data-wl-del'));
+                        const gone = btn.getAttribute('data-wl-del');
                         const arr = wlList().slice();
+                        const i = arr.indexOf(gone);
+                        if (i < 0) return;
                         arr.splice(i, 1);
                         wlWrite(arr);
                         render();
@@ -2081,7 +2129,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 if (!incoming.length) { try { showMsg(i18n.wlBad); } catch (err) {} return; }
                 const arr = wlList().slice();
                 let added = 0;
-                incoming.forEach((h) => { if (arr.indexOf(h) < 0) { arr.push(h); added++; } });
+                incoming.forEach((h) => { if (!hostInBuiltinWhitelist(h) && arr.indexOf(h) < 0) { arr.push(h); added++; } });
                 wlWrite(arr);
                 if (inputEl) inputEl.value = '';
                 render();
@@ -2094,7 +2142,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             const expBtn = dialog.querySelector('#ui-wl-export');
             if (expBtn) expBtn.addEventListener('click', (e) => {
                 e.preventDefault(); e.stopPropagation();
-                const list = wlList();
+                const list = wlList().slice(); GT_BUILTIN_WL.forEach((h) => { if (list.indexOf(h) < 0) list.push(h); });
                 if (!list.length) { try { showMsg(i18n.wlEmptyList); } catch (err) {} return; }
                 try { wlDownloadText('video-site-whitelist.txt', '# 视频站白名单（每行一个域名，导入时 # 行会忽略）\n' + list.join('\n') + '\n'); showMsg(i18n.wlExportOk.replace('{n}', list.length)); }
                 catch (err) { try { showMsg(i18n.wlExportFail.replace('{e}', err.message)); } catch (err2) {} }

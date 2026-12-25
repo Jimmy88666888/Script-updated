@@ -4,7 +4,7 @@
 // @name:en      📱 Site Settings Guard (Mobile)
 // @name:fr      📱 Garde des réglages de site (mobile)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      12.8.0.6.0
+// @version      12.8.0.6.1
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理。
 // @description:en  Mobile build: bottom-sheet panel with large touch targets. Same per-site settings guard — storage/cookie write protection in three modes, UI re-apply, snapshot-diff auto-detection, per-domain rules and iframe support. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @description:fr  Version mobile/tablette : panneau en tiroir inférieur et grandes cibles tactiles. Même protection des réglages par site que la version bureau, avec les trois modes d'écriture, la réapplication des choix visibles et la détection automatique des clés modifiées.
@@ -1204,64 +1204,28 @@ var MP = __mkMPanel('setguard', '设置守护面板');
   }
 
 
-  /* 内置默认白名单：国内外主流视频站 + 小众站，命中即启用，不需要手动维护。
-     条目写裸域即可，匹配时自动包含子域（m.iyf.tv 命中 iyf.tv）。 */
+  /* 内置默认白名单（统一版 2026-12-25）：国内外主流视频站 + 小众站 + 各站分支域名，命中即启用，
+     不需要手动维护。条目写裸域即可，匹配时自动包含子域（m.iyf.tv 命中 iyf.tv）。
+     这份清单与剧集 / 字幕 / HTML5 播放器三套脚本的内置清单内容一致。 */
   const DEFAULT_WL = [
-    // —— 国内 ——
-    'bilibili.com',      // 哔哩哔哩
-    'b23.tv',            // 哔哩哔哩短链
-    'acfun.cn',          // A 站（AcFun）
-    'iqiyi.com',         // 爱奇艺
-    'iq.com',            // 爱奇艺（短域）
-    'youku.com',         // 优酷
-    'v.qq.com',          // 腾讯视频
-    'film.qq.com',       // 腾讯视频影视频道
-    'mgtv.com',          // 芒果 TV
-    'sohu.com',          // 搜狐视频
-    'tv.sohu.com',       // 搜狐视频频道
-    'le.com',            // 乐视视频
-    '1905.com',          // 电影网（1905）
-    'pptv.com',          // PP 视频（聚力）
-    'douyin.com',        // 抖音
-    'iesdouyin.com',     // 抖音分享页
-    'ixigua.com',        // 西瓜视频
-    'kuaishou.com',      // 快手
-    'haokan.baidu.com',  // 百度好看视频
-    'miguvideo.com',     // 咪咕视频
-    'wasu.tv',           // 华数 TV
-    'cntv.cn',           // 央视网（CNTV）
-    'cctv.com',          // 央视网
-    'yangshipin.cn',     // 央视频
+    // —— 国内长视频 ——
+    'bilibili.com', 'b23.tv', 'acfun.cn', 'iqiyi.com', 'iq.com', 'youku.com', 'youku.tv',
+    'v.qq.com', 'video.qq.com', 'film.qq.com', 'wetv.vip', 'mgtv.com', 'sohu.com', 'tv.sohu.com',
+    'le.com', '1905.com', 'pptv.com', 'miguvideo.com', 'wasu.tv', 'cntv.cn', 'cctv.com',
+    'yangshipin.cn', 'fun.tv',
+    // —— 短视频 / 直播 ——
+    'douyin.com', 'iesdouyin.com', 'ixigua.com', 'kuaishou.com', 'haokan.baidu.com', 'douyu.com', 'huya.com',
     // —— 海外 ——
-    'youtube.com',       // YouTube
-    'youtu.be',          // YouTube 短链
-    'netflix.com',       // 网飞（Netflix）
-    'disneyplus.com',    // 迪士尼+（Disney+）
-    'hulu.com',          // Hulu
-    'primevideo.com',    // 亚马逊 Prime Video
-    'max.com',           // Max（原 HBO Max）
-    'hbomax.com',        // HBO Max
-    'peacocktv.com',     // 孔雀（Peacock）
-    'paramountplus.com', // 派拉蒙+（Paramount+）
-    'twitch.tv',         // Twitch 直播
-    'vimeo.com',         // Vimeo
-    'dailymotion.com',   // Dailymotion
-    'crunchyroll.com',   // Crunchyroll 动漫
-    'niconico.jp',       // Niconico（日站）
-    'nicovideo.jp',      // Niconico 动画
-    'abema.tv',          // Abema（日站）
-    'viki.com',          // Viki 海外剧
-    'wetv.vip',          // 腾讯视频海外版（WeTV）
-    'bilibili.tv',       // 哔哩哔哩海外站
-    'ted.com',           // TED 演讲
-    'weverse.io',        // Weverse 韩团社区
-    // —— 小众（按需补充）——
-    'olevod.com',        // 欧乐影视
-    'iyf.tv',            // 我爱影视
-    'huaren.live',       // 华人直播
-    'kubb.tv',           // KUBB 影视
-    'szctv.com',         // 长城影视
-    'ondemandchina.com'  // 华语点播
+    'youtube.com', 'youtu.be', 'netflix.com', 'disneyplus.com', 'hulu.com', 'primevideo.com',
+    'max.com', 'hbomax.com', 'hbo.com', 'hotstar.com', 'peacocktv.com', 'paramountplus.com',
+    'twitch.tv', 'vimeo.com', 'dailymotion.com', 'crunchyroll.com', 'niconico.jp', 'nicovideo.jp',
+    'abema.tv', 'viki.com', 'ted.com', 'weverse.io',
+    // —— 影视聚合 / 小众站（含镜像分支域名）——
+    'olevod.com', 'trvod.com', 'vs630.com', 'guotaijiu.shop', 'nbyy.cc',
+    'iyf.tv', 'aiyifan.tv', 'yfsp.tv', 'yifan.tv', 'huaren.live', 'kubb.tv', 'ondemandchina.com',
+    'szctv.net', 'szctv.com', 'duboku.tv', 'duboku.online', 'duboku.info', 'duboku.net', 'duboku.io',
+    'dnvod.org', '7xi.tv', 'pangzisp.hi.cn', 'chinachuo.com', 'laodifang.tv', 'plex.tv',
+    'tv.apple.com', 'pluto.tv', 'tubitv.com', 'tubi.tv', 'therokuchannel.roku.com'
   ];
 
   const WIN_OPTS = [60000, 180000, 300000];  // 记录窗口可选时长（毫秒）：1 分钟 / 3 分钟 / 5 分钟
@@ -3086,7 +3050,14 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const box = el('div', 'hint');
     box.style.maxHeight = '132px';
     box.style.overflowY = 'auto';
-    box.textContent = DEFAULT_WL.join('、');
+    box.style.lineHeight = '1.9';
+    DEFAULT_WL.forEach(function (h) {
+      const c = el('span', '', h);
+      const here = (HOST === h || (HOST && HOST.slice(-(h.length + 1)) === ('.' + h)));
+      c.style.cssText = 'display:inline-block;padding:1px 6px;margin:2px 4px 0 0;border-radius:5px;background:rgba(255,255,255,.08);font-size:11px;' +
+        (here ? 'color:#4ade80;' : '');
+      box.appendChild(c);
+    });
     bd.appendChild(box);
 
     const note = el('div', 'hint',T(
