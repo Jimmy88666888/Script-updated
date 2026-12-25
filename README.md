@@ -109,7 +109,24 @@ LICENSE
 
 - `Local/edge-dl/tools/` — EdgeDL 下载接管（电脑版）的本地助手（Python，仅监听 `127.0.0.1:47631`），把网页下载请求转交给 MDM / IDM / aria2 / yt-dlp 并回传进度。详见该目录的 `README.md`。
 
+## 脚本改动记录（逐次明细）
+
+每次脚本更新都会和「上一旧版」做逐行对照，明细落在 [`changes/`](changes/README.md)：
+
+- 入口：[`changes/README.md`](changes/README.md) 是时间倒序总索引（脚本 / 版本 / +行 / −行 / 改动块数 / 详情链接）。
+- 单条记录：`changes/<日期>/<新版本>-<脚本>.md`，含版本与体积变化、新增/削减了哪些函数与常量、每处改动落在哪个区块或函数、以及精简后的 diff 片段。
+- 生成方式：`tools/gen-changelog.mjs`。`auto-push.ps1` 每次提交前自动调用（改动只跟 `Local/` 下的脚本），记录与脚本同一次提交入库；需要补历史时手动跑 `node tools/gen-changelog.mjs --init`，强制全量重算用 `--all`。
+- 对照基准：优先取该脚本上一次提交的版本（`git`），其次取同目录 `archive/` 下版本号最大的旧版。
+
 ## 变更记录
+
+### 2026-12-25 新增脚本改动记录目录 `changes/`
+
+- 新增 [`changes/`](changes/README.md)：每个脚本每次提交都生成一条「上一旧版 → 当前版」的逐行对照记录（版本/体积变化、新增与削减的函数常量、改动落在哪个区块、精简 diff 片段），并按日期归档、维护时间倒序总索引。
+- 新增生成器 `tools/gen-changelog.mjs`：`auto-push.ps1` 在 `Archive-OldVersions` 之后、`git add` 之前调用，记录随脚本同一次提交推送；支持 `--init` 回填历史、`--all` 强制重算。
+- 对照基准按「git 上一次提交的版本 → 同目录 `archive/` 最大旧版」的顺序取，避免版本跳到 0.8.7→0.8.9 时只跟归档里更早的版本比。
+- 首次回填 20 个 Local 脚本（电脑端 + 手机版），全部落在 `changes/2026-12-25/`。
+
 
 ### 2026-12-16 手机版脚本菜单收敛进悬浮工具面板
 
