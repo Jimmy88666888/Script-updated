@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.6.0
+// @version      11.9.0.7.0
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.9.0.7.0 补上跨域授权 @connect（缺失会导至云存储请求一律报「网络错误」）：dav.jianguoyun.com / jianguoyun.com / 任意主机
 // @changelog   2026-12-24 11.9.0.6.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog   2026-12-24 11.9.0.5.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器返回原文
 // @changelog   2026-12-24 11.9.0.4.4.17 备份页云存储改为与多引擎脚本同一套 WebDAV 直传：填一个支持 PUT/GET 的地址（坚果云 WebDAV 等）+ 用户名口令，即可「上传到云 / 从云恢复」全部配置；口令只留本机、不写进备份文件
 // @changelog   2026-12-24 11.9.0.4.4.16 修复取消「显示副标题」后集数等后缀仍粘在主侧：displayText 的 ☞/☟ 拼集数抽不出 epRaw，现补抽并在隐藏副标时强制移到对向侧
-// @changelog   2026-12-24 11.9.0.4.4.15 炫彩字改为配色表流动实色（不再用 background-clip:text），换配色立刻可见，避免透明字/纯黑/播放器环境裁切失败
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -27,6 +27,9 @@
 // @grant        GM_listValues
 // @grant        GM_xmlhttpRequest
 // @grant        unsafeWindow
+// @connect      dav.jianguoyun.com
+// @connect      jianguoyun.com
+// @connect      *
 // @run-at       document-body
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-PC.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-PC.user.js
