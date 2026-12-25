@@ -19,24 +19,32 @@
 ## 目录结构
 
 ```
-Local/                     # 自建与本地改写（8 组，电脑版加 -PC、手机版加 -mobile）
-  CloudLink/CloudLink-PC.user.js
-  LinkSwift-CloudLink/LinkSwift-CloudLink-mobile.user.js
-  edge-dl/edge-dl-PC.user.js + edge-dl-mobile.user.js
-  html5-video/html5-video-PC.user.js + html5-video-mobile.user.js
-  universal-post-to-markdown/universal-post-to-markdown-PC.user.js + universal-post-to-markdown-mobile.user.js
-  video-episode-info/video-episode-info-PC.user.js
-  video-fullscreen-clock/video-fullscreen-clock-PC.user.js + video-fullscreen-clock-mobile.user.js
-  video-subtitle-adjust/video-subtitle-adjust-PC.user.js + video-subtitle-adjust-mobile.user.js
-  <脚本目录>/archive/       # 历史版本（版本号命名，如 6.8.35.user.js、1.3.31-mobile.user.js）
-Author/                    # 第三方脚本收录（24 个，多数为电脑版 + 手机版两份）
-  pagetual/pagetual.user.js + pagetual-mobile.user.js
-  …
+Local/                     # 自建与本地改写（11 组；电脑版加 -PC，手机版加 -mobile）
+  CloudLink/               # 云链解析（电脑版）
+  LinkSwift-CloudLink/     # 云链直链助手（手机版）
+  edge-dl/                 # EdgeDL 下载接管（电脑版 + 手机版，另带 tools/ 本地助手）
+  html5-video/             # HTML5 播放增强（电脑版 + 手机版）
+  multi-engine-search/     # 多引擎搜索（电脑版 + 手机版）
+  settings-guard/          # 站点设置守护（电脑版 + 手机版）
+  universal-post-to-markdown/   # 网页转 Markdown（电脑版 + 手机版）
+  universal-web-recorder/  # 网页录制（电脑版 + 手机版）
+  video-episode-info/      # 视频剧集信息（电脑版 + 手机版）
+  video-fullscreen-clock/  # 全屏显示时间（电脑版 + 手机版）
+  video-subtitle-adjust/   # 视频字幕外挂调节（电脑版 + 手机版）
+  <脚本目录>/archive/       # 历史版本（版本号命名，如 6.8.35.user.js、12.8.0.6.7-mobile.user.js）
+  <脚本目录>/tools/         # 个别脚本依赖的本地程序（如 edge-dl 的下载助手，不参与脚本清单）
+Author/                    # 第三方脚本收录（24 组，多数为电脑版 + 手机版两份）
+changes/                   # 脚本改动记录（每次提交与上一旧版逐行对照，见下文「脚本改动记录」）
 docs/index.html            # GitHub Pages 安装页
+docs/scripts/              # 安装页用的镜像副本（由 gen-docs 生成）
+tools/gen-docs.mjs         # 说明文件生成器（updates.json / README / 安装页三处同源）
+tools/gen-changelog.mjs    # 脚本改动记录生成器
 tools/sync.mjs             # 上游同步器
-updates.json               # 机器可读清单（54 条：35 个脚本 × 电脑/手机）
+tools/push-api.mjs         # 走 Git Data API 推送（本机直连 github.com 被重置时的推送通道）
+tools/apply-excludes.mjs   # 按 tools/excludes 规则裁剪脚本体量
+updates.json               # 机器可读清单（54 条：35 个脚本 × 电脑 / 手机）
 .github/workflows/sync.yml # 每日上游同步（03:17 UTC）
-auto-push.ps1              # 本地变动自动提交推送（含旧版归档与收件箱摄取）
+auto-push.ps1              # 本地变动自动提交推送（旧版归档 + 收件箱摄取 + 说明与改动记录生成）
 LICENSE
 ```
 
@@ -63,7 +71,7 @@ LICENSE
 | [🖥️ 站点设置守护（电脑版）](Local/settings-guard/settings-guard-PC.user.js) | 11.8.0.6.1 | 12.8.0.6.1 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/settings-guard/settings-guard-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/settings-guard/settings-guard-mobile.user.js ) | `Local/settings-guard/` |
 | [🖥️ Markdown（电脑版）](Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js) | 11.3.3.1.0 | 12.3.0.1.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-post-to-markdown/universal-post-to-markdown-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-post-to-markdown/universal-post-to-markdown-mobile.user.js ) | `Local/universal-post-to-markdown/` |
 | [🖥️ Universal Web Recorder - PC](Local/universal-web-recorder/universal-web-recorder-PC.user.js) | 11.3.1.0.1 | 12.3.0.1.1 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/universal-web-recorder/universal-web-recorder-mobile.user.js ) | `Local/universal-web-recorder/` |
-| [🖥️ 视频剧集信息显示（电脑版）](Local/video-episode-info/video-episode-info-PC.user.js) | 11.9.0.8.9 | 12.8.0.6.9 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js ) | `Local/video-episode-info/` |
+| [🖥️ 视频剧集信息显示（电脑版）](Local/video-episode-info/video-episode-info-PC.user.js) | 11.9.0.9.2 | 12.8.0.7.2 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-episode-info/video-episode-info-mobile.user.js ) | `Local/video-episode-info/` |
 | [🖥️ 视频全屏显示时间（电脑版）](Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js) | 11.2.0.11.0 | 12.2.0.11.0 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-fullscreen-clock/video-fullscreen-clock-mobile.user.js ) | `Local/video-fullscreen-clock/` |
 | [🖥️ 视频字幕外挂调节（电脑版）](Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js) | 11.6.1.4.1 | 12.7.0.4.1 | [电脑端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-PC.user.js ) · [手机端]( https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/video-subtitle-adjust/video-subtitle-adjust-mobile.user.js ) | `Local/video-subtitle-adjust/` |
 
@@ -119,6 +127,13 @@ LICENSE
 - 对照基准：优先取该脚本上一次提交的版本（`git`），其次取同目录 `archive/` 下版本号最大的旧版。
 
 ## 变更记录
+
+### 2026-12-25 三套脚本内置白名单统一、HTML5 触摸板手势修复
+
+- **白名单统一**：字幕外挂调节（电脑 / 手机）、HTML5 播放工具（电脑 / 手机）、站点设置守护（电脑 / 手机）六个文件的内置站点名单合成同一份 82 条清单，补齐各站分支与镜像域名（`duboku.tv/.online/.info/.net/.io`、`tubi.tv` + `tubitv.com`、`youku.tv`、`iq.com`、`wetv.vip`、`video.qq.com` + `film.qq.com`、`szctv.net` + `szctv.com`、`trvod.com` / `vs630.com` / `guotaijiu.shop` / `nbyy.cc`、`plex.tv` 等），统一命名 `BUILTIN_WL_HOSTS`（HTML5 两版为 `GT_BUILTIN_WL`），并抽出 `hostInBuiltinList()` / `__gtHostInBuiltin()` 参与命中判定。
+- **面板显示**：命中名单的脚本面板改成「内置（只读）+ 自定义（可删 / 可导出）」两段；删除按域名而非下标，导出取「内置 ∪ 自定义」全量。字幕手机版把白名单从设置中拆出，做成独立可折叠卡片，与下方的字号 / 位置 / 颜色 / 背景等样式项彻底分离。
+- **剧集脚本不动**：按需求，`video-episode-info` 电脑 / 手机两版保持原样；只把它原有的 25 条站点名单（12 条并入内置、13 条并入默认视频名单）迁移进上面六个脚本，做到任一站点在四套脚本里判定一致。
+- **HTML5 触摸板手势修复**（`111.5.1.11.2`）：原先在站点自带「网页全屏」下整站失灵（`cfg.btnFP` 存在时 `_fp` 恒为 `null`，`isFS()` 只剩原生全屏一条路），现补一条按播放器尺寸判断是否铺满视口的兜底；`wheel` 监听从 `document` 改挂 `window` 捕获阶段，绕开站点对滚动的 `stopPropagation`；手势停 260ms 自动清零累积量，慢滑不再攒位移；直播 / 时长未就绪时只提示不再整段吞掉手势，音量与倍速仍可用；落在工具面板 / HUD 上的滚动不再被拦截。
 
 ### 2026-12-25 新增脚本改动记录目录 `changes/`
 

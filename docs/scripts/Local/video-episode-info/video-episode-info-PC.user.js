@@ -3,10 +3,10 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.8.9
+// @version      11.9.0.9.2
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-25 11.9.0.8.9 修复白名单只显示「删除」：全局 button width:100% 把域名挤没，改为行内按钮固定宽度
+// @changelog   2026-12-25 11.9.0.9.2 加强【熱播諜戰劇】🔥 戾刃 01|：剥标签后去行首 emoji，允许 emoji 后剧名+集数
 // @changelog   2026-12-24 11.9.0.8.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 11.9.0.7.0 补上跨域授权 @connect（缺失会导至云存储请求一律报「网络错误」）：dav.jianguoyun.com / jianguoyun.com / 任意主机
 // @changelog   2026-12-24 11.9.0.6.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
@@ -5288,7 +5288,7 @@ generic: [
                 src = rest || '';
                 // 标签后优先「剧名 + 集数 | 简介」；不要把竖线后宣传语整段塞进剧名
                 if (src) {
-                    const leadEp = src.match(/^([一-鿿A-Za-z0-9·•\s]{2,24}?)(?:[\s\u2600-\u27BF★☆✦✧·•・‧【】\[\]]|[\uD800-\uDBFF][\uDC00-\uDFFF])*0*(\d{1,3})\s*[|｜丨／/]/);
+                    const leadEp = src.match(/^([一-鿿A-Za-z0-9·•\s“”‘’「」『』\"\'《》〈〉]{2,28}?)(?:[\s\u2600-\u27BF★☆✦✧·•・‧【】\[\]]|[\uD800-\uDBFF][\uDC00-\uDFFF])*0*(\d{1,3})\s*[|｜丨／/]/);
                     if (leadEp) {
                         const nm = leadEp[1].replace(/[\s\-—_]+$/g, '').trim();
                         const n = parseInt(leadEp[2], 10);
@@ -5987,7 +5987,7 @@ generic: [
         if (!t) return true;
         if (isEnMarketingTag(t) || isMixedMarketingTag(t)) return true;
         if (isGenreOrMarketing(t)) return true;
-        if (/(?:\d{4}|最新|必看|硬核|电影|電影|电视剧|電視劇|预告|花絮|合集|全集|完整版|高清|超清|蓝光|藍光|4K|HD|VIP|字幕|中字|频道|影院|ENG\s*SUB|FULL\s*MOV|谍战|諜戰|谍战剧|諜戰劇|权谋|權謀)/i.test(t)) return true;
+        if (/(?:\d{4}|最新|必看|硬核|电影|電影|电视剧|電視劇|预告|花絮|合集|全集|完整版|高清|超清|蓝光|藍光|4K|HD|VIP|字幕|中字|频道|影院|ENG\s*SUB|FULL\s*MOV|谍战|諜戰|谍战剧|諜戰劇|权谋|權謀|TVB|tvb|港剧|港劇|韩剧|韓劇|台剧|台劇)/i.test(t)) return true;
         const letters = (t.match(/[A-Za-z]/g) || []).length;
         if (letters >= 4 && EN_MARKETING_STRICT.test(t)) return true;
         return false;
@@ -6232,6 +6232,57 @@ generic: [
             }
             if (title.length >= 2 && !isJunkName(title) && !isGenreOrMarketing(title) && !/最新|爆款|热播|超好看|电视剧|電視劇|军旅|谍战|諜戰|首播|犯罪|悬疑|经典剧|經典劇|抗战|抗戰/.test(title)) {
                 return { title, episode };
+            }
+        }
+
+
+
+
+        // 🔥 戾刃 01| / 剧名 01| 描述
+        m = t.match(/^(?:[\s\u2600-\u27BF★☆✦✧·•・‧]|[\uD800-\uDBFF][\uDC00-\uDFFF])*([\u4e00-\u9fffA-Za-z·•“”‘’「」『』]{2,20})\s*0*(\d{1,3})\s*[|｜丨／/]/);
+        if (m) {
+            const title = m[1].trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800 && !isJunkName(title) && !isGenreOrMarketing(title)) {
+                return { title, episode: episode || ('第' + n + '集') };
+            }
+        }
+
+        // 带引号剧名 + 集数：谋变“苍龙” 01| / 名「副题」01 |
+        m = t.match(/(?:^|[】\]])\s*([\u4e00-\u9fff]{1,16}[“”‘’「」『』\"].{1,20}?[””‘’「」『』\"])\s*0*(\d{1,3})\s*(?:[|｜丨／/]|$)/);
+        if (m) {
+            const title = m[1].replace(/\s+/g, '').trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800 && !isJunkName(title)) {
+                return { title, episode: episode || ('第' + n + '集') };
+            }
+        }
+        m = t.match(/^([\u4e00-\u9fff]{1,16}[“”‘’「」『』\"].{1,20}?[””‘’「」『』\"])\s*0*(\d{1,3})\s*(?:[|｜丨／/]|$)/);
+        if (m) {
+            const title = m[1].replace(/\s+/g, '').trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800 && !isJunkName(title)) {
+                return { title, episode: episode || ('第' + n + '集') };
+            }
+        }
+
+        // TVB/港剧等营销长标题：【标签】中文名(粵語版)English▶EP01 描述…
+        // 例：【2025TVB最新港劇】獨身女王(粵語版)Lady Liberty▶EP01 佘詩曼…
+        m = t.match(/(?:^|[】\]])\s*([\u4e00-\u9fff]{2,16})(?:\s*[（(][^）)]{0,20}[）)])?\s*(?:[A-Za-z][A-Za-z0-9\s:'\-\.]{0,48})?\s*[▶►·•･]?\s*(?:EP|Ep|E)\s*[.#:\-]?\s*0*(\d{1,3})\b/i);
+        if (m) {
+            const title = m[1].trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800 && !isJunkName(title) && !isGenreOrMarketing(title)) {
+                return { title, episode: episode || ('第' + n + '集') };
+            }
+        }
+        // 无三角符：中文名(版本) English EP01
+        m = t.match(/(?:^|[】\]])\s*([\u4e00-\u9fff]{2,16})(?:\s*[（(][^）)]{0,20}[）)])?\s+[A-Za-z][A-Za-z0-9\s:'\-\.]{1,48}?\s+(?:EP|Ep|E)\s*[.#:\-]?\s*0*(\d{1,3})\b/i);
+        if (m) {
+            const title = m[1].trim();
+            const n = parseInt(m[2], 10);
+            if (title.length >= 2 && n >= 1 && n <= 800 && !isJunkName(title) && !isGenreOrMarketing(title)) {
+                return { title, episode: episode || ('第' + n + '集') };
             }
         }
 
@@ -6494,8 +6545,11 @@ generic: [
             .replace(/\s+/g, ' ').trim() || t;
         // 正文开头就是「片名+集数」（如 六扇门凶案录01 | …）时优先正文，别让【主题】抢走片名
         if (!/[《〈]/.test(t)) {
-            const lead = t.replace(/^[【\[][^】\]]{0,40}[】\]]\s*/, '');
-            const leadM = lead.match(/^([\u4e00-\u9fffA-Za-z·•]{2,20}?)(?:[\s\u2600-\u27BF★☆✦✧·•・‧【】\[\]]|[\uD800-\uDBFF][\uDC00-\uDFFF])*0*(\d{1,3})\s*[|｜丨／/]/);
+            const lead = t
+                .replace(/^[【\[][^】\]]{0,40}[】\]]\s*/, '')
+                .replace(/^(?:[\s\u2600-\u27BF★☆✦✧·•・‧【】\[\]]|[\uD800-\uDBFF][\uDC00-\uDFFF])+/g, '')
+                .trim();
+            const leadM = lead.match(/^(?:[\s\u2600-\u27BF★☆✦✧·•・‧]|[\uD800-\uDBFF][\uDC00-\uDFFF])*([\u4e00-\u9fffA-Za-z·•“”‘’「」『』\"\'《》〈〉]{2,28}?)(?:[\s\u2600-\u27BF★☆✦✧·•・‧【】\[\]]|[\uD800-\uDBFF][\uDC00-\uDFFF])*0*(\d{1,3})\s*[|｜丨／/]/);
             if (leadM) {
                 const lt = leadM[1].replace(/[\s\-—_]+$/g, '').trim();
                 const ln = parseInt(leadM[2], 10);
@@ -6579,7 +6633,7 @@ generic: [
         if (bracketTitle) return { title: bracketTitle, episode };
 
         // 正文优先：资本女王42 | 描述  /  资本女王 42 | 描述（紧贴数字，无空格）
-        let m = body.match(/^([\u4e00-\u9fffA-Za-z·•]{2,20}?)(?:[\s\u2600-\u27BF★☆✦✧·•・‧【】\[\]]|[\uD800-\uDBFF][\uDC00-\uDFFF])*0*(\d{1,3})\s*[|｜丨／/]/);
+        let m = body.match(/^([\u4e00-\u9fffA-Za-z·•“”‘’「」『』\"\'《》〈〉]{2,28}?)(?:[\s\u2600-\u27BF★☆✦✧·•・‧【】\[\]]|[\uD800-\uDBFF][\uDC00-\uDFFF])*0*(\d{1,3})\s*[|｜丨／/]/);
         if (m) {
             const title = m[1].replace(/[\s\-—_]+$/g, '').trim();
             const n = parseInt(m[2], 10);
