@@ -2818,7 +2818,7 @@ const videoFit = {
  */
 const edgeProgress = {
 	K: { on: 'gt_edge_progress_on', pos: 'gt_edge_progress_pos', color: 'gt_edge_progress_color', color2: 'gt_edge_progress_color2', grad: 'gt_edge_progress_grad', time: 'gt_edge_progress_time', timePos: 'gt_edge_progress_time_pos', h: 'gt_edge_progress_height' },
-	box: null, buf: null, fill: null, timeEl: null, timeA: null, timeB: null, hostEl: null, cur: null, timer: 0,
+	box: null, buf: null, fill: null, mkI: null, mkO: null, timeEl: null, timeA: null, timeB: null, hostEl: null, cur: null, timer: 0,
 	on() {
 		return GM_getValue(this.K.on, true) !== false;
 	},
@@ -2866,14 +2866,26 @@ const edgeProgress = {
 	},
 	ensureChildren() {
 		if (!this.box) return false;
-		if (this.buf && this.fill && this.buf.parentNode === this.box && this.fill.parentNode === this.box) return false;
+		if (this.buf && this.fill && this.mkI && this.mkO
+			&& this.buf.parentNode === this.box && this.fill.parentNode === this.box
+			&& this.mkI.parentNode === this.box && this.mkO.parentNode === this.box) return false;
 		const buf = d.createElement('div');
 		buf.className = 'gt-edge-buf';
 		const fill = d.createElement('div');
 		fill.className = 'gt-edge-fill';
-		this.box.replaceChildren(buf, fill);
+		// 片头结束 / 片尾开始 的标记点（纯黑竖线，2px 居中压在当前时间对应位置）
+		const mkI = d.createElement('div');
+		mkI.className = 'gt-edge-mark-intro';
+		const mkO = d.createElement('div');
+		mkO.className = 'gt-edge-mark-outro';
+		[mkI, mkO].forEach((mk) => {
+			mk.style.cssText = 'position:absolute;top:0;height:100%;width:2px;margin-left:-1px;background:#000;z-index:5;pointer-events:none;display:none;';
+		});
+		this.box.replaceChildren(buf, fill, mkI, mkO);
 		this.buf = buf;
 		this.fill = fill;
+		this.mkI = mkI;
+		this.mkO = mkO;
 		return true;
 	},
 	mount() {
@@ -3010,6 +3022,7 @@ const edgeProgress = {
 			}
 		} catch (e) {}
 		this.buf.style.width = (Math.min(1, Math.max(0, end / dur)) * 100).toFixed(3) + '%';
+		this.tickMarks(dur);
 		// v100.0.8：总时长 / 剩余时间
 		if (this.timeEl) {
 			if (!this.timeOn() || !this.inFullscreen()) {
@@ -3022,6 +3035,24 @@ const edgeProgress = {
 				if (this.timeEl.style.display !== 'flex') this.timeEl.style.display = 'flex';
 			}
 		}
+	},
+	// 在贴边进度条上标出「片头结束 / 片尾开始」两个点（纯黑）
+	// 记录来自 skipIntroOutro（按剧集名保存），换集或重新标记后下一次 timeupdate 自动跟上
+	tickMarks(dur) {
+		if (!this.mkI || !this.mkO) return;
+		let rec = null;
+		try { rec = skipIntroOutro.getRecord(); } catch (e) { rec = null; }
+		const put = (el, sec) => {
+			const t = Number(sec);
+			if (!isFinite(dur) || dur <= 0 || !isFinite(t) || t <= 0 || t >= dur) {
+				if (el.style.display !== 'none') el.style.display = 'none';
+				return;
+			}
+			if (el.style.display !== 'block') el.style.display = 'block';
+			el.style.left = (Math.min(1, Math.max(0, t / dur)) * 100).toFixed(3) + '%';
+		};
+		put(this.mkI, rec && rec.introEnd);
+		put(this.mkO, rec && rec.outroStart);
 	},
 	bind() {
 		for (const n of ['timeupdate', 'seeked', 'seek', 'play', 'playing', 'pause', 'waiting', 'durationchange', 'loadedmetadata', 'progress', 'ratechange', 'ended']) {
