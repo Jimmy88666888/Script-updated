@@ -4,14 +4,14 @@
 // @name:en      🖥️ Subtitle Adjuster (Desktop)
 // @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.4.1
+// @version      11.6.1.4.2
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-25 11.6.1.4.2 修复央视网不启用：去掉 @exclude 对 *.cctv.com 的整站排除，改为只放行 tv / live / v / vdn / m / player 子站（图文子站按资讯站继续不启用，手动加白名单可强制开启）
 // @changelog   2026-12-24 11.6.1.4.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 11.6.1.3.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog   2026-12-24 11.6.1.2.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器返回原文
 // @changelog   2026-12-24 11.6.1.1.22 备份区新增云存储（与多引擎脚本同一套 WebDAV 直传）：填一个支持 PUT/GET 的地址（坚果云 WebDAV 等）+ 用户名口令，即可「上传到云 / 从云恢复」全部配置；口令单独存本机键，不随白/黑名单一起导出
-// @changelog   2026-12-23 11.6.1.1.21 悬浮按钮显隐三处状态同步：面板勾选、油猴菜单项文案、页面按钮一致；隐藏后仍可从菜单/面板强制开回
 
 
 
@@ -199,7 +199,6 @@
 // @exclude      *://*.wsj.com/*
 // @exclude      *://*.people.com.cn/*
 // @exclude      *://*.xinhuanet.com/*
-// @exclude      *://*.cctv.com/*
 // @exclude      *://*.china.com/*
 // @exclude      *://*.china.com.cn/*
 // @exclude      *://*.sina.com.cn/*
@@ -887,6 +886,15 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const h = (location.hostname || '').toLowerCase();
         if (!h) return true;
         if (__gtHostInBl(h)) return true;   // 黑名单站点：整页不启用
+        // 央视网：只放行视频/直播子站（tv / live / v / vdn / m / player），图文子站（news、sports 等）仍按资讯站不启用
+        if (/(^|\.)cctv\.com$/.test(h) && !/^(tv|live|v|vdn|m|player)\.cctv\.com$/.test(h)) {
+            const userHosts = customHostsRaw();
+            let userOk = false;
+            for (let i = 0; i < userHosts.length; i++) {
+                if (h === userHosts[i] || h.endsWith('.' + userHosts[i])) { userOk = true; break; }
+            }
+            if (!userOk) return true;
+        }
         if (hostInCustomList(h)) return false;   // 面板里加过的视频站直接放行
         // 明显视频站白名单：命中则不拦（避免误伤子域）
         if (/(^|\.)(youtube\.com|youtu\.be|bilibili\.com|bilibili\.tv|b23\.tv|iqiyi\.com|iq\.com|youku\.com|youku\.tv|mgtv\.com|sohu\.com|v\.qq\.com|wetv\.vip|wetv\.com|m\.wetv\.vip|pptv\.com|tubitv\.com|ondemandchina\.com|kubb\.tv|iyf\.tv|aiyifan\.tv|yfsp\.tv|yifan\.tv|huaren\.live|szctv\.net|szctv\.com|duboku\.tv|duboku\.online|duboku\.info|duboku\.net|duboku\.io|dnvod\.org|7xi\.tv|pangzisp\.hi\.cn|chinachuo\.com|laodifang\.tv|tv\.apple\.com|pluto\.tv|tubitv\.com|tubi\.tv|therokuchannel\.roku\.com|primevideo\.com|netflix\.com|disneyplus\.com|primevideo\.com|twitch\.tv|hulu\.com|max\.com|hbomax\.com|vimeo\.com|dailymotion\.com)$/.test(h)) {

@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.9.2
+// @version      11.9.0.9.3
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-25 11.9.0.9.3 修复央视网不启用：去掉 @exclude 对 *.cctv.com 的整站排除，tv.cctv.com 等视频/直播子站不再按资讯站拦截（news、sports 等图文子站仍不启用）
 // @changelog   2026-12-25 11.9.0.9.2 加强【熱播諜戰劇】🔥 戾刃 01|：剥标签后去行首 emoji，允许 emoji 后剧名+集数
 // @changelog   2026-12-24 11.9.0.8.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 11.9.0.7.0 补上跨域授权 @connect（缺失会导至云存储请求一律报「网络错误」）：dav.jianguoyun.com / jianguoyun.com / 任意主机
 // @changelog   2026-12-24 11.9.0.6.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
-// @changelog   2026-12-24 11.9.0.5.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器返回原文
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -204,7 +204,6 @@
 // @exclude      *://*.theguardian.com/*
 // @exclude      *://*.xinhuanet.com/*
 // @exclude      *://*.people.com.cn/*
-// @exclude      *://*.cctv.com/*
 // @exclude      *://*.163.com/*
 // @exclude      *://*.sina.com.cn/*
 // @exclude      *://*.ifeng.com/*
@@ -768,10 +767,12 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             const allowWestStream = /(^|\.)(tv\.apple\.com|pluto\.tv|tubitv\.com|tubi\.tv|therokuchannel\.roku\.com)$/.test(host);
             if (allowAmazonVideo || allowWestStream) { /* fall through as video host */ }
             else { /* keep nonVideo */ }
+            // 央视网：tv / live / v / vdn 等子站是视频页，不按资讯站口径拦（图文子站仍由 nonVideo 拦下）
+            const cctvVideo = /^(tv|live|v|vdn|m|player)\.cctv\.com$/i.test(host);
             const nonVideo = /(^|\.)(google|baidu|bing|duckduckgo|yahoo|wikipedia|zhihu|weibo|twitter|x\.com|facebook|instagram|linkedin|reddit|github|gitlab|stackoverflow|stackexchange|notion|feishu|larksuite|dingtalk|taobao|tmall|jd|pinduoduo|yangkeduo|aliexpress|amazon|ebay|etsy|shopify|alipay|paypal|stripe|apple|icloud|microsoft|office|office365|sharepoint|onedrive|dropbox|box\.com|figma|canva|adobe|chatgpt|openai|claude|anthropic|perplexity|copilot|nytimes|bbc|cnn|reuters|bloomberg|theguardian|wsj|xinhuanet|people\.com\.cn|cctv|toutiao|jianshu|csdn|juejin|cnblogs|segmentfault|leetcode|atlassian|salesforce|oracle|sap|aliyun|huaweicloud|azure|cloudflare|vercel|netlify|booking|airbnb|tripadvisor|ctrip|trip\.com|qunar|12306|steamcommunity|steampowered|epicgames|xbox|playstation|nintendo|roblox|meituan|dianping|ele\.me|discord|slack|telegram|whatsapp|zoom\.us|webex|aws\.amazon|amazonaws)\b/i.test(host);
             // 面板里加过的站点：不受“门户名单/搜索结果路径”拦截（登录/支付路径仍然拦）
             const custom = hostInCustomList(host);
-            if (!custom && nonVideo && !isVideoHost && !allowAmazonVideo && !allowWestStream) return true;
+            if (!custom && !cctvVideo && nonVideo && !isVideoHost && !allowAmazonVideo && !allowWestStream) return true;
             // 纯搜索结果/文档/网盘路径（即使宿主含 video 子串）
             if (!custom && /\/(search|s\?|webhp|maps|translate|mail|docs?|sheets|slides|drive|calendar)\b/i.test(path) && /google|baidu|bing|yahoo/.test(host)) return true;
             return /\/(login|log-in|signin|sign-in|sign_in|signup|sign-up|sign_up|register|passport|oauth|sso|auth(?:enticate)?|account\/login|accounts\/login|user\/login|users\/sign_in|session(?:s)?\/new|cas\/login|idp\/|password\/(reset|forgot)|forgot[-_]?password|reset[-_]?password|2fa|mfa|captcha|checkout|cashier|payment|wallet)(\b|\/|$|\?|#)/i.test(path)
