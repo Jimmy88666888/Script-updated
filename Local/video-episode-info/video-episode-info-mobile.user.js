@@ -2739,28 +2739,43 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // v12.9.0.0.0：有些站（央视频 ys-player）把 <video> 放在**开放阴影根**里，document.querySelector('video')
     // 一个也查不到，脚本就当成「没有播放器」直接收工 —— 表现就是整页完全不显示。这里补一层穿透查询。
     let __etsShadowVidCache = { at: 0, v: null };
+    // v12.9.1.0.1：旧实现找不到 <video> 时会 document.querySelectorAll('*') 全量遍历再扫阴影根。
+    // 手机端大页面（腾讯/爱奇艺/优酷 DOM 动辄两三万节点）一次几十万次访问，叠加 1.5 秒轮询，
+    // 直接把主线程拖死 —— 表现就是「所有主流移动版都不能正常使用」。现在只扫有限候选，
+    // 命中失败也放慢到 4 秒再试，绝不遍历整棵 DOM。
     function queryVideoAny() {
         try { const v = document.querySelector('video'); if (v) return v; } catch (e) {}
         const now = Date.now();
         const c = __etsShadowVidCache;
-        if (c.v && c.v.isConnected && now - c.at < 1500) return c.v;
+        const alive = !!(c.v && c.v.isConnected);
+        if (now - c.at < (alive ? 1500 : 4000)) return alive ? c.v : null;
         let found = null;
         try {
-            const hosts = document.querySelectorAll('ys-player, [class*="videoPlayer" i], [class*="player" i], [class*="video" i]');
-            for (let i = 0; i < hosts.length && !found; i++) {
+            const hosts = document.querySelectorAll('ys-player, video-player, [class*="player" i]');
+            const lim = Math.min(hosts.length, 200);
+            for (let i = 0; i < lim && !found; i++) {
                 const sr = hosts[i].shadowRoot;
                 if (!sr) continue;
                 const v = sr.querySelector('video');
                 if (v) found = v;
             }
             if (!found) {
-                const all = document.querySelectorAll('*');
-                for (let i = 0; i < all.length && !found; i++) {
-                    const sr = all[i].shadowRoot;
-                    if (!sr) continue;
-                    const v = sr.querySelector('video');
-                    if (v) found = v;
-                }
+                // 浅层兜底：从 body 的直接子节点往下找两层，节点预算 600，仍不做全量遍历
+                const roots = Array.from((document.body && document.body.children) || []).slice(0, 120);
+                let budget = 600;
+                const walk = (el, depth) => {
+                    if (found || !el || depth > 2 || budget <= 0) return;
+                    budget--;
+                    try {
+                        if (el.shadowRoot) {
+                            const v = el.shadowRoot.querySelector('video');
+                            if (v) { found = v; return; }
+                        }
+                    } catch (e) {}
+                    const kids = el.children;
+                    for (let i = 0; i < kids.length && !found; i++) walk(kids[i], depth + 1);
+                };
+                for (let i = 0; i < roots.length && !found; i++) walk(roots[i], 0);
             }
         } catch (e) {}
         __etsShadowVidCache = { at: now, v: found };
