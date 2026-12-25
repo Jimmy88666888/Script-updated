@@ -3,12 +3,13 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.7.3
+// @version      12.8.0.7.4
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-25 12.8.0.7.4 修复 tv.cctv.com 启用后进不了全屏：标题层 pointer-events 恒为 none（旧逻辑非全屏时给 auto，贴右缘盖住播放器全屏按钮），双击隐藏改为 document 层矩形命中；全屏桥接在容器全屏被拒时退回原元素
 // @changelog   2026-12-25 12.8.0.7.3 修复央视网不启用：去掉 @exclude 对 *.cctv.com 的整站排除，tv.cctv.com 等视频/直播子站不再按资讯站拦截（news、sports 等图文子站仍不启用）
 // @changelog   2026-12-25 12.8.0.7.2 加强【熱播諜戰劇】🔥 戾刃 01|：剥标签后去行首 emoji，允许 emoji 后剧名+集数
 // @changelog   2026-12-24 12.8.0.6.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
@@ -1616,7 +1617,17 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                         const dp = target.closest('.dplayer');
                         if (dp && target !== dp && !target.classList.contains('dplayer')) target = dp;
                     }
-                    if (target !== this) return orig.apply(target, arguments);
+                    if (target !== this) {
+                        const self = this, args = arguments;
+                        let r;
+                        try { r = orig.apply(target, args); } catch (e3) { r = null; }
+                        // v12.8.0.7.4：容器全屏被浏览器拒绝（缺手势 / 站点策略）时退回原元素，
+                        // 否则桥接一旦失败就是「点了全屏毫无反应」，比不桥接更糟。
+                        if (r && typeof r.catch === 'function') {
+                            return r.catch(function () { try { return orig.apply(self, args); } catch (e4) {} });
+                        }
+                        if (r !== undefined) return r;
+                    }
                 } catch (e) {}
                 return orig.apply(this, arguments);
             }
@@ -3563,8 +3574,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // v4.2：overlayHasText 为 false（剧名和集数都没识别出来）时整块隐藏，
         // 而不是留一个只有背景没有字的空框挂着。
         const visible = isTitleVisibleNow(isFS);
-        // 全屏时绝不吞掉点击，否则会盖住播放器控制条
-        const interactive = !!visible && !isFS && config.touchMode;
+        // v12.8.0.7.4：标题层不再抢任何指针事件。
+        // 旧逻辑在「非全屏 + 触摸手势」时给标题 pointer-events:auto，竖排队列贴右缘且底边留白为 0，
+        // 正好压住播放器右下角控制条（全屏按钮所在位置）—— tv.cctv.com 这类 video.js 播放器上
+        // 表现为「点全屏没反应、进不了全屏」。双击隐藏改由 bindTitleTouch 在 document 层按矩形命中判断。
+        const interactive = false;
 
         // v4.4 字号自适应：小屏按视口等比缩小；竖排再按最长行预估高度二次收缩，
         // 避免手机上 36px 竖排顶满整屏、或长剧名溢出到屏幕外看不见。
@@ -3849,7 +3863,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             border-radius: ${!isVertical
                 ? '0'
                 : (pos === 'center' ? '999px' : (pos === 'left' ? '0 12px 12px 0' : '12px 0 0 12px'))} !important;
-            pointer-events: ${interactive ? 'auto' : 'none'};
+            pointer-events: none !important; /* v12.8.0.7.4：永不遮挡站点控制条 */
             caret-color: transparent !important;
             -webkit-user-select: none !important;
             user-select: none !important;
@@ -10611,9 +10625,17 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             }
         }, { passive: true });
 
-        // 双击标题隐藏（pointer-events 统一由 applyTitleStyle 计算，避免被 cssText 覆盖）
+        // 双击标题隐藏（v12.8.0.7.4：标题层 pointer-events 恒为 none，改在 document 层按坐标命中标题矩形，
+        // 这样既能双击隐藏，又不会挡住站点自己的控制条 —— 央视网全屏按钮被吃掉的根因就在这里）
         let lastTap = 0;
-        titleEl.addEventListener('touchend', () => {
+        document.addEventListener('touchend', (e) => {
+            if (!titleEl || !titleEl.isConnected || !config.enabled) return;
+            const t = e.changedTouches && e.changedTouches[0];
+            if (!t) return;
+            let r;
+            try { r = titleEl.getBoundingClientRect(); } catch (err) { return; }
+            if (!r || !r.width || !r.height) return;
+            if (t.clientX < r.left || t.clientX > r.right || t.clientY < r.top || t.clientY > r.bottom) return;
             const now = Date.now();
             if (now - lastTap < 300) {
                 config.enabled = false;
@@ -10621,7 +10643,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 applyTitleStyle();
             }
             lastTap = now;
-        });
+        }, { passive: true });
     }
 
     // ============ 油猴菜单（手机端主入口） ============

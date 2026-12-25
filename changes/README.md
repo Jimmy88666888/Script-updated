@@ -3,10 +3,11 @@
 每个脚本每次提交，都会与「上一旧版」做逐行对照，记录新增 / 削减 / 改写了哪些内容、落在哪个函数或区块。
 生成器：`tools/gen-changelog.mjs`（`auto-push.ps1` 每次提交前自动调用；也可手动 `node tools/gen-changelog.mjs --init` 回填）。
 
-共 27 条记录，按时间倒序：
+共 28 条记录，按时间倒序：
 
 | 时间 | 脚本 | 版本 | + 行 | − 行 | 改动块 | 详情 |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 11:20 | video-episode-info-mobile | `12.8.0.7.3` → `12.8.0.7.4` | 30 | 8 | 6 | [查看](2026-12-25/12.8.0.7.4-video-episode-info-mobile.md) |
 | 2026-12-25 10:44 | video-subtitle-adjust-PC | `11.6.1.4.1` → `11.6.1.4.2` | 11 | 3 | 3 | [查看](2026-12-25/11.6.1.4.2-video-subtitle-adjust-PC.md) |
 | 2026-12-25 10:44 | video-episode-info-PC | `11.9.0.9.2` → `11.9.0.9.3` | 5 | 4 | 3 | [查看](2026-12-25/11.9.0.9.3-video-episode-info-PC.md) |
 | 2026-12-25 10:44 | video-subtitle-adjust-mobile | `12.7.0.4.1` → `12.7.0.4.2` | 11 | 3 | 3 | [查看](2026-12-25/12.7.0.4.2-video-subtitle-adjust-mobile.md) |

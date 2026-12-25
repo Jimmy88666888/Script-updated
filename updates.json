@@ -2271,7 +2271,7 @@
     "file": "Local/video-episode-info/video-episode-info-mobile.user.js",
     "platform": "mobile",
     "name": "📱 视频剧集信息显示（手机版）",
-    "version": "12.8.0.7.3",
+    "version": "12.8.0.7.4",
     "author": "Jackson Smith",
     "license": "",
     "namespace": "local.edge-userscripts/video-episode-info",
