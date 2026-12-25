@@ -907,6 +907,27 @@ function Invoke-GenDocs {
     Write-Log ('说明文件生成器已执行：' + ((@($out) | Where-Object { $_ -match '说明文件|脚本 ' }) -join ' / '))
 }
 
+function Invoke-GenChangelog {
+    $node = Get-Command node -ErrorAction SilentlyContinue
+    if (-not $node) {
+        Write-Log '未找到 node，跳过脚本改动记录生成（changes/ 可能滞后）' 'WARN'
+        return
+    }
+    $genScript = Join-Path $RepoPath 'tools/gen-changelog.mjs'
+    if (-not (Test-Path -LiteralPath $genScript)) { return }
+    $out = & $node.Source $genScript 2>&1
+    $code = $LASTEXITCODE
+    if ($code -ne 0) {
+        Write-Log ('脚本改动记录生成失败（exit ' + $code + '）：' + (($out | Select-Object -Last 3) -join ' ')) 'WARN'
+        return
+    }
+    $lines = @($out | ForEach-Object { [string]$_ })
+    $made = @($lines | Where-Object { $_ -match '^\[改动记录\]' })
+    if ($made.Count -gt 0) {
+        Write-Log ('脚本改动记录已生成 ' + $made.Count + ' 条：' + (($made | ForEach-Object { ($_ -split ' -> ')[0] -replace '^\[改动记录\]\s*', '' }) -join ', '))
+    }
+}
+
 function Invoke-Sync {
     param([string]$Reason)
 
@@ -929,6 +950,8 @@ function Invoke-Sync {
             Ingest-Inbox
             Archive-OldVersions
             Invoke-GenDocs
+            # 脚本改动记录：把本轮改动与上一旧版逐行对照，写进 changes/ 一并提交
+            Invoke-GenChangelog
 
             if (-not (RunGitOk @('add', '-A', '--', '.'))) {
                 Write-Log ('git add 失败，本轮跳过，触发原因 ' + $Reason) 'WARN'

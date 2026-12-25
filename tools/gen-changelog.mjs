@@ -60,6 +60,26 @@ function headOf(relPath) {
   return r.code === 0 ? r.out : null;
 }
 
+/**
+ * 从 git 历史里找「版本号小于当前版」的最近一次提交的正文，
+ * 用于 HEAD 已经等于工作区（即当前版本已提交）时，仍然能和真正的上一版对照。
+ */
+function gitPreviousText(relPath, curVer) {
+  const log = git(['log', '--format=%H', '-n', '25', '--', relPath]);
+  if (log.code !== 0) return null;
+  const shas = log.out.split('\n').map((s) => s.trim()).filter(Boolean);
+  for (let i = 0; i < shas.length; i++) {
+    const sha = shas[i];
+    const r = git(['show', `${sha}:${relPath}`]);
+    if (r.code !== 0) continue;
+    const ver = parseVersion(r.out);
+    if (!ver) continue;
+    if (curVer && cmpVersion(ver, curVer) >= 0) continue;
+    return { text: r.out, ver, label: `git ${sha.slice(0, 8)}（${ver}）` };
+  }
+  return null;
+}
+
 function parseVersion(text) {
   const m = text && text.match(/^\/\/\s*@version\s+(\S+)/m);
   return m ? m[1] : '';
@@ -301,7 +321,10 @@ function buildRecord({ scriptName, fileRel, oldText, newText, oldLabel, oldIsHea
   lines.push('## 对照片段');
   lines.push('');
   lines.push('```diff');
-  const body = diffText.split('\n').filter((l) => !/^(diff --git|--- |\+\+\+ |index )/.test(l));
+  const body = diffText.split('\n')
+    .filter((l) => !/^(diff --git|--- |\+\+\+ |index )/.test(l))
+    // 压缩 base64 图标之类的超长行，避免片段可读性被一行几千字符毁掉
+    .map((l) => (l.length > 260 ? l.slice(0, 1) + `…（超长行已省略，共 ${num(l.length)} 字符）` : l));
   lines.push(body.slice(0, MAX_DIFF_LINES).join('\n'));
   if (body.length > MAX_DIFF_LINES) lines.push(`… 余下 ${num(body.length - MAX_DIFF_LINES)} 行见 ` + '`' + fileRel + '`');
   lines.push('```');
@@ -407,13 +430,20 @@ function main() {
     const head = headOf(s.rel);
     if (head !== null && head !== newText) {
       oldText = head;
-      oldLabel = 'HEAD';
+      oldLabel = 'HEAD（上次提交）';
       oldIsHead = true;
     } else {
-      const prev = archivePrevious(s.dir, newVer, s.rel);
-      if (prev) {
-        oldText = readText(prev.abs);
-        oldLabel = prev.rel;
+      // HEAD 与工作区一致（当前版已提交）→ 回溯 git 历史里的上一版，再退回 archive
+      const prevGit = gitPreviousText(s.rel, newVer);
+      if (prevGit) {
+        oldText = prevGit.text;
+        oldLabel = prevGit.label;
+      } else {
+        const prev = archivePrevious(s.dir, newVer, s.rel);
+        if (prev) {
+          oldText = readText(prev.abs);
+          oldLabel = prev.rel;
+        }
       }
     }
     if (oldText === null) { skipped++; continue; }
@@ -421,9 +451,9 @@ function main() {
     const oldVer = parseVersion(oldText);
     if (oldVer && cmpVersion(oldVer, newVer) === 0 && oldText === newText) { skipped++; continue; }
 
-    const scriptName = metaField(newText, 'name') || s.rel.split('/').slice(-2, -1)[0];
+    const stem = s.rel.split('/').pop().replace(/\.user\.js$/, '');
     const { meta, md } = buildRecord({
-      scriptName: `${s.rel.split('/').slice(-2, -1)[0]}`,
+      scriptName: stem,
       fileRel: s.rel,
       oldText, newText, oldLabel, oldIsHead,
     });
