@@ -3,17 +3,17 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.5.0
+// @version      12.8.0.6.0
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 12.8.0.6.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 12.8.0.5.0 补上跨域授权 @connect（缺失会导至云存储请求一律报「网络错误」）：dav.jianguoyun.com / jianguoyun.com / 任意主机
 // @changelog   2026-12-24 12.8.0.4.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog   2026-12-24 12.8.0.3.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器返回原文
 // @changelog   2026-12-24 12.8.0.2.46 备份页新增云存储（与多引擎脚本同一套 WebDAV 直传）：填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部配置；口令只留本机、不写进备份文件
-// @changelog   2026-12-24 12.8.0.2.45 修复加深背景透明度后双列/多列间出现连片深色黑条：背景下沉到各列，外层透明、列间距透出视频
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
@@ -9797,6 +9797,67 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (inp) inp.addEventListener('change', saveSyncCfg);
         });
 
+        /* ---- 多套云端配置：配置 1/2/3 一键切换（各自独立保存，切换后写回主存储）---- */
+        (function () {
+          var K = 'ets_cloud_slots';
+          var g = function () {
+            try { if (typeof GM_getValue === 'function') { var v = GM_getValue(K, null); if (v) return typeof v === 'string' ? v : JSON.stringify(v); } } catch (e) {}
+            try { return localStorage.getItem(K); } catch (e) { return null; }
+          };
+          var s = function (v) {
+            try { if (typeof GM_setValue === 'function') GM_setValue(K, v); } catch (e) {}
+            try { localStorage.setItem(K, v); } catch (e) {}
+          };
+          var norm = function (o) {
+            o = o || {};
+            var arr = Array.isArray(o.slots) ? o.slots.slice(0, 3) : [];
+            while (arr.length < 3) arr.push({ url: '', user: '', pass: '' });
+            var a = (typeof o.active === 'number' && o.active >= 0 && o.active < 3) ? o.active : 0;
+            return { active: a, slots: arr };
+          };
+          var read = function () { try { return norm(JSON.parse(g() || 'null')); } catch (e) { return norm(null); } };
+          var U = syncUrlEl, UN = syncUserEl, PW = syncPassEl;
+          if (!U) return;
+          var grab = function () { return { url: (U.value || '').trim(), user: UN ? UN.value.trim() : '', pass: PW ? PW.value : '' }; };
+          var apply = function (c) {
+            c = c || {};
+            U.value = c.url || '';
+            if (UN) UN.value = c.user || '';
+            if (PW) PW.value = c.pass || '';
+          };
+          var st = read();
+          var sel = document.createElement('select');
+          sel.title = '云端配置';
+          sel.style.cssText = 'margin:0 0 6px;padding:4px 8px;border-radius:6px;font-size:12px;background:rgba(127,127,127,.18);color:inherit;border:1px solid rgba(127,127,127,.35)';
+          for (var i = 0; i < 3; i++) {
+            var op = document.createElement('option');
+            op.value = String(i);
+            op.textContent = '配置 ' + (i + 1);
+            sel.appendChild(op);
+          }
+          sel.value = String(st.active);
+          if (U.parentNode) U.parentNode.insertBefore(sel, U);
+          var cur = grab();
+          if (cur.url && !st.slots[st.active].url) { st.slots[st.active] = cur; s(JSON.stringify(st)); }
+          sel.addEventListener('change', function () {
+            var to = Number(sel.value) || 0;
+            var o = read();
+            o.slots[o.active] = grab();
+            o.active = to;
+            s(JSON.stringify(o));
+            apply(o.slots[to]);
+            try { saveSyncCfg(); } catch (e) {}
+            try { sayCloud('已切换到配置 ' + (to + 1) + (o.slots[to].url ? '' : '（这个槽还空着，填好地址会自动保存）')); } catch (e) {}
+          });
+          [U, UN, PW].forEach(function (el) {
+            if (!el) return;
+            el.addEventListener('change', function () {
+              var o = read();
+              o.slots[o.active] = grab();
+              s(JSON.stringify(o));
+            });
+          });
+        })();
         const cloudUpBtn = panelEl.querySelector('#ets-cloudUp');
         if (cloudUpBtn) {
             cloudUpBtn.onclick = () => {

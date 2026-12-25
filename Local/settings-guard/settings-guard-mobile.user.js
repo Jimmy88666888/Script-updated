@@ -4,17 +4,17 @@
 // @name:en      📱 Site Settings Guard (Mobile)
 // @name:fr      📱 Garde des réglages de site (mobile)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      12.8.0.5.0
+// @version      12.8.0.6.0
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理。
 // @description:en  Mobile build: bottom-sheet panel with large touch targets. Same per-site settings guard — storage/cookie write protection in three modes, UI re-apply, snapshot-diff auto-detection, per-domain rules and iframe support. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @description:fr  Version mobile/tablette : panneau en tiroir inférieur et grandes cibles tactiles. Même protection des réglages par site que la version bureau, avec les trois modes d'écriture, la réapplication des choix visibles et la détection automatique des clés modifiées.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 12.8.0.6.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 12.8.0.5.0 补上跨域授权 @connect（缺失会导至云存储请求一律报「网络错误」）：dav.jianguoyun.com / jianguoyun.com / 任意主机
 // @changelog   2026-12-24 12.8.0.4.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog    2026-12-24 12.8.0.3.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器返回原文
 // @changelog   2026-12-24 12.8.0.2.0 备份页新增云存储（与多引擎脚本同一套 WebDAV 直传）：填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部站点规则与名单；口令只存本机、不写进备份文件
-// @changelog   2026-12-20 12.8.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230c1222%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231a2338%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a78bfa%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url(%23g)%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2229%22%20r%3D%229.5%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%223%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2229%22%20r%3D%223%22%20fill%3D%22%2367e8f9%22%2F%3E%3Cpath%20d%3D%22M32%2012.5v6M32%2039.5v6M15.5%2029h6M42.5%2029h6%22%20stroke%3D%22%2367e8f9%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M20%2022l4%204M44%2022l-4%204M20%2036l4-4M44%2036l-4-4%22%20stroke%3D%22%23a78bfa%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.85%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2257%22%20text-anchor%3D%22middle%22%20font-size%3D%228.5%22%20font-weight%3D%22700%22%20fill%3D%22%23a8b6d4%22%20font-family%3D%22system-ui%2Csans-serif%22%3ESETTINGS%3C%2Ftext%3E%3C%2Fsvg%3E
@@ -3397,6 +3397,67 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     bd.appendChild(sRow);
 
     const cBar = el('div', 'bar');
+    /* ---- 多套云端配置：配置 1/2/3 一键切换（各自独立保存，切换后写回主存储）---- */
+    (function () {
+      var K = 'sg-cloud-slots';
+      var g = function () {
+        try { if (typeof GM_getValue === 'function') { var v = GM_getValue(K, null); if (v) return typeof v === 'string' ? v : JSON.stringify(v); } } catch (e) {}
+        try { return localStorage.getItem(K); } catch (e) { return null; }
+      };
+      var s = function (v) {
+        try { if (typeof GM_setValue === 'function') GM_setValue(K, v); } catch (e) {}
+        try { localStorage.setItem(K, v); } catch (e) {}
+      };
+      var norm = function (o) {
+        o = o || {};
+        var arr = Array.isArray(o.slots) ? o.slots.slice(0, 3) : [];
+        while (arr.length < 3) arr.push({ url: '', user: '', pass: '' });
+        var a = (typeof o.active === 'number' && o.active >= 0 && o.active < 3) ? o.active : 0;
+        return { active: a, slots: arr };
+      };
+      var read = function () { try { return norm(JSON.parse(g() || 'null')); } catch (e) { return norm(null); } };
+      var U = sUrl, UN = sUser, PW = sPass;
+      if (!U) return;
+      var grab = function () { return { url: (U.value || '').trim(), user: UN ? UN.value.trim() : '', pass: PW ? PW.value : '' }; };
+      var apply = function (c) {
+        c = c || {};
+        U.value = c.url || '';
+        if (UN) UN.value = c.user || '';
+        if (PW) PW.value = c.pass || '';
+      };
+      var st = read();
+      var sel = document.createElement('select');
+      sel.title = '云端配置';
+      sel.style.cssText = 'margin:0 0 6px;padding:4px 8px;border-radius:6px;font-size:12px;background:rgba(127,127,127,.18);color:inherit;border:1px solid rgba(127,127,127,.35)';
+      for (var i = 0; i < 3; i++) {
+        var op = document.createElement('option');
+        op.value = String(i);
+        op.textContent = '配置 ' + (i + 1);
+        sel.appendChild(op);
+      }
+      sel.value = String(st.active);
+      if (U.parentNode) U.parentNode.insertBefore(sel, U);
+      var cur = grab();
+      if (cur.url && !st.slots[st.active].url) { st.slots[st.active] = cur; s(JSON.stringify(st)); }
+      sel.addEventListener('change', function () {
+        var to = Number(sel.value) || 0;
+        var o = read();
+        o.slots[o.active] = grab();
+        o.active = to;
+        s(JSON.stringify(o));
+        apply(o.slots[to]);
+        try { saveCloudCfg(); } catch (e) {}
+        try { cStatus.textContent = '已切换到配置 ' + (to + 1); } catch (e) {}
+      });
+      [U, UN, PW].forEach(function (el) {
+        if (!el) return;
+        el.addEventListener('change', function () {
+          var o = read();
+          o.slots[o.active] = grab();
+          s(JSON.stringify(o));
+        });
+      });
+    })();
     const upBtn = el('button', 'btn pri', '上传到云');
     const downBtn = el('button', 'btn gho', '从云恢复');
     const diagBtn = el('button', 'btn gho', '诊断');

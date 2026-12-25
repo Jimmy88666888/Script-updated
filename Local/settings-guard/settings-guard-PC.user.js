@@ -4,14 +4,14 @@
 // @name:en      🖥️ Site Settings Guard (Desktop)
 // @name:fr      🖥️ Garde des réglages de site (ordinateur)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      11.8.0.5.0
+// @version      11.8.0.6.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.8.0.6.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 11.8.0.5.0 补上跨域授权 @connect（缺失会导至云存储请求一律报「网络错误」）：dav.jianguoyun.com / jianguoyun.com / 任意主机
 // @changelog   2026-12-24 11.8.0.4.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog    2026-12-24 11.8.0.3.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器返回原文
 // @changelog   2026-12-24 11.8.0.2.0 备份页新增云存储（与多引擎脚本同一套 WebDAV 直传）：填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部站点规则与名单；口令只存本机、不写进备份文件
-// @changelog   2026-12-20 11.8.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @description  让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理，悬浮齿轮 + 面板，不改站点代码。
 // @description:en Keep per-site settings (video quality, danmaku, playback speed, autoplay) alive across reloads: guards storage and cookie writes in three modes, re-applies visible UI choices, auto-detects changed keys by snapshot diff, stores rules per registrable domain and works inside iframes. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @description:fr Garde les réglages de chaque site (qualité, danmaku, vitesse, lecture automatique) après rechargement : protège les écritures dans localStorage/sessionStorage/cookies en trois modes, rétablit les choix visibles, détecte les clés modifiées par comparaison d'instantanés et stocke les règles par domaine principal, y compris dans les iframes. Liste blanche intégrée des principaux sites vidéo, plus listes blanche et noire personnalisées.
@@ -3533,6 +3533,67 @@ PCP.bindHotkey('Ctrl+Alt+G');
     bd.appendChild(sRow);
 
     const cBar = el('div', 'bar');
+    /* ---- 多套云端配置：配置 1/2/3 一键切换（各自独立保存，切换后写回主存储）---- */
+    (function () {
+      var K = 'sg-cloud-slots';
+      var g = function () {
+        try { if (typeof GM_getValue === 'function') { var v = GM_getValue(K, null); if (v) return typeof v === 'string' ? v : JSON.stringify(v); } } catch (e) {}
+        try { return localStorage.getItem(K); } catch (e) { return null; }
+      };
+      var s = function (v) {
+        try { if (typeof GM_setValue === 'function') GM_setValue(K, v); } catch (e) {}
+        try { localStorage.setItem(K, v); } catch (e) {}
+      };
+      var norm = function (o) {
+        o = o || {};
+        var arr = Array.isArray(o.slots) ? o.slots.slice(0, 3) : [];
+        while (arr.length < 3) arr.push({ url: '', user: '', pass: '' });
+        var a = (typeof o.active === 'number' && o.active >= 0 && o.active < 3) ? o.active : 0;
+        return { active: a, slots: arr };
+      };
+      var read = function () { try { return norm(JSON.parse(g() || 'null')); } catch (e) { return norm(null); } };
+      var U = sUrl, UN = sUser, PW = sPass;
+      if (!U) return;
+      var grab = function () { return { url: (U.value || '').trim(), user: UN ? UN.value.trim() : '', pass: PW ? PW.value : '' }; };
+      var apply = function (c) {
+        c = c || {};
+        U.value = c.url || '';
+        if (UN) UN.value = c.user || '';
+        if (PW) PW.value = c.pass || '';
+      };
+      var st = read();
+      var sel = document.createElement('select');
+      sel.title = '云端配置';
+      sel.style.cssText = 'margin:0 0 6px;padding:4px 8px;border-radius:6px;font-size:12px;background:rgba(127,127,127,.18);color:inherit;border:1px solid rgba(127,127,127,.35)';
+      for (var i = 0; i < 3; i++) {
+        var op = document.createElement('option');
+        op.value = String(i);
+        op.textContent = '配置 ' + (i + 1);
+        sel.appendChild(op);
+      }
+      sel.value = String(st.active);
+      if (U.parentNode) U.parentNode.insertBefore(sel, U);
+      var cur = grab();
+      if (cur.url && !st.slots[st.active].url) { st.slots[st.active] = cur; s(JSON.stringify(st)); }
+      sel.addEventListener('change', function () {
+        var to = Number(sel.value) || 0;
+        var o = read();
+        o.slots[o.active] = grab();
+        o.active = to;
+        s(JSON.stringify(o));
+        apply(o.slots[to]);
+        try { saveCloudCfg(); } catch (e) {}
+        try { cStatus.textContent = '已切换到配置 ' + (to + 1); } catch (e) {}
+      });
+      [U, UN, PW].forEach(function (el) {
+        if (!el) return;
+        el.addEventListener('change', function () {
+          var o = read();
+          o.slots[o.active] = grab();
+          s(JSON.stringify(o));
+        });
+      });
+    })();
     const upBtn = el('button', 'btn pri', '上传到云');
     const downBtn = el('button', 'btn gho', '从云恢复');
     const diagBtn = el('button', 'btn gho', '诊断');
