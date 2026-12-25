@@ -3,12 +3,13 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.7.5
+// @version      12.9.0.0.0
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-25 12.9.0.0.0 适配央视频移动播放页（p-video-intro 剧名 + ys-player 阴影 DOM 穿透）、标题识别新增 document.title 兜底（乐视等改版站）、全屏时标题框自动置顶到 fullscreenElement 末尾
 // @changelog   2026-12-25 12.8.0.7.5 修复 tv.cctv.com 点全屏瞬间退回：央视网（cctv/cntv）不再包装全屏 API（站点自己校验 fullscreenElement，改挂容器会被立即退出）
 // @changelog   2026-12-25 12.8.0.7.4 修复 tv.cctv.com 启用后进不了全屏：标题层 pointer-events 恒为 none（旧逻辑非全屏时给 auto，贴右缘盖住播放器全屏按钮），双击隐藏改为 document 层矩形命中；全屏桥接在容器全屏被拒时退回原元素
 // @changelog   2026-12-25 12.8.0.7.3 修复央视网不启用：去掉 @exclude 对 *.cctv.com 的整站排除，tv.cctv.com 等视频/直播子站不再按资讯站拦截（news、sports 等图文子站仍不启用）
@@ -2614,7 +2615,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         } catch (e) {}
         // 与时间脚本一致：挂到 video 的父节点（dplayer-video-wrap 等），进入容器全屏后仍在子树内
         try {
-            const vid = document.querySelector('video');
+            const vid = queryVideoAny();
             if (vid && vid.parentElement
                 && vid.parentElement !== document.body
                 && vid.parentElement !== document.documentElement) {
@@ -2664,6 +2665,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             const frame = ensureBoxFrame();
             if (titleEl && frame && (titleEl.parentElement !== frame || !titleEl.isConnected)) {
                 frame.appendChild(titleEl);
+            }
+        } catch (e) {}
+        // v12.9.0.0.0：站点（如央视网 video.js + 画布镜像）全屏时会往 fullscreenElement 里追加新图层，
+        // 标题框若排在这些图层之前就会被整个盖住 —— 看着像「全屏没有剧名」。这里始终把标题框挪到末尾。
+        try {
+            const fsNow = getNativeFullscreenElement();
+            if (boxFrame && fsNow && fsNow !== document.body && fsNow !== document.documentElement
+                && !NO_CHILD_RENDER_TAGS.has(fsNow.tagName)
+                && boxFrame.parentElement === fsNow && fsNow.lastElementChild !== boxFrame) {
+                fsNow.appendChild(boxFrame);
             }
         } catch (e) {}
         // 齿轮/设置面板：原生/网页全屏挂进对应宿主，否则挂 html
@@ -2728,8 +2739,39 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // v10.2.5：谁是「画面所在的那个文档」，谁负责画字。
     // 数字潮（szctv）这类站把 video 放在同源播放器 iframe 里：父页也会认出一个剧名画在页面上，
     // 帧内自己再画一份，就成了「一层正常、一层镜像」。这里按画面归属二选一。
+    // v12.9.0.0.0：有些站（央视频 ys-player）把 <video> 放在**开放阴影根**里，document.querySelector('video')
+    // 一个也查不到，脚本就当成「没有播放器」直接收工 —— 表现就是整页完全不显示。这里补一层穿透查询。
+    let __etsShadowVidCache = { at: 0, v: null };
+    function queryVideoAny() {
+        try { const v = document.querySelector('video'); if (v) return v; } catch (e) {}
+        const now = Date.now();
+        const c = __etsShadowVidCache;
+        if (c.v && c.v.isConnected && now - c.at < 1500) return c.v;
+        let found = null;
+        try {
+            const hosts = document.querySelectorAll('ys-player, [class*="videoPlayer" i], [class*="player" i], [class*="video" i]');
+            for (let i = 0; i < hosts.length && !found; i++) {
+                const sr = hosts[i].shadowRoot;
+                if (!sr) continue;
+                const v = sr.querySelector('video');
+                if (v) found = v;
+            }
+            if (!found) {
+                const all = document.querySelectorAll('*');
+                for (let i = 0; i < all.length && !found; i++) {
+                    const sr = all[i].shadowRoot;
+                    if (!sr) continue;
+                    const v = sr.querySelector('video');
+                    if (v) found = v;
+                }
+            }
+        } catch (e) {}
+        __etsShadowVidCache = { at: now, v: found };
+        return found;
+    }
+
     function ownDocHasVideo() {
-        try { return !!document.querySelector('video'); } catch (e) { return false; }
+        try { return !!queryVideoAny(); } catch (e) { return false; }
     }
 
     // 本帧文档自身是否存在播放器表面（video 或常见播放器容器）。
@@ -3278,12 +3320,14 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 全屏模式：以整个屏幕（视口）为准。
     const SITE_BOX_SEL = '.iqp-player, .iqp-player-container, #flashbox, .txp_player, .txp_player_wrap,' +
         ' .bpx-player-container, #bilibili-player, .mgtv-player, #movie_player, .html5-video-player,' +
-        ' .dplayer, .artplayer, .art-video-player, .jwplayer, .video-js, .plyr, .MacPlayer, #player-con, #mplayer';
+        ' .dplayer, .artplayer, .art-video-player, .jwplayer, .video-js, .plyr, .MacPlayer, #player-con, #mplayer,' +
+        ' ys-player, [class*="videoPlayer" i], [class*="video-player" i], .p-video-left';
 
     function playerBox() {
         let r = null;
         try {
-            const vids = document.querySelectorAll('video');
+            const vids = Array.from(document.querySelectorAll('video'));
+            try { const sv = queryVideoAny(); if (sv && vids.indexOf(sv) < 0) vids.push(sv); } catch (e) {}
             for (let i = 0; i < vids.length; i++) {
                 const v = vids[i];
                 if (v.paused && v.readyState < 2) continue;
@@ -4112,10 +4156,14 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             '[class*="album-title" i]', '[class*="video-title" i]',
             '[class*="title" i] h1', 'h1',
         ],
-        // 央视频：播放器信息条剧名
+        // 央视频：电脑版播放器信息条剧名 + 移动版（w./m.yangshipin.cn）播放页简介区剧名
         yangshipin: [
+            'div.p-video-intro-program', '.p-video-intro-program',
+            '[class*="p-video-intro" i] [class*="program" i]',
+            '[class*="p-video-intro-title" i]', 'div.p-video-intro',
             '.video-main-l-title', '[class*="video-main-l-title" i]',
             'div.title.overflow-1', '[class*="video-main-l" i] [class*="title" i]',
+            'span.p-video-card-item-title-text',
         ],
         // 唐人街影院 trvod.com（海螺 conch / hl-*）
         trvod: [
@@ -4692,6 +4740,12 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 if (t && t.length <= 160 && !isJunkSource(t) && out.indexOf(t) < 0) out.push(t);
             }
         }
+        // v12.9.0.0.0：选择器全落空时用 document.title 兜底（乐视 fefun 等改版站点最常见）。
+        // 站名尾巴由 cleanTitle 统一剥，噪声由 isJunkSource 挡，绝不会把「分类推荐」这类列表页当剧名常驻。
+        try {
+            const dt = String(document.title || '').replace(/\s+/g, ' ').trim();
+            if (dt && dt.length <= 120 && !isJunkSource(dt) && out.indexOf(dt) < 0) out.push(dt);
+        } catch (e) {}
         const og = document.querySelector('meta[property="og:title"], meta[name="twitter:title"]');
         if (og) {
             const t = String(og.getAttribute('content') || '').trim();
@@ -6141,7 +6195,13 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         // 3) og:title 静态 meta 兜底：SPA 跳转后可能滞后于上一部，仅在 DOM 也取不到时用
         if (!raw) {
             try {
-                const og = document.querySelector('meta[property="og:title"], meta[name="twitter:title"]');
+                // v12.9.0.0.0：选择器全落空时用 document.title 兜底（乐视 fefun 等改版站点最常见）。
+        // 站名尾巴由 cleanTitle 统一剥，噪声由 isJunkSource 挡，绝不会把「分类推荐」这类列表页当剧名常驻。
+        try {
+            const dt = String(document.title || '').replace(/\s+/g, ' ').trim();
+            if (dt && dt.length <= 120 && !isJunkSource(dt) && out.indexOf(dt) < 0) out.push(dt);
+        } catch (e) {}
+        const og = document.querySelector('meta[property="og:title"], meta[name="twitter:title"]');
                 const t = og && og.getAttribute('content');
                 if (t) raw = String(t).replace(/\s+/g, ' ').trim().replace(/\s*[-—|_]?\s*YouTube\s*$/i, '').trim();
             } catch (e) {}
@@ -10878,7 +10938,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     // 真正的播放器：可见的 video 且已经装载媒体，或够大的播放器容器
     function hasRealPlayer() {
         try {
-            const vids = document.querySelectorAll('video');
+            const vids = Array.from(document.querySelectorAll('video'));
+            try { const sv = queryVideoAny(); if (sv && vids.indexOf(sv) < 0) vids.push(sv); } catch (e) {}
             for (let i = 0; i < vids.length; i++) {
                 const v = vids[i];
                 if (v.muted && v.loop && !v.controls) continue;   // 背景 / 预览循环小片
