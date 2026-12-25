@@ -4,17 +4,17 @@
 // @name:en      📱 HTML5 Video Gestures
 // @name:fr      📱 Gestes vidéo HTML5 (mobile)
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.7.4.6.0
+// @version      112.7.4.7.0
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:en  A mobile browser touch gesture plugin for video sites. (PiP enhanced, sensitive pages restricted)
 // @description:fr  Extension de gestes tactiles pour navigateurs mobiles (image dans l'image renforcee), limitee aux sites video et excluant les fils sociaux, videos courtes, musique, forums, documents collaboratifs, e-mails, paiements et chats IA.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 112.7.4.7.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog   2026-12-24 112.7.4.6.0 云存储新增「诊断」按钮：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动 MKCOL 补建；上传/恢复失败提示带上服务器原文，地址含中文自动编码
 // @changelog   2026-12-24 112.7.4.5.0 进度条上的片头 / 片尾标记点由纯黑改为大红（#FF0000），在黑色轨道和彩色进度上都看得清
 // @changelog   2026-12-24 112.7.4.4.0 播放进度条上标出「片头结束 / 片尾开始」两个纯黑竖线标记点（2px，按当前剧集的跳过记录定位；换集或重新标记后自动跟随，未设置就不显示）
 // @changelog   2026-12-24 112.7.4.3.0 设置面板新增「云存储（WebDAV 直传）」：填地址 + 用户名 + 口令即可「上传到云 / 从云恢复」全部设置，换机或清缓存后一条地址就能拉回；口令只存本机，不进备份包
-// @changelog   2026-12-24 112.7.4.2.2 站内跳转进入 YouTube Shorts 等排除路径时立即停手：隐藏自绘按钮与面板、不再接管触摸手势，回到普通播放页自动恢复，无需刷新
 // @author       Jackson Smith
 // @license      MIT
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FF6699'/%3E%3Cstop offset='100%25' stop-color='%23FF3366'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='3' opacity='0.9'/%3E%3Cpolygon points='28,22 28,42 44,32' fill='white'/%3E%3Cpath d='M14 50 Q20 44 28 48' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' opacity='0.85'/%3E%3C/svg%3E
@@ -2274,10 +2274,12 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                                 return req({ method: 'MKCOL', url: dir, headers: headers(c) }).then((r2) => {
                                     lines.push('② MKCOL  ' + (r2.status || r2.err) + ' ' + word(r2.status));
                                     render();
-                                    return r2.ok || r2.status === 405;
+                                    return true;   // 目录确认没成功也不阻断，交给 ③ PUT 定论
                                 });
                             }
-                            return false;
+                            lines.push('② 目录探测不通（' + (r.err || '脚本管理器没放行这个请求') + '），不阻断，直接测写入');
+                            render();
+                            return true;   // 目录探测只作参考，能不能写由 ③ PUT 定论
                         })
                         .then((dirOk) => {
                             if (!dirOk) { lines.push('✗ 目录不可用，先按上面这条处理'); render(); return null; }

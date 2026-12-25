@@ -4,14 +4,14 @@
 // @name:en      🖥️ Subtitle Adjuster (Desktop)
 // @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.2.0
+// @version      11.6.1.3.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.6.1.3.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog   2026-12-24 11.6.1.2.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器返回原文
 // @changelog   2026-12-24 11.6.1.1.22 备份区新增云存储（与多引擎脚本同一套 WebDAV 直传）：填一个支持 PUT/GET 的地址（坚果云 WebDAV 等）+ 用户名口令，即可「上传到云 / 从云恢复」全部配置；口令单独存本机键，不随白/黑名单一起导出
 // @changelog   2026-12-23 11.6.1.1.21 悬浮按钮显隐三处状态同步：面板勾选、油猴菜单项文案、页面按钮一致；隐藏后仍可从菜单/面板强制开回
 // @changelog   2026-12-23 11.6.1.1.20 排除滑块设置面板（slider-container）与 VIP 入口/会员副标题（vipentrance、member-subtitle）；弹幕设置面板标题整行判为标签，不再当成字幕
-// @changelog   2026-12-23 11.6.1.1.19 镜像观察/显示日志补充候选层标签、父链 class 与 outerHTML，便于定位被误选的非字幕层
 
 
 
@@ -8203,10 +8203,12 @@ aa-videoplayer .vjs-text-track-cue > div,
                             return vsaCloudReq({ method: 'MKCOL', url: dir, headers: vsaCloudHeaders(f.user, f.pass) }).then((r2) => {
                                 lines.push('② MKCOL  ' + (r2.status || r2.err) + ' ' + cloudStatusWord(r2.status));
                                 render();
-                                return r2.ok || r2.status === 405;
+                                return true;   // 目录确认没成功也不阻断，交给 ③ PUT 定论
                             });
                         }
-                        return false;
+                        lines.push('② 目录探测不通（' + (r.err || '脚本管理器没放行这个请求') + '），不阻断，直接测写入');
+                        render();
+                        return true;   // 目录探测只作参考，能不能写由 ③ PUT 定论
                     })
                     .then((dirOk) => {
                         if (!dirOk) { finish(false); return null; }

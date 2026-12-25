@@ -4,14 +4,14 @@
 // @name:en      🖥️ Site Settings Guard (Desktop)
 // @name:fr      🖥️ Garde des réglages de site (ordinateur)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      11.8.0.3.0
+// @version      11.8.0.4.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.8.0.4.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog    2026-12-24 11.8.0.3.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器返回原文
 // @changelog   2026-12-24 11.8.0.2.0 备份页新增云存储（与多引擎脚本同一套 WebDAV 直传）：填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部站点规则与名单；口令只存本机、不写进备份文件
 // @changelog   2026-12-20 11.8.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.8.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
-// @changelog   2026-12-20 11.8.0.0.0 面板文案中英法三语 + 标题栏语言切换（中 / EN / FR，选择记入 sg-lang）；面板「说明」页新增快捷键清单；面板新增 / 上移、* 下移滚动快捷键；@name 加平台 Emoji
 // @description  让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理，悬浮齿轮 + 面板，不改站点代码。
 // @description:en Keep per-site settings (video quality, danmaku, playback speed, autoplay) alive across reloads: guards storage and cookie writes in three modes, re-applies visible UI choices, auto-detects changed keys by snapshot diff, stores rules per registrable domain and works inside iframes. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @description:fr Garde les réglages de chaque site (qualité, danmaku, vitesse, lecture automatique) après rechargement : protège les écritures dans localStorage/sessionStorage/cookies en trois modes, rétablit les choix visibles, détecte les clés modifiées par comparaison d'instantanés et stocke les règles par domaine principal, y compris dans les iframes. Liste blanche intégrée des principaux sites vidéo, plus listes blanche et noire personnalisées.
@@ -3633,10 +3633,12 @@ PCP.bindHotkey('Ctrl+Alt+G');
             return cloudReq({ method: 'MKCOL', url: dir, headers: cloudHeaders(f) }).then(function (r2) {
               lines.push('② MKCOL  ' + (r2.status || r2.err) + ' ' + statusWord(r2.status));
               render();
-              return r2.ok || r2.status === 405;
+              return true;   // 目录确认没成功也不阻断，交给 ③ PUT 定论
             });
           }
-          return false;
+          lines.push('② 目录探测不通（' + (r.err || '脚本管理器没放行这个请求') + '），不阻断，直接测写入');
+          render();
+          return true;   // 目录探测只作参考，能不能写由 ③ PUT 定论
         })
         .then(function (dirOk) {
           if (!dirOk) { finish(false); return null; }
