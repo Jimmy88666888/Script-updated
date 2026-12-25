@@ -37,7 +37,7 @@ This folder holds my personal Tampermonkey userscripts. Every script must follow
 | settings-guard | 站点设置守护 | 11.8.0.6.1 | 12.8.0.6.1 |
 | universal-post-to-markdown | 帖子转 Markdown | 11.3.3.1.0 | 12.3.0.1.0 |
 | universal-web-recorder | 网页录制器 | 11.3.1.0.1 | 12.3.0.1.1 |
-| video-episode-info | 视频剧集信息显示 | 11.9.0.9.4 | 12.9.1.0.0 |
+| video-episode-info | 视频剧集信息显示 | 11.9.0.9.4 | 12.9.1.0.1 |
 | video-fullscreen-clock | 全屏时间显示 | 11.2.0.11.0 | 12.2.0.11.0 |
 | video-subtitle-adjust | 视频字幕外挂调节 | 11.6.1.4.3 | 12.7.0.4.3 |
 
