@@ -7,7 +7,7 @@
 
 | 时间 | 脚本 | 版本 | + 行 | − 行 | 改动块 | 详情 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-25 12:33 | desktop-video-mobile-fit-mobile | `12.1.0.0.0` → `12.1.0.0.0` | 2 | 0 | 1 | [查看](2026-12-25/12.1.0.0.0-desktop-video-mobile-fit-mobile.md) |
+| 2026-12-25 12:34 | desktop-video-mobile-fit-mobile | `12.1.0.0.0` → `12.1.0.0.0` | 12 | 1 | 2 | [查看](2026-12-25/12.1.0.0.0-desktop-video-mobile-fit-mobile.md) |
 | 2026-12-25 12:21 | video-episode-info-mobile | `12.9.1.0.0` → `12.9.1.0.1` | 2 | 2 | 1 | [查看](2026-12-25/12.9.1.0.1-video-episode-info-mobile.md) |
 | 2026-12-25 12:14 | video-episode-info-mobile | `12.9.1.0.0` → `12.9.1.0.0` | 25 | 10 | 1 | [查看](2026-12-25/12.9.1.0.0-video-episode-info-mobile-2.md) |
 | 2026-12-25 12:03 | video-episode-info-mobile | `12.9.0.0.0` → `12.9.0.0.0` | 5 | 1 | 1 | [查看](2026-12-25/12.9.0.0.0-video-episode-info-mobile-2.md) |

@@ -632,7 +632,7 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
     // 10. 启动
     // ============================================================
     function tick() {
-        try { apply(); } catch (e) {}
+        try { apply(); } catch (e) { try { window.__dvmfLastErr = String((e && e.stack) || e); } catch (e2) {} }
     }
 
     function boot() {
@@ -656,6 +656,17 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
         } catch (e) {}
         try { window.addEventListener('orientationchange', () => setTimeout(tick, 260)); } catch (e) {}
     }
+
+    // 排查用：控制台里 __dvmfDbg() 能看到当前判定（不影响页面）
+    try {
+        window.__dvmfDbg = () => ({
+            host: HOST, active: active(), enabled: config.enabled, offHost: hostOff(),
+            offHosts: config.offHosts.slice(), fullscreen: !!(document.fullscreenElement || document.webkitFullscreenElement),
+            password: !!document.querySelector('input[type="password"]'),
+            player: curPlayer ? (curPlayer.tagName + '.' + String(curPlayer.className).slice(0, 40)) : null,
+            lastErr: window.__dvmfLastErr || null, cfg: JSON.parse(JSON.stringify(config)),
+        });
+    } catch (e) {}
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', boot, { once: true });
