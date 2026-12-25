@@ -15,7 +15,6 @@
 // @changelog   2026-12-24 112.7.4.4.0 播放进度条上标出「片头结束 / 片尾开始」两个纯黑竖线标记点（2px，按当前剧集的跳过记录定位；换集或重新标记后自动跟随，未设置就不显示）
 // @changelog   2026-12-24 112.7.4.3.0 设置面板新增「云存储（WebDAV 直传）」：填地址 + 用户名 + 口令即可「上传到云 / 从云恢复」全部设置，换机或清缓存后一条地址就能拉回；口令只存本机，不进备份包
 // @changelog   2026-12-24 112.7.4.2.2 站内跳转进入 YouTube Shorts 等排除路径时立即停手：隐藏自绘按钮与面板、不再接管触摸手势，回到普通播放页自动恢复，无需刷新
-// @changelog   2026-12-20 112.7.4.2.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @author       Jackson Smith
 // @license      MIT
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FF6699'/%3E%3Cstop offset='100%25' stop-color='%23FF3366'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='3' opacity='0.9'/%3E%3Cpolygon points='28,22 28,42 44,32' fill='white'/%3E%3Cpath d='M14 50 Q20 44 28 48' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' opacity='0.85'/%3E%3C/svg%3E

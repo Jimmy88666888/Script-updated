@@ -12,7 +12,6 @@
 // @changelog   2026-12-23 11.6.1.1.21 悬浮按钮显隐三处状态同步：面板勾选、油猴菜单项文案、页面按钮一致；隐藏后仍可从菜单/面板强制开回
 // @changelog   2026-12-23 11.6.1.1.20 排除滑块设置面板（slider-container）与 VIP 入口/会员副标题（vipentrance、member-subtitle）；弹幕设置面板标题整行判为标签，不再当成字幕
 // @changelog   2026-12-23 11.6.1.1.19 镜像观察/显示日志补充候选层标签、父链 class 与 outerHTML，便于定位被误选的非字幕层
-// @changelog   2026-12-23 11.6.1.1.18 排除片头预热/海报遮罩层（preplay-layer、kui-layer、poster、cover-layer），不再被当成字幕层
 
 
 

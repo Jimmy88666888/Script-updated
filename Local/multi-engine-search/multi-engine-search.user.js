@@ -15,7 +15,6 @@
 // @changelog   2026-12-23 11.3.1.0.1 「拉黑本站」自定义颜色在深色/浅色/暖色等全部页面主题下强制生效（提高选择器优先级，避免主题 a/button 色覆盖）
 // @changelog   2026-12-23 11.3.1.0.0 新增安全防护：拦截无手势的跨站 location/open/meta 跳转；扫描并禁用大面积透明点击层（防图片/文字点击劫持）；设置可开关
 // @changelog   2026-12-23 11.3.0.1.0 外链跳转加强：扩展中继站直达规则、多级解包、更多搜索引擎跳转还原、请求解析增强；「拉黑本站」图标支持自定义颜色（blkColor）
-// @changelog   2026-12-20 11.3.0.0.0 面板文案中英法三语全覆盖：标题栏内置「中 / EN / FR」切换并记忆（mes-lang），面板重建与动态插入内容自动回译；设置页新增「快捷键」清单（逐条对照实际监听）；新增「/」（含小键盘 /）面板上移、「*」（含小键盘 * 与 Shift+8）面板下移约 0.6 屏平滑滚动；@name 加 🖥️ 前缀并补 zh-CN / fr 名称
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search.user.js
 

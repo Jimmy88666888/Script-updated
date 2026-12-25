@@ -12,7 +12,6 @@
 // @changelog   2026-12-20 11.8.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 11.8.0.1.0 三种语言 @name 统一加 🖥️ 前缀（原只有中文名带）
 // @changelog   2026-12-20 11.8.0.0.0 面板文案中英法三语 + 标题栏语言切换（中 / EN / FR，选择记入 sg-lang）；面板「说明」页新增快捷键清单；面板新增 / 上移、* 下移滚动快捷键；@name 加平台 Emoji
-// @changelog   2026-12-19 11.7.4.3.0 应用选中后立即强制写回并分时重放（解决保存后仍需手动再调）；播放器设置类别更细、记录按类别分组；scope 归一修复 session 规则错绑 local
 // @description  让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理，悬浮齿轮 + 面板，不改站点代码。
 // @description:en Keep per-site settings (video quality, danmaku, playback speed, autoplay) alive across reloads: guards storage and cookie writes in three modes, re-applies visible UI choices, auto-detects changed keys by snapshot diff, stores rules per registrable domain and works inside iframes. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @description:fr Garde les réglages de chaque site (qualité, danmaku, vitesse, lecture automatique) après rechargement : protège les écritures dans localStorage/sessionStorage/cookies en trois modes, rétablit les choix visibles, détecte les clés modifiées par comparaison d'instantanés et stocke les règles par domaine principal, y compris dans les iframes. Liste blanche intégrée des principaux sites vidéo, plus listes blanche et noire personnalisées.

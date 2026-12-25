@@ -11,7 +11,6 @@
 // @changelog   2026-12-24 11.9.0.4.4.16 修复取消「显示副标题」后集数等后缀仍粘在主侧：displayText 的 ☞/☟ 拼集数抽不出 epRaw，现补抽并在隐藏副标时强制移到对向侧
 // @changelog   2026-12-24 11.9.0.4.4.15 炫彩字改为配色表流动实色（不再用 background-clip:text），换配色立刻可见，避免透明字/纯黑/播放器环境裁切失败
 // @changelog   2026-12-24 11.9.0.4.4.14 修复炫彩字变成纯黑：双值 background-clip 失效时透明字+黑阴影只剩黑影；改为单层文字渐变，阴影改轻描边，失效时回退可见字色
-// @changelog   2026-12-24 11.9.0.4.4.13 修复炫彩渐变字切换配色/开关后不变化：去掉与 background-clip:text 冲突的 filter、彩虹属性全部 !important、换配色强制重绘并重置流动相位
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
