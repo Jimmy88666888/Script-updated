@@ -3332,6 +3332,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         (() => {
             const barEl = bar;
             let dragEl = null, dragField = '', holdT = 0, pressX = 0, pressY = 0, moved = false, tipEl = null, menuEl = null;
+            let tapPending = false, tapRatio = 0;
             const barRect = () => barEl.getBoundingClientRect();
             const dur = () => (video && isFinite(video.duration) ? video.duration : 0);
             const ratioAt = (x) => { const r = barRect(); return (r && r.width > 0) ? Math.min(1, Math.max(0, (x - r.left) / r.width)) : 0; };
@@ -3433,10 +3434,12 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 pressY = e.clientY;
                 moved = false;
                 try { barEl.setPointerCapture(e.pointerId); } catch (_) {}
-                // 单击只弹菜单/不抢播放位置，拖动才真正定位，避免误触把进度跳走
+                // 单击只弹菜单、不抢播放位置；拖动才真正定位，避免误触把进度跳走
+                tapPending = true;
+                tapRatio = k0;
                 if (holdT) clearTimeout(holdT);
                 // 长按不动 → 弹菜单（触屏没有 Shift / 右键，靠这个入口）
-                holdT = setTimeout(() => { holdT = 0; openMenu(e.clientX, k0); }, 550);
+                holdT = setTimeout(() => { holdT = 0; tapPending = false; openMenu(e.clientX, k0); }, 550);
             });
             barEl.addEventListener('pointermove', e => {
                 if (dragEl) {
@@ -3447,11 +3450,15 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     return;
                 }
                 if (!holdT) return;
-                if (Math.abs(e.clientX - pressX) > 6 || Math.abs(e.clientY - pressY) > 6) { clearTimeout(holdT); holdT = 0; moved = true; }
+                if (Math.abs(e.clientX - pressX) > 6 || Math.abs(e.clientY - pressY) > 6) { clearTimeout(holdT); holdT = 0; moved = true; tapPending = false; }
                 if (moved) { e.preventDefault(); try { video.currentTime = ratioAt(e.clientX) * dur(); } catch (_) {} }
             });
-            const endDrag = () => {
+            const endDrag = (e) => {
                 if (holdT) { clearTimeout(holdT); holdT = 0; }
+                if (tapPending && !dragEl) {
+                    tapPending = false;
+                    openMenu(pressX, tapRatio);
+                }
                 if (dragEl) {
                     const field = dragField;
                     const el = dragEl;
