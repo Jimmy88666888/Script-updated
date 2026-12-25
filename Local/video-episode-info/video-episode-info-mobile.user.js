@@ -4137,9 +4137,13 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         ],
         // 乐视视频 www.le.com：播放器内剧名在 div.juji_bar.j_jujiName（「盗墓笔记」），
         // 备选 div.hv_topbar（「循环恋爱中 01」，带集号）；h2 板块名（热映大片/为你推荐/猜你喜欢）由 CARD_JUNK_RE 过滤。
+        // 乐视：PC 版 www.le.com 剧名在 div.juji_bar.j_jujiName；
+        // 移动版 lefun.le.com（Vue SPA）剧名在播放器顶部条 .playerContainer .playerTop .playerTitle。
         letv: [
+            '.playerContainer .playerTop .playerTitle',
+            '.playerTitle', '[class*="playerTitle" i]',
             'div.juji_bar.j_jujiName', '[class*="juji_bar" i]',
-            '[class*="jujiName" i]', 'div.hv_topbar',
+            '[class*="jujiName" i]', '.firstTitleBox', 'div.hv_topbar',
             '[class*="video-title" i]', 'h1', 'h2',
         ],
         // PPTV v.pptv.com：右侧简介标题 div.aside-detail-title 是干净剧名（可能带「每周六更新」尾词），
