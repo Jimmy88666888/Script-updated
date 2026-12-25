@@ -214,14 +214,14 @@
     // ============================================================
     const STYLE_ID = 'dvmf-style';
     const CSS = `
-html.dvmf, html.dvmf body {
+html[data-dvmf], html[data-dvmf] body {
     width: 100% !important;
     max-width: 100vw !important;
     overflow-x: hidden !important;
     background: #000 !important;
 }
-html.dvmf body { margin: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
-html.dvmf [data-dvmf-player] {
+html[data-dvmf] body { margin: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+html[data-dvmf] [data-dvmf-player] {
     width: 100vw !important;
     max-width: 100vw !important;
     min-width: 0 !important;
@@ -231,23 +231,23 @@ html.dvmf [data-dvmf-player] {
     transform: none !important;
     box-sizing: border-box !important;
 }
-html.dvmf.dvmf-fit [data-dvmf-player] { height: var(--dvmf-h, 56.25vw) !important; max-height: 100vh !important; }
-html.dvmf.dvmf-fit [data-dvmf-player] video {
+html[data-dvmf][data-dvmf-fit] [data-dvmf-player] { height: var(--dvmf-h, 56.25vw) !important; max-height: 100vh !important; }
+html[data-dvmf][data-dvmf-fit] [data-dvmf-player] video {
     width: 100% !important;
     height: 100% !important;
     max-width: 100% !important;
     object-fit: contain !important;
     background: #000 !important;
 }
-html.dvmf.dvmf-sticky [data-dvmf-player] {
+html[data-dvmf][data-dvmf-sticky] [data-dvmf-player] {
     position: sticky !important;
     top: 0 !important;
     z-index: 2147482000 !important;
 }
-html.dvmf [data-dvmf-hide] { display: none !important; }
-html.dvmf [data-dvmf-hide] * { pointer-events: none !important; }
+html[data-dvmf] [data-dvmf-hide] { display: none !important; }
+html[data-dvmf] [data-dvmf-hide] * { pointer-events: none !important; }
 /* 顶部站点导航在手机上一律压缩，别占满首屏 */
-html.dvmf body > header, html.dvmf .header-wrap, html.dvmf #header { max-height: 12vh !important; overflow: hidden !important; }
+html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #header { max-height: 12vh !important; overflow: hidden !important; }
 `;
     function ensureStyle() {
         try {
@@ -429,17 +429,18 @@ html.dvmf body > header, html.dvmf .header-wrap, html.dvmf #header { max-height:
             if (document.querySelector('input[type="password"]') && !curPlayer) return;
         } catch (e) {}
 
+        // 用属性标记而不是 class：站内脚本常整体重写 <html class>，属性不会被抹掉
         const player = findPlayer();
         if (!player) {
             // 还没有播放器：先把页面壳子修好，等播放器出现再标记
-            de.classList.add('dvmf');
+            de.setAttribute('data-dvmf', '1');
             applied = true;
             return;
         }
         markPlayer(player);
-        de.classList.add('dvmf');
-        de.classList.toggle('dvmf-fit', !!config.fitWidth);
-        de.classList.toggle('dvmf-sticky', !!config.sticky);
+        de.setAttribute('data-dvmf', '1');
+        if (config.fitWidth) de.setAttribute('data-dvmf-fit', '1'); else de.removeAttribute('data-dvmf-fit');
+        if (config.sticky) de.setAttribute('data-dvmf-sticky', '1'); else de.removeAttribute('data-dvmf-sticky');
         try { de.style.setProperty('--dvmf-h', heightVar()); } catch (e) {}
         ensureStyle();
         hideNoise();
@@ -450,7 +451,7 @@ html.dvmf body > header, html.dvmf .header-wrap, html.dvmf #header { max-height:
 
     function clearAll() {
         try {
-            document.documentElement.classList.remove('dvmf', 'dvmf-fit', 'dvmf-sticky');
+            ['data-dvmf', 'data-dvmf-fit', 'data-dvmf-sticky'].forEach(a => document.documentElement.removeAttribute(a));
             document.documentElement.style.removeProperty('--dvmf-h');
             document.documentElement.style.removeProperty('zoom');
         } catch (e) {}
@@ -657,7 +658,7 @@ html.dvmf body > header, html.dvmf .header-wrap, html.dvmf #header { max-height:
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', boot, { once: true });
         // DOM 没就绪前也先把壳子标上，减少首屏 980px 抖动
-        try { document.documentElement && document.documentElement.classList.add('dvmf'); } catch (e) {}
+        try { document.documentElement && document.documentElement.setAttribute('data-dvmf', '1'); } catch (e) {}
     } else {
         boot();
     }
