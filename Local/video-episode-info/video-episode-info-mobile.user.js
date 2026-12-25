@@ -3,17 +3,17 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.8.0.6.0
+// @version      12.8.0.6.7
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-25 12.8.0.6.7 换页后强制接受新标题；PC 副标题开关后补回剧名与集数分隔符并强制重排
 // @changelog   2026-12-24 12.8.0.6.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 12.8.0.5.0 补上跨域授权 @connect（缺失会导至云存储请求一律报「网络错误」）：dav.jianguoyun.com / jianguoyun.com / 任意主机
 // @changelog   2026-12-24 12.8.0.4.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog   2026-12-24 12.8.0.3.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器返回原文
-// @changelog   2026-12-24 12.8.0.2.46 备份页新增云存储（与多引擎脚本同一套 WebDAV 直传）：填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部配置；口令只留本机、不写进备份文件
 
 // @author       Jackson Smith
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e293b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23818cf8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22url%28%23a%29%22%20stroke-width%3D%222.5%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2240%22%20text-anchor%3D%22middle%22%20font-size%3D%2230%22%20font-weight%3D%22800%22%20fill%3D%22%23f8fafc%22%20font-family%3D%22system-ui%2Csans-serif%22%3E%E5%89%A7%3C/text%3E%3Crect%20x%3D%2240%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2338bdf8%22/%3E%3Ctext%20x%3D%2247%22%20y%3D%2218%22%20text-anchor%3D%22middle%22%20font-size%3D%228%22%20font-weight%3D%22700%22%20fill%3D%22%230f172a%22%20font-family%3D%22system-ui%2Csans-serif%22%3EEP%3C/text%3E%3C/svg%3E
@@ -4306,7 +4306,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 src = rest || '';
                 // 标签后优先「剧名 + 集数 | 简介」；不要把竖线后宣传语整段塞进剧名
                 if (src) {
-                    const leadEp = src.match(/^([一-鿿A-Za-z0-9·•\s]{2,24}?)\s*0*(\d{1,3})\s*[|｜丨／/]/);
+                    const leadEp = src.match(/^([一-鿿A-Za-z0-9·•\s]{2,24}?)(?:[\s\u2600-\u27BF★☆✦✧·•・‧【】\[\]]|[\uD800-\uDBFF][\uDC00-\uDFFF])*0*(\d{1,3})\s*[|｜丨／/]/);
                     if (leadEp) {
                         const nm = leadEp[1].replace(/[\s\-—_]+$/g, '').trim();
                         const n = parseInt(leadEp[2], 10);
@@ -4348,7 +4348,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (!themeName) {
             const rawLead = String(original).replace(/^[【\[][^】\]]{0,40}[】\]]\s*/, '');
             if (true) {
-                const lm = rawLead.match(/^([一-鿿A-Za-z·•]{2,20}?)\s*0*(\d{1,3})\s*[|｜丨／/]/);
+                const lm = rawLead.match(/^([一-鿿A-Za-z·•]{2,20}?)(?:[\s\u2600-\u27BF★☆✦✧·•・‧【】\[\]]|[\uD800-\uDBFF][\uDC00-\uDFFF])*0*(\d{1,3})\s*[|｜丨／/]/);
                 if (lm) {
                     const lt = lm[1].replace(/[\s\-—_]+$/g, '').trim();
                     const ln = parseInt(lm[2], 10);
@@ -4914,7 +4914,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return t;
     }
 
-    const GENRE_OR_MARKETING = /^(最新|爆款|热播|必看|推荐|高清|超清|蓝光|免费|在线|独家|独播|正片|完整版|全集|合集|预告|花絮|片花|剧情|战争|动作|動作|爱情|悬疑|喜剧|恐怖|科幻|纪录片|电影|電影|大片|电视剧|网剧|综艺|动漫|短剧|案|犯罪|枪战|槍戰|犯罪动作|犯罪動作|犯罪动作电影|犯罪動作電影|动作电影|動作電影|动作大片|動作大片|最新动作大片|最新動作大片|华语电影|華語電影)$/i;
+    const GENRE_OR_MARKETING = /^(最新|爆款|热播|必看|推荐|高清|超清|蓝光|免费|在线|独家|独播|正片|完整版|全集|合集|预告|花絮|片花|剧情|战争|动作|動作|爱情|悬疑|喜剧|恐怖|科幻|纪录片|电影|電影|大片|电视剧|网剧|综艺|动漫|短剧|案|犯罪|枪战|槍戰|犯罪动作|犯罪動作|犯罪动作电影|犯罪動作電影|动作电影|動作電影|动作大片|動作大片|最新动作大片|最新動作大片|华语电影|華語電影|抗战经典剧|抗戰經典劇|经典剧|經典劇|军旅剧|軍旅劇|谍战剧|諜戰劇|年代剧|年代劇|都市剧|都市劇|古装剧|古裝劇|历史剧|歷史劇|必看推荐|必看推薦)$/i;
     // 英文营销/类型标签词：【】内整段由这些词组成时判为营销前缀（剥除标签、保留正文片名）。
     const EN_MARKETING_WORDS = new Set([
         'full', 'movie', 'moive', 'film', 'episode', 'episodes', 'ep', 'drama', 'series', 'serial',
@@ -4957,7 +4957,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (!t) return true;
         if (isEnMarketingTag(t) || isMixedMarketingTag(t)) return true;
         if (isGenreOrMarketing(t)) return true;
-        if (/(?:\d{4}|最新|电影|電影|电视剧|電視劇|预告|花絮|合集|全集|完整版|高清|超清|蓝光|藍光|4K|HD|VIP|字幕|中字|频道|影院|ENG\s*SUB|FULL\s*MOV)/i.test(t)) return true;
+        if (/(?:\d{4}|最新|必看|硬核|电影|電影|电视剧|電視劇|预告|花絮|合集|全集|完整版|高清|超清|蓝光|藍光|4K|HD|VIP|字幕|中字|频道|影院|ENG\s*SUB|FULL\s*MOV|谍战|諜戰|谍战剧|諜戰劇|权谋|權謀)/i.test(t)) return true;
         const letters = (t.match(/[A-Za-z]/g) || []).length;
         if (letters >= 4 && EN_MARKETING_STRICT.test(t)) return true;
         return false;
@@ -5162,7 +5162,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     em = after.match(/^\s*第\s*0*(\d{1,4})\s*([集话期章])?\s*([上下])?/);
                     if (em) episode = '第' + parseInt(em[1], 10) + (em[2] || '集') + (em[3] || '');
                     else {
-                        em = after.match(/^\s*0*(\d{1,3})\b/);
+                        em = after.match(/^(?:[\s\u2600-\u27BF★☆✦✧·•・‧]|[\uD800-\uDBFF][\uDC00-\uDFFF])*0*(\d{1,3})\b/);
                         if (em) setEp(em[1]);
                     }
                 }
@@ -5209,7 +5209,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
 
         // 3) 】后：中文名 + 可选 /英文 + 集数
-        m = t.match(/】\s*([\u4e00-\u9fff]{2,16})(?:\s*[\/／]\s*[A-Za-z][A-Za-z0-9\s:\-]{0,28})?(?:\s+(?:The\s+)?[A-Za-z][A-Za-z0-9:\s]{0,36})?\s+0*(\d{1,3})(?=\D|$)/);
+        m = t.match(/】\s*([\u4e00-\u9fff]{2,16})(?:\s*[\/／]\s*[A-Za-z][A-Za-z0-9\s:\-]{0,28})?(?:\s+(?:The\s+)?[A-Za-z][A-Za-z0-9:\s]{0,36})?(?:[\s\u2600-\u27BF★☆✦✧·•・‧【】\[\]]|[\uD800-\uDBFF][\uDC00-\uDFFF])*0*(\d{1,3})(?=\D|$)/);
         if (m) {
             const title = m[1].trim();
             const n = parseInt(m[2], 10);
@@ -5444,14 +5444,14 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
         // v12.8：先剥「【2026最新電影】」这类年份+类型标签（营销规则别把它当片名），营销感叹词也别当片名
         t = t
-            .replace(/[【\[][^】\]]{0,36}(?:\d{4}|最新|热播|熱播|高清|超清|藍光|蓝光|4K|HD|中字|字幕|完整版|全集|合集|预告|花絮|解說|解说|推薦|推荐|战争剧|戰爭劇|抗战剧|抗戰劇|网剧|電視劇|电视剧|电影|電影)[^】\]]{0,36}[】\]]/g, ' ')
+            .replace(/[【\[][^】\]]{0,36}(?:\d{4}|最新|必看|硬核|热播|熱播|高清|超清|藍光|蓝光|4K|HD|中字|字幕|完整版|全集|合集|预告|花絮|解說|解说|推薦|推荐|战争剧|戰爭劇|抗战剧|抗戰劇|谍战|諜戰|谍战剧|諜戰劇|军旅|軍旅|权谋|權謀|网剧|電視劇|电视剧|电影|電影|劇|剧)[^】\]]{0,36}[】\]]/g, ' ')
             .replace(/[【\[]\s*(?:full|movie|moive|film|episode|episodes|drama|series|complete|hd|4k|1080p|720p|480p|official|trailer|teaser|clip|subtitled|eng\s*sub|dubbed|anime|cartoon|documentary|short|online|watch|free)(?:\s+(?:full|movie|moive|film|episode|hd|4k|1080p|720p|complete|series|official|trailer|sub|subtitled|dubbed|anime|short|clip|online|watch|free))*\s*[】\]]/gi, ' ')
             .replace(/^(?:太燃了|太爽了|太炸了|必看|强烈推荐|強烈推薦|超燃|燃爆|炸裂|震撼)[！!，,、:：\s]*/, ' ')
             .replace(/\s+/g, ' ').trim() || t;
         // 正文开头就是「片名+集数」（如 六扇门凶案录01 | …）时优先正文，别让【主题】抢走片名
         if (!/[《〈]/.test(t)) {
             const lead = t.replace(/^[【\[][^】\]]{0,40}[】\]]\s*/, '');
-            const leadM = lead.match(/^([\u4e00-\u9fffA-Za-z·•]{2,20}?)\s*0*(\d{1,3})\s*[|｜丨／/]/);
+            const leadM = lead.match(/^([\u4e00-\u9fffA-Za-z·•]{2,20}?)(?:[\s\u2600-\u27BF★☆✦✧·•・‧【】\[\]]|[\uD800-\uDBFF][\uDC00-\uDFFF])*0*(\d{1,3})\s*[|｜丨／/]/);
             if (leadM) {
                 const lt = leadM[1].replace(/[\s\-—_]+$/g, '').trim();
                 const ln = parseInt(leadM[2], 10);
@@ -5517,11 +5517,30 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             if (seM) episode = 'S' + pad2(seM[1]) + 'E' + pad2(seM[2]);
         }
 
+
+        if (bookTitle && !episode) {
+            try {
+                const bIdx = t.search(/[《〈][^》〉]{2,20}[》〉]/);
+                if (bIdx >= 0) {
+                    const bm = t.slice(bIdx).match(/[《〈][^》〉]{2,20}[》〉]/);
+                    if (bm) {
+                        const after = t.slice(bIdx + bm[0].length);
+                        // 《功夫姊妹》01 |  / 《名》 EP01 / 《名》第01集
+                        let em = after.match(/^(?:[\s\u2600-\u27BF★☆✦✧·•・‧【】\[\]]|[\uD800-\uDBFF][\uDC00-\uDFFF])*(?:EP|Ep|E)?\s*[.#:\-]?\s*0*(\d{1,3})\b/i);
+                        if (!em) em = after.match(/^(?:[\s\u2600-\u27BF★☆✦✧·•・‧]|[\uD800-\uDBFF][\uDC00-\uDFFF])*第\s*0*(\d{1,4})\s*([集话期章])?/);
+                        if (em) {
+                            const n = parseInt(em[1], 10);
+                            if (n >= 1 && n <= 800) episode = em[2] ? ('第' + n + em[2]) : ('第' + n + '集');
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
         if (bookTitle) return { title: bookTitle, episode };
         if (bracketTitle) return { title: bracketTitle, episode };
 
         // 正文优先：资本女王42 | 描述  /  资本女王 42 | 描述（紧贴数字，无空格）
-        let m = body.match(/^([\u4e00-\u9fffA-Za-z·•]{2,20}?)\s*0*(\d{1,3})\s*[|｜丨／/]/);
+        let m = body.match(/^([\u4e00-\u9fffA-Za-z·•]{2,20}?)(?:[\s\u2600-\u27BF★☆✦✧·•・‧【】\[\]]|[\uD800-\uDBFF][\uDC00-\uDFFF])*0*(\d{1,3})\s*[|｜丨／/]/);
         if (m) {
             const title = m[1].replace(/[\s\-—_]+$/g, '').trim();
             const n = parseInt(m[2], 10);
@@ -6308,8 +6327,16 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
     }
     let lastPageIdentity = '';
+    let staleTitleAfterNav = ''; // SPA 切视频后上一集标题残留封锁
+    let navForceAcceptUntil = 0; // 切页后短时间内直接接受新标题，不再等两拍
     function clearTitleCachesOnNavigate(reason) {
         try {
+            // 记住上一集已显示/识别的标题：换页后若探测仍吐出同一串，视为 SPA 残留，丢弃
+            try {
+                const prevT = (typeof lastRenderedText === 'string' && lastRenderedText) ? lastRenderedText
+                    : ((typeof detectState !== 'undefined' && detectState && detectState.title) ? String(detectState.title) : '');
+                if (prevT && prevT.trim()) staleTitleAfterNav = prevT.replace(/\s+/g, ' ').trim();
+            } catch (e) {}
             lastRenderedText = null;
             lastRenderedDomText = null;
             pendingText = '';
@@ -6368,23 +6395,33 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         } catch (e) {}
         // YouTube 移动/桌面 SPA 事件
         try {
-            document.addEventListener('yt-navigate-start', function () { try { clearTitleCachesOnNavigate('yt-start'); } catch (e) {} }, true);
+            document.addEventListener('yt-navigate-start', function () { try { lastPageIdentity = ''; clearTitleCachesOnNavigate('yt-start'); boostDetect(8000); } catch (e) {} }, true);
             document.addEventListener('yt-navigate-finish', function () {
-                try { lastPageIdentity = ''; checkPageIdentity(true); } catch (e) {}
+                try { lastPageIdentity = ''; checkPageIdentity(true); boostDetect(8000); } catch (e) {}
             }, true);
             document.addEventListener('yt-page-data-updated', function () {
-                try { lastPageIdentity = ''; checkPageIdentity(true); } catch (e) {}
+                try { lastPageIdentity = ''; checkPageIdentity(true); boostDetect(8000); } catch (e) {}
             }, true);
+            // 移动端/桌面端播放器数据切换（相关推荐点进新视频时有时只派这个）
+            // 仅在真正可能换片的事件上检查身份；禁止监听高频 yt-action（会不断清空标题导致“不显示”）
+            ['yt-player-updated', 'ytd-watch-player-data-changed'].forEach(function (ev) {
+                try {
+                    document.addEventListener(ev, function () {
+                        try { checkPageIdentity(false); } catch (e) {}
+                    }, true);
+                } catch (e) {}
+            });
         } catch (e) {}
         // 轮询兜底（部分站只改内部状态不触发 history）
         try {
-            setInterval(function () { try { checkPageIdentity(false); } catch (e) {} }, 800);
+            setInterval(function () { try { checkPageIdentity(false); } catch (e) {} }, 500);
         } catch (e) {}
     }
 
 
     let lastRenderedText = null;
-    let lastRenderedDomText = null; // v6.8.69：列盒渲染后的 DOM 文本快照，用于判断“文本未变”，避免每 2 秒重排列盒
+    let lastRenderedDomText = null;
+    // v6.8.69：列盒渲染后的 DOM 文本快照，用于判断“文本未变”，避免每 2 秒重排列盒
     let lastSeenUrl = ''; // v12.7.3：记录上次识别时的 URL，SPA 切视频/切页面时重置稳定度缓存，避免旧标题残留
     // v6.8.73：初值改 false —— 挂载时还没有文本，按「有内容」渲染会在画面中间闪一个空框
     let overlayHasText = false;
@@ -7154,6 +7191,17 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     function acceptDetectedText(text) {
         const prev = lastRenderedText;
+        // 刚切页：只要不是上一集残留标题，立刻接受，避免一直钉着旧标题
+        if (navForceAcceptUntil && Date.now() < navForceAcceptUntil) {
+            try {
+                const norm = String(text || '').replace(/\s+/g, ' ').trim();
+                const stale = String(staleTitleAfterNav || '').replace(/\s+/g, ' ').trim();
+                if (norm && (!stale || norm !== stale)) {
+                    navForceAcceptUntil = 0;
+                    return true;
+                }
+            } catch (e) {}
+        }
         if (!prev) return pendingHits >= 2;
         if (text === prev) return true;
         const a = String(prev).replace(/\s+/g, '');
@@ -7254,6 +7302,24 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
 
         // v6.8.73：稳定度门控（见 acceptDetectedText 注释）：临时标题先不画，稳定后再换
+        // SPA 换集：仅在切页后数秒内丢弃「与上一集完全相同」的残留结果，避免误伤正常识别
+        try {
+            if (staleTitleAfterNav) {
+                const norm = String(text || '').replace(/\s+/g, ' ').trim();
+                const stale = String(staleTitleAfterNav).replace(/\s+/g, ' ').trim();
+                const ageOk = (typeof staleTitleAfterNavAt === 'number')
+                    ? (Date.now() - staleTitleAfterNavAt < 4000) : true;
+                if (ageOk && norm && stale && norm === stale) {
+                    pendingText = '';
+                    pendingHits = 0;
+                    boostDetect(3000);
+                    refreshDetectState();
+                    return;
+                }
+                if (norm && stale && norm !== stale) { staleTitleAfterNav = ''; }
+                if (!ageOk) staleTitleAfterNav = '';
+            }
+        } catch (e) {}
         if (text !== lastRenderedText && text !== pendingText) {
             pendingText = text;
             pendingHits = 1;

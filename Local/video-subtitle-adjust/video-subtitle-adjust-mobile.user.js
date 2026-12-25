@@ -4,7 +4,7 @@
 // @name:en      📱 Subtitle Adjuster (Mobile)
 // @name:fr      📱 Réglage des sous-titres vidéo (version mobile)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      12.7.0.4.0
+// @version      12.7.0.4.1
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。调节视频字幕字号/颜色/描边/背景/位置/透明度；自动排除弹幕、屏幕弹窗与菜单占位，仅识别真字幕层；仅在有效长视频页启用。
 // @description:en  Mobile build: bottom-sheet panel with large touch targets; same subtitle size/color/outline/background/position/opacity controls; ignores danmaku and overlays.
 // @description:fr  Version mobile/tablette : panneau en tiroir inférieur et grands contrôles ; mêmes réglages de taille, couleur, contour, fond, position et opacité des sous-titres ; ignore les danmaku et les superpositions.
@@ -638,6 +638,37 @@ var MP = __mkMPanel('vsadj', '字幕调节面板');
         });
         return out;
     }
+    // 内置视频站白名单（统一版 2026-12-25）：强制当作视频站启用（含子域），与剧集 / HTML5 播放器 / 设置守护
+    // 三套脚本的内置清单内容一致，含各站的分支域名（短链、移动版、海外版、镜像站）。面板里只读显示。
+    const BUILTIN_WL_HOSTS = [
+        // —— 国内长视频 ——
+        'bilibili.com', 'b23.tv', 'acfun.cn', 'iqiyi.com', 'iq.com', 'youku.com', 'youku.tv',
+        'v.qq.com', 'video.qq.com', 'film.qq.com', 'wetv.vip', 'mgtv.com', 'sohu.com', 'tv.sohu.com',
+        'le.com', '1905.com', 'pptv.com', 'miguvideo.com', 'wasu.tv', 'cntv.cn', 'cctv.com',
+        'yangshipin.cn', 'fun.tv',
+        // —— 短视频 / 直播 ——
+        'douyin.com', 'iesdouyin.com', 'ixigua.com', 'kuaishou.com', 'haokan.baidu.com', 'douyu.com', 'huya.com',
+        // —— 海外 ——
+        'youtube.com', 'youtu.be', 'netflix.com', 'disneyplus.com', 'hulu.com', 'primevideo.com',
+        'max.com', 'hbomax.com', 'hbo.com', 'hotstar.com', 'peacocktv.com', 'paramountplus.com',
+        'twitch.tv', 'vimeo.com', 'dailymotion.com', 'crunchyroll.com', 'niconico.jp', 'nicovideo.jp',
+        'abema.tv', 'viki.com', 'ted.com', 'weverse.io',
+        // —— 影视聚合 / 小众站（含镜像分支域名）——
+        'olevod.com', 'trvod.com', 'vs630.com', 'guotaijiu.shop', 'nbyy.cc',
+        'iyf.tv', 'aiyifan.tv', 'yfsp.tv', 'yifan.tv', 'huaren.live', 'kubb.tv', 'ondemandchina.com',
+        'szctv.net', 'szctv.com', 'duboku.tv', 'duboku.online', 'duboku.info', 'duboku.net', 'duboku.io',
+        'dnvod.org', '7xi.tv', 'pangzisp.hi.cn', 'chinachuo.com', 'laodifang.tv', 'plex.tv',
+        'tv.apple.com', 'pluto.tv', 'tubitv.com', 'tubi.tv', 'therokuchannel.roku.com',
+    ];
+    function hostInBuiltinList(host) {
+        const h = normalizeHostEntry(host);
+        if (!h) return false;
+        for (let i = 0; i < BUILTIN_WL_HOSTS.length; i++) {
+            const e = BUILTIN_WL_HOSTS[i];
+            if (h === e || h.endsWith('.' + e)) return true;
+        }
+        return false;
+    }
 
     function vsaWlInvalidate() { __vsaWlCache = null; }
     function customHostsRaw() {
@@ -655,6 +686,7 @@ var MP = __mkMPanel('vsadj', '字幕调节面板');
     function hostInCustomList(host) {
         const h = normalizeHostEntry(host);
         if (!h) return false;
+        if (hostInBuiltinList(h)) return true;
         const list = customHostsRaw();
         for (let i = 0; i < list.length; i++) {
             const e = list[i];
@@ -7061,19 +7093,32 @@ aa-videoplayer .vjs-text-track-cue > div,
                 <label><input type="checkbox" id="vsa-persit"> 当前站点单独配置（<span id="vsa-sitekey"></span>）</label>
                 <label class="vsa-hint" style="opacity:.75">勾选后，本站在面板里改的外观只记在本站；未单独配置的站点仍用全局设置。</label>
 
-                <div class="vsa-sep">视频站白名单（自定义）</div>
-                <label class="vsa-hint" style="opacity:.75">黑名单站点（新闻/社交/电商等）默认不跑；加到这里的域名会被强制启用，子域自动包含。</label>
-                <input type="text" id="vsa-host-input" placeholder="example.com（可粘贴多行/逗号分隔）">
-                <div class="vsa-actions">
-                    <button type="button" id="vsa-host-add">添加域名</button>
-                    <button type="button" id="vsa-host-addcur">加入当前站点</button>
-                </div>
-                <div class="vsa-actions">
-                    <button type="button" id="vsa-host-export">导出名单</button>
-                    <button type="button" id="vsa-host-import">导入名单</button>
-                </div>
-                <input type="file" id="vsa-host-file" accept=".txt,.json,text/plain,application/json" style="display:none">
-                <div id="vsa-host-list"></div>
+                <details class="vsa-wlsec" id="vsa-wlsec" style="margin:8px 0 8px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(255,255,255,.03)">
+                    <summary style="padding:8px 10px;cursor:pointer;font-size:13px;font-weight:600;list-style:none;display:flex;align-items:center;gap:6px">
+                        <span id="vsa-wlsec-title">视频站白名单</span>
+                        <span id="vsa-wl-count" style="font-weight:400;font-size:11.5px;opacity:.6"></span>
+                        <span style="margin-left:auto;opacity:.5;font-size:11px">展开 / 收起</span>
+                    </summary>
+                    <div style="padding:0 10px 10px">
+                    <div class="vsa-hint" style="opacity:.8" id="vsa-host-builtin-head">内置白名单（脚本自带·只读）</div>
+                    <div id="vsa-host-builtin"></div>
+                    <div class="vsa-hint" style="opacity:.8;margin-top:8px" id="vsa-host-custom-head">自定义白名单</div>
+                    <label class="vsa-hint" style="opacity:.7">黑名单站点（新闻/社交/电商等）默认不跑；加到这里的域名会被强制启用，子域自动包含。</label>
+                    <input type="text" id="vsa-host-input" placeholder="example.com（可粘贴多行/逗号分隔）">
+                    <div class="vsa-actions">
+                        <button type="button" id="vsa-host-add">添加域名</button>
+                        <button type="button" id="vsa-host-addcur">加入当前站点</button>
+                    </div>
+                    <div class="vsa-actions">
+                        <button type="button" id="vsa-host-export">导出名单</button>
+                        <button type="button" id="vsa-host-import">导入名单</button>
+                    </div>
+                    <input type="file" id="vsa-host-file" accept=".txt,.json,text/plain,application/json" style="display:none">
+                    <div id="vsa-host-list"></div>
+                    </div>
+                </details>
+
+                <div class="vsa-sep">字幕样式（字号 / 位置 / 颜色 / 背景）</div>
 
                 <label>字号 <span id="vsa-fontSize-val">${config.fontSize}</span>px</label>
                 <div class="vsa-range-row">
@@ -7772,26 +7817,46 @@ aa-videoplayer .vjs-text-track-cue > div,
 
         // 自定义视频站白名单：可手动加域名，也可一键把当前站点加进来
         const hostListEl = panelEl.querySelector('#vsa-host-list');
+        const hostBuiltinEl = panelEl.querySelector('#vsa-host-builtin');
+        const hostBuiltinHeadEl = panelEl.querySelector('#vsa-host-builtin-head');
+        const hostCustomHeadEl = panelEl.querySelector('#vsa-host-custom-head');
+        const wlCountEl = panelEl.querySelector('#vsa-wl-count');
         const hostInput = panelEl.querySelector('#vsa-host-input');
+        // 自定义里若还留着历史默认项（现已并入内置），列表里不重复显示
+        const customHostsOnly = () => (Array.isArray(config.customHosts) ? config.customHosts : []).filter((h) => !hostInBuiltinList(h));
+        const renderHostBuiltin = () => {
+            if (!hostBuiltinEl) return;
+            const cur = normalizeHostEntry(location.hostname);
+            const rows = BUILTIN_WL_HOSTS.map((h) => {
+                const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80">' + escHtml(t('thisHost')) + '</span>' : '';
+                return '<span style="display:inline-block;padding:2px 7px;margin:3px 4px 0 0;border-radius:6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);font-size:11.5px;color:#ccc">' + h + on + '</span>';
+            }).join('');
+            vsaSetHTML(hostBuiltinEl, '<div style="padding:2px 0 4px;line-height:1.9">' + rows + '</div>');
+            if (hostBuiltinHeadEl) hostBuiltinHeadEl.textContent = '内置白名单（脚本自带·只读）· ' + BUILTIN_WL_HOSTS.length;
+        };
         const renderHostList = () => {
+            renderHostBuiltin();
             if (!hostListEl) return;
-            const list = Array.isArray(config.customHosts) ? config.customHosts : [];
+            const list = customHostsOnly();
+            if (hostCustomHeadEl) hostCustomHeadEl.textContent = '自定义白名单 · ' + list.length;
+            if (wlCountEl) wlCountEl.textContent = '· 内置 ' + BUILTIN_WL_HOSTS.length + ' / 自定义 ' + list.length;
             if (!list.length) {
                 vsaSetHTML(hostListEl, '<div class="vsa-hint" style="opacity:.6">' + escHtml(t('hostEmpty')) + '</div>');
                 return;
             }
             const cur = normalizeHostEntry(location.hostname);
-            const html = list.map((h, i) => {
+            const html = list.map((h) => {
                 const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80">' + escHtml(t('thisHost')) + '</span>' : '';
                 return '<div class="vsa-host-row"><span>' + h + on + '</span>' +
-                    '<button type="button" class="vsa-mini" data-host-del="' + i + '">' + escHtml(t('btnDelete')) + '</button></div>';
+                    '<button type="button" class="vsa-mini" data-host-del="' + h + '">' + escHtml(t('btnDelete')) + '</button></div>';
             }).join('');
             if (!vsaSetHTML(hostListEl, html)) return;
             hostListEl.querySelectorAll('[data-host-del]').forEach((btn) => {
                 btn.onclick = () => {
-                    const i = Number(btn.getAttribute('data-host-del'));
+                    const gone = btn.getAttribute('data-host-del');
                     if (!Array.isArray(config.customHosts)) config.customHosts = [];
-                    const gone = config.customHosts[i];
+                    const i = config.customHosts.indexOf(gone);
+                    if (i < 0) return;
                     config.customHosts.splice(i, 1);
                     saveConfig();
                     renderHostList();
@@ -7833,7 +7898,8 @@ aa-videoplayer .vjs-text-track-cue > div,
             return added;
         };
         if (wlExportBtn) wlExportBtn.onclick = () => {
-            const list = Array.isArray(config.customHosts) ? config.customHosts.filter(Boolean) : [];
+            const list = (Array.isArray(config.customHosts) ? config.customHosts.filter(Boolean) : []).slice();
+            BUILTIN_WL_HOSTS.forEach((h) => { if (list.indexOf(h) < 0) list.push(h); });
             if (!list.length) { toast('白名单为空'); return; }
             const text = '# 视频站白名单（每行一个域名，导入时 # 行会忽略）\n' + list.join('\n') + '\n';
             try { wlDownloadText('video-site-whitelist.txt', text); toast('已导出 ' + list.length + ' 个站点'); }
