@@ -4,12 +4,13 @@
 // @name:en      📱 Site Settings Guard (Mobile)
 // @name:fr      📱 Garde des réglages de site (mobile)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      12.8.0.2.0
+// @version      12.8.0.3.0
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理。
 // @description:en  Mobile build: bottom-sheet panel with large touch targets. Same per-site settings guard — storage/cookie write protection in three modes, UI re-apply, snapshot-diff auto-detection, per-domain rules and iframe support. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @description:fr  Version mobile/tablette : panneau en tiroir inférieur et grandes cibles tactiles. Même protection des réglages par site que la version bureau, avec les trois modes d'écriture, la réapplication des choix visibles et la détection automatique des clés modifiées.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog    2026-12-24 12.8.0.3.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器返回原文
 // @changelog   2026-12-24 12.8.0.2.0 备份页新增云存储（与多引擎脚本同一套 WebDAV 直传）：填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部站点规则与名单；口令只存本机、不写进备份文件
 // @changelog   2026-12-20 12.8.0.1.1 菜单「一键加入白名单/黑名单（本站）」后实时显示本站名单状态：在白名单→白名单 ✅、在黑名单→黑名单 ✅、都不在→两项 ❌，切换名单后立即刷新（1.5 秒轮询兜底）
 // @changelog   2026-12-20 12.8.0.1.0 三种语言 @name 统一加 📱 前缀（原只有中文名带）
@@ -578,7 +579,11 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       "填一个支持读取和写入的地址，例如坚果云 WebDAV 的文件链接；口令只存本机，不会写进备份文件。": "Enter a URL that supports reading and writing, e.g. a 坚果云 WebDAV file link; the password stays on this device and is never written into backups.",
       "上传到云": "Upload to cloud",
       "从云恢复": "Restore from cloud",
-      "请先填写云存储地址": "Fill in the cloud storage URL first",
+      "诊断": "Diagnose",
+      "诊断中…": "Diagnosing…",
+      "地址要以 http:// 或 https:// 开头": "The URL must start with http:// or https://",
+      "诊断通过，可以点「上传到云」": "Diagnosis passed, you can upload now",
+      "诊断未通过，先按上面第一条错误处理": "Diagnosis failed, fix the first error above",      "请先填写云存储地址": "Fill in the cloud storage URL first",
       "正在上传…": "Uploading…",
       "已上传": "Uploaded",
       "上传失败：": "Upload failed: ",
@@ -918,7 +923,11 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       "填一个支持读取和写入的地址，例如坚果云 WebDAV 的文件链接；口令只存本机，不会写进备份文件。": "Indiquez une URL lisible et inscriptible, p. ex. un fichier WebDAV 坚果云 ; le mot de passe reste sur cet appareil et n'est jamais écrit dans les sauvegardes.",
       "上传到云": "Envoyer vers le cloud",
       "从云恢复": "Restaurer depuis le cloud",
-      "请先填写云存储地址": "Indiquez d'abord l'URL du stockage cloud",
+      "诊断": "Diagnostic",
+      "诊断中…": "Diagnostic en cours…",
+      "地址要以 http:// 或 https:// 开头": "L’URL doit commencer par http:// ou https://",
+      "诊断通过，可以点「上传到云」": "Diagnostic réussi, vous pouvez envoyer",
+      "诊断未通过，先按上面第一条错误处理": "Diagnostic échoué, corrigez d’abord la première erreur",      "请先填写云存储地址": "Indiquez d'abord l'URL du stockage cloud",
       "正在上传…": "Envoi…",
       "已上传": "Envoyé",
       "上传失败：": "Échec de l'envoi : ",
@@ -3388,8 +3397,10 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     const cBar = el('div', 'bar');
     const upBtn = el('button', 'btn pri', '上传到云');
     const downBtn = el('button', 'btn gho', '从云恢复');
+    const diagBtn = el('button', 'btn gho', '诊断');
     cBar.appendChild(upBtn);
     cBar.appendChild(downBtn);
+    cBar.appendChild(diagBtn);
     bd.appendChild(cBar);
     const cStatus = el('div', 'hint');
     cStatus.style.minHeight = '1.2em';
@@ -3430,6 +3441,92 @@ var MP = __mkMPanel('setguard', '设置守护面板');
     }
     [sUrl, sUser, sPass].forEach(function (inp) { inp.addEventListener('change', saveCloudCfg); });
 
+    /* ---- 云存储诊断：地址 → 目录 → 写入 → 读回 → 清理 ---- */
+    function brief(s) {
+      s = String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      return s.length > 90 ? s.slice(0, 90) + '…' : s;
+    }
+    function encUrl(u) {
+      u = String(u || '').trim();
+      if (!/[^\x00-\x7F]/.test(u)) return u;
+      try { return encodeURI(u); } catch (e) { return u; }
+    }
+    function parentUrl(u) {
+      const s = String(u || '').split('?')[0];
+      const i = s.lastIndexOf('/');
+      return i > 7 ? s.slice(0, i + 1) : '';
+    }
+    function statusWord(c) {
+      if (c === 200 || c === 201 || c === 204 || c === 207 || c === 301 || c === 405) return 'ok';
+      if (c === 401) return 'auth-fail';
+      if (c === 403) return 'no-permission';
+      if (c === 404) return 'missing';
+      if (c === 409) return 'conflict';
+      return '';
+    }
+    function failText(r) {
+      if (!r) return '';
+      if (r.err) return r.err;
+      return (r.status ? 'HTTP ' + r.status : '') + (r.data ? ' · ' + brief(r.data) : '');
+    }
+    function runDiag() {
+      saveCloudCfg();
+      const f = cloudFields();
+      const lines = [];
+      let probe = '';
+      cStatus.style.whiteSpace = 'pre-line';
+      const render = function () { cStatus.textContent = lines.join('\n'); };
+      const finish = function (ok) {
+        lines.push(ok ? '✓ ' + T('诊断通过，可以点「上传到云」') : '✗ ' + T('诊断未通过，先按上面第一条错误处理'));
+        render();
+        diagBtn.disabled = upBtn.disabled = downBtn.disabled = false;
+      };
+      diagBtn.disabled = upBtn.disabled = downBtn.disabled = true;
+      lines.push(T('诊断中…'));
+      const url = encUrl(f.url);
+      const dir = parentUrl(url);
+      if (!/^https?:\/\//i.test(url)) { lines.push('① ' + T('地址要以 http:// 或 https:// 开头')); finish(false); return; }
+      lines.push('① URL  ' + url);
+      if (!dir) { lines.push('② 地址末尾看不到目录层级'); finish(false); return; }
+      render();
+      cloudReq({ method: 'PROPFIND', url: dir, headers: Object.assign({ Depth: '0' }, cloudHeaders(f)) })
+        .then(function (r) {
+          lines.push('② DIR  ' + dir + '  ' + (r.status || r.err) + ' ' + statusWord(r.status) + (r.data ? '  ' + brief(r.data) : ''));
+          render();
+          if (r.ok || r.status === 405) return true;
+          if (r.status === 400 || r.status === 404 || r.status === 409) {
+            return cloudReq({ method: 'MKCOL', url: dir, headers: cloudHeaders(f) }).then(function (r2) {
+              lines.push('② MKCOL  ' + (r2.status || r2.err) + ' ' + statusWord(r2.status));
+              render();
+              return r2.ok || r2.status === 405;
+            });
+          }
+          return false;
+        })
+        .then(function (dirOk) {
+          if (!dirOk) { finish(false); return null; }
+          probe = dir + '__diag-' + Date.now() + '.json';
+          return cloudReq({ method: 'PUT', url: probe, headers: cloudHeaders(f), data: JSON.stringify({ app: 'diag', at: Date.now() }) })
+            .then(function (r) {
+              lines.push('③ PUT  ' + probe.split('/').pop() + '  ' + (r.status || r.err) + ' ' + statusWord(r.status) + (r.data ? '  ' + brief(r.data) : ''));
+              render();
+              if (!r.ok) { finish(false); return null; }
+              return cloudReq({ method: 'GET', url: probe + '?t=' + Date.now(), headers: cloudHeaders(f) }).then(function (r2) {
+                const same = r2.ok && String(r2.data || '').indexOf('"diag"') >= 0;
+                lines.push('④ GET  ' + (r2.status || r2.err) + '  ' + (same ? 'match' : 'mismatch'));
+                render();
+                return cloudReq({ method: 'DELETE', url: probe, headers: cloudHeaders(f) }).then(function (r3) {
+                  lines.push('⑤ DEL  ' + (r3.status || r3.err) + ' ' + statusWord(r3.status));
+                  render();
+                  finish(same);
+                  return null;
+                });
+              });
+            });
+        })
+        .catch(function (e) { lines.push('× ' + (e && e.message)); finish(false); });
+    }
+
     upBtn.addEventListener('click', function () {
       saveCloudCfg();
       const f = cloudFields();
@@ -3445,7 +3542,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
         upBtn.disabled = false;
         cStatus.textContent = r.ok
           ? (T('已上传') + ' ' + new Date().toLocaleTimeString())
-          : (T('上传失败：') + (r.status ? 'HTTP ' + r.status : (r.err || '')));
+          : (T('上传失败：') + failText(r));
       });
     });
 
@@ -3458,7 +3555,7 @@ var MP = __mkMPanel('setguard', '设置守护面板');
       const bust = f.url + (f.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
       cloudReq({ method: 'GET', url: bust, headers: cloudHeaders(f) }).then(function (r) {
         downBtn.disabled = false;
-        if (!r.ok) { cStatus.textContent = T('读取失败：') + (r.status ? 'HTTP ' + r.status : (r.err || '')); return; }
+        if (!r.ok) { cStatus.textContent = T('读取失败：') + failText(r); return; }
         let obj = null;
         try { obj = JSON.parse(r.data); } catch (e) { cStatus.textContent = T('云端备份无效'); return; }
         const res = mergeImport(obj);
@@ -3468,6 +3565,8 @@ var MP = __mkMPanel('setguard', '设置守护面板');
         toast(TF('已恢复 {s} 站，刷新后生效', { s: res.sites }));
       });
     });
+
+    diagBtn.addEventListener('click', runDiag);
   }
 
   /* ---------- 说明页 ---------- */

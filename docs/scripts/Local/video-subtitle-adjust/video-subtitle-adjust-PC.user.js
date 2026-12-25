@@ -4,9 +4,10 @@
 // @name:en      🖥️ Subtitle Adjuster (Desktop)
 // @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.1.22
+// @version      11.6.1.2.0
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 11.6.1.2.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器返回原文
 // @changelog   2026-12-24 11.6.1.1.22 备份区新增云存储（与多引擎脚本同一套 WebDAV 直传）：填一个支持 PUT/GET 的地址（坚果云 WebDAV 等）+ 用户名口令，即可「上传到云 / 从云恢复」全部配置；口令单独存本机键，不随白/黑名单一起导出
 // @changelog   2026-12-23 11.6.1.1.21 悬浮按钮显隐三处状态同步：面板勾选、油猴菜单项文案、页面按钮一致；隐藏后仍可从菜单/面板强制开回
 // @changelog   2026-12-23 11.6.1.1.20 排除滑块设置面板（slider-container）与 VIP 入口/会员副标题（vipentrance、member-subtitle）；弹幕设置面板标题整行判为标签，不再当成字幕
@@ -962,6 +963,12 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     // 字典：键 = 中文原文（trim 后完全一致），值 = { en, fr }
     var I18N_DICT = {
+        /* ---- 云存储诊断 ---- */
+        '诊断': { en: 'Diagnose', fr: 'Diagnostic' },
+        '诊断中…': { en: 'Diagnosing…', fr: 'Diagnostic en cours…' },
+        '地址要以 http:// 或 https:// 开头': { en: 'The URL must start with http:// or https://', fr: 'L’URL doit commencer par http:// ou https://' },
+        '诊断通过，可以点「上传到云」': { en: 'Diagnosis passed, you can upload now', fr: 'Diagnostic réussi, vous pouvez envoyer' },
+        '诊断未通过，先按上面第一条错误处理': { en: 'Diagnosis failed, fix the first error above', fr: 'Diagnostic échoué, corrigez d’abord la première erreur' },
         /* ---- 标题栏 ---- */
         '字幕调节': { en: 'Subtitles', fr: 'Sous-titres' },
         '关闭': { en: 'Close', fr: 'Fermer' },
@@ -7367,6 +7374,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                     <div class="vsa-actions">
                         <button type="button" id="vsa-cloud-up">上传到云</button>
                         <button type="button" id="vsa-cloud-down">从云恢复</button>
+                    <button type="button" id="vsa-cloud-diag">诊断</button>
                     </div>
                     <p class="vsa-hint" id="vsa-cloud-status" style="min-height:1.2em"></p>
                     <div class="vsa-hotkeys">
@@ -8105,7 +8113,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 vsaCloudReq({ method: 'PUT', url: f.url, headers: vsaCloudHeaders(f.user, f.pass), data: JSON.stringify(vsaBackupPayload(), null, 2) }).then(function (r) {
                     cloudUpBtn.disabled = false;
                     if (r.ok) sayCloud('已上传 ' + new Date().toLocaleTimeString());
-                    else sayCloud('上传失败：' + (r.status ? 'HTTP ' + r.status : (r.err || '')));
+                    else sayCloud(i18nT('上传失败：') + cloudFailText(r));
                 });
             };
         }
@@ -8120,7 +8128,7 @@ aa-videoplayer .vjs-text-track-cue > div,
                 const bust = f.url + (f.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
                 vsaCloudReq({ method: 'GET', url: bust, headers: vsaCloudHeaders(f.user, f.pass) }).then(function (r) {
                     cloudDownBtn.disabled = false;
-                    if (!r.ok) { sayCloud('读取失败：' + (r.status ? 'HTTP ' + r.status : (r.err || ''))); return; }
+                    if (!r.ok) { sayCloud(i18nT('读取失败：') + cloudFailText(r)); return; }
                     try {
                         vsaApplyBackupText(r.data);
                         sayCloud('已恢复，即将刷新…');
@@ -8130,6 +8138,99 @@ aa-videoplayer .vjs-text-track-cue > div,
                         sayCloud('云端备份无效');
                     }
                 });
+            };
+        }
+
+        /* ---- 云存储诊断：地址 → 目录 → 写入 → 读回 → 清理 ---- */
+        function cloudBrief(s) {
+            s = String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+            return s.length > 90 ? s.slice(0, 90) + '…' : s;
+        }
+        function cloudFailText(r) {
+            if (!r) return '';
+            if (r.err) return r.err;
+            return (r.status ? 'HTTP ' + r.status : '') + (r.data ? ' · ' + cloudBrief(r.data) : '');
+        }
+        function cloudEncUrl(u) {
+            u = String(u || '').trim();
+            if (!/[^\x00-\x7F]/.test(u)) return u;
+            try { return encodeURI(u); } catch (e) { return u; }
+        }
+        function cloudParentUrl(u) {
+            const s = String(u || '').split('?')[0];
+            const i = s.lastIndexOf('/');
+            return i > 7 ? s.slice(0, i + 1) : '';
+        }
+        function cloudStatusWord(c) {
+            if (c === 200 || c === 201 || c === 204 || c === 207 || c === 301 || c === 405) return 'ok';
+            if (c === 401) return 'auth-fail';
+            if (c === 403) return 'no-permission';
+            if (c === 404) return 'missing';
+            if (c === 409) return 'conflict';
+            return '';
+        }
+        const cloudDiagBtn = panelEl.querySelector('#vsa-cloud-diag');
+        if (cloudDiagBtn) {
+            cloudDiagBtn.onclick = () => {
+                saveSyncCfg();
+                const f = syncFields();
+                const lines = [];
+                let probe = '';
+                if (cloudStatusEl) cloudStatusEl.style.whiteSpace = 'pre-line';
+                const render = () => sayCloud(lines.join('\n'));
+                const finish = (ok) => {
+                    lines.push(ok ? '✓ ' + i18nT('诊断通过，可以点「上传到云」') : '✗ ' + i18nT('诊断未通过，先按上面第一条错误处理'));
+                    render();
+                    cloudDiagBtn.disabled = cloudUpBtn ? cloudUpBtn.disabled : false;
+                    if (cloudUpBtn) cloudUpBtn.disabled = false;
+                    if (cloudDownBtn) cloudDownBtn.disabled = false;
+                };
+                cloudDiagBtn.disabled = true;
+                if (cloudUpBtn) cloudUpBtn.disabled = true;
+                if (cloudDownBtn) cloudDownBtn.disabled = true;
+                lines.push(i18nT('诊断中…'));
+                const url = cloudEncUrl(f.url);
+                const dir = cloudParentUrl(url);
+                if (!/^https?:\/\//i.test(url)) { lines.push('① ' + i18nT('地址要以 http:// 或 https:// 开头')); finish(false); return; }
+                lines.push('① URL  ' + url);
+                if (!dir) { lines.push('② 地址末尾看不到目录层级'); finish(false); return; }
+                render();
+                vsaCloudReq({ method: 'PROPFIND', url: dir, headers: Object.assign({ Depth: '0' }, vsaCloudHeaders(f.user, f.pass)) })
+                    .then((r) => {
+                        lines.push('② DIR  ' + dir + '  ' + (r.status || r.err) + ' ' + cloudStatusWord(r.status) + (r.data ? '  ' + cloudBrief(r.data) : ''));
+                        render();
+                        if (r.ok || r.status === 405) return true;
+                        if (r.status === 400 || r.status === 404 || r.status === 409) {
+                            return vsaCloudReq({ method: 'MKCOL', url: dir, headers: vsaCloudHeaders(f.user, f.pass) }).then((r2) => {
+                                lines.push('② MKCOL  ' + (r2.status || r2.err) + ' ' + cloudStatusWord(r2.status));
+                                render();
+                                return r2.ok || r2.status === 405;
+                            });
+                        }
+                        return false;
+                    })
+                    .then((dirOk) => {
+                        if (!dirOk) { finish(false); return null; }
+                        probe = dir + '__diag-' + Date.now() + '.json';
+                        return vsaCloudReq({ method: 'PUT', url: probe, headers: vsaCloudHeaders(f.user, f.pass), data: JSON.stringify({ app: 'diag', at: Date.now() }) })
+                            .then((r) => {
+                                lines.push('③ PUT  ' + probe.split('/').pop() + '  ' + (r.status || r.err) + ' ' + cloudStatusWord(r.status) + (r.data ? '  ' + cloudBrief(r.data) : ''));
+                                render();
+                                if (!r.ok) { finish(false); return null; }
+                                return vsaCloudReq({ method: 'GET', url: probe + '?t=' + Date.now(), headers: vsaCloudHeaders(f.user, f.pass) }).then((r2) => {
+                                    const same = r2.ok && String(r2.data || '').indexOf('"diag"') >= 0;
+                                    lines.push('④ GET  ' + (r2.status || r2.err) + '  ' + (same ? 'match' : 'mismatch'));
+                                    render();
+                                    return vsaCloudReq({ method: 'DELETE', url: probe, headers: vsaCloudHeaders(f.user, f.pass) }).then((r3) => {
+                                        lines.push('⑤ DEL  ' + (r3.status || r3.err) + ' ' + cloudStatusWord(r3.status));
+                                        render();
+                                        finish(same);
+                                        return null;
+                                    });
+                                });
+                            });
+                    })
+                    .catch((e) => { lines.push('× ' + (e && e.message)); finish(false); });
             };
         }
         // 切语言时这几个节点的文字要按当前语言重取（它们在 I18N_DYN_SEL 里，不走静态扫描）

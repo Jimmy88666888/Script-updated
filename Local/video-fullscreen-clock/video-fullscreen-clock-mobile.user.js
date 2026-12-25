@@ -4,12 +4,13 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.8.1
+// @version      12.2.0.9.0
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-24 12.2.0.9.0 云存储新增「诊断」：一键按 地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在会自动补建；上传失败的提示带上服务器返回的原文
 // @changelog   2026-12-24 12.2.0.8.1 修复云存储上传报「网络错误」：header 补 @connect *；之前 @connect 只列了天气接口，油猴把发往 WebDAV 的跨域请求直接拦掉
 // @changelog   2026-12-24 12.2.0.8.0 合并 12.2.0.6.4 那条线（贴底条钉住视口 / 取消短视频站强制隐藏 / 内嵌视频条修复）并新增云存储：面板「云存储」折叠组填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部设置；口令只存本机、不写进备份文件
 // @changelog   2026-12-24 12.2.0.6.4 贴底时间条改为始终钉在屏幕视口底边：挂 documentElement + !important 样式 + visualViewport 校正，不随网页滚动
@@ -657,7 +658,11 @@ function __mkMPanel(key, titleText) {
             "cloud.noXhr": "脚本管理器未开放跨站请求",
             "cloud.netErr": "网络错误",
             "cloud.timeout": "超时",
-            "b.backup": "备份配置",
+"b.cloudDiag": "诊断",
+"cloud.diagRunning": "诊断中…",
+"cloud.diagUrlBad": "地址要以 http:// 或 https:// 开头",
+"cloud.diagOk": "诊断通过，可以点「上传到云」",
+"cloud.diagFail": "诊断未通过，先按上面第一条错误处理",            "b.backup": "备份配置",
             "b.restore": "恢复配置",
             "tips.default": "Tips：点击保存记住设置",
             "tips.saved": "Tips：保存成功！",
@@ -829,7 +834,11 @@ function __mkMPanel(key, titleText) {
             "cloud.noXhr": "This userscript manager does not allow cross-site requests",
             "cloud.netErr": "Network error",
             "cloud.timeout": "Timed out",
-            "b.backup": "Export config",
+"b.cloudDiag": "Diagnose",
+"cloud.diagRunning": "Diagnosing…",
+"cloud.diagUrlBad": "The URL must start with http:// or https://",
+"cloud.diagOk": "Diagnosis passed, you can upload now",
+"cloud.diagFail": "Diagnosis failed, fix the first error above",            "b.backup": "Export config",
             "b.restore": "Import config",
             "tips.default": "Tips: click Save to keep your settings",
             "tips.saved": "Tips: saved!",
@@ -1013,7 +1022,11 @@ function __mkMPanel(key, titleText) {
             "cloud.noXhr": "Ce gestionnaire de scripts n’autorise pas les requêtes intersites",
             "cloud.netErr": "Erreur réseau",
             "cloud.timeout": "Délai dépassé",
-            "b.backup": "Exporter la config",
+"b.cloudDiag": "Diagnostic",
+"cloud.diagRunning": "Diagnostic en cours…",
+"cloud.diagUrlBad": "L’URL doit commencer par http:// ou https://",
+"cloud.diagOk": "Diagnostic réussi, vous pouvez envoyer",
+"cloud.diagFail": "Diagnostic échoué, corrigez d’abord la première erreur",            "b.backup": "Exporter la config",
             "b.restore": "Importer la config",
             "tips.default": "Astuce : cliquez sur Enregistrer pour garder vos réglages",
             "tips.saved": "Astuce : enregistré !",
@@ -1976,6 +1989,7 @@ function __mkMPanel(key, titleText) {
             <input type="password" id="vts-sync-pass" placeholder="口令" data-i18n-ph="cloud.passPh">
             <input id="vts-cloud-up" type="button" value="上传到云" data-i18n-value="b.cloudUp">
             <input id="vts-cloud-down" type="button" value="从云恢复" data-i18n-value="b.cloudDown">
+        <input id="vts-cloud-diag" type="button" value="诊断" data-i18n-value="b.cloudDiag">
             <div class="vts-hint" id="vts-cloud-status" style="min-height:1em"></div>
         </details>
     </div>
@@ -2708,6 +2722,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         var passEl = settingBox.querySelector("#vts-sync-pass");
         var upBtn = settingBox.querySelector("#vts-cloud-up");
         var downBtn = settingBox.querySelector("#vts-cloud-down");
+        var diagBtn = settingBox.querySelector("#vts-cloud-diag");
         var statusEl = settingBox.querySelector("#vts-cloud-status");
         if (!urlEl || !upBtn || !downBtn) return;
         var say = function (msg) { if (statusEl) statusEl.textContent = msg || ""; };
@@ -2725,6 +2740,98 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         var persist = function () { var f = fields(); vtsCloudWrite(f.url, f.user, f.pass); };
         [urlEl, userEl, passEl].forEach(function (inp) { if (inp) inp.addEventListener("change", persist); });
 
+        // ---- 诊断用的小工具 ----
+        function brief(s) {
+            s = String(s || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+            return s.length > 90 ? s.slice(0, 90) + "…" : s;
+        }
+        function encUrl(u) {
+            u = String(u || "").trim();
+            if (!/[^\x00-\x7F]/.test(u)) return u;
+            try { return encodeURI(u); } catch (e) { return u; }
+        }
+        function parentUrl(u) {
+            var s = String(u || "").split("?")[0];
+            var i = s.lastIndexOf("/");
+            return i > 7 ? s.slice(0, i + 1) : "";
+        }
+        function statusWord(c) {
+            if (c === 200 || c === 201 || c === 204 || c === 207 || c === 301 || c === 405) return "ok";
+            if (c === 401) return "auth-fail";
+            if (c === 403) return "no-permission";
+            if (c === 404) return "missing";
+            if (c === 409) return "conflict";
+            return "";
+        }
+        function mkcol(dir, f) {
+            return vtsCloudReq({ method: "MKCOL", url: dir, headers: vtsCloudHeaders(f.user, f.pass) });
+        }
+        function failText(r) {
+            if (!r) return "";
+            if (r.err) return r.err;
+            return (r.status ? "HTTP " + r.status : "") + (r.data ? " · " + brief(r.data) : "");
+        }
+
+        function runDiag() {
+            if (!diagBtn) return;
+            persist();
+            var f = fields();
+            var lines = [];
+            var probe = "";
+            if (statusEl) statusEl.style.whiteSpace = "pre-line";
+            var render = function () { say(lines.join("\n")); };
+            var finish = function (ok) {
+                lines.push(ok ? "✓ " + vfcT("cloud.diagOk") : "✗ " + vfcT("cloud.diagFail"));
+                render();
+                diagBtn.disabled = upBtn.disabled = downBtn.disabled = false;
+            };
+            diagBtn.disabled = upBtn.disabled = downBtn.disabled = true;
+            lines.push(vfcT("cloud.diagRunning"));
+            var url = encUrl(f.url);
+            var dir = parentUrl(url);
+            if (!/^https?:\/\//i.test(url)) { lines.push("① " + vfcT("cloud.diagUrlBad")); finish(false); return; }
+            lines.push("① URL  " + url);
+            if (!dir) { lines.push("② 地址末尾看不到目录层级"); finish(false); return; }
+            render();
+            vtsCloudReq({ method: "PROPFIND", url: dir, headers: (function () { var h = vtsCloudHeaders(f.user, f.pass); h.Depth = "0"; return h; })() })
+                .then(function (r) {
+                    lines.push("② DIR  " + dir + "  " + (r.status || r.err) + " " + statusWord(r.status) + (r.data ? "  " + brief(r.data) : ""));
+                    render();
+                    if (r.ok || r.status === 405) return true;
+                    if (r.status === 400 || r.status === 404 || r.status === 409) {
+                        return mkcol(dir, f).then(function (r2) {
+                            lines.push("② MKCOL  " + (r2.status || r2.err) + " " + statusWord(r2.status));
+                            render();
+                            return r2.ok || r2.status === 405;
+                        });
+                    }
+                    return false;
+                })
+                .then(function (dirOk) {
+                    if (!dirOk) { finish(false); return null; }
+                    probe = dir + "__diag-" + Date.now() + ".json";
+                    return vtsCloudReq({ method: "PUT", url: probe, headers: vtsCloudHeaders(f.user, f.pass), data: JSON.stringify({ app: "diag", at: Date.now() }) })
+                        .then(function (r) {
+                            lines.push("③ PUT  " + probe.split("/").pop() + "  " + (r.status || r.err) + " " + statusWord(r.status) + (r.data ? "  " + brief(r.data) : ""));
+                            render();
+                            if (!r.ok) { finish(false); return null; }
+                            return vtsCloudReq({ method: "GET", url: probe + "?t=" + Date.now(), headers: vtsCloudHeaders(f.user, f.pass) })
+                                .then(function (r2) {
+                                    var same = r2.ok && String(r2.data || "").indexOf("\"diag\"") >= 0;
+                                    lines.push("④ GET  " + (r2.status || r2.err) + "  " + (same ? "match" : "mismatch"));
+                                    render();
+                                    return vtsCloudReq({ method: "DELETE", url: probe, headers: vtsCloudHeaders(f.user, f.pass) }).then(function (r3) {
+                                        lines.push("⑤ DEL  " + (r3.status || r3.err) + " " + statusWord(r3.status));
+                                        render();
+                                        finish(same);
+                                        return null;
+                                    });
+                                });
+                        });
+                })
+                .catch(function (e) { lines.push("× " + (e && e.message)); finish(false); });
+        }
+
         upBtn.addEventListener("click", function () {
             persist();
             var f = fields();
@@ -2741,7 +2848,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
             }).then(function (r) {
                 upBtn.disabled = false;
                 if (r.ok) say(vfcT("cloud.uploaded") + " " + new Date().toLocaleTimeString());
-                else say(vfcT("cloud.uploadFail") + (r.status ? "HTTP " + r.status : (r.err || "")));
+                else say(vfcT("cloud.uploadFail") + failText(r));
             });
         });
 
@@ -2767,6 +2874,8 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
                 }
             });
         });
+
+        if (diagBtn) diagBtn.addEventListener("click", runDiag);
     }
 
     // 取消按钮
