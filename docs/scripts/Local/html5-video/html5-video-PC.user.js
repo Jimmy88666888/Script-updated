@@ -13,11 +13,10 @@
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 111）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-26 111.5.1.13.1 白名单面板的「内置白名单 / 自定义白名单」各收成可点标题展开的折叠区（默认收起、记住上次状态），标题带条数，避免 82 条内置清单撑满整屏
-// @changelog   2026-12-26 111.5.1.15.0 修复全屏后浏览器原生控制条不显示 / 点不动：站点用原生条（video 带 controls 且父级无自定义控制条）时，贴边进度条全屏自动让位到顶部，不再用不透明黑底 + 最高层级压住底部控件区、也不再吃掉那条区域的 pointerdown；新增面板开关「全屏让位原生控制条」，全屏切换时同步重排
+// @changelog   2026-12-26 111.5.1.15.0 修复全屏后浏览器原生控制条不显示 / 点不动：站点用原生条（video 带 controls 且父级无自定义控制条）时，贴边进度条全屏自动让位到顶部，不再用不透明黑底 + 最高层级压住底部控件区、也不再吃掉那条区域的 pointerdown；面板「进度条」新增两个开关「全屏让位原生控制条」（默认开）与「全屏直接对视频全屏」（默认关，打开后回车全屏改为对 <video> 全屏、由浏览器接管原生条，代价是贴边条/提示/片头片尾线在全屏里不显示），全屏切换时同步重排
 // @changelog   2026-12-26 111.5.1.14.2 修复全屏/铺满后原生播放条被盖住：画面模式 video 不再用超高 z-index；无播放器壳时仍对 video 全屏以唤出浏览器原生控制条
 // @changelog   2026-12-26 111.5.1.14.1 修复全屏时音量/倍速等 tip 提示不可见（挂到全屏元素）；全屏优先用播放器容器而非裸 video，原生控制条与提示可叠显
 // @changelog   2026-12-26 111.5.1.14.0 片头/片尾改为两行时·分·秒独立输入；快捷键 Shift+[ 打开片头时间、Shift+] 打开片尾时间（原 [ ] 无 Shift 仍为缩放）
-// @changelog   2026-12-25 111.5.1.13.0 取消「在贴边进度条上点击 / 拖动标片头片尾」，条子只负责定位；片头结束、片尾开始改为在面板「片头片尾」里直接填时间（mm:ss / h:mm:ss / 秒数，留空即清除），红色标记线仍按记录显示
 
 // @author       Jackson Smith
 // @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)
@@ -2111,6 +2110,8 @@ if (window.onurlchange === void 0) {
 const getFSHost = video => {
 	const parent = video && video.parentElement;
 	if (!parent || parent === d.body || parent === d.documentElement) return video;
+	// v111.5.1.15.0：开关打开时一律对 <video> 全屏——只有全屏元素是视频本身，浏览器才会接管并显示原生控制条
+	try { if (GM_getValue('gt_fs_video_target', false) === true) return video; } catch (e) {}
 	// 有播放器壳 / 控制条时对容器全屏（站点条可一起显示）；
 	// 否则仍对 video 全屏，以便浏览器唤出原生控制条。
 	try {
@@ -3232,6 +3233,11 @@ const edgeProgress = {
 		return true;
 	},
 	mount() {
+		// v111.5.1.15.0：对 <video> 本身全屏时，只有 video 及其子节点在渲染树里，进度条挂哪都不可见 → 收起
+		try {
+			const fsNow = d.fullscreenElement || d.webkitFullscreenElement || d.mozFullScreenElement || d.msFullscreenElement;
+			if (fsNow && fsNow.nodeName === 'VIDEO') return false;
+		} catch (e) {}
 		const host = this.fsEl() || d.documentElement || d.body;
 		if (!host) return false;
 		const fresh = !this.box;
@@ -3515,6 +3521,11 @@ const edgeProgress = {
 					self.tick();
 					g.render('progress');
 				})));
+				body.appendChild(g.row(T('全屏直接对视频全屏'), g.check(GM_getValue('gt_fs_video_target', false) === true, on => {
+					GM_setValue('gt_fs_video_target', !!on);
+					try { if (typeof _fs !== 'undefined' && _fs && v) _fs = new FullScreen(getFSHost(v)); } catch (e) {}
+					g.render('progress');
+				})));
 				body.appendChild(g.row(T('全屏让位原生控制条'), g.check(GM_getValue(self.K.yield, true) !== false, on => {
 					GM_setValue(self.K.yield, !!on);
 					self.applyStyle();
@@ -3532,6 +3543,7 @@ const edgeProgress = {
 				})));
 				body.appendChild(g.note(T('时间小字只在全屏时出现，可左右切换避开站点控件。')));
 				body.appendChild(g.note(T('「全屏让位原生控制条」：站点用的是浏览器原生控制条时，全屏后进度条自动贴到顶部，把底部控件区整条让出来。')));
+				body.appendChild(g.note(T('「全屏直接对视频全屏」：浏览器只在全屏元素是视频本身时才接管原生控制条；打开后回车全屏会唤出原生条，但脚本的贴边条、提示、片头片尾线在全屏里不再显示。')));
 			}
 		});
 	},
