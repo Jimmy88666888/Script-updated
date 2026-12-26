@@ -4,17 +4,17 @@
 // @name:en      📱 HTML5 Video Gestures
 // @name:fr      📱 Gestes vidéo HTML5 (mobile)
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.7.4.10.1
+// @version      112.7.4.10.7
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:en  A mobile browser touch gesture plugin for video sites. (PiP enhanced, sensitive pages restricted)
 // @description:fr  Extension de gestes tactiles pour navigateurs mobiles (image dans l'image renforcee), limitee aux sites video et excluant les fils sociaux, videos courtes, musique, forums, documents collaboratifs, e-mails, paiements et chats IA.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-26 112.7.4.10.1 白名单清单改成折叠：面板里只留一行「视频站白名单（内置 82 · 自定义 N）」标题，点一下展开内置/自定义清单与增删导入，默认收起并记住状态 —— 82 条内置清单不再把下面的「剧集片头 / 片尾记录」挤出可见区，片头/片尾输入框回到一屏内
-// @changelog   2026-12-25 112.7.4.10.0 取消「在进度条上单击 / 长按标片头片尾」与红线拖拽，进度条只用于查看；片头、片尾改为在菜单面板「剧集片头 / 片尾记录」里直接填时间（mm:ss / h:mm:ss / 秒数，留空即清除）
-// @changelog   2026-12-25 112.7.4.9.0 进度条可直接标片头片尾：单击定位；长按 / 右键弹菜单选「设为片头结束 / 设为片尾开始」；两条红色竖线可拖动微调
-// @changelog   2026-12-24 112.7.4.8.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
-// @changelog   2026-12-24 112.7.4.7.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
+// @changelog   2026-12-26 112.7.4.10.7 修复右侧片头/片尾弹窗「清除/保存/关闭」点了无反应（捕获阶段 stopPropagation 误伤按钮）；分秒可超量自动进位
+// @changelog   2026-12-26 112.7.4.10.6 右侧竖列加入片头/片尾芯片（可点编辑时分秒）；设置面板顶栏增加关闭按钮，收起后仍可直接关掉
+// @changelog   2026-12-26 112.7.4.10.5 片头/片尾分两行，各用时·分·秒三个独立输入框；自定义时间区可折叠收纳（默认展开并记住状态）
+// @changelog   2026-12-26 112.7.4.10.4 YouTube Trusted Types：白名单/剧集列表 innerHTML 统一走 TT()，列表可显示；面板与输入框加深底色、提高字色对比，数字清晰可读
+// @changelog   2026-12-26 112.7.4.10.3 再修白名单折叠：防 touchend+click 双触发瞬间关回；输入框/折叠标题加入手势忽略区；剧名识别失败时回退到页面路径键，片头片尾可正常保存
 // @author       Jackson Smith
 // @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)
 // @license      MIT
@@ -488,14 +488,14 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 fOpt_shot: '截图', fOpt_fit: '比例', fOpt_pip: '画中画', fOpt_lock: '锁定', fOpt_mode: '手势', fOpt_copy: '复制链接',
                 grpBtn: '🎯 底部按钮收纳', grpInfo: '📟 右侧竖列信息', btnLayout: '排列方式', layWrap: '多列换行', laySingle: '单行镶嵌', mLeft: '距左边距', mRight: '距右边距', mTop: '距顶边距', mInfoR: '距右边距',
                 bOpt_rotate: '旋转', bOpt_seekMode: '步进模式', bOpt_seekVal: '步进值', bOpt_jump: '跳转', bOpt_fit: '比例', bOpt_intro: '片头', bOpt_resetSpeed: '重置倍速', bOpt_ab: 'A-B循环', bOpt_abc: '取消循环', bOpt_shot: '截图', bOpt_pip: '画中画', bOpt_lock: '锁定', bOpt_mode: '手势', bOpt_resetZoom: '重定位', bOpt_xmode: '沉浸', bOpt_outro: '片尾', bOpt_copy: '复制链接',
-                iOpt_minimal: '极简图标', iOpt_speed: '实时倍速', iOpt_remain: '剩余时间', iOpt_progress: '播放进度', iOpt_clock: '系统时间',
+                iOpt_minimal: '极简图标', iOpt_speed: '实时倍速', iOpt_remain: '剩余时间', iOpt_progress: '播放进度', iOpt_clock: '系统时间', iOpt_intro: '片头时间', iOpt_outro: '片尾时间',
                 gtLangTitle: '面板语言', gtFold: '收起/展开', gtExpand: '展开', gtCollapse: '收起', bufDefault: '默认',
                 gtTools: '🧰 工具', gtMenuOpen: '🧰 面板：开启', gtMenuClose: '🧰 面板：关闭',
                 wlGroup: '视频站白名单（自定义）', wlFoldCount: '内置 {a} · 自定义 {b}', wlTip: '门户/社交/电商等默认不跑；加到这里的域名强制启用（子域自动包含），可粘贴多行或用逗号分隔。',
                 wlAdd: '添加域名', wlAddCur: '加入当前站点', wlExport: '导出名单', wlImport: '导入名单', wlEmpty: '还没有添加站点', wlHere: '（本站）', wlDel: '删除', wlRemoved: '已移出白名单',
                 wlBad: '没有识别到有效域名', wlAdded: '已加入 {n} 个站点（刷新后生效）', wlExists: '这些站点已在名单里', wlEmptyList: '白名单为空', wlExportOk: '已导出 {n} 个站点', wlExportFail: '导出失败：{e}', wlReadFail: '读取文件失败',
                 seriesGroup: '剧集片头 / 片尾记录', seriesTip: '按剧名保存的片头结束 / 片尾开始时间，可单条清除；也可以直接填时间（mm:ss / h:mm:ss / 秒数，留空即清除）。',
-        timeIntro: '片头结束', timeOutro: '片尾开始', timeSave: '保存', timeBad: '时间格式不对，请填 mm:ss、h:mm:ss 或秒数', timeOk: '已保存', timeCleared: '已清除', seriesEmpty: '还没有剧集片头 / 片尾记录', seriesDel: '清除', seriesCleared: '已清除本条记录', lblIntro: '片头', lblOutro: '片尾',
+        timeIntro: '片头结束', timeOutro: '片尾开始', timeSave: '保存', timeH: '时', timeM: '分', timeS: '秒', seriesEditFold: '自定义片头 / 片尾时间', seriesEditCount: '当前剧可填', timeBad: '时间格式不对，请填 mm:ss、h:mm:ss 或秒数', timeOk: '已保存', timeCleared: '已清除', seriesEmpty: '还没有剧集片头 / 片尾记录', seriesDel: '清除', seriesCleared: '已清除本条记录', lblIntro: '片头', lblOutro: '片尾',
                 cloudGroup: '☁️ 云存储（WebDAV）', cloudTip: '填支持 PUT 的 WebDAV 地址（坚果云 / Nextcloud 等），上传把本机设置打包推上去，从云恢复按同名键覆盖。口令只存本机，不进备份包。', cloudUrlPh: 'https://…/html5-video-mobile.json', cloudUserPh: '用户名', cloudPassPh: '口令 / 应用密码', cloudUp: '上传到云', cloudDown: '从云恢复', cloudDiag: '诊断', cloudDiagBusy: '诊断中…', cloudNeedUrl: '先填云存储地址', cloudBusy: '请求中…', cloudUpOk: '已上传 {n} 项设置', cloudDownOk: '已恢复 {n} 项，刷新页面后生效', cloudEmpty: '云端没有可恢复的设置', cloudBad: '云端不是本脚本的备份', cloudNet: '网络错误：检查地址 / 口令', cloudTimeout: '请求超时', cloudNoXhr: '当前浏览器不支持跨域请求'            },
             'en': {
                 switchSec: 'Mode: Sec', switchFrame: 'Mode: Frame', step: 'Step', fps: 'FPS',
@@ -520,14 +520,14 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 fOpt_shot: 'Screenshot', fOpt_fit: 'Fit', fOpt_pip: 'PiP', fOpt_lock: 'Lock', fOpt_mode: 'Gesture', fOpt_copy: 'Copy URL',
                 grpBtn: '🎯 Bottom Buttons', grpInfo: '📟 Right Side Column', btnLayout: 'Layout', layWrap: 'Multi-row Wrap', laySingle: 'Single Row', mLeft: 'Left Margin', mRight: 'Right Margin', mTop: 'Top Margin', mInfoR: 'Right Margin',
                 bOpt_rotate: 'Rotate', bOpt_seekMode: 'Seek Mode', bOpt_seekVal: 'Seek Value', bOpt_jump: 'Jump', bOpt_fit: 'Fit', bOpt_intro: 'Intro', bOpt_resetSpeed: 'Reset Speed', bOpt_ab: 'A-B Loop', bOpt_abc: 'Clear Loop', bOpt_shot: 'Screenshot', bOpt_pip: 'PiP', bOpt_lock: 'Lock', bOpt_mode: 'Gesture', bOpt_resetZoom: 'Reset Zoom', bOpt_xmode: 'Immersive', bOpt_outro: 'Outro', bOpt_copy: 'Copy URL',
-                iOpt_minimal: 'Minimal Icon', iOpt_speed: 'Speed', iOpt_remain: 'Time Remaining', iOpt_progress: 'Progress', iOpt_clock: 'Clock',
+                iOpt_minimal: 'Minimal Icon', iOpt_speed: 'Speed', iOpt_remain: 'Time Remaining', iOpt_progress: 'Progress', iOpt_clock: 'Clock', iOpt_intro: 'Intro time', iOpt_outro: 'Outro time',
                 gtLangTitle: 'Panel language', gtFold: 'Collapse / expand', gtExpand: 'Expand', gtCollapse: 'Collapse', bufDefault: 'Default',
                 gtTools: '🧰 Tools', gtMenuOpen: '🧰 Panel: open', gtMenuClose: '🧰 Panel: close',
                 wlGroup: 'Video site whitelist (custom)', wlFoldCount: 'Built-in {a} · Custom {b}', wlTip: 'Portals, social and shopping sites are skipped by default; domains added here are force-enabled (subdomains included). Paste multiple lines or separate them with commas.',
                 wlAdd: 'Add domain', wlAddCur: 'Add current site', wlExport: 'Export list', wlImport: 'Import list', wlEmpty: 'No site added yet', wlHere: ' (this site)', wlDel: 'Delete', wlRemoved: 'Removed from whitelist',
                 wlBad: 'No valid domain found', wlAdded: 'Added {n} site(s) (effective after reload)', wlExists: 'These sites are already listed', wlEmptyList: 'The whitelist is empty', wlExportOk: 'Exported {n} site(s)', wlExportFail: 'Export failed: {e}', wlReadFail: 'Failed to read the file',
                 seriesGroup: 'Series intro / outro records', seriesTip: 'Intro-end and outro-start times are saved per series name and can be deleted one by one; you can also type them in (mm:ss / h:mm:ss / seconds, empty clears).',
-        timeIntro: 'Intro ends', timeOutro: 'Outro starts', timeSave: 'Save', timeBad: 'Invalid time — use mm:ss, h:mm:ss or seconds', timeOk: 'Saved', timeCleared: 'Cleared', seriesEmpty: 'No series intro / outro records yet', seriesDel: 'Clear', seriesCleared: 'Record cleared', lblIntro: 'Intro', lblOutro: 'Outro',
+        timeIntro: 'Intro ends', timeOutro: 'Outro starts', timeSave: 'Save', timeH: 'H', timeM: 'M', timeS: 'S', seriesEditFold: 'Custom intro / outro time', seriesEditCount: 'For current series', timeBad: 'Invalid time — use mm:ss, h:mm:ss or seconds', timeOk: 'Saved', timeCleared: 'Cleared', seriesEmpty: 'No series intro / outro records yet', seriesDel: 'Clear', seriesCleared: 'Record cleared', lblIntro: 'Intro', lblOutro: 'Outro',
                 cloudGroup: '☁️ Cloud storage (WebDAV)', cloudTip: 'Paste a WebDAV URL that accepts PUT (Nutstore / Nextcloud etc.). Upload pushes all local settings; Restore overwrites the same keys. The password never leaves this device.', cloudUrlPh: 'https://.../html5-video-mobile.json', cloudUserPh: 'Username', cloudPassPh: 'Password / app password', cloudUp: 'Upload', cloudDown: 'Restore', cloudDiag: 'Diagnose', cloudDiagBusy: 'Diagnosing…', cloudNeedUrl: 'Enter the cloud URL first', cloudBusy: 'Requesting...', cloudUpOk: 'Uploaded {n} settings', cloudDownOk: 'Restored {n} settings, reload to apply', cloudEmpty: 'Nothing to restore in the cloud', cloudBad: 'The cloud file is not a backup of this script', cloudNet: 'Network error: check URL / password', cloudTimeout: 'Request timed out', cloudNoXhr: 'Cross-origin requests are not supported here'            },
             'fr': {
                 switchSec: 'Mode : secondes', switchFrame: 'Mode : images', step: 'Pas', fps: 'Images/s',
@@ -552,13 +552,13 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 fOpt_shot: 'Capture', fOpt_fit: 'Image', fOpt_pip: 'PiP', fOpt_lock: 'Verrou', fOpt_mode: 'Gestes', fOpt_copy: 'Copier le lien',
                 grpBtn: '🎯 Boutons du bas', grpInfo: '📟 Colonne de droite', btnLayout: 'Disposition', layWrap: 'Plusieurs lignes', laySingle: 'Une seule ligne', mLeft: 'Marge gauche', mRight: 'Marge droite', mTop: 'Marge haute', mInfoR: 'Marge droite',
                 bOpt_rotate: 'Rotation', bOpt_seekMode: 'Mode de pas', bOpt_seekVal: 'Valeur du pas', bOpt_jump: 'Aller à', bOpt_fit: 'Image', bOpt_intro: 'Générique', bOpt_resetSpeed: 'Vitesse d’origine', bOpt_ab: 'Boucle A-B', bOpt_abc: 'Fin de boucle', bOpt_shot: 'Capture', bOpt_pip: 'PiP', bOpt_lock: 'Verrou', bOpt_mode: 'Gestes', bOpt_resetZoom: 'Recentrer', bOpt_xmode: 'Immersif', bOpt_outro: 'Générique fin', bOpt_copy: 'Copier le lien',
-                iOpt_minimal: 'Icône minimaliste', iOpt_speed: 'Vitesse', iOpt_remain: 'Temps restant', iOpt_progress: 'Progression', iOpt_clock: 'Heure',
+                iOpt_minimal: 'Icône minimaliste', iOpt_speed: 'Vitesse', iOpt_remain: 'Temps restant', iOpt_progress: 'Progression', iOpt_clock: 'Heure', iOpt_intro: 'Générique début', iOpt_outro: 'Générique fin',
                 gtLangTitle: 'Langue du panneau', gtFold: 'Replier / déplier', gtExpand: 'Déplier', gtCollapse: 'Replier', bufDefault: 'Par défaut',
                 gtTools: '🧰 Outils', gtMenuOpen: '🧰 Panneau : ouvrir', gtMenuClose: '🧰 Panneau : fermer',
                 wlGroup: 'Liste blanche de sites vidéo (personnalisée)', wlFoldCount: 'Intégrés {a} · Perso {b}', wlTip: 'Les portails, réseaux sociaux et boutiques sont ignorés par défaut ; les domaines ajoutés ici sont activés de force (sous-domaines inclus). Collez plusieurs lignes ou séparez par des virgules.',
                 wlAdd: 'Ajouter le domaine', wlAddCur: 'Ajouter ce site', wlExport: 'Exporter la liste', wlImport: 'Importer la liste', wlEmpty: 'Aucun site ajouté', wlHere: ' (ce site)', wlDel: 'Supprimer', wlRemoved: 'Retiré de la liste blanche',
                 wlBad: 'Aucun domaine valide reconnu', wlAdded: '{n} site(s) ajouté(s) (effectif après rechargement)', wlExists: 'Ces sites sont déjà dans la liste', wlEmptyList: 'La liste blanche est vide', wlExportOk: '{n} site(s) exporté(s)', wlExportFail: 'Échec de l’export : {e}', wlReadFail: 'Échec de la lecture du fichier',
-                timeIntro: 'Fin du générique', timeOutro: 'Début du générique de fin', timeSave: 'Enregistrer', timeBad: 'Temps invalide — utilisez mm:ss, h:mm:ss ou des secondes', timeOk: 'Enregistré', timeCleared: 'Effacé', seriesGroup: 'Enregistrements générique début / fin', seriesTip: 'Les temps de fin de générique et de début de générique de fin sont enregistrés par nom de série ; supprimables un par un.', seriesEmpty: 'Aucun enregistrement générique pour l’instant', seriesDel: 'Effacer', seriesCleared: 'Enregistrement effacé', lblIntro: 'Générique', lblOutro: 'Générique fin',
+                timeIntro: 'Fin du générique', timeOutro: 'Début du générique de fin', timeSave: 'Enregistrer', timeH: 'H', timeM: 'M', timeS: 'S', seriesEditFold: 'Temps générique personnalisé', seriesEditCount: 'Série en cours', timeBad: 'Temps invalide — utilisez mm:ss, h:mm:ss ou des secondes', timeOk: 'Enregistré', timeCleared: 'Effacé', seriesGroup: 'Enregistrements générique début / fin', seriesTip: 'Les temps de fin de générique et de début de générique de fin sont enregistrés par nom de série ; supprimables un par un.', seriesEmpty: 'Aucun enregistrement générique pour l’instant', seriesDel: 'Effacer', seriesCleared: 'Enregistrement effacé', lblIntro: 'Générique', lblOutro: 'Générique fin',
                 cloudGroup: '☁️ Stockage cloud (WebDAV)', cloudTip: 'Collez une URL WebDAV qui accepte PUT (Nutstore / Nextcloud...). Envoyer pousse tous les réglages locaux ; Restaurer écrase les mêmes clés. Le mot de passe reste sur cet appareil.', cloudUrlPh: 'https://.../html5-video-mobile.json', cloudUserPh: 'Identifiant', cloudPassPh: 'Mot de passe / mot de passe application', cloudUp: 'Envoyer', cloudDown: 'Restaurer', cloudDiag: 'Diagnostic', cloudDiagBusy: 'Diagnostic…', cloudNeedUrl: 'Renseignez d’abord l’URL du cloud', cloudBusy: 'Requête en cours...', cloudUpOk: '{n} réglages envoyés', cloudDownOk: '{n} réglages restaurés, rechargez pour appliquer', cloudEmpty: 'Rien à restaurer dans le cloud', cloudBad: 'Le fichier cloud n’est pas une sauvegarde de ce script', cloudNet: 'Erreur réseau : vérifiez l’URL / le mot de passe', cloudTimeout: 'Délai dépassé', cloudNoXhr: 'Les requêtes cross-origin ne sont pas prises en charge ici'            }
         };
         const obj = Object.assign({}, dicts['zh-cn'], dicts[gtDictKey(gtLang)]);
@@ -619,7 +619,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
     const VIP_SELECTORS = '.mgp_container, .playerFlvContainer, .video-js, .vjs-custom-skin, .player-container, .art-video-player, .xgplayer, .tcplayer, .prism-player, .mui-player, [data-testid="videoComponent"], [data-testid="video-container"], [data-testid="player-root"], .player-wrapper, .one-video-player_display-w, .one-video-player, vk-video-player, [aria-label="Видео плеер"], [aria-label="Video Player"], .plyr, #html5video, #movie_player, .html5-video-player, .bpx-player-container, .dplayer, .artplayer-app, .MacPlayer, .ckplayer, #playleft, iframe';
     const FS_BTN_SELECTORS = '.art-icon-fullscreenOn, .art-control-fullscreen, .dplayer-full-icon, .plyr__control[data-plyr="fullscreen"], .vjs-fullscreen-control, .xgplayer-fullscreen, .tcplayer-fullscreen-btn, .prism-fullscreen-btn, [aria-label*="全屏"], [title*="全屏"], .fullscreen-btn, .bilibili-player-video-btn-fullscreen, [data-testid="btn-fullscreen"], [aria-label="На весь экран"], .fullscreen_toggle_button, [data-testid="fullscreen-toggle-button"], .mgp_fullscreen, .mgp_expand, .ytp-fullscreen-button, .mVideoPlay-fullscreen';
     
-    const IGNORE_TOUCH_SELECTORS = '#gt-settings-overlay, .gt-panel, .gt-scroll-area, .gt-btn-base, .gt-float-bar, .ytp-chrome-bottom, .ytp-chrome-top, .ytp-button, .dplayer-controller, .dplayer-bar-wrap, .vjs-control-bar, .art-bottom, .art-controls, .bpx-player-control-wrap, .plyr__controls, .xgplayer-controls, .tcplayer-controls, .prism-controlbar, .mui-player-controls, .wrapper-bottom, [data-testid="player_controls"], [data-testid="progress_bar"], [data-testid="volume-slider"], input[type="range"], .buttons-bar, .progress-bar-container, .controls_layer_1, .layout_top, .layout_bottom, .mgp_controls, .mgp_controlBar';
+    const IGNORE_TOUCH_SELECTORS = '#gt-settings-overlay, .gt-panel, .gt-scroll-area, .gt-btn-base, .gt-float-bar, .gt-group-lbl, .gt-btn, .gt-footer, input, textarea, select, button, .ytp-chrome-bottom, .ytp-chrome-top, .ytp-button, .dplayer-controller, .dplayer-bar-wrap, .vjs-control-bar, .art-bottom, .art-controls, .bpx-player-control-wrap, .plyr__controls, .xgplayer-controls, .tcplayer-controls, .prism-controlbar, .mui-player-controls, .wrapper-bottom, [data-testid="player_controls"], [data-testid="progress_bar"], [data-testid="volume-slider"], input[type="range"], .buttons-bar, .progress-bar-container, .controls_layer_1, .layout_top, .layout_bottom, .mgp_controls, .mgp_controlBar';
     let seekSec = GM_getValue('gt_seek_sec', 10);
     let seekMode = GM_getValue('gt_seek_mode', 'sec');
     let fpsMode = GM_getValue('gt_fps', 30);
@@ -658,23 +658,30 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
     // 从页面标题提取剧集名（去掉集数、季数等）
     const getSeriesKey = () => {
         try {
-            let title = (document.title || '').trim();
-            if (!title) return null;
-            // 去掉常见站点后缀
-            title = title.replace(/\s*[-_|｜]\s*.+$/, '').trim();
-            // 去掉集数/季数标记
-            title = title
-                .replace(/第\s*\d+\s*[集话回部季]/g, '')
-                .replace(/(?:EP|Ep|ep|Episode|episode|E)\s*\.?\s*\d+/gi, '')
-                .replace(/S\d{1,2}\s*E\d{1,3}/gi, '')
-                .replace(/[Ss]eason\s*\d+/gi, '')
-                .replace(/全\d+集/g, '')
-                .replace(/\d{1,3}\s*[集话回]/g, '')
-                .replace(/[\(（]\s*\d+\s*[\)）]/g, '')
-                .replace(/\s+/g, ' ')
-                .trim();
-            if (title.length < 2) return null;
             const host = (location.hostname || '').replace(/^www\./, '');
+            let title = (document.title || '').trim();
+            if (title) {
+                // 去掉常见站点后缀
+                title = title.replace(/\s*[-_|｜]\s*.+$/, '').trim();
+                // 去掉集数/季数标记
+                title = title
+                    .replace(/第\s*\d+\s*[集话回部季]/g, '')
+                    .replace(/(?:EP|Ep|ep|Episode|episode|E)\s*\.?\s*\d+/gi, '')
+                    .replace(/S\d{1,2}\s*E\d{1,3}/gi, '')
+                    .replace(/[Ss]eason\s*\d+/gi, '')
+                    .replace(/全\d+集/g, '')
+                    .replace(/\d{1,3}\s*[集话回]/g, '')
+                    .replace(/[\(（]\s*\d+\s*[\)）]/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            }
+            // 标题太短时：用路径最后一段做回退键，保证面板里仍可保存片头/片尾
+            if (!title || title.length < 2) {
+                const path = (location.pathname || '/').replace(/\/+$/, '');
+                const last = path.split('/').filter(Boolean).pop() || 'page';
+                title = decodeURIComponent(last).slice(0, 80) || 'page';
+            }
+            if (!host) return null;
             return host + '|' + title.slice(0, 80);
         } catch (e) { return null; }
     };
@@ -1103,10 +1110,10 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         { key: 'outro', cls: 'gt-outro-btn' },
         { key: 'copy', cls: 'gt-copy-btn' },
     ];
-    const INFO_LIST = ['minimal', 'speed', 'remain', 'progress', 'clock'];
+    const INFO_LIST = ['minimal', 'speed', 'remain', 'progress', 'clock', 'intro', 'outro'];
     const readObj = (k, def) => { try { const v = GM_getValue(k, def); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : def; } catch(e){ return def; } };
     const defaultBtnVis = () => { const o = {}; BTN_LIST.forEach(b => o[b.key] = b.key !== 'copy'); return o; };
-    const defaultInfoVis = () => ({ minimal: false, speed: false, remain: false, progress: false, clock: true });
+    const defaultInfoVis = () => ({ minimal: false, speed: false, remain: false, progress: false, clock: true, intro: true, outro: true });
     const readBtnVis = () => Object.assign({}, defaultBtnVis(), readObj('gt_btn_vis', {}));
     const readInfoVis = () => Object.assign({}, defaultInfoVis(), readObj('gt_info_vis', {}));
     const readNum = (k, def) => { const v = Number(GM_getValue(k, def)); return isFinite(v) ? v : def; };
@@ -1455,19 +1462,174 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         btn.style.setProperty('top', `${currentY}px`, 'important');
         btn.style.setProperty('margin', '0', 'important');
     };
+    const openSeriesTimeEditor = (video, field) => {
+        try {
+            const old = document.getElementById('gt-series-edit-pop');
+            if (old) old.remove();
+        } catch (_) {}
+        const conf = getSeriesSkip() || {};
+        const curSec = Math.max(0, Math.floor(Number(conf[field]) || 0));
+        const h0 = Math.floor(curSec / 3600), m0 = Math.floor((curSec % 3600) / 60), s0 = curSec % 60;
+        const title = field === 'intro' ? (i18n.timeIntro || '片头结束') : (i18n.timeOutro || '片尾开始');
+        const pop = document.createElement('div');
+        pop.id = 'gt-series-edit-pop';
+        pop.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px;box-sizing:border-box;';
+        const box = document.createElement('div');
+        box.style.cssText = 'width:min(320px,92vw);background:rgba(18,18,20,.96);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 14px 12px;color:#f8fafc;font:14px/1.4 system-ui;box-shadow:0 12px 40px rgba(0,0,0,.5);';
+        const inpCss = 'flex:1;min-width:0;box-sizing:border-box;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.22);color:#f8fafc;-webkit-text-fill-color:#f8fafc;padding:10px 6px;border-radius:8px;font-size:16px;outline:none;text-align:center;';
+        const html =
+            '<div style="font-weight:700;margin-bottom:10px;">' + title + '</div>' +
+            '<div style="display:flex;gap:6px;align-items:center;margin-bottom:12px;">' +
+            '<input type="number" data-h min="0" max="99" step="1" inputmode="numeric" style="' + inpCss + '" value="' + h0 + '">' +
+            '<span style="opacity:.7;">' + (i18n.timeH || '时') + '</span>' +
+            '<input type="number" data-m min="0" max="999" step="1" inputmode="numeric" style="' + inpCss + '" value="' + m0 + '">' +
+            '<span style="opacity:.7;">' + (i18n.timeM || '分') + '</span>' +
+            '<input type="number" data-s min="0" max="999" step="1" inputmode="numeric" style="' + inpCss + '" value="' + s0 + '">' +
+            '<span style="opacity:.7;">' + (i18n.timeS || '秒') + '</span></div>' +
+            '<div style="display:flex;gap:8px;">' +
+            '<button type="button" data-act="clear" style="flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-weight:600;-webkit-tap-highlight-color:transparent;">' + (i18n.seriesDel || '清除') + '</button>' +
+            '<button type="button" data-act="save" style="flex:1.4;padding:10px;border-radius:10px;border:0;background:rgba(59,130,246,.85);color:#fff;font-weight:700;-webkit-tap-highlight-color:transparent;">' + (i18n.timeSave || '保存') + '</button>' +
+            '<button type="button" data-act="close" style="flex:0.8;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-weight:600;-webkit-tap-highlight-color:transparent;">✕</button>' +
+            '</div>';
+        try { box.innerHTML = TT(html); } catch (_) { box.innerHTML = html; }
+        pop.appendChild(box);
+        (document.body || document.documentElement).appendChild(pop);
+
+        // 只挡文档级手势冒泡：不要在捕获阶段拦 box 内部，否则按钮收不到 click
+        const guard = (e) => {
+            try {
+                if (e.target === pop) return; // 点遮罩留给关闭
+                e.stopPropagation();
+            } catch (_) {}
+        };
+        ['touchstart', 'touchmove', 'mousedown', 'pointerdown', 'click'].forEach((evt) => {
+            pop.addEventListener(evt, guard, false); // bubble only
+        });
+
+        const close = () => { try { pop.remove(); } catch (_) {} };
+        pop.addEventListener('click', (e) => {
+            if (e.target === pop) { try { e.preventDefault(); e.stopPropagation(); } catch (_) {} close(); }
+        });
+
+        const readSec = () => {
+            const hEl = box.querySelector('[data-h]');
+            const mEl = box.querySelector('[data-m]');
+            const sEl = box.querySelector('[data-s]');
+            let h = Number(hEl && hEl.value);
+            let m = Number(mEl && mEl.value);
+            let s = Number(sEl && sEl.value);
+            if (![h, m, s].every((n) => isFinite(n) && n >= 0)) return NaN;
+            // 分/秒超量自动进位（例如 220 分 → 3 时 40 分）
+            let total = Math.floor(h) * 3600 + Math.floor(m) * 60 + Math.floor(s);
+            if (total < 0) total = 0;
+            return total;
+        };
+        const normalizeInputs = () => {
+            const total = readSec();
+            if (isNaN(total)) return;
+            const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+            const hEl = box.querySelector('[data-h]');
+            const mEl = box.querySelector('[data-m]');
+            const sEl = box.querySelector('[data-s]');
+            if (hEl) hEl.value = String(h);
+            if (mEl) mEl.value = String(m);
+            if (sEl) sEl.value = String(s);
+        };
+
+        const bindAct = (act, fn) => {
+            const el = box.querySelector('[data-act="' + act + '"]');
+            if (!el) return;
+            const run = (e) => {
+                try { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } catch (_) {}
+                fn(e);
+            };
+            // 同时绑 click / touchend，并防双触发
+            let last = 0;
+            const wrapped = (e) => {
+                const now = Date.now();
+                if (now - last < 400) return;
+                last = now;
+                run(e);
+            };
+            el.addEventListener('click', wrapped);
+            el.addEventListener('touchend', wrapped, { passive: false });
+        };
+
+        bindAct('close', () => close());
+        bindAct('clear', () => {
+            const key = getSeriesKey();
+            if (key) clearSeriesSkipField(key, field);
+            try { showMsg(i18n.timeCleared || i18n.seriesCleared, video); } catch (_) {}
+            try { refreshInfoChips(video); } catch (_) {}
+            close();
+        });
+        bindAct('save', () => {
+            const sec = readSec();
+            if (isNaN(sec)) { try { showMsg(i18n.timeBad, video); } catch (_) {} return; }
+            normalizeInputs();
+            if (sec <= 0) {
+                const key = getSeriesKey();
+                if (key) clearSeriesSkipField(key, field);
+                try { showMsg(i18n.timeCleared || i18n.seriesCleared, video); } catch (_) {}
+            } else if (!setSeriesSkip(field, sec)) {
+                try { showMsg(i18n.noSeries, video); } catch (_) {}
+                return;
+            } else {
+                try { showMsg((i18n.timeOk || '已保存') + ' ' + formatTime(sec), video); } catch (_) {}
+            }
+            try { refreshInfoChips(video); } catch (_) {}
+            close();
+        });
+
+        // 输入框内事件不要冒到页面手势
+        box.querySelectorAll('input').forEach((inp) => {
+            ['touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'pointerdown', 'keydown', 'input'].forEach((evt) => {
+                inp.addEventListener(evt, (e) => { try { e.stopPropagation(); } catch (_) {} });
+            });
+        });
+        try { setTimeout(() => { const el = box.querySelector('[data-m]'); if (el) { el.focus(); try { el.select(); } catch (_) {} } }, 80); } catch (_) {}
+    };
     const refreshInfoChips = (v) => {
         if (!v || !v.gtUI) return;
         const infoCol = v.gtUI.querySelector('.gt-info-col');
         if (!infoCol) return;
+        let sk = {};
+        try { sk = getSeriesSkip() || {}; } catch (_) { sk = {}; }
         const fmt = (k) => {
             if (k === 'minimal') return TT('<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke-width="2" stroke="currentColor"></path></svg>');
-            if (k === 'speed') return TT(`<span>${v.playbackRate.toFixed(1)}x</span>`);
-            if (k === 'remain') return TT(`<span>-${formatTime(Math.max(0, v.duration - v.currentTime))}</span>`);
-            if (k === 'progress') return TT(`<span>${formatTime(v.currentTime)} / ${formatTime(v.duration)}</span>`);
-            if (k === 'clock') { const d = new Date(); return TT(`<span>${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}</span>`); }
+            if (k === 'speed') return TT('<span>' + (v.playbackRate || 1).toFixed(1) + 'x</span>');
+            if (k === 'remain') return TT('<span>-' + formatTime(Math.max(0, (v.duration || 0) - (v.currentTime || 0))) + '</span>');
+            if (k === 'progress') return TT('<span>' + formatTime(v.currentTime || 0) + ' / ' + formatTime(v.duration || 0) + '</span>');
+            if (k === 'clock') { const d = new Date(); return TT('<span>' + d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0') + '</span>'); }
+            if (k === 'intro') {
+                const t = Number(sk.intro) || 0;
+                return TT('<span>' + (i18n.lblIntro || '片头') + ' ' + (t > 0 ? formatTime(t) : '--:--') + '</span>');
+            }
+            if (k === 'outro') {
+                const t = Number(sk.outro) || 0;
+                return TT('<span>' + (i18n.lblOutro || '片尾') + ' ' + (t > 0 ? formatTime(t) : '--:--') + '</span>');
+            }
             return '';
         };
-        INFO_LIST.forEach(k => { const chip = infoCol.querySelector('[data-info="' + k + '"]'); if (chip) chip.innerHTML = fmt(k); });
+        INFO_LIST.forEach(k => {
+            const chip = infoCol.querySelector('[data-info="' + k + '"]');
+            if (!chip) return;
+            try { chip.innerHTML = fmt(k); } catch (_) { try { chip.innerHTML = TT(fmt(k)); } catch (e2) {} }
+            if (k === 'intro' || k === 'outro') {
+                chip.style.pointerEvents = 'auto';
+                chip.style.cursor = 'pointer';
+                chip.style.touchAction = 'manipulation';
+                if (!chip.dataset.gtBound) {
+                    chip.dataset.gtBound = '1';
+                    const go = (e) => {
+                        try { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } catch (_) {}
+                        openSeriesTimeEditor(v, k);
+                    };
+                    chip.addEventListener('click', go, true);
+                    chip.addEventListener('touchend', go, { capture: true, passive: false });
+                }
+            }
+        });
     };
     setInterval(() => {
         document.querySelectorAll('video').forEach(v => {
@@ -1676,7 +1838,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         overlay.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:2147483647;background:rgba(0,0,0,0.1);display:flex;align-items:center;justify-content:center;';
         const style = document.createElement('style');
         style.textContent = `
-            .gt-panel { background: rgba(20,20,20,0.25); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff; width: 90%; max-width: 360px; border-radius: 16px; font-family: system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15); display: flex; flex-direction: column; overflow: hidden; height: 78vh; max-height: 550px; min-height: 350px; }
+            .gt-panel { background: rgba(18,18,20,0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #f5f5f5; width: 90%; max-width: 360px; border-radius: 16px; font-family: system-ui, sans-serif; box-shadow: 0 12px 40px rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.18); display: flex; flex-direction: column; overflow: hidden; height: 78vh; max-height: 550px; min-height: 350px; }
             .gt-view-container { display: flex; width: 400%; transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); flex: 1; min-height: 0; }
             .gt-view { width: 25%; flex-shrink: 0; display: flex; flex-direction: column; height: 100%; min-height: 0; }
             .gt-panel.show-pb .gt-view-container { transform: translateX(-25%); }
@@ -1691,11 +1853,23 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             .gt-lang { border: 0; background: transparent; color: #cbd5e1; font-size: 12px; font-weight: 700; padding: 4px 7px; border-radius: 7px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
             .gt-lang.is-on { background: rgba(59,130,246,.5); color: #fff; }
             .gt-fold { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #cbd5e1; font-size: 17px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+            .gt-close-x { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 10px; border: 1px solid rgba(255,80,80,.45); background: rgba(220,38,38,.28); color: #fecaca; font-size: 16px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
             .gt-panel.is-collapsed { height: auto; min-height: 0; max-height: none; }
             .gt-panel.is-collapsed .gt-view-container { display: none; }
             .gt-view-header { padding: 20px 20px 10px; flex-shrink: 0; }
             .gt-panel-title { font-size: 18px; font-weight: 700; text-align: center; letter-spacing: 0.5px; margin: 0; }
-            .gt-scroll-area { flex: 1; overflow-y: auto; padding: 0 20px; overscroll-behavior: contain; min-height: 0; }
+            .gt-scroll-area { flex: 1; overflow-y: auto; padding: 0 20px; overscroll-behavior: contain; min-height: 0; -webkit-overflow-scrolling: touch; }
+            .gt-panel input[type="text"], .gt-panel input[type="password"], .gt-panel input:not([type]), .gt-panel textarea, .gt-panel select, .gt-panel .gt-select {
+                pointer-events: auto !important; -webkit-user-select: text !important; user-select: text !important;
+                touch-action: manipulation !important;
+                color: #f8fafc !important; caret-color: #f8fafc !important;
+                background: rgba(0,0,0,0.55) !important; border: 1px solid rgba(255,255,255,0.22) !important;
+                -webkit-text-fill-color: #f8fafc !important;
+            }
+            .gt-panel input::placeholder { color: rgba(226,232,240,0.55) !important; -webkit-text-fill-color: rgba(226,232,240,0.55) !important; opacity: 1 !important; }
+            .gt-panel .gt-row, .gt-panel .gt-group-lbl, .gt-panel .gt-scroll-area { color: #f1f5f9 !important; }
+            #ui-wl-list, #ui-wl-builtin, #ui-series-list { color: #e2e8f0 !important; }
+            #ui-wl-fold { -webkit-tap-highlight-color: transparent; }
             .gt-scroll-area::-webkit-scrollbar { width: 4px; }
             .gt-scroll-area::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
             .gt-footer { padding: 15px 20px; flex-shrink: 0; background: rgba(0,0,0,0.2); border-top: 1px solid rgba(255,255,255,0.05); }
@@ -1762,6 +1936,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     <button type="button" class="gt-lang${gtLang === 'fr' ? ' is-on' : ''}" data-lang="fr">FR</button>
                 </div>
                 <button type="button" class="gt-fold" title="${i18n.gtFold}" aria-label="${i18n.gtFold}">⌄</button>
+                <button type="button" class="gt-close-x ui-close-btn" title="${i18n.btnClose}" aria-label="${i18n.btnClose}">✕</button>
             </div>
             <div class="gt-view-container">
                 <div class="gt-view" id="view-main">
@@ -1819,7 +1994,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                             <div id="ui-wl-builtin-head" style="font-size:12px; color:rgba(255,255,255,0.7); line-height:1.5; margin:2px 0 6px;"></div>
                             <div id="ui-wl-builtin" style="margin-bottom:10px;"></div>
                             <div id="ui-wl-custom-head" style="font-size:12px; color:rgba(255,255,255,0.7); line-height:1.5; margin:2px 0 6px;"></div>
-                            <input type="text" id="ui-wl-input" placeholder="example.com" style="width:100%; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none;">
+                            <input type="text" id="ui-wl-input" placeholder="example.com" style="width:100%; box-sizing:border-box; background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.22); color:#f8fafc; -webkit-text-fill-color:#f8fafc; padding:8px 10px; border-radius:8px; font-size:14px; outline:none;">
                             <div style="display:flex; gap:8px; margin-top:8px;">
                                 <div class="gt-btn gt-btn-secondary" id="ui-wl-add" style="flex:1; padding:9px; font-size:14px;">${i18n.wlAdd}</div>
                                 <div class="gt-btn gt-btn-secondary" id="ui-wl-addcur" style="flex:1; padding:9px; font-size:14px;">${i18n.wlAddCur}</div>
@@ -1835,19 +2010,45 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         <div class="gt-group" style="margin-bottom: 20px;">
                             <div class="gt-group-lbl">${i18n.seriesGroup}</div>
                             <div style="font-size:12px; color:rgba(255,255,255,0.6); line-height:1.5; margin-bottom:8px;">${i18n.seriesTip}</div>
-                            <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
-                                <input type="text" id="ui-series-intro" inputmode="numeric" placeholder="${i18n.timeIntro} 0:00" style="flex:1; min-width:0; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none;">
-                                <input type="text" id="ui-series-outro" inputmode="numeric" placeholder="${i18n.timeOutro} 0:00" style="flex:1; min-width:0; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none;">
-                                <div class="gt-btn gt-btn-secondary" id="ui-series-save" style="flex:none; padding:9px 14px; font-size:14px;">${i18n.timeSave}</div>
+                            <div id="ui-series-key" style="font-size:11px; color:rgba(255,255,255,0.45); line-height:1.4; margin-bottom:6px; word-break:break-all;"></div>
+                            <div class="gt-group-lbl" id="ui-series-edit-fold" style="display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none; -webkit-user-select:none; min-height:32px; margin-bottom:8px;">
+                                <span>${i18n.seriesEditFold}</span>
+                                <span id="ui-series-edit-count" style="flex:1; min-width:0; font-weight:400; font-size:11.5px; opacity:.62;"></span>
+                                <span id="ui-series-edit-arrow" style="flex:none; font-size:12px; opacity:.75;">▾</span>
+                            </div>
+                            <div id="ui-series-edit-body">
+                            <div style="margin-bottom:10px;">
+                                <div style="font-size:12px; font-weight:600; color:#e2e8f0; margin-bottom:6px;">${i18n.timeIntro}</div>
+                                <div style="display:flex; gap:6px; align-items:center;">
+                                    <input type="number" id="ui-series-intro-h" inputmode="numeric" min="0" max="99" step="1" placeholder="0" style="flex:1; min-width:0; box-sizing:border-box; background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.22); color:#f8fafc; -webkit-text-fill-color:#f8fafc; padding:8px 6px; border-radius:8px; font-size:15px; outline:none; text-align:center; -webkit-user-select:text; user-select:text;">
+                                    <span style="flex:none; font-size:12px; opacity:.7; min-width:1.2em;">${i18n.timeH}</span>
+                                    <input type="number" id="ui-series-intro-m" inputmode="numeric" min="0" max="59" step="1" placeholder="0" style="flex:1; min-width:0; box-sizing:border-box; background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.22); color:#f8fafc; -webkit-text-fill-color:#f8fafc; padding:8px 6px; border-radius:8px; font-size:15px; outline:none; text-align:center; -webkit-user-select:text; user-select:text;">
+                                    <span style="flex:none; font-size:12px; opacity:.7; min-width:1.2em;">${i18n.timeM}</span>
+                                    <input type="number" id="ui-series-intro-s" inputmode="numeric" min="0" max="59" step="1" placeholder="0" style="flex:1; min-width:0; box-sizing:border-box; background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.22); color:#f8fafc; -webkit-text-fill-color:#f8fafc; padding:8px 6px; border-radius:8px; font-size:15px; outline:none; text-align:center; -webkit-user-select:text; user-select:text;">
+                                    <span style="flex:none; font-size:12px; opacity:.7; min-width:1.2em;">${i18n.timeS}</span>
+                                </div>
+                            </div>
+                            <div style="margin-bottom:10px;">
+                                <div style="font-size:12px; font-weight:600; color:#e2e8f0; margin-bottom:6px;">${i18n.timeOutro}</div>
+                                <div style="display:flex; gap:6px; align-items:center;">
+                                    <input type="number" id="ui-series-outro-h" inputmode="numeric" min="0" max="99" step="1" placeholder="0" style="flex:1; min-width:0; box-sizing:border-box; background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.22); color:#f8fafc; -webkit-text-fill-color:#f8fafc; padding:8px 6px; border-radius:8px; font-size:15px; outline:none; text-align:center; -webkit-user-select:text; user-select:text;">
+                                    <span style="flex:none; font-size:12px; opacity:.7; min-width:1.2em;">${i18n.timeH}</span>
+                                    <input type="number" id="ui-series-outro-m" inputmode="numeric" min="0" max="59" step="1" placeholder="0" style="flex:1; min-width:0; box-sizing:border-box; background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.22); color:#f8fafc; -webkit-text-fill-color:#f8fafc; padding:8px 6px; border-radius:8px; font-size:15px; outline:none; text-align:center; -webkit-user-select:text; user-select:text;">
+                                    <span style="flex:none; font-size:12px; opacity:.7; min-width:1.2em;">${i18n.timeM}</span>
+                                    <input type="number" id="ui-series-outro-s" inputmode="numeric" min="0" max="59" step="1" placeholder="0" style="flex:1; min-width:0; box-sizing:border-box; background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.22); color:#f8fafc; -webkit-text-fill-color:#f8fafc; padding:8px 6px; border-radius:8px; font-size:15px; outline:none; text-align:center; -webkit-user-select:text; user-select:text;">
+                                    <span style="flex:none; font-size:12px; opacity:.7; min-width:1.2em;">${i18n.timeS}</span>
+                                </div>
+                            </div>
+                                <div class="gt-btn gt-btn-secondary" id="ui-series-save" style="width:100%; padding:10px; font-size:14px; margin-bottom:4px;">${i18n.timeSave}</div>
                             </div>
                             <div id="ui-series-list" style="margin-top:8px;"></div>
                         </div>
                         <div class="gt-group" style="margin-bottom: 20px;">
                             <div class="gt-group-lbl">${i18n.cloudGroup}</div>
                             <div style="font-size:12px; color:rgba(255,255,255,0.6); line-height:1.5; margin-bottom:8px;">${i18n.cloudTip}</div>
-                            <input type="text" id="ui-cloud-url" placeholder="${i18n.cloudUrlPh}" style="width:100%; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none; margin-bottom:8px;">
-                            <input type="text" id="ui-cloud-user" placeholder="${i18n.cloudUserPh}" style="width:100%; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none; margin-bottom:8px;">
-                            <input type="password" id="ui-cloud-pass" placeholder="${i18n.cloudPassPh}" style="width:100%; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none;">
+                            <input type="text" id="ui-cloud-url" placeholder="${i18n.cloudUrlPh}" style="width:100%; box-sizing:border-box; background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.22); color:#f8fafc; -webkit-text-fill-color:#f8fafc; padding:8px 10px; border-radius:8px; font-size:14px; outline:none; margin-bottom:8px;">
+                            <input type="text" id="ui-cloud-user" placeholder="${i18n.cloudUserPh}" style="width:100%; box-sizing:border-box; background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.22); color:#f8fafc; -webkit-text-fill-color:#f8fafc; padding:8px 10px; border-radius:8px; font-size:14px; outline:none; margin-bottom:8px;">
+                            <input type="password" id="ui-cloud-pass" placeholder="${i18n.cloudPassPh}" style="width:100%; box-sizing:border-box; background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.22); color:#f8fafc; -webkit-text-fill-color:#f8fafc; padding:8px 10px; border-radius:8px; font-size:14px; outline:none;">
                             <div style="display:flex; gap:8px; margin-top:8px;">
                                 <div class="gt-btn gt-btn-secondary" id="ui-cloud-up" style="flex:1; padding:9px; font-size:14px;">${i18n.cloudUp}</div>
                                 <div class="gt-btn gt-btn-secondary" id="ui-cloud-down" style="flex:1; padding:9px; font-size:14px;">${i18n.cloudDown}</div>
@@ -1940,8 +2141,15 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         overlay.appendChild(style);
         overlay.appendChild(dialog);
         
-        const topEl = document.fullscreenElement || document.webkitFullscreenElement || document.querySelector('.gt-fullscreen-active') || document.documentElement || document.body;
-        topEl.appendChild(overlay);
+        // 优先挂到 body，减少被播放器容器（如 YouTube）样式/Trusted Types 连带影响
+        let topEl = document.body || document.documentElement;
+        try {
+            const fs = document.fullscreenElement || document.webkitFullscreenElement || document.querySelector('.gt-fullscreen-active');
+            if (fs && fs !== document.documentElement && fs.tagName !== 'IFRAME' && fs.contains && !fs.classList.contains('html5-video-player') && fs.id !== 'movie_player') {
+                topEl = fs;
+            }
+        } catch (_) {}
+        try { topEl.appendChild(overlay); } catch (_) { (document.documentElement || document.body).appendChild(overlay); }
         broadcastMsg({ type: 'gt_force_show_ui', show: true });
         const gtTabs = Array.from(dialog.querySelectorAll('.gt-tab'));
         const setGtView = (v) => {
@@ -2062,31 +2270,50 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             const inputEl = dialog.querySelector('#ui-wl-input');
             const fileEl = dialog.querySelector('#ui-wl-file');
             if (!listEl) return;
+            if (inputEl) {
+                ['touchstart', 'touchend', 'touchmove', 'mousedown', 'mouseup', 'click', 'pointerdown', 'pointerup', 'keydown', 'keyup', 'input'].forEach((evt) => {
+                    inputEl.addEventListener(evt, (e) => { try { e.stopPropagation(); } catch (_) {} }, true);
+                });
+            }
             const builtinEl = dialog.querySelector('#ui-wl-builtin');
             const builtinHeadEl = dialog.querySelector('#ui-wl-builtin-head');
             const customHeadEl = dialog.querySelector('#ui-wl-custom-head');
             const customOnly = () => wlList().filter((h) => !hostInBuiltinWhitelist(h));
+            const setHTML = (el, html) => {
+                if (!el) return;
+                try { el.innerHTML = TT(html); }
+                catch (e1) {
+                    try { el.innerHTML = html; } catch (e2) {
+                        try {
+                            while (el.firstChild) el.removeChild(el.firstChild);
+                            const t = document.createElement('template');
+                            t.innerHTML = html;
+                            el.appendChild(t.content);
+                        } catch (e3) { try { el.textContent = String(html).replace(/<[^>]+>/g, ' '); } catch (_) {} }
+                    }
+                }
+            };
             const renderBuiltin = () => {
                 if (!builtinEl) return;
                 const cur = normHost(location.hostname);
-                builtinEl.innerHTML = GT_BUILTIN_WL.map((h) => {
+                const html = GT_BUILTIN_WL.map((h) => {
                     const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80;">' + i18n.wlHere + '</span>' : '';
-                    return '<span style="display:inline-block;padding:2px 7px;margin:3px 4px 0 0;border-radius:6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:11.5px;color:#ccc;">' + h + on + '</span>';
+                    return '<span style="display:inline-block;padding:2px 7px;margin:3px 4px 0 0;border-radius:6px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);font-size:11.5px;color:#e2e8f0;">' + h + on + '</span>';
                 }).join('');
+                setHTML(builtinEl, html);
                 if (builtinHeadEl) builtinHeadEl.textContent = '内置白名单（脚本自带·只读）· ' + GT_BUILTIN_WL.length;
             };
             const render = () => {
                 renderBuiltin();
                 const list = customOnly();
                 if (customHeadEl) customHeadEl.textContent = '自定义白名单 · ' + list.length;
-                if (!list.length) { listEl.innerHTML = '<div style="font-size:12px;opacity:.55;">' + i18n.wlEmpty + '</div>'; return; }
+                if (!list.length) { setHTML(listEl, '<div style="font-size:12px;opacity:.7;color:#cbd5e1;">' + i18n.wlEmpty + '</div>'); return; }
                 const cur = normHost(location.hostname);
-                listEl.innerHTML = list.map((h) => {
+                const html = list.map((h) => {
                     const on = (cur === h || cur.endsWith('.' + h)) ? ' <span style="color:#4ade80;">' + i18n.wlHere + '</span>' : '';
-                    return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.12);font-size:13px;">' +
-                        '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + h + on + '</span>' +
-                        '<span data-wl-del="' + h + '" style="flex:none;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.14);font-size:12px;cursor:pointer;">' + i18n.wlDel + '</span></div>';
+                    return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.12);font-size:13px;color:#e2e8f0;"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + h + on + '</span><span data-wl-del="' + h + '" style="flex:none;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.14);font-size:12px;cursor:pointer;color:#f8fafc;">' + i18n.wlDel + '</span></div>';
                 }).join('');
+                setHTML(listEl, html);
                 listEl.querySelectorAll('[data-wl-del]').forEach((btn) => {
                     btn.addEventListener('click', (e) => {
                         e.preventDefault(); e.stopPropagation();
@@ -2101,27 +2328,50 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     });
                 });
             };
-            // v112.7.4.10.1：白名单清单折叠（默认收起；82 条内置清单会把下面的剧集片头/片尾挤出可见区）
+            // v112.7.4.10.3：白名单折叠（防 touchend+click 双触发；展开强制 block）
             const foldHead = dialog.querySelector('#ui-wl-fold');
             const foldBody = dialog.querySelector('#ui-wl-body');
             const foldArrow = dialog.querySelector('#ui-wl-arrow');
             const foldCount = dialog.querySelector('#ui-wl-count');
+            let foldOpen = false;
+            let foldLastToggle = 0;
             const foldRefresh = () => {
                 if (!foldCount) return;
                 const m = wlList().filter((h) => !hostInBuiltinWhitelist(h)).length;
                 foldCount.textContent = String(i18n.wlFoldCount || '{a} / {b}').replace('{a}', GT_BUILTIN_WL.length).replace('{b}', m);
             };
             const foldSet = (open, save) => {
-                if (foldBody) foldBody.style.display = open ? '' : 'none';
-                if (foldArrow) foldArrow.textContent = open ? '\u25be' : '\u25b8';
-                if (open) { try { render(); } catch (e) {} }
+                foldOpen = !!open;
+                if (foldBody) {
+                    foldBody.style.setProperty('display', foldOpen ? 'block' : 'none', 'important');
+                    foldBody.setAttribute('data-open', foldOpen ? '1' : '0');
+                }
+                if (foldHead) {
+                    foldHead.setAttribute('data-open', foldOpen ? '1' : '0');
+                    foldHead.style.opacity = '1';
+                }
+                if (foldArrow) foldArrow.textContent = foldOpen ? '\u25be' : '\u25b8';
+                if (foldOpen) { try { render(); } catch (e) {} }
                 foldRefresh();
-                if (save) { try { GM_setValue('gt_wl_fold', !!open); } catch (e) {} }
+                if (save) { try { GM_setValue('gt_wl_fold', foldOpen); } catch (e) {} }
             };
             if (foldHead && foldBody) {
-                foldHead.addEventListener('click', (e) => {
-                    e.preventDefault(); e.stopPropagation();
-                    foldSet(foldBody.style.display === 'none', true);
+                foldHead.setAttribute('role', 'button');
+                foldHead.setAttribute('tabindex', '0');
+                foldHead.style.cssText = (foldHead.getAttribute('style') || '') + ';min-height:36px;padding:8px 0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;';
+                const onFoldToggle = (e) => {
+                    try { e.preventDefault(); } catch (_) {}
+                    try { e.stopPropagation(); } catch (_) {}
+                    const now = Date.now();
+                    // 移动端 touchend 后常再合成一次 click，两次翻转会看起来「点了没开」
+                    if (now - foldLastToggle < 450) return;
+                    foldLastToggle = now;
+                    foldSet(!foldOpen, true);
+                };
+                foldHead.addEventListener('pointerup', onFoldToggle, { passive: false });
+                foldHead.addEventListener('click', onFoldToggle);
+                foldHead.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') onFoldToggle(e);
                 });
                 let foldInit = false;
                 try { foldInit = GM_getValue('gt_wl_fold', false) === true; } catch (e) { foldInit = false; }
@@ -2134,8 +2384,8 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                 const renderSeries = () => {
                     const all = GM_getValue('gt_series_skip', {});
                     const keys = Object.keys(all).sort((a, b) => (all[b].ts || 0) - (all[a].ts || 0));
-                    if (!keys.length) { seriesListEl.innerHTML = '<div style="font-size:12px;opacity:.55;">' + i18n.seriesEmpty + '</div>'; return; }
-                    seriesListEl.innerHTML = keys.map((key) => {
+                    if (!keys.length) { setHTML(seriesListEl, '<div style="font-size:12px;opacity:.7;color:#cbd5e1;">' + i18n.seriesEmpty + '</div>'); return; }
+                    setHTML(seriesListEl, keys.map((key) => {
                         const conf = all[key] || {};
                         const sep = key.indexOf('|');
                         const host = sep > 0 ? key.slice(0, sep) : '';
@@ -2150,7 +2400,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         if (!rows.length) return '';
                         const head = '<div style="font-size:13px;font-weight:700;margin:6px 0 2px;">' + escHtml(title) + (host ? ' <span style="opacity:.5;font-weight:400;font-size:11px;">' + escHtml(host) + '</span>' : '') + '</div>';
                         return head + rows.join('');
-                    }).join('');
+                    }).join(''));
                     seriesListEl.querySelectorAll('[data-series-del]').forEach((btn) => {
                         btn.addEventListener('click', (e) => {
                             e.preventDefault(); e.stopPropagation();
@@ -2163,51 +2413,147 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     });
                 };
                 renderSeries();
-                // 片头 / 片尾：直接填时间保存（mm:ss / h:mm:ss / 秒数，留空即清除）
-                const seriesTimeText = (sec) => {
-                    const n = Number(sec);
-                    if (!isFinite(n) || n <= 0) return '';
-                    const t = Math.floor(n), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), ss = t % 60;
-                    const p = (v) => (v < 10 ? '0' + v : '' + v);
-                    return h > 0 ? h + ':' + p(m) + ':' + p(ss) : m + ':' + p(ss);
+                // 片头 / 片尾：时·分·秒三框，两行；自定义区可折叠
+                const seriesHmsFromSec = (sec) => {
+                    const n = Math.max(0, Math.floor(Number(sec) || 0));
+                    return { h: Math.floor(n / 3600), m: Math.floor((n % 3600) / 60), s: n % 60 };
                 };
-                const seriesTimeParse = (raw) => {
-                    const t = String(raw == null ? '' : raw).trim();
-                    if (!t) return 0;
-                    if (/^\d+(\.\d+)?$/.test(t)) return Number(t);
-                    const parts = t.split(':');
-                    if (parts.length < 2 || parts.length > 3) return NaN;
-                    let sec = 0;
-                    for (const p of parts) {
-                        if (!/^\d+(\.\d+)?$/.test(p)) return NaN;
-                        sec = sec * 60 + Number(p);
+                const seriesSecFromHms = (hEl, mEl, sEl) => {
+                    const read = (el) => {
+                        if (!el) return 0;
+                        const t = String(el.value == null ? '' : el.value).trim();
+                        if (t === '') return 0;
+                        const n = Number(t);
+                        return isFinite(n) ? Math.max(0, Math.floor(n)) : NaN;
+                    };
+                    const h = read(hEl), m = read(mEl), s = read(sEl);
+                    if (isNaN(h) || isNaN(m) || isNaN(s)) return NaN;
+                    if (m > 59 || s > 59) return NaN;
+                    return h * 3600 + m * 60 + s;
+                };
+                const seriesFieldsEmpty = (hEl, mEl, sEl) => {
+                    const empty = (el) => !el || String(el.value == null ? '' : el.value).trim() === '';
+                    return empty(hEl) && empty(mEl) && empty(sEl);
+                };
+                const introH = dialog.querySelector('#ui-series-intro-h');
+                const introM = dialog.querySelector('#ui-series-intro-m');
+                const introS = dialog.querySelector('#ui-series-intro-s');
+                const outroH = dialog.querySelector('#ui-series-outro-h');
+                const outroM = dialog.querySelector('#ui-series-outro-m');
+                const outroS = dialog.querySelector('#ui-series-outro-s');
+                const seriesKeyEl = dialog.querySelector('#ui-series-key');
+                const refreshSeriesKeyHint = () => {
+                    if (!seriesKeyEl) return;
+                    const k = getSeriesKey();
+                    if (!k) { seriesKeyEl.textContent = ''; return; }
+                    const sep = k.indexOf('|');
+                    const title = sep > 0 ? k.slice(sep + 1) : k;
+                    seriesKeyEl.textContent = (i18n.lblIntro || '片头') + '/' + (i18n.lblOutro || '片尾') + ' → ' + title;
+                };
+                refreshSeriesKeyHint();
+                const allHmsInputs = [introH, introM, introS, outroH, outroM, outroS].filter(Boolean);
+                allHmsInputs.forEach((inp) => {
+                    try {
+                        inp.style.pointerEvents = 'auto';
+                        inp.style.touchAction = 'manipulation';
+                        inp.removeAttribute('readonly');
+                        inp.removeAttribute('disabled');
+                    } catch (_) {}
+                    ['touchstart', 'touchend', 'touchmove', 'mousedown', 'mouseup', 'click', 'pointerdown', 'pointerup', 'keydown', 'keyup', 'keypress', 'input', 'compositionstart', 'compositionend', 'focus', 'blur'].forEach((evt) => {
+                        inp.addEventListener(evt, (e) => { try { e.stopPropagation(); } catch (_) {} }, true);
+                    });
+                    inp.addEventListener('focus', () => {
+                        try { setTimeout(() => { try { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }, 120); } catch (_) {}
+                        try { inp.select(); } catch (_) {}
+                    });
+                });
+                const fillHms = (hEl, mEl, sEl, sec) => {
+                    const p = seriesHmsFromSec(sec);
+                    if (hEl) hEl.value = p.h > 0 ? String(p.h) : '';
+                    if (mEl) mEl.value = (p.h > 0 || p.m > 0 || p.s > 0) ? String(p.m) : '';
+                    if (sEl) sEl.value = (p.h > 0 || p.m > 0 || p.s > 0) ? String(p.s) : '';
+                    // 有值时分秒都显示数字，含 0
+                    if (sec > 0) {
+                        if (hEl) hEl.value = String(p.h);
+                        if (mEl) mEl.value = String(p.m);
+                        if (sEl) sEl.value = String(p.s);
                     }
-                    return sec;
                 };
-                const introIn = dialog.querySelector('#ui-series-intro');
-                const outroIn = dialog.querySelector('#ui-series-outro');
                 const syncSeriesInputs = () => {
                     const cur = getSeriesSkip() || {};
-                    if (introIn) introIn.value = seriesTimeText(cur.intro);
-                    if (outroIn) outroIn.value = seriesTimeText(cur.outro);
+                    fillHms(introH, introM, introS, cur.intro || 0);
+                    fillHms(outroH, outroM, outroS, cur.outro || 0);
                 };
                 syncSeriesInputs();
-                const saveBtn = dialog.querySelector('#ui-series-save');
-                if (saveBtn) saveBtn.addEventListener('click', (e) => {
-                    e.preventDefault(); e.stopPropagation();
-                    const pairs = [['intro', introIn], ['outro', outroIn]];
-                    for (const [field, inp] of pairs) {
-                        if (!inp) continue;
-                        const txt = String(inp.value || '').trim();
-                        const sec = seriesTimeParse(txt);
+                // 自定义时间区折叠
+                (() => {
+                    const foldHead = dialog.querySelector('#ui-series-edit-fold');
+                    const foldBody = dialog.querySelector('#ui-series-edit-body');
+                    const foldArrow = dialog.querySelector('#ui-series-edit-arrow');
+                    const foldCount = dialog.querySelector('#ui-series-edit-count');
+                    if (!foldHead || !foldBody) return;
+                    let open = true;
+                    let last = 0;
+                    try { open = GM_getValue('gt_series_edit_fold', true) !== false; } catch (_) { open = true; }
+                    const set = (v, save) => {
+                        open = !!v;
+                        foldBody.style.setProperty('display', open ? 'block' : 'none', 'important');
+                        if (foldArrow) foldArrow.textContent = open ? '\u25be' : '\u25b8';
+                        if (foldCount) foldCount.textContent = i18n.seriesEditCount || '';
+                        foldHead.setAttribute('data-open', open ? '1' : '0');
+                        if (save) { try { GM_setValue('gt_series_edit_fold', open); } catch (_) {} }
+                    };
+                    const onToggle = (e) => {
+                        try { e.preventDefault(); e.stopPropagation(); } catch (_) {}
+                        const now = Date.now();
+                        if (now - last < 450) return;
+                        last = now;
+                        set(!open, true);
+                    };
+                    foldHead.setAttribute('role', 'button');
+                    foldHead.setAttribute('tabindex', '0');
+                    foldHead.addEventListener('pointerup', onToggle, { passive: false });
+                    foldHead.addEventListener('click', onToggle);
+                    set(open, false);
+                })();
+                const doSeriesSave = () => {
+                    const pairs = [
+                        ['intro', introH, introM, introS],
+                        ['outro', outroH, outroM, outroS]
+                    ];
+                    let changed = false;
+                    for (const [field, hEl, mEl, sEl] of pairs) {
+                        if (seriesFieldsEmpty(hEl, mEl, sEl)) {
+                            const key = getSeriesKey();
+                            if (key) { clearSeriesSkipField(key, field); changed = true; }
+                            continue;
+                        }
+                        const sec = seriesSecFromHms(hEl, mEl, sEl);
                         if (isNaN(sec)) { try { showMsg(i18n.timeBad); } catch (err) {} return; }
-                        if (!txt) { const key = getSeriesKey(); if (key) clearSeriesSkipField(key, field); }
-                        else if (!setSeriesSkip(field, sec)) { try { showMsg(i18n.noSeries); } catch (err) {} return; }
+                        if (sec <= 0) {
+                            const key = getSeriesKey();
+                            if (key) { clearSeriesSkipField(key, field); changed = true; }
+                        } else if (!setSeriesSkip(field, sec)) {
+                            try { showMsg(i18n.noSeries); } catch (err) {}
+                            return;
+                        } else {
+                            changed = true;
+                        }
                     }
                     syncSeriesInputs();
                     renderSeries();
-                    try { showMsg(i18n.timeOk); } catch (err) {}
-                    try { wakeUpUI(root, video); } catch (err) {}
+                    try { showMsg(changed ? i18n.timeOk : (i18n.timeCleared || i18n.timeOk)); } catch (err) {}
+                };
+                const saveBtn = dialog.querySelector('#ui-series-save');
+                if (saveBtn) {
+                    const onSave = (e) => { try { e.preventDefault(); e.stopPropagation(); } catch (_) {} doSeriesSave(); };
+                    saveBtn.addEventListener('click', onSave);
+                    saveBtn.addEventListener('touchend', onSave, { passive: false });
+                }
+                allHmsInputs.forEach((inp) => {
+                    inp.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') { try { e.preventDefault(); e.stopPropagation(); } catch (_) {} doSeriesSave(); }
+                    });
                 });
             }
             const add = (raw) => {
@@ -2697,7 +3043,18 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
             btn.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); saveAndClose(); });
         });
         
-        ['touchstart', 'touchmove', 'touchend', 'click', 'dblclick', 'mousedown', 'mouseup'].forEach(evt => { dialog.addEventListener(evt, (e) => { e.stopPropagation(); }); });
+        ['touchstart', 'touchmove', 'touchend', 'click', 'dblclick', 'mousedown', 'mouseup'].forEach(evt => {
+            dialog.addEventListener(evt, (e) => {
+                try {
+                    const t = e.target;
+                    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.closest && t.closest('input,textarea,select')))) {
+                        e.stopPropagation();
+                        return;
+                    }
+                } catch (_) {}
+                e.stopPropagation();
+            });
+        });
         ['touchend', 'mouseup', 'click'].forEach(evt => {
             overlay.addEventListener(evt, (e) => {
                 if (e.target === overlay) { e.preventDefault(); e.stopPropagation(); closeAndRevert(); }
@@ -2822,6 +3179,10 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         #${uid} .gt-info-chip { display: flex; align-items: center; justify-content: center; max-width: 46vw; padding: 3px 8px; border-radius: 99px; background: rgba(0,0,0,.45); color: #fff; font-size: 11px; font-weight: 700; font-family: system-ui; font-variant-numeric: tabular-nums; white-space: nowrap; filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
         #${uid} .gt-info-chip svg { width: 14px; height: 14px; }
         #${uid} .gt-info-chip.gt-col-hidden { display: none !important; }
+        #${uid} .gt-info-chip[data-info="intro"], #${uid} .gt-info-chip[data-info="outro"] {
+            pointer-events: auto !important; cursor: pointer; touch-action: manipulation;
+            background: rgba(255,102,153,.35); border: 1px solid rgba(255,102,153,.55);
+        }
         
         #${uid}:not(.gt-ui-visible) .gt-classic-mode { opacity: 0 !important; pointer-events: none !important; }
         
