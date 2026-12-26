@@ -34,7 +34,7 @@ This folder holds my personal Tampermonkey userscripts. Every script must follow
 | LinkSwift-CloudLink | 云链直链助手 LinkSwift | — | 12.3.0.1.2 |
 | edge-dl | EdgeDL 下载接管 | 11.5.0.2.1 | 12.3.0.1.1 |
 | html5-video | HTML5 视频播放工具 | 111.5.1.12.1 | 112.7.4.9.2 |
-| multi-engine-search | 多引擎搜索 | 11.3.4.0.1 | 12.3.4.0.1 |
+| multi-engine-search | 多引擎搜索 | 11.3.4.1.0 | 12.3.4.1.0 |
 | settings-guard | 站点设置守护 | 11.8.0.6.2 | 12.8.0.6.2 |
 | universal-post-to-markdown | 帖子转 Markdown | 11.3.3.1.1 | 12.3.0.1.1 |
 | universal-web-recorder | 网页录制器 | 11.3.1.0.2 | 12.3.0.1.2 |
