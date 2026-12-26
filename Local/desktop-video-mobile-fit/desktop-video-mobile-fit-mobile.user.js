@@ -58,11 +58,22 @@
     // ============================================================
     const SITES = [
         {
+            // v.iqiyi.com / www.iqiyi.com/v_xxx.html 现版播放页：整条链路都是百分比内联样式
+            // （#container1MainContent 100%、#areaContainer 绝对定位 inset:0、#areaLeft flex:1、
+            // .iqp-player-videolayer 100%/100%），所以宽度只要跟着窗口走就会自己铺满，
+            // 唯一的“卡位”是右侧 #areaRight（简介/选集/推荐），藏掉后左栏自然占满整屏。
+            // #flashbox 等老选择器在这一版已经完全不存在。
             key: 'iqiyi', name: '爱奇艺',
             test: /(^|\.)iqiyi\.com$/,
-            player: ['#flashbox', '.iqp-player', '.qy-player-container', '.iqp-player-container', '[class*="playerWrap" i]', '[class*="player-wrap" i]'],
-            side: ['[class*="qy-player-side" i]', '[class*="sideRecommend" i]', '[class*="iqp-side" i]', '[class*="playerIntro" i]'],
-            extra: ['[class*="downloadApp" i]', '[class*="appGuide" i]'],
+            player: ['.iqp-player', '#outlayer', '.iqp-player-videolayer', '[class*="iqp-player" i]', '#flashbox'],
+            side: ['#areaRight', '[class*="qy-player-side" i]', '[class*="sideRecommend" i]'],
+            extra: ['[class*="downloadApp" i]', '[class*="appGuide" i]', '[class*="pc-bridge" i]'],
+            css: [
+                // 爱奇艺自己是“播放器撑满整块面板”的模型，别用通用的 56.25vw 去压扁它
+                'html[data-dvmf] #areaLeftContainer { width: 100% !important; min-width: 0 !important; }',
+                'html[data-dvmf][data-dvmf-fit] .iqp-player { height: 100% !important; max-height: none !important; }',
+                'html[data-dvmf] .iqp-player-videolayer { width: 100% !important; }',
+            ].join('\n'),
         },
         {
             // v.qq.com 2026 版：整页是 flex 两栏 .video-detail-layout > .page-content__left（播放器列）
