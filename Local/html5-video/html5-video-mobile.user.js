@@ -16,6 +16,7 @@
 // @changelog   2026-12-24 112.7.4.6.0 云存储新增「诊断」按钮：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动 MKCOL 补建；上传/恢复失败提示带上服务器原文，地址含中文自动编码
 // @changelog   2026-12-24 112.7.4.5.0 进度条上的片头 / 片尾标记点由纯黑改为大红（#FF0000），在黑色轨道和彩色进度上都看得清
 // @author       Jackson Smith
+// @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)
 // @license      MIT
 // @icon         data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FF6699'/%3E%3Cstop offset='100%25' stop-color='%23FF3366'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='3' opacity='0.9'/%3E%3Cpolygon points='28,22 28,42 44,32' fill='white'/%3E%3Cpath d='M14 50 Q20 44 28 48' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' opacity='0.85'/%3E%3C/svg%3E
 // @match        http://*/*

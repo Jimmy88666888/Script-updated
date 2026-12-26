@@ -2,12 +2,14 @@
 // @name         📱 电脑版视频站手机适配
 // @name:zh-CN   📱 电脑版视频站手机适配
 // @name:en      📱 Desktop Video Sites Fit Mobile
-// @version      12.1.0.3.0
+// @version      12.1.0.4.0
 // @updateURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/desktop-video-mobile-fit/desktop-video-mobile-fit-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/desktop-video-mobile-fit/desktop-video-mobile-fit-mobile.user.js
 // @description  在手机上打开爱奇艺、腾讯视频、优酷、芒果TV、哔哩哔哩等电脑版页面时，自动补齐 viewport、把播放器铺满屏宽并吸顶、隐藏推荐侧栏与广告浮层，附可关闭的悬浮面板；不影响站点自身全屏
 // @description:en  When you open the desktop version of iQIYI, Tencent Video, Youku, Mango TV, Bilibili and similar sites on a phone, the script adds a proper viewport, makes the player fill the screen width and stick to the top, hides sidebar recommendations and floating ads, and ships a small toggle panel. Site fullscreen keeps working.
 // @author       Jackson Smith
+// @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)
+// @license      MIT
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%230f172a%22/%3E%3Crect%20x%3D%2212%22%20y%3D%2218%22%20width%3D%2226%22%20height%3D%2218%22%20rx%3D%223%22%20fill%3D%22none%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%222.5%22/%3E%3Cpath%20d%3D%22M27%2024l8%205-8%205z%22%20fill%3D%22%2338bdf8%22/%3E%3Crect%20x%3D%2234%22%20y%3D%2230%22%20width%3D%2218%22%20height%3D%2228%22%20rx%3D%225%22%20fill%3D%22%231e293b%22%20stroke%3D%22%23818cf8%22%20stroke-width%3D%222.5%22/%3E%3Crect%20x%3D%2241%22%20y%3D%2253%22%20width%3D%224%22%20height%3D%222%22%20rx%3D%221%22%20fill%3D%22%23818cf8%22/%3E%3C/svg%3E
 // @namespace    https://jimmy88666888.github.io/Script-updated/
 // @match        *://*/*
@@ -24,6 +26,7 @@
 /* 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12）；B 为脚本大变动次数；
  * C 为同一大变动内的补丁数；D 为小变动次数；E 为同一小变动内的补丁数，逐段十进制递进。
  * 改动记录规则：@changelog 只保留最近 5 条主要改动，新增一条即删除最旧一条。
+ * @changelog   2026-12-25 12.1.0.4.0 黑白名单改为直接复用剧集脚本那一份（gt_hosts_bl / ets.hosts.wl，读 GM 与 localStorage 双份并集），删除脚本内私有的 offHosts（旧数据自动迁移进共享黑名单）；面板新增「剧集名单」状态、菜单可加入剧集黑/白名单
  * @changelog   2026-12-25 12.1.0.3.0 适配爱奇艺现版播放页（/v_xxx.html）：老选择器 #flashbox/.qy-player-container 已被 iqp-player 体系取代，改用 .iqp-player + 隐藏 #areaRight 右栏；因该站整条布局链已是百分比内联样式，只豁免通用高度、不抢改宽高
  * @changelog   2026-12-25 12.1.0.2.0 修复吸顶在部分站点失效：不再给 body 加 overflow（否则 body 变滚动容器，sticky 不跟手），横向裁剪只留在 html 上；腾讯页布局补 padding 归零
  * @changelog   2026-12-25 12.1.0.1.0 适配 v.qq.com 2026 新版播放页：摊平 .video-detail-layout 两栏、隐藏 350px 右栏、播放器盒子改用 .container-player 并让其内部绝对定位层铺满；新增站点专属 CSS 通道
@@ -49,6 +52,78 @@
 
     // 只在顶层文档跑，iframe 里的播放器不重复处理
     try { if (window.top !== window.self) return; } catch (e) { return; }
+
+    // ============================================================
+    // 0.5 黑白名单：直接复用剧集脚本那一份，本脚本不另存一份名单
+    //     黑名单 gt_hosts_bl（JSON 数组）由 剧集 / 字幕 / 手势 三套脚本共用，
+    //     剧集脚本写的时候同时写 GM 存储和 localStorage；
+    //     白名单 ets.hosts.wl 同样镜像在 localStorage 的 episode_title_kv_ets.hosts.wl。
+    //     这里两种来源都读（并集），保证和剧集脚本看到的是同一批站点。
+    // ============================================================
+    const BL_KEY = 'gt_hosts_bl';
+    const WL_KEY = 'ets.hosts.wl';
+    const WL_LS_KEY = 'episode_title_kv_' + WL_KEY;
+
+    function normHost(v) {
+        return String(v || '').trim().toLowerCase()
+            .replace(/^[a-z]+:\/\//, '')
+            .replace(/^www\./, '')
+            .replace(/[\/?#].*$/, '')
+            .replace(/^\*\./, '')
+            .replace(/:\d+$/, '');
+    }
+    function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function parseHostArray(raw) {
+        let arr = [];
+        if (Array.isArray(raw)) arr = raw;
+        else if (typeof raw === 'string' && raw.trim()) {
+            try {
+                const j = JSON.parse(raw);
+                arr = Array.isArray(j) ? j : ((j && (j.hosts || j.blacklist)) || []);
+            } catch (e) { arr = raw.split(/[\r\n,;\s]+/); }
+        }
+        return arr.map(normHost).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
+    }
+    function readListShared(key, lsKey) {
+        let raw = null;
+        try { raw = (typeof GM_getValue === 'function') ? GM_getValue(key, null) : null; } catch (e) {}
+        const out = parseHostArray(raw);
+        parseHostArray(lsGet(lsKey)).forEach((h) => { if (out.indexOf(h) < 0) out.push(h); });
+        return out;
+    }
+    function writeListShared(key, lsKey, arr) {
+        const list = (arr || []).map(normHost).filter(Boolean)
+            .filter((v, i, a) => a.indexOf(v) === i).sort();
+        let data = '[]';
+        try { data = JSON.stringify(list); } catch (e) {}
+        try { if (typeof GM_setValue === 'function') GM_setValue(key, data); } catch (e) {}
+        lsSet(lsKey, data);
+        return list;
+    }
+    function inHostList(list, host) {
+        const h = normHost(host || HOST);
+        if (!h) return false;
+        return list.some((e) => h === e || h.endsWith('.' + e));
+    }
+    const readBL = () => readListShared(BL_KEY, BL_KEY);
+    const readWL = () => readListShared(WL_KEY, WL_LS_KEY);
+    const inBlacklist = () => inHostList(readBL(), HOST);
+    const inWhitelist = () => inHostList(readWL(), HOST);
+    function setBlacklist(on) {
+        const list = readBL().filter((h) => h !== HOST);
+        if (on) list.push(HOST);
+        return writeListShared(BL_KEY, BL_KEY, list);
+    }
+    function setWhitelist(on) {
+        const list = readWL().filter((h) => h !== HOST);
+        if (on) list.push(HOST);
+        return writeListShared(WL_KEY, WL_LS_KEY, list);
+    }
+
+    // 黑名单里的站点同样“强制不启用”，但这里不 return：要留下面板和菜单，
+    // 否则一旦进了黑名单，本站就再也没有入口把它移出来（剧集那边也能改，但多一条路不碍事）。
+    // 真正的拦截在 active() 里：active() = 总开关 && 不在黑名单。
 
     // ============================================================
     // 1. 站点表
@@ -172,7 +247,6 @@
         hideSide: true,      // 隐藏右侧推荐栏（站点侧栏 + 几何识别）
         hideExtra: true,     // 隐藏 App 下载条 / 二维码 / 广告浮层
         zoom: 100,           // 页面缩放 60~130
-        offHosts: [],        // 在这些站点手动关掉（每次进站不自动开）
     };
 
     let config = Object.assign({}, DEFAULT_CFG);
@@ -181,7 +255,6 @@
         const obj = typeof raw === 'string' ? JSON.parse(raw) : raw;
         if (obj && typeof obj === 'object') config = Object.assign({}, DEFAULT_CFG, obj);
     } catch (e) {}
-    if (!Array.isArray(config.offHosts)) config.offHosts = [];
 
     let saveTimer = 0;
     function saveConfig() {
@@ -195,14 +268,26 @@
         }, 300);
     }
 
-    function hostOff() { return config.offHosts.indexOf(HOST) >= 0; }
-    function setHostOff(off) {
-        const i = config.offHosts.indexOf(HOST);
-        if (off && i < 0) config.offHosts.push(HOST);
-        if (!off && i >= 0) config.offHosts.splice(i, 1);
-        saveConfig();
-    }
+    // 名单状态只读写剧集那一份，不落本脚本自己的配置
+    function hostOff() { return inBlacklist(); }
+    function setHostOff(off) { setBlacklist(!!off); }
     function active() { return !!config.enabled && !hostOff(); }
+    // 老版本用私有 offHosts 记“本站停用”，现在统一进剧集那张黑名单（只迁移一次）
+    (function migrateOffHosts() {
+        try {
+            const legacy = Array.isArray(config.offHosts) ? config.offHosts.slice() : [];
+            let dirty = false;
+            if ('offHosts' in config) { delete config.offHosts; dirty = true; }
+            const legacyHosts = legacy.map(normHost).filter(Boolean);
+            if (legacyHosts.length) {
+                const list = readBL();
+                legacyHosts.forEach((h) => { if (list.indexOf(h) < 0) list.push(h); });
+                writeListShared(BL_KEY, BL_KEY, list);
+            }
+            if (dirty) saveConfig();
+        } catch (e) {}
+    })();
+
 
     // ============================================================
     // 3. viewport 补齐（document-start 就要动手，否则整页按 980px 排版）
@@ -463,7 +548,7 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
         // 登录/支付页不碰：只有“有密码框且整页没有 video”才认定为登录页。
         // 视频站几乎都藏着登录弹窗（含密码框），按有无 video 判断才不会把正片页一起挡掉。
         try {
-            if (!document.querySelector('video') && document.querySelector('input[type="password"]')) return;
+            if (!inWhitelist() && !document.querySelector('video') && document.querySelector('input[type="password"]')) return;
         } catch (e) {}
 
         // 用属性标记而不是 class：站内脚本常整体重写 <html class>，属性不会被抹掉
@@ -533,6 +618,7 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
 #dvmf-panel button.act { background: rgba(56,189,248,.22); border-color: #38bdf8; color: #7dd3fc; }
 #dvmf-panel .seg { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 #dvmf-panel .tip { margin-top: 10px; font-size: 11px; color: #94a3b8; }
+#dvmf-panel .row .lv { flex: 0 0 auto; color: #7dd3fc; font-weight: 700; }
 #dvmf-toast { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%);
     background: rgba(15,23,42,.92); color: #e2e8f0; border: 1px solid rgba(148,163,184,.4);
     padding: 8px 14px; border-radius: 10px; font: 13px/1.4 system-ui,sans-serif; z-index: 2147483602;
@@ -578,7 +664,8 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
             <div class="row"><span>隐藏下载/广告</span><button data-k="hideExtra"></button></div>
             <div class="row"><span>播放器高度</span><div class="seg" data-k="heightMode"></div></div>
             <div class="row"><span>页面缩放</span><div class="seg" data-k="zoom"></div></div>
-            <div class="row"><span>本站记住</span><button data-k="hostOff"></button></div>
+            <div class="row"><span>剧集名单</span><span class="lv" data-k="listState">—</span></div>
+            <div class="row"><span>加入黑名单（本站不跑）</span><button data-k="hostOff"></button></div>
             <div class="tip">全屏交给站点自己处理；页面被改坏了点上面的「本页适配」关掉即可。</div>
         `;
         document.body.appendChild(panelEl);
@@ -625,6 +712,8 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
         mark('hideSide', config.hideSide);
         mark('hideExtra', config.hideExtra);
         mark('hostOff', hostOff());
+        const lsEl = panelEl.querySelector('[data-k="listState"]');
+        if (lsEl) lsEl.textContent = hostOff() ? '黑名单' : (inWhitelist() ? '白名单' : '—');
 
         const hb = panelEl.querySelector('[data-k="heightMode"]');
         if (hb && !hb.childElementCount) {
@@ -662,7 +751,8 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
             saveConfig(); apply(); syncPanel(); toast(active() ? '已开启适配' : '已关闭适配');
         }); } catch (e) {}
         try { GM_registerMenuCommand('手机适配：还原页面（不改设置）', () => { clearAll(); toast('已还原'); }); } catch (e) {}
-        try { GM_registerMenuCommand('手机适配：本站不再自动开启', () => { setHostOff(true); clearAll(); syncPanel(); toast('本站已停用'); }); } catch (e) {}
+        try { GM_registerMenuCommand('手机适配：加进剧集黑名单（本站不再跑）', () => { setHostOff(true); clearAll(); syncPanel(); toast('已加入剧集黑名单'); }); } catch (e) {}
+        try { GM_registerMenuCommand('手机适配：加进剧集白名单（本站强制启用）', () => { setWhitelist(true); setHostOff(false); apply(); syncPanel(); toast('已加入剧集白名单'); }); } catch (e) {}
     }
 
     // ============================================================
@@ -698,7 +788,8 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
     try {
         window.__dvmfDbg = () => ({
             host: HOST, active: active(), enabled: config.enabled, offHost: hostOff(),
-            offHosts: config.offHosts.slice(), fullscreen: !!(document.fullscreenElement || document.webkitFullscreenElement),
+            blacklist: readBL(), whitelist: readWL(),
+            fullscreen: !!(document.fullscreenElement || document.webkitFullscreenElement),
             password: !!document.querySelector('input[type="password"]'),
             player: curPlayer ? (curPlayer.tagName + '.' + String(curPlayer.className).slice(0, 40)) : null,
             lastErr: window.__dvmfLastErr || null, cfg: JSON.parse(JSON.stringify(config)),

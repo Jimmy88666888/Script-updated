@@ -211,5 +211,14 @@ git commit -am "chore: sync upstream"
 
 ## 许可与版权
 
-- 本仓库自身的工具、文档与安装页（`tools/`、`docs/`、`README.md`、`.github/`、`LICENSE`）以 **MIT** 授权。
-- 每个脚本的版权与许可**归原作者所有**，文件内的 `@author`、`@license`、`@copyright` 与原始头部均原样保留；`Local/`、`Author/` 内的第三方脚本不在本仓库 MIT 授权范围内。
+- 本仓库自身的工具、文档与安装页（`tools/`、`docs/`、`README.md`、`.github/`、`LICENSE`）以 **MIT** 授权，全文见根目录 [`LICENSE`](LICENSE)（MIT License, Copyright (c) 2026 Jimmy88666888）。
+- `Local/` 下由本仓库维护的脚本同样以 **MIT** 授权，每个文件头部都带齐三行元数据：
+
+  ```js
+  // @author       Jackson Smith
+  // @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)
+  // @license      MIT
+  ```
+
+- `Author/` 收录的第三方脚本版权与许可**归原作者所有**，其 `@author`、`@license`、`@copyright` 与原始头部一律原样保留，不在本仓库 MIT 授权范围内；引用或再分发前请核对上游许可。
+- 使用这些脚本即表示你自行承担风险：脚本只在本机浏览器里改页面样式与交互，不做数据回传；涉及影视站点的页面结构、DRM 与会员权益，仍以各站点用户协议为准。

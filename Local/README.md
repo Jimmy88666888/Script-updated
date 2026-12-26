@@ -6,8 +6,8 @@ This folder holds my personal Tampermonkey userscripts. Every script must follow
 
 ## 规则 / Rules
 
-1. **脚本头信息 / Header fields**：必须包含 `@name` 与中英双语名称（`@name:en`，或英文 `@name` 搭配 `@name:zh-CN`）、`@description` 与中英双语说明（`@description:en` 或 `@description:zh-CN`）、`@author`、`@version`、`@icon`。PC 版与手机版成对维护，手机版由电脑版同源生成。
-   Every script must declare `@name` plus a Chinese/English name pair, `@description` plus a Chinese/English description pair, `@author`, `@version` and `@icon`. Desktop and mobile builds are maintained as a pair; the mobile build is generated from the desktop source.
+1. **脚本头信息 / Header fields**：必须包含 `@name` 与中英双语名称（`@name:en`，或英文 `@name` 搭配 `@name:zh-CN`）、`@description` 与中英双语说明（`@description:en` 或 `@description:zh-CN`）、`@author`、`@version`、`@icon`，以及版权与许可两项 `@copyright`、`@license`（统一 `MIT`，版权行 `Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)`）。PC 版与手机版成对维护，手机版由电脑版同源生成。
+   Every script must declare `@name` plus a Chinese/English name pair, `@description` plus a Chinese/English description pair, `@author`, `@version`, `@icon`, and the two legal fields `@copyright` and `@license` (`MIT` for all scripts here, copyright line `Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)`). Desktop and mobile builds are maintained as a pair; the mobile build is generated from the desktop source.
 2. **变动说明 / Changelog**：只保留最近 **5** 次，写在 `@changelog` 或头部注释块中；新增一条即删除最旧一条。
    Keep only the **5** most recent changelog entries (as `@changelog` lines or a header comment block); adding a new entry drops the oldest one.
 3. **双端版本号 / Version parity**：同一目录下电脑版与手机版各自独立编号，但同一支端的号段相邻递进（电脑版 `11.x`、手机版 `12.x` 这类分支段保持稳定）；只改一端时不动另一端的号，避免把两端强行对齐成同一个数字。
@@ -30,6 +30,7 @@ This folder holds my personal Tampermonkey userscripts. Every script must follow
 | 目录 Folder | 脚本 Script | 电脑版 PC | 手机版 Mobile |
 | --- | --- | --- | --- |
 | CloudLink | 云链解析 CloudLink | 11.3.1.1.0 | — |
+| desktop-video-mobile-fit | 电脑版视频站手机适配 | — | 12.1.0.4.0 |
 | LinkSwift-CloudLink | 云链直链助手 LinkSwift | — | 12.3.0.1.1 |
 | edge-dl | EdgeDL 下载接管 | 11.5.0.2.0 | 12.3.0.1.0 |
 | html5-video | HTML5 视频播放工具 | 111.5.1.11.2 | 112.7.4.9.1 |
@@ -41,8 +42,18 @@ This folder holds my personal Tampermonkey userscripts. Every script must follow
 | video-fullscreen-clock | 全屏时间显示 | 11.2.0.11.0 | 12.2.0.11.0 |
 | video-subtitle-adjust | 视频字幕外挂调节 | 11.6.1.4.3 | 12.7.0.4.3 |
 
-共 11 个脚本目录、20 个脚本文件（edge-dl 另有 `tools/` 本地助手，不参与清单）。
+共 12 个脚本目录、21 个脚本文件（edge-dl 另有 `tools/` 本地助手，不参与清单）。
 
 安装 / Install：raw 直链
 `https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/<目录>/<脚本文件>`
 在线安装页 / Install page：<https://jimmy88666888.github.io/Script-updated/>　仓库 / Repo：<https://github.com/Jimmy88666888/Script-updated>
+
+## 版权与许可 / Copyright & License
+
+本目录下的脚本均为本仓库自建并维护，以 **MIT** 授权，完整许可文本见仓库根目录 [`../LICENSE`](../LICENSE)。
+
+- 每个脚本头部统一带 `// @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)` 与 `// @license      MIT` 两行，与 `@author` 相邻，别删、别改成本地化写法。
+- 转载、二次分发或打包发布时，须保留上述两行与 `LICENSE` 全文；修改后再分发同样按 MIT 授权。
+- 商店收录的第三方脚本（`Author/`）不适用本目录的 MIT 授权，版权与许可归各自原作者，头部一律原样保留。
+
+Scripts in this folder are built and maintained here and licensed under **MIT**; see [`../LICENSE`](../LICENSE). Every header keeps `@copyright` (Copyright (c) 2026 Jimmy88666888) and `@license MIT` next to `@author`; redistributions must keep both lines and the full license text. Third-party scripts under `Author/` are excluded and keep their original terms.
