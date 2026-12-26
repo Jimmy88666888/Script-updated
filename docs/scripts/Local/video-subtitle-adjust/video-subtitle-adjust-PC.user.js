@@ -4,7 +4,7 @@
 // @name:en      🖥️ Subtitle Adjuster (Desktop)
 // @name:fr      🖥️ Réglage des sous-titres vidéo (version PC)
 // @namespace    local.edge-userscripts/video-subtitle-adjust
-// @version      11.6.1.4.3
+// @version      11.6.1.4.4
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
 // @changelog   2026-12-25 11.6.1.4.3 修复 tv.cctv.com 点全屏瞬间退回：央视网（cctv/cntv）不再包装全屏 API

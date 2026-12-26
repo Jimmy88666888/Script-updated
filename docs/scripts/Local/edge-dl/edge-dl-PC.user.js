@@ -4,7 +4,7 @@
 // @name:zh-CN   🖥️ EdgeDL 下载接管（电脑版）
 // @name:fr      🖥️ EdgeDL Gestionnaire de téléchargements (ordinateur)
 // @namespace    local.edge-userscripts/edge-dl
-// @version      11.5.0.2.0
+// @version      11.5.0.2.1
 // @description  让 Windows 上的 Edge/Chrome 把下载任务交给 Mister Download Manager / IDM / aria2 / BitComet，并嗅探页面媒体、图片悬浮下载、调用 yt-dlp 解析页面视频、推送本机播放器，同时回传下载进度。3.0.0 起更名「EdgeDL 下载接管（电脑版）」，与手机版共用 3.x 版本线。
 // @description:en  Hand downloads in Edge/Chrome over to Mister Download Manager / IDM / aria2 / BitComet, sniff page media, floating image download, resolve page videos via yt-dlp and push to a local player.
 // @description:fr  Confie les telechargements d'Edge/Chrome a Mister Download Manager / IDM / aria2 / BitComet, detecte les medias de la page, telecharge les images en flottant, analyse les videos via yt-dlp et les envoie au lecteur local, avec retour de progression.
