@@ -2,7 +2,7 @@
 // @name         📱 电脑版视频站手机适配
 // @name:zh-CN   📱 电脑版视频站手机适配
 // @name:en      📱 Desktop Video Sites Fit Mobile
-// @version      12.1.0.1.0
+// @version      12.1.0.2.0
 // @updateURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/desktop-video-mobile-fit/desktop-video-mobile-fit-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/desktop-video-mobile-fit/desktop-video-mobile-fit-mobile.user.js
 // @description  在手机上打开爱奇艺、腾讯视频、优酷、芒果TV、哔哩哔哩等电脑版页面时，自动补齐 viewport、把播放器铺满屏宽并吸顶、隐藏推荐侧栏与广告浮层，附可关闭的悬浮面板；不影响站点自身全屏
@@ -24,6 +24,7 @@
 /* 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12）；B 为脚本大变动次数；
  * C 为同一大变动内的补丁数；D 为小变动次数；E 为同一小变动内的补丁数，逐段十进制递进。
  * 改动记录规则：@changelog 只保留最近 5 条主要改动，新增一条即删除最旧一条。
+ * @changelog   2026-12-25 12.1.0.2.0 修复吸顶在部分站点失效：不再给 body 加 overflow（否则 body 变滚动容器，sticky 不跟手），横向裁剪只留在 html 上；腾讯页布局补 padding 归零
  * @changelog   2026-12-25 12.1.0.1.0 适配 v.qq.com 2026 新版播放页：摊平 .video-detail-layout 两栏、隐藏 350px 右栏、播放器盒子改用 .container-player 并让其内部绝对定位层铺满；新增站点专属 CSS 通道
  * @changelog   2026-12-25 12.1.0.0.0 首个版本：桌面版视频站在手机上自适应（viewport 补齐、播放器满宽吸顶、右侧推荐栏与广告浮层隐藏、页面缩放），支持爱奇艺/腾讯视频/优酷/芒果TV/哔哩哔哩/搜狐视频/乐视/PPTV/央视网/YouTube 与通用兜底，悬浮面板可调，播放器全屏交给站点本身
  */
@@ -74,7 +75,7 @@
             side: ['.page-content__right', '[class*="page-content__right" i]'],
             extra: ['[class*="txp_download" i]', '[class*="app_download" i]', '#login_win'],
             css: [
-                'html[data-dvmf] .video-detail-layout { display: block !important; width: 100% !important; max-width: 100vw !important; }',
+                'html[data-dvmf] .video-detail-layout { display: block !important; width: 100% !important; max-width: 100vw !important; padding: 0 !important; margin: 0 !important; }',
                 'html[data-dvmf] .page-content__left { width: 100% !important; max-width: 100vw !important; min-width: 0 !important; }',
                 'html[data-dvmf] .container-player { width: 100% !important; max-width: 100vw !important; height: var(--dvmf-h, 56.25vw) !important; }',
                 'html[data-dvmf] .main-player-wrapper, html[data-dvmf] #main-player { width: 100% !important; height: 100% !important; left: 0 !important; top: 0 !important; }',
@@ -229,9 +230,12 @@
 html[data-dvmf], html[data-dvmf] body {
     width: 100% !important;
     max-width: 100vw !important;
-    overflow-x: hidden !important;
     background: #000 !important;
 }
+/* 横向溢出只在 html 上裁掉；body 一旦 overflow != visible 就会变成滚动容器，
+   吸顶的播放器会以 body 为参照而“失效”（实测 v.qq.com 顶到 -816px 不跟手） */
+html[data-dvmf] { overflow-x: hidden !important; }
+html[data-dvmf] body { overflow: visible !important; }
 html[data-dvmf] body { margin: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
 html[data-dvmf] [data-dvmf-player] {
     width: 100vw !important;
