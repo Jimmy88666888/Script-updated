@@ -4,18 +4,17 @@
 // @name:en      📱 Multi-Engine Search (Mobile)
 // @name:fr      📱 Recherche multi-moteurs (mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      12.3.4.1.0
+// @version      12.3.4.1.1
 // @description  多引擎搜索（手机版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
 // @description:en  Multi-engine search (mobile): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
 // @description:fr  Recherche multi-moteurs (mobile) : envoie un mot-clé à Google / Bing / Baidu / Sogou / 360 / DuckDuckGo, moteurs personnalisés, blocage des publicités, surlignage des mots-clés, restauration des liens, blocage de domaines suspects, mode sombre, colonnes multiples et copie débloquée.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-26 12.3.4.1.1 面板「站点黑白名单」的当前站状态、白名单、黑名单三行收进折叠区：默认只显示一行「展开站点名单 · 白名单 N · 黑名单 M」，点开编辑，默认收起并记住状态，避免名单越长面板越长
 // @changelog   2026-12-25 12.3.4.1.0 新增「站点黑白名单」：白名单站点强制运行（跳过登录页与敏感站点闸门）、黑名单站点不做任何页面增强；面板可查看当前站状态并一键加入/移出，名单支持逗号或换行、子域与 *. 写法，随配置一起导出导入
 // @changelog   2026-12-24 12.3.4.0.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 12.3.3.0.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog   2026-12-24 12.3.2.0.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器原文
-// @changelog   2026-12-24 12.3.1.0.2 防点击劫持扫描排除播放器/视频控件层（video、audio 及控件/弹幕/字幕容器），播放器页不再断其点击并归还此前误标层，修复视频站原生播放条悬停不出现、点不动与出现慢
-// @changelog   2026-12-23 12.3.1.0.1 「拉黑本站」自定义颜色在深色/浅色/暖色等全部页面主题下强制生效（提高选择器优先级，避免主题 a/button 色覆盖）
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/multi-engine-search/multi-engine-search-mobile.user.js
 
@@ -4287,6 +4286,12 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     '.mes-btnrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
     '.mes-site-list{width:100%;box-sizing:border-box;min-height:58px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.5}',
     '.mes-site-state{font-size:12px;line-height:1.7;color:#8a93a4;word-break:break-all}',
+  '.mes-fold{margin:6px 0 2px}',
+  '.mes-fold-head{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(255,255,255,.14);border-radius:8px;cursor:pointer;user-select:none;font-size:13px;color:#d7dde8}',
+  '.mes-fold-head:hover{border-color:rgba(255,255,255,.28)}',
+  '.mes-fold-arw{flex:none;opacity:.85;font-size:11px}',
+  '.mes-fold-cnt{flex:1;min-width:0;text-align:right;opacity:.6;font-weight:400;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '.mes-fold-body{margin-top:6px}',
     '.mes-site-state b{color:#d7dde8;font-weight:600}',
     '.mes-btn-mini{height:26px;padding:0 10px;font-size:11px}',
     '.mes-file{max-width:100%;font-size:11px;color:#8b93a5}',
@@ -5032,6 +5037,38 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     siteBtnDel.addEventListener('click', function () { sitePick(''); });
     siteStatRefresh();
 
+    /* 名单列表太长：做成点标题展开的折叠区（默认收起，记住上次状态） */
+    function siteFoldWrap(children) {
+      var opened = false;
+      try { opened = GM_getValue('mes_site_fold', false) === true; } catch (e) {}
+      var arrow = el('span', { class: 'mes-fold-arw', text: opened ? '\u25be' : '\u25b8' });
+      var cnt = el('small', { class: 'mes-fold-cnt' });
+      var countText = function () {
+        cnt.textContent = L('白名单 ' + (cfg.siteWl || []).length + ' · 黑名单 ' + (cfg.siteBl || []).length,
+          'allow ' + (cfg.siteWl || []).length + ' · block ' + (cfg.siteBl || []).length,
+          'blanche ' + (cfg.siteWl || []).length + ' · noire ' + (cfg.siteBl || []).length);
+      };
+      countText();
+      var head = el('div', { class: 'mes-fold-head' }, [
+        arrow,
+        el('span', { class: 'mes-fold-t', text: L('展开站点名单', 'Show site lists', 'Voir les listes de sites') }),
+        cnt
+      ]);
+      var body = el('div', { class: 'mes-fold-body' }, children);
+      var apply = function (open) {
+        body.style.display = open ? '' : 'none';
+        arrow.textContent = open ? '\u25be' : '\u25b8';
+      };
+      apply(opened);
+      head.addEventListener('click', function () {
+        var nx = body.style.display === 'none';
+        countText();
+        apply(nx);
+        try { GM_setValue('mes_site_fold', nx); } catch (e) {}
+      });
+      return el('div', { class: 'mes-fold' }, [head, body]);
+    }
+
     var kwInput = el('input', {
       class: 'mes-input mes-url-in',
       type: 'text',
@@ -5656,6 +5693,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       row('聚合条数', '每个引擎最多取多少条', limit),
       row('恢复默认', '重置设置（保留自定义引擎）', reset),
       el('div', { class: 'mes-sec', text: L('站点黑白名单', 'Site allow / block list', 'Listes de sites') }),
+      siteFoldWrap([
       el('div', { class: 'mes-row' }, [
         el('div', { class: 'mes-row-t', text: L('当前站点', 'Current site', 'Site actuel') }, el('small', {
           text: L('白名单=强制运行（登录页/敏感站点闸门也跳过）；黑名单=页面增强全停，只留菜单入口',
@@ -5682,6 +5720,7 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
             'Aucune amélioration, bouton flottant masqué ; raccourci et menu ouvrent encore le panneau')
         })),
         el('div', { class: 'mes-blk' }, [siteBlArea])
+      ])
       ]),
       el('div', { class: 'mes-sec', text: '外观' }),
       row('页面主题', '暗黑/暖色/浅色，仅作用于搜索结果页', themeSel),
