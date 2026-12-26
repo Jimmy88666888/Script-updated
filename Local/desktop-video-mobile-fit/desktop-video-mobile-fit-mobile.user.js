@@ -2,7 +2,7 @@
 // @name         📱 电脑版视频站手机适配
 // @name:zh-CN   📱 电脑版视频站手机适配
 // @name:en      📱 Desktop Video Sites Fit Mobile
-// @version      12.1.0.2.0
+// @version      12.1.0.3.0
 // @updateURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/desktop-video-mobile-fit/desktop-video-mobile-fit-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/desktop-video-mobile-fit/desktop-video-mobile-fit-mobile.user.js
 // @description  在手机上打开爱奇艺、腾讯视频、优酷、芒果TV、哔哩哔哩等电脑版页面时，自动补齐 viewport、把播放器铺满屏宽并吸顶、隐藏推荐侧栏与广告浮层，附可关闭的悬浮面板；不影响站点自身全屏
@@ -24,6 +24,7 @@
 /* 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12）；B 为脚本大变动次数；
  * C 为同一大变动内的补丁数；D 为小变动次数；E 为同一小变动内的补丁数，逐段十进制递进。
  * 改动记录规则：@changelog 只保留最近 5 条主要改动，新增一条即删除最旧一条。
+ * @changelog   2026-12-25 12.1.0.3.0 适配爱奇艺现版播放页（/v_xxx.html）：老选择器 #flashbox/.qy-player-container 已被 iqp-player 体系取代，改用 .iqp-player + 隐藏 #areaRight 右栏；因该站整条布局链已是百分比内联样式，只豁免通用高度、不抢改宽高
  * @changelog   2026-12-25 12.1.0.2.0 修复吸顶在部分站点失效：不再给 body 加 overflow（否则 body 变滚动容器，sticky 不跟手），横向裁剪只留在 html 上；腾讯页布局补 padding 归零
  * @changelog   2026-12-25 12.1.0.1.0 适配 v.qq.com 2026 新版播放页：摊平 .video-detail-layout 两栏、隐藏 350px 右栏、播放器盒子改用 .container-player 并让其内部绝对定位层铺满；新增站点专属 CSS 通道
  * @changelog   2026-12-25 12.1.0.0.0 首个版本：桌面版视频站在手机上自适应（viewport 补齐、播放器满宽吸顶、右侧推荐栏与广告浮层隐藏、页面缩放），支持爱奇艺/腾讯视频/优酷/芒果TV/哔哩哔哩/搜狐视频/乐视/PPTV/央视网/YouTube 与通用兜底，悬浮面板可调，播放器全屏交给站点本身
@@ -68,11 +69,12 @@
             player: ['.iqp-player', '#outlayer', '.iqp-player-videolayer', '[class*="iqp-player" i]', '#flashbox'],
             side: ['#areaRight', '[class*="qy-player-side" i]', '[class*="sideRecommend" i]'],
             extra: ['[class*="downloadApp" i]', '[class*="appGuide" i]', '[class*="pc-bridge" i]'],
+            // 不要在这里改宽度/高度：整条链的内联样式已经是 flex:1 / 100% / inset:0，
+            // 用 !important 去改宽度会和站点自己的尺寸计算互相拉扯（实测会把渲染进程卡死），
+            // 藏掉 #areaRight 后左栏自己就占满整屏了。这里只把“通用 56.25vw 高度”这一条豁免掉，
+            // 让爱奇艺维持它自己的“播放器撑满整块面板”模型。
             css: [
-                // 爱奇艺自己是“播放器撑满整块面板”的模型，别用通用的 56.25vw 去压扁它
-                'html[data-dvmf] #areaLeftContainer { width: 100% !important; min-width: 0 !important; }',
                 'html[data-dvmf][data-dvmf-fit] .iqp-player { height: 100% !important; max-height: none !important; }',
-                'html[data-dvmf] .iqp-player-videolayer { width: 100% !important; }',
             ].join('\n'),
         },
         {
