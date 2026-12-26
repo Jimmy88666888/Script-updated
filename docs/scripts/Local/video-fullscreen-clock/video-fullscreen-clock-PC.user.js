@@ -4,12 +4,13 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.11.1
+// @version      11.2.0.11.2
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-26 11.2.0.11.2 修复全屏后时间条「两层重叠」：全屏时只让主视频（全屏元素里的视频 / 面积最大且正在播放的那个）显示时间条，其余 <video>（预加载、广告、列表页残留）的条一律隐藏——全屏条是 position:fixed 铺满视口，多个 video 一起挂进全屏宿主就会叠成多层；同时全屏（含站点自带网页全屏）时隐藏网页悬浮时钟，避免和全屏时间条叠在一起
 // @changelog   2026-12-24 11.2.0.11.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 11.2.0.10.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog   2026-12-24 11.2.0.9.0 云存储新增「诊断」：一键按 地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在会自动补建；上传失败的提示带上服务器返回的原文
@@ -3201,6 +3202,40 @@
     }
 
     // 改变时间标签样式
+    // v11.2.0.11.2：全屏时只让「主视频」显示时间条。
+    // 全屏时间条是 position:fixed 铺满视口，页面上若同时存在多个 <video>（预加载、广告、列表页残留、内嵌小窗），
+    // 它们的条会被一起挂进全屏宿主，在同一个固定坐标上叠成两层甚至多层时间。
+    function vfcVisibleVideo(el) {
+        if (!el || !el.isConnected) return false;
+        var r = el.getBoundingClientRect();
+        return r.width >= 2 && r.height >= 2;
+    }
+    function vfcBiggestVideo(list) {
+        var best = null, bestScore = -1;
+        for (var i = 0; i < list.length; i++) {
+            var el = list[i];
+            if (!vfcVisibleVideo(el)) continue;
+            var r = el.getBoundingClientRect();
+            var score = r.width * r.height * (el.paused ? 1 : 1.5);
+            if (score > bestScore) { bestScore = score; best = el; }
+        }
+        return best;
+    }
+    function vfcMainVideo() {
+        try {
+            var fsEl = document.fullscreenElement || document.webkitFullscreenElement
+                || document.mozFullScreenElement || document.msFullscreenElement;
+            if (fsEl) {
+                if (fsEl.tagName === "VIDEO") return fsEl;
+                if (fsEl.getElementsByTagName) {
+                    var inFs = Array.prototype.slice.call(fsEl.getElementsByTagName("video"));
+                    if (inFs.length) return vfcBiggestVideo(inFs) || inFs[0];
+                }
+            }
+        } catch (e) {}
+        return vfcBiggestVideo(Array.prototype.slice.call(document.getElementsByTagName("video")));
+    }
+
     function changeTag(element) {
         // 只用 video 自己的时间条：同一容器里有多个 video（预览小窗、列表页）时，
         // 原来退回 querySelector(".timer") 会拿到别人的时间条，位置就错位了
@@ -3219,6 +3254,14 @@
             return;
         }
         const fs = !!clockFs();
+        // v11.2.0.11.2：全屏时只留主视频那一条，避免多个 video 的时间条在全屏宿主里重叠成多层
+        if (fs) {
+            const mainVideo = vfcMainVideo();
+            if (mainVideo && element !== mainVideo) {
+                if (timeBar.style.display !== "none") timeBar.style.display = "none";
+                return;
+            }
+        }
         // 太小的视频（缩略图、预览窗等）不显示；全屏态放行（尺寸可能瞬间为 0）
         if (!fs && (element.offsetWidth < 160 || element.offsetHeight < 90)) {
             if (timeBar.style.display !== "none") timeBar.style.display = "none";
@@ -4376,7 +4419,8 @@
         if (!document.body) return;
         // v11.2.0.6.0：显示与否只看「网页也显示时钟」勾选框，不再因页面有视频、全屏、短视频站而隐藏；
         // 只保留技术性条件：手动「隐藏时间条」、画中画（页面里本来没有画面）、设置窗口打开
-        if (!webClock || hideTimeBar || isPipActive() || document.getElementById("vt-setting-shadow")) {
+        // v11.2.0.11.2：全屏（含站点自带网页全屏）时全屏时间条已经显示时间，网页悬浮时钟再显示就会叠成两层
+        if (!webClock || hideTimeBar || isPipActive() || isFullscreen() || document.getElementById("vt-setting-shadow")) {
             if (pageClock) pageClock.style.display = "none";
             return;
         }
