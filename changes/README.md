@@ -3,10 +3,12 @@
 每个脚本每次提交，都会与「上一旧版」做逐行对照，记录新增 / 削减 / 改写了哪些内容、落在哪个函数或区块。
 生成器：`tools/gen-changelog.mjs`（`auto-push.ps1` 每次提交前自动调用；也可手动 `node tools/gen-changelog.mjs --init` 回填）。
 
-共 40 条记录，按时间倒序：
+共 42 条记录，按时间倒序：
 
 | 时间 | 脚本 | 版本 | + 行 | − 行 | 改动块 | 详情 |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 22:59 | multi-engine-search | `11.3.4.0.1` → `11.3.4.1.0` | 196 | 4 | 13 | [查看](2026-12-25/11.3.4.1.0-multi-engine-search.md) |
+| 2026-12-25 22:59 | multi-engine-search-mobile | `12.3.4.0.1` → `12.3.4.1.0` | 196 | 4 | 13 | [查看](2026-12-25/12.3.4.1.0-multi-engine-search-mobile.md) |
 | 2026-12-25 21:35 | desktop-video-mobile-fit-mobile | `12.1.0.2.0` → `12.1.0.2.0` | 14 | 3 | 1 | [查看](2026-12-25/12.1.0.2.0-desktop-video-mobile-fit-mobile.md) |
 | 2026-12-25 20:02 | desktop-video-mobile-fit-mobile | `12.1.0.0.0` → `12.1.0.1.0` | 14 | 7 | 4 | [查看](2026-12-25/12.1.0.1.0-desktop-video-mobile-fit-mobile.md) |
 | 2026-12-25 20:01 | desktop-video-mobile-fit-mobile | `12.1.0.0.0` → `12.1.0.0.0` | 15 | 3 | 1 | [查看](2026-12-25/12.1.0.0.0-desktop-video-mobile-fit-mobile.md) |

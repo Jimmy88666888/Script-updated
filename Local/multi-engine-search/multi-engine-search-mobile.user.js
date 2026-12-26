@@ -4,12 +4,13 @@
 // @name:en      📱 Multi-Engine Search (Mobile)
 // @name:fr      📱 Recherche multi-moteurs (mobile)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      12.3.4.0.1
+// @version      12.3.4.1.0
 // @description  多引擎搜索（手机版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
 // @description:en  Multi-engine search (mobile): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
 // @description:fr  Recherche multi-moteurs (mobile) : envoie un mot-clé à Google / Bing / Baidu / Sogou / 360 / DuckDuckGo, moteurs personnalisés, blocage des publicités, surlignage des mots-clés, restauration des liens, blocage de domaines suspects, mode sombre, colonnes multiples et copie débloquée.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-25 12.3.4.1.0 新增「站点黑白名单」：白名单站点强制运行（跳过登录页与敏感站点闸门）、黑名单站点不做任何页面增强；面板可查看当前站状态并一键加入/移出，名单支持逗号或换行、子域与 *. 写法，随配置一起导出导入
 // @changelog   2026-12-24 12.3.4.0.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 12.3.3.0.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog   2026-12-24 12.3.2.0.0 云存储新增「诊断」：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动补建；上传/恢复失败提示带上服务器原文
@@ -306,6 +307,8 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     riskFilter: true,    // 拦截可疑域名结果
     riskDomains: [],     // 自定义黑名单
     riskAllow: [],       // 白名单放行
+    siteWl: [],          // 站点白名单：这些站点强制运行（跳过登录页/敏感站点闸门）
+    siteBl: [],          // 站点黑名单：这些站点不注入任何页面增强，只留面板与菜单入口
     freeCopy: true,      // 解除复制限制
     lang: 'zh',          // zh | en | fr（真源是 mes-lang，这里只同步一下）
     favicon: true,       // 结果前显示网站图标
@@ -1837,6 +1840,68 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       if (host === d || host.slice(-(d.length + 1)) === '.' + d) return true;
     }
     return false;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 站点黑白名单：决定脚本在哪些站点运行
+   *   白名单 → 强制运行（跳过敏感站点 / 登录页闸门）
+   *   黑名单 → 不注入任何页面增强，只保留面板与脚本菜单，便于随时移出
+   *   两者都不命中 → 走原来的默认判定
+   * ------------------------------------------------------------------ */
+  function siteHost() {
+    try {
+      return String(location.hostname || '').toLowerCase();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // 站点名单输入：在域名规则之外，额外允许 IP 直连与 localhost
+  function parseSiteInput(s) {
+    var out = parseDomainInput(s);
+    String(s || '').split(/[\s,，、;；]+/).forEach(function (d) {
+      var h = d.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^\*?\./, '').replace(/:\d+$/, '');
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h === 'localhost') out.push(h);
+    });
+    var seen = {};
+    return out.filter(function (d) {
+      if (!d || seen[d]) return false;
+      seen[d] = 1;
+      return true;
+    });
+  }
+
+  function inSiteWhite() {
+    try { return !!cfg && inDomainList(siteHost(), cfg.siteWl); } catch (e) { return false; }
+  }
+  function inSiteBlack() {
+    try { return !!cfg && inDomainList(siteHost(), cfg.siteBl); } catch (e) { return false; }
+  }
+  function siteListState() {
+    if (inSiteBlack()) return 'bl';
+    if (inSiteWhite()) return 'wl';
+    return '';
+  }
+  function setSiteList(which) {
+    var h = siteHost();
+    if (!h) return false;
+    if (!Array.isArray(cfg.siteWl)) cfg.siteWl = [];
+    if (!Array.isArray(cfg.siteBl)) cfg.siteBl = [];
+    cfg.siteWl = cfg.siteWl.filter(function (d) { return d !== h; });
+    cfg.siteBl = cfg.siteBl.filter(function (d) { return d !== h; });
+    if (which === 'wl') cfg.siteWl.push(h);
+    if (which === 'bl') cfg.siteBl.push(h);
+    saveCfg();
+    return true;
+  }
+  // 菜单 / 面板共用：同一名单再点一次即移出
+  function siteToggle(which) {
+    var cur = siteListState();
+    setSiteList(cur === which ? '' : which);
+    var st = siteListState();
+    toast(st === 'wl' ? L('本站已加入白名单，刷新后生效', 'Allowlisted — refresh to apply', 'Liste blanche — actualiser pour appliquer')
+      : st === 'bl' ? L('本站已加入黑名单，刷新后生效', 'Blocklisted — refresh to apply', 'Liste noire — actualiser pour appliquer')
+        : L('本站已移出名单，刷新后生效', 'Removed from lists — refresh to apply', 'Retiré des listes — actualiser pour appliquer'));
   }
 
   // 返回拦截原因；空字符串表示放行
@@ -3829,6 +3894,8 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     cfg.syncPass = keepPass;
     cfg.syncUser = keepUser;
     if (!Array.isArray(cfg.blockSubs)) cfg.blockSubs = [];
+    if (!Array.isArray(cfg.siteWl)) cfg.siteWl = [];
+    if (!Array.isArray(cfg.siteBl)) cfg.siteBl = [];
     if (!Array.isArray(cfg.custom)) cfg.custom = [];
     if (!Array.isArray(cfg.active)) cfg.active = DEFAULTS.active.slice();
     if (normalizeLang(cfg.lang)) setLang(cfg.lang);
@@ -4218,6 +4285,9 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     '.mes-blk .mes-input{width:100%;height:auto;min-height:62px;padding:8px 10px;font:12px/1.6 ui-monospace,Consolas,"Microsoft YaHei",monospace;resize:vertical;box-sizing:border-box}',
     '.mes-blk .mes-btn{align-self:flex-start;height:26px;font-size:11px;padding:0 10px}',
     '.mes-btnrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
+    '.mes-site-list{width:100%;box-sizing:border-box;min-height:58px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.5}',
+    '.mes-site-state{font-size:12px;line-height:1.7;color:#8a93a4;word-break:break-all}',
+    '.mes-site-state b{color:#d7dde8;font-weight:600}',
     '.mes-btn-mini{height:26px;padding:0 10px;font-size:11px}',
     '.mes-file{max-width:100%;font-size:11px;color:#8b93a5}',
     '.mes-hl-pick{display:flex;align-items:center;gap:6px}',
@@ -4269,6 +4339,8 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     ':host(.mes-light) .mes-btn{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.12);color:#202124}',
     ':host(.mes-light) .mes-btn:hover{background:rgba(0,0,0,.09)}',
     ':host(.mes-light) .mes-status,:host(.mes-light) .mes-note{color:#5f6368}',
+    ':host(.mes-light) .mes-site-state{color:#6b7280}',
+    ':host(.mes-light) .mes-site-state b{color:#1f2430}',
     ':host(.mes-light) .mes-pill{color:#5f6368;border-color:rgba(0,0,0,.14)}',
     ':host(.mes-light) .mes-item{background:rgba(0,0,0,.035)}',
     ':host(.mes-light) .mes-item:hover{background:rgba(0,0,0,.06);border-color:rgba(26,86,214,.3)}',
@@ -4401,7 +4473,8 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
 
   function applyFab() {
     if (!ui) return;
-    var show = cfg.panelOn !== false && (cfg.showFab === 'all' || (cfg.showFab === 'serp' && !!serp));
+    var show = cfg.panelOn !== false && !inSiteBlack() &&
+      (cfg.showFab === 'all' || (cfg.showFab === 'serp' && !!serp));
     ui.fab.style.display = show ? 'flex' : 'none';
   }
 
@@ -4474,6 +4547,21 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
         syncPanelMenu();
         toast(cfg.railOn ? L('侧边页码已开启', 'Side pager enabled') : L('侧边页码已关闭', 'Side pager disabled'));
       }
+    );
+    var siteSt = siteListState();
+    setMenuCommand(
+      'mes-site-wl',
+      siteSt === 'wl'
+        ? L('本站移出白名单', 'Remove site from allowlist', 'Retirer ce site de la liste blanche')
+        : L('本站加入白名单', 'Add site to allowlist', 'Ajouter ce site à la liste blanche'),
+      function () { siteToggle('wl'); installMenuCommands(); syncPanelMenu(); }
+    );
+    setMenuCommand(
+      'mes-site-bl',
+      siteSt === 'bl'
+        ? L('本站移出黑名单', 'Remove site from blocklist', 'Retirer ce site de la liste noire')
+        : L('本站加入黑名单', 'Add site to blocklist', 'Ajouter ce site à la liste noire'),
+      function () { siteToggle('bl'); installMenuCommands(); syncPanelMenu(); }
     );
   }
 
@@ -4882,6 +4970,67 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       saveCfg();
       applySerpFeatures();
     });
+
+    /* ---------------- 站点黑白名单（决定脚本在哪些站点运行） ---------------- */
+    var siteWlArea = el('textarea', {
+      class: 'mes-input mes-site-list',
+      rows: '3',
+      spellcheck: 'false',
+      placeholder: 'www.baidu.com\n*.zhihu.com'
+    });
+    siteWlArea.value = (cfg.siteWl || []).join('\n');
+    siteWlArea.addEventListener('change', function () {
+      cfg.siteWl = parseSiteInput(siteWlArea.value);
+      siteWlArea.value = cfg.siteWl.join('\n');
+      saveCfg();
+      siteStatRefresh();
+    });
+
+    var siteBlArea = el('textarea', {
+      class: 'mes-input mes-site-list',
+      rows: '3',
+      spellcheck: 'false',
+      placeholder: 'example.com\n*.ads-site.net'
+    });
+    siteBlArea.value = (cfg.siteBl || []).join('\n');
+    siteBlArea.addEventListener('change', function () {
+      cfg.siteBl = parseSiteInput(siteBlArea.value);
+      siteBlArea.value = cfg.siteBl.join('\n');
+      saveCfg();
+      siteStatRefresh();
+    });
+
+    var siteStat = el('div', { class: 'mes-site-state' });
+    var siteBtnWl = el('button', { class: 'mes-btn', type: 'button', text: L('加入白名单', 'Allowlist', 'Liste blanche') });
+    var siteBtnBl = el('button', { class: 'mes-btn', type: 'button', text: L('加入黑名单', 'Blocklist', 'Liste noire') });
+    var siteBtnDel = el('button', { class: 'mes-btn', type: 'button', text: L('移出名单', 'Remove', 'Retirer') });
+
+    function siteStatRefresh() {
+      siteStat.textContent = '';
+      var st = siteListState();
+      siteStat.appendChild(el('b', { text: siteHost() || L('未知站点', 'unknown host', 'hôte inconnu') }));
+      siteStat.appendChild(el('span', {
+        text: ' · ' + (st === 'wl' ? L('白名单 · 强制运行', 'allowlist · forced on', 'liste blanche · forcé')
+          : st === 'bl' ? L('黑名单 · 增强已停用', 'blocklist · enhancements off', 'liste noire · améliorations coupées')
+            : L('未列入 · 按默认规则', 'not listed · default rules', 'non listé · règles par défaut')) +
+          ' · ' + L('白名单 ', 'allowlisted ', 'blanche ') + (cfg.siteWl || []).length +
+          ' / ' + L('黑名单 ', 'blocklisted ', 'noire ') + (cfg.siteBl || []).length
+      }));
+      siteBtnDel.style.display = st ? '' : 'none';
+    }
+
+    function sitePick(which) {
+      var before = siteListState();
+      siteToggle(which);
+      siteStatRefresh();
+      var after = siteListState();
+      // 当前页的生效状态变了才刷新，否则只更新面板
+      if (before !== after) setTimeout(function () { try { location.reload(); } catch (e) {} }, 700);
+    }
+    siteBtnWl.addEventListener('click', function () { sitePick('wl'); });
+    siteBtnBl.addEventListener('click', function () { sitePick('bl'); });
+    siteBtnDel.addEventListener('click', function () { sitePick(''); });
+    siteStatRefresh();
 
     var kwInput = el('input', {
       class: 'mes-input mes-url-in',
@@ -5506,6 +5655,34 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       row('快捷键组合', '点一下后按组合键即可改写', keyInput),
       row('聚合条数', '每个引擎最多取多少条', limit),
       row('恢复默认', '重置设置（保留自定义引擎）', reset),
+      el('div', { class: 'mes-sec', text: L('站点黑白名单', 'Site allow / block list', 'Listes de sites') }),
+      el('div', { class: 'mes-row' }, [
+        el('div', { class: 'mes-row-t', text: L('当前站点', 'Current site', 'Site actuel') }, el('small', {
+          text: L('白名单=强制运行（登录页/敏感站点闸门也跳过）；黑名单=页面增强全停，只留菜单入口',
+            'Allowlist forces the script here (login & sensitive gates skipped); blocklist turns every page enhancement off, menu entries stay',
+            'Liste blanche : exécution forcée (portails de connexion ignorés) ; liste noire : améliorations coupées, menu conservé')
+        })),
+        el('div', { class: 'mes-blk' }, [
+          siteStat,
+          el('div', { class: 'mes-btnrow' }, [siteBtnWl, siteBtnBl, siteBtnDel])
+        ])
+      ]),
+      el('div', { class: 'mes-row' }, [
+        el('div', { class: 'mes-row-t', text: L('白名单', 'Allowlist', 'Liste blanche') }, el('small', {
+          text: L('逗号或换行分隔，支持子域与 *. 写法；命中的站点无论是否有登录框都运行',
+            'Comma or newline separated, subdomains and *. supported; listed sites always run',
+            'Séparés par virgule ou retour à la ligne, sous-domaines et *. acceptés')
+        })),
+        el('div', { class: 'mes-blk' }, [siteWlArea])
+      ]),
+      el('div', { class: 'mes-row' }, [
+        el('div', { class: 'mes-row-t', text: L('黑名单', 'Blocklist', 'Liste noire') }, el('small', {
+          text: L('命中的站点不做任何页面增强，悬浮按钮隐藏；快捷键与脚本菜单仍可唤起面板移出',
+            'Listed sites get no page enhancement and the floating button hides; hotkey and script menu still open the panel',
+            'Aucune amélioration, bouton flottant masqué ; raccourci et menu ouvrent encore le panneau')
+        })),
+        el('div', { class: 'mes-blk' }, [siteBlArea])
+      ]),
       el('div', { class: 'mes-sec', text: '外观' }),
       row('页面主题', '暗黑/暖色/浅色，仅作用于搜索结果页', themeSel),
       row('面板主题', '多引擎面板的深浅配色，标题栏 ◐ 也能切', panelThemeSel),
@@ -6565,6 +6742,8 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
   function shouldSkipPage() {
     try {
       if (!/^https?:$/.test(location.protocol)) return true;
+      if (inSiteWhite()) return false;   // 白名单：强制运行，跳过下面所有闸门
+      if (inSiteBlack()) return false;   // 黑名单：不整页退出，留着面板与菜单（增强在 init 里跳过）
       if (isSensitiveHost(location.hostname)) return true;
       if (SENSITIVE_PATH_RE.test(location.pathname)) return true;
       if (document.querySelector('input[type="password"]')) return true;
@@ -6670,10 +6849,21 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
     }
     hidePausedChip();
     if (shouldSkipPage()) return;
-    try { installProtections(); } catch (e) {}
-    if (autoDirectJump()) return;
+    var siteBlocked = inSiteBlack();
+    if (!siteBlocked) {
+      try { installProtections(); } catch (e) {}
+      if (autoDirectJump()) return;
+    }
     if (!buildUI()) return;
     installMenuCommands();
+    if (siteBlocked) {
+      // 黑名单站点：只留面板与菜单（快捷键可唤起），页面增强一律不做
+      document.addEventListener('keydown', onKeydown, true);
+      setStatus(L('本站已列入黑名单：页面增强全部停用，仅保留面板与菜单',
+        'Site is blocklisted: all page enhancements off, panel & menu only',
+        'Site en liste noire : améliorations désactivées, panneau et menu seuls'));
+      return;
+    }
     injectPageCss();
     applyUserCss();
     installCopyGuard();
@@ -6733,6 +6923,8 @@ var MP = __mkMPanel('mesearch', '多引擎搜索面板');
       matchBlock: matchBlock,
       directTarget: directTarget,
       inDomainList: inDomainList,
+      parseSiteInput: parseSiteInput,
+      siteListState: siteListState,
       config: cfg,
       I18N: I18N,
       I18N_PAIRS: I18N_PAIRS,
