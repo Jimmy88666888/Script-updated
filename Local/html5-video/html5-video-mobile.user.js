@@ -4,17 +4,17 @@
 // @name:en      📱 HTML5 Video Gestures
 // @name:fr      📱 Gestes vidéo HTML5 (mobile)
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.7.4.9.2
+// @version      112.7.4.10.0
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:en  A mobile browser touch gesture plugin for video sites. (PiP enhanced, sensitive pages restricted)
 // @description:fr  Extension de gestes tactiles pour navigateurs mobiles (image dans l'image renforcee), limitee aux sites video et excluant les fils sociaux, videos courtes, musique, forums, documents collaboratifs, e-mails, paiements et chats IA.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 112）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-25 112.7.4.10.0 取消「在进度条上单击 / 长按标片头片尾」与红线拖拽，进度条只用于查看；片头、片尾改为在菜单面板「剧集片头 / 片尾记录」里直接填时间（mm:ss / h:mm:ss / 秒数，留空即清除）
 // @changelog   2026-12-25 112.7.4.9.0 进度条可直接标片头片尾：单击定位；长按 / 右键弹菜单选「设为片头结束 / 设为片尾开始」；两条红色竖线可拖动微调
 // @changelog   2026-12-24 112.7.4.8.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 112.7.4.7.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog   2026-12-24 112.7.4.6.0 云存储新增「诊断」按钮：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动 MKCOL 补建；上传/恢复失败提示带上服务器原文，地址含中文自动编码
-// @changelog   2026-12-24 112.7.4.5.0 进度条上的片头 / 片尾标记点由纯黑改为大红（#FF0000），在黑色轨道和彩色进度上都看得清
 // @author       Jackson Smith
 // @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)
 // @license      MIT
@@ -494,7 +494,8 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 wlGroup: '视频站白名单（自定义）', wlTip: '门户/社交/电商等默认不跑；加到这里的域名强制启用（子域自动包含），可粘贴多行或用逗号分隔。',
                 wlAdd: '添加域名', wlAddCur: '加入当前站点', wlExport: '导出名单', wlImport: '导入名单', wlEmpty: '还没有添加站点', wlHere: '（本站）', wlDel: '删除', wlRemoved: '已移出白名单',
                 wlBad: '没有识别到有效域名', wlAdded: '已加入 {n} 个站点（刷新后生效）', wlExists: '这些站点已在名单里', wlEmptyList: '白名单为空', wlExportOk: '已导出 {n} 个站点', wlExportFail: '导出失败：{e}', wlReadFail: '读取文件失败',
-                seriesGroup: '剧集片头 / 片尾记录', seriesTip: '按剧名保存的片头结束 / 片尾开始时间，可单条清除。', seriesEmpty: '还没有剧集片头 / 片尾记录', seriesDel: '清除', seriesCleared: '已清除本条记录', lblIntro: '片头', lblOutro: '片尾',
+                seriesGroup: '剧集片头 / 片尾记录', seriesTip: '按剧名保存的片头结束 / 片尾开始时间，可单条清除；也可以直接填时间（mm:ss / h:mm:ss / 秒数，留空即清除）。',
+        timeIntro: '片头结束', timeOutro: '片尾开始', timeSave: '保存', timeBad: '时间格式不对，请填 mm:ss、h:mm:ss 或秒数', timeOk: '已保存', timeCleared: '已清除', seriesEmpty: '还没有剧集片头 / 片尾记录', seriesDel: '清除', seriesCleared: '已清除本条记录', lblIntro: '片头', lblOutro: '片尾',
                 cloudGroup: '☁️ 云存储（WebDAV）', cloudTip: '填支持 PUT 的 WebDAV 地址（坚果云 / Nextcloud 等），上传把本机设置打包推上去，从云恢复按同名键覆盖。口令只存本机，不进备份包。', cloudUrlPh: 'https://…/html5-video-mobile.json', cloudUserPh: '用户名', cloudPassPh: '口令 / 应用密码', cloudUp: '上传到云', cloudDown: '从云恢复', cloudDiag: '诊断', cloudDiagBusy: '诊断中…', cloudNeedUrl: '先填云存储地址', cloudBusy: '请求中…', cloudUpOk: '已上传 {n} 项设置', cloudDownOk: '已恢复 {n} 项，刷新页面后生效', cloudEmpty: '云端没有可恢复的设置', cloudBad: '云端不是本脚本的备份', cloudNet: '网络错误：检查地址 / 口令', cloudTimeout: '请求超时', cloudNoXhr: '当前浏览器不支持跨域请求'            },
             'en': {
                 switchSec: 'Mode: Sec', switchFrame: 'Mode: Frame', step: 'Step', fps: 'FPS',
@@ -525,7 +526,8 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 wlGroup: 'Video site whitelist (custom)', wlTip: 'Portals, social and shopping sites are skipped by default; domains added here are force-enabled (subdomains included). Paste multiple lines or separate them with commas.',
                 wlAdd: 'Add domain', wlAddCur: 'Add current site', wlExport: 'Export list', wlImport: 'Import list', wlEmpty: 'No site added yet', wlHere: ' (this site)', wlDel: 'Delete', wlRemoved: 'Removed from whitelist',
                 wlBad: 'No valid domain found', wlAdded: 'Added {n} site(s) (effective after reload)', wlExists: 'These sites are already listed', wlEmptyList: 'The whitelist is empty', wlExportOk: 'Exported {n} site(s)', wlExportFail: 'Export failed: {e}', wlReadFail: 'Failed to read the file',
-                seriesGroup: 'Series intro / outro records', seriesTip: 'Intro-end and outro-start times are saved per series name; you can delete them one by one.', seriesEmpty: 'No series intro / outro records yet', seriesDel: 'Clear', seriesCleared: 'Record cleared', lblIntro: 'Intro', lblOutro: 'Outro',
+                seriesGroup: 'Series intro / outro records', seriesTip: 'Intro-end and outro-start times are saved per series name and can be deleted one by one; you can also type them in (mm:ss / h:mm:ss / seconds, empty clears).',
+        timeIntro: 'Intro ends', timeOutro: 'Outro starts', timeSave: 'Save', timeBad: 'Invalid time — use mm:ss, h:mm:ss or seconds', timeOk: 'Saved', timeCleared: 'Cleared', seriesEmpty: 'No series intro / outro records yet', seriesDel: 'Clear', seriesCleared: 'Record cleared', lblIntro: 'Intro', lblOutro: 'Outro',
                 cloudGroup: '☁️ Cloud storage (WebDAV)', cloudTip: 'Paste a WebDAV URL that accepts PUT (Nutstore / Nextcloud etc.). Upload pushes all local settings; Restore overwrites the same keys. The password never leaves this device.', cloudUrlPh: 'https://.../html5-video-mobile.json', cloudUserPh: 'Username', cloudPassPh: 'Password / app password', cloudUp: 'Upload', cloudDown: 'Restore', cloudDiag: 'Diagnose', cloudDiagBusy: 'Diagnosing…', cloudNeedUrl: 'Enter the cloud URL first', cloudBusy: 'Requesting...', cloudUpOk: 'Uploaded {n} settings', cloudDownOk: 'Restored {n} settings, reload to apply', cloudEmpty: 'Nothing to restore in the cloud', cloudBad: 'The cloud file is not a backup of this script', cloudNet: 'Network error: check URL / password', cloudTimeout: 'Request timed out', cloudNoXhr: 'Cross-origin requests are not supported here'            },
             'fr': {
                 switchSec: 'Mode : secondes', switchFrame: 'Mode : images', step: 'Pas', fps: 'Images/s',
@@ -556,7 +558,7 @@ var MP = __mkMPanel('html5vid', 'HTML5 视频面板');
                 wlGroup: 'Liste blanche de sites vidéo (personnalisée)', wlTip: 'Les portails, réseaux sociaux et boutiques sont ignorés par défaut ; les domaines ajoutés ici sont activés de force (sous-domaines inclus). Collez plusieurs lignes ou séparez par des virgules.',
                 wlAdd: 'Ajouter le domaine', wlAddCur: 'Ajouter ce site', wlExport: 'Exporter la liste', wlImport: 'Importer la liste', wlEmpty: 'Aucun site ajouté', wlHere: ' (ce site)', wlDel: 'Supprimer', wlRemoved: 'Retiré de la liste blanche',
                 wlBad: 'Aucun domaine valide reconnu', wlAdded: '{n} site(s) ajouté(s) (effectif après rechargement)', wlExists: 'Ces sites sont déjà dans la liste', wlEmptyList: 'La liste blanche est vide', wlExportOk: '{n} site(s) exporté(s)', wlExportFail: 'Échec de l’export : {e}', wlReadFail: 'Échec de la lecture du fichier',
-                seriesGroup: 'Enregistrements générique début / fin', seriesTip: 'Les temps de fin de générique et de début de générique de fin sont enregistrés par nom de série ; supprimables un par un.', seriesEmpty: 'Aucun enregistrement générique pour l’instant', seriesDel: 'Effacer', seriesCleared: 'Enregistrement effacé', lblIntro: 'Générique', lblOutro: 'Générique fin',
+                timeIntro: 'Fin du générique', timeOutro: 'Début du générique de fin', timeSave: 'Enregistrer', timeBad: 'Temps invalide — utilisez mm:ss, h:mm:ss ou des secondes', timeOk: 'Enregistré', timeCleared: 'Effacé', seriesGroup: 'Enregistrements générique début / fin', seriesTip: 'Les temps de fin de générique et de début de générique de fin sont enregistrés par nom de série ; supprimables un par un.', seriesEmpty: 'Aucun enregistrement générique pour l’instant', seriesDel: 'Effacer', seriesCleared: 'Enregistrement effacé', lblIntro: 'Générique', lblOutro: 'Générique fin',
                 cloudGroup: '☁️ Stockage cloud (WebDAV)', cloudTip: 'Collez une URL WebDAV qui accepte PUT (Nutstore / Nextcloud...). Envoyer pousse tous les réglages locaux ; Restaurer écrase les mêmes clés. Le mot de passe reste sur cet appareil.', cloudUrlPh: 'https://.../html5-video-mobile.json', cloudUserPh: 'Identifiant', cloudPassPh: 'Mot de passe / mot de passe application', cloudUp: 'Envoyer', cloudDown: 'Restaurer', cloudDiag: 'Diagnostic', cloudDiagBusy: 'Diagnostic…', cloudNeedUrl: 'Renseignez d’abord l’URL du cloud', cloudBusy: 'Requête en cours...', cloudUpOk: '{n} réglages envoyés', cloudDownOk: '{n} réglages restaurés, rechargez pour appliquer', cloudEmpty: 'Rien à restaurer dans le cloud', cloudBad: 'Le fichier cloud n’est pas une sauvegarde de ce script', cloudNet: 'Erreur réseau : vérifiez l’URL / le mot de passe', cloudTimeout: 'Délai dépassé', cloudNoXhr: 'Les requêtes cross-origin ne sont pas prises en charge ici'            }
         };
         const obj = Object.assign({}, dicts['zh-cn'], dicts[gtDictKey(gtLang)]);
@@ -1827,6 +1829,11 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                         <div class="gt-group" style="margin-bottom: 20px;">
                             <div class="gt-group-lbl">${i18n.seriesGroup}</div>
                             <div style="font-size:12px; color:rgba(255,255,255,0.6); line-height:1.5; margin-bottom:8px;">${i18n.seriesTip}</div>
+                            <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                                <input type="text" id="ui-series-intro" inputmode="numeric" placeholder="${i18n.timeIntro} 0:00" style="flex:1; min-width:0; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none;">
+                                <input type="text" id="ui-series-outro" inputmode="numeric" placeholder="${i18n.timeOutro} 0:00" style="flex:1; min-width:0; box-sizing:border-box; background:rgba(255,255,255,0.1); border:0; color:#fff; padding:8px 10px; border-radius:8px; font-size:14px; outline:none;">
+                                <div class="gt-btn gt-btn-secondary" id="ui-series-save" style="flex:none; padding:9px 14px; font-size:14px;">${i18n.timeSave}</div>
+                            </div>
                             <div id="ui-series-list" style="margin-top:8px;"></div>
                         </div>
                         <div class="gt-group" style="margin-bottom: 20px;">
@@ -2124,6 +2131,52 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
                     });
                 };
                 renderSeries();
+                // 片头 / 片尾：直接填时间保存（mm:ss / h:mm:ss / 秒数，留空即清除）
+                const seriesTimeText = (sec) => {
+                    const n = Number(sec);
+                    if (!isFinite(n) || n <= 0) return '';
+                    const t = Math.floor(n), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), ss = t % 60;
+                    const p = (v) => (v < 10 ? '0' + v : '' + v);
+                    return h > 0 ? h + ':' + p(m) + ':' + p(ss) : m + ':' + p(ss);
+                };
+                const seriesTimeParse = (raw) => {
+                    const t = String(raw == null ? '' : raw).trim();
+                    if (!t) return 0;
+                    if (/^\d+(\.\d+)?$/.test(t)) return Number(t);
+                    const parts = t.split(':');
+                    if (parts.length < 2 || parts.length > 3) return NaN;
+                    let sec = 0;
+                    for (const p of parts) {
+                        if (!/^\d+(\.\d+)?$/.test(p)) return NaN;
+                        sec = sec * 60 + Number(p);
+                    }
+                    return sec;
+                };
+                const introIn = dialog.querySelector('#ui-series-intro');
+                const outroIn = dialog.querySelector('#ui-series-outro');
+                const syncSeriesInputs = () => {
+                    const cur = getSeriesSkip() || {};
+                    if (introIn) introIn.value = seriesTimeText(cur.intro);
+                    if (outroIn) outroIn.value = seriesTimeText(cur.outro);
+                };
+                syncSeriesInputs();
+                const saveBtn = dialog.querySelector('#ui-series-save');
+                if (saveBtn) saveBtn.addEventListener('click', (e) => {
+                    e.preventDefault(); e.stopPropagation();
+                    const pairs = [['intro', introIn], ['outro', outroIn]];
+                    for (const [field, inp] of pairs) {
+                        if (!inp) continue;
+                        const txt = String(inp.value || '').trim();
+                        const sec = seriesTimeParse(txt);
+                        if (isNaN(sec)) { try { showMsg(i18n.timeBad); } catch (err) {} return; }
+                        if (!txt) { const key = getSeriesKey(); if (key) clearSeriesSkipField(key, field); }
+                        else if (!setSeriesSkip(field, sec)) { try { showMsg(i18n.noSeries); } catch (err) {} return; }
+                    }
+                    syncSeriesInputs();
+                    renderSeries();
+                    try { showMsg(i18n.timeOk); } catch (err) {}
+                    try { wakeUpUI(root, video); } catch (err) {}
+                });
             }
             const add = (raw) => {
                 const incoming = wlParseHostsText(raw);
@@ -2672,7 +2725,7 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         #${uid} .gt-mini-progress .gt-buffer { position: absolute; height: 100%; left: 0; top: 0; width: 0%; transition: width 0.2s linear; z-index: 15; background: rgba(255,255,255,0.4) !important; border-right: 1px solid rgba(255,255,255,0.9); box-shadow: 1px 0 3px rgba(0,0,0,0.5); pointer-events: none; }
         #${uid} .gt-mini-progress .gt-fill { position: relative; height: 100%; width: 0%; transition: width 0.1s linear; z-index: 20; background-image: var(--gt-pb-fill, linear-gradient(90deg, var(--gt-pb-color, ${CFG.progressBarColor}) 0%, var(--gt-pb-color-2, ${PB_COLOR2_DEF}) 100%)) !important; background-color: var(--gt-pb-solid, transparent) !important; background-size: 100vw 100% !important; background-repeat: no-repeat !important; box-shadow: 0 0 4px var(--gt-pb-color, ${CFG.progressBarColor}) !important; }
         #${uid} .gt-mini-progress .gt-seek-marker { position: absolute; top: -1px; width: 2px; height: calc(100% + 2px); background: #fff !important; z-index: 25; pointer-events: none; box-shadow: 0 0 6px #fff !important; transition: left 0.1s, opacity 0.2s; }
-        #${uid} .gt-mini-progress .gt-intro-marker, #${uid} .gt-mini-progress .gt-outro-marker { position: absolute; top: -7px; width: 14px; height: calc(100% + 14px); margin-left: -6px; background: transparent !important; z-index: 26; pointer-events: auto !important; display: none; touch-action: none; cursor: ew-resize; } 
+        #${uid} .gt-mini-progress .gt-intro-marker, #${uid} .gt-mini-progress .gt-outro-marker { position: absolute; top: -7px; width: 14px; height: calc(100% + 14px); margin-left: -6px; background: transparent !important; z-index: 26; pointer-events: none !important; display: none; } 
         #${uid} .gt-mini-progress .gt-intro-marker::after, #${uid} .gt-mini-progress .gt-outro-marker::after { content: ""; position: absolute; left: 6px; top: 0; width: 2px; height: 100%; background: #FF0000 !important; }
         :fullscreen #${uid} .gt-mini-progress, .gt-fullscreen-active #${uid} .gt-mini-progress { height: calc(var(--gt-pb-h, 3px) * 1.5) !important; display: var(--gt-pb-display-f, block) !important; }
         #${uid} .gt-mini-progress.gt-pos-top { top: 0 !important; bottom: auto !important; box-shadow: 0 1px 1px rgba(0,0,0,0.2) !important; }
@@ -3376,154 +3429,6 @@ __gtListMenus(hostInWhitelist, addHostToWhitelist, (h) => { wlWrite(wlList().fil
         bar.innerHTML = TT('<div class="gt-ab-marker-a" style="display:none;"></div><div class="gt-ab-marker-b" style="display:none;"></div><div class="gt-buffer"></div><div class="gt-fill"></div><div class="gt-intro-marker" style="display:none;"></div><div class="gt-outro-marker" style="display:none;"></div><div class="gt-seek-marker" style="opacity:0;"></div>');
         if (GM_getValue('gt_pb_pos', 'bottom') === 'top') bar.classList.add('gt-pos-top');
         uiLayer.appendChild(bar);
-        // === 112.7.4.9：直接在进度条上拖动 / 点击标片头片尾 ===
-        // 单击 = 定位；长按 / 右键 = 弹出菜单选「设为片头结束 / 设为片尾开始」；红色竖线可拖动微调
-        (() => {
-            const barEl = bar;
-            let dragEl = null, dragField = '', holdT = 0, pressX = 0, pressY = 0, moved = false, tipEl = null, menuEl = null;
-            let tapPending = false, tapRatio = 0;
-            const barRect = () => barEl.getBoundingClientRect();
-            const dur = () => (video && isFinite(video.duration) ? video.duration : 0);
-            const ratioAt = (x) => { const r = barRect(); return (r && r.width > 0) ? Math.min(1, Math.max(0, (x - r.left) / r.width)) : 0; };
-            const isTop = () => barEl.classList.contains('gt-pos-top');
-            const tip = (txt, x) => {
-                if (!tipEl) {
-                    tipEl = document.createElement('div');
-                    tipEl.style.cssText = 'position:fixed;z-index:2147483647;transform:translateX(-50%);padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.86);color:#fff;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none;display:none;';
-                    uiLayer.appendChild(tipEl);
-                }
-                const r = barRect();
-                tipEl.textContent = txt;
-                tipEl.style.left = Math.round(Math.max(40, Math.min((window.innerWidth || 360) - 40, x))) + 'px';
-                tipEl.style.top = (isTop() ? ((r ? r.bottom : 0) + 8) : ((r ? r.top : 0) - 28)) + 'px';
-                tipEl.style.display = 'block';
-            };
-            const hideTip = () => { if (tipEl) tipEl.style.display = 'none'; };
-            const closeMenu = () => { if (menuEl && menuEl.style.display !== 'none') menuEl.style.display = 'none'; };
-            const paintMark = (field, sec) => {
-                const mk = barEl.querySelector(field === 'intro' ? '.gt-intro-marker' : '.gt-outro-marker');
-                if (!mk) return;
-                if (!(dur() > 0) || !(sec > 0)) { mk.style.display = 'none'; return; }
-                mk.style.display = 'block';
-                mk.style.left = (Math.min(100, Math.max(0, sec / dur() * 100))).toFixed(3) + '%';
-            };
-            const apply = (field, sec) => {
-                if (!setSeriesSkip(field, sec)) { showMsg('无法识别剧集名', video); return; }
-                const sk = getSeriesSkip() || {};
-                const v2 = field === 'intro' ? sk.intro : sk.outro;
-                paintMark(field, v2);
-                showMsg((field === 'intro' ? '已记录片头结束 ' : '已记录片尾开始 ') + formatTime(v2), video);
-            };
-            const openMenu = (clientX, ratio) => {
-                if (!dur()) return;
-                if (!menuEl) {
-                    menuEl = document.createElement('div');
-                    menuEl.style.cssText = 'position:fixed;z-index:2147483647;display:none;flex-direction:column;gap:4px;padding:6px;border-radius:9px;background:rgba(18,18,22,.96);box-shadow:0 6px 22px rgba(0,0,0,.55);font:600 12px/1.2 system-ui,sans-serif;color:#fff;';
-                    menuEl.addEventListener('pointerdown', e => e.stopPropagation(), true);
-                    menuEl.addEventListener('click', e => {
-                        const b = e.target && e.target.closest ? e.target.closest('[data-mk]') : null;
-                        if (!b) return;
-                        e.preventDefault();
-                        e.stopPropagation();
-                        const kind = b.getAttribute('data-mk');
-                        const rt = Number(menuEl.dataset.ratio) || 0;
-                        closeMenu();
-                        if (kind === 'cancel') return;
-                        apply(kind, rt * dur());
-                    }, true);
-                    uiLayer.appendChild(menuEl);
-                }
-                const sec = ratio * dur();
-                const mkBtn = (txt, kind, bg) => {
-                    const b = document.createElement('button');
-                    b.type = 'button';
-                    b.setAttribute('data-mk', kind);
-                    b.textContent = txt;
-                    b.style.cssText = 'display:block;min-width:136px;padding:6px 10px;border:0;border-radius:6px;cursor:pointer;font:600 12px/1.3 system-ui,sans-serif;color:#fff;text-align:left;white-space:nowrap;background:' + bg + ';';
-                    return b;
-                };
-                menuEl.replaceChildren(
-                    mkBtn('设为片头结束 · ' + formatTime(sec), 'intro', 'rgba(255,0,0,.88)'),
-                    mkBtn('设为片尾开始 · ' + formatTime(sec), 'outro', 'rgba(255,0,0,.55)'),
-                    mkBtn('取消', 'cancel', 'rgba(255,255,255,.12)')
-                );
-                menuEl.dataset.ratio = String(ratio);
-                menuEl.style.display = 'flex';
-                const w = window.innerWidth || 360;
-                const mw = menuEl.offsetWidth || 150;
-                menuEl.style.left = Math.round(Math.max(6, Math.min(w - mw - 6, clientX - mw / 2))) + 'px';
-                const r = barRect();
-                const top = isTop() ? ((r ? r.bottom : 0) + 10) : ((r ? r.top : 0) - (menuEl.offsetHeight || 92) - 10);
-                menuEl.style.top = Math.round(Math.max(6, top)) + 'px';
-            };
-            barEl.addEventListener('contextmenu', e => {
-                if (!dur()) return;
-                e.preventDefault();
-                e.stopPropagation();
-                openMenu(e.clientX, ratioAt(e.clientX));
-            }, true);
-            barEl.addEventListener('pointerdown', e => {
-                if (!dur()) return;
-                closeMenu();
-                const mk = (e.target && e.target.closest) ? e.target.closest('.gt-intro-marker, .gt-outro-marker') : null;
-                if (mk) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    dragEl = mk;
-                    dragField = mk.classList.contains('gt-intro-marker') ? 'intro' : 'outro';
-                    try { barEl.setPointerCapture(e.pointerId); } catch (_) {}
-                    const sk = getSeriesSkip() || {};
-                    tip((dragField === 'intro' ? '片头结束 ' : '片尾开始 ') + formatTime(dragField === 'intro' ? sk.intro : sk.outro), e.clientX);
-                    return;
-                }
-                e.preventDefault();
-                e.stopPropagation();
-                const k0 = ratioAt(e.clientX);
-                pressX = e.clientX;
-                pressY = e.clientY;
-                moved = false;
-                try { barEl.setPointerCapture(e.pointerId); } catch (_) {}
-                // 单击只弹菜单、不抢播放位置；拖动才真正定位，避免误触把进度跳走
-                tapPending = true;
-                tapRatio = k0;
-                if (holdT) clearTimeout(holdT);
-                // 长按不动 → 弹菜单（触屏没有 Shift / 右键，靠这个入口）
-                holdT = setTimeout(() => { holdT = 0; tapPending = false; openMenu(e.clientX, k0); }, 550);
-            });
-            barEl.addEventListener('pointermove', e => {
-                if (dragEl) {
-                    e.preventDefault();
-                    const k = ratioAt(e.clientX);
-                    dragEl.style.left = (k * 100).toFixed(3) + '%';
-                    tip((dragField === 'intro' ? '片头结束 ' : '片尾开始 ') + formatTime(k * dur()), e.clientX);
-                    return;
-                }
-                if (!holdT) return;
-                if (Math.abs(e.clientX - pressX) > 6 || Math.abs(e.clientY - pressY) > 6) { clearTimeout(holdT); holdT = 0; moved = true; tapPending = false; }
-                if (moved) { e.preventDefault(); try { video.currentTime = ratioAt(e.clientX) * dur(); } catch (_) {} }
-            });
-            const endDrag = (e) => {
-                if (holdT) { clearTimeout(holdT); holdT = 0; }
-                if (tapPending && !dragEl) {
-                    tapPending = false;
-                    openMenu(pressX, tapRatio);
-                }
-                if (dragEl) {
-                    const field = dragField;
-                    const el = dragEl;
-                    dragEl = null;
-                    dragField = '';
-                    const k = Math.max(0, Math.min(1, (parseFloat(el.style.left) || 0) / 100));
-                    apply(field, k * dur());
-                    setTimeout(hideTip, 1200);
-                }
-                moved = false;
-            };
-            barEl.addEventListener('pointerup', endDrag, true);
-            barEl.addEventListener('pointercancel', () => { if (holdT) { clearTimeout(holdT); holdT = 0; } dragEl = null; dragField = ''; hideTip(); }, true);
-            document.addEventListener('pointerdown', () => closeMenu(), true);
-        })();
-        
         const shield = document.createElement('div'); shield.className = 'gt-lock-shield';
         const blk = (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); wakeUpUI(root, video); };
         ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'dblclick', 'touchstart', 'touchend'].forEach(evt => shield.addEventListener(evt, blk, {capture:true, passive:false}));

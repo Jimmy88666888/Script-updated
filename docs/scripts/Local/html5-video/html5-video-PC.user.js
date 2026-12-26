@@ -6,17 +6,17 @@
 
 // @icon       data:image/png;base64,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
 // @icon64     data:image/png;base64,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
-// @version      111.5.1.12.1
+// @version      111.5.1.13.0
 // @description  视频截图；切换画中画；缓存视频；万能网页全屏；自动跳过同名剧集片头片尾；常用快捷键（空格/K 播放暂停、J/L 快退快进10秒、方向键、音量、数字键跳转进度、D/F 帧步进、C/X/Z 变速、R 重置速度、Q 静音、P 截图、I 画中画、M 缓存、N 下一集、回车/Shift+回车/W 全屏、H 快捷键面板）。全站通用，站点增强支持油管、B站、优酷、爱奇艺、腾讯、芒果、斗鱼、虎牙等。 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。；全屏触摸板手势（双指滑动调进度/音量、捏合调速）；贴屏幕边播放进度条（任意播放页，顶部/底部、颜色可调）；iframe 内嵌播放器同样可用（顶层按键自动转发、框架网页全屏）
 // @description:en  Screenshot, PiP, cache, any-page fullscreen, auto-skip intro/outro for same-named series, and hotkeys (Space/K play, J/L ±10s, arrows, digits to seek, D/F frame step, C/X/Z speed, R reset, Q mute, P shot, I PiP, M cache, N next, Enter/Shift+Enter/W fullscreen, H shortcut panel).; fullscreen trackpad gestures (swipe to seek/volume, pinch for speed); embedded iframe players: the top page hotkeys are forwarded into the frame and page fullscreen wraps the frame
 // @description:fr  Capture d'ecran, image dans l'image, cache video, plein ecran universel, saut automatique des generiques des series homonymes et nombreux raccourcis clavier (espace/K lecture, J/L plus ou moins 10 s, fleches, chiffres, D/F image par image, C/X/Z vitesse, R reinitialiser, Q muet, P capture, I PiP, M cache, N episode suivant, Entree/Maj+Entree/W plein ecran, H panneau des raccourcis).; lecteurs en iframe : raccourcis de la page transmis dans le cadre et plein ecran qui encadre l'iframe
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 111）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-25 111.5.1.13.0 取消「在贴边进度条上点击 / 拖动标片头片尾」，条子只负责定位；片头结束、片尾开始改为在面板「片头片尾」里直接填时间（mm:ss / h:mm:ss / 秒数，留空即清除），红色标记线仍按记录显示
 // @changelog   2026-12-25 111.5.1.12.0 iframe 播放器补齐：顶层没有播放器时把视频快捷键转发进内层（空格/K/J/L/方向键/数字/D/F/C、X/Z/R/Q/P/I/M/H/W/G/缩放均可），并补上 gm-h5-init-MVframe / toggle-iframeWebFull / is-iframeWebFull / play-next 四条消息的顶层接收端 —— iframe 里也能 Shift+Enter 框架网页全屏、Enter 播放器全屏、Esc 退出、N 下一集
 // @changelog   2026-12-25 111.5.1.11.0 贴边进度条可直接标片头片尾：Shift+单击设片头结束、Alt+单击设片尾开始、右键或长按弹菜单选点；两条红色竖线可拖动微调、双击跳回，点条子任意处即定位
 // @changelog   2026-12-24 111.5.1.10.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 111.5.1.9.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
-// @changelog   2026-12-24 111.5.1.8.0 云存储新增「诊断」按钮：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动 MKCOL 补建，失败直接显示服务器原文
 
 // @author       Jackson Smith
 // @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)
@@ -823,15 +823,15 @@ const PT = {
 		fr: '【{k}】\n  Fin du générique : {a} s\n  Début du générique de fin : {b} s\n\n'
 	},
 	'（清除请用「清除当前剧集跳过记录」）': {en: '(use “Clear record for this series” to remove)', fr: '(utilisez « Effacer l\'enregistrement de cette série »)'},
-		'进度条上可直接标片头片尾': {en: 'Mark intro/outro right on the progress bar', fr: 'Marquer le générique directement sur la barre'},
-		'单击定位；Shift+单击 设片头结束；Alt+单击 设片尾开始；右键 / 长按 弹出选择；红色竖线可拖动微调。': {
-			en: 'Click to seek; Shift+click sets the intro end; Alt+click sets the outro start; right-click / long-press opens a menu; drag the red line to fine-tune.',
-			fr: 'Clic : se déplacer ; Maj+clic : fin du générique ; Alt+clic : début du générique de fin ; clic droit / appui long : menu ; glissez la ligne rouge pour ajuster.'
+		'格式 mm:ss 或 h:mm:ss，留空即清除': {en: 'Format mm:ss or h:mm:ss; leave empty to clear', fr: 'Format mm:ss ou h:mm:ss ; vide pour effacer'},
+		'时间格式不对，请填 mm:ss、h:mm:ss 或秒数': {en: 'Invalid time — use mm:ss, h:mm:ss or seconds', fr: 'Temps invalide — utilisez mm:ss, h:mm:ss ou des secondes'},
+		'已保存：{v}': {en: 'Saved: {v}', fr: 'Enregistré : {v}'},
+		'已清除该设置': {en: 'Setting cleared', fr: 'Réglage effacé'},
+		'片头片尾可手动填时间：mm:ss、h:mm:ss 或秒数，留空即清除。': {
+			en: 'Type intro / outro times by hand: mm:ss, h:mm:ss or plain seconds; leave empty to clear.',
+			fr: 'Saisissez les temps à la main : mm:ss, h:mm:ss ou secondes ; vide pour effacer.'
 		},
-		'设为片头结束': {en: 'Set as intro end', fr: 'Définir comme fin du générique'},
-		'设为片尾开始': {en: 'Set as outro start', fr: 'Définir comme début du générique de fin'},
-		'取消': {en: 'Cancel', fr: 'Annuler'},
-		'无法识别剧集名': {en: 'Series name not detected', fr: 'Nom de série introuvable'},	// 贴边进度条
+	// 贴边进度条
 	'颜色格式无效，未修改：': {en: 'Invalid color format, unchanged: ', fr: 'Format de couleur invalide, inchangé : '},
 	'显示进度条': {en: 'Show progress bar', fr: 'Afficher la barre de progression'},
 	'位置': {en: 'Position', fr: 'Position'},
@@ -1693,13 +1693,17 @@ const skipIntroOutro = {
 					g.render('intro');
 				})));
 				body.appendChild(g.row(T('当前剧集'), g.el('span', 'gt-fp-val', key || T('无法识别'))));
-				body.appendChild(g.row(T('片头结束'), g.el('span', 'gt-fp-val', rec && rec.introEnd != null ? rec.introEnd + ' ' + T('秒') : T('未设置'))));
-				body.appendChild(g.row(T('片尾开始'), g.el('span', 'gt-fp-val', rec && rec.outroStart != null ? rec.outroStart + ' ' + T('秒') : T('未设置'))));
+				body.appendChild(g.row(T('片头结束'), g.text(self.timeText(rec && rec.introEnd), val => {
+					if (self.setTime('introEnd', val)) g.render('intro');
+				}, { placeholder: '0:00', title: T('格式 mm:ss 或 h:mm:ss，留空即清除') })));
+				body.appendChild(g.row(T('片尾开始'), g.text(self.timeText(rec && rec.outroStart), val => {
+					if (self.setTime('outroStart', val)) g.render('intro');
+				}, { placeholder: '0:00', title: T('格式 mm:ss 或 h:mm:ss，留空即清除') })));
 				body.appendChild(g.btn(T('标记片头结束（当前时间）'), () => { self.markIntroEnd(); g.render('intro'); }));
 				body.appendChild(g.btn(T('标记片尾开始（当前时间）'), () => { self.markOutroStart(); g.render('intro'); }));
 				body.appendChild(g.btn(T('清除当前剧集记录'), () => { self.clearCurrent(); g.render('intro'); }));
 				body.appendChild(g.btn(T('查看 / 管理全部记录'), () => self.showManage()));
-				body.appendChild(g.note(T('标记后播放同名剧集自动跳过；记录按剧集名保存。')));
+				body.appendChild(g.note(T('片头片尾可手动填时间：mm:ss、h:mm:ss 或秒数，留空即清除。') + ' ' + T('标记后播放同名剧集自动跳过；记录按剧集名保存。')));
 			}
 		});
 	},
@@ -1734,6 +1738,56 @@ const skipIntroOutro = {
 
 	save() {
 		GM_setValue(this.storageKey, JSON.stringify(this.map));
+	},
+
+	// 秒数 → 面板显示用时间（m:ss / h:mm:ss）
+	timeText(sec) {
+		if (sec == null || !isFinite(Number(sec)) || Number(sec) <= 0) return '';
+		const t = Math.floor(Number(sec));
+		const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), ss = t % 60;
+		const p = n => (n < 10 ? '0' + n : '' + n);
+		return h > 0 ? h + ':' + p(m) + ':' + p(ss) : m + ':' + p(ss);
+	},
+
+	// 面板输入 → 秒：支持 mm:ss、h:mm:ss、纯秒数
+	parseTime(str) {
+		const t = String(str == null ? '' : str).trim();
+		if (!t) return NaN;
+		if (/^\d+(\.\d+)?$/.test(t)) return Number(t);
+		const parts = t.split(':');
+		if (parts.length < 2 || parts.length > 3) return NaN;
+		let sec = 0;
+		for (const p of parts) {
+			if (!/^\d+(\.\d+)?$/.test(p)) return NaN;
+			sec = sec * 60 + Number(p);
+		}
+		return sec;
+	},
+
+	// 手动设置 / 清除某一项（field: introEnd | outroStart），返回是否成功
+	setTime(field, raw) {
+		const key = this.getSeriesKey();
+		if (!key) {
+			alert(T('无法识别剧集名称（页面标题为空）'));
+			return false;
+		}
+		const txt = String(raw == null ? '' : raw).trim();
+		if (!this.map[key]) this.map[key] = {};
+		if (!txt) {
+			delete this.map[key][field];
+			if (!Object.keys(this.map[key]).length) delete this.map[key];
+			this.save();
+			return true;
+		}
+		let sec = this.parseTime(txt);
+		if (!isFinite(sec) || sec < 0) {
+			alert(T('时间格式不对，请填 mm:ss、h:mm:ss 或秒数'));
+			return false;
+		}
+		sec = Math.round(sec * 10) / 10;
+		this.map[key][field] = sec;
+		this.save();
+		return true;
 	},
 
 	markIntroEnd() {
@@ -2950,7 +3004,7 @@ const edgeProgress = {
 			const wrap = d.createElement('div');
 			wrap.className = cls;
 			wrap.style.cssText = 'position:absolute;top:-5px;height:calc(100% + 10px);width:14px;margin-left:-7px;'
-				+ 'background:transparent;z-index:6;pointer-events:auto;cursor:ew-resize;display:none;touch-action:none;';
+				+ 'background:transparent;z-index:6;pointer-events:none;display:none;';
 			const line = d.createElement('div');
 			line.className = cls + '-line';
 			line.style.cssText = 'position:absolute;left:6px;top:0;width:2px;height:100%;background:#FF0000;pointer-events:none;';
@@ -3025,7 +3079,7 @@ const edgeProgress = {
 		if (!this.buf || !this.fill) return;
 		const h = this.height(), c = this.color(), isTop = this.pos() === 'top';
 		this.box.style.cssText = 'position:fixed;left:0;right:0;width:100%;' + (isTop ? 'top:0;bottom:auto;' : 'bottom:0;top:auto;')
-			+ 'height:' + h + 'px;z-index:2147483646;pointer-events:' + (this.barOn() ? 'auto' : 'none') + ';cursor:pointer;touch-action:none;overflow:visible;display:none;background:#000;';
+			+ 'height:' + h + 'px;z-index:2147483646;pointer-events:auto;cursor:pointer;touch-action:none;overflow:visible;display:none;background:#000;';
 		this.buf.style.cssText = 'position:absolute;left:0;top:0;height:100%;width:0;background:rgba(255,255,255,.12);transition:width .2s linear;';
 		// v100.0.7：渐变色。background-size 取整条进度条的宽度（贴边条就是屏幕宽），
 		// 颜色锚在整条轨道上：进度走到 30% 只露出前 30% 的渐变，不会被压成一小团。
@@ -3132,12 +3186,7 @@ const edgeProgress = {
 		put(this.mkI, rec && rec.introEnd);
 		put(this.mkO, rec && rec.outroStart);
 	},
-		// === v111.5.1.11：直接在贴边进度条上拖动 / 点击标片头片尾 ===
-		// 单击 = 定位；Shift+单击 = 设片头结束；Alt+单击 = 设片尾开始；
-		// 右键 / 长按 = 弹出选择菜单；两条红色竖线可拖动微调；双击竖线跳到该点
-		barOn() {
-			try { return GM_getValue('gm_h5_edge_tap', true) !== false; } catch (e) { return true; }
-		},
+		// === 进度条只负责定位：单击 / 拖动 seek；片头片尾改为面板里填时间 ===
 		edgeRect() {
 			return this.box ? this.box.getBoundingClientRect() : null;
 		},
@@ -3146,122 +3195,10 @@ const edgeProgress = {
 			if (!r || r.width < 1) return 0;
 			return Math.min(1, Math.max(0, (clientX - r.left) / r.width));
 		},
-		barHost() {
-			return this.hostEl || d.body || d.documentElement;
-		},
 		barSeek(k) {
 			const mv = this.pick();
 			if (!mv || !isFinite(mv.duration) || mv.duration <= 0) return;
 			try { mv.currentTime = Math.min(Math.max(0, k * mv.duration), mv.duration - 0.1); } catch (e) {}
-		},
-		barMarkSec(kind) {
-			let rec = null;
-			try { rec = skipIntroOutro.getRecord(); } catch (e) { rec = null; }
-			if (!rec) return NaN;
-			return Number(kind === 'intro' ? rec.introEnd : rec.outroStart);
-		},
-		barTip(text, ratio) {
-			if (!this.box) return;
-			if (!this.tip) {
-				const el = d.createElement('div');
-				el.className = 'gt-edge-tip';
-				el.setAttribute('data-gt-edge-tip', '1');
-				el.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;padding:3px 8px;border-radius:6px;'
-					+ 'background:rgba(0,0,0,.86);color:#fff;font:600 11px/1.2 -apple-system,"Microsoft YaHei",sans-serif;'
-					+ 'white-space:nowrap;transform:translateX(-50%);display:none;';
-				this.tip = el;
-			}
-			const host = this.barHost();
-			if (host && this.tip.parentNode !== host) host.appendChild(this.tip);
-			const r = this.edgeRect();
-			const w = window.innerWidth || 9999;
-			const x = r ? (r.left + ratio * r.width) : 0;
-			this.tip.textContent = text;
-			this.tip.style.left = Math.round(Math.max(34, Math.min(w - 34, x))) + 'px';
-			if (this.pos() === 'top') { this.tip.style.bottom = 'auto'; this.tip.style.top = (this.height() + 8) + 'px'; }
-			else { this.tip.style.top = 'auto'; this.tip.style.bottom = (this.height() + 8) + 'px'; }
-			this.tip.style.display = 'block';
-		},
-		barHideTip() {
-			if (this.tip && this.tip.style.display !== 'none') this.tip.style.display = 'none';
-		},
-		barCommit(kind, sec) {
-			let key = '';
-			try { key = skipIntroOutro.getSeriesKey(); } catch (e) { key = ''; }
-			const mv = this.pick();
-			const dur = mv && isFinite(mv.duration) ? mv.duration : 0;
-			const ratio = dur > 0 ? Math.min(1, Math.max(0, (Number(sec) || 0) / dur)) : 0;
-			if (!key) {
-				this.barTip(T('无法识别剧集名'), ratio);
-				setTimeout(() => this.barHideTip(), 1600);
-				return;
-			}
-			let s = Math.round(Math.max(0, Number(sec) || 0) * 10) / 10;
-			if (dur > 0) s = Math.min(s, Math.round((dur - 0.1) * 10) / 10);
-			if (!skipIntroOutro.map[key]) skipIntroOutro.map[key] = {};
-			if (kind === 'intro') skipIntroOutro.map[key].introEnd = s;
-			else skipIntroOutro.map[key].outroStart = s;
-			try { skipIntroOutro.save(); } catch (e) {}
-			this.tickMarks(dur || 1e9);
-			this.barTip((kind === 'intro' ? T('片头结束') : T('片尾开始')) + ' ' + this.fmtTime(s), dur > 0 ? s / dur : 0);
-			setTimeout(() => this.barHideTip(), 1500);
-			try { gtPanel.render('intro'); } catch (e) {}
-		},
-		barMenu(ratio) {
-			const self = this;
-			const host = this.barHost();
-			if (!this.menu) {
-				const el = d.createElement('div');
-				el.className = 'gt-edge-menu';
-				el.setAttribute('data-gt-edge-menu', '1');
-				el.style.cssText = 'position:fixed;z-index:2147483647;display:none;flex-direction:column;gap:4px;padding:6px;'
-					+ 'border-radius:9px;background:rgba(18,18,22,.96);box-shadow:0 6px 22px rgba(0,0,0,.55);'
-					+ 'font:600 11.5px/1.2 -apple-system,"Microsoft YaHei",sans-serif;color:#fff;';
-				el.addEventListener('pointerdown', ev => ev.stopPropagation(), true);
-				el.addEventListener('click', ev => {
-					const b = ev.target && ev.target.closest ? ev.target.closest('[data-mk]') : null;
-					if (!b) return;
-					ev.preventDefault();
-					ev.stopPropagation();
-					const kind = b.getAttribute('data-mk');
-					const rt = Number(el.getAttribute('data-ratio')) || 0;
-					self.barHideMenu();
-					if (kind === 'cancel') return;
-					const mv = self.pick();
-					self.barCommit(kind, rt * (mv && isFinite(mv.duration) ? mv.duration : 0));
-				}, true);
-				this.menu = el;
-			}
-			if (host && this.menu.parentNode !== host) host.appendChild(this.menu);
-			const mv = this.pick();
-			const sec = ratio * (mv && isFinite(mv.duration) ? mv.duration : 0);
-			const mkBtn = (text, kind, bg) => {
-				const b = d.createElement('button');
-				b.type = 'button';
-				b.setAttribute('data-mk', kind);
-				b.textContent = text;
-				b.style.cssText = 'display:block;width:100%;padding:5px 10px;border:0;border-radius:6px;cursor:pointer;'
-					+ 'font:600 11.5px/1.3 -apple-system,"Microsoft YaHei",sans-serif;color:#fff;background:' + bg + ';text-align:left;white-space:nowrap;';
-				return b;
-			};
-			this.menu.replaceChildren(
-				mkBtn(T('设为片头结束') + ' · ' + this.fmtTime(sec), 'intro', 'rgba(255,0,0,.85)'),
-				mkBtn(T('设为片尾开始') + ' · ' + this.fmtTime(sec), 'outro', 'rgba(255,0,0,.55)'),
-				mkBtn(T('取消'), 'cancel', 'rgba(255,255,255,.12)')
-			);
-			this.menu.setAttribute('data-ratio', String(ratio));
-			const r = this.edgeRect();
-			const w = window.innerWidth || 9999;
-			const x = r ? (r.left + ratio * r.width) : 0;
-			this.menu.style.display = 'flex';
-			const mw = this.menu.offsetWidth || 150;
-			const left = Math.max(6, Math.min(w - mw - 6, x - mw / 2));
-			this.menu.style.left = Math.round(left) + 'px';
-			if (this.pos() === 'top') { this.menu.style.bottom = 'auto'; this.menu.style.top = (this.height() + 8) + 'px'; }
-			else { this.menu.style.top = 'auto'; this.menu.style.bottom = (this.height() + 8) + 'px'; }
-		},
-		barHideMenu() {
-			if (this.menu && this.menu.style.display !== 'none') this.menu.style.display = 'none';
 		},
 		bindBar() {
 			if (this.bound || !this.box) return;
@@ -3269,85 +3206,26 @@ const edgeProgress = {
 			const box = this.box;
 			const self = this;
 			let drag = null;
-			let press = null;
-			let hold = 0;
-			const clearHold = () => { if (hold) { clearTimeout(hold); hold = 0; } };
-			const inHandle = ev => (ev.target && ev.target.closest ? ev.target.closest('.gt-edge-mark-intro,.gt-edge-mark-outro') : null);
-			box.addEventListener('contextmenu', ev => {
-				if (!self.barOn()) return;
-				ev.preventDefault();
-				ev.stopPropagation();
-				self.barMenu(self.edgeRatio(ev.clientX));
-			}, true);
 			box.addEventListener('pointerdown', ev => {
-				if (!self.barOn()) return;
 				const mv = self.pick();
 				if (!mv || !isFinite(mv.duration) || mv.duration <= 0) return;
 				if (ev.button === 2) return;
-				self.barHideMenu();
-				const h = inHandle(ev);
-				if (h) {
-					ev.preventDefault();
-					ev.stopPropagation();
-					const kind = h.classList.contains('gt-edge-mark-intro') ? 'intro' : 'outro';
-					drag = { kind: kind, el: h };
-					clearHold();
-					press = null;
-					self.barTip((kind === 'intro' ? T('片头结束') : T('片尾开始')) + ' ' + self.fmtTime(self.barMarkSec(kind)), self.edgeRatio(ev.clientX));
-					try { box.setPointerCapture(ev.pointerId); } catch (e) {}
-					return;
-				}
 				ev.preventDefault();
 				ev.stopPropagation();
-				const k0 = self.edgeRatio(ev.clientX);
-				if (ev.shiftKey) { self.barCommit('intro', k0 * mv.duration); return; }
-				if (ev.altKey) { self.barCommit('outro', k0 * mv.duration); return; }
-				press = { x: ev.clientX, moved: false };
+				drag = { x: ev.clientX, moved: false };
 				try { box.setPointerCapture(ev.pointerId); } catch (e) {}
-				self.barSeek(k0);
-				clearHold();
-				// 长按不动 → 弹菜单（触屏没有 Shift / Alt，靠这个入口）
-				hold = setTimeout(() => { hold = 0; press = null; self.barMenu(k0); }, 550);
+				self.barSeek(self.edgeRatio(ev.clientX));
 			});
 			box.addEventListener('pointermove', ev => {
-				const mv = self.pick();
-				if (!mv || !isFinite(mv.duration)) return;
-				if (drag) {
+				if (!drag) return;
+				if (Math.abs(ev.clientX - drag.x) > 3) drag.moved = true;
+				if (drag.moved) {
 					ev.preventDefault();
-					const k = self.edgeRatio(ev.clientX);
-					drag.el.style.left = (k * 100).toFixed(3) + '%';
-					self.barTip((drag.kind === 'intro' ? T('片头结束') : T('片尾开始')) + ' ' + self.fmtTime(k * mv.duration), k);
-					return;
+					self.barSeek(self.edgeRatio(ev.clientX));
 				}
-				if (!press) return;
-				if (Math.abs(ev.clientX - press.x) > 3) { press.moved = true; clearHold(); }
-				if (press.moved) { ev.preventDefault(); self.barSeek(self.edgeRatio(ev.clientX)); }
 			});
-			const finish = () => {
-				clearHold();
-				if (drag) {
-					const kind = drag.kind;
-					const el = drag.el;
-					drag = null;
-					const mv = self.pick();
-					const k = Math.max(0, Math.min(1, (parseFloat(el.style.left) || 0) / 100));
-					if (mv && isFinite(mv.duration) && mv.duration > 0) self.barCommit(kind, k * mv.duration);
-					else self.barHideTip();
-				}
-				press = null;
-			};
-			box.addEventListener('pointerup', finish, true);
-			box.addEventListener('pointercancel', () => { clearHold(); drag = null; press = null; self.barHideTip(); }, true);
-			box.addEventListener('dblclick', ev => {
-				const h = inHandle(ev);
-				if (!h) return;
-				ev.preventDefault();
-				ev.stopPropagation();
-				const mv = self.pick();
-				const sec = self.barMarkSec(h.classList.contains('gt-edge-mark-intro') ? 'intro' : 'outro');
-				if (mv && isFinite(mv.duration) && mv.duration > 0 && isFinite(sec)) self.barSeek(sec / mv.duration);
-			}, true);
-			d.addEventListener('pointerdown', () => { self.barHideMenu(); }, true);
+			box.addEventListener('pointerup', () => { drag = null; }, true);
+			box.addEventListener('pointercancel', () => { drag = null; }, true);
 		},
 	bind() {
 		for (const n of ['timeupdate', 'seeked', 'seek', 'play', 'playing', 'pause', 'waiting', 'durationchange', 'loadedmetadata', 'progress', 'ratechange', 'ended']) {
@@ -3413,13 +3291,6 @@ const edgeProgress = {
 					self.tick();
 				})));
 				body.appendChild(g.note(T('时间小字只在全屏时出现，可左右切换避开站点控件。')));
-								body.appendChild(g.row(T('进度条上可直接标片头片尾'), g.check(GM_getValue('gm_h5_edge_tap', true) !== false, on => {
-									GM_setValue('gm_h5_edge_tap', on);
-					self.applyStyle();
-					self.tick();
-									g.render('progress');
-								})));
-				body.appendChild(g.note(T('单击定位；Shift+单击 设片头结束；Alt+单击 设片尾开始；右键 / 长按 弹出选择；红色竖线可拖动微调。')));
 			}
 		});
 	},
