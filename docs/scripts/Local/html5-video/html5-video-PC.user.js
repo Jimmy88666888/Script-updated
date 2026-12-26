@@ -12,11 +12,11 @@
 // @description:fr  Capture d'ecran, image dans l'image, cache video, plein ecran universel, saut automatique des generiques des series homonymes et nombreux raccourcis clavier (espace/K lecture, J/L plus ou moins 10 s, fleches, chiffres, D/F image par image, C/X/Z vitesse, R reinitialiser, Q muet, P capture, I PiP, M cache, N episode suivant, Entree/Maj+Entree/W plein ecran, H panneau des raccourcis).; lecteurs en iframe : raccourcis de la page transmis dans le cadre et plein ecran qui encadre l'iframe
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新，本脚本因历史首位到过 100 取 111）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
-// @changelog   2026-12-26 111.5.1.13.1 白名单面板的「内置白名单 / 自定义白名单」各收成可点标题展开的折叠区（默认收起、记住上次状态），标题带条数，避免 82 条内置清单撑满整屏
 // @changelog   2026-12-26 111.5.1.15.0 修复全屏后浏览器原生控制条不显示 / 点不动：站点用原生条（video 带 controls 且父级无自定义控制条）时，贴边进度条全屏自动让位到顶部，不再用不透明黑底 + 最高层级压住底部控件区、也不再吃掉那条区域的 pointerdown；面板「进度条」新增两个开关「全屏让位原生控制条」（默认开）与「全屏直接对视频全屏」（默认关，打开后回车全屏改为对 <video> 全屏、由浏览器接管原生条，代价是贴边条/提示/片头片尾线在全屏里不显示），全屏切换时同步重排
 // @changelog   2026-12-26 111.5.1.14.2 修复全屏/铺满后原生播放条被盖住：画面模式 video 不再用超高 z-index；无播放器壳时仍对 video 全屏以唤出浏览器原生控制条
 // @changelog   2026-12-26 111.5.1.14.1 修复全屏时音量/倍速等 tip 提示不可见（挂到全屏元素）；全屏优先用播放器容器而非裸 video，原生控制条与提示可叠显
 // @changelog   2026-12-26 111.5.1.14.0 片头/片尾改为两行时·分·秒独立输入；快捷键 Shift+[ 打开片头时间、Shift+] 打开片尾时间（原 [ ] 无 Shift 仍为缩放）
+// @changelog   2026-12-26 111.5.1.13.1 白名单面板的「内置白名单 / 自定义白名单」各收成可点标题展开的折叠区（默认收起、记住上次状态），标题带条数，避免 82 条内置清单撑满整屏
 
 // @author       Jackson Smith
 // @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)
