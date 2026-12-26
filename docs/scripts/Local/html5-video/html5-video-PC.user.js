@@ -19,6 +19,8 @@
 // @changelog   2026-12-24 111.5.1.8.0 云存储新增「诊断」按钮：地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在自动 MKCOL 补建，失败直接显示服务器原文
 
 // @author       Jackson Smith
+// @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)
+// @license      MIT
 // @namespace  local.edge-userscripts/html5-video
 // @license    MIT
 // @match      *://*/*

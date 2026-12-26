@@ -17,6 +17,7 @@
 // @changelog   2026-12-16 11.1.0.0.0 插件菜单只留「⚙️ 工具面板：开启 / 关闭」，收集本页链接等原菜单项全部并入悬浮面板；新增「隐藏 / 显示悬浮按钮」（display:none 真隐藏）；面板快捷键 Ctrl+Alt+K
 
 // @author       Jackson Smith
+// @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)
 // @license           MIT
 // @icon             https://jimmy88666888.github.io/Script-updated/scripts/Local/CloudLink/icon.svg
 // @match             *://drive.google.com/*

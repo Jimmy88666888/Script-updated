@@ -20,6 +20,7 @@
 // @icon         https://jimmy88666888.github.io/Script-updated/scripts/Local/edge-dl/icon.svg
 
 // @author       Jackson Smith
+// @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)
 // @match        *://*/*
 // @grant        GM_registerMenuCommand
 // @grant        GM_setValue
