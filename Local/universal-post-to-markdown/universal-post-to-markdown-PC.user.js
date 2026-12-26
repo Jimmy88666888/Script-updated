@@ -4,7 +4,7 @@
 // @name:en      🖥️ Post to Markdown (Desktop)
 // @name:fr      🖥️ Publication vers Markdown (ordinateur)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      11.3.3.1.0
+// @version      11.3.3.1.1
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下。
 // @description:en  Export posts across sites as Markdown with images/videos (X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/Weibo/Xiaohongshu/CSDN/Zhihu); per-site video mining and multi-video merge; Reddit keeps audio and video together; author-title filenames; direct browser download.
 // @description:fr  Exporte les publications en Markdown avec images et vidéos (X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/Weibo/Xiaohongshu/CSDN/Zhihu) ; extraction vidéo par site et fusion de plusieurs vidéos ; Reddit conserve l'audio et la vidéo ensemble ; nom de fichier « auteur - titre » ; téléchargement direct depuis le navigateur.

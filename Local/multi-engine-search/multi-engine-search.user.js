@@ -4,7 +4,7 @@
 // @name:en      🖥️ Multi-Engine Search (PC)
 // @name:fr      🖥️ Recherche multi-moteurs (PC)
 // @namespace    https://github.com/Jimmy88666888/Script-updated
-// @version      11.3.4.0.0
+// @version      11.3.4.0.1
 // @description  多引擎搜索（电脑版）：一键把关键词分发给 Google / Bing / 百度 / 搜狗 / 360 / DuckDuckGo 等主流引擎，支持自定义引擎、结果页去广告与关键词高亮、跳转链接还原、可疑域名拦截、暗黑护眼、结果多列、解除复制限制
 // @description:en  Multi-engine search (PC): dispatch one keyword to Google / Bing / Baidu / Sogou / 360 / DuckDuckGo and more, with custom engines, ad blocking, keyword highlighting, redirect unwrapping, risky-domain filtering, dark mode, multi-column results and copy freedom
 // @description:fr  Recherche multi-moteurs (PC) : envoie un mot-clé à Google / Bing / Baidu / Sogou / 360 / DuckDuckGo, moteurs personnalisés, blocage des publicités, surlignage des mots-clés, restauration des liens, blocage de domaines suspects, mode sombre, colonnes multiples et copie débloquée.

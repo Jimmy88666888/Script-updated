@@ -4,7 +4,7 @@
 // @name:zh-CN   📱 EdgeDL 下载接管（手机版）
 // @name:fr      📱 EdgeDL Gestionnaire de téléchargements (mobile)
 // @namespace    local.edge-userscripts/edge-dl
-// @version      12.3.0.1.0
+// @version      12.3.0.1.1
 // @description  让 Android Edge 支持调用外部下载器接管下载任务（1DM/1DM+/ADM/ABDM/FDM/BitComet/YTDLnis + 标题/图片/VLC + 敏感页排除 + 复制链接）+ 图片悬浮下载。3.0.0 起更名「EdgeDL 下载接管（手机版）」，与电脑版共用 3.x 版本线。
 // @description:en  Let Android Edge hand downloads to external downloaders (1DM / 1DM+ / ADM / ABDM / FDM / BitComet / YTDLnis, with title/image/VLC + sensitive-page exclusion + copy link) plus floating image download.
 // @description:fr  Permet a Edge Android de confier les telechargements a des gestionnaires externes (1DM / 1DM+ / ADM / ABDM / FDM / BitComet / YTDLnis) avec titre/image/VLC, exclusion des pages sensibles et copie de lien, plus telechargement flottant des images.

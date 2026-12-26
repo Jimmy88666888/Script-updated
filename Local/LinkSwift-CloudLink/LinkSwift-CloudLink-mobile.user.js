@@ -4,7 +4,7 @@
 // @name:en           📱 CloudLink Direct Link (Mobile)
 // @name:fr           📱 CloudLink Liens directs (Mobile)
 // @namespace         local.edge-userscripts/LinkSwift-CloudLink
-// @version      12.3.0.1.1
+// @version      12.3.0.1.2
 // @description  [手机合并版] 国内八网盘（百度/阿里/移动/天翼/迅雷/夸克/UC/123）+ 国际三盘（Google Drive / OneDrive / SharePoint / Dropbox）直链获取，一键复制 1DM+ / ytdlnis 格式｜自用版
 // @description:en  Download the Android version from the cloud storage. Multi-cloud direct link helper: Baidu / Aliyun / 139 / 189 / Xunlei / Quark / UC / 123 + Google Drive / OneDrive / SharePoint / Dropbox.
 // @description:fr  Version mobile fusionnee : liens directs pour huit clouds chinois (Baidu / Aliyun / 139 / 189 / Xunlei / Quark / UC / 123) et trois internationaux (Google Drive / OneDrive / SharePoint / Dropbox), copie au format 1DM+ / ytdlnis.

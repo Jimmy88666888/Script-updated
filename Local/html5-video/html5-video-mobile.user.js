@@ -4,7 +4,7 @@
 // @name:en      📱 HTML5 Video Gestures
 // @name:fr      📱 Gestes vidéo HTML5 (mobile)
 // @namespace    local.edge-userscripts/html5-video
-// @version      112.7.4.9.1
+// @version      112.7.4.9.2
 // @description  手机浏览器触摸手势插件（含画中画增强，收紧敏感页嗅探） 排除社交信息流、短视频、音乐、社区论坛、协作文档、邮箱、支付登录与 AI 对话站等非视频主场景站点。
 // @description:en  A mobile browser touch gesture plugin for video sites. (PiP enhanced, sensitive pages restricted)
 // @description:fr  Extension de gestes tactiles pour navigateurs mobiles (image dans l'image renforcee), limitee aux sites video et excluant les fils sociaux, videos courtes, musique, forums, documents collaboratifs, e-mails, paiements et chats IA.

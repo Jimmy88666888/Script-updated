@@ -4,7 +4,7 @@
 // @name:en      📱 Site Settings Guard (Mobile)
 // @name:fr      📱 Garde des réglages de site (mobile)
 // @namespace    local.edge-userscripts/settings-guard
-// @version      12.8.0.6.1
+// @version      12.8.0.6.2
 // @description  手机/平板触摸优化版：底部抽屉面板、大号控件。让站点设置项（清晰度、弹幕、倍速、自动连播等）在刷新后不被默认值覆盖：拦截 localStorage/sessionStorage/cookie 写入（保持/强制/仅观察三档）、对可见选项做回纠正、快照 diff 自动识别设置项并打分、规则按主域共享且兼容 iframe；内置国内外主流视频站白名单，黑白名单管理。
 // @description:en  Mobile build: bottom-sheet panel with large touch targets. Same per-site settings guard — storage/cookie write protection in three modes, UI re-apply, snapshot-diff auto-detection, per-domain rules and iframe support. Ships a built-in whitelist of major video sites plus custom black/white lists.
 // @description:fr  Version mobile/tablette : panneau en tiroir inférieur et grandes cibles tactiles. Même protection des réglages par site que la version bureau, avec les trois modes d'écriture, la réapplication des choix visibles et la détection automatique des clés modifiées.

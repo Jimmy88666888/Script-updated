@@ -4,7 +4,7 @@
 // @name:en      📱 Post to Markdown (Mobile)
 // @name:fr      📱 Publication vers Markdown (mobile)
 // @namespace    local.edge-userscripts/universal-post-to-markdown
-// @version      12.3.0.1.0
+// @version      12.3.0.1.1
 // @description  全站帖子导出 Markdown+图片/视频（X/Threads/Reddit/IG/FB/Pinterest/DM/TikTok/TG/微博/小红书/CSDN/知乎）。手机端帖旁悬浮/总开关；分站视频挖掘与多视频合并；Reddit 优先音画一体；文件名「作者 - 标题」；浏览器直下 + 可选 1DM/1DM+。
 // @description:en  Mobile build: floating export button on each post plus a master switch; per-site video mining and multi-video merge; Reddit keeps audio and video together.
 // @description:fr  Version mobile : bouton d'export flottant sur chaque publication et interrupteur principal ; extraction vidéo par site et fusion de plusieurs vidéos ; Reddit conserve l'audio et la vidéo ensemble ; nom de fichier « auteur - titre » ; téléchargement direct et 1DM/1DM+ en option.

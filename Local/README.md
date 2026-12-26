@@ -29,19 +29,18 @@ This folder holds my personal Tampermonkey userscripts. Every script must follow
 
 | 目录 Folder | 脚本 Script | 电脑版 PC | 手机版 Mobile |
 | --- | --- | --- | --- |
-| CloudLink | 云链解析 CloudLink | 11.3.1.1.0 | — |
+| CloudLink | 云链解析 CloudLink | 11.3.1.1.1 | — |
 | desktop-video-mobile-fit | 电脑版视频站手机适配 | — | 12.1.0.4.0 |
-| LinkSwift-CloudLink | 云链直链助手 LinkSwift | — | 12.3.0.1.1 |
-| edge-dl | EdgeDL 下载接管 | 11.5.0.2.0 | 12.3.0.1.0 |
-| html5-video | HTML5 视频播放工具 | 111.5.1.11.2 | 112.7.4.9.1 |
-| multi-engine-search | 多引擎搜索 | 11.3.4.0.0 | 12.3.4.0.0 |
-| settings-guard | 站点设置守护 | 11.8.0.6.1 | 12.8.0.6.1 |
-| universal-post-to-markdown | 帖子转 Markdown | 11.3.3.1.0 | 12.3.0.1.0 |
-| universal-web-recorder | 网页录制器 | 11.3.1.0.1 | 12.3.0.1.1 |
-| video-episode-info | 视频剧集信息显示 | 11.9.0.9.4 | 12.9.1.0.1 |
-| video-fullscreen-clock | 全屏时间显示 | 11.2.0.11.0 | 12.2.0.11.0 |
-| video-subtitle-adjust | 视频字幕外挂调节 | 11.6.1.4.3 | 12.7.0.4.3 |
-
+| LinkSwift-CloudLink | 云链直链助手 LinkSwift | — | 12.3.0.1.2 |
+| edge-dl | EdgeDL 下载接管 | 11.5.0.2.1 | 12.3.0.1.1 |
+| html5-video | HTML5 视频播放工具 | 111.5.1.12.1 | 112.7.4.9.2 |
+| multi-engine-search | 多引擎搜索 | 11.3.4.0.1 | 12.3.4.0.1 |
+| settings-guard | 站点设置守护 | 11.8.0.6.2 | 12.8.0.6.2 |
+| universal-post-to-markdown | 帖子转 Markdown | 11.3.3.1.1 | 12.3.0.1.1 |
+| universal-web-recorder | 网页录制器 | 11.3.1.0.2 | 12.3.0.1.2 |
+| video-episode-info | 视频剧集信息显示 | 11.9.0.9.5 | 12.9.1.0.2 |
+| video-fullscreen-clock | 全屏时间显示 | 11.2.0.11.1 | 12.2.0.11.1 |
+| video-subtitle-adjust | 视频字幕外挂调节 | 11.6.1.4.4 | 12.7.0.4.4 |
 共 12 个脚本目录、21 个脚本文件（edge-dl 另有 `tools/` 本地助手，不参与清单）。
 
 安装 / Install：raw 直链

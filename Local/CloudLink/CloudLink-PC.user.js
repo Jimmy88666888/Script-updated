@@ -4,7 +4,7 @@
 // @name:fr      🖥️ CloudLink PC - Liens directs (ordinateur)
 // @name:zh-CN     🖥️ 国际网盘直链助手（电脑版）
 // @namespace         local.edge-userscripts/CloudLink
-// @version      11.3.1.1.0
+// @version      11.3.1.1.1
 // @description  国际网盘电脑直链助手：Google Drive / OneDrive / Dropbox。支持复制直链、IDM(.ef2)、Mister Download Manager(MDM)、Aria2 RPC、curl/aria2c。
 // @description:en  Direct-link helper for international cloud drives: Google Drive / OneDrive / Dropbox. Copy direct links; export to IDM (.ef2), Mister Download Manager (MDM), Aria2 RPC, curl/aria2c.
 // @description:fr  Assistant de liens directs pour les services cloud internationaux : Google Drive / OneDrive / Dropbox. Copie de liens directs, export IDM (.ef2), Mister Download Manager, Aria2 RPC, curl/aria2c.
