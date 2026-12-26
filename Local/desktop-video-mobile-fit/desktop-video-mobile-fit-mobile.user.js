@@ -63,11 +63,23 @@
             extra: ['[class*="downloadApp" i]', '[class*="appGuide" i]'],
         },
         {
+            // v.qq.com 2026 版：整页是 flex 两栏 .video-detail-layout > .page-content__left（播放器列）
+            // + .page-content__right（350px 简介/选集/推荐）。播放器盒子是 .container-player（relative，
+            // 里面 .main-player-wrapper / #main-player 都是 absolute），所以必须连布局一起摊平：
+            // 只放开播放器而不改两栏，右栏会把播放器继续挤在 530px。
             key: 'qq', name: '腾讯视频',
             test: /(^|\.)v\.qq\.com$/,
-            player: ['#mod_player', '.txp_player_wrap', '.txp_player', '.txp_playing_area', '[class*="player_wrap" i]', '[class*="player-container" i]'],
-            side: ['[class*="txp_side" i]', '[class*="mod_side" i]', '[class*="aside" i]'],
-            extra: ['[class*="txp_download" i]', '[class*="app_download" i]'],
+            player: ['.container-player', '#main-player', '.main-player-container', '.main-player-wrapper', '#mod_player', '.txp_player_wrap', '.txp_player', '.txp_playing_area'],
+            side: ['.page-content__right', '[class*="page-content__right" i]'],
+            extra: ['[class*="txp_download" i]', '[class*="app_download" i]', '#login_win'],
+            css: [
+                'html[data-dvmf] .video-detail-layout { display: block !important; width: 100% !important; max-width: 100vw !important; }',
+                'html[data-dvmf] .page-content__left { width: 100% !important; max-width: 100vw !important; min-width: 0 !important; }',
+                'html[data-dvmf] .page-content__right { display: none !important; }',
+                'html[data-dvmf] .container-player { width: 100% !important; max-width: 100vw !important; height: var(--dvmf-h, 56.25vw) !important; }',
+                'html[data-dvmf] .main-player-wrapper, html[data-dvmf] #main-player { width: 100% !important; height: 100% !important; left: 0 !important; top: 0 !important; }',
+                'html[data-dvmf] #app { min-width: 0 !important; width: 100% !important; }',
+            ].join('\n'),
         },
         {
             key: 'youku', name: '优酷',
