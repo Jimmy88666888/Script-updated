@@ -1854,7 +1854,7 @@
     "file": "Local/html5-video/html5-video-PC.user.js",
     "platform": "pc",
     "name": "🖥️ HTML5视频播放工具（电脑版）",
-    "version": "111.5.1.15.0",
+    "version": "111.5.1.15.1",
     "author": "Jackson Smith",
     "license": "MIT",
     "namespace": "local.edge-userscripts/html5-video",
