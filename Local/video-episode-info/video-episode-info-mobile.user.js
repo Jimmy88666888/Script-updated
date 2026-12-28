@@ -3,17 +3,17 @@
 // @name:zh-CN   📱 视频剧集信息显示（手机版）
 // @name:en      📱 Video Episode Info (Mobile)
 // @name:fr      📱 Infos série et épisode (version mobile)
-// @version      12.9.1.0.2
+// @version      12.9.1.1.0
 // @description  视频页浮层显示剧名+集数（支持竖排/横排），主题美化、字号列数、快捷键、全屏适配、按站记忆；详见 @changelog
 // @description:en  Mobile build: the same floating title/episode layer tuned for touch screens, with themes, font size and column count, fullscreen support and per-site memory.
 // @description:fr  Version mobile : la même superposition titre/épisode, adaptée aux écrans tactiles, avec thèmes, taille de police, nombre de colonnes, adaptation au plein écran et mémorisation par site.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-28 12.9.1.1.0 移动端补上副标题：同侧分列显示（不拆到对侧）；设置面板在 desktop-video-mobile-fit 缩放/吸顶后自动反缩放并抬高可点区域，修复面板缩小、按钮点不到
 // @changelog   2026-12-25 12.9.1.0.1 修复手机端全站卡顿/不出字：查阴影视频不再全量遍历 DOM（旧版找不到 video 时扫 document.querySelectorAll('*')，每 1.5 秒一次），改为只查 player 类候选 + 浅层兜底，未命中放慢到 4 秒
 // @changelog   2026-12-25 12.9.1.0.0 适配乐视移动版 lefun.le.com（Vue SPA）：剧名取播放器顶部条 .playerTop .playerTitle，兼容 .firstTitleBox，PC 版 juji_bar 保留
 // @changelog   2026-12-25 12.9.0.0.0 适配央视频移动播放页（p-video-intro 剧名 + ys-player 阴影 DOM 穿透）、标题识别新增 document.title 兜底（乐视等改版站）、全屏时标题框自动置顶到 fullscreenElement 末尾
 // @changelog   2026-12-25 12.8.0.7.5 修复 tv.cctv.com 点全屏瞬间退回：央视网（cctv/cntv）不再包装全屏 API（站点自己校验 fullscreenElement，改挂容器会被立即退出）
-// @changelog   2026-12-25 12.8.0.7.4 修复 tv.cctv.com 启用后进不了全屏：标题层 pointer-events 恒为 none（旧逻辑非全屏时给 auto，贴右缘盖住播放器全屏按钮），双击隐藏改为 document 层矩形命中；全屏桥接在容器全屏被拒时退回原元素
 
 // @author       Jackson Smith
 // @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)
@@ -967,6 +967,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         color: '#ffffff',
         bgOpacity: 0,
         displayMode: 'both',
+        showSubtitle: true, // 移动端：识别并显示副标题，与剧名同侧分列（不拆到对侧）
+
         // v6.7：侧边默认只显示「剧名+数字集数」（红日第一集 → 红日1），单列显示；关闭后回到两列旧样式。
         compactEp: true,
         customText: '',
@@ -3461,7 +3463,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function currentParts() {
         const ep = detectState ? detectState.episode : '';
         const ti = detectState ? detectState.title : '';
-        return { title: cleanTitleSeason(ti, ep), episode: ep };
+        const sub = detectState ? (detectState.subtitle || '') : '';
+        return { title: cleanTitleSeason(ti, ep), episode: ep, subtitle: sub };
     }
 
     let lastLayoutKey = '';
@@ -3510,7 +3513,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     // 标题重排（横排/竖排共用）：字号 / 屏高 / 屏宽 / 列间距 / 列数模式 / 文本任一变化都按新参数重新切列。
     // 竖排首列始终按「屏幕底部」满列切分，所以放大字号只会多折一列，不会把字顶出屏幕。
-    function relayoutTitleIfNeeded(fs, text, title, episode) {
+    function relayoutTitleIfNeeded(fs, text, title, episode, subtitle) {
         if (!titleEl) return;
         // 标题元素被重建（首次挂载、全屏切宿主后重挂、配置重建）时，旧的布局指纹已经失效，
         // 必须清零重排，否则新元素会一直空着 —— 表现为「以前出现过、现在不显示的剧名」。
@@ -3529,7 +3532,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         if (key === lastLayoutKey) return;
         lastLayoutKey = key;
         currentTitleFs = fs;
-        renderTitleParts(title, episode, fs);
+        renderTitleParts(title, episode, fs, subtitle);
         lastRenderedDomText = titleEl.textContent;
     }
 
@@ -3660,7 +3663,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const fs = computeTitleFontSize(isVertical, textNow);
         currentTitleFs = fs;
         // v6.8.70：字号一变就按新字号重新切列（首列按屏幕底部满列），放大字号只会多折列、不会溢出屏幕
-        relayoutTitleIfNeeded(fs, textNow, partsNow.title, partsNow.episode);
+        relayoutTitleIfNeeded(fs, textNow, partsNow.title, partsNow.episode, partsNow.subtitle);
         applyEpisodeFontSize();
 
         // v6.8.41：竖排单列可用高度：顶端 45px ～ 底端 0px（max-height: 100vh-45px）。
@@ -6245,7 +6248,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const info = getEpisodeInfoAuto();
         const custom = activeCustomText();
         if (!custom) return info;
-        return { title: custom, episode: info.episode || '' };
+        return { title: custom, episode: info.episode || '', subtitle: info.subtitle || '' };
     }
 
     // v10.1.17：统一出口。爱奇艺/国际站走 getIqSpecialInfo 是**提前 return** 的，
@@ -6273,7 +6276,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     }
 
     function sanitizeDetect(info) {
-        const out = { title: (info && info.title) || '', episode: (info && info.episode) || '' };
+        const out = { title: (info && info.title) || '', episode: (info && info.episode) || '', subtitle: (info && info.subtitle) || '' };
         try {
             let page = String(document.title || '');
             // 剧名里残留的时长词一并剔掉
@@ -6301,10 +6304,62 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 }
             } catch (e) {}
         } catch (e) {}
+        if (!out.subtitle) {
+            try { out.subtitle = extractSubtitle(out.title, out.episode); } catch (e) { out.subtitle = ''; }
+        }
         return out;
     }
 
-    function getEpisodeInfoAuto() {
+    
+    // v12.9.1.1.0：副标题提取（移动端同侧分列用）
+    function extractSubtitle(mainTitle, episode) {
+        try {
+            if (config && config.showSubtitle === false) return '';
+        } catch (e) {}
+        const noise = /^(简介|详情|选集|弹幕|语言|清晰度|画质|音效|倍速|字幕|更多|收藏|下载|分享|客户端|登录|会员|VIP|SVIP|观看|播放|推荐|热播|相关|评论|讨论区|剧情|演员|导演|编剧)$/i;
+        const candidates = [];
+        const sels = [
+            '.player-title-sub', '.sub-title', '.subtitle', '.video-subtitle',
+            '.play-title-sub', '.title-sub', '.episode-sub', '.p-video-intro .desc',
+            '[class*="subTitle" i]', '[class*="sub-title" i]', '[class*="subtitle" i]',
+            '.playerTop .subTitle', '.firstTitleBox + *', '.iqp-title-sub',
+        ];
+        for (let i = 0; i < sels.length; i++) {
+            let list = [];
+            try { list = Array.from(document.querySelectorAll(sels[i])).slice(0, 4); } catch (e) { continue; }
+            for (const el of list) {
+                let t = '';
+                try { t = String(el.textContent || '').replace(/\s+/g, ' ').trim(); } catch (e) { continue; }
+                if (!t || t.length < 2 || t.length > 40) continue;
+                if (noise.test(t)) continue;
+                if (mainTitle && (t === mainTitle || mainTitle.indexOf(t) >= 0 || t.indexOf(mainTitle) >= 0)) continue;
+                if (episode && t === String(episode)) continue;
+                candidates.push(t);
+            }
+            if (candidates.length) break;
+        }
+        if (!candidates.length) {
+            try {
+                let page = String(document.title || '');
+                page = page.split(/[\|\-–—_·]/)[0].replace(/\s+/g, ' ').trim();
+                if (mainTitle) {
+                    const esc = mainTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                    page = page.replace(new RegExp(esc, 'i'), ' ').trim();
+                }
+                if (episode) {
+                    page = page.replace(new RegExp('第?\\s*' + String(episode).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[集期话回部季]?'), ' ').trim();
+                    page = page.replace(/\bS\d{1,2}E\d{1,3}\b/i, ' ').trim();
+                }
+                page = page.replace(/^[\s·|｜,，\-—:：]+|[\s·|｜,，\-—:：]+$/g, '').trim();
+                if (page && page.length >= 2 && page.length <= 36 && !noise.test(page) && !/^\d+$/.test(page)) {
+                    candidates.push(page);
+                }
+            } catch (e) {}
+        }
+        return candidates[0] || '';
+    }
+
+function getEpisodeInfoAuto() {
         return sanitizeDetect(getEpisodeInfoAutoRaw());
     }
 
@@ -7133,7 +7188,55 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
     // 渲染：合并模式下整块只有一个 span（单列；超长剧名由 max-height 自动折成多列）；
     // 关闭合并则保留旧行为：剧名 span + 换行 + 集数 span，各用各的字号。
-    function renderTitleParts(title, episode, fsOverride) {
+    
+    // v12.9.1.1.0：副标题同侧分列（竖排追加列；横排追加次行）
+    function appendSubtitleColumns(subText, isVert) {
+        const sub = String(subText || '').replace(/\s+/g, ' ').trim();
+        if (!sub || !titleEl) return;
+        try {
+            if (config && config.showSubtitle === false) return;
+        } catch (e) {}
+        if (isVert) {
+            // 按与剧名相近的列容量拆列，但字号略小
+            const fsSub = Math.max(12, Math.round((currentTitleFs || 24) * 0.72));
+            const per = Math.max(4, Math.floor((window.innerHeight || 600) / (fsSub * 1.15)) - 2);
+            let cols = [];
+            if (sub.length <= per) cols = [sub];
+            else {
+                for (let i = 0; i < sub.length; i += per) cols.push(sub.slice(i, i + per));
+            }
+            cols.forEach((ct, i) => {
+                const col = document.createElement('span');
+                col.className = 'evt-col evt-col-sub' + (i === 0 ? ' evt-col-sub-first' : '');
+                col.style.cssText = [
+                    'display:block',
+                    'flex:0 0 auto',
+                    'min-width:1.05em',
+                    'white-space:pre',
+                    'text-align:inherit',
+                    'align-self:flex-end',
+                    'margin-top:auto',
+                    'opacity:0.88',
+                    'font-size:' + fsSub + 'px',
+                    'font-weight:600',
+                ].join(';');
+                try {
+                    if (config.layout === 'vertical') appendVerticalOrientedText(col, ct);
+                    else col.textContent = ct;
+                } catch (e) { col.textContent = ct; }
+                titleEl.appendChild(col);
+            });
+            layoutColsMode = true;
+        } else {
+            const row = document.createElement('span');
+            row.className = 'evt-subtitle';
+            row.style.cssText = 'display:block;opacity:0.88;font-size:0.78em;font-weight:600;margin-top:0.15em;';
+            row.textContent = sub;
+            titleEl.appendChild(row);
+        }
+    }
+
+function renderTitleParts(title, episode, fsOverride, subtitle) {
         if (!titleEl) return;
         while (titleEl.firstChild) titleEl.removeChild(titleEl.firstChild);
         layoutColsMode = false;
@@ -7193,6 +7296,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                     }
                     titleEl.appendChild(col);
                 });
+                try { appendSubtitleColumns(subtitle, true); } catch (e) {}
                 applyEpisodeFontSize();
                 return;
             }
@@ -7260,6 +7364,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                         span.appendChild(document.createTextNode(tag));
                     }
                     titleEl.appendChild(span);
+                    try { appendSubtitleColumns(subtitle, effectiveLayout(displayText(title, episode)) === 'vertical'); } catch (e) {}
                     applyEpisodeFontSize();
                     return;
                 }
@@ -7291,6 +7396,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 }
                 titleEl.appendChild(span);
             }
+            try { appendSubtitleColumns(subtitle, effectiveLayout(displayText(title, episode)) === 'vertical'); } catch (e) {}
             applyEpisodeFontSize();
             return;
         }
@@ -7320,6 +7426,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             e.textContent = episode;
             titleEl.appendChild(e);
         }
+        try { appendSubtitleColumns(subtitle, config.layout === 'vertical'); } catch (e) {}
         applyEpisodeFontSize();
     }
 
@@ -7436,6 +7543,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         const info = getEpisodeInfo();
         const title = cleanTitleSeason(info.title, info.episode);
         const episode = info.episode;
+        const subtitle = (info && info.subtitle) ? String(info.subtitle).trim() : '';
 
         // 降级链：两个都有 → 剧名+集数；只有一个 → 只显示那一个；都没有 → 整块隐藏
         const parts = [];
@@ -7445,6 +7553,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
 
         detectState.title = title;
         detectState.episode = episode;
+        detectState.subtitle = subtitle;
 
         const nowHasText = !!text.trim();
         if (nowHasText) {
@@ -8325,6 +8434,10 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 display: none;
                 box-sizing: border-box;
                 overflow: hidden;
+                pointer-events: auto !important;
+                -webkit-user-select: none;
+                user-select: none;
+                touch-action: manipulation;
                 /* 防止被页面 transform/滚动容器裁切 */
                 -webkit-transform: translateZ(0);
                 transform: translateZ(0);
@@ -8970,7 +9083,43 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     }
 
     // v6.8.12 / v12.6.10：统一打开设置（YouTube 摘 DOM；手机窄屏一次写对坐标）
-    function openSettingsPanel(forceShow) {
+    
+    // v12.9.1.1.0：desktop-video-mobile-fit 会在 <html> 上设 zoom，导致 fixed 设置面板视觉缩小、难点。
+    // 对面板与齿轮按钮做反缩放，并保证最小可点尺寸与顶层 z-index。
+    function compensateDvmfZoom(el) {
+        if (!el) return;
+        try {
+            let z = 1;
+            const inline = String(document.documentElement.style.zoom || '').trim();
+            if (inline) {
+                const n = parseFloat(inline);
+                if (n > 0.1 && n < 3) z = n;
+            } else {
+                try {
+                    const cs = getComputedStyle(document.documentElement);
+                    const cz = parseFloat(cs && cs.zoom);
+                    if (cz > 0.1 && cz < 3) z = cz;
+                } catch (e2) {}
+            }
+            if (Math.abs(z - 1) < 0.02) {
+                el.style.removeProperty('zoom');
+                el.style.removeProperty('transform');
+                el.style.removeProperty('transform-origin');
+                el.style.removeProperty('min-width');
+                el.style.removeProperty('min-height');
+                return;
+            }
+            const inv = 1 / z;
+            el.style.setProperty('zoom', String(inv), 'important');
+            el.style.setProperty('transform-origin', 'top right', 'important');
+            el.style.setProperty('min-width', '280px', 'important');
+            el.style.setProperty('min-height', '120px', 'important');
+            el.style.setProperty('z-index', '2147483647', 'important');
+            el.style.setProperty('pointer-events', 'auto', 'important');
+        } catch (e) {}
+    }
+
+function openSettingsPanel(forceShow) {
         try {
             if (!started) {
                 try { start(); } catch (e) {}
@@ -9000,6 +9149,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 try { host.appendChild(panelEl); } catch (e) {
                     try { document.body.appendChild(panelEl); } catch (e2) {}
                 }
+                try { compensateDvmfZoom(panelEl); } catch (e) {}
+                try { if (gearEl) compensateDvmfZoom(gearEl); } catch (e) {}
                 const vw = window.innerWidth || document.documentElement.clientWidth || 360;
                 const isNarrow = vw <= 480;
                 const posBits = isNarrow
@@ -9871,6 +10022,17 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
             compactEl.checked = config.compactEp !== false;
             compactEl.onchange = () => {
                 config.compactEp = compactEl.checked;
+                saveConfig();
+                updateTitle();
+                applyTitleStyle();
+            };
+        }
+
+        const subEl = panelEl.querySelector('#ets-showSubtitle');
+        if (subEl) {
+            subEl.checked = config.showSubtitle !== false;
+            subEl.onchange = () => {
+                config.showSubtitle = subEl.checked;
                 saveConfig();
                 updateTitle();
                 applyTitleStyle();

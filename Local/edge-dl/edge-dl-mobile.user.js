@@ -4,17 +4,18 @@
 // @name:zh-CN   📱 EdgeDL 下载接管（手机版）
 // @name:fr      📱 EdgeDL Gestionnaire de téléchargements (mobile)
 // @namespace    local.edge-userscripts/edge-dl
-// @version      12.3.0.1.1
-// @description  让 Android Edge 支持调用外部下载器接管下载任务（1DM/1DM+/ADM/ABDM/FDM/BitComet/YTDLnis + 标题/图片/VLC + 敏感页排除 + 复制链接）+ 图片悬浮下载。3.0.0 起更名「EdgeDL 下载接管（手机版）」，与电脑版共用 3.x 版本线。
-// @description:en  Let Android Edge hand downloads to external downloaders (1DM / 1DM+ / ADM / ABDM / FDM / BitComet / YTDLnis, with title/image/VLC + sensitive-page exclusion + copy link) plus floating image download.
-// @description:fr  Permet a Edge Android de confier les telechargements a des gestionnaires externes (1DM / 1DM+ / ADM / ABDM / FDM / BitComet / YTDLnis) avec titre/image/VLC, exclusion des pages sensibles et copie de lien, plus telechargement flottant des images.
+// @version      12.3.1.2.0
+// @description  让 Android Edge 支持调用外部下载器接管下载任务（1DM/1DM+/ADM/ABDM/FDM/BitComet/MDM/YTDLnis + 标题/图片/VLC + 敏感页排除 + 复制链接）+ 图片悬浮下载。3.0.0 起更名「EdgeDL 下载接管（手机版）」，与电脑版共用 3.x 版本线。
+// @description:en  Let Android Edge hand downloads to external downloaders (1DM / 1DM+ / ADM / ABDM / FDM / BitComet / MDM / YTDLnis, with title/image/VLC + sensitive-page exclusion + copy link) plus floating image download.
+// @description:fr  Permet a Edge Android de confier les telechargements a des gestionnaires externes (1DM / 1DM+ / ADM / ABDM / FDM / BitComet / MDM / YTDLnis) avec titre/image/VLC, exclusion des pages sensibles et copie de lien, plus telechargement flottant des images.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2026-12-28 12.3.1.2.0 下载文件名优先用当前页面标题（document.title），弱 download 属性与纯 URL 路径降级
+// @changelog   2026-12-28 12.3.1.1.0 新增 Mister Download Manager（MDM）下载器：官方包名 com.misterdownloadmanager.android + DownloadLink 活动，传 filename 附加字段
+// @changelog   2026-12-28 12.3.1.0.0 修复：去掉面板「工具」区与设置行重复；油猴菜单补「本站黑名单」项并可刷新文案；去重 @license；补 GM_unregisterMenuCommand；页脚版本与 @version 对齐
 // @changelog   2026-12-20 12.3.0.1.0 三种语言 @name 统一加 📱 前缀（原只有中文名带）
 // @changelog   2026-12-20 12.3.0.0.0 面板文案中 / 英 / 法三语，标题栏「中 / EN / FR」切换即时生效并记在 edgedl-lang；面板底部新增手势清单；头部补 @name:zh-CN 与 @name:fr
 // @changelog   2026-12-17 12.2.0.0.0 面板合一（不再多套一层）：菜单只留「🧰 面板：开启 / 关闭」+「🙈 悬浮设置按钮」显隐 + 名单项，点面板开关直接开脚本自带的 EdgeDL 设置面板；改默认下载器、接管本站、检测媒体、VLC、YTDLnis、复制链接、悬浮下载按钮并入面板底部「🧰 工具」区
-// @changelog   2026-12-16 12.1.1.0.0 面板关闭键修复：手机端点「×」不再被标题栏拖动吃掉（按下即关），触屏取点做兜底
-// @changelog   2026-12-16 12.1.0.0.0 菜单收纳：插件菜单只留「⚙️ 工具面板」和名单项（本站加入/移出黑白名单），其余功能与「打开设置」入口全部搬进可拖动、可关闭的悬浮面板；面板按「设置 / 操作」分区，每行直接复用原菜单项的函数，脚本逻辑不变
 
 // @icon         data:image/png;base64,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
 // @author       Jackson Smith
@@ -22,12 +23,12 @@
 // @license      MIT
 // @match        *://*/*
 // @grant        GM_registerMenuCommand
+// @grant        GM_unregisterMenuCommand
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @grant        GM_deleteValue
 // @grant        GM_setClipboard
 // @grant        unsafeWindow
-// @license      Apache-2.0
 // @run-at       document-start
 // @supportURL   https://github.com/Jimmy88666888/Script-updated/issues
 // @early-start
@@ -196,7 +197,7 @@ var __edgedlLang = (function () {
       '长按按钮 0.6 秒也可切换；锁定后不会误拖': 'Long-press the button for 0.6 s to toggle; locking prevents accidental drags',
       '隐藏悬浮设置按钮': 'Hide floating settings button',
       '之后可用 Tampermonkey 菜单「显示悬浮设置按钮」恢复': 'Restore it later from the Tampermonkey menu (floating settings button)',
-      'EdgeDL 2.4.1-fab · 与 Tampermonkey 菜单命令一致': 'EdgeDL 2.4.1-fab · Same actions as the Tampermonkey menu',
+      'EdgeDL v{0} · 与 Tampermonkey 菜单命令一致': 'EdgeDL v{0} · Same actions as the Tampermonkey menu',
       '已禁止接管本站': 'Takeover disabled on this site',
       '已允许接管本站': 'Takeover enabled on this site',
       '已隐藏悬浮设置按钮，可从 Tampermonkey 菜单恢复': 'Floating settings button hidden; restore it from the Tampermonkey menu',
@@ -284,7 +285,7 @@ var __edgedlLang = (function () {
       '长按按钮 0.6 秒也可切换；锁定后不会误拖': 'Un appui long de 0,6 s bascule aussi ; le verrouillage évite les déplacements accidentels',
       '隐藏悬浮设置按钮': 'Masquer le bouton de réglages flottant',
       '之后可用 Tampermonkey 菜单「显示悬浮设置按钮」恢复': 'Restaurez-le ensuite via le menu Tampermonkey (bouton de réglages flottant)',
-      'EdgeDL 2.4.1-fab · 与 Tampermonkey 菜单命令一致': 'EdgeDL 2.4.1-fab · Mêmes actions que le menu Tampermonkey',
+      'EdgeDL v{0} · 与 Tampermonkey 菜单命令一致': 'EdgeDL v{0} · Mêmes actions que le menu Tampermonkey',
       '已禁止接管本站': 'Prise en charge désactivée sur ce site',
       '已允许接管本站': 'Prise en charge activée sur ce site',
       '已隐藏悬浮设置按钮，可从 Tampermonkey 菜单恢复': 'Bouton de réglages flottant masqué ; restaurez-le depuis le menu Tampermonkey',
@@ -514,20 +515,41 @@ function __mkMPanel(key, titleText) {
   }
 
   /* ---------- 登记 ---------- */
-  function reg(label, fn) {
-    var item = { id: 'mp' + (++seq), label: String(label), fn: fn };
-    if (isMenuBound(label)) {
+  function reg(label, fn, opts) {
+    opts = opts || {};
+    var item = { id: 'mp' + (++seq), label: String(label), fn: fn, skipTools: !!opts.skipTools };
+    if (isMenuBound(label) || opts.menuBound) {
       item.realId = null;
       if (realReg) {
         try { item.realId = realReg(item.label, fn); }
         catch (e) { try { item.realId = realReg(item.label, fn, ''); } catch (e2) {} }
       }
-    } else {
+    } else if (!item.skipTools) {
       tools.push(item);
       if (surf.length) remountAll();
     }
     entries.push(item);
     return item.id;
+  }
+
+  /** 刷新真实菜单某一项的文案（先注销再注册） */
+  function updateMenuLabel(id, newLabel, fn) {
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i].id !== id) continue;
+      var e = entries[i];
+      if (e.realId !== null && e.realId !== undefined && realUnreg) {
+        try { realUnreg(e.realId); } catch (_) {}
+      }
+      e.label = String(newLabel);
+      e.fn = fn || e.fn;
+      e.realId = null;
+      if (realReg) {
+        try { e.realId = realReg(e.label, e.fn); }
+        catch (err) { try { e.realId = realReg(e.label, e.fn, ''); } catch (e2) {} }
+      }
+      return true;
+    }
+    return false;
   }
 
   function unreg(id) {
@@ -547,7 +569,7 @@ function __mkMPanel(key, titleText) {
   refresh();
 
   return {
-    reg: reg, unreg: unreg,
+    reg: reg, unreg: unreg, updateMenuLabel: updateMenuLabel,
     open: open, close: close, toggle: toggle, isOn: isOn,
     attach: attach, attachFab: attachFab, mount: mount,
     list: function () { return entries.slice(); },
@@ -717,8 +739,8 @@ const INLINE_ICONS = {
     // 面板多语言取词（模块定义在文件前面的 __edgedlLang）
     const T = __edgedlLang.t;
 
-    const DOWNLOADERS={IDM: 'idm.internet.download.manager',IDM_PLUS: 'idm.internet.download.manager.plus',ADM: 'com.dv.adm',ABDM: 'com.abdownloadmanager',FDM: 'org.freedownloadmanager.fdm',BITCOMET: 'com.bitcomet.android',YTDLNIS: 'com.deniscerri.ytdl',};
-    const DOWNLOADER_LABELS = { IDM: '1DM', IDM_PLUS: '1DM+', ADM: 'ADM', ABDM: 'ABDM', FDM: 'FDM', BITCOMET: 'BitComet', YTDLNIS: 'YTDLnis', EDGE: 'Edge' };
+    const DOWNLOADERS={IDM: 'idm.internet.download.manager',IDM_PLUS: 'idm.internet.download.manager.plus',ADM: 'com.dv.adm',ABDM: 'com.abdownloadmanager',FDM: 'org.freedownloadmanager.fdm',BITCOMET: 'com.bitcomet.android',MDM: 'com.misterdownloadmanager.android',YTDLNIS: 'com.deniscerri.ytdl',};
+    const DOWNLOADER_LABELS = { IDM: '1DM', IDM_PLUS: '1DM+', ADM: 'ADM', ABDM: 'ABDM', FDM: 'FDM', BITCOMET: 'BitComet', MDM: 'MDM', YTDLNIS: 'YTDLnis', EDGE: 'Edge' };
     // 默认下载器
     const DEFAULT_DOWNLOADER_KEY = 'edgedl-default-downloader';
     // 悬浮下载按钮开关（默认开启）
@@ -742,13 +764,69 @@ const INLINE_ICONS = {
             .replace(/\s+/g, ' ')
             .replace(/[\u0000-\u001F\u007F]/g, '')
             .trim();
-        // 去掉常见平台后缀
+        // 去掉常见平台 / 站点后缀（文件页标题常带「 - 站点名」）
         t = t
             .replace(/\s*[|/·•]\s*(X|Twitter|Facebook|Instagram|TikTok|抖音|快手|哔哩哔哩|Bilibili|YouTube).*$/i, '')
             .replace(/\s*on\s+(X|Twitter|Facebook|Instagram|TikTok).*$/i, '')
-            .replace(/\s*[-–—]\s*(X|Twitter|Facebook|Instagram|TikTok).*$/i, '')
+            .replace(/\s*[-–—|]\s*(X|Twitter|Facebook|Instagram|TikTok|抖音|快手|哔哩哔哩|Bilibili|YouTube|GitHub|GitLab|SourceForge|Google|Microsoft|Apple|百度|腾讯|阿里云).*$/i, '')
+            .replace(/\s*[-–—]\s*下载\s*$/i, '')
             .trim();
         return t;
+    }
+
+    function isGenericSiteTitle(t) {
+        if (!t) return true;
+        const s = String(t).trim();
+        if (s.length < 2) return true;
+        return /^(home|index|untitled|document|download|file|new\s*tab|空白页|新标签页|facebook|instagram|tiktok|twitter|x|youtube|bilibili)$/i.test(s);
+    }
+
+    /** 当前「文件页」标题：优先 document.title，再 h1，再 og:title */
+    function getPageTitleForFilename() {
+        try {
+            const docTitle = cleanTitle((document.title || '').trim());
+            if (docTitle && !isGenericSiteTitle(docTitle)) return docTitle.slice(0, 120);
+        } catch (_) {}
+        try {
+            const h1 = document.querySelector('h1')?.textContent?.trim();
+            const h1c = cleanTitle(h1 || '');
+            if (h1c && !isGenericSiteTitle(h1c) && h1c.length > 2) return h1c.slice(0, 120);
+        } catch (_) {}
+        try {
+            const og = getMetaContent(['meta[property="og:title"]', 'meta[name="twitter:title"]']);
+            const ogc = cleanTitle(og || '');
+            if (ogc && !isGenericSiteTitle(ogc)) return ogc.slice(0, 120);
+        } catch (_) {}
+        return '';
+    }
+
+    function isWeakFilename(name) {
+        if (!name || typeof name !== 'string') return true;
+        const n = name.trim();
+        if (!n) return true;
+        // 仅有扩展名、或常见占位名
+        if (/^\.[a-z0-9]{1,5}$/i.test(n)) return true;
+        const base = n.replace(/\.[a-z0-9]{1,8}$/i, '');
+        return !base || /^(download|file|untitled|document|media|video|image|attachment|未知|未命名)$/i.test(base);
+    }
+
+    /**
+     * 下载文件名标题优先级：
+     * 1) 调用方显式传入且有效（如 <a download="真实名.apk">）
+     * 2) 当前页面标题（document.title / h1）——「文件页面标题」优先
+     * 3) 平台正文 / og 等 extractMediaTitle
+     * 4) 空串，交给 sanitizeFilename 从 URL 路径兜底
+     */
+    function resolveDownloadTitle(explicitName) {
+        if (explicitName && !isWeakFilename(explicitName)) {
+            return String(explicitName).trim();
+        }
+        const pageTitle = getPageTitleForFilename();
+        if (pageTitle) return pageTitle;
+        const media = extractMediaTitle();
+        if (media && !isGenericSiteTitle(media)) return media;
+        if (explicitName && String(explicitName).trim()) return String(explicitName).trim();
+        return '';
     }
 
     function extractMediaTitle() {
@@ -792,7 +870,10 @@ const INLINE_ICONS = {
             if (desc) return cleanTitle(desc.slice(0, 120));
         }
 
-        // 通用：og:title > twitter:title > document.title
+        // 通用：页面标题优先，再 og / description
+        const pageTitle = getPageTitleForFilename();
+        if (pageTitle) return pageTitle;
+
         const general = getMetaContent([
             'meta[property="og:title"]',
             'meta[name="twitter:title"]',
@@ -801,10 +882,6 @@ const INLINE_ICONS = {
         ]);
         if (general) return cleanTitle(general);
 
-        const docTitle = (document.title || '').trim();
-        if (docTitle && !/^facebook$|^instagram$|^tiktok$|^x$|^twitter$/i.test(docTitle)) {
-            return cleanTitle(docTitle);
-        }
         return '';
     }
 
@@ -888,6 +965,7 @@ const INLINE_ICONS = {
         FDM: getIconUrl('icon_fdm', `${FALLBACK_ICON_BASE}/fdm.svg`),
         // YTDLnis 无官方资源图标，使用内嵌 SVG（下载箭头 + 播放感）
         BITCOMET: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#0b7a3b"/><path d="M6.5 5.5h6.2a4.1 4.1 0 0 1 0 8.2H6.5z" fill="#fff"/><path d="M6.5 12.2h6.9a4.2 4.2 0 0 1 0 8.4H6.5z" fill="#d1fae5"/><path d="M10 3v18" stroke="#0b7a3b" stroke-width="1.2"/></svg>'),
+        MDM: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#0b8f4f"/><circle cx="12" cy="10" r="5.2" fill="#1db954"/><path d="M7.5 10.2c1.2 1.4 2.7 2.1 4.5 2.1s3.3-.7 4.5-2.1" fill="none" stroke="#0a3d24" stroke-width="1.2" stroke-linecap="round"/><path d="M9.2 9.1c.6.35 1.3.55 2.8.55s2.2-.2 2.8-.55" fill="none" stroke="#0a3d24" stroke-width="1.1" stroke-linecap="round"/><path d="M12 13.2v5.2m0 0l-2.4-2.3M12 18.4l2.4-2.3" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'),
         YTDLNIS: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="5" fill="#1a73e8"/><path d="M12 5v9m0 0l-3.5-3.5M12 14l3.5-3.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 18h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'),
         EDGE: getIconUrl('icon_edge', `${FALLBACK_ICON_BASE}/edge.svg`),
     };
@@ -901,7 +979,7 @@ const INLINE_ICONS = {
         picker.id = 'edgedl-picker';
         picker.classList.add('initializing');
         const shadow = picker.attachShadow({ mode: 'open' });
-        shadow.innerHTML = `<div class="edgedl-bg"></div><div class="edgedl-card"><h3>${T('选择下载器')}</h3><div class="edgedl-version-tag">${T('EdgeDL 下载接管 v{0}', getEdgeDLVersion())}</div><div class="edgedl-options"><button data-pkg="${DOWNLOADERS.IDM}"><img src="${downloaderIcons.IDM}" />1DM </button><button data-pkg="${DOWNLOADERS.IDM_PLUS}"><img src="${downloaderIcons.IDM_PLUS}" />1DM+ </button><button data-pkg="${DOWNLOADERS.ADM}"><img src="${downloaderIcons.ADM}" />ADM </button><button data-pkg="${DOWNLOADERS.ABDM}"><img src="${downloaderIcons.ABDM}" />ABDM </button><button data-pkg="${DOWNLOADERS.FDM}"><img src="${downloaderIcons.FDM}" />FDM </button><button data-pkg="${DOWNLOADERS.BITCOMET}"><img src="${downloaderIcons.BITCOMET}" />BitComet </button><button data-pkg="${DOWNLOADERS.YTDLNIS}"><img src="${downloaderIcons.YTDLNIS}" />YTDLnis </button><button data-pkg="edge"><img src="${downloaderIcons.EDGE}" />Edge </button></div><label style="margin-top:12px;display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="edgedl-set-default" />${T('设为默认下载器')} </label></div>`;
+        shadow.innerHTML = `<div class="edgedl-bg"></div><div class="edgedl-card"><h3>${T('选择下载器')}</h3><div class="edgedl-version-tag">${T('EdgeDL 下载接管 v{0}', getEdgeDLVersion())}</div><div class="edgedl-options"><button data-pkg="${DOWNLOADERS.IDM}"><img src="${downloaderIcons.IDM}" />1DM </button><button data-pkg="${DOWNLOADERS.IDM_PLUS}"><img src="${downloaderIcons.IDM_PLUS}" />1DM+ </button><button data-pkg="${DOWNLOADERS.ADM}"><img src="${downloaderIcons.ADM}" />ADM </button><button data-pkg="${DOWNLOADERS.ABDM}"><img src="${downloaderIcons.ABDM}" />ABDM </button><button data-pkg="${DOWNLOADERS.FDM}"><img src="${downloaderIcons.FDM}" />FDM </button><button data-pkg="${DOWNLOADERS.BITCOMET}"><img src="${downloaderIcons.BITCOMET}" />BitComet </button><button data-pkg="${DOWNLOADERS.MDM}"><img src="${downloaderIcons.MDM}" />MDM </button><button data-pkg="${DOWNLOADERS.YTDLNIS}"><img src="${downloaderIcons.YTDLNIS}" />YTDLnis </button><button data-pkg="edge"><img src="${downloaderIcons.EDGE}" />Edge </button></div><label style="margin-top:12px;display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="edgedl-set-default" />${T('设为默认下载器')} </label></div>`;
         document.documentElement.appendChild(picker);
         const layoutPicker = () => {
             const vvp = window.visualViewport;
@@ -1022,9 +1100,29 @@ const INLINE_ICONS = {
         return intent;
     }
 
+    // Mister Download Manager：官方文档要求 VIEW + DownloadLink 活动；
+    // type 用 application/octet-stream；文件名 extras：filename / com.android.extra.filename / extra_filename
+    function buildMdmIntent(url, filename) {
+        const PKG = DOWNLOADERS.MDM;
+        const COMP = 'com.misterdownloadmanager.android/com.misterdownloadmanager.android.DownloadLink';
+        const scheme = /^https:/i.test(url) ? 'https' : 'http';
+        const path = encodeIntentData(url.replace(/^https?:\/\//i, ''));
+        let intent = `intent://${path}#Intent;scheme=${scheme};package=${PKG};component=${COMP};type=application/octet-stream;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;category=android.intent.category.DEFAULT`;
+        if (filename) {
+            const encoded = encodeURIComponent(filename);
+            intent += `;S.filename=${encoded}`;
+            intent += `;S.com.android.extra.filename=${encoded}`;
+            intent += `;S.extra_filename=${encoded}`;
+        }
+        intent += `;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+        return intent;
+    }
+
     function buildIntentUrl(url, packageName, filename) {
         if (packageName === DOWNLOADERS.BITCOMET)
             return buildBitCometIntent(url, filename);
+        if (packageName === DOWNLOADERS.MDM)
+            return buildMdmIntent(url, filename);
         const scheme = /^https:/i.test(url) ? 'https' : 'http';
         const path = encodeIntentData(url.replace(/^https?:\/\//i, ''));
         let intent = `intent://${path}#Intent;scheme=${scheme};package=${packageName};type=*/*;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE`;
@@ -1061,7 +1159,7 @@ const INLINE_ICONS = {
             throw new Error(`Unknown downloader type:${type}`);
         }
         // 没有外部传入文件名时，现场再提取一次
-        const finalName = filename || sanitizeFilename(extractMediaTitle(), url);
+        const finalName = sanitizeFilename(resolveDownloadTitle(filename), url);
         const intentUrl = buildIntentUrl(url, packageName, finalName);
         console.log('[EdgeDL] 唤起下载器', type, '文件名:', finalName);
         window.location.href = intentUrl;
@@ -1149,7 +1247,7 @@ const INLINE_ICONS = {
         const launcherKey = DOWNLOADERS[downloader] ? downloader : Object.keys(DOWNLOADERS)
             .find((key) => DOWNLOADERS[key] === downloader);
         if (launcherKey) {
-            const name = filename || sanitizeFilename(extractMediaTitle(), url);
+            const name = sanitizeFilename(resolveDownloadTitle(filename), url);
             showToast(T('{0} 正在唤起', DOWNLOADER_LABELS[launcherKey] || launcherKey));
             openDownloader(url, launcherKey, name);
             return;
@@ -1170,7 +1268,7 @@ const INLINE_ICONS = {
             return openDownload(url, DOWNLOADERS.BITCOMET, filename || sanitizeMagnetFilename(url));
         }
         // 统一生成一次干净文件名，后续复用
-        const finalName = filename || sanitizeFilename(extractMediaTitle(), url);
+        const finalName = sanitizeFilename(resolveDownloadTitle(filename), url);
         const dl = await GM_getValue(DEFAULT_DOWNLOADER_KEY);
         if (dl) {
             return openDownload(url, dl, finalName);
@@ -1509,8 +1607,8 @@ const INLINE_ICONS = {
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
-        const name = downloadAttr ? sanitizeFilename(downloadAttr, url) : '';
-        void requestDownload(url, name || undefined);
+        // download 属性仅作候选；resolveDownloadTitle 会优先页面标题，弱属性名（download/file）被忽略
+        void requestDownload(url, downloadAttr || undefined);
     }
     // 接管页面脚本触发的下载跳转
     function attachPageBridgeInterceptor() {
@@ -1897,42 +1995,62 @@ const INLINE_ICONS = {
         return [...urls];
     }
 
+    let blacklistMenuId = null;
+
+    async function refreshBlacklistMenuLabel() {
+        if (!blacklistMenuId || !MP.updateMenuLabel) return;
+        try {
+            const blocked = await isSiteIntercepted();
+            const label = blocked
+                ? '✅ 本站已在黑名单（点此移出）'
+                : '🚫 本站加入黑名单（跳过接管）';
+            MP.updateMenuLabel(blacklistMenuId, label, async () => {
+                const added = await toggleSiteIntercept();
+                showToast(added ? T('已禁止接管本站') : T('已允许接管本站'), { type: 'info', duration: 1500 });
+                void refreshBlacklistMenuLabel();
+            });
+        } catch (e) {
+            console.warn('[EdgeDL] refreshBlacklistMenuLabel', e);
+        }
+    }
+
     function registerMenu() {
         if (menuRegistered)
             return;
         if (typeof GM_registerMenuCommand !== 'function')
             return;
-        // 更改默认下载器
+        // 面板已自带完整设置行，这些项 skipTools，避免底部「工具」区重复渲染
+        const panelOnly = { skipTools: true };
         MP.reg('更改默认下载器', () => {
             showDownloadPicker(() => { });
-        });
-        // 切换站点接管状态
+        }, panelOnly);
         MP.reg('切换本站接管状态', async () => {
             const added = await toggleSiteIntercept();
             showToast(added ? T('已禁止接管本站') : T('已允许接管本站'), { type: 'info', duration: 1500 });
-        });
-// 检测本页媒体（视频 + 图片）并接管下载（实现见 actionDetectAndDownload）
+            void refreshBlacklistMenuLabel();
+        }, panelOnly);
         MP.reg('检测本页媒体并接管', () => {
             actionDetectAndDownload();
-        });
-// 检测本页媒体并用 VLC 播放（实现见 actionDetectVLC）
+        }, panelOnly);
         MP.reg('检测本页媒体并用 VLC 播放', () => {
             actionDetectVLC();
-        });
-        // 提取本页链接并用 YTDLnis 下载（适合 YouTube / Bilibili / TikTok 等页面级链接）
+        }, panelOnly);
         MP.reg('提取本页链接并用 YTDLnis 下载', () => {
             openInYTDLnis(location.href);
-        });
-        // 复制本页 / 检测到的视频链接到剪贴板
+        }, panelOnly);
         MP.reg('复制视频链接', () => {
             copyVideoLink();
-        });
-// 悬浮下载按钮开关（实现见 toggleFloatButtons）
+        }, panelOnly);
         MP.reg('切换悬浮下载按钮', () => {
             void toggleFloatButtons();
+        }, panelOnly);
+        // 油猴真实菜单：黑名单项（标签含「黑名单」→ isMenuBound 自动进真实菜单）
+        blacklistMenuId = MP.reg('🚫 本站加入黑名单（跳过接管）', async () => {
+            const added = await toggleSiteIntercept();
+            showToast(added ? T('已禁止接管本站') : T('已允许接管本站'), { type: 'info', duration: 1500 });
+            void refreshBlacklistMenuLabel();
         });
-        // 打开页面内设置面板（与悬浮设置按钮同一入口）
-        // 显示 / 隐藏悬浮设置按钮
+        void refreshBlacklistMenuLabel();
         menuRegistered = true;
     }
 
@@ -2372,7 +2490,11 @@ const INLINE_ICONS = {
                 if (!isVideo && typeof upgradeImageUrl === 'function') {
                     try { url = upgradeImageUrl(url) || url; } catch (_) {}
                 }
-                const title = getElementTitle(target);
+                // 文件名：元素 title/alt 为候选，仍优先页面标题
+                const elTitle = getElementTitle(target);
+                const title = (typeof resolveDownloadTitle === 'function')
+                    ? resolveDownloadTitle(elTitle)
+                    : (elTitle || '');
                 let filename;
                 try {
                     const ext = (typeof guessExtension === 'function') ? guessExtension(url) : (isVideo ? 'mp4' : 'jpg');
@@ -2614,7 +2736,7 @@ const INLINE_ICONS = {
         const target = found.find((u) => /\.m3u8/i.test(u))
             || found.find((u) => isVideoUrl(u))
             || found[0];
-        const title = extractMediaTitle();
+        const title = resolveDownloadTitle();
         const filename = sanitizeFilename(title, target);
         const isImg = isImageUrl(target) && !isVideoUrl(target);
         showToast(T('检测到 {0} 个媒体源，正在接管{1}{2}', found.length, T(isImg ? '图片' : '视频'), (title ? T('：{0}', title.slice(0, 18)) : '')), { type: 'info', duration: 1800 });
@@ -2946,6 +3068,7 @@ const INLINE_ICONS = {
             const added = await toggleSiteIntercept();
             closeSettingsPanel();
             showToast(added ? T('已禁止接管本站') : T('已允许接管本站'), { type: 'info', duration: 1500 });
+            void refreshBlacklistMenuLabel();
         });
         addRow(T('检测本页媒体并接管'), T('嗅探视频与图片后交给下载器'), () => {
             closeSettingsPanel();
@@ -3014,7 +3137,7 @@ const INLINE_ICONS = {
 
         const foot = document.createElement('div');
         foot.style.cssText = 'margin-top:10px;font-size:12px;color:#9ca3af;text-align:center;';
-        foot.textContent = T('EdgeDL 2.4.1-fab · 与 Tampermonkey 菜单命令一致');
+        foot.textContent = T('EdgeDL v{0} · 与 Tampermonkey 菜单命令一致', getEdgeDLVersion());
         card.appendChild(foot);
 
         host.appendChild(card);

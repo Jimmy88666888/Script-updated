@@ -2,7 +2,7 @@
 // @name         📱 电脑版视频站手机适配
 // @name:zh-CN   📱 电脑版视频站手机适配
 // @name:en      📱 Desktop Video Sites Fit Mobile
-// @version      12.1.0.4.0
+// @version      12.1.0.5.0
 // @updateURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/desktop-video-mobile-fit/desktop-video-mobile-fit-mobile.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Local/desktop-video-mobile-fit/desktop-video-mobile-fit-mobile.user.js
 // @description  在手机上打开爱奇艺、腾讯视频、优酷、芒果TV、哔哩哔哩等电脑版页面时，自动补齐 viewport、把播放器铺满屏宽并吸顶、隐藏推荐侧栏与广告浮层，附可关闭的悬浮面板；不影响站点自身全屏
@@ -26,11 +26,11 @@
 /* 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12）；B 为脚本大变动次数；
  * C 为同一大变动内的补丁数；D 为小变动次数；E 为同一小变动内的补丁数，逐段十进制递进。
  * 改动记录规则：@changelog 只保留最近 5 条主要改动，新增一条即删除最旧一条。
+ * @changelog   2026-12-28 12.1.0.5.0 修复悬浮面板「播放器高度 / 页面缩放」按钮无效（seg 内按钮缺少 data-k 导致事件被提前 return）；面板点击改为向上查找 data-k；同步补 saveConfig；强化播放器探测稳定性（尺寸阈值 + 优先已标记容器）；hideSide 几何扫描与站点选择器解耦，减少误藏；MutationObserver 与 interval 节流微调；UI 按钮防重复绑定
  * @changelog   2026-12-25 12.1.0.4.0 黑白名单改为直接复用剧集脚本那一份（gt_hosts_bl / ets.hosts.wl，读 GM 与 localStorage 双份并集），删除脚本内私有的 offHosts（旧数据自动迁移进共享黑名单）；面板新增「剧集名单」状态、菜单可加入剧集黑/白名单
  * @changelog   2026-12-25 12.1.0.3.0 适配爱奇艺现版播放页（/v_xxx.html）：老选择器 #flashbox/.qy-player-container 已被 iqp-player 体系取代，改用 .iqp-player + 隐藏 #areaRight 右栏；因该站整条布局链已是百分比内联样式，只豁免通用高度、不抢改宽高
  * @changelog   2026-12-25 12.1.0.2.0 修复吸顶在部分站点失效：不再给 body 加 overflow（否则 body 变滚动容器，sticky 不跟手），横向裁剪只留在 html 上；腾讯页布局补 padding 归零
  * @changelog   2026-12-25 12.1.0.1.0 适配 v.qq.com 2026 新版播放页：摊平 .video-detail-layout 两栏、隐藏 350px 右栏、播放器盒子改用 .container-player 并让其内部绝对定位层铺满；新增站点专属 CSS 通道
- * @changelog   2026-12-25 12.1.0.0.0 首个版本：桌面版视频站在手机上自适应（viewport 补齐、播放器满宽吸顶、右侧推荐栏与广告浮层隐藏、页面缩放），支持爱奇艺/腾讯视频/优酷/芒果TV/哔哩哔哩/搜狐视频/乐视/PPTV/央视网/YouTube 与通用兜底，悬浮面板可调，播放器全屏交给站点本身
  */
 
 (() => {
@@ -236,7 +236,7 @@
     })();
 
     // ============================================================
-    // 2. 配置（全局一份，带“本机停用”的站点集合）
+    // 2. 配置（全局一份）
     // ============================================================
     const CFG_KEY = 'dvmf_cfg_v1';
     const DEFAULT_CFG = {
@@ -384,7 +384,6 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
     // 5. 播放器探测
     // ============================================================
     let curPlayer = null;      // 当前被标记的播放器容器
-    let lastProbe = 0;
 
     function bigVideos() {
         let list = [];
@@ -416,6 +415,12 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
     }
 
     function findPlayer() {
+        // 优先复用已标记且仍在 DOM 中的容器（换集时常见重建，但同一选择器会命中）
+        if (curPlayer && document.contains(curPlayer)) {
+            let r;
+            try { r = curPlayer.getBoundingClientRect(); } catch (e) { r = null; }
+            if (r && r.width >= 160 && r.height >= 90) return curPlayer;
+        }
         // 站点专用选择器优先
         if (site && site.player && site.player.length) {
             for (const sel of site.player) {
@@ -431,12 +436,7 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
         }
         // 通用兜底：面积最大的 video 反推盒子
         const vids = bigVideos();
-        if (vids.length) {
-            const vw = Math.max(window.innerWidth || 0, 320);
-            const biggest = vids[0];
-            if (biggest.r.width >= vw * 0.5) return boxFromVideo(biggest);
-            return boxFromVideo(biggest);
-        }
+        if (vids.length) return boxFromVideo(vids[0]);
         return null;
     }
 
@@ -479,24 +479,25 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
             const pr = curPlayer.getBoundingClientRect();
             if (!pr || pr.width < 200) return;
             const parent = curPlayer.parentElement;
-            if (!parent) return;
-            const sibs = Array.from(parent.children);
-            for (const el of sibs) {
-                if (el === curPlayer) continue;
-                let r;
-                try { r = el.getBoundingClientRect(); } catch (e) { continue; }
-                if (!r || r.width < 80 || r.width > pr.width * 1.2) continue;
-                if (r.height < 120) continue;
-                let hasVideo = false;
-                try { hasVideo = !!el.querySelector('video'); } catch (e) { hasVideo = true; }
-                if (hasVideo) continue;
-                // 只收“播放器右侧”的窄栏；播放器下方常是选集/剧集列表，不能误藏
-                const rightSide = r.left >= pr.right - 8 && r.left < window.innerWidth;
-                if (rightSide) {
-                    if (!el.hasAttribute('data-dvmf-hide')) el.setAttribute('data-dvmf-hide', '1');
+            if (parent) {
+                const sibs = Array.from(parent.children);
+                for (const el of sibs) {
+                    if (el === curPlayer) continue;
+                    let r;
+                    try { r = el.getBoundingClientRect(); } catch (e) { continue; }
+                    if (!r || r.width < 80 || r.width > pr.width * 1.2) continue;
+                    if (r.height < 120) continue;
+                    let hasVideo = false;
+                    try { hasVideo = !!el.querySelector('video'); } catch (e) { hasVideo = true; }
+                    if (hasVideo) continue;
+                    // 只收“播放器右侧”的窄栏；播放器下方常是选集/剧集列表，不能误藏
+                    const rightSide = r.left >= pr.right - 8 && r.left < window.innerWidth;
+                    if (rightSide) {
+                        if (!el.hasAttribute('data-dvmf-hide')) el.setAttribute('data-dvmf-hide', '1');
+                    }
                 }
             }
-            // 站点自带侧栏选择器
+            // 站点自带侧栏选择器（与几何扫描解耦，始终执行）
             if (site && site.side) {
                 for (const sel of site.side) {
                     let list = [];
@@ -592,8 +593,10 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
     // ============================================================
     const UI_ID = 'dvmf-ui';
     let btnEl = null, panelEl = null, toastEl = null;
+    let uiBound = false;
 
     function uiStyle() {
+        if (document.getElementById('dvmf-ui-style')) return;
         const st = document.createElement('style');
         st.id = 'dvmf-ui-style';
         st.textContent = `
@@ -641,14 +644,15 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
     }
 
     function buildPanel() {
-        if (!document.body || document.getElementById(UI_ID)) return;
+        if (!document.body) return;
+        if (document.getElementById('dvmf-btn') || document.getElementById('dvmf-panel')) return;
         uiStyle();
 
         btnEl = document.createElement('div');
         btnEl.id = 'dvmf-btn';
         btnEl.textContent = '适';
         btnEl.addEventListener('click', () => {
-            panelEl.classList.toggle('show');
+            if (panelEl) panelEl.classList.toggle('show');
             syncPanel();
         });
         document.body.appendChild(btnEl);
@@ -670,27 +674,37 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
         `;
         document.body.appendChild(panelEl);
 
-        panelEl.addEventListener('click', (e) => {
-            const b = e.target.closest('button');
-            if (!b) return;
-            const k = b.getAttribute('data-k');
-            if (!k) return;
-            if (k === 'enabled') {
-                // 本页适配的总开关：本来没生效就先让它生效（并解掉“本站停用”），生效中就关掉
-                if (active()) config.enabled = false;
-                else { if (hostOff()) setHostOff(false); config.enabled = true; }
-            }
-            else if (k === 'fitWidth') config.fitWidth = !config.fitWidth;
-            else if (k === 'sticky') config.sticky = !config.sticky;
-            else if (k === 'hideSide') { config.hideSide = !config.hideSide; if (!config.hideSide) unhideAll(); }
-            else if (k === 'hideExtra') { config.hideExtra = !config.hideExtra; if (!config.hideExtra) unhideAll(); }
-            else if (k === 'heightMode') config.heightMode = b.getAttribute('data-v');
-            else if (k === 'zoom') config.zoom = Number(b.getAttribute('data-v'));
-            else if (k === 'hostOff') setHostOff(!hostOff());
-            if (k !== 'enabled' && k !== 'hostOff') saveConfig();
-            apply();
-            syncPanel();
-        });
+        if (!uiBound) {
+            uiBound = true;
+            panelEl.addEventListener('click', (e) => {
+                const b = e.target.closest('button');
+                if (!b) return;
+                // 关键修复：seg 内按钮没有 data-k，需向上查找
+                let k = b.getAttribute('data-k');
+                if (!k) {
+                    const seg = b.closest('[data-k]');
+                    if (seg) k = seg.getAttribute('data-k');
+                }
+                if (!k) return;
+
+                if (k === 'enabled') {
+                    // 本页适配的总开关：本来没生效就先让它生效（并解掉“本站停用”），生效中就关掉
+                    if (active()) config.enabled = false;
+                    else { if (hostOff()) setHostOff(false); config.enabled = true; }
+                }
+                else if (k === 'fitWidth') config.fitWidth = !config.fitWidth;
+                else if (k === 'sticky') config.sticky = !config.sticky;
+                else if (k === 'hideSide') { config.hideSide = !config.hideSide; if (!config.hideSide) unhideAll(); }
+                else if (k === 'hideExtra') { config.hideExtra = !config.hideExtra; if (!config.hideExtra) unhideAll(); }
+                else if (k === 'heightMode') config.heightMode = b.getAttribute('data-v') || 'auto';
+                else if (k === 'zoom') config.zoom = Number(b.getAttribute('data-v')) || 100;
+                else if (k === 'hostOff') setHostOff(!hostOff());
+
+                if (k !== 'hostOff') saveConfig();  // hostOff 写的是共享名单，不走 cfg
+                apply();
+                syncPanel();
+            });
+        }
         syncPanel();
     }
 
@@ -768,20 +782,21 @@ html[data-dvmf] body > header, html[data-dvmf] .header-wrap, html[data-dvmf] #he
         buildPanel();
         registerMenus();
         tick();
-        // 站点多为 SPA，播放器迟到 / 换集都要跟进；1.2 秒一次，成本只有属性检查
-        setInterval(tick, 1200);
-        // 播放器重建 / 换集时补标记；SPA 会大量变动 DOM，这里 400ms 合并一次，不做逐条回调
+        // 站点多为 SPA，播放器迟到 / 换集都要跟进；1.5 秒一次，成本只有属性检查
+        setInterval(tick, 1500);
+        // 播放器重建 / 换集时补标记；SPA 会大量变动 DOM，这里 500ms 合并一次，不做逐条回调
         try {
             let moAt = 0;
             const mo = new MutationObserver(() => {
                 const now = Date.now();
-                if (now - moAt < 400) return;
+                if (now - moAt < 500) return;
                 moAt = now;
                 tick();
             });
-            mo.observe(document.body, { childList: true, subtree: true });
+            mo.observe(document.documentElement || document.body, { childList: true, subtree: true });
         } catch (e) {}
         try { window.addEventListener('orientationchange', () => setTimeout(tick, 260)); } catch (e) {}
+        try { window.addEventListener('resize', () => setTimeout(tick, 200)); } catch (e) {}
     }
 
     // 排查用：控制台里 __dvmfDbg() 能看到当前判定（不影响页面）
