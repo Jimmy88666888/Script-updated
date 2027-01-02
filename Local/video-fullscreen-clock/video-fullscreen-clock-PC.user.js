@@ -4,12 +4,13 @@
 // @name:en      🖥️ Fullscreen Clock (Desktop)
 // @name:fr      🖥️ Horloge plein écran (version PC)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      11.2.0.12.0
+// @version      11.2.0.13.0
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Overlay date, weekday and time on any video page; multi-timezone rows with year, weekday, live weather and Beijing lunar date; a persistent multi-timezone bottom bar; also works on pages without video.
 // @description:fr  Horloge en superposition sur toute page video : date + jour + heure, lignes multi-fuseaux avec annee, jour, meteo en direct et calendrier lunaire de Pekin, barre inferieure persistante ; fonctionne aussi sur les pages sans video.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2027-01-02 11.2.0.13.0 「炫彩渐变字」改成「逐字彩虹波 + 霓虹外发光」：每个字符单独着色并按序号错开相位，配合同色多层外发光，彩虹像一道波从字上滚过（原来整条文字共用一个渐变）；新增「自定义倒计日」，一行一条写「名称=YYYY-MM-DD」，自动算成「距××还有N天 / ××·今天 / ××已过N天」并作为中部分类跟农历、节日、星期一起轮换
 // @changelog   2027-01-02 11.2.0.12.0 日期改成中文写法「2027年1月2日」（单位数不补 0，原来显示 2027-01-02）：视频时间条、网页悬浮时钟、底部多时区条、面板实时预览、独立信息页五处统一
 // @changelog   2027-01-02 11.2.0.11.3 修复「背景色 / 背景透明度」调不动：网页悬浮时钟在背景 alpha=0 时被写回了内置的 0.65 黑底，视频时间条在开虚影时又被强制透明，底部多时区条固定透明——三处都改成真正按设置里的背景色与透明度来画；面板「颜色/透明度」里新增棋盘格实时预览，改背景不用关面板就能看到效果（棋盘格 = 完全透明）
 // @changelog   2026-12-26 11.2.0.11.2 修复全屏后时间条「两层重叠」：全屏时只让主视频（全屏元素里的视频 / 面积最大且正在播放的那个）显示时间条，其余 <video>（预加载、广告、列表页残留）的条一律隐藏——全屏条是 position:fixed 铺满视口，多个 video 一起挂进全屏宿主就会叠成多层；同时全屏（含站点自带网页全屏）时隐藏网页悬浮时钟，避免和全屏时间条叠在一起
@@ -415,6 +416,8 @@
             "g.dwell.t": "中部分类每条在画面上停留多少秒（1–600，默认 30）；到点后轮换到下一种",
             "g.gap": "间隔时间💬：",
             "g.gap.t": "两条分类之间中部留空多少秒（0–600，默认 0 表示无缝轮换）；空窗期只保留日期与时间",
+            "g.cd": "自定义倒计日💬：",
+            "g.cd.t": "一行一条，写「名称=YYYY-MM-DD」（也认「名称 2027-02-06」「名称：2027年2月6日」，# 开头为注释）。每条会算成「距××还有N天 / ××·今天 / ××已过N天」，作为中部分类和农历、节日、星期等一起轮换",
             "g.hideZoneName": "隐藏时区名称💬",
             "g.hideZoneName.t": "多时区时隐藏城市/时区名称，只保留时间、日期等实际内容",
             "z.legend": "多时区",
@@ -430,6 +433,7 @@
             "z.pFestival": "节日",
             "z.pTerm": "节气",
             "z.pFu": "数九数伏",
+            "z.pCd": "倒计日",
             "z.pWeather": "天气",
             "z.pClock": "时间",
             "z.defaultBtn": "填入常用三时区",
@@ -596,6 +600,8 @@
             "g.dwell.t": "Seconds each middle category stays on screen (1–600, default 30) before rotating to the next one",
             "g.gap": "Gap time💬：",
             "g.gap.t": "Seconds the middle stays empty between two categories (0–600, default 0 = seamless); only date and time remain during the gap",
+            "g.cd": "Custom countdowns💬：",
+            "g.cd.t": "One per line as “Name=YYYY-MM-DD” (also “Name 2027-02-06”, “Name: 2027-02-06”; lines starting with # are comments). Each becomes “N days until X / X is today / N days since X” and rotates as a middle category together with lunar date, festivals and weekday",
             "g.hideZoneName": "Hide zone names💬",
             "g.hideZoneName.t": "With several zones, hide the city / zone name and keep only time, date and the rest",
             "z.legend": "Time zones",
@@ -611,6 +617,7 @@
             "z.pFestival": "Festival",
             "z.pTerm": "Solar term",
             "z.pFu": "Jiǔ / Fú",
+            "z.pCd": "Countdowns",
             "z.pWeather": "Weather",
             "z.pClock": "Time",
             "z.defaultBtn": "Fill 3 common zones",
@@ -765,6 +772,8 @@
             "g.dwell.t": "Secondes pendant lesquelles chaque catégorie centrale reste à l’écran (1–600, défaut 30) avant de passer à la suivante",
             "g.gap": "Intervalle💬：",
             "g.gap.t": "Secondes où la partie centrale reste vide entre deux catégories (0–600, défaut 0 = sans pause) ; il ne reste que la date et l’heure",
+            "g.cd": "Comptes à rebours perso💬：",
+            "g.cd.t": "Une par ligne sous la forme « Nom=AAAA-MM-JJ » (accepte aussi « Nom 2027-02-06 » et « Nom : 2027-02-06 » ; les lignes commençant par # sont des commentaires). Chaque entrée devient « J-x avant… / c’est aujourd’hui / J+x depuis… » et défile comme catégorie centrale avec la date lunaire, les fêtes et le jour de la semaine",
             "g.hideZoneName": "Masquer les noms de fuseaux💬",
             "g.hideZoneName.t": "Avec plusieurs fuseaux, masquer la ville / le fuseau et ne garder que l’heure, la date, etc.",
             "z.legend": "Fuseaux horaires",
@@ -780,6 +789,7 @@
             "z.pFestival": "Fête",
             "z.pTerm": "Terme solaire",
             "z.pFu": "Jiǔ / Fú",
+            "z.pCd": "Comptes à rebours",
             "z.pWeather": "Météo",
             "z.pClock": "Heure",
             "z.defaultBtn": "Remplir 3 fuseaux courants",
@@ -1855,6 +1865,8 @@
                 <label title="两条分类之间中部留空多少秒（0–600，默认 0 表示无缝轮换）；空窗期只保留日期与时间" data-i18n="g.gap" data-i18n-title="g.gap.t">间隔时间💬：</label>
                 <input type="number" name="fontSize" id="vts-cycle-gap" class="vts-input-number" min="0" max="600" value="0">
             </div>
+            <label title="一行一条，写「名称=YYYY-MM-DD」（也认「名称 2027-02-06」「名称：2027年2月6日」，# 开头为注释）。每条会算成「距××还有N天 / ××·今天 / ××已过N天」，作为中部分类和农历、节日、星期等一起轮换" data-i18n="g.cd" data-i18n-title="g.cd.t">自定义倒计日💬：</label>
+            <textarea id="vts-countdown" class="vts-textarea" rows="3" spellcheck="false" placeholder="春节=2027-02-06&#10;生日=2027-05-18"></textarea>
         </details>
     </div>
     <div id="vts-zone">
@@ -2043,6 +2055,7 @@
         settingBox.querySelector("#vts-bottom-font-size").addEventListener("input",function(){radioChange(this.value,'bottomfont')});
         settingBox.querySelector("#vts-cycle-dwell").addEventListener("input",function(){radioChange(this.value,'cycledwell')});
         settingBox.querySelector("#vts-cycle-gap").addEventListener("input",function(){radioChange(this.value,'cyclegap')});
+        settingBox.querySelector("#vts-countdown").addEventListener("input",function(){radioChange(this.value,'countdown')});
         settingBox.querySelector("#vts-general-check5").addEventListener("change",function(){radioChange(this.checked,'bottombar')});
         settingBox.querySelector("#vts-general-check6").addEventListener("change",function(){radioChange(this.checked,'weather')});
         settingBox.querySelector("#vts-general-weathercity").addEventListener("change",function(){setWeatherCity(this.value)});
@@ -2132,6 +2145,7 @@
         settingBox.querySelector("#vts-bottom-font-size").value = bottomFontSize;
         settingBox.querySelector("#vts-cycle-dwell").value = cycleDwell;
         settingBox.querySelector("#vts-cycle-gap").value = cycleGap;
+        settingBox.querySelector("#vts-countdown").value = countdownList;
         settingBox.querySelector("#vts-zone-list").value = multiZone;
         settingBox.querySelector("#vts-show-preview").checked = showPreview;
         switch (pos) {
@@ -2511,6 +2525,12 @@
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
+        if (type == "countdown") {
+            // v11.2.0.12.1：倒计日就是原文存下来，解析错误不影响保存（错的那些行只是不显示）
+            countdownList = String(params == null ? "" : params);
+            countdownCache.raw = null;
+            settingBox.querySelector("#vts-save").classList.remove("disable");
+        }
         if (type == "timeoffset") {
             if (params < -12 || params > 14 || params % 1 != 0 ) {
                 settingBox.querySelector("#vts-save").classList.add("disable");
@@ -2536,6 +2556,7 @@
         vtsSet("bottom_bar",bottomBarOn);
         vtsSet("cycle_dwell",cycleDwell);
         vtsSet("cycle_gap",cycleGap);
+        vtsSet("countdown_list",countdownList);//v11.2.0.12.1：自定义倒计日
         vtsSet("show_preview",showPreview);
         vtsSet("show_weather",weatherShow);
         vtsSet("weather_city",weatherCity);
@@ -2583,7 +2604,7 @@
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","pos_page","pos_top_page","pos_transverse_page","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","page_window_font","bottom_font","bottom_bar","bottom_pos","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","show_preview","page_bg_custom"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","pos_page","pos_top_page","pos_transverse_page","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","page_window_font","bottom_font","bottom_bar","bottom_pos","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","countdown_list","show_preview","page_bg_custom"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2983,6 +3004,8 @@
         bottomBarOn = true;
         cycleDwell = 30;
         cycleGap = 0;
+        countdownList = "";//v11.2.0.12.1：重置清空自定义倒计日
+        countdownCache.raw = null;
         showPreview = false;
         closePreviewPage();
         rainbowText = false;
@@ -4516,6 +4539,49 @@
         return o;
     }
 
+    // ---- 自定义倒计日（v11.2.0.12.1）----
+    // 设置里按「名称=2027-02-06」一行一条写（也接受「名称 2027-02-06」「名称：2027年2月6日」，# 开头为注释），
+    // 每条都算成「距××还有N天 / ××·今天 / ××已过N天」，按当前时区的日期求差，
+    // 然后作为中部分类推进 zoneSegs().mids —— 于是自动跟上「停留 + 空窗间隔」的轮换。
+    var countdownCache = { raw: null, list: [] };
+    function vfcCountdownList() {
+        var raw = String(countdownList == null ? "" : countdownList);
+        if (countdownCache.raw === raw) return countdownCache.list;
+        var list = [];
+        raw.split(/\r?\n/).forEach(function (line) {
+            var s = String(line || "").trim();
+            if (!s || s.charAt(0) === "#" || s.slice(0, 2) === "//") return;
+            var m = s.match(/^(.*?)[\s=:：,，]+(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/);
+            if (!m) return;
+            var nm = String(m[1] || "").trim();
+            if (!nm) return;
+            var y = Number(m[2]), mo = Number(m[3]), d = Number(m[4]);
+            if (!(mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) return;
+            var t = Date.UTC(y, mo - 1, d);
+            if (!isFinite(t)) return;
+            list.push({ name: nm, time: t });
+        });
+        countdownCache.raw = raw;
+        countdownCache.list = list;
+        return list;
+    }
+    function vfcCountdownTexts(zone, date) {
+        var list = vfcCountdownList();
+        if (!list.length) return [];
+        var o = zoneParts(zone, date);
+        var base = Date.UTC(Number(o.year), Number(o.month) - 1, Number(o.day));
+        if (!isFinite(base)) return [];
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+            var n = Math.round((list[i].time - base) / 86400000);
+            if (!isFinite(n)) continue;
+            if (n === 0) out.push(list[i].name + "·今天");
+            else if (n > 0) out.push("距" + list[i].name + "还有" + n + "天");
+            else out.push(list[i].name + "已过" + (-n) + "天");
+        }
+        return out;
+    }
+
     // 多时区时间文本：每一行都是「名称 年-月-日 周几 时:分:秒 天气」
     // 单行文本由 zoneLineText 统一生成，视频标签 / 网页时钟 / 底部条共用同一套格式
     function formatClock(date) {
@@ -4672,6 +4738,9 @@
         if (fp.festival) mids.push(fp.festival);
         if (fp.term) mids.push(fp.term);
         if (fp.fu) mids.push(fp.fu);
+        // v11.2.0.12.1：自定义倒计日排在这里，和其它分类一起轮换（每条一个分类）
+        const cds = vfcCountdownTexts(zone, date);
+        for (let ci = 0; ci < cds.length; ci++) mids.push(cds[ci]);
         if (showWeekday) mids.push(o.weekday);
         if (w) mids.push(w);
         return { date: datePart, mids: mids, clock: clock, name: namePart, lunar: lu, festival: fp.festival, term: fp.term, fu: fp.fu, weekday: showWeekday ? o.weekday : "", weather: w };
@@ -4712,6 +4781,9 @@
             row("z.pFestival", fp.festival);
             row("z.pTerm", fp.term);
             row("z.pFu", fp.fu);
+            // v11.2.0.12.1：独立信息页也把自定义倒计日列出来（多条用 · 隔开）
+            var cdRows = vfcCountdownTexts(zone, now);
+            row("z.pCd", cdRows.join(" · "));
             row("z.pWeather", w);
             rows.push('<div class="row"><span class="k">' + vfcT("z.pClock") + '</span><span class="v clock" data-tz="' + vfcEscapeHtml(zone.tz) + '">' + vfcEscapeHtml(clock) + '</span></div>');
             return '<div class="card"><div class="name">' + vfcEscapeHtml(zone.name || zone.tz || "") + '</div>' + rows.join("") + '</div>';
