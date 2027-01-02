@@ -3,15 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.9.5
+// @version      11.9.0.9.6
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2027-01-02 11.9.0.9.6 炫彩字改为逐字彩虹波 + 霓虹外发光（不再整段同色流动）
 // @changelog   2026-12-25 11.9.0.9.4 修复 tv.cctv.com 点全屏瞬间退回：央视网（cctv/cntv）不再包装全屏 API
 // @changelog   2026-12-25 11.9.0.9.3 修复央视网不启用：去掉 @exclude 对 *.cctv.com 的整站排除，tv.cctv.com 等视频/直播子站不再按资讯站拦截（news、sports 等图文子站仍不启用）
 // @changelog   2026-12-25 11.9.0.9.2 加强【熱播諜戰劇】🔥 戾刃 01|：剥标签后去行首 emoji，允许 emoji 后剧名+集数
 // @changelog   2026-12-24 11.9.0.8.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
-// @changelog   2026-12-24 11.9.0.7.0 补上跨域授权 @connect（缺失会导至云存储请求一律报「网络错误」）：dav.jianguoyun.com / jianguoyun.com / 任意主机
-// @changelog   2026-12-24 11.9.0.6.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -857,7 +856,11 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         magma: { name: '岩浆', stops: ['#3e2723', '#bf360c', '#ff6f00', '#ffd600', '#ff3d00', '#3e2723'] },
         mint: { name: '薄荷', stops: ['#e0f7fa', '#80deea', '#26a69a', '#69f0ae', '#b2ff59', '#e0f7fa'] },
     };
-    const RAINBOW_PERIOD = 6000;
+    // 炫彩展现：整段同色流动 → 逐字相位差「彩虹波」+ 多层霓虹外发光。
+    // 仍写实色 color / text-shadow（不用 background-clip:text），避免播放器页变黑。
+    const RAINBOW_PERIOD = 4800;          // 一波扫完周期（略快，更有动感）
+    const RAINBOW_GLYPH_STEP = 0.07;      // 相邻字相位差，约 14 字铺满一整轮配色
+    const RAINBOW_TICK_MS = 50;           // 刷新间隔，更跟手
 
     function rainbowPalette() {
         return RAINBOW_PALETTES[config.rainbowStyle] || RAINBOW_PALETTES.rainbow;
@@ -888,12 +891,27 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function rainbowColorAt(phase) {
         const stops = (rainbowPalette().stops || []).slice();
         if (stops.length < 2) return stops[0] || '#ffe066';
-        // 首尾已同色时按 n-1 段循环
         const seg = stops.length - 1;
         const x = ((phase % 1) + 1) % 1 * seg;
         const i = Math.min(seg - 1, Math.floor(x));
         const t = x - i;
         return lerpColorHex(stops[i], stops[i + 1], t);
+    }
+
+    function rainbowRgba(hex, a) {
+        const rgb = parseHexColor(hex);
+        return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')';
+    }
+
+    // 霓虹外发光：近白芯 + 本色光晕 + 外层弥散，随字色一起变
+    function rainbowNeonShadow(hex) {
+        return [
+            '0 0 1px ' + rainbowRgba('#ffffff', 0.95),
+            '0 0 4px ' + rainbowRgba(hex, 0.95),
+            '0 0 10px ' + rainbowRgba(hex, 0.75),
+            '0 0 18px ' + rainbowRgba(hex, 0.45),
+            '0 1px 2px rgba(0,0,0,0.55)'
+        ].join(', ');
     }
 
     function rainbowTargets() {
@@ -908,7 +926,54 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return out;
     }
 
+    // 把可见文字拆成逐字 span.evt-rb，便于每字独立上色形成「彩虹波」
+    function prepareRainbowGlyphs() {
+        if (!titleEl || !config.rainbowText) return;
+        try {
+            if (titleEl.querySelector('.evt-rb')) return; // 已拆过，避免反复包壳
+            const walk = function (node) {
+                if (!node) return;
+                if (node.nodeType === 3) {
+                    const raw = node.nodeValue;
+                    if (!raw || !/\S/.test(raw)) return;
+                    const frag = document.createDocumentFragment();
+                    const chars = Array.from(raw);
+                    for (let i = 0; i < chars.length; i++) {
+                        const ch = chars[i];
+                        if (ch === ' ' || ch === '\u00a0' || ch === '\u3000' || ch === '\n' || ch === '\t') {
+                            frag.appendChild(document.createTextNode(ch));
+                            continue;
+                        }
+                        const sp = document.createElement('span');
+                        sp.className = 'evt-rb';
+                        sp.textContent = ch;
+                        sp.style.cssText = 'display:inline;color:inherit;-webkit-text-fill-color:inherit;';
+                        frag.appendChild(sp);
+                    }
+                    node.parentNode.replaceChild(frag, node);
+                    return;
+                }
+                if (node.nodeType !== 1) return;
+                // 已是单字合并格 / 符号格：整格当作一个「字」上色，不再拆内部
+                const cls = node.className || '';
+                if (/\bevt-combine\b|\bevt-sym\b|\bevt-ep-digits\b|\bevt-rb\b/.test(cls)) {
+                    if (!/\bevt-rb\b/.test(cls)) node.classList.add('evt-rb');
+                    return;
+                }
+                const kids = Array.prototype.slice.call(node.childNodes || []);
+                for (let k = 0; k < kids.length; k++) walk(kids[k]);
+            };
+            walk(titleEl);
+            // 按 DOM 顺序编号，决定相位差
+            const glyphs = titleEl.querySelectorAll('.evt-rb');
+            for (let i = 0; i < glyphs.length; i++) {
+                glyphs[i].setAttribute('data-rb', String(i));
+            }
+        } catch (e) {}
+    }
+
     function applyRainbowColor(color) {
+        // 兼容旧调用：整段同色兜底（无 glyph 时）
         const targets = rainbowTargets();
         for (let i = 0; i < targets.length; i++) {
             const el = targets[i];
@@ -923,29 +988,73 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         }
     }
 
+    function applyRainbowWave(phase) {
+        if (!titleEl) return;
+        prepareRainbowGlyphs();
+        const glyphs = titleEl.querySelectorAll('.evt-rb');
+        if (!glyphs || !glyphs.length) {
+            // 还没拆出字：整段同色 + 霓虹影
+            const color = rainbowColorAt(phase);
+            applyRainbowColor(color);
+            try {
+                titleEl.style.setProperty('text-shadow', rainbowNeonShadow(color), 'important');
+            } catch (e) {}
+            return;
+        }
+        // 外层不再统一上色，避免盖住子字颜色
+        try {
+            titleEl.style.setProperty('color', 'inherit', 'important');
+            titleEl.style.setProperty('-webkit-text-fill-color', 'inherit', 'important');
+            titleEl.style.setProperty('background-image', 'none', 'important');
+            titleEl.style.setProperty('filter', 'none', 'important');
+        } catch (e) {}
+        for (let i = 0; i < glyphs.length; i++) {
+            const el = glyphs[i];
+            let idx = i;
+            try {
+                const d = el.getAttribute('data-rb');
+                if (d != null && d !== '') idx = parseInt(d, 10) || i;
+            } catch (e) {}
+            const color = rainbowColorAt(phase + idx * RAINBOW_GLYPH_STEP);
+            try {
+                el.style.setProperty('color', color, 'important');
+                el.style.setProperty('-webkit-text-fill-color', color, 'important');
+                el.style.setProperty('text-shadow', rainbowNeonShadow(color), 'important');
+                el.style.setProperty('background-image', 'none', 'important');
+                el.style.setProperty('filter', 'none', 'important');
+            } catch (e) {}
+        }
+    }
+
     // 兼容旧调用名：不再生成 clip 渐变 CSS，背景只保留主题药丸
     function rainbowGradientCss(isVertical) {
         return 'none';
     }
     function rainbowBackgroundCss(isVertical, pillStyle) {
-        // 文字颜色由 tickRainbow 写实色；这里只负责不破坏主题背景
         return '';
     }
 
     let rainbowTimer = null;
     let rainbowPhaseShift = 0;
+    let rainbowGlyphSig = '';
 
     function tickRainbow() {
         if (!config.rainbowText || !titleEl) return;
+        // 标题 DOM 被重绘后签名变了，需要重新拆字
+        try {
+            const sig = (titleEl.textContent || '') + '|' + (titleEl.childNodes ? titleEl.childNodes.length : 0);
+            if (sig !== rainbowGlyphSig) {
+                rainbowGlyphSig = sig;
+            }
+        } catch (e) {}
         const phase = ((Date.now() + rainbowPhaseShift) % RAINBOW_PERIOD) / RAINBOW_PERIOD;
-        const color = rainbowColorAt(phase);
-        applyRainbowColor(color);
+        applyRainbowWave(phase);
     }
 
     function ensureRainbowTicker() {
         if (rainbowTimer) return;
         tickRainbow();
-        rainbowTimer = setInterval(tickRainbow, 80);
+        rainbowTimer = setInterval(tickRainbow, RAINBOW_TICK_MS);
     }
 
     function stopRainbowTicker() {
@@ -957,6 +1066,7 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
     function resetRainbowPhase() {
         // 换配色时从当前色停重新起相，立刻能看出差别
         rainbowPhaseShift = -Date.now();
+        rainbowGlyphSig = '';
         try { tickRainbow(); } catch (e) {}
     }
 
