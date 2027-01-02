@@ -348,37 +348,108 @@ function __mkMPanel(key, titleText) {
         mint: { name: "薄荷", stops: ["#e0f7fa", "#80deea", "#26a69a", "#69f0ae", "#b2ff59", "#e0f7fa"] },
     };
 
-    function rainbowGradientCss() {
+    // v12.2.0.13.0：炫彩从「整条渐变动画」改成「逐字彩虹波 + 霓虹外发光」——
+    // 每个可见字符单独成 <span class="vtc-rbc">，字符色取调色板里循环的色点，
+    // 再按字符序号错开相位做 hue-rotate 动画：相邻字色相不同、随时间一起滚动，
+    // 看上去就是一道彩虹从字上波过去；外发光用 currentColor 多层 text-shadow，跟着一起变色
+    function vtcPaletteStops() {
         const p = RAINBOW_PALETTES[rainbowStyle] || RAINBOW_PALETTES.rainbow;
-        const n = Math.max(2, p.stops.length);
-        const stops = p.stops.map(function (c, i) {
-            return c + " " + Math.round((i / (n - 1)) * 100) + "%";
-        }).join(", ");
-        return "linear-gradient(90deg, " + stops + ")";
+        return (p.stops && p.stops.length) ? p.stops : RAINBOW_PALETTES.rainbow.stops;
     }
 
     // 渐变字单独一个 style 标签：不动原来那一大段 css，改坏了也只影响这一条
     const rainbowStyleTag = document.createElement("style");
     rainbowStyleTag.textContent = [
-        ".vtc-rainbow {",
-        "  background-image: var(--vtc-rainbow), linear-gradient(transparent, transparent) !important;",
-        "  background-repeat: no-repeat, no-repeat !important;",
-        "  background-size: 300% 100%, 100% 100% !important;",
-        "  background-clip: text, border-box !important;",
-        "  -webkit-background-clip: text, border-box !important;",
-        "  color: transparent !important;",
-        "  -webkit-text-fill-color: transparent !important;",
-        "  text-shadow: none !important;",
-        "  animation: vtc-rainbow-flow 7.2s linear infinite !important;",
-        "  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.75));",
+        ".vtc-rbc {",
+        "  display: inline-block;",
+        "  white-space: pre;",
+        "  color: inherit;",
+        "  animation: vtc-wave-hue var(--vtc-wave-dur, 3.2s) linear infinite !important;",
+        "  animation-delay: calc(var(--vtc-i, 0) * -0.11s) !important;",
+        "  text-shadow:",
+        "    0 0 2px currentColor,",
+        "    0 0 6px currentColor,",
+        "    0 0 12px currentColor,",
+        "    0 0 22px currentColor,",
+        "    0 0 36px currentColor !important;",
+        "  will-change: filter;",
         "}",
-        "@keyframes vtc-rainbow-flow {",
-        "  0% { background-position: 0% 0%, 0% 0%; }",
-        "  100% { background-position: 100% 0%, 0% 0%; }",
+        "@keyframes vtc-wave-hue {",
+        "  from { filter: hue-rotate(0deg) saturate(1.3); }",
+        "  to   { filter: hue-rotate(360deg) saturate(1.3); }",
         "}",
-        "@media (prefers-reduced-motion: reduce) { .vtc-rainbow { animation: none !important; } }",
+        "@media (prefers-reduced-motion: reduce) { .vtc-rbc { animation: none !important; } }",
     ].join("\n");
     (document.head || document.documentElement).appendChild(rainbowStyleTag);
+
+    // 把元素里所有可见字符包成 .vtc-rbc（空白/换行保持原样，不参与包字）
+    function vtcWaveChars(el) {
+        const stops = vtcPaletteStops();
+        let idx = 0;
+        const walk = function (parent) {
+            let child = parent.firstChild;
+            while (child) {
+                const next = child.nextSibling;
+                if (child.nodeType === 3) {
+                    const txt = child.nodeValue || "";
+                    if (/\S/.test(txt)) {
+                        const frag = document.createDocumentFragment();
+                        for (let k = 0; k < txt.length; k++) {
+                            const ch = txt.charAt(k);
+                            if (!/\S/.test(ch)) {
+                                frag.appendChild(document.createTextNode(ch));
+                                continue;
+                            }
+                            const sp = document.createElement("span");
+                            sp.className = "vtc-rbc";
+                            sp.style.setProperty("--vtc-i", String(idx % 22));
+                            sp.style.color = stops[idx % stops.length];
+                            sp.textContent = ch;
+                            frag.appendChild(sp);
+                            idx++;
+                        }
+                        parent.replaceChild(frag, child);
+                    }
+                } else if (child.nodeType === 1 && !(child.classList && child.classList.contains("vtc-rbc"))) {
+                    walk(child);
+                }
+                child = next;
+            }
+        };
+        walk(el);
+    }
+
+    // 还原成纯文本（关掉炫彩 / 重新包字前先拆干净）
+    function vtcUnwaveChars(el) {
+        const spans = el.querySelectorAll ? el.querySelectorAll(".vtc-rbc") : [];
+        for (let i = 0; i < spans.length; i++) {
+            const sp = spans[i];
+            if (sp.parentNode) sp.parentNode.replaceChild(document.createTextNode(sp.textContent), sp);
+        }
+        if (el.normalize) el.normalize();
+        el.__vtcWaveOn = false;
+        el.__vtcWaveSrc = "";
+    }
+
+    // 开/关渐变字：幂等——文本没变、调色板没换、谱字还在就什么都不做
+    function applyRainbow(el, on) {
+        if (!el) return;
+        if (!on) {
+            if (el.__vtcWaveOn) vtcUnwaveChars(el);
+            if (el.classList && el.classList.contains("vtc-rainbow")) el.classList.remove("vtc-rainbow");
+            el.__vtcWaveStyle = "";
+            return;
+        }
+        if (el.classList && !el.classList.contains("vtc-rainbow")) el.classList.add("vtc-rainbow");
+        const txt = el.textContent || "";
+        const hasChars = !!(el.querySelector && el.querySelector(".vtc-rbc"));
+        if (el.__vtcWaveOn && hasChars && el.__vtcWaveSrc === txt && el.__vtcWaveStyle === rainbowStyle) return;
+        if (el.__vtcWaveOn) vtcUnwaveChars(el);
+        vtcWaveChars(el);
+        el.__vtcWaveOn = true;
+        el.__vtcWaveSrc = txt;
+        el.__vtcWaveStyle = rainbowStyle;
+    }
 
     // v12.2.0.2.5：时区块树样式——日期 / 时间固定，分类段放不下时内部走马灯
     const vfcBlockStyleTag = document.createElement("style");
@@ -390,22 +461,6 @@ function __mkMPanel(key, titleText) {
         ".vt-z-sep { flex: 0 0 auto; white-space: nowrap; vertical-align: baseline; }",
     ].join("\n");
     (document.head || document.documentElement).appendChild(vfcBlockStyleTag);
-
-    // 开/关渐变字：元素自带的 color / textShadow 由上面那条 CSS（!important）接管
-    function applyRainbow(el, on) {
-        if (!el) return;
-        if (!on) {
-            if (el.classList && el.classList.contains("vtc-rainbow")) {
-                el.classList.remove("vtc-rainbow");
-                el.style.removeProperty("--vtc-rainbow");
-            }
-            return;
-        }
-        if (el.style.getPropertyValue("--vtc-rainbow") !== rainbowGradientCss()) {
-            el.style.setProperty("--vtc-rainbow", rainbowGradientCss());
-        }
-        if (!el.classList.contains("vtc-rainbow")) el.classList.add("vtc-rainbow");
-    }
 
     // Your code here...
     // let timerInterval = 0;
@@ -4589,6 +4644,9 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         const sig = [fontColor, bgColor, barOpacity, fontStyle, fontCustom, onlineFont ? 1 : 0,
             showStroke ? 1 : 0, strokeColor, pos, fontSize_small, pageFontSize,
             rainbowText ? 1 : 0, rainbowStyle].join("|");
+        // v12.2.0.13.0：彩虹波要每秒重新包字（textContent 赋值会把上一步的逐字 span 冲掉），
+        // 所以这一句必须放在样式签名闸门之外
+        applyRainbow(clock, rainbowText);
         if (clock.__vtSig === sig) return;
         clock.__vtSig = sig;
         // 0.6.18：网页时钟也用独立的「网页字号」
@@ -4606,7 +4664,6 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         // v12.2.0.11.2：只要在设置里动过「背景色 / 背景透明度」就完全按用户的来（含 0 全透明），
         // 只有从没改过背景的默认状态才用内置淡黑底保证可读
         clock.style.backgroundColor = pageBgCustom ? bgColor : (parseColor(bgColor).a > 0 ? bgColor : "rgba(0,0,0,0.65)");
-        applyRainbow(clock, rainbowText);
         clock.style.top = IS_MOBILE ? "calc(10px + " + SAFE_TOP + ")" : "12px";
         if (pos === 0) {
             clock.style.left = IS_MOBILE ? "calc(12px + " + SAFE_LEFT + ")" : "16px";
@@ -4983,6 +5040,8 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
                 }).catch(function () {});
             }
         }
+        // v12.2.0.13.0：块树每秒重写 textContent，逐字 span 会被冲掉，所以彩虹波放到签名闸门之外重包
+        applyRainbow(bar, rainbowText);
         // v12.2.0.2.5：块树布局下分类段内部走马灯兜底，不再按整串探针锁宽 / 缩字号
     }
     function updateBottomBar(date) {
