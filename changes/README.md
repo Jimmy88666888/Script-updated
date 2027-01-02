@@ -3,10 +3,12 @@
 每个脚本每次提交，都会与「上一旧版」做逐行对照，记录新增 / 削减 / 改写了哪些内容、落在哪个函数或区块。
 生成器：`tools/gen-changelog.mjs`（`auto-push.ps1` 每次提交前自动调用；也可手动 `node tools/gen-changelog.mjs --init` 回填）。
 
-共 70 条记录，按时间倒序：
+共 72 条记录，按时间倒序：
 
 | 时间 | 脚本 | 版本 | + 行 | − 行 | 改动块 | 详情 |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2027-01-02 04:25 | video-fullscreen-clock-PC | `11.2.0.11.3` → `11.2.0.11.3` | 5 | 0 | 1 | [查看](2027-01-02/11.2.0.11.3-video-fullscreen-clock-PC-2.md) |
+| 2027-01-02 04:25 | video-fullscreen-clock-mobile | `12.2.0.11.2` → `12.2.0.11.2` | 5 | 0 | 1 | [查看](2027-01-02/12.2.0.11.2-video-fullscreen-clock-mobile-2.md) |
 | 2027-01-02 04:24 | video-fullscreen-clock-mobile | `12.2.0.11.1` → `12.2.0.11.2` | 74 | 13 | 23 | [查看](2027-01-02/12.2.0.11.2-video-fullscreen-clock-mobile.md) |
 | 2027-01-02 04:22 | video-fullscreen-clock-PC | `11.2.0.11.2` → `11.2.0.11.3` | 86 | 16 | 25 | [查看](2027-01-02/11.2.0.11.3-video-fullscreen-clock-PC.md) |
 | 2027-01-02 04:13 | video-episode-info-PC | `11.9.0.9.6` → `11.9.0.9.7` | 11 | 9 | 4 | [查看](2027-01-02/11.9.0.9.7-video-episode-info-PC.md) |

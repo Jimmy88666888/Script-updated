@@ -2574,6 +2574,11 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         if (!sample) return;
         var fs = Number(pageFontSize) || 0;
         var realFs = fs > 0 ? fs : Math.min(Number(fontSize_small) || 24, 22);
+        var _d = new Date();
+        var _p = function (n) { return ("0" + n).slice(-2); };
+        sample.textContent = _d.getFullYear() + "-" + _p(_d.getMonth() + 1) + "-" + _p(_d.getDate()) +
+            " 周" + "日一二三四五六".charAt(_d.getDay()) + " " +
+            _p(_d.getHours()) + ":" + _p(_d.getMinutes()) + ":" + _p(_d.getSeconds());
         sample.style.fontSize = Math.max(11, Math.min(26, Math.round(realFs))) + "px";
         sample.style.fontFamily = fontStack(fontStyle);
         sample.style.color = fontColor;
