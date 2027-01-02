@@ -3,17 +3,17 @@
 // @name:en            Search Engine Assistant
 // @name:zh-CN         优雅的搜索引擎助手
 // @name:zh-TW         優雅的搜尋引擎助手
-// @name:ru            Помощник поисковой системы
-// @name:ja            優雅な検索エンジン助手
-// @version 2026.12.05.1
+// @name:ja            検索エンジンアシスタント
+// @name:ru            Помощник поиска
+// @version 2027.01.01.1
 // @author             F9y4ng
-// @description        Alias "Search Engine Assistant", le script aide à la navigation entre les moteurs de recherche, à la personnalisation des préférences, à la mise en évidence des mots-clés, à l'élimination des redirections et des publicités et au filtrage des résultats. Compatible avec Baidu, Google, Bing, Duckduckgo, Yandex, Sogou, Qwant, Ecosia, Startpage, Brave, Yahoo, Yep, Mojeek, searXNG et bien d'autres moteurs de recherche célèbres.
-// @description:en     "Elegant search engine assistant" allows switching between engines; supports custom engines, keyword highlighting; offers redirect removal, ad blocking, keyword filtering, and auto-updates; compatible with Baidu, Google, Bing, Duckduckgo, Yandex, Sogou, Qwant, Ecosia, Startpage, Brave, Yahoo, Yep, Mojeek, searXNG and more.
-// @description:zh-CN  “优雅的搜索引擎助手”方便用户在不同的搜索引擎之间跳转；支持自定义常用搜索引擎、关键词高亮渲染；还提供去除搜索链接重定向、屏蔽搜索结果广告、使用关键词过滤搜索结果、和自动更新检测等高级功能；兼容如Baidu、Google、Bing、Duckduckgo、Yandex、Sogou、Qwant、Ecosia、Startpage、Brave、Yahoo、Yep、Mojeek、searXNG等多个搜索引擎。
-// @description:zh-TW  「優雅的搜尋引擎助手」方便使用者在不同的搜尋引擎之間跳轉；支援自定義常用搜尋引擎、關鍵詞高亮渲染；還提供去除搜尋連結重定向、遮蔽搜尋結果廣告、使用關鍵詞過濾搜尋結果、和自動更新檢測等高階功能；相容如Baidu、Google、Bing、Duckduckgo、Yandex、Sogou、Qwant、Ecosia、Startpage、Brave、Yahoo、Yep、Mojeek、searXNG等多個搜尋引擎。
-// @description:ru     «Элегантный Помощник поисковой системы» позволяет легко переключаться между поисковыми системами и поддерживает такие дополнительные функции, как настройка, удаление редиректов и рекламы. Совместим с такими поисковыми системами, как Baidu, Google, Bing, Duckduckgo, Yandex, Sogou, Qwant, Ecosia, Startpage, Brave, Yahoo, Yep, Mojeek и searXNG.
-// @description:ja     「優雅な検索エンジン助手」は、検索エンジン間の切り替えを容易にし、カスタムエンジン、キーワードハイライト、リダイレクト削除、広告ブロック、キーワードフィルタリング、自動更新をサポートし、Baidu、Google、Bing、Duckduckgo、Yandex、Sogou、Qwant、Ecosia、Startpage、Brave、Yahoo、Yep、Mojeek、searXNGなどと互換性があります。
-// @icon               data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAz1BMVEUAAACFhYXw8PHs7Ozf39/z8/MWFhbr6+vu7u7n5+fz8/MAAADBwcHu7u6IiIgqKioQEBDh4eHV1dXy8vLT09Ovr6/W1tZeXl6tra1PT08DAwPw8PDw8PCZmZlwv//y8vLZ7v9kbZxQUYNgktBbg75uu/xttvZqrOrPzthlouBrndZtj8hve75gYY68vM2Qjq1PSnx7rOBjmtewrsGcmbRZdKuGhaat0/bn5+pFP3TU7P+ax/CNvOpdi8hziL5saJK43Pve3eNleq17dpu80O9iKsm6AAAAHnRSTlMAfPrtCC0m4n9uFQiypWZdGdrNubKmnXduWEM8IZf1WLSqAAABZUlEQVQ4y9WQ2XaCMBRFaUCt1nnooDZXIpNMggxCnbX//00NAbR0YV/61P2WdXZO7g33L6lMKsL9dNpCAIBakzt5HYG9DJcegufyHDTL2huG6NgwLHsdaY6OE1TiwevPWKgMEKF5ajinWrcQN5LpPBHnSCG0C+18Mp01vwoqgdH3+7XoYBnGWcFYVlUlMWLo1RtX4REuZ8xY6NuNu1KwHEcIUD0XahrJ8u3HbDY7rhQ1JvFBy75DeAQvYLni0pyyXmEZY53YbFlhANolFRbrWYoup8tG/adkAJ/s1VQ4ZoKrsHPgoSrH8Rqhx7IGLC3hjWuAL+EMxU3z9TwTfCpMc+G2xefeWDGDaPyYPSHfDH2zceemyYxAhGY1GXJJpHnOTpJ2UkCNnUSsiO/QLYQe2KFYwHJMUyQ28C9d9lFNBEVop3kIodmpcinV9kOBPviOdaqNaX85whCA9d+nPXqn/b+S1/+dL1CJQlhxaUFqAAAAAElFTkSuQmCC
+// @description        Assistant de recherche élégant offre une recherche multi-moteurs fluide et sans publicité. Basculez facilement entre 19 moteurs comme Google, Bing, Baidu, DuckDuckGo, Yandex, Ecosia, Brave, Startpage et SearXNG. Fonctions incluses : moteurs personnalisés, surlignage des mots-clés, suppression des redirections, blocage des pubs, filtrage et mises à jour auto.
+// @description:en     Elegant Search Engine Assistant offers a clean, efficient multi-engine search experience. Switch seamlessly between 19 engines like Google, Bing, Baidu, DuckDuckGo, Yandex, Ecosia, Brave, Startpage, and SearXNG. Features include custom engines, keyword highlighting, redirect removal, ad blocking, keyword filtering, and auto-update checks.
+// @description:zh-CN  优雅的搜索引擎助手致力于为您打造高效、纯净的多引擎搜索体验。它支持在多个主流搜索引擎之间一键无缝切换，并提供自定义引擎、搜索关键词高亮渲染等功能。此外，助手内置了多项实用增强特性，包括自动去除链接重定向、强力屏蔽搜索广告、基于关键词过滤干扰结果以及自动更新检测。全面兼容 Google、Bing、Baidu、DuckDuckGo、Kagi、Brave、Yandex、Startpage、SearXNG 等 19 款常用及小众搜索引擎，让每一次搜索都更加顺滑高效。
+// @description:zh-TW  優雅的搜尋引擎助手致力於為您打造高效、純淨的多引擎搜尋體驗。它支援在多個主流搜尋引擎之間一鍵無縫切換，並提供自訂常用引擎、搜尋關鍵字醒目提示（反白）等功能。此外，助手內建了多項實用進階特性，包含自動移除連結重新導向、強力阻擋搜尋廣告、透過關鍵字過濾干擾結果，以及自動更新檢查。全面相容 Google、Bing、Baidu、DuckDuckGo、Kagi、Brave、Yandex、Startpage、SearXNG 等 19 款常用及小眾搜尋引擎，讓每一次搜尋都更加順暢高效。
+// @description:ja     検索エンジンアシスタントは、快適でクリーンなマルチ検索体験を提供します。Google、Bing、Baidu、DuckDuckGo、Yandex、Ecosia、Brave、Startpage、SearXNGなど19の検索エンジンをシームレスに切替可能。カスタムエンジン追加、キーワード強調表示、リダイレクト解除、広告ブロック、キーワード除外、自動更新確認などの機能を搭載しています。
+// @description:ru     Помощник поисковых систем обеспечивает чистый и быстрый поиск по 19 системам, включая Google, Bing, Baidu, DuckDuckGo, Yandex, Ecosia, Brave, Startpage и SearXNG. Поддерживает мгновенное переключение, свои поисковики, подсветку слов, удаление редиректов, блокировку рекламы, фильтр по словам и автопроверку обновлений.
+// @icon               data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNMTMgNDlhOSA5IDAgMDEwLTE4aDFhMTAgMTAgMCAwMTEzLTkgMTMgMTMgMCAwMTI1IDggMTAgMTAgMCAwMS0yIDE5em0yOC02IDcgOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZWVlIiBzdHJva2Utd2lkdGg9IjYiLz48cGF0aCBkPSJNMTMgNDlhOSA5IDAgMDEwLTE4aDFhMTAgMTAgMCAwMTEzLTkgMTMgMTMgMCAwMTI1IDggMTAgMTAgMCAwMS0yIDE5eiIgZmlsbD0iIzdiZiIgc3Ryb2tlPSIjNjdhIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNiA0NWE5IDkgMCAwMDcgMy41aDM3YTEwIDEwIDAgMDA3LTMuNXoiIGZpbGw9IiM1OGIiLz48Y2lyY2xlIGN4PSIzNSIgY3k9IjM2IiByPSI4IiBmaWxsPSIjZGVmIiBzdHJva2U9IiM2OWQiIHN0cm9rZS13aWR0aD0iMiIvPjxwYXRoIGQ9Ik00MSA0M2w3IDgiIHN0cm9rZT0iIzU1OCIgc3Ryb2tlLXdpZHRoPSI1Ii8+PHBhdGggZD0iTTQxIDQzbDcgOCIgc3Ryb2tlPSIjNzdiIiBzdHJva2Utd2lkdGg9IjIuNSIvPjwvc3ZnPg==
 // @namespace          https://github.com/F9y4ng/GreasyFork-Scripts/
 // @homepage           https://f9y4ng.github.io/GreasyFork-Scripts/
 // @homepageURL        https://f9y4ng.github.io/GreasyFork-Scripts/
@@ -21,29 +21,29 @@
 // @require            https://f9y4ng.github.io/GreasyFork-Scripts/lib/parallelGMxhr.js#sha256-qo7Imc1jg2AryApKESDzER/AO92l55w1dH7+xsxrx2I=
 // @match              *://www.baidu.com/*
 // @match              *://ipv6.baidu.com/*
-// @match              *://image.baidu.com/search*
-// @match              *://kaifa.baidu.com/searchPage*
+// @match              *://image.baidu.com/search/*?*
+// @match              *://kaifa.baidu.com/searchPage?*
 // @match              *://*.bing.com/*search?*
 // @match              *://*.bing.com/videos/riverview/relatedvideo?*
-// @match              *://duckduckgo.com/*
-// @match              *://*.sogou.com/*
+// @match              *://duckduckgo.com/?*
+// @match              *://*.sogou.com/*?*
 // @match              *://www.qwant.com/?*
-// @match              *://www.so.com/s*
-// @match              *://image.so.com/*
-// @match              *://so.toutiao.com/search*
-// @match              *://www.yandex.com/*search*
-// @match              *://www.yandex.ru/*search*
-// @match              *://www.ya.ru/*search*
-// @match              *://yandex.com/*search*
-// @match              *://yandex.ru/*search*
-// @match              *://ya.ru/*search*
-// @match              *://www.ecosia.org/*
-// @match              *://*.search.yahoo.com/search*
-// @match              *://www.info.com/serp?*
-// @match              *://www.startpage.com/*
-// @match              *://search.brave.com/*
-// @match              *://www.mojeek.com/search*
-// @match              *://au.priv.au/search*
+// @match              *://*.so.com/*?*
+// @match              *://so.toutiao.com/search?*
+// @match              *://www.yandex.com/*search?*
+// @match              *://www.yandex.ru/*search?*
+// @match              *://www.ya.ru/*search?*
+// @match              *://yandex.com/*search?*
+// @match              *://yandex.ru/*search?*
+// @match              *://ya.ru/*search?*
+// @match              *://www.ecosia.org/*?*
+// @match              *://*.search.yahoo.com/*search*?*
+// @match              *://www.info.com/*?*
+// @match              *://www.startpage.com/*search?*
+// @match              *://search.brave.com/*?*
+// @match              *://www.mojeek.com/search?*
+// @match              *://*/*search?*category_general=*
+// @match              *://*/*search?*categories=*
 // @match              *://kagi.com/*?*
 // @match              *://so.qq.com/isearch?*
 // @match              *://so.qq.com/ipics?*
@@ -242,6 +242,7 @@
 // @connect            greasyfork.org
 // @connect            openuserjs.org
 // @connect            githubusercontent.com
+// @connect            scriptcat.org
 // @connect            favicon.yandex.net
 // @grant              GM_getValue
 // @grant              GM.getValue
@@ -254,21 +255,39 @@
 // @grant              GM_openInTab
 // @grant              GM.openInTab
 // @grant              GM_addElement
-// @grant              GM_registerMenuCommand
-// @grant              GM.registerMenuCommand
+// @grant              GM.addElement
 // @grant              GM_xmlhttpRequest
 // @grant              GM.xmlHttpRequest
+// @grant              GM_registerMenuCommand
+// @grant              GM.registerMenuCommand
+// @grant              GM_addValueChangeListener
+// @grant              GM.addValueChangeListener
+// @grant              GM_removeValueChangeListener
+// @grant              GM.removeValueChangeListener
 // @grant              unsafeWindow
-// @note               {"CN":"新增元宝搜索引擎(so.qq.com)。","EN":"Added Yuanbao(so.qq.com) search engine."}
-// @note               {"CN":"修复搜狗搜索引擎部分频道跳转按钮问题。","EN":"Fixed the jump button on some channels of Sogou.com."}
-// @note               {"CN":"修正一些已知问题，优化代码，优化样式。","EN":"Fixed some known issues, optimized code & style."}
-// @compatible         Edge version≥88 (Compatible Tampermonkey, Violentmonkey)
-// @compatible         Chrome version≥88 (Compatible Tampermonkey, Violentmonkey)
-// @compatible         Firefox version≥78 (Compatible Greasemonkey, Tampermonkey, Violentmonkey)
-// @compatible         Opera version≥75 (Compatible Tampermonkey, Violentmonkey)
-// @compatible         Safari version≥14 (Compatible Tampermonkey, Userscripts)
+// @note               {"CN":"新增自定义 SearXNG 公共或私有实例域名支持。","EN":"Added custom SearXNG instance domain support."}
+// @note               {"CN":"新增关键词高亮全颜色格式与可视化取色器。","EN":"Added full color formats and picker for keywords."}
+// @note               {"CN":"新增设置界面多语言（简/繁/英）即时切换。","EN":"Added instant CN/TW/EN UI language switching."}
+// @note               {"CN":"新增设置数据本地导出备份与导入还原功能。","EN":"Added local settings backup and restore support."}
+// @note               {"CN":"新增多标签页配置同步，修改跨页即时生效。","EN":"Added real-time cross-tab configuration sync."}
+// @note               {"CN":"新增内置关键词批量添加弹窗及回车快捷提交。","EN":"Added keyword batch adder modal with Enter submit."}
+// @note               {"CN":"新增输入框焦点保护，彻底防止弹窗按键误触。","EN":"Added input focus shield to block keystroke leaks."}
+// @note               {"CN":"新增 ScriptCat 脚本更新源，提升更新可用性。","EN":"Added ScriptCat as an extra script update source."}
+// @note               {"CN":"升级直链解析引擎，支持视口懒解析与风控熔断。","EN":"Upgraded redirect cleaner with lazy probe & limit."}
+// @note               {"CN":"优化关键词过滤性能，新增正则防回溯熔断。","EN":"Optimized result filter with ReDoS protection."}
+// @note               {"CN":"优化 SPA 无刷新跳转与页面增量 DOM 监测。","EN":"Optimized SPA navigation and incremental DOM observer."}
+// @note               {"CN":"优化腾讯元宝等现代框架搜索页的加载适配。","EN":"Optimized loading support for modern search pages."}
+// @note               {"CN":"重构底层沙箱与模块化架构，兼容五大脚本管理器。","EN":"Refactored sandbox & architecture for 5 managers."}
+// @note               {"CN":"全面更新各搜索引擎适配规则及广告屏蔽库。","EN":"Updated search engine adapters and adblock rules."}
+// @note               {"CN":"最低兼容要求提升至 Blink 105/Gecko 121/WebKit 16.4.","EN":"Raised min engine to Blink 105/Gecko 121/WebKit 16.4."}
+// @note               {"CN":"更新脚本元数据版权声明年份至 2027 年。","EN":"Updated script metadata copyright year to 2027."}
+// @compatible         Edge Version>=105 (Compatible Tampermonkey, Violentmonkey, ScriptCat)
+// @compatible         Chrome Version>=105 (Compatible Tampermonkey, Violentmonkey, ScriptCat)
+// @compatible         Firefox Version>=121 (Compatible Greasemonkey, Tampermonkey, Violentmonkey, ScriptCat)
+// @compatible         Opera Version>=91 (Compatible Tampermonkey, Violentmonkey, ScriptCat)
+// @compatible         Safari Version>=16.4 (Compatible Tampermonkey, Userscripts)
 // @license            GPL-3.0-only
-// @copyright          2015-2026, F9y4ng
+// @copyright          2015-2027, F9y4ng
 // @run-at             document-start
 // @downloadURL  https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/google-baidu-switcher/google-baidu-switcher-mobile.user.js
 // @updateURL    https://raw.githubusercontent.com/Jimmy88666888/Script-updated/main/Author/google-baidu-switcher/google-baidu-switcher-mobile.user.js
@@ -276,2317 +295,1229 @@
 
 /* jshint esversion: 11 */
 
-void (function (ctx, uctx, sctx, searchEngineAssistant, arrayProxy, customFns) {
+void (function (isFrameHidden) {
   "use strict";
+
+  if (isFrameHidden) { return }
 
   /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
    * CUSTOM SCRIPT DEBUGGING, DO NOT TURN ON FOR DAILY USE.                    *
    * SET TO "TRUE" FOR SCRIPT DEBUGGING, MAY CAUSE THE SCRIPT TO RUN SLOWLY.   *
    * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-  const IS_OPEN_DEBUG = false,
+  const IS_OPEN_DEBUG = false;
 
-    /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
-     * LICENSE FOR OPEN SOURCE USE: `GPLv3 ONLY`.                                *
-     * THE CODE IS COMPLETELY OPEN AND FREE, AND DOES NOT ACCEPT UNAUTHORIZED    *
-     * DISTRIBUTION AS THIRD-PARTY STANDALONE SCRIPTS. IN CASE OF ERRORS, USAGE  *
-     * PROBLEMS OR NEW FEATURES, PLEASE FEEDBACK IN GITHUB ISSUES, THANK YOU!    *
-     * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
+  /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
+   * LICENSE FOR OPEN SOURCE USE: `GPLv3 ONLY`.                                *
+   * THE CODE IS COMPLETELY OPEN AND FREE, AND DOES NOT ACCEPT UNAUTHORIZED    *
+   * DISTRIBUTION AS THIRD-PARTY STANDALONE SCRIPTS. IN CASE OF ERRORS, USAGE  *
+   * PROBLEMS OR NEW FEATURES, PLEASE FEEDBACK IN GITHUB ISSUES, THANK YOU!    *
+   * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-    toolkit = {
-      debugging: IS_OPEN_DEBUG,
-      safeSandbox: {
-        atob: sctx.atob.bind(sctx), btoa: sctx.btoa.bind(sctx),
-        alert: ctx.alert.bind(ctx), prompt: ctx.prompt.bind(ctx),
-        confirm: ctx.confirm.bind(ctx), setTimeout: ctx.setTimeout.bind(uctx),
-        requestAnimationFrame: ctx.requestAnimationFrame.bind(uctx),
-        cancelAnimationFrame: ctx.cancelAnimationFrame.bind(uctx),
-        console: sctx.Object.assign(customFns.oC(), ctx.console)
-      },
-      safeArray: customFns.sP(sctx.Object, sctx.Array), safeObject: customFns.sP(sctx.Object, sctx.Object),
-      safeJSON: sctx.JSON.parse ? sctx.JSON : ctx.JSON.parse ? ctx.JSON : JSON.parse ? JSON : uctx.JSON,
-      info: typeof GM_info !== "undefined" ? GM_info : typeof GM !== "undefined" && GM.info ? GM.info : { script: {} }
-    },
-    wrappedFrom = toolkit.safeArray.from ?? ctx.Array.from ?? uctx.Array.from,
-    orginalFns = { oS: sctx.Object.prototype.toString, aF: (...af) => wrappedFrom(...af), aS: as => arrayProxy(wrappedFrom(as)) };
-  typeof ctx.navigation === "undefined" && ["pushState", "replaceState"].forEach(m => (ctx.history[m] = customFns.eH(m)));
-  searchEngineAssistant(ctx, uctx, toolkit, { ...orginalFns, ...customFns, cS: customFns.mS.filter(isNaN) });
-})(
-  typeof this !== "undefined" ? this : window,
-  typeof unsafeWindow !== "undefined" ? unsafeWindow : typeof this !== "undefined" ? this : window,
-  ((originalWindow, iframe) => {
-    if (typeof GM_addElement === "undefined" || document.contentType === "application/pdf") { return originalWindow }
-    try {
-      iframe = GM_addElement("iframe", { id: "𝐬𝐚𝐟e.𝐰𝐢𝐧𝐝𝐨𝐰", style: "display:none", width: 0, height: 0 });
-      const { contentWindow } = iframe; !originalWindow.wrappedJSObject && iframe?.remove(); return contentWindow ?? originalWindow;
-    } catch { iframe?.remove(); return originalWindow }
-  })(typeof this !== "undefined" ? this : window, null),
-  function (global, GMunsafeWindow, secureVars, customFuntions) {
-    "use strict";
+  void (function Main(ctx, uctx, sctx) {
+    const GMinfo = typeof GM_info !== "undefined" ? GM_info : typeof GM !== "undefined" && GM.info ? GM.info : { script: {} }, GMScriptmeta = GMinfo.scriptMetaStr,
+      GMscriptHandler = GMinfo.scriptHandler ?? "unknown", GMversion = GMinfo.version ?? GMinfo.scriptHandlerVersion, GMscriptVersion = getMetaValue("version") ?? GMinfo.script?.version,
+      isRawContent = new Set(["Greasemonkey", "FireMonkey", "Userscripts"]).has(GMscriptHandler), isRawGreasemonkey = GMscriptHandler === "Greasemonkey" || GMscriptHandler === "FireMonkey",
+      GMcontextMode = GMinfo.injectInto === "content" || GMinfo.script?.["inject-into"] === "content" || GMinfo.sandboxMode === "dom" || GMinfo.sandboxMode === "js" || isRawContent;
 
-    /* PERFECTLY COMPATIBLE FOR GREASEMONKEY, TAMPERMONKEY, VIOLENTMONKEY, USERSCRIPTS 2024-03-15 F9Y4NG */
-
-    const { safeArray, safeObject, safeJSON, safeSandbox, debugging, info: GMinfo } = secureVars,
-      { atob, btoa, alert, prompt, confirm, console, setTimeout, requestAnimationFrame, cancelAnimationFrame } = safeSandbox,
-      { mS, cS, oS, aF: arrayFrom, aS: asArray, lS: localStorage, oC: object } = customFuntions,
-      GMversion = GMinfo.version ?? GMinfo.scriptHandlerVersion ?? "unknown",
-      GMscriptHandler = GMinfo.scriptHandler, GMsetValue = gmSelector("setValue"), GMgetValue = gmSelector("getValue"),
-      GMdeleteValue = gmSelector("deleteValue"), GMlistValues = gmSelector("listValues"), GMopenInTab = gmSelector("openInTab"),
-      GMregisterMenuCommand = gmSelector("registerMenuCommand"), GMxmlhttpRequest = gmSelector("xmlhttpRequest"), GMcontextMode = gmSelector("contextMode"),
-
-      /* INITIALIZE_DEBUG_FUNCTIONS */
-
-      IS_CHN = checkLocalChineseLanguage(), IS_DEBUG = setDebuggerMode() || debugging,
-      DEBUG = IS_DEBUG ? __console.bind(console, "log") : () => { },
-      ERROR = IS_DEBUG ? __console.bind(console, "error") : () => { },
-      COUNT = IS_DEBUG ? __console.bind(console, "count") : () => { },
-
-      /* INITIALIZE_COMMON_CONSTANTS */
-
-      { pT: CUR_PROTOCOL, hN: CUR_HOST_NAME, pN: CUR_PATH_NAME, iT: CUR_WINDOW_TOP } = getLocationInfo(),
-      def = {
-        count: { clickTimer: 0, RAFTimer: 0, duplicate: 0 },
-        const: {
-          bing: Symbol(`${generateRandomString(10, "hex")}`),
-          raf: Symbol.for(`𐠱${generateRandomString(10, "date")}𐠔`),
-          caf: Symbol.for(`𐠱${generateRandomString(10, "date")}𐠲`),
-          cssAttrName: `gb-css-${generateRandomString(8, "hex")}`,
-          rndclassName: `SC${generateRandomString(8, "number")}`,
-          rndstyleName: `SS${generateRandomString(8, "number")}`,
-          rndadvName: `SA${generateRandomString(8, "number")}`,
-          expend: `ͽ${generateRandomString(6, "char")}ͽ`,
-          filtered: `ͼ${generateRandomString(6, "char")}ͼ`,
-          disappear: `ͽ${generateRandomString(7, "date")}ͼ`,
-          translucent: `ͼ${generateRandomString(7, "date")}ͽ`,
-          rndButtonID: generateRandomString(10, "char"),
-          visited: generateRandomString(6, "mix"),
-          buttons: generateRandomString(6, "mix"),
-          loading: generateRandomString(6, "char"),
-          darkmode: generateRandomString(8, "mix"),
-          leftButton: generateRandomString(6, "mix"),
-          rightButton: generateRandomString(6, "mix"),
-          scrollspan: generateRandomString(8, "char"),
-          scrollbars: generateRandomString(8, "char"),
-          scrollbarsV2: generateRandomString(8, "mix"),
-          attachShadow: Element.prototype.attachShadow,
-          stopImmediatePropagation: Event.prototype.stopImmediatePropagation
-        },
-        static: { once: "gb-init-once", purge: "gd-purge-attribute", anti: "gd-anti-redirect", warn: "data-filter-warn", navinfo: "__Navigation#INFO__" },
-        var: {
-          curVersion: getMetaValue("version") ?? GMinfo.script.version ?? "2026.06.06.0",
-          scriptName: getMetaValue(`name:${getLanguages()}`) ?? decrypt("U2VhcmNoJTIwRW5naW5lJTIwQXNzaXN0YW50"),
-          rIC: global.requestIdleCallback ? global.requestIdleCallback.bind(GMunsafeWindow) : (callback, { timeout }) => sleep(timeout).then(callback)
-        },
-        url: {
-          yandexIcon: decrypt("aHR0cHMlM0ElMkYlMkZmYXZpY29uLnlhbmRleC5uZXQlMkZmYXZpY29uJTJGdjI="),
-          backupIcon: decrypt("aHR0cHMlM0ElMkYlMkZzMjEuYXgxeC5jb20lMkYyMDI1JTJGMDclMkYyMCUyRnBWOGVMaTYucG5n"),
-          feedback: getMetaValue("supportURL") ?? GMinfo.script.supportURL ?? decrypt("aHR0cHMlM0ElMkYlMkZnaXRodWIuY29tJTJGRjl5NG5nJTJGR3JlYXN5Rm9yay1TY3JpcHRzJTJGaXNzdWVz"),
-          homepage: getMetaValue("homepageURL") ?? GMinfo.script.homepage ?? decrypt("aHR0cHMlM0ElMkYlMkZmOXk0bmcuZ2l0aHViLmlvJTJGR3JlYXN5Rm9yay1TY3JpcHRzJTJG")
-        },
-        notice: {
-          rName: generateRandomString(8, "char"),
-          random: generateRandomString(6, "char"),
-          noticeX: generateRandomString(7, "char"),
-          appear: generateRandomString(6, "char"),
-          gberror: generateRandomString(6, "mix"),
-          linkerror: generateRandomString(7, "mix"),
-          item: generateRandomString(6, "mix"),
-          close: generateRandomString(6, "mix"),
-          center: generateRandomString(6, "mix"),
-          success: generateRandomString(7, "char"),
-          warning: generateRandomString(7, "char"),
-          info: generateRandomString(7, "char"),
-          error: generateRandomString(7, "char"),
-          checkbox: generateRandomString(6, "char"),
-          configuration: generateRandomString(7, "char"),
-          animated: generateRandomString(7, "char"),
-          stopUpdate: generateRandomString(6, "mix"),
-          searchButton: generateRandomString(6, "mix"),
-          favicon: generateRandomString(6, "mix"),
-          favicons: generateRandomString(6, "mix"),
-          searchList: generateRandomString(7, "mix"),
-          fieldset: generateRandomString(6, "char"),
-          legend: generateRandomString(6, "char"),
-          settingList: generateRandomString(7, "mix"),
-          readonly: generateRandomString(8, "mix"),
-          rf: generateRandomString(6, "mix"),
-          hk: generateRandomString(6, "mix"),
-          gj: generateRandomString(6, "mix"),
-          lw: generateRandomString(6, "mix"),
-          kh: generateRandomString(6, "mix"),
-          ar: generateRandomString(6, "mix"),
-          aa: generateRandomString(6, "mix"),
-          au: generateRandomString(6, "mix"),
-          grid: generateRandomString(7, "char"),
-          card: generateRandomString(7, "char")
-        }
-      };
-
-    if (checkRedundantScript(GMunsafeWindow)) { return }
-
-    /* INITIALIZE_SETTIMEOUT_AND_SETINTERVAL_FUNCTION_CLASSES */
-
-    class RAF {
-      constructor(context) {
-        safeObject.assign(this, { context, timerMap: { timeout: {}, interval: {} } });
-        GMunsafeWindow[def.const.raf] || safeObject.assign(GMunsafeWindow, { [def.const.raf]: requestAnimationFrame, [def.const.caf]: cancelAnimationFrame });
-        ["setTimeout", "setInterval", "clearTimeout", "clearInterval"].forEach(m => (this[m] = this[m].bind(this)));
+    function toString(value) { if (typeof value === "string") { return value } if (typeof value === "symbol") { return value.description ?? "" } try { return String(value ?? "") } catch { return "" } }
+    function normalizeLang(raw) { if (typeof raw !== "string" || !raw) { return null } const l = raw.trim().toLowerCase(); if (l.startsWith("zh")) { return /^zh(?:-cn|-sg|-hans)?$/.test(l) ? "zh-CN" : "zh-TW" } return l === "en" || l.startsWith("en-") ? "en-US" : null }
+    function getLanguage(fallback = "en-US") { let lang = navigator?.language; if (!lang) { try { lang = Intl.DateTimeFormat?.().resolvedOptions?.().locale } catch { void 0 } } return normalizeLang(lang) || fallback }
+    function qS(expr, target, isVerify = true) { if (isVerify && !target) { target = document } try { return typeof expr === "string" && expr && typeof target?.querySelector === "function" ? target.querySelector(expr) : null } catch { return null } }
+    function qA(expr, target = document, asArray = false) { try { if (typeof expr !== "string" || !expr || typeof target?.querySelectorAll !== "function") { return [] } const list = target.querySelectorAll(expr); return asArray ? [...list] : list } catch { return [] } }
+    function getMetaValue(str) { if (typeof str !== "string" || !str) { return null } return (getMetaValue.cache = getMetaValue.cache ?? parseMetaText(GMScriptmeta)).get(str) ?? null }
+    function parseMetaText(str, onEntry) {
+      const isFn = typeof onEntry === "function", map = isFn ? null : new Map(); if (typeof str === "string" && str) {
+        for (const [, k, v] of str.matchAll(/^\s*\/\/\s*@(\S+)[ \t]+([^\r\n]*)/gm)) { const trimmed = v?.trim() || ""; if (isFn) { onEntry(k, trimmed); continue } const val = trimmed || true, prev = map.get(k); typeof prev === "object" ? val !== true && (prev[prev.length] = val) : map.set(k, prev === void 0 || prev === true ? val : val === true ? prev : [prev, val]) }
+      } return map;
+    }
+    function getSafeStorage(type, capacity = 500) {
+      try { const s = ctx[type], test = "___test__"; s.setItem(test, test); s.removeItem(test); return s } catch {
+        const store = new LRUCache(capacity); return { get length() { return store.size }, get [Symbol.toStringTag]() { return "Storage" }, getItem(k) { return store.get(toString(k)) ?? null }, setItem(k, v) { store.set(toString(k), toString(v)) }, removeItem(k) { store.delete(toString(k)) }, clear() { store.clear() } };
       }
-      _ticking(fn, type, interval, ...args) {
-        const parsedInterval = Number(interval) || 0;
-        let lastTime = performance.now();
-        const timer = ++def.count.RAFTimer,
-          step = (currentTime = performance.now()) => {
-            const elapsed = currentTime - lastTime;
-            if (elapsed < parsedInterval) { return this._setTimerMap(timer, type, step) }
-            type === "interval" ? (lastTime = currentTime - (elapsed % parsedInterval)) && this._setTimerMap(timer, type, step) : this.clearTimeout(timer);
-            if (typeof fn === "function") { fn.apply(this.context, args) }
+    }
+    class LRUCache {
+      constructor(capacity = 100) { const validCap = Number.isInteger(capacity) && capacity > 0 ? capacity : 100; this.capacity = validCap > 1e4 ? 1e4 : validCap; this.cache = new Map() }
+      get(key) { const value = this.cache.get(key); if (value === void 0 && !this.cache.has(key)) { return void 0 } this.cache.delete(key); this.cache.set(key, value); return value }
+      set(key, value) { if (!this.cache.delete(key) && this.cache.size >= this.capacity) { this.cache.delete(this.cache.keys().next().value) } this.cache.set(key, value); return this }
+      delete(key) { return this.cache.delete(key) } has(key) { return this.cache.has(key) } clear() { this.cache.clear() } get size() { return this.cache.size }
+    }
+
+    void (function BuiltInSandbox($, $$) {
+      const { atob, btoa, console_log, console_warn, console_error, setTimeout, clearTimeout, queueMicrotask, structuredClone, WeakRef, FinalizationRegistry, requestAnimationFrame: rAF, requestIdleCallback, JSON_parse, JSON_stringify, Element_attachShadow: attachShadow, Element_hasAttribute: hasAttribute, Element_getAttribute: getAttribute, Element_setAttribute: setAttribute, Element_removeAttribute: removeAttribute, Object_create, Object_keys, Object_entries, Object_values, Object_assign, Object_toString, Object_hasOwn, Object_freeze, Object_getOwnPropertyDescriptor, Object_defineProperty, Array_isArray, Array_from, Array_push, Array_some, Array_filter, Array_forEach, Array_splice, Array_includes, Array_join, Array_map, Array_find, Array_slice, Array_sort, Array_unshift, Array_shift, Array_pop, Array_at, Function_call, Function_apply, Function_bind, Function_toString, String_fromCharCode, Event_preventDefault: preventDefault, Event_stopPropagation: stopPropagation, Event_stopImmediatePropagation: stopImmediatePropagation, Event_composedPath, EventTarget_addEventListener: addListener, EventTarget_removeEventListener: removeListener } = $$,
+        GMscriptAuthor = getMetaValue("author") ?? GMinfo.script?.author ?? atob("Rjl5NG5n"), GMscriptName = getMetaValue(`name:${getLanguage()}`) ?? getMetaValue("name:en") ?? atob("U2VhcmNoIEVuZ2luZSBBc3Npc3RhbnQ="), GMhomepage = getMetaValue("homepageURL") ?? GMinfo.script?.homepage ?? atob("aHR0cHM6Ly9mOXk0bmcuZ2l0aHViLmlvL0dyZWFzeUZvcmstU2NyaXB0cy8="), GMsupportURL = getMetaValue("supportURL") ?? GMinfo.script?.supportURL ?? atob("aHR0cHM6Ly9naXRodWIuY29tL0Y5eTRuZy9HcmVhc3lGb3JrLVNjcmlwdHMvaXNzdWVz"),
+        EMPTY_OPTS = Object_freeze(Object_create(null)), TOP_WIN = self === top, sessionStorage = getSafeStorage("sessionStorage"), NON_BASE64_REGEX = /[^A-Za-z0-9+/=]/g, CURRENT_LANGUAGE = "__Language#CURRENT_", PLACEHOLDER_REGEX = /\{([^}]+)\}/g, RANDOM_MODES = Object_freeze({ lowercase: [26, 234, v => 97 + v], numeric: [10, 250, v => 48 + v], alpha: [52, 208, v => (v < 26 ? 65 + v : 97 + (v - 26))], all: [62, 248, v => (v < 10 ? 48 + v : v < 36 ? 55 + v : 61 + v)] });
+
+      /* ---PERFECTLY COMPATIBLE FOR GREASEMONKEY, TAMPERMONKEY, VIOLENTMONKEY, USERSCRIPTS, SCRIPTCAT (F9Y4NG)--- */
+
+      class I18n {
+        constructor(translations, defaultLang, fallbackLang) {
+          this.translations = translations || EMPTY_OPTS; this._lastSync = 0; this._resolve = lang => { const normalized = normalizeLang(lang); return normalized && Object_hasOwn(this.translations, normalized) ? normalized : null };
+          const stored = sessionStorage.getItem(CURRENT_LANGUAGE); this.currentLang = this._resolve(stored) ?? this._resolve(defaultLang) ?? fallbackLang; this.currentDict = this.translations[this.currentLang] || EMPTY_OPTS;
+        }
+        _syncLang() {
+          const now = performance.now(); if (now - this._lastSync < 200) { return } this._lastSync = now; const resolved = this._resolve(sessionStorage.getItem(CURRENT_LANGUAGE));
+          if (resolved && resolved !== this.currentLang) { this.currentLang = resolved; this.currentDict = this.translations[resolved] }
+        }
+        setLanguage(lang) {
+          const resolved = this._resolve(lang);
+          if (resolved) { this.currentLang = resolved; this.currentDict = this.translations[resolved]; this._lastSync = performance.now(); sessionStorage.setItem(CURRENT_LANGUAGE, resolved); return true } return false;
+        }
+        scope(localTranslations) { return (key, params) => this.t(key, params, localTranslations) }
+        t(key, params, customDict = null) {
+          this._syncLang(); const localLangDict = customDict?.[this.currentLang], temp = localLangDict && Object_hasOwn(localLangDict, key) ? localLangDict[key] : (Object_hasOwn(this.currentDict, key) ? this.currentDict[key] : key);
+          if (!params || typeof temp !== "string" || temp.indexOf("{") === -1) { return temp } return temp.replace(PLACEHOLDER_REGEX, (m, p1) => (Object_hasOwn(params, p1) ? params[p1] : m));
+        }
+      }
+      class RandomStringGenerator {
+        constructor() { this.i = 512; this.b = new Uint8Array(512); this.o = new Uint16Array(64) }
+        generate(L, m = "lowercase") {
+          let n = 0; L |= 0; L = L > 64 ? 64 : L < 1 ? 1 : L; const [c, x, f] = RANDOM_MODES[m] || RANDOM_MODES.lowercase;
+          while (n < L) { if (this.i >= 512) { $.crypto.getRandomValues(this.b); this.i = 0 } const v = this.b[this.i++]; if (v < x) { this.o[n++] = f(v % c) } } return Function_apply(String_fromCharCode, null, this.o.subarray(0, L));
+        }
+      }
+      const cE = (tagName, opts = EMPTY_OPTS) => {
+          const el = document.createElement(tagName); if (opts === EMPTY_OPTS) { return el } for (const key in opts) {
+            if (!Object_hasOwn(opts, key)) { continue } const value = opts[key]; if ((value ?? null) === null) { continue }
+            if (key === "class" || key === "className") { const cls = Array_isArray(value) ? Array_join(Array_filter(value, Boolean), " ") : value; if (cls) { setAttribute(el, "class", cls) } } else if (typeof value === "boolean") { value ? setAttribute(el, key, "") : removeAttribute(el, key) } else if (key === "textContent" || key === "innerText") { el[key] = value } else { setAttribute(el, key, value) }
+          } return el;
+        },
+        appendNode = (parent, ...children) => {
+          const len = children.length; if (!parent || len === 0) { return null } const toNode = item => (item.nodeType ? item : new Text(toString(item)));
+          if (len === 1) { return (children[0] ?? null) === null ? null : parent.appendChild(toNode(children[0])) } const fragment = document.createDocumentFragment(); let lastNode = null;
+          for (let i = 0; i < len; i++) { if ((children[i] ?? null) !== null) { lastNode = fragment.appendChild(toNode(children[i])) } } if (lastNode) { parent.appendChild(fragment) } return lastNode;
+        },
+        generalAddElement = (p, t, o) => { if (typeof p === "string") { o = t; t = p; p = (/^(?:script|style|link|meta)$/i.test(p) ? document.head : document.body) || document.documentElement } try { return appendNode(p, cE(t, o)) } catch { return null } },
+        isGM = name => typeof GM !== "undefined" && name in GM && typeof GM[name] === "function",
+        GMgetValue = isGM("getValue") ? GM.getValue.bind(GM) : typeof GM_getValue !== "undefined" ? GM_getValue : void 0,
+        GMsetValue = isGM("setValue") ? GM.setValue.bind(GM) : typeof GM_setValue !== "undefined" ? GM_setValue : void 0,
+        GMdeleteValue = isGM("deleteValue") ? GM.deleteValue.bind(GM) : typeof GM_deleteValue !== "undefined" ? GM_deleteValue : void 0,
+        GMlistValues = isGM("listValues") ? GM.listValues.bind(GM) : typeof GM_listValues !== "undefined" ? GM_listValues : void 0,
+        GMaddElement = isGM("addElement") ? GM.addElement.bind(GM) : typeof GM_addElement !== "undefined" ? GM_addElement : generalAddElement,
+        GMopenInTab = isGM("openInTab") ? GM.openInTab.bind(GM) : typeof GM_openInTab !== "undefined" ? GM_openInTab : url => $.open(url, "_blank", "noopener,noreferrer"),
+        GMxhr = isGM("xmlHttpRequest") ? GM.xmlHttpRequest.bind(GM) : typeof GM_xmlhttpRequest !== "undefined" ? GM_xmlhttpRequest : void 0,
+        GMaddMenu = isGM("registerMenuCommand") ? GM.registerMenuCommand.bind(GM) : typeof GM_registerMenuCommand !== "undefined" ? GM_registerMenuCommand : void 0,
+        GMchangeListener = isGM("addValueChangeListener") ? GM.addValueChangeListener.bind(GM) : typeof GM_addValueChangeListener !== "undefined" ? GM_addValueChangeListener : void 0,
+        GMremoveListener = isGM("removeValueChangeListener") ? GM.removeValueChangeListener.bind(GM) : typeof GM_removeValueChangeListener !== "undefined" ? GM_removeValueChangeListener : void 0,
+        encodeBase64 = (s, u = true) => { try { const raw = toString(s), r = u && raw.toWellFormed ? raw.toWellFormed() : raw; return btoa(u ? encodeURIComponent(r) : r) } catch { return "" } },
+        decodeBase64 = (s, u = true) => { const raw = toString(s); if (!raw) { return "" } const tryDec = str => { const r = atob(str); return u ? decodeURIComponent(r) : r }; try { return tryDec(raw) } catch { try { const cleaned = raw.replace(NON_BASE64_REGEX, ""); return cleaned && cleaned !== raw ? tryDec(cleaned) : "" } catch { return "" } } },
+        uniq = array => (Array_isArray(array) ? Array_from(new Set(array)) : []), randomGenerator = new RandomStringGenerator(), randomString = Function_bind(randomGenerator.generate, randomGenerator),
+        randomInt = (min, max) => { min = Math.ceil(min); max = Math.floor(max); if (min > max) { const t = min; min = max; max = t } return min + Math.floor(Math.random() * (max - min + 1)) },
+        isDebugModeFromURL = () => new URL(location.href).searchParams.get("whoami") === GMscriptAuthor, sleep = timeout => new Promise(resolve => { setTimeout(resolve, timeout) }),
+        { log, warn, info, error } = (debug => { const LOGO = `🔎 ${GMscriptName}`, dark = $.matchMedia?.("(prefers-color-scheme: dark)").matches, tag = (bg, bd, col) => `border-radius:4px;display:inline-block;font:700 normal 12px/140% system-ui,sans-serif;letter-spacing:3px;padding:4px 8px;width:fit-content;background:${bg};border:1px solid ${bd};color:${col};`, msg = col => `display:inline-block;font:400 normal 12px/130% ui-monospace,monospace,sans-serif;padding:4px 4px 2px 4px;width:fit-content;color:${col};`, styles = { logTag: dark ? tag("#ffffff1f", "#ffffff26", "#fff") : tag("#242426", "#454549", "#fff"), warnTag: dark ? tag("#ff9f0a26", "#ff9f0a40", "#ff9f0a") : tag("#fff9e6", "#ffe099", "#bf7e00"), errTag: dark ? tag("#ff453a26", "#ff453a40", "#ff453a") : tag("#ffebec", "#ffccd0", "#e3000f"), logMsg: msg(dark ? "#ffffffd9" : "#1d1d1f"), warnMsg: msg(dark ? "#ff9f0a" : "#bf7e00"), errMsg: msg(dark ? "#ff453a" : "#e3000f") }, noop = () => { }, emit = (fn, tagStyle, msgStyle, m, a) => { typeof m !== "string" ? fn(`%c${LOGO}%c`, tagStyle, msgStyle, m, ...a) : fn(`%c${LOGO}%c${m.indexOf("%") !== -1 ? m.replace(/%/g, "%%") : m}`, tagStyle, msgStyle, ...a) }; return { log: debug ? (m, ...a) => { emit(console_log, styles.logTag, styles.logMsg, m, a) } : noop, warn: debug ? (m, ...a) => { emit(console_warn, styles.warnTag, styles.warnMsg, m, a) } : noop, info(m, ...a) { emit(console_log, styles.logTag, styles.logMsg, m, a) }, error(m, ...a) { emit(console_error, styles.errTag, styles.errMsg, m, a) } } })(IS_OPEN_DEBUG || isDebugModeFromURL()),
+        safeDeepClone = obj => { if (!obj || typeof obj !== "object") { return obj } if (!GMcontextMode && typeof structuredClone === "function") { try { return structuredClone(obj) } catch { void 0 } } try { return JSON_parse(JSON_stringify(obj)) } catch { return Array_isArray(obj) ? Array_slice(obj) : Object_assign(Object_create(null), obj) } },
+        getPageNonce = () => (getPageNonce.cachedNonce ?? (getPageNonce.cachedNonce = qS("script[nonce],style[nonce]")?.nonce || "")), reload = () => { setTimeout(() => { location.reload() }, 250) },
+        onPageUnload = (() => { const entries = new Set(); let isBound = false; const handlePageHide = e => { for (const item of Array_from(entries)) { if (e.persisted && !item.onPersisted) { continue } if (!e.persisted || item.once) { entries.delete(item) } try { item.fn(e) } catch (err) { error("Unload cleanup error:", err?.message) } } if (!entries.size) { removeListener($, "pagehide", handlePageHide); isBound = false } }; return (fn, { onPersisted = false, once = false } = EMPTY_OPTS) => { if (typeof fn !== "function") { return () => { } } const item = { fn, onPersisted: Boolean(onPersisted), once: Boolean(once) }; entries.add(item); if (!isBound) { isBound = true; addListener($, "pagehide", handlePageHide) } return () => { entries.delete(item); if (!entries.size && isBound) { removeListener($, "pagehide", handlePageHide); isBound = false } } } })(),
+        getRemoteIconBase64X = hostnames => `${decodeBase64("aHR0cHMlM0ElMkYlMkZmYXZpY29uLnlhbmRleC5uZXQlMkZmYXZpY29uJTJGdjI=")}/${hostnames || "example.com"}?size=32&stub=1`,
+        safeRemoveNode = (expr, scope = document) => { if (!expr) { return true } if (typeof expr.nodeType === "number") { if (typeof expr.remove !== "function") { return false } expr.remove(); return !expr.isConnected } let pendingNodes; if (typeof expr === "string") { pendingNodes = qA(expr, scope) } else if (typeof expr[Symbol.iterator] === "function") { pendingNodes = Array_isArray(expr) || expr instanceof Set ? expr : Array_from(expr) } else { return false } let result = true; for (const el of pendingNodes) { if (!el || typeof el.remove !== "function") { continue } el.remove(); if (el.isConnected) { result = false } } return result },
+        languagePacks = {
+          "en-US": { ModuleLoaded: "Search Engine module v{v} loaded successfully.", TrustedHTML: "Trusted Types policy creation failed:", Redundant: "Redundant scripts detected", ContentMode: `Script running in content context. Compatibility issues may occur.`, Incompatible: "Current browser version is too low, some features may not work.", IllegalData: "Storage data format is corrupted, reset to default.", AssistantSetting: "Advanced Feature Settings", FilterSetting: "Search Result Filter Settings", EngineList: "Hi, Where to visit?", NoUpdateinfo: `The current update source has no details. Please visit <a target="_blank" rel="noopener noreferrer" href="{hp}">GitHub</a> to view.`, UpdatingTitle: "Update Tips", Updating: `<dd id="{Id}">Installation page is requested, please wait...</dd><dd><b>If script updated</b>, click here to make the script effective!</dd>`, NoRemind: "Do not remind me for <b>7</b> days", NewUpdate: "Found new Version, Click to update v{v}", UptodateTitle: "Update Check Complete", Uptodate: `<span>Congratulations!</span><br/>The version <i>{v}</i> is up-to-date!`, Expand: "Expand", Collapse: "Collapse", BlockAll: "All results are blocked, check the filters if abnormal.", Filter: "Filter: ", Redirect: "Redirect Resolver", RedirectInfo: "Anonymously resolving target URL, please wait...", LinkWarnTitle: "Unable to parse link, you may still access it.", SaveTitle: "Saved successfully!", SaveOK: "Data has been saved, the page will refresh shortly!", ChangeLog: "ChangeLog for v{v}", Save: "Save", Cancel: "Cancel" },
+          "zh-CN": { ModuleLoaded: "搜索引擎模块 v{v} 已成功加载。", TrustedHTML: "受信任类型（Trusted Types）策略创建失败：", Redundant: "检测到冗余脚本发生冲突", ContentMode: `脚本正运行于 content context 模式，可能会出现兼容性问题。`, Incompatible: "当前浏览器内核版本过低，部分功能可能无法正常使用。", IllegalData: "本地存储数据格式异常，已重置为默认值。", AssistantSetting: "搜索引擎助手高级设置", FilterSetting: "搜索结果屏蔽关键词设置", EngineList: "嗨，你想去哪里吖？", NoUpdateinfo: `当前更新源没有更新详情，请访问 <a target="_blank" rel="noopener noreferrer" href="{hp}">GitHub</a> 查看。`, UpdatingTitle: "升级提示", Updating: `<dd id="{Id}">正在申请脚本更新安装页面，请稍后……</dd><dd><b>若您已完成更新</b>，请点此刷新页面，以使新版脚本生效！</dd>`, NoRemind: "一周内不再提醒", NewUpdate: "发现新版本，点击可自动更新 v{v}", UptodateTitle: "更新检查完成", Uptodate: `<span>恭喜！</span>当前版本 <i>v{v}</i> 已为最新！`, Expand: "展开", Collapse: "关闭", BlockAll: "本页所有搜索结果均被屏蔽，如异常请检查过滤词。", Filter: "过滤词：", Redirect: "重定向解析", RedirectInfo: "正在匿名解析真实目标地址，请稍候…", LinkWarnTitle: "此链接暂时无法解析，但您仍可尝试访问它。", SaveTitle: "保存成功！", SaveOK: "设置数据已成功保存，页面稍后自动刷新！", ChangeLog: "当前版本 v{v} 的更新日志", Save: "保存", Cancel: "取消" },
+          "zh-TW": { ModuleLoaded: "搜尋引擎模組 v{v} 已成功載入。", TrustedHTML: "受信任類型（Trusted Types）策略建立失敗：", Redundant: "檢測到冗餘腳本發生衝突", ContentMode: `腳本正執行於 content context 模式，可能會出現相容性問題。`, Incompatible: "目前瀏覽器核心版本過低，部分功能可能無法正常使用。", IllegalData: "本機儲存資料格式異常，已重設為預設值。", AssistantSetting: "搜尋引擎助手進階設定", FilterSetting: "搜尋結果封鎖關鍵字設定", EngineList: "嗨，你想去哪裡吖？", NoUpdateinfo: `目前更新源沒有更新詳情，請訪問 <a target="_blank" rel="noopener noreferrer" href="{hp}">GitHub</a> 查看。`, UpdatingTitle: "升級提示", Updating: `<dd id="{Id}">正在申請腳本更新安裝頁面，請稍後……</dd><dd><b>若您已完成更新</b>，請點此重新整理頁面，以使新版腳本生效！</dd>`, NoRemind: "一週內不再提醒", NewUpdate: "發現新版本，點擊可自動更新 v{v}", UptodateTitle: "更新檢查完成", Uptodate: `<span>恭喜！</span>目前版本 <i>v{v}</i> 已為最新！`, Expand: "展開", Collapse: "關閉", BlockAll: "本頁所有搜尋結果均被封鎖，如異常請檢查過濾詞。", Filter: "過濾詞：", Redirect: "重定向解析", RedirectInfo: "正在匿名解析真實目標地址，請稍候…", LinkWarnTitle: "此連結暫時無法解析，但您仍可嘗試訪問它。", SaveTitle: "儲存成功！", SaveOK: "設定資料成功儲存，頁面稍後自動重新整理！", ChangeLog: "目前版本 v{v} 的更新日誌", Save: "儲存", Cancel: "取消" }
+        }, i18n = new I18n(languagePacks, getLanguage(), "en-US");
+
+      void (async function InitializedFunctions(tTP) {
+        const LOAD_ONCE = "gb-init-once", NAVIGATORINFO = "__Navigation#INFO__", CONFIGURE = "_configures_", VERSION = "_version_", AUTOCHECK = "_autoupdate_", RESULTFILTER = "_resultFilter_", REMOTEICON = "_remoteicons_", INVALID_PERCENT_RE = /%(?![0-9A-Fa-f]{2})/g, VALID_UTF8_PERCENT_RE = /(?:%[0-9A-Fa-f]{2})+/g,
+          def = { const: { rndclassName: `SC${randomString(8, "numeric")}`, rndstyleName: `SS${randomString(8, "numeric")}`, rndadvName: `SA${randomString(8, "numeric")}`, expand: `ͽ${randomString(6, "all")}ͽ`, linkWarn: `ͼ${randomString(6, "all")}ͼ`, filterWarn: `gb-filter-${randomString(5)}`, disappear: `ͽ${randomString(7, "all")}ͼ`, translucent: `ͼ${randomString(7, "all")}ͽ`, rndButtonID: randomString(10, "alpha"), loading: randomString(6, "alpha"), darkmode: randomString(8, "alpha"), leftButton: randomString(6, "alpha"), rightButton: randomString(6, "alpha"), scrollspan: randomString(8, "alpha"), scrollbars: randomString(8, "alpha"), scrollbarsV2: randomString(8, "alpha") }, notice: { rName: randomString(8, "alpha"), random: randomString(6, "alpha"), noticeX: randomString(7, "alpha"), appear: randomString(6, "alpha"), item: randomString(6, "alpha"), close: randomString(6, "alpha"), center: randomString(6, "alpha"), success: randomString(7, "alpha"), warning: randomString(7, "alpha"), info: randomString(7, "alpha"), error: randomString(7, "alpha"), checkbox: randomString(6, "alpha"), configuration: randomString(7, "alpha"), stopUpdate: randomString(6, "alpha"), searchButton: randomString(6, "alpha"), favicon: randomString(6, "alpha"), favicons: randomString(6, "alpha"), searchList: randomString(7, "alpha"), fieldset: randomString(6, "alpha"), legend: randomString(6, "alpha"), settingList: randomString(7, "alpha"), readonly: randomString(8, "alpha"), rf: randomString(6, "alpha"), hk: randomString(6, "alpha"), gj: randomString(6, "alpha"), lw: randomString(6, "alpha"), kh: randomString(6, "alpha"), ar: randomString(6, "alpha"), aa: randomString(6, "alpha"), au: randomString(6, "alpha"), grid: randomString(7, "alpha"), card: randomString(7, "alpha") } },
+          updateURLs = ["aHR0cHMlM0ElMkYlMkZ1cGRhdGUuZ3JlYXN5Zm9yay5vcmclMkZzY3JpcHRzJTJGMTI5MDklMkZHb29nbGUlMjUyMCUyNTI2JTI1MjBiYWlkdSUyNTIwU3dpdGNoZXIlMjUyMChBTEwlMjUyMGluJTI1MjBPbmUpLm1ldGEuanM=", "aHR0cHMlM0ElMkYlMkZvcGVudXNlcmpzLm9yZyUyRmluc3RhbGwlMkZmOXk0bmclMkZHb29nbGVfYmFpZHVfU3dpdGNoZXJfKEFMTF9pbl9PbmUpLm1ldGEuanM=", "aHR0cHMlM0ElMkYlMkZyYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tJTJGRjl5NG5nJTJGR3JlYXN5Rm9yay1TY3JpcHRzJTJGbWFzdGVyJTJGR29vZ2xlJTI1MjAlMjUyNiUyNTIwQmFpZHUlMjUyMFN3aXRjaGVyLm1ldGEuanM=", "aHR0cHMlM0ElMkYlMkZzY3JpcHRjYXQub3JnJTJGc2NyaXB0cyUyRmNvZGUlMkY0ODY0JTJGR29vZ2xlJTI1MjAlMjUyNiUyNTIwYmFpZHUlMjUyMFN3aXRjaGVyJTI1MjAoQUxMJTI1MjBpbiUyNTIwT25lKS5tZXRhLmpz"],
+          noticeXCSS = `:host(.${def.notice.noticeX}){position:fixed;z-index:2147483644!important}*,*::after,*::before{box-sizing:content-box;line-height:normal;scrollbar-color:#bbbb #eee1;scrollbar-width:thin}*{text-shadow:none!important;font-family:Microsoft YaHei UI,system-ui,-apple-system,BlinkMacSystemFont,sans-serif!important;-webkit-text-stroke:0 transparent!important}:host(.${def.notice.appear}){display:block!important;opacity:1!important;visibility:visible!important}:host(:is(.${def.notice.noticeX}-top,.${def.notice.noticeX}-bottom)){width:100%}:host(.${def.notice.noticeX}-top){top:0}:host(.${def.notice.noticeX}-bottom){bottom:0}:host(:is(.${def.notice.noticeX}-top,.${def.notice.noticeX}-bottom)) .${def.notice.item}{margin:0!important;border-radius:0!important}:host(.${def.notice.noticeX}-topRight){top:10px;right:20px;z-index:2147483646!important}:host(.${def.notice.noticeX}-topLeft){top:10px;left:10px}:host(.${def.notice.noticeX}-topCenter){top:10px;left:50%;z-index:2147483647!important;transform:translate(-50%)}:host(:is(.${def.notice.noticeX}-middleLeft,.${def.notice.noticeX}-middleRight)){top:50%;transform:translateY(-50%);display:flex;flex-direction:column}:host(.${def.notice.noticeX}-middleLeft){left:10px;align-items:flex-start}:host(.${def.notice.noticeX}-middleRight){right:20px;align-items:flex-end}:host(.${def.notice.noticeX}-middleCenter){top:50%;left:50%;transform:translate(-50%,-50%)}:host(.${def.notice.noticeX}-bottomRight){bottom:10px;right:20px;z-index:2147483647!important}:host(.${def.notice.noticeX}-bottomLeft){bottom:10px;left:10px}:host(.${def.notice.noticeX}-bottomCenter){bottom:10px;left:50%;transform:translate(-50%)}:host(:is(.${def.notice.noticeX}-topRight,.${def.notice.noticeX}-bottomRight)){display:flex;flex-direction:column;align-items:flex-end}:host(:is(.${def.notice.noticeX}-topLeft,.${def.notice.noticeX}-bottomLeft)){display:flex;flex-direction:column;align-items:flex-start}:host(:is(.${def.notice.noticeX}-topCenter,.${def.notice.noticeX}-bottomCenter,.${def.notice.noticeX}-middleCenter,.${def.notice.noticeX}-center)){display:flex;flex-direction:column;align-items:center}.${def.notice.item}{margin:0 0 10px;border-radius:6px;overflow:hidden;width:var(--nx-width,400px);max-width:calc(100vw - 40px);background-color:var(--nx-bg)!important}.${def.notice.close}{float:right;margin-right:7px;color:#fff;text-shadow:0 1px 0 #fff;font-weight:700;font-size:18px!important;line-height:1;opacity:1}.${def.notice.close}:hover{color:#000;opacity:.5;cursor:pointer}.${def.notice.item} a{border-bottom:1px dashed #fff;color:#fff;text-decoration:none}` +
+            `.${def.notice.noticeX}-heading{padding:10px!important;background-color:var(--nx-hd);color:#fff;font-weight:700;font-size:14px!important}.${def.notice.noticeX}-body{padding:10px!important;color:#fff;overflow-y:auto;max-height:var(--nx-max-height,none)}.${def.notice.noticeX}-body:hover{visibility:visible!important}.${def.notice.noticeX}-content{visibility:visible}.${def.notice.noticeX}-progressbar{margin-top:-1px;width:100%;background-color:var(--nx-bg)}.${def.notice.noticeX}-bar{width:100%;height:5px;background:var(--nx-bar)}.${def.notice.success}{--nx-bg:#64ce83;--nx-hd:#3da95c;--nx-bar:#3da95c}.${def.notice.info}{--nx-bg:#3ea2ff;--nx-hd:#067cea;--nx-bar:#067cea}.${def.notice.warning}{--nx-bg:#ff7f48;--nx-hd:#f97038;--nx-bar:#f44e06}.${def.notice.error}{--nx-bg:#e74c3c;--nx-hd:#e93724;--nx-bar:#ba2c1d}.${def.notice.configuration}{background:linear-gradient(to right,#fcfcfc,#f2f2f7)!important;box-shadow:0 0 5px #888}.${def.notice.configuration} :is(input,select)[disabled]{color:#bbb;background:linear-gradient(45deg,#ffe9e9 0,#ffe9e9 25%,transparent 25%,transparent 50%,#ffe9e9 50%,#ffe9e9 75%,transparent 75%,transparent)!important;background-size:20px 20px!important;background-color:#fff7f7!important}.${def.notice.configuration} .${def.notice.close}{color:#000;text-shadow:0 1px 0 #aaa}.${def.notice.configuration} .${def.notice.close}:hover{color:#555}.${def.notice.configuration} .${def.notice.noticeX}-heading{background-color:#e7e7e7;color:#333}.${def.notice.configuration} .${def.notice.noticeX}-body{color:#333}.${def.notice.configuration} .${def.notice.noticeX}-progressbar{background-color:#efefef}.${def.notice.configuration} .${def.notice.noticeX}-bar{background:#ccc}.${def.notice.noticeX}-heading-title{display:inline-block;vertical-align:middle;overflow:hidden;max-width:90%;text-overflow:ellipsis;white-space:nowrap;-webkit-user-select:none;user-select:none;cursor:pointer}@keyframes ${def.notice.noticeX}-progress{0%{width:100%}to{width:0}}::-webkit-scrollbar{width:8px}::-webkit-scrollbar-button{width:8px;height:8px}::-webkit-scrollbar-track{border-radius:3px}::-webkit-scrollbar-thumb{background:#e1e1e1;border-radius:3px}::-webkit-scrollbar-thumb:hover{background:#aaa}.${def.notice.rName}{padding:2px!important}.${def.notice.rName} dl{margin:0!important;padding:1px!important}.${def.notice.rName} dt{margin:2px 0 6px!important;font-weight:900!important;font-size:16px!important}.${def.notice.rName} dd{margin:2px 2px 0 0!important;font-size:14px!important;line-height:180%!important;margin-inline-start:10px!important}.${def.notice.rName} .${def.notice.center}{width:100%;text-align:center!important}.${def.notice.rName} dd :is(em,i){font-style:normal;font-size:18px!important;font-family:Candara,sans-serif!important}.${def.notice.rName} dd em{padding:0 5px;color:#fff}.${def.notice.rName} dd span{margin-right:8px;font-weight:700;font-size:15px!important}:is(.${def.notice.warning},.${def.notice.info}) .${def.notice.rName} ul{display:inline-block;margin:0 0 0 8px;padding:4px 4px 8px;width:95%;color:#ffffffcc;counter-reset:xxx 0;vertical-align:top;text-align:left}:is(.${def.notice.warning},.${def.notice.info}) .${def.notice.rName} li{position:relative;margin:0 0 0 2px;padding:0 0 2px 2px;list-style:none;font-style:italic!important;line-height:150%;transition:.12s}:is(.${def.notice.warning},.${def.notice.info}) .${def.notice.rName} li::before{display:inline-block;margin-left:-1.5em;width:1.5em;content:counter(xxx,decimal) "、";counter-increment:xxx 1;font-size:14px;font-family:Candara,sans-serif;transition:.5s}` +
+            `#${def.notice.stopUpdate}{float:right;margin:0 5px!important;font-size:12px!important;cursor:help}.${def.notice.readonly}{background:linear-gradient(45deg,#ffe9e9,#ffe9e9 25%,transparent 0,transparent 50%,#ffe9e9 0,#ffe9e9 75%,transparent 0,transparent)!important;background-color:#fff7f7!important;background-size:50px 50px!important;color:#866b6b!important}#${def.notice.stopUpdate} input{margin:2px 4px 0 0;width:14px;height:14px;border:2px solid #fff;border-radius:50%;background:#ffa077;vertical-align:top;cursor:help;appearance:none}#${def.notice.stopUpdate}:hover input,#${def.notice.stopUpdate} input:hover{background:#ba2c1d}.${def.notice.checkbox}{display:none!important}.${def.notice.checkbox}+label{position:relative;display:inline-block;margin:0 0 0 25px;padding:11px 9px;width:58px;height:10px;border-radius:7px;background:#f7836d;box-shadow:inset 0 0 20px #0000001a,0 0 10px #f5929266;word-wrap:normal;cursor:pointer}.${def.notice.checkbox}+label::before{position:absolute;top:0;left:0;z-index:99;width:24px;height:32px;border-radius:7px;background:#fff;box-shadow:0 0 1px #00000099;color:#fff;content:" "}.${def.notice.checkbox}+label::after{position:absolute;top:2px;left:28px;padding:5px;border-radius:100px;color:#fff;content:"OFF";font-weight:700;font-size:14px}.${def.notice.checkbox}:checked+label{background:#67a5df!important;box-shadow:inset 0 0 20px #0000001a,0 0 10px #92c4f566}.${def.notice.checkbox}:checked+label::after{left:10px;content:"ON"}.${def.notice.checkbox}:checked+label::before{left:52px}button.${def.notice.searchButton}{display:flex;position:relative;margin:0 0 10px;padding:6px 0;width:162px;height:25px;border:2px solid #eee;border-radius:6px;background:#fff;box-shadow:1px 1px 0 1px #aaa;font-size:14px!important;cursor:pointer;align-content:center;justify-content:center;align-items:center}button.${def.notice.searchButton}:hover{box-shadow:1px 1px 3px 0 #888;color:#ff0000}span.${def.notice.favicon}{margin:0 6px 0 0;width:32px;height:32px}ul.${def.notice.searchList}{margin:5px;padding:2px;list-style:none}ul.${def.notice.searchList} li{margin:0;list-style:none;font-style:normal}.${def.notice.fieldset}{display:block;margin:2px;padding:4px 6px;width:auto;height:auto;border:2px dashed #dfdfdf;border-radius:10px;background:transparent!important;text-align:left}.${def.notice.legend}{display:block;margin:0;padding:0 8px;width:auto;color:#8b0000!important;font-weight:900!important;font-size:14px!important;-webkit-user-select:all;user-select:all}.${def.notice.settingList}{margin:0;padding:0;background:transparent!important}.${def.notice.settingList}>li{float:none;display:flex;margin:3px 0;padding:2px 8px 2px 12px;height:36px;border:none;background:transparent!important;list-style:none;cursor:default;-webkit-user-select:none;user-select:none;align-content:center;justify-content:space-between}.${def.notice.settingList}>li>div:not(.${def.notice.random}_filter_info){font:normal 700 14px/150% Microsoft YaHei UI,system-ui,-apple-system,BlinkMacSystemFont,sans-serif!important}.${def.notice.settingList} button{box-sizing:border-box;margin:0 0 0 8px;padding:4px 10px;height:36px;min-width:65px;border:1px solid #ccc;border-radius:8px;background:#fafafa;box-shadow:1px 1px 1px 0 #ccc;color:#5e5e5e;font-weight:700;font-size:14px!important;letter-spacing:normal;text-transform:none;text-align:center;text-decoration:none}.${def.notice.settingList} button:hover{background:#fff;cursor:pointer}.${def.notice.settingList}>li .${def.notice.random}_filter_info{font:normal 400 14px/150% Microsoft YaHei UI,system-ui,-apple-system,BlinkMacSystemFont,sans-serif!important}.${def.notice.random}_filter_info em{color:#dc143c!important;font-style:normal;cursor:pointer}.${def.notice.random}_filter_textarea{padding:6px 0;margin:0}.${def.notice.settingList}>li.${def.notice.random}_filter{display:block;margin:0;height:100%}.${def.notice.random}_filter_textarea textarea::-webkit-scrollbar{width:8px;height:8px}.${def.notice.random}_filter_textarea textarea::-webkit-scrollbar-thumb{border-radius:4px;background:#cfcfcf}.${def.notice.random}_filter_textarea textarea::-webkit-scrollbar-thumb:hover{background:#aaa}.${def.notice.random}_filter_textarea textarea::placeholder{color:#555;font:normal 500 16px/150% ui-monospace,monospace,system-ui,-apple-system,BlinkMacSystemFont!important;opacity:.85;white-space:break-spaces}textarea#${def.notice.random}_filter_content{box-sizing:border-box;margin:0;padding:5px;max-height:420px;width:100%;min-height:280px;outline:0!important;border:1px solid #bbb;border-radius:6px;background:#fff;color:#111;white-space:pre;font:normal 400 14px/150% ui-monospace,monospace,sans-serif!important;resize:vertical;overscroll-behavior:contain;word-break:keep-all!important;cursor:auto}textarea#${def.notice.random}_filter_content::placeholder{font:normal 400 14px/150% ui-monospace,monospace!important}#${def.notice.random}_customColor{all:unset;display:inline-block;margin:0 0 0 2px;font-size:20px!important;cursor:pointer;height:20px;text-shadow:0 0 3px #848484!important}.${def.notice.settingList}>li.${def.notice.random}__content{display:block;margin:0;height:268px}.${def.notice.grid}{display:grid;grid-template-columns:1fr;gap:10px;overflow-x:hidden;overflow-y:auto;box-sizing:border-box;margin:4px 0 3px -2px;padding:8px;width:276px;max-height:240px;border:1px dashed #eee;border-radius:8px;overscroll-behavior:contain}` +
+            `.${def.notice.card} h2{margin:0;padding:0;border:0;vertical-align:baseline;font:inherit;font-size:100%;line-height:135%}#${def.notice.random}_help{position:relative;margin:0;padding:4px 15px!important;border:1px solid transparent;background:#f07f6a;box-shadow:0 0 6px 0 #f5846f;color:#fff;cursor:pointer!important;display:inline-flex;align-items:center;gap:4px}#${def.notice.random}_help:hover{background:#ed6248;box-shadow:0 0 6px 0 #f34525}#${def.notice.random}_clear{margin:0;color:#666;font-weight:500;font-size:12px;cursor:pointer}#${def.notice.random}_clear:hover{color:#ff0000}#${def.notice.random}_clear u{padding:0 1px;text-decoration:none}.${def.notice.card}{margin:0;padding:0;--background:#fff;--background-checkbox:#0082ff;--text-color:#666;--text-headline:#000;--card-shadow:#0082ff;--card-height:48px;--card-width:240px;--card-radius:12px;--header-height:47px;--transition:.15s;-webkit-user-select:none;user-select:none}.${def.notice.card}__input{position:absolute;display:none;margin:0;padding:0;outline:none;border:none;background:none;appearance:none}.${def.notice.card}__input:checked~.${def.notice.card}__body{--shadow:0 0 0 3px var(--card-shadow)}.${def.notice.card}__input:checked~.${def.notice.card}__body .${def.notice.card}__body-cover-checkbox{--check-bg:var(--background-checkbox);--check-border:#fff;--check-scale:1;--check-opacity:1}.${def.notice.card}__input:checked~.${def.notice.card}__body .${def.notice.card}__body-cover-checkbox--svg{--stroke-color:#fff;--stroke-dashoffset:0}.${def.notice.random}_iconText{color:#333;font-weight:400;letter-spacing:normal;text-transform:none;text-decoration:none}.${def.notice.random}_iconText:hover{color:#dc143c}.${def.notice.random}_iconText>sup{position:absolute;font-size:25px;top:-10px;right:-2px}.${def.notice.card}__input:disabled~.${def.notice.card}__body{cursor:not-allowed;opacity:.5}.${def.notice.card}__input:disabled~.${def.notice.card}__body:active{--scale:1}.${def.notice.card}__body{position:relative;display:grid;overflow:hidden;width:var(--card-width);height:var(--card-height);border-radius:var(--card-radius);background:var(--background);box-shadow:var(--shadow,1px 1px 3px 1px #ccc);cursor:pointer;transition:transform var(--transition),box-shadow var(--transition);transform:scale(var(--scale,1)) translateZ(0);grid-auto-rows:calc(var(--card-height) - var(--header-height)) auto}.${def.notice.card}__body:active{--scale:.96}.${def.notice.card}__body-cover-image{position:absolute;top:8px;left:15px;z-index:100;width:32px;height:32px}.${def.notice.card}__body-cover-image span.${def.notice.favicons}{display:block;width:32px;height:32px}.${def.notice.card}__body-cover-checkbox{position:absolute;top:10px;right:10px;z-index:1;width:28px;height:28px;border:2px solid var(--check-border,#fff);border-radius:50%;background:var(--check-bg,var(--background-checkbox));opacity:var(--check-opacity,0);transition:transform var(--transition),opacity calc(var(--transition)*1.2) linear;transform:scale(var(--check-scale,0))}.${def.notice.card}__body-cover-checkbox--svg{display:inline-block;visibility:visible!important;margin:8px 0 0 7px;width:13px;height:11px;vertical-align:top;transition:stroke-dashoffset .4s ease var(--transition);fill:none;stroke:var(--stroke-color,#fff);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:16px;stroke-dashoffset:var(--stroke-dashoffset,16px)}.${def.notice.card}__body-header{padding:4px 10px 6px 60px;height:var(--header-height);background:var(--background)}.${def.notice.card}__body-header-title{margin-bottom:0!important;color:var(--text-headline);font-weight:700!important;font-size:15px!important}.${def.notice.card}__body-header-subtitle{margin:0;padding:0;color:var(--text-color);font-weight:500;font-size:13px!important}.${def.notice.noticeX}-badge{position:absolute;right:-5px;display:inline-block;margin:-18px 0 0 0;padding:1px 6px;font-size:12px;line-height:1.4;border-radius:10px;background:#ff0000;color:#fff;font-weight:bold;vertical-align:middle}.list{margin:-2px 2px 0 10px}li .sup{padding:0 0 0 4px;font-style:italic;color:#dc143c;font-size:10px}.flex{display:flex}.button_box{display:flex;justify-content:space-between}.m10-0{margin:10px 0}#${def.notice.random}_submit:hover{background:#eee}dd>span.errmsg_icon{margin:0;padding:0;font-weight:400;font-size:22px!important;vertical-align:bottom}.${def.notice.noticeX}-clickable{cursor:pointer}.${def.notice.noticeX}-hidden{display:none!important}.${def.notice.noticeX}-body-hidden{visibility:hidden}.${def.notice.item}.${def.notice.noticeX}-has-anim .${def.notice.noticeX}-bar{animation:${def.notice.noticeX}-progress var(--nx-timeout,0s) linear forwards}.${def.notice.noticeX}-progressbar.${def.notice.noticeX}-anim-paused .${def.notice.noticeX}-bar{animation-play-state:paused!important}#changelog{cursor:pointer}.${def.notice.random}_icon{background-position:var(--bgps);background-attachment:local;background-size:32px auto}span.${def.notice.favicon}.${def.notice.random}_icon{transform:scale(0.75)}.${def.notice.random}_trigger{margin:-2px 2px 0 10px}.${def.notice.random}_warning{text-align:center;padding:0 0 6px}#session-languages{margin:0 0 0 12px;padding:0 2px 0 4px;border-radius:4px;background:#f07f6a;color:#f3f3f3;border:1px solid #f07f6a;cursor:pointer}.${def.notice.random}_dropup{position:relative;display:inline-flex;align-items:center}.${def.notice.random}_arrow{font-size:10px;transition:transform .2s ease}.${def.notice.random}_dropup.open .${def.notice.random}_arrow{transform:rotate(180deg)}.${def.notice.random}_dropup_menu{position:absolute;bottom:calc(100% + 6px);left:0;z-index:200;margin:0;padding:4px 0;min-width:128px;list-style:none;border-radius:8px;background:linear-gradient(180deg,#f58975,#ed6850);box-shadow:0 4px 12px rgba(240,127,106,.45);border:1px solid #f79d8c;overflow:hidden}.${def.notice.random}_dropup_menu li{float:none;display:flex;align-items:center;gap:6px;height:auto!important;margin:0!important;padding:8px 14px!important;border:none;color:#fff;font-size:13px!important;font-weight:700;white-space:nowrap;cursor:pointer!important;transition:background .15s ease}.${def.notice.random}_dropup_menu li:hover{background:rgba(255,255,255,.22)!important}.nx-form-info{margin:0 0 8px;padding:2px;color:#666;font-size:12px;line-height:150%;word-break:break-word}.nx-form-wrap{display:flex;flex-direction:column;gap:10px;padding:4px 0}.nx-form-label{display:block;margin-bottom:4px;font-size:14px;font-weight:700}.nx-form-row{display:flex;gap:8px;align-items:center}.nx-form-picker{width:36px;height:32px;padding:0;border:none;cursor:pointer;background:0 0}.nx-form-input{width:100%;box-sizing:border-box;padding:6px 8px;background:#fff;color:#333;border:1px solid #ccc;border-radius:4px;outline:0;font-family:ui-monospace,monospace!important}.nx-form-row .nx-form-input{flex:1;width:auto;min-width:0}.nx-form-input:focus{border-color:#1a73e8}.nx-form-err{color:#d93025;font-size:12px;min-height:16px}.nx-form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}.nx-btn-save,.nx-btn-cancel{padding:6px 16px;border:none;border-radius:4px;cursor:pointer;transition:background .2s}.nx-btn-save{background:#67a5df;color:#fff}.nx-btn-save:hover{background:#4685bf}.nx-btn-cancel{background:#e7e7e7;color:#333}.nx-btn-cancel:hover{background:#d7d7d7}.nx-submodal{background:linear-gradient(to right,#fcfcfc,#f2f2f7)!important;box-shadow:0 4px 16px rgba(0,0,0,.22);border:1px solid #dcdcdc}.nx-submodal .${def.notice.noticeX}-heading{background-color:#e7e7e7;color:#333}.nx-submodal .${def.notice.noticeX}-body{color:#333}.nx-submodal .${def.notice.close}{color:#000;text-shadow:0 1px 0 #aaa}.nx-submodal .${def.notice.close}:hover{color:#555}`,
+          baseButtonCss = `:host(#${def.const.rndButtonID}){z-index:99999;display:inline-flex;justify-content:center;align-items:center;flex-wrap:nowrap}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block}input{white-space:nowrap;flex-shrink:0;margin:0;font-weight:500;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}`,
+          loadingCssText = `.${def.const.loading}{cursor:progress!important;text-decoration:none!important;opacity:.75!important}.${def.const.loading}::after{content:"";display:inline-block;box-sizing:border-box;width:.8em;height:.8em;margin-left:6px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.08em;animation:gb-spin .75s linear infinite}@keyframes gb-spin{to{transform:rotate(360deg)}}.${def.const.linkWarn}{margin-left:2px;font-style:normal;text-decoration:none!important}`,
+          filterCssText = `.${def.const.translucent}:not(.${def.const.expand}) > :not(notice-label){display:none!important}.${def.const.translucent}:not(.${def.const.expand}) notice-label{display:block!important;cursor:zoom-in}.${def.const.translucent}.${def.const.expand} notice-label{display:block!important;cursor:zoom-out}.${def.const.translucent}:not(.${def.const.expand}) notice-label:after{content:"[${i18n.t("Expand")}]";margin:0 0 0 12px;font-size:12px;cursor:zoom-in}.${def.const.translucent}.${def.const.expand} notice-label:after{content:"[${i18n.t("Collapse")}]";margin:0 0 0 12px;font-size:12px;color:#e93724;cursor:zoom-out}.${def.const.disappear}{display:none!important}[${def.const.filterWarn}]{display:block!important;min-width:430px;margin:18px 0 28px 10px!important;padding:10px 2px!important;font:normal 400 14px/1 'WenQuanYi Micro Hei','PingFang SC','Microsoft YaHei',sans-serif!important;-webkit-text-stroke:0 transparent!important;color:grey!important}gb-filters.code{display:block;margin:20px 0;word-break:break-word;font-size:12px!important}`;
+
+        class ServiceBus {
+          constructor() { this._services = new Map(); this._waiters = new Map(); this._destroyed = false }
+          _dispose(svc) { try { svc?.destroy?.() } catch (e) { error(e.message) } }
+          register(name, service) {
+            if (this._destroyed || !name || (service ?? null) === null) { return false } const prev = this._services.get(name); if (prev !== void 0 && prev !== service) { this._services.delete(name); this._dispose(prev) }
+            const queue = this._waiters.get(name); let consumed = false; if (queue) { this._waiters.delete(name); for (const w of queue) { if (!w.isConsumer) { w.settle(service) } else { w.settle(consumed ? null : service); consumed = true } } }
+            if (!consumed && !this._destroyed) { this._services.set(name, service) } return true;
+          }
+          unregister(name, autoDispose = true) { if (!this._services.has(name)) { return false } const svc = this._services.get(name); this._services.delete(name); if (autoDispose) { this._dispose(svc) } return true }
+          async get(name, timeout = 2e3) { return await this._acquire(name, timeout, false) }
+          async consume(name, timeout = 2e3, autoDestroy = false) { const svc = await this._acquire(name, timeout, true); if (autoDestroy && typeof svc?.destroy === "function") { queueMicrotask(() => this._dispose(svc)) } return svc }
+          _acquire(name, timeout, isConsumer) {
+            if (this._destroyed || !(timeout > 0)) { return Promise.resolve(null) } if (this._services.has(name)) { const svc = this._services.get(name); if (isConsumer) { this._services.delete(name) } return Promise.resolve(svc) }
+            return new Promise(resolve => { let timer = setTimeout(() => settle(null), timeout); const settle = res => { if (!timer) { return } clearTimeout(timer); timer = null; const q = this._waiters.get(name); if (q) { q.delete(waiter); if (!q.size) { this._waiters.delete(name) } } resolve(res) }, waiter = { settle, isConsumer }; let q = this._waiters.get(name); if (!q) { this._waiters.set(name, q = new Set()) } q.add(waiter) });
+          }
+          destroy() {
+            if (this._destroyed) { return } this._destroyed = true; for (const q of this._waiters.values()) { for (const w of q) { w.settle(null) } }
+            this._waiters.clear(); for (const svc of this._services.values()) { this._dispose(svc) } this._services.clear();
+          }
+        }
+
+        const safeDecodeURI = (href, { recursive = true, maxDepth = 5, markBoundary = false } = EMPTY_OPTS) => {
+          if (typeof href !== "string") { return "" } const trimmed = href.trim(); if (!trimmed || /^javascript:/i.test(trimmed)) { return "" }
+          let result = trimmed, depth = 0; const limit = recursive ? maxDepth : 1; while (result.includes("%") && depth < limit) {
+            depth++; let next; try { next = decodeURIComponent(result.replace(INVALID_PERCENT_RE, "%25")) } catch { next = result.replace(VALID_UTF8_PERCENT_RE, match => { try { return decodeURIComponent(match) } catch { return match } }) }
+            if (next === result) { break } result = next;
+          } return markBoundary ? `\ue620${result}\ue620` : result;
+        };
+
+        class DataManager {
+          constructor(schema) {
+            this.schema = schema || EMPTY_OPTS; const keys = Object_keys(this.schema); this.allowedKeys = new Set(keys); this.cache = new LRUCache(Math.max(16, keys.length * 2)); this.writeLock = Promise.resolve();
+            this.pendingReset = Object_create(null); this.listenerIds = []; this._listenerSetup = false; this.isSupportListener = typeof GMchangeListener === "function"; this._destroyed = false; this._offUnload = onPageUnload(() => this.destroy());
+          }
+          static isExpired(val) { return Boolean(val && typeof val === "object" && val.__isExpData && Date.now() > val.expired) }
+          static unwrap(val) { return val && typeof val === "object" && val.__isExpData ? val.data : val }
+          static isInvalid(val) { return (val ?? null) === null || val === "dW5kZWZpbmVk" || val === "bnVsbA==" }
+          _clone(val) { return val && typeof val === "object" ? safeDeepClone(val) : val }
+          _parseAndValidate(raw) {
+            if (DataManager.isInvalid(raw) || typeof raw !== "string") { return { valid: false, value: void 0 } } const decrypted = decodeBase64(raw); if (decrypted === "" && raw !== "") { return { valid: false, value: void 0 } }
+            try { const parsed = JSON_parse(decrypted); return DataManager.isExpired(parsed) ? { valid: false, value: void 0 } : { valid: true, value: parsed } } catch { return { valid: true, value: decrypted } }
+          }
+          async _safeGMGet(key) { try { return await GMgetValue?.(key) } catch { return void 0 } }
+          hasOwnKey(key) { return this.allowedKeys.has(key) }
+          async init(priorityKeys = [CONFIGURE]) { if (this.isSupportListener) { this._setupListener() } await Promise.all(Array_map(priorityKeys, key => this._fetchAndValidate(key))) }
+          async exportData(targetKeys = null) {
+            await this.writeLock; const data = Object_create(null), keys = targetKeys ? Array_filter(Array_from(targetKeys), k => this.hasOwnKey(k)) : Array_from(this.allowedKeys);
+            await Promise.all(Array_map(keys, async key => { let raw = this.isSupportListener ? this.cache.get(key)?.raw : void 0; if (!this._parseAndValidate(raw).valid) { raw = await this._safeGMGet(key); if (!this._parseAndValidate(raw).valid) { await this._debounceReset(key, this._clone(this.schema[key])); raw = this.isSupportListener ? this.cache.get(key)?.raw : await this._safeGMGet(key) } } data[key] = raw }));
+            return data;
+          }
+          async importData(importedObj, expectedKeys = null, requiredKeys = null) {
+            if (!importedObj || typeof importedObj !== "object" || Array_isArray(importedObj)) { return { done: false, isComplete: false, skippedKeys: [], missingKeys: [] } }
+            const keys = Object_keys(importedObj), skippedKeys = [], validEntries = [], validKeySet = new Set(); for (const key of keys) { if (!this.hasOwnKey(key)) { Array_push(skippedKeys, key); continue } const raw = importedObj[key], { valid, value } = this._parseAndValidate(raw); if (!valid) { Array_push(skippedKeys, key); continue } const defVal = this.schema[key], unwrapped = DataManager.unwrap(value); if ((defVal ?? null) !== null && (unwrapped === null || typeof defVal !== typeof unwrapped || Array_isArray(defVal) !== Array_isArray(unwrapped))) { Array_push(skippedKeys, key); continue } Array_push(validEntries, [key, raw, value]); validKeySet.add(key) }
+            const targetKeys = Array_isArray(expectedKeys) && expectedKeys.length > 0 ? expectedKeys : keys, missingKeys = Array_filter(targetKeys, k => !validKeySet.has(k));
+            if (Array_isArray(requiredKeys) && Array_some(requiredKeys, k => !validKeySet.has(k))) { return { done: false, isComplete: false, skippedKeys, missingKeys } }
+            for (let i = 0; i < validEntries.length; ++i) { const [key, raw, value] = validEntries[i]; await this._writeRaw(key, raw, value) }
+            return { done: validEntries.length > 0, isComplete: validEntries.length > 0 && missingKeys.length === 0 && skippedKeys.length === 0, skippedKeys, missingKeys };
+          }
+          _cleanListener() {
+            this._listenerSetup = false; if (typeof GMremoveListener === "function") { for (let i = 0, l = this.listenerIds.length; i < l; ++i) { const id = this.listenerIds[i]; if (id !== void 0) { try { GMremoveListener(id) } catch { void 0 } } } } this.listenerIds.length = 0;
+          }
+          _setupListener() {
+            if (this._destroyed || this._listenerSetup || this.listenerIds.length > 0) { return } this._listenerSetup = true; const handler = (k, _, v, remote) => { if (!remote || !this.allowedKeys.has(k)) { return } if (DataManager.isInvalid(v)) { this.cache.delete(k); return } const { valid, value } = this._parseAndValidate(v); if (valid) { this.cache.set(k, { value, raw: v }) } else { this.cache.delete(k); error(i18n.t("IllegalData")); this._debounceReset(k, this._clone(this.schema[k])) } };
+            try { for (const key of this.allowedKeys) { const res = GMchangeListener(key, handler); if (res === void 0) { continue } if (typeof res?.then === "function") { res.then(realId => { if (realId === void 0) { return } if (this._destroyed || !this._listenerSetup) { try { GMremoveListener?.(realId) } catch { void 0 } } else { Array_push(this.listenerIds, realId) } }).catch(() => void 0) } else { Array_push(this.listenerIds, res) } } } catch { this._cleanListener(); this.isSupportListener = false }
+          }
+          _writeRaw(key, raw, value) {
+            if (this._destroyed) { return Promise.resolve() }
+            const task = async () => { if (this._destroyed || (this.isSupportListener && this.cache.get(key)?.raw === raw)) { return } await GMsetValue?.(key, raw); if (this.isSupportListener) { this.cache.set(key, { value, raw }) } }, nextLock = this.writeLock.then(task).catch(e => { error(key, e?.message); return null });
+            this.writeLock = nextLock; return nextLock;
+          }
+          set(key, value, { isStringify = true, expired = null } = EMPTY_OPTS) {
+            if (!this.allowedKeys.has(key)) { return Promise.resolve() } const dataToSave = typeof expired === "number" && Number.isFinite(expired) ? { __isExpData: true, data: value, expired: Date.now() + expired } : value,
+              rawStr = isStringify ? JSON_stringify(dataToSave) : dataToSave, encoded = encodeBase64(rawStr); let cacheValue;
+            if (this.isSupportListener) { if (!isStringify && typeof dataToSave === "string") { try { cacheValue = JSON_parse(dataToSave) } catch { cacheValue = dataToSave } } else { cacheValue = this._clone(dataToSave) } }
+            return this._writeRaw(key, encoded, cacheValue);
+          }
+          async _fetchAndValidate(key, clone = false) {
+            const raw = await this._safeGMGet(key), { valid, value } = this._parseAndValidate(raw); if (!valid) { return await this._debounceReset(key, this._clone(this.schema[key])) }
+            if (this.isSupportListener) { this.cache.set(key, { value, raw }) } const unwrapped = DataManager.unwrap(value); return clone ? this._clone(unwrapped) : unwrapped;
+          }
+          async get(key, clone = false) {
+            if (!this.allowedKeys.has(key)) { return void 0 } if (this.isSupportListener) {
+              const entry = this.cache.get(key); if (!entry || DataManager.isExpired(entry.value)) { return await this._fetchAndValidate(key, clone) }
+              const unwrapped = DataManager.unwrap(entry.value); return clone ? this._clone(unwrapped) : unwrapped;
+            } return await this._fetchAndValidate(key, clone);
+          }
+          delete(key) {
+            if (this._destroyed || !this.allowedKeys.has(key)) { return Promise.resolve() }
+            const task = async () => { if (this._destroyed) { return } await GMdeleteValue?.(key); if (this.isSupportListener) { this.cache.delete(key) } }, nextLock = this.writeLock.then(task).catch(e => { error(key, e?.message); return null });
+            this.writeLock = nextLock; return nextLock;
+          }
+          _debounceReset(key, value) {
+            if (!this.pendingReset[key]) { this.pendingReset[key] = this.set(key, value).finally(() => { delete this.pendingReset[key] }) }
+            return this.pendingReset[key].then(() => this._clone(DataManager.unwrap(value)));
+          }
+          destroy() { if (this._destroyed) { return } this._destroyed = true; this._cleanListener(); this.cache.clear(); this._offUnload?.(); this._offUnload = null }
+        }
+
+        const safeGMRequest = (opt, activeAborts = null) => {
+          let req = null, settled = false, fallbackTimer = null; const done = (fn, val) => { if (settled) { return } settled = true; if (fallbackTimer !== null) { clearTimeout(fallbackTimer); fallbackTimer = null } activeAborts?.delete(abort); fn?.(val, abort) }, abort = (silent = false) => { if (settled) { return } done(silent === true ? null : opt.onabort); try { req?.abort?.() } catch { void 0 } }, timeout = opt.timeout ?? 5e3, onload = res => done(opt.onload, res), onerror = err => done(opt.onerror, err), ontimeout = () => { if (settled) { return } done(opt.ontimeout); try { req?.abort?.() } catch { void 0 } }, reqOpt = Object_assign(Object_create(null), opt, { timeout, onload, onerror, ontimeout, onabort: () => done(opt.onabort) });
+          if (typeof opt.onreadystatechange === "function") { reqOpt.onreadystatechange = res => { if (!settled) { opt.onreadystatechange(res, abort) } } } fallbackTimer = setTimeout(ontimeout, timeout + 1e3);
+          try { req = GMxhr(reqOpt); if (req && typeof req.then === "function" && typeof req.abort !== "function") { req.then(onload).catch(onerror) } else if (req && typeof req.then === "function") { req.then(null, onerror) } if (!settled) { activeAborts?.add(abort) } } catch (err) { done(opt.onerror, err) } return abort;
+        };
+
+        class IconCacheManager {
+          constructor(options = EMPTY_OPTS) { this.db = options.dataManager; this.defaultTTL = options.ttl ?? 2592e6; this.failTTL = options.failTTL ?? 36e5; this._pendingMap = new Map() }
+          _blobToBase64(blob) {
+            return new Promise((resolve, reject) => { if (!blob || blob.size === 0) { return reject(new Error("EmptyBlob")) } const reader = new FileReader(); reader.onloadend = () => { reader.onloadend = null; reader.onerror = null; resolve(reader.result) }; reader.onerror = () => { reader.onloadend = null; reader.onerror = null; reject(new Error("FileReaderError")) }; reader.readAsDataURL(blob) });
+          }
+          _fetchAndSave(url, ttl) {
+            return new Promise((resolve, reject) => safeGMRequest({ url, method: "GET", responseType: "blob", timeout: 5e3, onload: async response => {
+              if (!response || !(response.status >= 200 && response.status < 300)) { return reject(new Error(`NoAccessError: HTTP_${response?.status ?? 0}`)) } if (!response.response) { return reject(new Error("EmptyBlobResponse")) }
+              try { const base64Data = await this._blobToBase64(response.response); if (typeof base64Data === "string" && base64Data.startsWith("data:image")) { const expired = typeof ttl === "number" && ttl > 0 ? ttl : null; await this.db.set(REMOTEICON, { url, data: base64Data }, { expired }); return resolve(base64Data) } reject(new Error("InvalidImageBlob")) } catch (err) { reject(err) }
+            }, onerror: () => reject(new Error("NetworkError")), ontimeout: () => reject(new Error("TimeoutError"))
+            }));
+          }
+          async getIcon(url, options = EMPTY_OPTS) {
+            if (!url || typeof GMxhr !== "function") { return null } const { forceRefresh = false, ttl = this.defaultTTL, failTTL = this.failTTL } = options;
+            if (!forceRefresh) { const cached = await this.db.get(REMOTEICON); if (cached && typeof cached === "object" && cached.url === url) { if (typeof cached.data === "string" && cached.data.startsWith("data:image")) { return cached.data } if (cached.data === "___FAILED___") { return null } } }
+            let pending = this._pendingMap.get(url); if (!pending) { pending = this._fetchAndSave(url, ttl).catch(async () => { if (typeof failTTL === "number" && failTTL > 0) { try { await this.db.set(REMOTEICON, { url, data: "___FAILED___" }, { expired: failTTL }) } catch { void 0 } } return null }).finally(() => { this._pendingMap.delete(url) }); this._pendingMap.set(url, pending) } return pending;
+          }
+        }
+
+        class InputShield {
+          constructor(container, shadow = null) { this.container = container; this.shadow = shadow; this._lastKeyTime = 0; this._ac = null }
+          _isInsideShield(e) {
+            if (!this.container) { return false } if (e.target === this.container || Array_includes(Event_composedPath(e), this.container)) { return true }
+            const active = this.shadow?.activeElement || document.activeElement; return Boolean(active && (active === this.container || this.shadow?.contains(active)));
+          }
+          enable() {
+            if (this._ac || !this.container) { return } const ac = new AbortController(), capOpts = { capture: true, signal: ac.signal }, bubOpts = { capture: false, signal: ac.signal }, targets = ctx === uctx ? [ctx] : [ctx, uctx],
+              onKey = e => { if (this._isInsideShield(e)) { this._lastKeyTime = performance.now(); if (e.key !== "Enter") { stopImmediatePropagation(e) } } }, onBubble = e => stopImmediatePropagation(e); this._ac = ac;
+            for (const win of targets) { for (const type of InputShield.CAPTURE_EVENTS) { addListener(win, type, onKey, capOpts) } } for (const type of InputShield.BUBBLE_EVENTS) { addListener(this.container, type, onBubble, bubOpts) }
+            if (this.shadow) { addListener(this.shadow, "focusout", e => { const t = e.target; if (!t || (t.tagName !== "INPUT" && t.tagName !== "TEXTAREA") || performance.now() - this._lastKeyTime >= 50) { return } const next = e.relatedTarget; if (!next || (next !== this.container && !this.shadow?.contains(next))) { queueMicrotask(() => { if (this._ac && t.isConnected) { t.focus({ preventScroll: true }) } }) } }, capOpts) }
+          }
+          disable() { if (this._ac) { this._ac.abort(); this._ac = null } } destroy() { this.disable(); this.container = null; this.shadow = null }
+        } InputShield.CAPTURE_EVENTS = Object_freeze(["keydown", "keyup", "keypress"]); InputShield.BUBBLE_EVENTS = Object_freeze(["paste", "input"]);
+
+        const fetchNavigatorInfo = (() => {
+          const B = "Blink", G = "Gecko", W = "WebKit", U = "Unknown", pf = parseFloat, OS_MAP = { __proto__: null, Mac: "macOS", Win: "Windows", "like Mac": "iOS", Ios: "iOS", CrOS: "Chromium OS", Cros: "Chromium OS", "Chrome OS": "Chromium OS", X11: "Linux", OpenHarmony: "HarmonyOS" }, ENG_MAP = { __proto__: null, Chrome: B, Chromium: B, Firefox: G, Safari: W }, UA_LIST = [["OPR/", "Opera", B, 1], ["OPT/", "Opera Touch", B, 1], ["OPiOS/", "Opera", W], ["YaBrowser/", "Yandex", B, 1], ["SamsungBrowser/", "Samsung Internet", B, 1], ["ArkWeb/", "ArkWeb", B, 1], ["Edg/", "Edge", B, 1], ["EdgA/", "Edge", B, 1], ["EdgiOS/", "Edge", W], ["CriOS/", "Chrome", W], ["FxiOS/", "Firefox", W], ["Chrome/", "Chrome", B], ["Chromium/", "Chromium", B], ["Firefox/", "Firefox", G], ["Version/", "Safari", W]], OS_PRI_RE = /like Mac|iOS|OpenHarmony|HarmonyOS|Android|Xbox|CrOS|Chrome OS|Ubuntu|Fedora|Debian|FreeBSD|OpenBSD/, OS_GEN_RE = /Mac|Win|Linux|Unix|X11/, NOT_RE = /Not[^a-z]*A[^a-z]*Brand/i, CORE_RE = /^(?:Chrom(?:e|ium)|Firefox|Safari)$/i, LOOSE_RE = /Chrom(?:e|ium)|Firefox|Safari/i, PREFIX_RE = /^(?:Google|Microsoft|Apple|Mozilla)\s+/i, FB_RE = /([^/\s()]+)\/([\d.]+)/g, BL_RE = /version|mozilla|applewebkit|safari|khtml|like|gecko|mobile|chrome|firefox/i, VER_RE = /\d+[.0-9]*/y, EV_RE = /(?:Chrom(?:e|ium)|Firefox|Version|CriOS|FxiOS)\/(\d+[.0-9]*)/i, OLD_VM_RE = /\s(Chrom(?:e|ium)|Firefox)\/(\d+[.0-9]*)/i, OLD_FX_RE = /\s(Firefox)\/(\d+[.0-9]*)/i,
+            fmtVer = v => { const p = String(v ?? "").split("."); return `${+p[0] || 0}.${+p[1] || 0}.${+p[2] || 0}.${+p[3] || 0}` }, normBrand = s => (s ? s.replace(PREFIX_RE, "") : U), cap = s => (typeof s === "string" && s ? s.replace(/\b[a-z]/g, c => c.toUpperCase()) : ""), normOS = (os, ua) => { const raw = os || ua.match(OS_PRI_RE)?.[0] || ua.match(OS_GEN_RE)?.[0]; return raw ? (OS_MAP[raw] ?? OS_MAP[cap(raw)] ?? raw) : U }, engUA = u => (/AppleWebKit\/|Version\/|CriOS|FxiOS|EdgiOS|OPiOS/.test(u) && /like Mac|iOS/.test(u) ? W : /Gecko\/|Firefox\//.test(u) ? G : /Chrom(?:e|ium)\//.test(u) ? B : /AppleWebKit\/|Version\//.test(u) ? W : U), gv = (ua, k) => { const i = ua.indexOf(k); if (i !== -1) { VER_RE.lastIndex = i + k.length; return VER_RE.exec(ua)?.[0] } }, isBraveP = async () => { try { return Boolean(await navigator.brave?.isBrave?.()) } catch { return false } },
+            realEng = w => { const wp = w?.Window?.prototype || (typeof Window === "function" && Window.prototype) || EMPTY_OPTS, sup = typeof CSS !== "undefined" && CSS.supports; return "mozInnerScreenX" in wp || "getDefaultComputedStyle" in wp || (sup && CSS.supports("-moz-appearance", "none")) ? G : "webkitRequestFileSystem" in wp || (w && "Scheduling" in w) || (sup && CSS.supports("-webkit-app-region", "drag")) ? B : "GestureEvent" in wp || (w && "ApplePaySession" in w) || (sup && CSS.supports("-webkit-touch-callout", "none")) ? W : U },
+            buildRes = async (e, ev, b, bv, os, ua, src, ce, vch) => ({ engine: e, engineVersion: pf(ev) || 99, creditEngine: ce, brand: e === B && CORE_RE.test(b) && await isBraveP() ? "Brave" : b, brandVersion: fmtVer(bv), os: normOS(os, ua), source: src, voucher: vch }),
+            getUAD = async (ua, ce, h) => { let e, b, p, s = "ext", m; if (h === "Violentmonkey" && (e = GMinfo?.platform)) { b = e.fullVersionList ? Array_from(e.fullVersionList) : []; const bn = cap(e.browserName); if (bn) { Array_unshift(b, { brand: bn, version: e.browserVersion }) } m = pf(e.browserVersion) < 57 && GMinfo.userAgent?.match(OLD_VM_RE); p = cap(e.os) } else if ((h === "Tampermonkey" || h === "ScriptCat") && (e = GMinfo?.userAgentData)) { b = e.brands ? Array_from(e.brands) : []; m = ce === G && pf(b[0]?.version) < 78 && ua.match(OLD_FX_RE) } else if ((e = navigator.userAgentData)?.brands?.[0]) { b = e.brands; try { const f = (await e.getHighEntropyValues(["fullVersionList"])).fullVersionList; if (f?.length) { b = f } } catch { void 0 } s = "uad" } else { return null } if (m) { b = b === e.brands ? Array_from(b) : b; Array_unshift(b, { brand: cap(m[1]), version: m[2] }) } return { brands: b, platform: p ?? e.platform, source: s } };
+          return async function fetchNavigatorInfo(w = $) {
+            const ua = navigator.userAgent, h = GMscriptHandler, vch = GMversion ? `${h} ${GMversion}` : h, ce = realEng(w), uad = await getUAD(ua, ce, h);
+            if (uad) { let br = 10, fb = "", fv = "", eb = "", ev = ""; const list = uad.brands || []; for (let i = 0; i < list.length; i++) { const { brand: rb, version: v } = list[i], b = typeof rb === "string" ? rb.trim() : ""; if (!b) { continue } const r = NOT_RE.test(b) ? 9 : CORE_RE.test(b) ? 5 : 1; if (r < br || (r === br && b < fb)) { br = r; fb = b; fv = v } if (!eb && LOOSE_RE.test(b)) { eb = b; ev = v } } const bn = normBrand(fb), en = normBrand(eb || fb); return buildRes(ENG_MAP[cap(en)] ?? engUA(ua), ev || fv, bn, fv, uad.platform, ua, uad.source, ce, vch) }
+            for (let i = 0; i < UA_LIST.length; i++) { const [k, b, e, c] = UA_LIST[i], v = gv(ua, k); if (v) { return buildRes(e, (c && gv(ua, "Chrome/")) || v, b, v, "", ua, "ua", ce, vch) } }
+            let fn = U, fv = "0.0.0.0", m; FB_RE.lastIndex = 0; while ((m = FB_RE.exec(ua))) { if (!BL_RE.test(m[1])) { fn = m[1]; fv = m[2] } } return buildRes(engUA(ua), ua.match(EV_RE)?.[1] || fv, fn, fv, "", ua, "ua", ce, vch);
           };
-        this._setTimerMap(timer, type, step);
-        return timer;
-      }
-      _setTimerMap(timer, type, step) {
-        this.timerMap[type][timer] = GMunsafeWindow[def.const.raf](step);
-      }
-      _clearTimerMap(timer, type) {
-        const timerId = this.timerMap[type][timer]; if (typeof timerId !== "undefined") { GMunsafeWindow[def.const.caf](timerId); delete this.timerMap[type][timer] }
-      }
-      setTimeout(fn, interval, ...args) {
-        return this._ticking(fn, "timeout", interval, ...args);
-      }
-      clearTimeout(timer) {
-        this._clearTimerMap(timer, "timeout");
-      }
-      setInterval(fn, interval, ...args) {
-        return this._ticking(fn, "interval", interval, ...args);
-      }
-      clearInterval(timer) {
-        this._clearTimerMap(timer, "interval");
-      }
-    }
+        })();
 
-    /* GLOBAL_GENERAL_FUNCTIONS */
-
-    const rAF = new RAF(global);
-    function gmSelector(rec) {
-      gmSelector._gmFunctions = gmSelector._gmFunctions || {
-        setValue: typeof GM_setValue !== "undefined" ? GM_setValue : typeof GM !== "undefined" ? GM.setValue : localStorage?.setItem.bind(localStorage),
-        getValue: typeof GM_getValue !== "undefined" ? GM_getValue : typeof GM !== "undefined" ? GM.getValue : localStorage?.getItem.bind(localStorage),
-        deleteValue: typeof GM_deleteValue !== "undefined" ? GM_deleteValue : typeof GM !== "undefined" ? GM.deleteValue : localStorage?.removeItem.bind(localStorage),
-        listValues: typeof GM_listValues !== "undefined" ? GM_listValues : typeof GM !== "undefined" ? GM.listValues : () => safeObject.keys(localStorage ?? {}),
-        openInTab: typeof GM_openInTab !== "undefined" ? GM_openInTab : typeof GM !== "undefined" ? GM.openInTab : global.open.bind(global),
-        registerMenuCommand: typeof GM_registerMenuCommand !== "undefined" ? GM_registerMenuCommand : typeof GM !== "undefined" ? GM.registerMenuCommand : void 0,
-        xmlhttpRequest: typeof GM_xmlhttpRequest !== "undefined" ? GM_xmlhttpRequest : typeof GM !== "undefined" ? GM.xmlHttpRequest : void 0,
-        contextMode: GMinfo.injectInto === "content" || GMinfo.script["inject-into"] === "content" || ["dom", "js"].includes(GMinfo.sandboxMode)
-      };
-      return gmSelector._gmFunctions[rec] ?? __console("warn", `Grant 'GM.${rec}' is not available.`) ?? (() => { });
-    }
-
-    function __console(action, message, ...args) {
-      __console._methods = __console._methods || {
-        log: ["log", "%c\ud83d\udd33 %c", "display:inline-block", ""],
-        error: ["error", "%c\ud83d\udea9 %c", "display:inline-block", ""],
-        warn: ["warn", "%c\ud83d\udea9 %c", "display:inline-block", ""],
-        count: ["count", "\ud83d\udd33 "]
-      };
-      const [con, msg, method] = [this ?? console, message ?? "", __console._methods[action]];
-      return method ? con[method[0]](method[1] + msg, ...method.slice(2), ...args) : con.log(msg, ...args);
-    }
-
-    function checkLocalChineseLanguage() {
-      const lang = navigator.language || Intl.DateTimeFormat().resolvedOptions().locale || "en-US";
-      return lang.startsWith("zh");
-    }
-
-    function qS(expr, target = document) {
-      return expr && typeof expr === "string" && target && typeof target.querySelector === "function" ? target.querySelector(expr) : null;
-    }
-
-    function qA(expr, target = document) {
-      return asArray(expr && typeof expr === "string" && target && typeof target.querySelectorAll === "function" ? target.querySelectorAll(expr) : []);
-    }
-
-    function uniq(array) {
-      return safeArray.isArray(array) ? arrayFrom(new Set(array)) : [];
-    }
-
-    function toString(value) {
-      if (typeof value === "symbol") { return value.description } return String(value);
-    }
-
-    function cE(nodeName, attributes) {
-      const el = document.createElement(nodeName);
-      if (oS.call(attributes) !== "[object Object]") { return el }
-      for (const [key, value] of safeObject.entries(attributes)) {
-        if (key === "class" || key === "className") { safeArray.isArray(value) ? el.classList.add(...value) : el.classList.add(value) } else
-          if (key === "innerHTML" || key === "textContent" || key === "id") { el[key] = value } else { el.setAttribute(key, value) }
-      }
-      return el;
-    }
-
-    function random({ range, length = 1, type = "round" }, mapFn) {
-      const typedArray = global.crypto.getRandomValues(new Uint32Array(length >= 0 ? length : 0));
-      return arrayFrom(typedArray, a => (typeof mapFn === "function" ? mapFn : Number)((Math[type] ?? Math.round)((a / 0xffffffff) * (Number(range) || 10))));
-    }
-
-    function capitalize(string) {
-      string = String(string ?? "").toLowerCase();
-      return string.replace(/\b[a-z]|\s[a-z]/g, str => str.toUpperCase());
-    }
-
-    function encrypt(string, encode = true) {
-      try { return btoa(encode ? encodeURIComponent(toString(string)) : toString(string)) } catch { return "" }
-    }
-
-    function decrypt(string, decode = true) {
-      if (typeof string !== "string") { return "" }
-      try { const rst = atob(string.replace(/[^A-Za-z0-9+/=]/g, "")); return decode ? decodeURIComponent(rst) : rst } catch { return "" }
-    }
-
-    function generateRandomString(l, t, p) {
-      if (t === "date") { p = new Date(); return (p.setHours(10, 20, 30, 40) * p.getDate()).toString(16).padEnd(l, p) }
-      if (t === "hex" || t === "number") { return ((p = t === "hex" ? 16 : 10) && random({ range: p, length: l, type: "floor" }, v => v.toString(p))).join("") }
-      return cS[random({ range: cS.length })] + ((p = t === "mix" ? mS : cS) && random({ range: p.length, length: l - 1 }, v => p[v])).join("");
-    }
-
-    function reload() {
-      sleep(5e2, { useCachedSetTimeout: true }).then(() => global.location.reload(true));
-    }
-
-    function escapeHTML(string) {
-      if (typeof string !== "string" || string.trim().length === 0) { return "" }
-      const element = cE("gb-escape-html", { textContent: string }); return element.innerHTML;
-    }
-
-    function initTrustedTypesPolicy() {
-      const policyOptions = { createHTML: s => s, createScript: s => s, createScriptURL: u => u }; if (!global.trustedTypes?.createPolicy) { return policyOptions }
-      const originalCreatePolicy = global.trustedTypes.createPolicy.bind(global.trustedTypes), whitelist = [{ host: "bing.com", policy: "rwflyoutDefault" }],
-        policyName = global.trustedTypes.defaultPolicy?.name ?? asArray(whitelist).FindX(entry => CUR_HOST_NAME.endsWith(entry.host))?.policy ?? "default",
-        defaultPolicy = global.trustedTypes.defaultPolicy ?? originalCreatePolicy(policyName, policyOptions);
-      uniq([global, GMunsafeWindow]).forEach(w => (w.trustedTypes.createPolicy = (name, options) => (name === policyName ? defaultPolicy : originalCreatePolicy(name, options))));
-      return defaultPolicy;
-    }
-
-    function checkRedundantScript(global) {
-      const reportRedundanceError = () => {
-          const errorText = IS_CHN
-              ? `\ud83d\udea9【脚本冗余警告】发现冗余安装的脚本: "${def.var.scriptName}"，如刷新后问题依旧，请访问 ${def.url.feedback}/117 排查错误。`
-              : `\ud83d\udea9 [Redundance Warning] Found Redundant Scripts: '${def.var.scriptName}', if persists after reloading, please visit ${def.url.feedback}/117 to troubleshoot.`,
-            troubleshoot = `\ufff8\ud83d\uded1 ${IS_CHN ? "发现冗余安装的脚本，点击排查！" : "Troubleshoot Redundance!"}`;
-          CUR_WINDOW_TOP && (__console("error", errorText), GMregisterMenuCommand(troubleshoot, () => GMopenInTab(`${def.url.feedback}/117`, false))); return true;
-        },
-        contentText = IS_CHN ? `警告：脚本的注入模式已设置为"content"，部分脚本功能可能受到限制。` : `Warning: The injection mode is set to "content" and some functions may be limited.`;
-      if (GMcontextMode && CUR_WINDOW_TOP) { __console("warn", `${def.var.scriptName} ${contentText}`) }
-      if (global[def.static.once] === true || document.documentElement?.hasAttribute(def.static.once)) { return reportRedundanceError() }
-      global[def.static.once] = true; safeObject.freeze(def.const) && document.documentElement?.setAttribute(def.static.once, "");
-    }
-
-    async function getNavigatorInfo() {
-      const ua = navigator.userAgent, voucher = `${GMscriptHandler} ${GMversion}`, creditEngine = getRealBrowserEngine(global),
-        userAgentData = await getUserAgentDataFromExtension(); if (userAgentData) { return getBrowserInfoFromUAD(userAgentData) }
-      const BROWSER_CONFIGS = [
-        { key: "OPR", brand: "Opera", engine: "Blink", as: "Chrome" }, { key: "Vivaldi", brand: "Vivaldi", engine: "Blink", as: "Chrome" },
-        { key: "YaBrowser", brand: "Yandex", engine: "Blink", as: "Chrome" }, { key: "Edg", brand: "Edge", engine: "Blink", as: "Chrome" },
-        { key: "Chromium", brand: "Chromium", engine: "Blink" }, { key: "Chrome", brand: "Chrome", engine: "Blink" },
-        { key: "LibreWolf", brand: "LibreWolf", engine: "Gecko", as: "Firefox" }, { key: "Zen", brand: "Zen", engine: "Gecko", as: "Firefox" },
-        { key: "PaleMoon", brand: "PaleMoon", engine: "Gecko", as: "Firefox" }, { key: "Waterfox", brand: "Waterfox", engine: "Gecko", as: "Firefox" },
-        { key: "Firefox", brand: "Firefox", engine: "Gecko" }, { key: "Konqueror", brand: "Konqueror", engine: "WebKit" },
-        { key: "Kindle", brand: "Kindle", engine: "WebKit", as: "Version" }, { key: "Safari", brand: "Safari", engine: "WebKit", as: "Version", verset: ["Version"] },
-        { key: "Trident", brand: "IE", engine: "Trident", verset: ["MSIE", "rv"] }
-      ];
-      return getBrowserInfoFromUA();
-
-      function formatVersion(version) {
-        const parts = version?.split(".") ?? [];
-        return `${parseInt(parts[0], 10) || 0}.${parseInt(parts[1], 10) || 0}.${parseInt(parts[2], 10) || 0}.${parseInt(parts[3], 10) || 0}`;
-      }
-
-      function getRealBrowserEngine(w) {
-        return w.GestureEvent ? "WebKit" : w.scrollByLines || w.getDefaultComputedStyle ? "Gecko" : w.webkitRequestFileSystem || w.webkitSpeechGrammar ? "Blink" : "Unknown";
-      }
-
-      async function getUserAgentDataFromExtension(temp) {
-        if (voucher.startsWith("Violentmonkey") && (temp = GMinfo.platform)) {
-          const { browserName, browserVersion, os, arch } = temp, [architecture, bitness] = arch?.split("-") ?? [],
-            brands = [{ brand: capitalize(browserName), version: browserVersion }];
-          if (parseFloat(browserVersion) < 57.0 && (temp = GMinfo.userAgent)) {
-            const matches = temp.match(/\s(Chrom(?:e|ium)|Firefox)\/(\d+[.0-9]*)/i);
-            if (matches) { brands.unshift({ brand: capitalize(matches[1]), version: matches[2] }) }
-          } return { bitness, architecture, brands, platform: capitalize(os), source: "ext", voucher };
-        } else if ((voucher.startsWith("Tampermonkey") || voucher.startsWith("ScriptCat")) && (temp = GMinfo.userAgentData)) {
-          if (creditEngine === "Gecko" && temp.brands?.[0] && parseFloat(temp.brands[0].version) < 78.0) {
-            const matches = ua.match(/\s(Firefox)\/(\d+[.0-9]*)/i); if (matches) { temp.brands.unshift({ brand: capitalize(matches[1]), version: matches[2] }) }
-          } return { ...temp, source: "ext", voucher };
-        } else if ((temp = navigator.userAgentData) && temp.getHighEntropyValues && temp.brands?.[0]) {
-          const data = await temp.getHighEntropyValues(["bitness", "architecture", "fullVersionList"]); return { ...data, brands: data.fullVersionList || data.brands, voucher };
-        } return null;
-      }
-
-      function getBrowserInfoFromUAD(uad) {
-        const mapBrandPath = ({ brand: b, version: v }) => `${/Not[^a-z]*A[^a-z]*Brand/i.test(b) ? 9 : /^(?:Chrom(?:e|ium)|Firefox|Safari)$/i.test(b) ? 5 : 1}${b}\r${v}`,
-          [brand, brandVersion] = uad.brands?.map(mapBrandPath).sort()[0]?.slice(1).split("\r") ?? [], engineMap = { Chrome: "Blink", Chromium: "Blink", Firefox: "Gecko", Safari: "WebKit" },
-          mapEnginePath = ({ brand, version }) => /Chrom(?:e|ium)|Firefox|Safari/i.test(brand) && `${brand}\r${version}`,
-          [engine, engineVersion] = uad.brands?.map(mapEnginePath).filter(Boolean)[0]?.split("\r") ?? [brand, brandVersion],
-          engineInfo = { engine: engineMap[capitalize(engine)] ?? getEngineFromUA(), engineVersion: parseFloat(engineVersion) || 99, creditEngine },
-          browserInfo = { brand: (brand?.split(/\s/) ?? []).slice(-1)[0] ?? "Unknown", brandVersion: formatVersion(brandVersion), os: getFullPlatformName(uad.platform) };
-        return { ...engineInfo, ...browserInfo, source: uad.source ?? "uad", voucher: uad.voucher };
-      }
-
-      function getBrowserInfoFromUA() {
-        const { brand, brandVersion, engine, engineVersion } = getBrandAndVersionFromUA();
-        return { engine, engineVersion, creditEngine, brand, brandVersion, os: getOSInfoFromUA(), source: "ua", voucher };
-      }
-
-      function getBrandAndVersionFromUA() {
-        const getVersion = (str, offset, index) => (index = ua.indexOf(str)) !== -1 && ua.slice(index + offset).match(/\d+[.0-9]*/)?.[0];
-        for (const { key, brand, engine, verset, as } of BROWSER_CONFIGS) {
-          if (!ua.includes(key)) { continue } const versionKey = verset ? asArray(verset).FindX(k => ua.includes(k)) : key;
-          if (!versionKey) { continue } const brandVersionRaw = getVersion(versionKey, versionKey.length + 1);
-          if (!brandVersionRaw) { continue } const engineVersionRaw = (as && getVersion(as, as.length + 1)) || getVersion(key, key.length + 1) || "99";
-          return { brand, brandVersion: formatVersion(brandVersionRaw), engine, engineVersion: parseFloat(engineVersionRaw) };
-        }
-        const unregistered = getUnregisteredBrandAndVersionFromUA();
-        return { brand: unregistered.b, brandVersion: unregistered.bv, engine: getEngineFromUA(), engineVersion: unregistered.ev };
-      }
-
-      function getEngineFromUA() {
-        return /(?:Gecko\/|Firefox\/|FxiOS)/.test(ua) ? "Gecko" : /(?:Chrom(?:e|ium)\/|CriOS)/.test(ua) ? "Blink" : /(?:AppleWebKit\/|Version\/)/.test(ua) ? "WebKit" : "Unknown";
-      }
-
-      function getUnregisteredBrandAndVersionFromUA() {
-        const blackList = /version|mozilla|applewebkit|safari|khtml|like|gecko|mobile|chrome|firefox/i,
-          matches = asArray(ua.matchAll(/([^/\s()]+)\/([\d.]+)/g)).reverse(), [, name, ver] = matches.FindX(([, n]) => !blackList.test(n)) || ["", "Unknown", "0.0.0.0"],
-          ev = ua.match(/(?:Chrom(?:e|ium)|Firefox|Version)\/(\d+[.0-9]*)/i)?.[1]; return { b: name, bv: formatVersion(ver), ev: parseFloat(ev || ver) || 99 };
-      }
-
-      function getFullPlatformName(os) {
-        const platformMap = { Mac: "MacOS", Win: "Windows", "like Mac": "iOS", CrOS: "Chromium OS", X11: "Linux" }; return platformMap[os] ?? os;
-      }
-
-      function getOSInfoFromUA() {
-        const platforms = ["like Mac", "iOS", "Mac", "Android", "Fedora", "Debian", "Ubuntu", "FreeBSD", "OpenBSD", "CrOS", "Linux", "Unix", "X11", "Xbox", "Win"],
-          platform = asArray(platforms).FindX(p => ua.includes(p)) || "Unknown";
-        return getFullPlatformName(platform);
-      }
-    }
-
-    function getLocationInfo() {
-      const { host: h, hostname: hN, pathname: pN, protocol: pT } = global.location, iT = global.self === global.top; return { h, hN, pN, pT, iT };
-    }
-
-    function getMetaValue(str) {
-      const queryRegexp = new RegExp(`//\\s+@${toString(str)}\\s+(.+)`), metaValue = GMinfo.scriptMetaStr?.match(queryRegexp);
-      return metaValue?.[1] ?? ((str = str.match(/^name:([a-zA-Z-]+)$/)) && GMinfo.script.locales?.[str[1]]?.name);
-    }
-
-    function getLanguages(lang = navigator.language) {
-      const languages = new Set(["zh-CN", "zh-TW", "en", "ja", "ru"]); return languages.has(lang) ? lang : lang.startsWith("zh") ? "zh-TW" : "en";
-    }
-
-    function setDebuggerMode() {
-      const key = decrypt("\u0052\u006a\u006c\u0035\u004e\u0047\u0035\u006e"), value = new URLSearchParams(global.location.search).get("whoami"); return safeObject.is(key, value);
-    }
-
-    function sleep(delay, { useCachedSetTimeout, instance } = {}) {
-      const timeoutFunction = useCachedSetTimeout ? setTimeout : rAF.setTimeout, resolveFunction = resolve => timeoutFunction(resolve, delay),
-        sleepPromise = new Promise(resolveFunction), promiseFunction = value => sleepPromise.then(() => value);
-      promiseFunction.then = sleepPromise.then.bind(sleepPromise); promiseFunction.catch = sleepPromise.catch.bind(sleepPromise);
-      return instance ? sleepPromise : promiseFunction;
-    }
-
-    function throttle({ fn, timer, delay, immed = false }) {
-      if (typeof fn !== "function" || !timer) { return () => { } }
-      return function (...args) {
-        const name = Symbol.for(toString(timer)), context = this; if (def.count[name]) { return } if (immed && def.count[name] !== null) { fn.apply(context, args) }
-        def.count[name] = rAF.setTimeout(() => { def.count[name] = null; fn.apply(context, args) }, Number(delay) || 0);
-      };
-    }
-
-    function deBounce({ fn, timer, delay, immed = false, once = false }) {
-      if (typeof fn !== "function" || !timer) { return () => { } }
-      return function (...args) {
-        const name = Symbol.for(toString(timer)), context = this;
-        if (immed === true && typeof def.count[name] === "undefined") { fn.apply(context, args); if (once === true) { return (def.count[name] = true) } } else
-          if (def.count[name]) { if (def.count[name] === true) { return true } rAF.clearTimeout(def.count[name]) }
-        def.count[name] = rAF.setTimeout(() => { fn.apply(context, args); if (once === true) { return (def.count[name] = true) } delete def.count[name] }, Number(delay) || 0);
-      };
-    }
-
-    function safeRemoveNode(expr, scope) {
-      if (!expr) { return false }
-      const pendingNodes = safeArray.isArray(expr) ? expr : typeof expr === "string" ? qA(expr, scope) : typeof expr.nodeType === "number" ? [expr] : [];
-      return pendingNodes.every(el => el.remove() || el.parentNode === null);
-    }
-
-    void (async function (tTP, JSON, navigatorInfo) {
-      const [CONFIGURE, VERSION, AUTOCHECK, RESULTFILTER, REMOTEICONS] = ["_configures_", "_version_", "_autoupdate_", "_resultFilter_", "_remoteicons_"];
-      navigatorInfo = JSON.parse(navigatorInfo || null); if (!navigatorInfo) { navigatorInfo = await getNavigatorInfo() }
-      sessionStorage?.setItem(def.static.navinfo, JSON.stringify(navigatorInfo)); const { engine, creditEngine, brand, source } = navigatorInfo,
-        [IS_REAL_BLINK, IS_REAL_GECKO] = ["Blink", "Gecko"].map(cE => cE === creditEngine),
-        IS_CHEAT_UA = source !== "ext" && (engine !== creditEngine || checkBlinkCheatingUA(navigator.userAgentData)),
-        IS_GREASEMONKEY = ["Greasemonkey", "Userscripts", "FireMonkey", "tamp", "OrangeMonkey"].includes(GMscriptHandler),
-        createNoticeHTML = html => `<div class="${def.notice.rName}"><dl>${html}</dl></div>`,
-        cache = {
-          value: (data, eT) => ({ data, expired: Date.now() + (typeof eT === "number" ? eT : 6048e5) }),
-          set: (key, ...options) => GMsetValue(key, encrypt(JSON.stringify(cache.value(...options)))),
-          get: async key => {
-            try {
-              const encryptedValue = await GMgetValue(key); if (!encryptedValue) { return }
-              const current = Date.now(), { data, expired } = JSON.parse(decrypt(encryptedValue));
-              return data && expired > current ? data : cache.remove(key);
-            } catch { return cache.remove(key) }
-          },
-          remove: key => GMdeleteValue(key)
-        };
-
-      class NoticeX {
-        constructor(options = {}) {
-          const animation = { open: `${def.notice.animated} ${def.notice.random}_fadeIn`, close: `${def.notice.animated} ${def.notice.random}_fadeOut` },
-            callbacks = { beforeShow: [], onShow: [], afterShow: [], beforeClose: [], onClose: [], afterClose: [], onClick: [], onHover: [] };
-          this.options = { title: "", text: "", type: def.notice.success, position: "bottomRight", newestOnTop: false, timeout: 2e3, progressBar: true };
-          safeObject.assign(this.options, { closeWith: ["button"], animation, width: 400, scroll: { maxHeight: 400, showOnHover: false }, callbacks, ...options });
-        }
-        static close(item) {
-          if (!item) { return true } item.classList.add(def.notice.animated, `${def.notice.random}_fadeOut`);
-          const closetNode = item.closest(`.${def.notice.noticeX}`), position = closetNode?.className.match(/\b(\w+-\w+)\b/)?.[1] || `${def.notice.noticeX}-topRight`;
-          return sleep(3e2).then(() => safeRemoveNode(item) && !qA(`.${position} .${def.notice.item}`).length && safeRemoveNode(`.${position}`));
-        }
-        show() {
-          this._createContainer(); return this._appendNoticeX(this._createHeader(), this._createBody(), this._createProgressBar());
-        }
-        _createContainer() {
-          const position = `${def.notice.noticeX}-${this.options.position}`; if (qS(`gb-notice.${position}`)) { return }
-          const container = cE("gb-notice", { class: [def.notice.noticeX, position, def.notice.appear] }); document.documentElement?.appendChild(container);
-        }
-        _createHeader() {
-          if (!this.options.title && !this.options.closeWith.includes("button")) { return null } const header = cE("div", { class: `${def.notice.noticeX}-heading` });
-          if (this.options.title) { header.innerHTML += tTP.createHTML(`<span class="${def.notice.noticeX}-heading-title" title="${this.options.title}">${this.options.title}</span>`) }
-          if (this.options.closeWith.includes("button")) { header.appendChild(cE("div", { class: def.notice.close, innerHTML: tTP.createHTML("&times;") })) } return header;
-        }
-        _createBody() {
-          const body = cE("div", { class: `${def.notice.noticeX}-body` }),
-            content = cE("div", { class: `${def.notice.noticeX}-content`, innerHTML: tTP.createHTML(this.options.text) }); body.appendChild(content);
-          if (this.options.scroll.maxHeight) {
-            body.style.cssText += `overflow-y:auto;max-height:min(calc(92vh - 50px), ${this.options.scroll.maxHeight}px)`;
-            if (this.options.scroll.showOnHover) { body.style.visibility = "hidden" }
-          } return body;
-        }
-        _createProgressBar() {
-          const progressBar = cE("div", { class: `${def.notice.noticeX}-progressbar` }), bar = cE("div", { class: `${def.notice.noticeX}-bar` });
-          progressBar.appendChild(bar);
-          if (this.options.progressBar && typeof this.options.timeout === "number") {
-            progressBar.style.animation = `${def.notice.noticeX}-progress ${this.options.timeout / 1e3}s linear forwards`;
-            sleep(this.options.timeout).then(item => (item = progressBar.closest(`div.${def.notice.item}`)) && this._closeWithAnimation(item));
-          } return progressBar;
-        }
-        _appendNoticeX(header, body, progressBar) {
-          const target = qS(`.${def.notice.noticeX}-${this.options.position}`), noticeItem = cE("div", { class: [def.notice.item, this.options.type] });
-          if (this.options.width && Number.isInteger(this.options.width)) { noticeItem.style.width = `${this.options.width}px` }
-          [header, body, progressBar].forEach(el => el && noticeItem.appendChild(el)); if (["top", "bottom"].includes(this.options.position)) { target.textContent = "" }
-          if (this.options.animation.open) { noticeItem.className += ` ${this.options.animation.open}` }
-          this._executeCallbacks("beforeShow"); this._addListeners(noticeItem); this._executeCallbacks("onShow");
-          this.options.newestOnTop ? target.insertAdjacentElement("afterbegin", noticeItem) : target.appendChild(noticeItem);
-          this._executeCallbacks("afterShow"); return noticeItem;
-        }
-        _closeWithAnimation(item) {
-          if (this.options.animation?.close) { sleep(5e2)(item.className += ` ${this.options.animation.close}`).then(() => this._closeItem(item)) } else { this._closeItem(item) }
-        }
-        _addListeners(item) {
-          const closeBtn = qS(`.${def.notice.close}`, item); if (this.options.closeWith.includes("button")) { closeBtn?.addEventListener("click", () => this._closeItem(item)) }
-          if (this.options.closeWith.includes("click")) {
-            item.style.cursor = "pointer"; item.addEventListener("click", e => e.target.className !== def.notice.close && (this._executeCallbacks("onClick"), this._closeItem(item)));
-          } else { item.addEventListener("click", e => e.target.className !== def.notice.close && this._executeCallbacks("onClick")) }
-          item.addEventListener("mouseenter", () => this._executeCallbacks("onHover"));
-        }
-        _closeItem(item) {
-          const position = item.closest(`.${def.notice.noticeX}`)?.className.match(/\b(\w+-\w+)\b/)?.[1] || `${def.notice.noticeX}-bottomRight`;
-          this._executeCallbacks("beforeClose");
-          sleep(3e2)
-            .then(() => this._executeCallbacks("onClose"))
-            .then(() => safeRemoveNode(item) && !qA(`.${position} .${def.notice.item}`).length && safeRemoveNode(`.${position}`) && this._executeCallbacks("afterClose"));
-        }
-        _executeCallbacks(eventName) {
-          this.options.callbacks[eventName]?.forEach(cb => cb.call(this));
-        }
-      }
-
-      function checkBlinkCheatingUA(uad) {
-        if (!IS_REAL_BLINK) { return false } return (global.isSecureContext && !uad) || (uad && toString(uad) !== "[object NavigatorUAData]");
-      }
-
-      function insertAfter(newNode, target) {
-        if (newNode && target) { target.parentNode.insertBefore(newNode, target.nextElementSibling) }
-      }
-
-      function getSheetMetadata(sheet) {
-        const rootRule = sheet.cssRules[0]; if (!rootRule || rootRule.selectorText !== ":host(sheet-metadata)") { return object() }
-        const rawValue = rootRule.style.getPropertyValue("--sheet-metadata"); return rawValue ? JSON.parse(rawValue.trim()) : object();
-      }
-
-      function createStyleSheet(id, css, primary) {
-        const metadata = `:host(sheet-metadata){--sheet-metadata:${JSON.stringify({ id, ...primary && { [def.const.cssAttrName]: false } })}}`,
-          sheet = new CSSStyleSheet(); sheet.media.appendMedium("all"); sheet.replaceSync(tTP.createScript(css)); sheet.insertRule(metadata, 0); return sheet;
-      }
-
-      function updateAdoptedStyleSheets(target, css, id) {
-        const isShadowRoot = target instanceof ShadowRoot;
-        try {
-          if (typeof target.adoptedStyleSheets?.push !== "function") { throw new Error("use inlineStyle") }
-          if (asArray(target.adoptedStyleSheets).SomeX(sheet => getSheetMetadata(sheet).id === id)) { return true }
-          return target.adoptedStyleSheets.push(createStyleSheet(id, css, !isShadowRoot)) && true;
-        } catch (error) {
-          try {
-            target = isShadowRoot ? target : target.head; if (qS(`style#${id}`, target)) { return true }
-            const option = { id, media: "all", type: "text/css", textContent: css, ...!isShadowRoot && { [def.const.cssAttrName]: false } };
-            if (typeof GM_addElement !== "undefined") { return GM_addElement(target, "style", option) && true }
-            return target.appendChild(cE("style", option)) && true;
-          } catch (e) { error && ERROR(`${e.name} in UpdateAdoptedStyleSheets:`, e.message, `(${error.message})`) }
-        }
-      }
-
-      function findAdoptedStyleSheet(id) {
-        return Boolean(qS(`style#${id}`, document.head) || asArray(document.adoptedStyleSheets).SomeX(s => getSheetMetadata(s).id === id));
-      }
-
-      function getUrlParam(parameter) {
-        try {
-          switch (oS.call(parameter)) {
-            case "[object Object]": { const { split, index } = parameter, keyArray = global.location.pathname.split(split); return keyArray[index] ?? "" }
-            case "[object Array]": { for (const para of parameter) { const value = getUrlParam(para); if (value) { return value } } return "" }
-            case "[object Number]": case "[object String]": if (!parameter && parameter !== 0) { return "" } return new URLSearchParams(global.location.search).get(parameter) ?? "";
-            case "[object Function]": return parameter() ?? "";
-            default: return "";
+        class StyleSheetManager {
+          constructor(options = EMPTY_OPTS) {
+            this.attrName = options.attrName; this.cache = new WeakMap(); this.targetPools = new WeakMap(); this.pendingFallback = new WeakMap(); this.escapedIds = new LRUCache(256);
+            this.registry = typeof FinalizationRegistry !== "undefined" ? new FinalizationRegistry(({ pool, key, ref }) => { if (pool.get(key) === ref) { pool.delete(key) } }) : null;
           }
-        } catch (e) { return ERROR(`${e.name} in GetUrlParam:`, e.message) ?? "" }
-      }
-
-      function versionCompare(current, compare) {
-        const [currentVersion, compareVersion] = [current.split(".").map(Number), compare.split(".").map(Number)];
-        if (compareVersion.length !== currentVersion.length) { return true }
-        for (let i = 0; i < currentVersion.length; i++) { if (compareVersion[i] !== currentVersion[i]) { return compareVersion[i] > currentVersion[i] } }
-        return false;
-      }
-
-      function manageCookies() {
-        return {
-          getItem: sKey => decodeURIComponent(document.cookie.replace(new RegExp("(?:(?:^|.*;)\\s*" + sKey?.replace(/[-.+*]/g, "\\$&") + "\\s*\\=\\s*([^;]*).*$)|^.*$"), "$1")) || null,
-          setItem: function ({ sKey, sValue, sEnd, sPath, sDomain, sSameSite, sSecure }) {
-            if (!sKey || /^(?:expires|max-age|path|domain|samesite|secure)$/i.test(sKey)) { return false }
-            [sDomain, sPath, sSameSite, sSecure] = [sDomain ? `;domain=${sDomain}` : "", sPath ? `;path=${sPath}` : "", sSameSite ? `;SameSite=${sSameSite}` : "", sSecure ? ";secure" : ""];
-            const sExpires = typeof sEnd === "number" ? `;expires=${new Date(Date.now() + sEnd * 24 * 60 * 60 * 1000).toUTCString()}` : `;expires=Sat, 23 Oct 2099 13:31:44 GMT`;
-            document.cookie = `${sKey}=${sValue}${sExpires}${sDomain}${sPath}${sSameSite}${sSecure}`; return true;
-          },
-          removeItem: function ({ sKey, sPath, sDomain }) {
-            if (!sKey || !new RegExp("(?:^|;\\s*)" + sKey.replace(/[-.+*]/g, "\\$&") + "\\s*\\=").test(document.cookie)) { return false }
-            document.cookie = `${sKey}=;expires=Thu, 01 Jan 1970 00:00:00 GMT${sDomain ? `;domain=${sDomain}` : ""}${sPath ? `;path=${sPath}` : ""}`; return true;
+          escapeId(id) { let escaped = this.escapedIds.get(id); if (escaped === void 0) { escaped = typeof CSS?.escape === "function" ? CSS.escape(id) : String(id).replace(/([^\w-])/g, "\\$1"); this.escapedIds.set(id, escaped) } return escaped }
+          isShadow(target) { return Boolean(target && target.nodeType === 11 && "host" in target) }
+          getDoc(target) { return !target ? document : (target.nodeType === 9 ? target : (target.ownerDocument || document)) }
+          buildMeta(id, primary) { const meta = Object_create(null); meta.id = id; if (primary && this.attrName) { meta[this.attrName] = false } return meta }
+          getPooled(target, id) { const pool = this.targetPools.get(target); if (!pool) { return null } const ref = pool.get(id); if (!ref) { return null } const sheet = ref.deref(); if (!sheet) { pool.delete(id); return null } return sheet }
+          applyContent(sheet, css, meta) {
+            const prev = this.cache.get(sheet), hasAttr = Boolean(this.attrName && (this.attrName in meta)), metaChanged = !prev || prev.meta.id !== meta.id || prev.hasAttr !== hasAttr;
+            if (!prev || prev.css !== css) { const metaRule = metaChanged ? `:host(sheet-metadata){--sheet-metadata:${JSON_stringify(meta)}}\n` : prev.metaRule; sheet.replaceSync(metaRule + css); this.cache.set(sheet, { meta, css, metaRule, hasAttr }) } else if (metaChanged) { const metaRule = `:host(sheet-metadata){--sheet-metadata:${JSON_stringify(meta)}}\n`; try { const firstRule = sheet.cssRules?.item(0); if (firstRule?.selectorText === ":host(sheet-metadata)") { sheet.deleteRule(0) } sheet.insertRule(metaRule, 0) } catch { sheet.replaceSync(metaRule + css) } prev.meta = meta; prev.metaRule = metaRule; prev.hasAttr = hasAttr }
           }
-        };
-      }
-
-      void (async function (getConfigureData, getResultFilterData, requestRemoteIcon, GMnotification, computStyle) {
-        let _config_date_ = await getConfigureData(); const { trigger: antiResultsFilter, filter: resultFilters } = await getResultFilterData(),
-          { isAutoUpdate, keywordHighlight, isHotkey, selectedEngine, localWindow, googleJump, antiLinkRedirect, antiAds, customColor } = _config_date_,
-          [gbCookies, cachedRequestLinks, usedFilterWords, TIMEOUT, httpRegex, selectedSite] = [manageCookies(), new Map(), new Set(), 1e4, /^http:\/\//i, []];
-
-        /* ANTIREDIRECT_FUNCTIONS */
-
-        function validateOptions(options) {
-          return {
-            useNewTab: options.useNewTab || false, forceSelf: options.forceSelf || false, forceNewTab: options.forceNewTab || false,
-            cleanAttr: options.cleanAttr || [], removeDataSet: options.removeDataSet || false, advancedAnti: options.advancedAnti || false
-          };
-        }
-
-        function updateNodeAttributes(options, node, result = 0) {
-          if (options.useNewTab && ++result) { node.setAttribute("target", "_blank") } if (options.forceSelf && ++result) { node.setAttribute("target", "_self") }
-          if (safeArray.isArray(options.cleanAttr) && options.cleanAttr.length > 0 && ++result) { options.cleanAttr.forEach(item => node.removeAttribute(item)) }
-          if (options.removeDataSet && ++result) { safeObject.keys(node.dataset).forEach(ds => delete node.dataset[ds]) }
-          if (options.forceNewTab && ++result) { node.addEventListener("click", e => forceNewTabAction(e, node)) }
-          if (result) { node.setAttribute(def.static.purge, "") }
-        }
-
-        function forceNewTabAction(event, node) {
-          stopEventPropagation(event) ?? GMopenInTab(getRealHref(node), false);
-          event.currentTarget.getAttribute(def.static.anti) === "success" && event.currentTarget.classList.add(def.const.visited);
-        }
-
-        function stopEventPropagation(event, { prevent = true } = {}) {
-          if (prevent) { event.preventDefault() } try { def.const.stopImmediatePropagation.call(event) } catch { event.stopImmediatePropagation() }
-        }
-
-        function getRealHref(node) {
-          const realHref = node?.getAttribute("gd-real-href");
-          return (realHref?.startsWith("\u0061\u0030") && new URL(decrypt(realHref.slice(2, -1)), location).href) || node?.href || "about:blank";
-        }
-
-        function parsingAntiRedirectForGoogle(expr, options) {
-          const config = validateOptions(options); if (!config.advancedAnti) { return } const cleanup = new FinalizationRegistry(urlToClean => { if (cachedRequestLinks.has(urlToClean)) { cachedRequestLinks.delete(urlToClean) } });
-          document.addEventListener("mouseover", deBounce({
-            fn: async e => {
-              const link = e.target.closest(expr); if (!link) { return } const status = link.getAttribute(def.static.anti); if (status && status !== "failed") { return }
-              link.setAttribute(def.static.anti, "pending"); const originalURL = link.href; updateNodeAttributes(config, link); if (status === "failed") { cachedRequestLinks.delete(originalURL) }
-              link.style.cursor = "wait"; cleanup?.register(link, originalURL); const resUrl = await getXHRDecodeURI(originalURL, link, "Google"); link.href = resUrl || originalURL; link.style.cursor = null;
-            }, delay: 50, timer: "google_ar_new"
-          }), { passive: true });
-        }
-
-        function setAdvancedAntiRedirect(node, tasks, siteName) {
-          node.setAttribute(def.static.anti, "pending"); const task = advancedAntiRedirection(siteName, node, () => Promise.resolve(NaN));
-          if (typeof task === "function") { tasks.push(task) }
-        }
-
-        async function parsingAntiRedirect(siteName, selectors, options) {
-          if (typeof selectors !== "string" || !selectors.trim()) { return }
-          const config = validateOptions(options), selectorArray = selectors.split(/,(?![^()]*\))/g),
-            query = selectorArray.map(s => `${s.trim()}:not([href^='javascript:' i]):not([href^='#']):not([${def.static.anti}])`).join(","), nodes = qA(query);
-          if (nodes.length === 0) { return } const targetNodes = nodes.filter(node => {
-            if (shouldResetPurge(node, config, def.static.purge)) { node.removeAttribute(def.static.purge) } return !node.hasAttribute(def.static.purge);
-          });
-          if (targetNodes.length === 0) { return } COUNT(`[${siteName}-Anti-Redirect]`); const taskList = [];
-          for (const node of targetNodes) { updateNodeAttributes(config, node); if (config.advancedAnti) { setAdvancedAntiRedirect(node, taskList, siteName) } }
-          if (taskList.length === 0) { return } const results = await parallelTasks(taskList, 10);
-          deBounce({ fn: handlePageCheck, delay: 1e3, timer: "doTask" })(results[results.length - 1]);
-        }
-
-        function shouldResetPurge(node, options, purgeAttr) {
-          if (!node.hasAttribute(purgeAttr)) { return false }
-          const hasNewTabMismatch = options.useNewTab && node.target !== "_blank", hasForceSelfMismatch = options.forceSelf && node.target !== "_self",
-            hasDirtyAttr = Array.isArray(options.cleanAttr) && options.cleanAttr.some(attr => node.hasAttribute(attr)), hasDataSet = options.removeDataSet && Object.keys(node.dataset).length > 0;
-          return hasNewTabMismatch || hasForceSelfMismatch || hasDirtyAttr || hasDataSet;
-        }
-
-        function fetchData(url, resolve, reject, readystate, error, timeout) {
-          const headers = { Accept: "*/*", Referer: global.location.origin.replace(httpRegex, "https://") },
-            onEvents = { onload: readystate(resolve, reject), onerror: error(reject, resolve), ontimeout: timeout(reject) };
-          GMxmlhttpRequest({ url, headers, method: "GET", fetch: true, timeout: TIMEOUT, ...onEvents });
-        }
-
-        async function getRealUrl(url, node, name, { onloadFunc, onerrorFunc, ontimeoutFunc }) {
-          try {
-            const res = await new Promise((resolve, reject) => {
-              if (!cachedRequestLinks.has(url)) {
-                cachedRequestLinks.set(url, null); fetchData(url, resolve, reject, onloadFunc, onerrorFunc, ontimeoutFunc);
-              } else { reject(new RangeError("DuplicateLinksError")) }
-            }); return handleSuccess(res, url, node);
-          } catch (e) { return handleError(e, url, node, name) }
-        }
-
-        function handleSuccess(res, url, node) {
-          antiResultsFilter && asArray(resultFilters).SomeX(filter => new RegExp(filter, "i").test(res)) &&
-          node.insertAdjacentHTML("beforeend", tTP.createHTML(`<div class="${def.const.filtered}">${res}</div>`)); node.removeAttribute("title");
-          cachedRequestLinks.set(url, res); setRealLink(node, res); toggleLoadClass(node)?.remove(); DEBUG("Parsed link:", { node, parsed: res, origin: url }); return url;
-        }
-
-        function handleError(e, url, node, name) {
-          if (["URLBrokenError", "TimeoutError", "URLNotExistError", "PermissionDenied", "ResponseError"].includes(e?.message)) { cachedRequestLinks.set(url, url) }
-          if (e?.message === "DuplicateLinksError") { handleDuplicateLinksError(url, node) } else {
-            setErrorLink(node); toggleLoadClass(node)?.remove(); ERROR(`${e.name} in AntiRedirect_%s: %s %O`, name, e?.message, { Node: node, Text: node.textContent, URL: node.href });
-          } return url;
-        }
-
-        function handleDuplicateLinksError(url, node) {
-          def.count.duplicate++; const startTime = Date.now(), attemptToFindCacheLink = rAF.setInterval(() => {
-            const cachedRealLinks = cachedRequestLinks.get(url), isTimeout = Date.now() - startTime > TIMEOUT;
-            if (!cachedRealLinks && !isTimeout) { return url } rAF.clearInterval(attemptToFindCacheLink); def.count.duplicate--; toggleLoadClass(node)?.remove();
-            if (cachedRealLinks && cachedRealLinks !== url) { DEBUG("Duplicate link:", { node, url: cachedRealLinks }); setRealLink(node, cachedRealLinks); return url } setErrorLink(node);
-          }, 2e2);
-        }
-
-        function toggleLoadClass(node) {
-          if (node && IS_DEBUG) { return { remove: () => node.classList.remove(def.const.loading), add: () => node.classList.add(def.const.loading) } }
-        }
-
-        function handleBingLink(e) {
-          const node = e.target; node?.nodeName === "A" && node.getAttribute(def.static.anti) === "success" && (stopEventPropagation(e) ?? node.setAttribute("href", getRealHref(node)));
-        }
-
-        function setRealLink(node, url) {
-          node.href = url; if (CUR_HOST_NAME.endsWith(".bing.com") || CUR_HOST_NAME.startsWith("www.google.")) {
-            const actions = ["mouseenter", "mouseleave", "mouseout", "mousedown", "mouseup", "blur", "keyup"];
-            !global[def.const.bing] && actions.forEach(act => document.addEventListener(act, handleBingLink, global[def.const.bing] = true));
-            node.setAttribute("gd-real-href", `\x61\x30${encrypt(url)}\x3d`);
-          } node.setAttribute(def.static.anti, "success"); node.classList.remove(def.notice.linkerror);
-        }
-
-        function setErrorLink(node) {
-          node.classList.add(def.notice.linkerror); node.setAttribute(def.static.anti, "failed");
-          node.setAttribute("title", `${IS_CHN ? "此链接可能不再可用，您仍可尝试访问它。" : "This link may no longer be available, you can still try to access it."}`);
-        }
-
-        function handlePageCheck(count) {
-          DEBUG(`(${count ?? cachedRequestLinks.size}) Task Done! (${def.count.duplicate}) Dup.Task!`);
-          if (antiLinkRedirect && cachedRequestLinks.size > 0 && def.count.duplicate === 0) { cachedRequestLinks.clear(); DEBUG("Task Clear!") }
-          if (antiResultsFilter && usedFilterWords.size > 0) { usedFilterWords.clear(); DEBUG("Filter Clear!") }
-        }
-
-        async function parallelTasks(tasks, maxCount = 3) {
-          const results = [], taskLength = tasks.length; if (taskLength === 0) { return results } let currentIndex = 0;
-          const executor = async () => { while (currentIndex < taskLength) { const index = currentIndex++, task = tasks[index]; results[index] = await task() } },
-            workers = [], initialCount = Math.min(maxCount, taskLength); for (let i = 0; i < initialCount; i++) { workers.push(executor()) }
-          await Promise.all(workers); return results;
-        }
-
-        function reportIDMHijacking() {
-          const IDMText = IS_CHN
-            ? "PDF文件下载警告:\r\nInternet Download Manager (IDM) 等下载器的劫持可能会造成文件被直接下载。"
-            : "PDF File Download Warning:\r\nHijacking of downloaders such as Internet Download Manager (IDM) may cause files to be downloaded directly.";
-          __console("warn", IDMText);
-        }
-
-        function rejectResponse(response, resolve, reject, url) {
-          const resUrl = response.responseHeaders?.match(/Location:\s*([\S]+)/i)?.[1] || response.finalUrl || response.responseURL || url;
-          if (/^2\d{2}$/.test(response.status)) { if (response.statusText === "Intercepted by the IDM Advanced Integration") { reportIDMHijacking(); resolve(resUrl) } } else
-            if (response.status !== 0) { resUrl === url ? reject(new Error("ResponseError")) : resolve(resUrl) }
-        }
-
-        function getNodeDecodeURI(siteName, url, node) {
-          switch (siteName) {
-            case "Bing": {
-              const uParam = new URL(url).searchParams.get("u"), u = uParam?.startsWith("a1") ? decrypt(uParam.slice(2).replace(/_/g, "/").replace(/-/g, "+")) : null;
-              return !/[\u0080-\u00FF]/g.test(u) && u;
+          getMetadata(sheet) {
+            if (!sheet) { return EMPTY_OPTS } const cached = this.cache.get(sheet); if (cached) { return cached.meta } try {
+              const rootRule = sheet.cssRules?.item(0); if (!rootRule || rootRule.selectorText !== ":host(sheet-metadata)") { return EMPTY_OPTS } const raw = rootRule.style.getPropertyValue("--sheet-metadata"),
+                meta = raw ? Object_assign(Object_create(null), JSON_parse(raw.trim())) : EMPTY_OPTS; this.cache.set(sheet, { meta, css: null }); return meta;
+            } catch { return EMPTY_OPTS }
+          }
+          create(id, css, primary, target = document) {
+            const safeCss = css === null || css === void 0 ? "" : String(css), meta = this.buildMeta(id, primary), doc = this.getDoc(target), SheetCtor = doc.defaultView?.CSSStyleSheet || CSSStyleSheet, sheet = new SheetCtor();
+            sheet.media.appendMedium("all"); this.applyContent(sheet, safeCss, meta); if (typeof WeakRef !== "undefined") { let pool = this.targetPools.get(target); if (!pool) { this.targetPools.set(target, pool = new Map()) } const ref = new WeakRef(sheet); pool.set(id, ref); this.registry?.register(sheet, { pool, key: id, ref }) } return sheet;
+          }
+          _appendAdopted(target, sheet) { const next = Array_from(target.adoptedStyleSheets); Array_push(next, sheet); target.adoptedStyleSheets = next }
+          async update(target, css, id) {
+            if (!target || !id) { return false } const safeCss = css === null || css === void 0 ? "" : String(css), isShadow = this.isShadow(target), isPrimary = !isShadow; try {
+              const adopted = target.adoptedStyleSheets; if (!adopted || typeof adopted.length !== "number") { throw new Error("use inlineStyle") } const pooled = this.getPooled(target, id);
+              if (pooled && Array_includes(adopted, pooled)) { const cached = this.cache.get(pooled), hasAttr = Boolean(isPrimary && this.attrName); if (!cached || cached.css !== safeCss || cached.hasAttr !== hasAttr) { this.applyContent(pooled, safeCss, this.buildMeta(id, isPrimary)) } return true }
+              for (let i = 0, len = adopted.length; i < len; i++) { const sheet = adopted[i]; if (this.getMetadata(sheet).id === id) { this.applyContent(sheet, safeCss, this.buildMeta(id, isPrimary)); return true } }
+              if (pooled) { this.applyContent(pooled, safeCss, this.buildMeta(id, isPrimary)); this._appendAdopted(target, pooled); return true } this._appendAdopted(target, this.create(id, safeCss, isPrimary, target)); return true;
+            } catch {
+              const container = isShadow ? target : (target.head || target.documentElement); let targetLocks = this.pendingFallback.get(target); const inFlight = targetLocks?.get(id);
+              if (inFlight) { await inFlight; const settledStyle = qS(`style#${this.escapeId(id)}`, container, false); if (settledStyle) { if (settledStyle.textContent !== safeCss) { settledStyle.textContent = safeCss } return true } }
+              const existingStyle = qS(`style#${this.escapeId(id)}`, container, false); if (existingStyle) { if (existingStyle.textContent !== safeCss) { existingStyle.textContent = safeCss } return true } if (!targetLocks) { this.pendingFallback.set(target, targetLocks = new Map()) }
+              const insertTask = (async () => { const nonce = getPageNonce(), option = { id, media: "all", type: "text/css", textContent: safeCss, ...nonce ? { nonce } : EMPTY_OPTS, ...isPrimary && this.attrName ? { [this.attrName]: false } : EMPTY_OPTS }; if (await GMaddElement(container, "style", option)) { return true } return Boolean(container.appendChild(cE("style", option))) })();
+              targetLocks.set(id, insertTask); try { return await insertTask } finally { if (targetLocks.get(id) === insertTask) { targetLocks.delete(id) } }
             }
-            case "Sogou": {
-              const target = qA(`.vrwrap`).FindX(el => el.contains(node));
-              return target && qS(`div.r-sech[style="display:none"]`, target)?.dataset.url;
-            }
-            case "Toutiao": {
-              let temp;
-              while ((temp = decodeURIComponent(new URL(url).searchParams.get("url") ?? ""))) { if (!temp.includes("/search/jump?url=")) { break } url = temp }
-              return temp || node.href;
-            }
-            case "Yahoo": return decodeURIComponent(url.match(/(\/RU|&rurl|&imgurl)=([^/&]+)(\/|&)/)?.[2] ?? "") || node.href;
-            default: break;
+          }
+          find(id, target = document) {
+            if (!target || !id) { return false } const isShadow = this.isShadow(target), adopted = target.adoptedStyleSheets; if (adopted?.length) {
+              const pooled = this.getPooled(target, id); if (pooled && Array_includes(adopted, pooled)) { return true } for (let i = 0, len = adopted.length; i < len; i++) { if (this.getMetadata(adopted[i]).id === id) { return true } }
+            } if (this.pendingFallback.get(target)?.has(id)) { return true } const container = isShadow ? target : (target.head || target.documentElement); return Boolean(qS(`style#${this.escapeId(id)}`, container, false));
           }
         }
 
-        function getNoneXHRDecodeURI(url, node, siteName, decodeUrl) {
-          try {
-            if (cachedRequestLinks.has(url)) { throw new RangeError("DuplicateLinksError") }
-            cachedRequestLinks.set(url, null); const res = decodeUrl || url; return handleSuccess(res, url, node);
-          } catch (e) { return handleError(e, url, node, siteName) }
+        class CookieManager {
+          constructor() { this.cache = new LRUCache(50); this.lastRawCookie = null; this.lastCheckTime = 0 }
+          checkDirty() {
+            const now = performance.now(); if (this.lastRawCookie !== null && now - this.lastCheckTime < 1e3) { return this.lastRawCookie } this.lastCheckTime = now; let raw = "";
+            try { raw = document.cookie || "" } catch { void 0 } if (this.lastRawCookie !== raw) { this.cache.clear(); this.lastRawCookie = raw } return raw;
+          }
+          get(key) {
+            const raw = this.checkDirty(); if (!raw) { return null } const cached = this.cache.get(key); if (cached !== void 0) { return cached } const encodedKey = encodeURIComponent(key) + "=", len = raw.length;
+            let start = 0; while (start < len) { while (start < len && raw.charCodeAt(start) <= 32) { start++ } if (raw.startsWith(encodedKey, start)) { let end = raw.indexOf(";", start); if (end === -1) { end = len } const rawVal = raw.slice(start + encodedKey.length, end); let val; try { val = decodeURIComponent(rawVal) } catch { val = rawVal } this.cache.set(key, val); return val } const next = raw.indexOf(";", start); if (next === -1) { break } start = next + 1 }
+            this.cache.set(key, null); return null;
+          }
+          set(key, value, { path = "/", sameSite = "lax", secure, expires, domain } = EMPTY_OPTS) {
+            const isSecure = secure || String(sameSite).toLowerCase() === "none"; let cookieString = `${encodeURIComponent(key)}=${encodeURIComponent(value)}; path=${path}`;
+            if (typeof expires === "number") { cookieString += `; expires=${new Date(Date.now() + expires * 1e3).toUTCString()}` } if (domain) { cookieString += `; domain=${domain}` }
+            if (isSecure) { cookieString += "; secure" } try { document.cookie = `${cookieString}; samesite=${sameSite}` } catch { void 0 } this.lastRawCookie = null; this.lastCheckTime = 0;
+          } clearCache() { this.cache.clear(); this.lastRawCookie = null; this.lastCheckTime = 0 }
         }
 
-        function getXHRDecodeURI(url, node, siteName) {
-          return getRealUrl(url, node, siteName, {
-            onloadFunc: (resolve, reject) => response => {
-              if (response.readyState !== 4) { return }
-              if (response.status === 200) {
-                let resUrl = response.finalUrl || response.responseURL || url;
-                if (resUrl === url) {
-                  const resText = response.responseText || response.response || "",
-                    res = resText.match(/URL\s*=\s*'([^']+)'/) || resText.match(/var\s+u\s*=\s*"([^"]+)"\s*;\s*\r\n/i) || response.responseHeaders?.match(/Location:\s*([\S]+)/i);
-                  if (res) { resUrl = res[1] } else { reject(new Error("URLNotExistError")) }
-                } resolve(resUrl);
-              } else { rejectResponse(response, resolve, reject, url) }
-            },
-            onerrorFunc: (reject, resolve) => e => {
-              if (e.error?.includes("Request was redirected to a not whitelisted URL") || e.error?.includes("This domain is not a part of the @connect list")) {
-                const realUrl = e.error?.toString().match(/Refused to connect to "([^"]+)"/)?.[1];
-                if (!realUrl || realUrl.includes("/search/error") || realUrl.includes("/static/captcha")) { reject(new Error("PermissionDenied")); return } resolve(realUrl);
-              } else { const res = e.responseHeaders?.match(/Location:\s*([\S]+)/i); if (res?.[1] && res[1] !== e.finalUrl) { resolve(res[1]); return } reject(new Error("URLBrokenError")) }
-            },
-            ontimeoutFunc: reject => () => reject(new Error("TimeoutError"))
-          });
+        class NoticeX {
+          constructor(options = EMPTY_OPTS) {
+            const userCbs = options.callbacks || EMPTY_OPTS, callbacks = Object_create(null); for (const k of ["beforeClose", "onClose", "onClick"]) { callbacks[k] = Array_isArray(userCbs[k]) ? Array_slice(userCbs[k]) : [] }
+            this.options = Object_assign({ title: "", text: "", type: def.notice.success, position: "bottomRight", newestOnTop: false, timeout: 2e3, progressBar: true, maxVisible: 3, preventDuplicates: true, closeWith: ["button"], width: 400, scroll: { maxHeight: 400, showOnHover: false } }, options, { callbacks }); this._item = null; this.container = null;
+          }
+          static _cleanupHost(host) {
+            if (!host) { return } const meta = NoticeX._hostMetaMap.get(host); if (meta) { const { shadow, pos, shield } = meta; if (shadow) { for (const el of shadow.children) { NoticeX._teardown(NoticeX._itemStateMap.get(el)) } if (pos && NoticeX._positionRootMap.get(pos) === shadow) { NoticeX._positionRootMap.delete(pos) } } shield?.destroy(); NoticeX._hostMetaMap.delete(host) }
+            NoticeX._activeHosts.delete(host); safeRemoveNode(host); if (!NoticeX._activeHosts.size && NoticeX._sharedObserver) { NoticeX._sharedObserver.disconnect(); NoticeX._sharedObserver = null }
+          }
+          static _cleanupEmptyRoot(shadow) {
+            if (!shadow) { return } const host = shadow.host; if (!qS(`.${def.notice.item}`, shadow, false)) { NoticeX._cleanupHost(host); return } const meta = NoticeX._hostMetaMap.get(host);
+            if (!meta?.shield) { return } for (const el of shadow.children) { if (NoticeX._itemStateMap.get(el)?.instance instanceof FormNoticeX) { return } } meta.shield.disable();
+          }
+          static close(item, immediate = false) {
+            if (!item) { return Promise.resolve(true) } const pending = NoticeX._closingPromiseMap.get(item); if (pending && !immediate) { return pending } const state = NoticeX._itemStateMap.get(item);
+            if (state?.instance) { return state.instance._closeItem(item, state, !immediate) } NoticeX._teardown(state); NoticeX._closingPromiseMap.delete(item); NoticeX._itemStateMap.delete(item);
+            const shadow = item.getRootNode?.(), removed = safeRemoveNode(item); if (removed && shadow instanceof ShadowRoot) { NoticeX._cleanupEmptyRoot(shadow) } return Promise.resolve(Boolean(removed));
+          }
+          static _teardown(state) { if (!state || state.isClosing) { return } state.isClosing = true; clearTimeout(state.timer); state.timer = null; state.abortController?.abort(); state.abortController = null }
+          _applyVars(item) {
+            const { width, scroll, progressBar, timeout } = this.options, hasAnim = this._hasAutoClose() && Boolean(progressBar); if (width > 0) { item.style.setProperty("--nx-width", `${width}px`) } else { item.style.removeProperty("--nx-width") }
+            if (scroll?.maxHeight) { item.style.setProperty("--nx-max-height", `min(calc(92vh - 50px),${scroll.maxHeight}px)`) } else { item.style.removeProperty("--nx-max-height") }
+            item.classList.toggle(`${def.notice.noticeX}-has-anim`, hasAnim); if (hasAnim) { item.style.setProperty("--nx-timeout", `${timeout / 1e3}s`) } else { item.style.removeProperty("--nx-timeout") }
+          }
+          async show() {
+            if (this._item) { this.close(true) } const isConfig = this.options.type === def.notice.configuration; if (isConfig) { for (const root of NoticeX._positionRootMap.values()) { for (const el of Array_from(root?.children || [])) { if (el.classList?.contains(def.notice.configuration)) { NoticeX.close(el, true) } } } }
+            const posClass = `${def.notice.noticeX}-${this.options.position}`, shadow = await this._getContainer(posClass); if (this instanceof FormNoticeX) { const meta = NoticeX._hostMetaMap.get(shadow.host); if (meta && !meta.shield) { meta.shield = new InputShield(shadow.host, shadow) } meta?.shield?.enable() }
+            const fp = `${this.options.position}::${this.options.type}::${this.options.title}::${this.options.text}`; if (!isConfig && this.options.preventDuplicates) { for (let i = shadow.children.length - 1; i >= 0; i--) { const el = shadow.children[i], st = NoticeX._itemStateMap.get(el); if (st && !st.isClosing && !NoticeX._closingPromiseMap.has(el) && st.fp === fp) { return this._refreshDup(el, st) } } }
+            const { closeWith, title, text, scroll, progressBar, newestOnTop, maxVisible } = this.options, hasClose = Array_includes(closeWith, "button"), hasTitle = title !== "" && title !== null && title !== void 0;
+            let header = null; if (hasTitle || hasClose) { header = cE("div", { class: `${def.notice.noticeX}-heading` }); if (hasTitle) { const tEl = cE("span", { class: `${def.notice.noticeX}-heading-title` }); setSafeHTML(tEl, title); setAttribute(tEl, "title", tEl.textContent || ""); appendNode(header, tEl) } if (hasClose) { appendNode(header, "\u200b", cE("div", { class: def.notice.close, textContent: "×" })) } }
+            const body = cE("div", { class: `${def.notice.noticeX}-body` }), content = cE("div", { class: `${def.notice.noticeX}-content` }); setSafeHTML(content, text); body.appendChild(content); if (scroll?.maxHeight && scroll?.showOnHover) { body.classList.add(`${def.notice.noticeX}-body-hidden`) }
+            let bar = null; if (progressBar || this._hasAutoClose()) { bar = cE("div", { class: `${def.notice.noticeX}-progressbar` }); bar.appendChild(cE("div", { class: `${def.notice.noticeX}-bar` })); if (!progressBar) { bar.classList.add(`${def.notice.noticeX}-hidden`) } }
+            const item = cE("div", { class: [def.notice.item, this.options.type] }), state = { instance: this, container: shadow, fp, count: 1, badgeEl: null, bodyEl: body, progressBar: bar, timer: null, startTime: 0, remaining: this._hasAutoClose() ? this.options.timeout : 0, isPaused: false, isClosing: false, finalized: false, abortController: new AbortController() };
+            NoticeX._itemStateMap.set(item, state); appendNode(item, ...Array_filter([header, body, bar], Boolean)); this._bindEvents(item, state); if (newestOnTop) { shadow.prepend(item) } else { shadow.appendChild(item) }
+            if (maxVisible > 0) { const active = Array_filter(Array_from(shadow.children), el => el.classList?.contains(def.notice.item) && !NoticeX._closingPromiseMap.has(el)), overflow = active.length - maxVisible; for (let i = 0; i < overflow; i++) { NoticeX.close(active[newestOnTop ? active.length - 1 - i : i], true) } }
+            item.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: "both" }); if (this._hasAutoClose()) { this._startTimer(state, item) } this._applyVars(item); return (this._item = item);
+          }
+          close(immediate = false) { if (!this._item) { return Promise.resolve(true) } const target = this._item; this._item = null; return NoticeX.close(target, immediate) }
+          getNoticeElements(selector) { return this._item && selector !== null && selector !== void 0 ? qS(String(selector), this._item, false) : null }
+          get signal() { return this._item ? NoticeX._itemStateMap.get(this._item)?.abortController?.signal : void 0 }
+          _hasAutoClose() { return Number.isFinite(this.options.timeout) && this.options.timeout > 0 }
+          _syncBarAnim(progressBar, paused, reset = false) {
+            if (!progressBar) { return } progressBar.classList.toggle(`${def.notice.noticeX}-anim-paused`, paused); const barEl = progressBar.firstElementChild; if (!barEl) { return }
+            if (reset) { barEl.style.animation = "none"; void barEl.offsetHeight; barEl.style.animation = "" } barEl.style.animationPlayState = paused ? "paused" : "running";
+          }
+          _refreshDup(item, state) {
+            if (state.instance && state.instance !== this && state.instance._item === item) { state.instance._item = null } state.count++; state.instance = this;
+            if (!state.badgeEl) { const badge = cE("span", { class: `${def.notice.noticeX}-badge` }), header = qS(`.${def.notice.noticeX}-heading`, item, false); if (header) { header.insertBefore(badge, qS(`.${def.notice.close}`, header, false)) } else { state.bodyEl?.insertAdjacentElement("afterbegin", badge) } state.badgeEl = badge }
+            state.badgeEl.textContent = `×${state.count}`; this._applyVars(item); if (this._hasAutoClose()) { clearTimeout(state.timer); state.timer = null; state.remaining = this.options.timeout; const hovering = item.matches(":hover"); state.isPaused = hovering; if (this.options.progressBar) { this._syncBarAnim(state.progressBar, hovering, true) } if (!hovering) { this._startTimer(state, item) } }
+            if (this.options.newestOnTop && state.container?.firstElementChild !== item) { state.container.prepend(item) } return (this._item = item);
+          }
+          async _getContainer(position) {
+            let shadow = NoticeX._positionRootMap.get(position); if (shadow?.host?.isConnected) { return (this.container = shadow) } if (shadow?.host) { NoticeX._cleanupHost(shadow.host) }
+            let pending = NoticeX._pendingContainers.get(position); if (!pending) {
+              pending = (async () => { const r = randomInt(1, 4), s = randomString(randomInt(5, 8)), tagName = `${s.slice(0, r)}-${s.slice(r)}`, className = `${def.notice.noticeX} ${position} ${def.notice.appear}`, root = document.documentElement, host = await GMaddElement(root, tagName, { class: className }) ?? qS(`${tagName}.${def.notice.noticeX}`, root), createdShadow = attachShadow(host, { mode: "closed" }); NoticeX.styleManager?.update(createdShadow, noticeXCSS, `${def.notice.noticeX}-base`); if (host.isConnected) { NoticeX._activeHosts.add(host); if (!NoticeX._sharedObserver) { NoticeX._sharedObserver = new MutationObserver(() => { for (const h of Array_from(NoticeX._activeHosts)) { if (!h.isConnected) { NoticeX._cleanupHost(h) } } }); NoticeX._sharedObserver.observe(root, { childList: true }) } } NoticeX._positionRootMap.set(position, createdShadow); NoticeX._hostMetaMap.set(host, { shadow: createdShadow, pos: position, shield: null }); return createdShadow })().finally(() => { if (NoticeX._pendingContainers.get(position) === pending) { NoticeX._pendingContainers.delete(position) } }); NoticeX._pendingContainers.set(position, pending);
+            } shadow = await pending; return (this.container = shadow);
+          }
+          _startTimer(state, item) {
+            if (state.isClosing || state.timer || state.remaining <= 0) { return } if (!state.container?.host?.isConnected) { NoticeX._cleanupHost(state.container?.host); return } state.isPaused = false;
+            state.startTime = performance.now(); this._syncBarAnim(state.progressBar, false); state.timer = setTimeout(() => { state.timer = null; state.remaining = 0; this._closeItem(item, state, true) }, state.remaining);
+          }
+          _bindEvents(item, state) {
+            const opts = state.abortController ? { signal: state.abortController.signal } : false, closeWith = this.options.closeWith || [], closeOnClick = Array_includes(closeWith, "click"), hasAuto = this._hasAutoClose(), showOnHover = Boolean(this.options.scroll?.maxHeight && this.options.scroll?.showOnHover); if (closeOnClick) { item.classList.add(`${def.notice.noticeX}-clickable`) }
+            addListener(item, "click", e => { if (e.target?.closest?.(`div.${def.notice.close}`)) { if (Array_includes(closeWith, "button")) { this._closeItem(item, state, true) } return } this._emit("onClick"); if (closeOnClick) { this._closeItem(item, state, true) } }, opts);
+            if (!hasAuto && !showOnHover) { return } const toggleHover = isHover => { if (hasAuto && !state.isClosing) { if (isHover && !state.isPaused && state.timer) { state.isPaused = true; clearTimeout(state.timer); state.timer = null; state.remaining = Math.max(0, state.remaining - (performance.now() - state.startTime)); this._syncBarAnim(state.progressBar, true) } else if (!isHover) { this._startTimer(state, item) } } if (showOnHover) { state.bodyEl?.classList.toggle(`${def.notice.noticeX}-body-hidden`, !isHover) } };
+            for (const [ev, flag] of [["mouseover", true], ["mouseout", false]]) { addListener(item, ev, e => { if (!e.relatedTarget || !item.contains(e.relatedTarget)) { toggleHover(flag) } }, opts) }
+          }
+          _closeItem(item, state = NoticeX._itemStateMap.get(item), withAnim = true) {
+            if (!item) { return Promise.resolve(true) } const pending = NoticeX._closingPromiseMap.get(item); if (pending && withAnim) { return pending } if (!state) { return NoticeX.close(item, !withAnim) }
+            if (this._item === item) { this._item = null } const wasClosing = state.isClosing; NoticeX._teardown(state); if (!wasClosing) { this._emit("beforeClose") } const finalize = () => { if (state.finalized) { return false } state.finalized = true; this._emit("onClose"); const removed = safeRemoveNode(item); NoticeX._closingPromiseMap.delete(item); NoticeX._itemStateMap.delete(item); if (removed && state.container) { NoticeX._cleanupEmptyRoot(state.container) } this.container = null; state.container = null; state.progressBar = null; state.bodyEl = null; state.badgeEl = null; state.instance = null; return Boolean(removed) };
+            if (!withAnim || !item.isConnected || typeof item.animate !== "function") { return Promise.resolve(finalize()) } let fallbackTimer = null; const anim = item.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }), animPromise = Promise.race([anim.finished.catch(() => { }), new Promise(resolve => { fallbackTimer = setTimeout(() => { try { anim.cancel() } catch { void 0 } resolve() }, 350) })]).finally(() => { if (fallbackTimer !== null) { clearTimeout(fallbackTimer); fallbackTimer = null } }).then(finalize);
+            NoticeX._closingPromiseMap.set(item, animPromise); return animPromise;
+          }
+          _emit(name) { for (const fn of this.options.callbacks[name] || []) { try { Function_call(fn, this) } catch (err) { error(`[NoticeX] "${name}" error:`, err) } } }
         }
+        NoticeX._positionRootMap = new Map(); NoticeX._pendingContainers = new Map(); NoticeX._hostMetaMap = new WeakMap();
+        NoticeX._activeHosts = new Set(); NoticeX._sharedObserver = null; NoticeX._itemStateMap = new WeakMap(); NoticeX._closingPromiseMap = new WeakMap();
 
-        function advancedAntiRedirection(siteName, node, task) {
-          if (!node?.href) { return } const url = node.href.replace(httpRegex, "https://"); toggleLoadClass(node)?.add();
-          switch (siteName) {
-            case "Baidu": return () => getXHRDecodeURI(url, node, siteName);
-            case "So360": return (data = node.dataset.mdurl) => (data ? getNoneXHRDecodeURI(url, node, siteName, data) : getXHRDecodeURI(url, node, siteName));
-            case "Sogou": case "Bing": return (data = getNodeDecodeURI(siteName, url, node)) => (data ? getNoneXHRDecodeURI(url, node, siteName, data) : getXHRDecodeURI(url, node, siteName));
-            case "Toutiao": case "Yahoo": return () => getNoneXHRDecodeURI(url, node, siteName, getNodeDecodeURI(siteName, url, node));
-            default: return task;
+        class FormNoticeX extends NoticeX {
+          constructor(options = EMPTY_OPTS) {
+            const { events = EMPTY_OPTS, onSubmit = null, submitSelector = null, onFinish = null, ...base } = options; super({ timeout: 0, progressBar: false, closeWith: ["button"], ...base, preventDuplicates: false });
+            this._form = { events, onSubmit, submitSelector, onFinish }; this._submitted = false;
+          }
+          async _closeItem(item, state, withAnim = true) {
+            const snapshot = this.extractFormData(item), removed = await super._closeItem(item, state, withAnim);
+            if (typeof this._form.onFinish === "function" && (!state || !state.finished)) { if (state) { state.finished = true } try { await Function_call(this._form.onFinish, this, snapshot, { submitted: this._submitted }) } catch (err) { error(err.message) } } return removed;
+          }
+          async show() {
+            this._submitted = false; const item = await super.show(); if (!item) { return item } const self = this, signal = NoticeX._itemStateMap.get(item)?.abortController?.signal, baseOpts = signal ? { signal } : false;
+            for (const [selector, evMap] of Object_entries(this._form.events)) { for (const [evName, handler] of Object_entries(evMap || EMPTY_OPTS)) { if (typeof handler === "function") { addListener(item, evName, e => { if (e.target?.closest?.(selector)) { Function_call(handler, self, e, handler.length >= 2 ? self.extractFormData() : void 0, self) } }, baseOpts) } } }
+            if (this._form.submitSelector) { addListener(item, "click", e => { if (!e.target?.closest?.(this._form.submitSelector)) { return } if (typeof this._form.onSubmit === "function" && Function_call(this._form.onSubmit, this, this.extractFormData(), e, this) === false) { return } this._submitted = true; this.close() }, baseOpts) }
+            return item;
+          }
+          extractFormData(root = this._item) {
+            const data = Object_create(null); if (!root) { return data }
+            for (const el of qA("input,select,textarea", root)) { const key = el.name || el.id; if (!key) { continue } if (el.type === "radio") { if (el.checked) { data[key] = el.value } continue } const val = el.type === "checkbox" ? Boolean(el.checked) : el.value; if (key in data) { data[key] = Array_isArray(data[key]) ? [...data[key], val] : [data[key], val] } else { data[key] = val } }
+            return data;
           }
         }
 
-        /* ANTIADS_FUNCTIONS */
+        class ScriptUpdater {
+          constructor({ urls, version }) { if (!Array_isArray(urls) || !urls.length) { throw new Error("Invalid URL") } this.metaUrls = urls; this.version = toString(version); this.timeout = 5e3 }
+          async checkUpdate(localMetaStr = null) {
+            const activeRequests = new Set(); try {
+              let remoteMeta = Object_create(null), sourceUrl = null, downloadURL = null, hasUpdate = true;
+              if (localMetaStr) { const parsed = this._parseMeta(localMetaStr); if (!parsed.version) { warn("No valid @version in provided metaStr"); return null } remoteMeta = parsed } else { if (typeof GMxhr !== "function") { error("GMxhr is unavailable"); return null } const requests = Array_map(this.metaUrls, async encodedUrl => { const rawUrl = decodeBase64(encodedUrl), text = await this._fetchMeta(rawUrl, activeRequests), meta = this._parseMeta(text); if (!meta.version) { throw new Error("No valid @version") } return { rawUrl, meta } }), fastest = await Promise.any(requests); remoteMeta = fastest.meta; sourceUrl = fastest.rawUrl; downloadURL = sourceUrl.replace(/\.meta\.js(\?.*)?$/i, ".user.js"); hasUpdate = this._compareVersions(remoteMeta.version, this.version) > 0 }
+              const { version: remoteVersion, notes } = remoteMeta; return { hasUpdate, currentVersion: this.version, remoteVersion, notes, sourceUrl, downloadURL };
+            } catch { error("All meta sources failed to load or encountered parsing errors"); return null } finally { for (const abort of activeRequests) { abort() } activeRequests.clear() }
+          }
+          _fetchMeta(url, activeRequests) {
+            return new Promise((resolve, reject) => safeGMRequest({ method: "GET", url: `${url}${url.includes("?") ? "&" : "?"}_t=${randomString(16, "all")}`, nocache: true, timeout: this.timeout, onload: res => ((res.status >= 200 && res.status < 300 && res.responseText) ? resolve(res.responseText) : reject(new Error("NoAccessError"))), onerror: () => reject(new Error("NetworkError")), ontimeout: () => reject(new Error("TimeoutError")), onabort: () => reject(new Error("AbortError")) }, activeRequests));
+          }
+          _parseMeta(metaText) {
+            const result = { version: "", notes: [] };
+            parseMetaText(toString(metaText), (key, value) => { if (key === "version") { result.version = value } else if (key === "note" || key.startsWith("note:")) { Array_push(result.notes, this._extractLocalizedNote(value)) } });
+            return result;
+          }
+          _extractLocalizedNote(rawNote) { try { const parsed = JSON_parse(rawNote); if (parsed && typeof parsed === "object") { const lang = (sessionStorage.getItem(CURRENT_LANGUAGE) || getLanguage("en")).startsWith("zh") ? "CN" : "EN"; return parsed[lang] || parsed.EN || Object_values(parsed)[0] || rawNote } } catch { void 0 } return rawNote }
+          _compareVersions(v1, v2) {
+            const p1 = toString(v1).replace(/^v/i, "").split("."), p2 = toString(v2).replace(/^v/i, "").split("."), len = Math.max(p1.length, p2.length);
+            for (let i = 0; i < len; i++) { const n1 = parseInt(p1[i], 10) || 0, n2 = parseInt(p2[i], 10) || 0; if (n1 > n2) { return 1 } if (n1 < n2) { return -1 } } return 0;
+          }
+        }
 
-        const siteAdblockHandlers = {
-          Bing: (siteName, clean) => {
-            qA(`:is(#b_results,#b_context,#b_topw)>li:not(.${def.const.disappear})`).forEach(node => {
-              const adv = qS("div.b_caption>p[class]", node), adg = adv && computStyle(adv, ":before");
-              if (adg && adg.display === "inline-block" && adg.verticalAlign !== "middle") {
-                COUNT(`[${siteName}-Anti-Ads-Deep-exp]`); node.classList.add(def.const.disappear); clean === true && safeRemoveNode(node);
-              }
+        class RateLimiter {
+          constructor() { this.store = new Map(); this.DONE = Object_freeze({ id: null, done: true }) }
+          _clear(rec) { if (rec && rec.id !== null) { clearTimeout(rec.id); rec.id = null } }
+          _schedule(rec, fn, delay) { this._clear(rec); rec.id = setTimeout(() => { rec.id = null; fn() }, delay) }
+          _newRec(key) { const rec = { id: null, time: 0, ctx: null, args: null, done: false, hasTrailing: false }; this.store.set(key, rec); return rec }
+          _cancel(key) { const rec = this.store.get(key); if (!rec || rec.done) { return } this._clear(rec); rec.ctx = null; rec.args = null; this.store.delete(key) }
+          _check(fn, timer, delay) { if (typeof fn !== "function") { throw new Error("Invalid fn") } const d = Number(delay); return { wait: Number.isFinite(d) && d > 0 ? d : 0, rawKey: timer ?? randomString(8) } }
+          clearAll() { for (const rec of this.store.values()) { this._clear(rec); if (!rec.done) { rec.ctx = null; rec.args = null } } this.store.clear() }
+          deBounce({ fn, timer, delay = 0, leading = false, trailing = true, once = false } = EMPTY_OPTS) {
+            const { wait, rawKey } = this._check(fn, timer, delay), key = `d:${String(rawKey)}`, self = this, onExpire = () => {
+              const rec = self.store.get(key); if (!rec || rec.done) { return } const rem = wait - (performance.now() - rec.time); if (rem > 0) { return self._schedule(rec, onExpire, rem) } if (leading) { if (!trailing || !rec.hasTrailing) { return self.store.delete(key) } rec.hasTrailing = false; rec.time = performance.now(); const { ctx, args } = rec; rec.ctx = null; rec.args = null; self._schedule(rec, onExpire, wait); Function_apply(fn, ctx, args); return }
+              const { ctx, args } = rec; rec.ctx = null; rec.args = null; once ? self.store.set(key, self.DONE) : self.store.delete(key); Function_apply(fn, ctx, args);
+            }; function debounced(...args) {
+              let rec = self.store.get(key); if (rec?.done) { return } const now = performance.now(); if (leading) {
+                const callNow = !rec || rec.id === null; if (!rec) { rec = self._newRec(key) } if (once) { self._clear(rec); self.store.set(key, self.DONE); if (callNow) { Function_apply(fn, this, args) } return }
+                rec.time = now; if (callNow) { rec.hasTrailing = false; self._schedule(rec, onExpire, wait); Function_apply(fn, this, args) } else if (trailing) { rec.ctx = this; rec.args = args; rec.hasTrailing = true } return;
+              } if (!rec) { rec = self._newRec(key) } rec.time = now; rec.ctx = this; rec.args = args; if (rec.id === null) { self._schedule(rec, onExpire, wait) }
+            } debounced.cancel = () => self._cancel(key); return debounced;
+          }
+          throttle({ fn, timer, delay = 0, leading = true, trailing = true, once = false } = EMPTY_OPTS) {
+            const { wait, rawKey } = this._check(fn, timer, delay); if (!leading && !trailing) { return Object_assign(() => { }, { cancel() { } }) } const key = `t:${String(rawKey)}`, self = this,
+              invoke = (rec, execTime) => { rec.time = execTime; const { ctx, args } = rec; rec.ctx = null; rec.args = null; if (once) { self._clear(rec); self.store.set(key, self.DONE) } Function_apply(fn, ctx, args) },
+              onClean = () => { const rec = self.store.get(key); if (rec && !rec.done && rec.id === null) { self.store.delete(key) } },
+              onTrail = () => { const rec = self.store.get(key); if (!rec || rec.done) { return } if (!once) { self._schedule(rec, onClean, wait) } invoke(rec, leading ? performance.now() : 0) };
+            function throttled(...args) {
+              const now = performance.now(); let rec = self.store.get(key); if (rec?.done) { return } if (!rec) { rec = self._newRec(key) }
+              rec.ctx = this; rec.args = args; if (rec.time === 0 && !leading) { rec.time = now } const rem = wait - (now - rec.time);
+              if (rem <= 0 || rem > wait) { self._clear(rec); invoke(rec, now); if (!trailing && !once) { self._schedule(rec, onClean, wait) } } else if (rec.id === null && trailing) { self._schedule(rec, onTrail, rem) }
+            } throttled.cancel = () => self._cancel(key); return throttled;
+          }
+        }
+
+        class ButtonInjector {
+          constructor(deps = EMPTY_OPTS) {
+            this.getQueryString = deps.getQueryString; this.styleManager = deps.styleManager; this.newSiteType = deps.newSiteType; this.getUrlParam = deps.getUrlParam;
+            this.abortController = null; this.version = 0; this.buttonEl = null; this.isMounting = false; this.shadowEl = null;
+          }
+          destroy() { this.version++; this.isMounting = false; this.abortController?.abort(); this.abortController = null; if (this.buttonEl) { safeRemoveNode(this.buttonEl); this.buttonEl = null } this.shadowEl = null }
+          isActive() { return this.isMounting || Boolean(this.buttonEl?.isConnected) }
+          async insertButtons(currentSite, state = EMPTY_OPTS) {
+            if (!currentSite || currentSite.siteTypeID === this.newSiteType.OTHERS) { return } const { selectedSite, localWindow, buttonHtml } = state, target = qS(currentSite.mainSelector), queryString = this.getQueryString?.();
+            if (!target?.parentNode || !queryString || !buttonHtml) { return } const existing = qS(`#${def.const.rndButtonID}`, target.parentNode); if (existing) { if (this.isActive() && this.buttonEl === existing) { return } safeRemoveNode(existing) } this.destroy(); this.isMounting = true; this.abortController = new AbortController(); const version = this.version, signal = this.abortController.signal, button = cE("gb-button", { id: def.const.rndButtonID }), shadow = attachShadow(button, { mode: "closed" }); this.buttonEl = button; this.shadowEl = shadow;
+            setSafeHTML(shadow, buttonHtml); this.styleManager.update(shadow, `${baseButtonCss}${currentSite.buttonCssText || ""}${currentSite.darkModeCss || ""}`, randomString(6, "alpha")); this._bindEvents(shadow, currentSite, { selectedSite, localWindow }, signal); await this._applyButtons(button, target, shadow, currentSite, version, signal);
+            if (!signal.aborted && button.isConnected && (currentSite.siteTypeID === this.newSiteType.GOOGLE || currentSite.siteTypeID === this.newSiteType.BING)) { this._setupScrollDetect(button, shadow, currentSite.siteTypeID, signal) }
+          }
+          async _applyButtons(button, target, shadow, currentSite, version, signal) {
+            if (typeof currentSite.applyButton === "function") {
+              try { await currentSite.applyButton(button, target, shadow, () => this.version === version && !signal.aborted, signal) } finally { if (this.version === version) { this.isMounting = false } }
+            } else { this.isMounting = false }
+          }
+          updateButtonLabels(selectedSite) {
+            if (!this.shadowEl || !Array_isArray(selectedSite) || selectedSite.length < 2) { return } const selectors = [`#${def.const.leftButton} input`, `#${def.const.rightButton} input`];
+            for (let i = 0; i < 2; i++) { const inputEl = qS(selectors[i], this.shadowEl, false); if (inputEl) { inputEl.value = selectedSite[i].siteButtonName; inputEl.title = selectedSite[i].siteNickName } }
+          }
+          _bindEvents(shadow, currentSite, { selectedSite = [], localWindow = true }, signal) {
+            addListener(shadow, "click", event => {
+              const span = event.target.closest("span[sn]"); if (!span || !event.target.closest("input")) { return } preventDefault(event); stopImmediatePropagation(event);
+              const currentQuery = this.getQueryString?.(), targetSite = Array_find(selectedSite, site => site.siteTypeID === Number(getAttribute(span, "sn"))); if (!targetSite || !currentQuery) { return }
+              const { splitTypeName, imageType } = currentSite, isImageSearch = Array_isArray(imageType) && Array_includes(imageType, this.getUrlParam(splitTypeName)?.trim()), finalUrl = `${isImageSearch ? targetSite.imageURL : targetSite.webURL}${currentQuery}`; localWindow ? top.location.href = finalUrl : GMopenInTab(finalUrl, false);
+            }, { signal });
+          }
+          _setupScrollDetect(button, shadow, siteTypeID, signal) {
+            const leftBtn = qS(`#${def.const.leftButton} input`, shadow, false), rightBtn = qS(`#${def.const.rightButton} input`, shadow, false); if (!button || !leftBtn || !rightBtn) { return } let lastCompact = null;
+            const applyCompact = isCompact => { if (signal.aborted || isCompact === lastCompact) { return } lastCompact = isCompact; button.classList.toggle(def.const.scrollspan, isCompact); leftBtn.classList.toggle(def.const.scrollbars, isCompact); rightBtn.classList.toggle(def.const.scrollbars, isCompact) };
+            if (siteTypeID === this.newSiteType.GOOGLE) {
+              const targetEl = button.parentElement; if (!targetEl) { return } const checkHeight = h => applyCompact(h > 0 && h < 45); checkHeight(targetEl.offsetHeight);
+              const ro = new $.ResizeObserver(entries => checkHeight(entries?.[0]?.borderBoxSize?.[0]?.blockSize ?? targetEl.offsetHeight)); ro.observe(targetEl);
+              addListener(signal, "abort", () => ro.disconnect(), { once: true }); return;
+            }
+            const bindMiniHeader = miniHeader => { const checkMargin = () => applyCompact(miniHeader.style.marginTop === "0px"); checkMargin(); const mo = new MutationObserver(checkMargin); mo.observe(miniHeader, { attributes: true, attributeFilter: ["style"] }); addListener(signal, "abort", () => mo.disconnect(), { once: true }) }, miniHeader = document.getElementById("miniheader"); if (miniHeader) { return bindMiniHeader(miniHeader) }
+            addListener($, "scroll", () => {
+              if (signal.aborted) { return } const el = document.getElementById("miniheader"); if (el) { return bindMiniHeader(el) }
+              let waitObserver = null; const cleanup = () => { clearTimeout(timer); waitObserver?.disconnect(); waitObserver = null; removeListener(signal, "abort", cleanup) }, timer = setTimeout(cleanup, 3e3), watchHeader = hdr => { const found = document.getElementById("miniheader"); if (found) { cleanup(); return bindMiniHeader(found) } waitObserver?.disconnect(); waitObserver = new MutationObserver(() => { const mh = document.getElementById("miniheader"); if (mh) { cleanup(); bindMiniHeader(mh) } }); waitObserver.observe(hdr, { childList: true, subtree: false }) }, headerScope = document.getElementById("b_header") || qS("header");
+              addListener(signal, "abort", cleanup, { once: true }); if (headerScope) { watchHeader(headerScope) } else { const root = document.body || document.documentElement; waitObserver = new MutationObserver(() => { const hdr = document.getElementById("b_header") || qS("header"); if (hdr) { watchHeader(hdr) } }); waitObserver.observe(root, { childList: true, subtree: false }) }
+            }, { passive: true, once: true, signal });
+          }
+        }
+
+        class LinkRedirectCleaner {
+          constructor(options = EMPTY_OPTS) {
+            this.onUrlUpdated = typeof options.onUrlUpdated === "function" ? options.onUrlUpdated : null; this.isBlockedByFilter = typeof options.isBlockedByFilter === "function" ? options.isBlockedByFilter : null; this.runVersion = 0;
+            this.processedNodes = new WeakSet(); this.processedHrefs = new WeakMap(); this.nodePolicies = new WeakMap(); this.probingAnchors = new WeakSet(); this.failedNodes = new WeakMap(); this.ruleOptionsCache = new WeakMap();
+            this.activeXhrs = new Set(); this.inFlightRequests = new Map(); this.failCounts = new LRUCache(200); this.urlCache = new LRUCache(500); this.failedUrlCache = new LRUCache(100); this.requestQueue = []; this.maxConcurrency = 4;
+            const rule = typeof options.adblockRule === "string" && options.adblockRule ? `,${options.adblockRule}` : ""; this.filterSelector = `.${def.const.disappear},.${def.const.translucent}${rule}`; this.activeRequests = 0;
+            this.pendingProbeHrefs = new WeakMap(); this.rateLimitUntil = 0; this._delegationAc = null; this.httpRe = /^https?:\/\//i; this.googleHostRe = /\.google\./i; this.encodedHttpRe = /^https?%3A%2F%2F/i; this.jumpHostRe = /\.(?:baidu|sogou|so)\.com$/i;
+          }
+          _isNodeFiltered(el) { return !el?.isConnected || el.matches(this.filterSelector) || Boolean(el.closest(this.filterSelector)) || Boolean(this.isBlockedByFilter?.(el)) }
+          _getVisibilityObserver() {
+            if (this._io || typeof IntersectionObserver !== "function") { return this._io } const version = this.runVersion;
+            this._io = new IntersectionObserver(entries => { if (this.runVersion !== version) { this._io?.disconnect(); return } for (const entry of entries) { if (!entry.isIntersecting) { continue } const el = entry.target, originHref = this.pendingProbeHrefs.get(el); this.pendingProbeHrefs.delete(el); this._io.unobserve(el); if (!this._isNodeFiltered(el) && originHref && el.href === originHref) { this._enqueueProbe(el, originHref) } } }, { rootMargin: "200px 0px" });
+            return this._io;
+          }
+          _setFailBadge(targets, add) {
+            const list = Array_isArray(targets) ? targets : [targets]; for (const el of list) {
+              if (!el) { continue } if (!add) { const badge = this.failedNodes.get(el); if (badge) { safeRemoveNode(badge); this.failedNodes.delete(el) } continue }
+              if (!el.isConnected || this.failedNodes.has(el) || !el.textContent?.trim()) { continue } const badge = cE("span", { class: def.const.linkWarn, title: i18n.t("LinkWarnTitle"), textContent: "\u26a0\ufe0f" });
+              appendNode(this._getVisualTextTarget(el), badge); this.failedNodes.set(el, badge);
+            }
+          }
+          _getNormalizedOptions(rule) {
+            let opts = this.ruleOptionsCache.get(rule); if (!opts) { opts = Object_freeze({ selector: rule.selector, useNewTab: Boolean(rule.useNewTab), forceSelf: Boolean(rule.forceSelf), forceNewTab: Boolean(rule.forceNewTab), cleanAttr: Array_isArray(rule.cleanAttr) ? rule.cleanAttr : [], removeDataSet: Boolean(rule.removeDataSet), advancedAnti: Boolean(rule.advancedAnti), clickProbe: Boolean(rule.clickProbe), probeTimeout: Number.isFinite(rule.probeTimeout) && rule.probeTimeout > 0 ? rule.probeTimeout : 3e3 }); this.ruleOptionsCache.set(rule, opts) } return opts;
+          }
+          _triggerRateLimit(customMs = 0) { const ms = Number.isFinite(customMs) && customMs > 0 ? Math.min(Math.max(customMs, 2e3), 6e4) : 5e3; this.rateLimitUntil = Math.max(this.rateLimitUntil, Date.now() + ms) }
+          _setupGlobalDelegation() {
+            if (this._delegationAc) { return } this._delegationAc = new AbortController(); const opts = { capture: true, signal: this._delegationAc.signal },
+              blockHijack = e => { const a = e.target?.closest?.("a[href]"); if (a && (this.nodePolicies.has(a) || this.failedNodes.has(a))) { stopImmediatePropagation(e) } },
+              handleActivation = e => { if ((e.button !== 0 && e.button !== 1) || (e.button === 0 && (e.shiftKey || e.altKey))) { return } const anchor = e.target?.closest?.("a[href]"), rawHref = anchor?.href; if (!rawHref || rawHref.startsWith("javascript:")) { return } let parsedUrl = null, isGoogleJump = false; try { parsedUrl = new URL(rawHref); isGoogleJump = Boolean(parsedUrl.search) && this.googleHostRe.test(parsedUrl.hostname) && /^\/(?:goto|url)$/i.test(parsedUrl.pathname) } catch { void 0 } const policy = this.nodePolicies.get(anchor), isFailedRetry = this.failedNodes.has(anchor); if (!policy && !isGoogleJump && !isFailedRetry) { return } const isMiddle = e.button === 1 || ((e.ctrlKey || e.metaKey) && e.button === 0), effPolicy = policy || { useNewTab: true, forceNewTab: true, probeTimeout: 3e3 }, isDomesticJump = Boolean(effPolicy.advancedAnti && !isGoogleJump && parsedUrl && this.jumpHostRe.test(parsedUrl.hostname) && parsedUrl.pathname === "/link"); if (effPolicy.clickProbe || isGoogleJump || isFailedRetry || isDomesticJump) { preventDefault(e); stopImmediatePropagation(e); if (this.probingAnchors.has(anchor)) { return } if (!isGoogleJump && !isFailedRetry && !isDomesticJump) { return this._openUrl(rawHref, effPolicy, isMiddle) } const resolved = this._extractLocalRealUrl(anchor, rawHref, parsedUrl) || this.urlCache.get(rawHref); if (resolved && resolved !== rawHref) { this._commitResolvedUrl(anchor, rawHref, resolved); return this._openUrl(resolved, effPolicy, isMiddle) } const isRateLimited = Date.now() < this.rateLimitUntil; if ((isGoogleJump && isRateLimited) || Date.now() < (this.failedUrlCache.get(rawHref) || 0)) { return this._openUrl(rawHref, effPolicy, isMiddle) } return this._executeClickProbe(anchor, rawHref, effPolicy, isMiddle, isGoogleJump) } if (!isMiddle && (effPolicy.forceNewTab || effPolicy.forceSelf)) { preventDefault(e); stopImmediatePropagation(e); return this._openUrl(rawHref, effPolicy, false) } };
+            for (const ev of ["mousedown", "contextmenu"]) { addListener(document, ev, blockHijack, opts) } for (const ev of ["click", "auxclick"]) { addListener(document, ev, handleActivation, opts) }
+          }
+          _getVisualTextTarget(anchor) {
+            if (!anchor) { return null } const heading = qS("h3,h2,.t", anchor); if (heading) { return heading }
+            for (const child of qA("div,span,p,em,b,strong", anchor)) { for (const node of child.childNodes) { if (node.nodeType === 3 && node.nodeValue.trim()) { return child } } } return anchor;
+          }
+          _openUrl(url, policy, isMiddle) { if (isMiddle) { GMopenInTab(url, true) } else if (policy.forceSelf && !policy.forceNewTab && !policy.useNewTab) { location.assign(url) } else { GMopenInTab(url, false) } }
+          _applyUrlToElements(els, realUrl, logInfo = null) {
+            for (const el of els) { if (this._isNodeFiltered(el)) { continue } el.href = realUrl; this.processedHrefs.set(el, realUrl); this._setFailBadge(el, false); this.onUrlUpdated?.(el); if (logInfo) { log({ ...logInfo, parsed: realUrl, target: el }) } }
+          }
+          _commitResolvedUrl(anchor, rawHref, realUrl) {
+            this.urlCache.set(rawHref, realUrl); this.failCounts.delete(rawHref); this.failedUrlCache.delete(rawHref); if (!anchor?.isConnected) { return }
+            const card = anchor.closest("div[data-hveid],.c-container,li"), targets = card ? qA("a[href]", card) : [anchor]; this._applyUrlToElements(Array_filter(targets, el => el === anchor || el.href === rawHref), realUrl);
+          }
+          _executeClickProbe(anchor, rawHref, policy, isMiddle, isGoogle = false) {
+            const version = this.runVersion; this.probingAnchors.add(anchor); this._setFailBadge(anchor, false); const visualTarget = this._getVisualTextTarget(anchor); visualTarget?.classList.add(def.const.loading);
+            if (visualTarget !== anchor) { anchor.style.cursor = "progress" } let slowNotice = null, probeDone = false; const slowTipTimer = setTimeout(async () => { if (probeDone || this.runVersion !== version || !this.probingAnchors.has(anchor)) { return } const notice = new NoticeX({ title: i18n.t("Redirect"), text: `<div class="${def.notice.rName}"><dl><dd>${i18n.t("RedirectInfo")}</dd></dl></div>`, type: def.notice.info, position: "bottomRight", timeout: 3e3, progressBar: true, closeWith: ["click"] }); slowNotice = notice; await notice.show(); if (probeDone || this.runVersion !== version) { notice.close(true) } }, 250), probeUrl = isGoogle ? rawHref : rawHref.replace(this.httpRe, "https://"), timeout = isGoogle ? policy.probeTimeout : Math.max(policy.probeTimeout || 0, 3e3);
+            this._probeUrl(probeUrl, { isGoogle, timeout }).then(realUrl => {
+              clearTimeout(slowTipTimer); if (this.runVersion !== version) { return } const isValid = Boolean(realUrl && realUrl !== rawHref && this.httpRe.test(realUrl)), finalUrl = isValid ? realUrl : rawHref;
+              if (isValid) { this._commitResolvedUrl(anchor, rawHref, finalUrl); log({ method: "Click mode - XHR parsing/retry", origin: rawHref, parsed: finalUrl, target: anchor }) } else { const cooldown = Math.max((policy.probeTimeout || 3e3) * 3, 1e4); this.failedUrlCache.set(rawHref, Date.now() < this.rateLimitUntil ? this.rateLimitUntil : Date.now() + cooldown); this._setFailBadge(anchor, true); warn({ method: "Click mode - Fallback to origin", origin: rawHref, rateLimited: Date.now() < this.rateLimitUntil }) } this._openUrl(finalUrl, policy, isMiddle);
+            }).finally(() => { probeDone = true; clearTimeout(slowTipTimer); this.probingAnchors.delete(anchor); if (visualTarget?.isConnected) { visualTarget.classList.remove(def.const.loading) } if (anchor?.isConnected && visualTarget !== anchor) { anchor.style.removeProperty("cursor") } slowNotice?.close(true) });
+          }
+          applyRules(rules, roots = null) {
+            if (!Array_isArray(rules) || !rules.length) { return } this._setupGlobalDelegation(); const tasks = []; for (const rule of rules) {
+              if (!rule?.selector) { continue } const opts = this._getNormalizedOptions(rule), targets = roots ? new Set() : qA(rule.selector);
+              if (roots) { for (const r of roots) { if (!r?.isConnected) { continue } if (r.matches?.(rule.selector)) { targets.add(r) } for (const el of qA(rule.selector, r)) { targets.add(el) } } }
+              for (const el of targets) { if ((this.processedNodes.has(el) && this.processedHrefs.get(el) === el.href) || this._isNodeFiltered(el)) { continue } Array_push(tasks, { el, opts }) }
+            } for (let i = 0; i < tasks.length; i++) {
+              const { el, opts } = tasks[i]; this.processedNodes.add(el); if (opts.advancedAnti && !opts.clickProbe) { this._handleAdvancedAnti(el, true) }
+              for (const attr of opts.cleanAttr) { removeAttribute(el, attr) } if (opts.removeDataSet) { for (const k of Object_keys(el.dataset)) { if (opts.advancedAnti && !opts.clickProbe && k === "landurl") { continue } delete el.dataset[k] } }
+              if (opts.useNewTab || opts.forceNewTab) { setAttribute(el, "target", "_blank"); setAttribute(el, "rel", "noopener noreferrer") } else if (opts.forceSelf) { setAttribute(el, "target", "_self") }
+              if (opts.forceNewTab || opts.forceSelf || opts.clickProbe || opts.advancedAnti) { this.nodePolicies.set(el, opts) } this.processedHrefs.set(el, el.href);
+            }
+          }
+          reset() {
+            this.runVersion++; this.requestQueue.length = 0; this.inFlightRequests.clear(); this.processedNodes = new WeakSet(); this.processedHrefs = new WeakMap(); this.nodePolicies = new WeakMap();
+            this.probingAnchors = new WeakSet(); this.failedNodes = new WeakMap(); safeRemoveNode(`.${def.const.linkWarn}`); this.failedUrlCache.clear(); this.failCounts.clear(); this.rateLimitUntil = 0;
+            this._io?.disconnect(); this._io = null; for (const abort of this.activeXhrs) { abort() } this.activeXhrs.clear(); this.activeRequests = 0; this.pendingProbeHrefs = new WeakMap();
+          }
+          _resolveRel(raw, base) {
+            if (!raw || typeof raw !== "string") { return "" }
+            const clean = raw.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String_fromCharCode(parseInt(h, 16))).replace(/\\x([0-9a-fA-F]{2})/g, (_, h) => String_fromCharCode(parseInt(h, 16))).replace(/\\\//g, "/").replace(/&amp;/g, "&").trim();
+            try { return clean ? new URL(clean, base).href : "" } catch { return "" }
+          }
+          _getRetryDelay(res) {
+            const headers = res?.responseHeaders || "", retry = headers.match(/^retry-after:\s*([^\r\n]+)/im)?.[1]?.trim();
+            if (retry) { if (/^\d+$/.test(retry)) { return parseInt(retry, 10) * 1e3 } const ms = Date.parse(retry) - Date.now(); if (Number.isFinite(ms) && ms > 0) { return ms } }
+            const head = (res?.responseText || "").slice(0, 16384), metaSec = head.match(/<meta[^>]+(?:http-equiv=["']?refresh["']?[^>]+)?content=["'](\d+)\s*;/i)?.[1];
+            if (metaSec > 0) { return parseInt(metaSec, 10) * 1e3 } const jsMs = head.match(/setTimeout\s*\([^,]+,\s*(\d{4,6})\s*\)/i)?.[1]; return jsMs >= 1e3 ? parseInt(jsMs, 10) : 0;
+          }
+          _probeUrl(url, { isGoogle = false, timeout = 3e3 } = EMPTY_OPTS) {
+            return new Promise(resolve => {
+              const done = val => { const isOk = Boolean(val && val !== url && this.httpRe.test(val)); if (isOk && isGoogle) { this.rateLimitUntil = 0 } resolve(isOk ? val : null) },
+                isJumpHost = candidate => { try { const u = new URL(candidate); if (isGoogle) { return !(/^translate\.google\./i.test(u.hostname) || u.hostname.endsWith(".translate.goog")) && this.googleHostRe.test(u.hostname) } return this.jumpHostRe.test(u.hostname) && u.pathname === "/link" } catch { return true } },
+                parseResponse = (res, headersOnly = false, allowAnchorFallback = false) => { if (!res) { return { risk: false, target: null } } const headers = typeof res.responseHeaders === "string" ? res.responseHeaders : "", finalUrl = typeof res.finalUrl === "string" ? res.finalUrl : (typeof res.responseURL === "string" ? res.responseURL : ""); if (isGoogle && (res.status === 429 || res.status === 503 || /\/sorry\/|^https?:\/\/ipv6\.google\./i.test(finalUrl) || /^location:\s*[^\r\n]*\/sorry\//im.test(headers))) { return { risk: true, target: null, delay: this._getRetryDelay(res) } } if (finalUrl && finalUrl !== url && !isJumpHost(finalUrl)) { return { risk: false, target: finalUrl } } const locUrl = this._resolveRel(headers.match(/^location:\s*([^\r\n]+)/im)?.[1], url); if (locUrl && !isJumpHost(locUrl)) { return { risk: false, target: locUrl } } if (headersOnly || typeof res.responseText !== "string" || !res.responseText) { return { risk: false, target: null } } const head = res.responseText.slice(0, 16384); if (isGoogle && (head.slice(0, 4096).includes("/sorry/index") || head.slice(0, 4096).includes("g-recaptcha"))) { return { risk: true, target: null, delay: this._getRetryDelay(res) } } const metaRaw = head.match(/<meta[^>]+content=["'](\d+);\s*url=([^"'\s>]+)["']/i); if (metaRaw) { const metaUrl = this._resolveRel(metaRaw[2], url); if (metaUrl && !isJumpHost(metaUrl)) { return { risk: false, target: metaUrl } } if (isGoogle && metaUrl && /\/goto\?/i.test(metaUrl) && +metaRaw[1] > 0) { return { risk: true, target: null, delay: +metaRaw[1] * 1e3 } } } const jsUrl = this._resolveRel(head.match(/(?:location\.replace|location\.href\s*=)\s*\(?["']([^"']+)["']/i)?.[1], url); if (jsUrl && !isJumpHost(jsUrl)) { return { risk: false, target: jsUrl } } if (allowAnchorFallback && res.responseText.length < 8192) { for (const m of head.matchAll(/<a[^>]+href=["']([^"']+)["']/gi)) { const aUrl = this._resolveRel(m[1], url); if (aUrl && this.httpRe.test(aUrl) && !isJumpHost(aUrl)) { return { risk: false, target: aUrl } } } } return { risk: false, target: null } },
+                handleDone = res => { const { risk, target, delay } = parseResponse(res, false, true); if (risk) { this._triggerRateLimit(delay); return done(null) } done(target) };
+              safeGMRequest({ method: "GET", url, anonymous: true, timeout, onreadystatechange: (res, abort) => { if (res.readyState !== 2 && res.readyState !== 3) { return } const { risk, target, delay } = parseResponse(res, res.readyState === 2); if (risk || target) { abort(true); if (risk) { this._triggerRateLimit(delay) } done(target) } }, onload: handleDone, onerror: handleDone, ontimeout: () => done(null), onabort: () => done(null) }, this.activeXhrs);
             });
-          },
-          Yandex: (siteName, clean) => {
-            qS(`div.DistributionPopup_location_right-top.DistributionPopup_visible>button.Button.DistributionButtonClose_view_cross`)?.click();
-            if (qA(".OrganicHost-Content .OrganicHost-Description>div>span[class$='-Text'],[class*='Organic_with']>[class*='Organic']>span[class$='-Text']").length === 0) { return }
-            COUNT(`[${siteName}-Anti-Ads-Deep-exp]`);
-            qA("li[data-fast][class]").forEach(node => {
-              const adsTxtNode = qS(".OrganicHost-Content .OrganicHost-Description>div>span[class$='-Text'],[class*='Organic_with']>[class*='Organic']>span[class$='-Text']", node);
-              if (/^(?:ad|[РекламPeknam]{7})$/i.test(adsTxtNode?.textContent)) {
-                node.classList.add(def.const.disappear); clean === true && safeRemoveNode(node);
+          }
+          _handleAdvancedAnti(el, skipFilterCheck = false) {
+            if (!skipFilterCheck && this._isNodeFiltered(el)) { return } const rawHref = el.href; if (!rawHref?.startsWith("http")) { return } const cached = this.urlCache.get(rawHref);
+            if (cached) { el.href = cached; this.processedHrefs.set(el, cached); this.onUrlUpdated?.(el); return } let urlObj; try { urlObj = new URL(rawHref) } catch { return }
+            const syncUrl = this._extractLocalRealUrl(el, rawHref, urlObj); if (syncUrl && syncUrl !== rawHref) { el.href = syncUrl; this.processedHrefs.set(el, syncUrl); this.urlCache.set(rawHref, syncUrl); this.onUrlUpdated?.(el); log({ method: "Normal mode - Local parsing", origin: rawHref, parsed: syncUrl, target: el }); return }
+            if (this.jumpHostRe.test(urlObj.hostname) && urlObj.pathname === "/link" && (this.failCounts.get(rawHref) || 0) < 2) { const io = this._getVisibilityObserver(); if (io) { this.pendingProbeHrefs.set(el, rawHref); io.observe(el) } else { this._enqueueProbe(el, rawHref) } }
+          }
+          _enqueueProbe(el, rawHref = el.href) {
+            if (!rawHref?.startsWith("http") || (this.failCounts.get(rawHref) || 0) >= 2) { return } try { const u = new URL(rawHref); if (!this.jumpHostRe.test(u.hostname) || u.pathname !== "/link") { return } } catch { return }
+            if (this.inFlightRequests.has(rawHref)) { const list = this.inFlightRequests.get(rawHref); if (list.length < 20 && !Array_includes(list, el)) { Array_push(list, el) } return }
+            this.inFlightRequests.set(rawHref, [el]); Array_push(this.requestQueue, { rawHref, targetUrl: rawHref.replace(this.httpRe, "https://") }); this._drainQueue();
+          }
+          _extractLocalRealUrl(el, rawHref, preParsed = null) {
+            if (!rawHref?.startsWith("http")) { return null } try {
+              const urlObj = preParsed || new URL(rawHref), { hostname, pathname, searchParams } = urlObj, decodeOuterUrl = str => { let cur = str, depth = 0; while (cur && this.encodedHttpRe.test(cur) && depth++ < 5) { const next = safeDecodeURI(cur); if (next === cur) { break } cur = next } return cur };
+              if (/(?:^|\.)bing\.com$/i.test(hostname) && pathname.startsWith("/ck/")) {
+                const u = searchParams.get("u"); if (u?.length > 2) {
+                  const prefix = u.slice(0, 2), payload = u.slice(2); let decoded = "";
+                  if (prefix === "a0") { decoded = decodeOuterUrl(safeDecodeURI(payload)) } else if (prefix === "a1") { let b64 = payload.replace(/-/g, "+").replace(/_/g, "/").replace(/[^A-Za-z0-9+/]/g, ""); const rem = b64.length % 4; if (rem !== 1) { if (rem > 0) { b64 += "=".repeat(4 - rem) } try { const rawBin = atob(b64), u8 = new Uint8Array(rawBin.length); for (let k = 0; k < rawBin.length; ++k) { u8[k] = rawBin.charCodeAt(k) } decoded = decodeOuterUrl((LinkRedirectCleaner._decoder = LinkRedirectCleaner._decoder ?? new TextDecoder()).decode(u8)) } catch { void 0 } } }
+                  if (this.httpRe.test(decoded)) { return decoded } if (decoded.startsWith("//")) { return `${urlObj.protocol}${decoded}` } if (decoded && !/^[a-zA-Z][a-zA-Z\d+.-]*:/.test(decoded)) { try { return new URL(decoded, urlObj.origin).href } catch { void 0 } }
+                }
               }
-            });
-          },
-          So360: (siteName, clean) => {
-            if (qA("ul.section>li span.txt>s, ul.result>li>div.res-recommend-tag").length === 0) { return } COUNT(`[${siteName}-Anti-Ads-Deep-exp]`);
-            qA("ul.section>li,ul.result>li").forEach(node => {
-              const ads = qS("span[class='txt']>s", node); if (!ads?.textContent?.includes("\u5e7f\u544a") && !qS("div.res-recommend-tag", node)) { return }
-              node.classList.add(def.const.disappear); clean === true && safeRemoveNode(node);
-            });
-          },
-          Ecosia: () => qA(`.campaign-counter--banner button[data-test-id="banner-close"],.onboarding-card--visible button[data-test-id="sidebar-card-dismiss"]`).forEach(b => b?.click()),
-          Duckduckgo: () => qS(`button[data-testid="serp-popover-promo-close"]:has(svg)`)?.click(),
-          Qwant: () => qS(`button[class][aria-label="close"]:has(svg)`)?.click()
-        };
-
-        function parseAntiAdvertising({ selectors, siteName, isRemoveNodes }) {
-          if (selectors && typeof selectors === "string" && !findAdoptedStyleSheet(def.const.rndadvName)) {
-            const cssText = `:root :is(${selectors}){display:none!important;opacity:0!important}`;
-            updateAdoptedStyleSheets(document, cssText, def.const.rndadvName) && COUNT(`[${siteName}-Anti-Ads]`);
-            isRemoveNodes === true && safeRemoveNode(selectors);
-          } AdvancedAntiAdvertising(siteName, isRemoveNodes);
+              if (/(?:^|\.)search\.yahoo\.com$/i.test(hostname)) { const ru = pathname.match(/(?:\/|;)RU=([^/;]+)/i)?.[1] || searchParams.get("RU"); if (ru) { const d = decodeOuterUrl(ru); if (this.httpRe.test(d)) { return d } } }
+              if (hostname.endsWith(".toutiao.com") && pathname.startsWith("/search/jump")) {
+                let cur = rawHref; for (let i = 0; i < 5; i++) {
+                  const p = new URL(cur); if (!p.hostname.endsWith(".toutiao.com") || !p.pathname.startsWith("/search/jump")) { break }
+                  const next = decodeOuterUrl(p.searchParams.get("url") ?? ""); if (!this.httpRe.test(next)) { break } cur = next;
+                } if (cur !== rawHref) { return cur }
+              }
+              if (hostname.endsWith(".so.com") && pathname.startsWith("/link")) {
+                const direct = getAttribute(el, "data-mdurl") || el.dataset?.mdurl; if (direct && this.httpRe.test(direct)) { return direct }
+                const card = el.closest(".res-list"), cardUrl = card && getAttribute(qS("a[data-mdurl]", card), "data-mdurl");
+                if (cardUrl && this.httpRe.test(cardUrl) && el.isSameNode(qS("h3 a, .res-title a", card) || qS("a[href*='/link?m=']", card))) { return cardUrl } return null;
+              }
+              if (hostname.endsWith(".baidu.com") && pathname.startsWith("/link")) {
+                const isValid = u => u && this.httpRe.test(u) && !/\.baidu\.com\/link$/i.test(u.split(/[?#]/)[0]), land = getAttribute(el, "data-landurl"); if (isValid(land)) { return land }
+                const muNode = el.closest(".c-container[mu],[mu]"), mu = getAttribute(muNode, "mu"); if (isValid(mu) && el.isSameNode(qS("h3 a", muNode) || qS("a[href*='/link?url=']", muNode))) { return mu } return null;
+              }
+              if (hostname.endsWith(".sogou.com") && pathname.startsWith("/link")) {
+                const direct = getAttribute(el, "linkurl") || getAttribute(el, "data-url") || el.dataset?.url; if (direct && this.httpRe.test(direct)) { return direct }
+                const card = el.closest(".vrwrap, .rb"), cardUrl = card && getAttribute(qS(".r-sech[data-url], [data-url]", card), "data-url");
+                if (cardUrl && this.httpRe.test(cardUrl) && el.isSameNode(qS("h3 a,.vr-title a,.pt a", card) || qS("a", card))) { return cardUrl } return null;
+              }
+              for (const k of ["url", "target", "q", "redir"]) { const cand = decodeOuterUrl(searchParams.get(k)); if (cand && this.httpRe.test(cand)) { return cand } }
+            } catch { void 0 } return null;
+          }
+          _drainQueue() {
+            const version = this.runVersion, applyToEls = (els, raw, real, method) => { this.urlCache.set(raw, real); this._applyUrlToElements(els, real, method ? { method, origin: raw } : null) };
+            while (this.activeRequests < this.maxConcurrency && this.requestQueue.length > 0) {
+              const { rawHref, targetUrl } = Array_shift(this.requestQueue), validEls = Array_filter(this.inFlightRequests.get(rawHref) || [], el => !this._isNodeFiltered(el));
+              if (!validEls.length) { this.inFlightRequests.delete(rawHref); continue } const cached = this.urlCache.get(rawHref); if (cached) { applyToEls(validEls, rawHref, cached); this.inFlightRequests.delete(rawHref); continue }
+              let lateUrl = null; for (const el of validEls) { if ((lateUrl = this._extractLocalRealUrl(el, rawHref)) && lateUrl !== rawHref) { break } }
+              if (lateUrl && lateUrl !== rawHref) { applyToEls(validEls, rawHref, lateUrl, "Normal mode - Late Local parsing"); this.inFlightRequests.delete(rawHref); continue }
+              this.activeRequests++; this._probeUrl(targetUrl, { isGoogle: false }).then(realUrl => { if (this.runVersion !== version) { return } const targetEls = this.inFlightRequests.get(rawHref) || []; if (realUrl && this.httpRe.test(realUrl) && realUrl !== rawHref) { this.failCounts.delete(rawHref); applyToEls(targetEls, rawHref, realUrl, "Normal mode - Domestic XHR Parsing") } else { this.failCounts.set(rawHref, (this.failCounts.get(rawHref) || 0) + 1); this._setFailBadge(targetEls, true) } }).finally(() => { if (this.runVersion !== version) { return } this.inFlightRequests.delete(rawHref); this.activeRequests--; this._drainQueue() });
+            }
+          }
+          destroy() { this.reset(); this._delegationAc?.abort(); this._delegationAc = null; this.urlCache.clear(); this.onUrlUpdated = null; this.isBlockedByFilter = null }
         }
 
-        function AdvancedAntiAdvertising(siteName, clean) {
-          const AdblockHandler = siteAdblockHandlers[siteName]; if (typeof AdblockHandler !== "function") { return }
-          try { AdblockHandler.length > 0 ? AdblockHandler(siteName, clean) : AdblockHandler() } catch (e) { ERROR(`${e.name} in AdvancedAntiAdvertising:`, e.message) }
+        class SearchResultFilter {
+          constructor(deps = EMPTY_OPTS) {
+            this.rateLimiter = deps.rateLimiter; this.escapeHTML = deps.escapeHTML; this.scannedNodes = new WeakMap(); this.pendingRoots = new Set(); this.usedFilterWords = new Set(); this.emptyTimer = null; this.lastDelay = -1;
+            this.plainLookupMap = new Map(); this.plainRegexChunks = []; this.regexBundles = []; this.fallbackSingleRules = []; this.lastFilterArgs = null; this.lastRulesRef = null; this.runVersion = 0; this.lastRawQs = "";
+            this.cachedSelectors = null; this.debouncedProcess = null; this._debugBound = false; this.whitespaceRe = /[\t\r\n\ue62b]+/g; this.ensureStyle = typeof deps.ensureStyle === "function" ? deps.ensureStyle : null;
+            const baseAnchor = "a:not(.link--color-null,[role='menuitem'],[data-testid='result-extras-site-search-link'])"; this.mainLinkSelector = `h2 ${baseAnchor},h3 ${baseAnchor},${baseAnchor}`;
+          }
+          _setupDebugLabelDelegation() { if (!IS_OPEN_DEBUG || this._debugBound) { return } this._debugBound = true; addListener(document, "click", e => e.target?.closest?.("notice-label")?.parentElement?.classList.toggle(def.const.expand)) }
+          reset() {
+            clearTimeout(this.emptyTimer); this.emptyTimer = null; this.runVersion++; this.debouncedProcess?.cancel?.(); this.scannedNodes = new WeakMap(); this.usedFilterWords.clear(); this.pendingRoots.clear(); this.lastFilterArgs = null;
+            safeRemoveNode(`[${def.const.filterWarn}],notice-label`); for (const el of qA(`.${def.const.translucent},.${def.const.disappear}`)) { el.classList.remove(def.const.translucent, def.const.disappear, def.const.expand) }
+          }
+          _compileFilters(filter) {
+            if (filter === this.lastRulesRef) { return } this.lastRulesRef = filter; this.plainLookupMap.clear(); this.plainRegexChunks = []; this.regexBundles = []; this.fallbackSingleRules = [];
+            if (!Array_isArray(filter) || !filter.length) { return } const metaRe = /[\\^$.*+?()[\]{}|]/g, backrefRe = /(?:^|[^\\])(?:\\\\)*\\[1-9]/, plainEscaped = [], validRegex = [];
+            for (const raw of filter) { if (typeof raw !== "string" || !raw) { continue } const escaped = raw.replace(metaRe, "\\$&"); if (escaped === raw) { const lower = raw.toLowerCase(); if (!this.plainLookupMap.has(lower)) { this.plainLookupMap.set(lower, raw); Array_push(plainEscaped, escaped) } } else if (isSafeRegexPattern(raw)) { try { const reg = new RegExp(raw, "i"); if (backrefRe.test(raw)) { Array_push(this.fallbackSingleRules, { raw, regex: reg, slowCount: 0 }) } else { Array_push(validRegex, { raw, slowCount: 0 }) } } catch (e) { error(e.message) } } }
+            if (plainEscaped.length) { Array_sort(plainEscaped, (a, b) => b.length - a.length); for (let i = 0; i < plainEscaped.length; i += 200) { try { Array_push(this.plainRegexChunks, new RegExp(Array_join(Array_slice(plainEscaped, i, i + 200), "|"), "i")) } catch (e) { error("Failed to compile plain filter bundle:", e.message) } } }
+            for (let i = 0; i < validRegex.length; i += 15) { const items = Array_slice(validRegex, i, i + 15), sources = Array_map(items, (it, j) => `(?<r${j}>(?:${it.raw}))`); try { Array_push(this.regexBundles, { regex: new RegExp(Array_join(sources, "|"), "i"), items, slowCount: 0 }) } catch { for (const it of items) { try { Array_push(this.fallbackSingleRules, { raw: it.raw, regex: new RegExp(it.raw, "i"), slowCount: 0 }) } catch { void 0 } } } }
+          }
+          _getBuiltSelectors(qs) {
+            if (qs === this.lastRawQs && this.cachedSelectors) { return this.cachedSelectors } this.lastRawQs = qs; const parts = Array_filter(Array_map(qs.split(/,(?![^()]*\))/g), s => s.trim()), Boolean), filtered = Array_map(parts, s => `${s}:not(.${def.const.disappear},.${def.const.translucent},[${def.const.filterWarn}])`); return (this.cachedSelectors = { rawSelector: Array_join(parts, ","), fullSelector: Array_join(filtered, ",") });
+          }
+          _collectElements(fullSelector, roots) {
+            if (!roots) { return qA(fullSelector) } const matched = new Set();
+            for (const root of roots) { if (!root?.isConnected) { continue } if (root.matches?.(fullSelector)) { matched.add(root) } const parentCard = root.closest?.(fullSelector); if (parentCard) { matched.add(parentCard) } for (const el of qA(fullSelector, root)) { matched.add(el) } }
+            return matched;
+          }
+          _hashStr(str) { let h = 0x811c9dc5; for (let i = 0, len = str.length; i < len; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) } return h >>> 0 }
+          _processResults(querystring, context) {
+            const version = this.runVersion, { rawSelector, fullSelector } = this._getBuiltSelectors(querystring); if (!fullSelector) { this.pendingRoots.clear(); return }
+            const useInc = this.pendingRoots.size > 0 && !this.pendingRoots.has(document), rootsSnap = useInc ? Array_from(this.pendingRoots) : null; this.pendingRoots.clear();
+            const elements = this._collectElements(fullSelector, rootsSnap); if (!elements.length && !elements.size) { return } const targetCls = IS_OPEN_DEBUG ? def.const.translucent : def.const.disappear;
+            for (const item of elements) { if (item?.nodeType !== 1) { continue } const mainLink = qS(this.mainLinkSelector, item), href = mainLink?.href ?? "", rawTxt = item.textContent || "", textHash = this._hashStr(rawTxt), hrefHash = this._hashStr(href), prev = this.scannedNodes.get(item); if (prev && prev.textHash === textHash && prev.hrefHash === hrefHash) { if (prev.matched && !item.classList.contains(targetCls)) { item.classList.add(targetCls); if (IS_OPEN_DEBUG) { this._addDebugNotice(item, prev.matched) } } continue } const content = this._extractItemContent(item, href, rawTxt); if (!content) { continue } const matched = this._matchFirstFilter(content); this.scannedNodes.set(item, { textHash, hrefHash, matched }); if (matched) { this.usedFilterWords.add(matched); item.classList.add(targetCls); if (IS_OPEN_DEBUG) { this._addDebugNotice(item, matched); log({ filter: matched, item, content }) } } }
+            rAF(() => { if (this.runVersion !== version || !qS(rawSelector)) { return } this._handleRemainingResults(this._countVisible(fullSelector), context) });
+          }
+          recheckNodeByLink(linkEl) {
+            const item = linkEl && this.cachedSelectors?.fullSelector && linkEl.closest(this.cachedSelectors.fullSelector); if (!item || !this.lastFilterArgs) { return }
+            this.scannedNodes.delete(item); const { filterList, filter, context } = this.lastFilterArgs; this.applyFilter(filterList, filter, context, [item]);
+          }
+          isNodeMatched(el) {
+            const item = el && this.cachedSelectors?.rawSelector && el.closest(this.cachedSelectors.rawSelector); if (!item || !this.lastFilterArgs) { return false }
+            if (item.matches(`.${def.const.disappear},.${def.const.translucent}`)) { return true } const prev = this.scannedNodes.get(item); if (prev) { return Boolean(prev.matched) }
+            const content = this._extractItemContent(item); return Boolean(content && this._matchFirstFilter(content));
+          }
+          applyFilter(filterList, filter, context, roots = null) {
+            if (!filterList?.query || !Array_isArray(filter) || !filter.length) { return }
+            if (!roots || roots === document) { this.pendingRoots.clear(); this.pendingRoots.add(document) } else if (!this.pendingRoots.has(document)) { let hasValid = false; for (const r of roots) { if (r?.nodeType === 1 && r.isConnected) { this.pendingRoots.add(r); hasValid = true } } if (!hasValid && !this.pendingRoots.size) { return } if (this.pendingRoots.size > 150) { this.pendingRoots.clear(); this.pendingRoots.add(document) } }
+            this.lastFilterArgs = { filterList, filter, context }; this._compileFilters(filter); if (!this.plainRegexChunks.length && !this.regexBundles.length && !this.fallbackSingleRules.length) { return }
+            const delay = Number.isFinite(filterList.delay) && filterList.delay > 0 ? filterList.delay : 50; if (!this.debouncedProcess || this.lastDelay !== delay) { this.debouncedProcess?.cancel?.(); this.lastDelay = delay; this.debouncedProcess = this.rateLimiter.deBounce({ fn: (q, c) => this._processResults(q, c), delay, leading: true }) } this.debouncedProcess(filterList.query, context);
+          }
+          _extractItemContent(item, url = qS(this.mainLinkSelector, item)?.href ?? "", rawSource = item.textContent) {
+            if (qS("style,script,noscript,template", item)) { const walker = document.createTreeWalker(item, 5, { acceptNode: n => { if (n.nodeType === 1) { return /^(?:STYLE|SCRIPT|NOSCRIPT|TEMPLATE)$/.test(n.tagName.toUpperCase()) ? 2 : 3 } return 1 } }); rawSource = ""; for (let cur; (cur = walker.nextNode());) { rawSource += cur.nodeValue } }
+            const rawText = rawSource?.replace(this.whitespaceRe, " ").trim() || "", decodedUrl = url.includes("%") ? safeDecodeURI(url, { markBoundary: true }) : url; return `${decodedUrl}\n${rawText}`;
+          }
+          _matchFirstFilter(content) {
+            for (const chunk of this.plainRegexChunks) { const m = chunk.exec(content); if (m) { return this.plainLookupMap.get(m[0].toLowerCase()) || m[0] } } const safeContent = content.length > 8e3 ? content.slice(0, 8e3) : content;
+            for (let i = 0; i < this.regexBundles.length; i++) { const bundle = this.regexBundles[i], t0 = performance.now(), m = bundle.regex.exec(safeContent), cost = performance.now() - t0; if (cost > 50 || (cost > 15 && ++bundle.slowCount >= 2)) { for (const it of bundle.items) { try { Array_push(this.fallbackSingleRules, { raw: it.raw, regex: new RegExp(it.raw, "i"), slowCount: 0 }) } catch { void 0 } } Array_splice(this.regexBundles, i--, 1); continue } if (m?.groups) { for (const k in m.groups) { if (m.groups[k] !== void 0) { return bundle.items[Number(k.slice(1))]?.raw ?? m[0] } } } }
+            for (let i = 0; i < this.fallbackSingleRules.length; i++) { const rule = this.fallbackSingleRules[i], t0 = performance.now(), matched = rule.regex.test(safeContent), cost = performance.now() - t0; if (cost > 50 || (cost > 15 && ++rule.slowCount >= 2)) { warn(`Regex rule disabled due to slow execution (${cost.toFixed(1)}ms): ${rule.raw}`); Array_splice(this.fallbackSingleRules, i--, 1); continue } if (matched) { return rule.raw } }
+            return null;
+          }
+          _addDebugNotice(item, filter) { if (!item || qS("notice-label", item)) { return } this.ensureStyle?.(); this._setupDebugLabelDelegation(); item.prepend(cE("notice-label", { class: "code", textContent: `<![CDATA[ "${filter}" ]]>` })) }
+          _countVisible(selector) {
+            const getCS = $.getComputedStyle || getComputedStyle; let count = 0;
+            for (const el of qA(selector)) { if (el.offsetParent !== null || (el.getClientRects().length > 0 && getCS(el).visibility !== "hidden")) { count++ } } return count;
+          }
+          _handleRemainingResults(remaining, context) {
+            if (remaining > 0) { safeRemoveNode(`[${def.const.filterWarn}]`) } const needEmptyCheck = remaining === 0 && this.usedFilterWords.size > 0, needAsideCheck = Boolean(context.clearAside && remaining <= 3 && qS(context.clearAside)); if (!needEmptyCheck && !needAsideCheck) { clearTimeout(this.emptyTimer); this.emptyTimer = null; return }
+            if (!this.emptyTimer) { const version = this.runVersion; this.emptyTimer = setTimeout(() => { this.emptyTimer = null; if (this.runVersion !== version || !this.cachedSelectors?.fullSelector) { return } const curRemaining = this._countVisible(this.cachedSelectors.fullSelector); if (curRemaining === 0 && this.usedFilterWords.size > 0) { this._showEmptyNotice(context) } else { safeRemoveNode(`[${def.const.filterWarn}]`) } if (curRemaining <= 3 && context.clearAside) { safeRemoveNode(context.clearAside) } }, 350) }
+            if (remaining <= 3 && context.clearAside) { safeRemoveNode(context.clearAside) }
+          }
+          _showEmptyNotice(context) {
+            const { listName = "div", className = "" } = context.listTypes || EMPTY_OPTS; if (!listName) { return } const allFiltered = qA(`.${def.const.translucent},.${def.const.disappear}`);
+            let targetItem = allFiltered[0] || null; for (const el of allFiltered) { const p = el.parentElement; if (p && (p.offsetParent !== null || p.getClientRects().length > 0)) { targetItem = el; break } }
+            const container = targetItem?.parentElement; if (!container || qS(`[${def.const.filterWarn}]`, container)) { return }
+            const usedWords = this.escapeHTML(Array_join(Array_from(this.usedFilterWords), ", ")), el = cE(listName, { ...className && { class: className }, [def.const.filterWarn]: "" }), filterArray = usedWords ? `<gb-filters class="code">${i18n.t("Filter")}[${usedWords}]</gb-filters>` : "", tips = `<br/>✄┏━┓╋┏┓╋╋╋┏━━━┓╋╋╋╋╋╋╋╋┏┓┏┓╋┏┓<br/>✄┃┃┗┓┃┃╋╋╋┃┏━┓┃╋╋╋╋╋╋╋╋┃┣┛┗┓┃┃<br/>✄┃┏┓┗┛┣━━┓┃┗━┛┣━━┳━━┳┓┏┫┣┓┏┛┃┃<br/>✄┃┃┗┓┃┃┏┓┃┃┏┓┏┫┃━┫━━┫┃┃┃┃┃┃╋┗┛<br/>✄┃┃╋┃┃┃┗┛┃┃┃┃┗┫┃━╋━━┃┗┛┃┗┫┗┓┏┓<br/>✄┗┛╋┗━┻━━┛┗┛┗━┻━━┻━━┻━━┻━┻━┛┗┛<br/><br/>`;
+            setSafeHTML(el, `${tips}${i18n.t("BlockAll")} — ${GMscriptName}${filterArray}`); container.prepend(el);
+          }
         }
 
-        /* PRELOAD_FUNCTIONS */
+        function isOSSpoofed(IS_GECKO) {
+          const ua = navigator.userAgent, gl = cE("canvas").getContext("webgl"), ext = !IS_GECKO && gl?.getExtension("WEBGL_debug_renderer_info"), gpu = (ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || gl?.getParameter(gl?.RENDERER) || "", isWin = /Direct3D|D3D11/i.test(gpu), isMac = /Apple GPU|Metal/i.test(gpu) || "ApplePaySession" in $ || CSS.supports("-moz-osx-font-smoothing", "grayscale"), isLinux = /Mesa|llvmpipe|X\.Org/i.test(gpu);
+          return (isWin && !/Win/i.test(ua)) || (isMac && !/Mac|iPhone|iPad/i.test(ua)) || (isLinux && !/Linux|X11/i.test(ua));
+        }
 
-        async function fetchUpdateResponse(url, timeout = 1e4) {
-          return await new Promise((resolve, reject) => {
-            const headers = { Accept: "*/*", Referer: url }, onload = response => {
-                if (response.readyState !== 4) { return }
-                if (response.status === 200) { resolve({ res: response.responseText || response.response, url }) } else if (response.status !== 0) { reject(new Error("NoAccessError")) }
-              },
-              onerror = () => reject(new Error("NetworkError")), ontimeout = () => reject(new Error("TimeoutError"));
-            GMxmlhttpRequest({ url, headers, method: "GET", nocache: true, timeout, onload, onerror, ontimeout });
+        void (async function InitEnvironment(navigatorInfo) {
+          const SERVICE_BUS = new ServiceBus(), urlParamCache = new LRUCache(20), { engine, engineVersion, brand, creditEngine, source } = await getBrowserNavigatorInfo(navigatorInfo), IS_REAL_BLINK = creditEngine === "Blink",
+            IS_REAL_GECKO = creditEngine === "Gecko", IS_REAL_WEBKIT = creditEngine === "WebKit", IS_CHEAT_UA = source !== "ext" && (engine !== creditEngine || isOSSpoofed(IS_REAL_GECKO) || (IS_REAL_BLINK && !validateUserAgent())), styleManager = new StyleSheetManager({ attrName: `gb-css-${randomString(8, "all")}` }), safeRunModule = (module, fn) => { Promise.resolve().then(() => fn(SERVICE_BUS)).catch(e => { error(`[Module:${module}]:`, e?.message) }) };
+
+          safeRunModule("defaultData", async bus => {
+            const DEFAULT_COLOR = Object_freeze({ foregroundColor: "#ff1a1a", backgroundColor: "#ffffb8" }), DEFAULT_SEARX = "au.priv.au", INITIAL_CONFIG = Object_freeze({ __proto__: null, [AUTOCHECK]: "", [REMOTEICON]: Object_freeze({ __proto__: null }), [RESULTFILTER]: Object_freeze({ filter: Object_freeze([]), trigger: false }), [VERSION]: "", [CONFIGURE]: Object_freeze({ isAutoUpdate: true, keywordHighlight: false, isHotkey: true, selectedEngine: Object_freeze([1, 2, 3]), localWindow: true, googleJump: true, antiLinkRedirect: true, antiAds: false, customColor: DEFAULT_COLOR, customSearxngHost: DEFAULT_SEARX }) }), dataManager = new DataManager(INITIAL_CONFIG);
+            try { await dataManager.init() } finally { bus.register("DataManager", dataManager); bus.register("DefaultData", Object_freeze({ DEFAULT_COLOR, DEFAULT_SEARX })) }
           });
-        }
 
-        async function fetchAndCacheRemoteIcons(remoteURL) {
-          if (!CUR_WINDOW_TOP) { return } let iconDataURL = null; try {
-            const iconBase64Data = await cache.get(REMOTEICONS);
-            if (!iconBase64Data || setDebuggerMode()) {
-              DEBUG("%cRequest and initialize remote icon data.", "color:#25f"); iconDataURL = await requestRemoteIcon(remoteURL);
-              if (!iconDataURL) { DEBUG("%cRemote icon data initialized failed.", "color:#ff0000"); return }
-              cache.set(REMOTEICONS, iconDataURL, 2592e6); GMsetValue(VERSION, encrypt(def.var.curVersion)); DEBUG("%cRemote icon data initialized successed.", "color:#006400");
-            } else { DEBUG("%cApplied local icon caching data.", "color:#006400"); iconDataURL = iconBase64Data }
-          } catch (e) { ERROR(`FetchAndCacheRemoteIcons: Can't request the icon data.`, e?.message) } return iconDataURL;
-        }
+          const dataManager = await SERVICE_BUS.consume("DataManager"), configure = await dataManager?.get(CONFIGURE) ?? EMPTY_OPTS; NoticeX.styleManager = styleManager;
+          let rootMarkerObserver = null; onPageUnload(() => { SERVICE_BUS.destroy(); rootMarkerObserver?.disconnect(); rootMarkerObserver = null; for (const h of NoticeX._activeHosts) { NoticeX._cleanupHost(h) } }, { onPersisted: !TOP_WIN, once: !TOP_WIN });
+          initRootMarker(); if (await SERVICE_BUS.consume("isRootMarked")) { GMaddMenu(`\ud83d\udea8 ${i18n.t("Redundant")}`, reload); dataManager?.destroy?.(); SERVICE_BUS.destroy(); return }
 
-        void (async function (getUpdateAddress) {
-          const listSite = {
-              baidu: {
-                siteTypeID: 1,
-                siteButtonName: IS_CHN ? "百度一下" : "𝐁𝐚𝐢𝐝𝐮",
-                siteNickName: IS_CHN ? "百度 搜索" : "𝐁𝐚𝐢𝐝𝐮.𝐜𝐨𝐦",
-                siteHostName: "www.baidu.com",
-                webURL: "https://www.baidu.com/s?ie=utf-8&rqlang=cn&wd=",
-                imageURL: "https://image.baidu.com/search/index?tn=baiduimage&ps=1&ie=utf-8&word=",
-                imageType: ["baiduimage", "baiduimagedetail"],
-                splitTypeName: ["tn", "pd"],
-                mainSelector: "#chat-input-main,#ci-main",
-                overrideCss: `a,a em{text-decoration:none!important}:not([class^="page-inner"])>a:not(.${def.notice.linkerror}):hover{text-decoration:underline!important}#form{white-space:nowrap}#u{z-index:1!important}`,
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;z-index:99999;right:var(--right,unset);margin:var(--margin,3px 0)!important;padding:0!important;display:inline-flex;justify-content:center;align-items:flex-start;flex-wrap:nowrap;height:40px}#${def.const.leftButton},#${def.const.rightButton}{margin:0 2px 0 0;height:42px}input{margin:0;height:40px;min-width:95px;border:none;outline:none;color:#fff;font-weight:500;font-size:17px;box-shadow:none;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:0 12px 1px 18px!important;border-radius:10px 0 0 10px;background:var(--background,linear-gradient(315deg,#286aff,#4e6ef2,#7274f9,#9f66ff))}#${def.const.rightButton} input{padding:0 18px 1px 12px!important;border-radius:0 10px 10px 0;background:var(--background,linear-gradient(135deg,#286aff,#4e6ef2,#7274f9,#9f66ff))}#${def.const.leftButton} input:hover{background:linear-gradient(#00000017,#00000017), linear-gradient(90deg,#286aff,#4e6ef2,#7274f9,#9f66ff)}#${def.const.rightButton} input:hover{background:linear-gradient(#00000017,#00000017), linear-gradient(270deg,#286aff,#4e6ef2,#7274f9,#9f66ff)}`,
-                resultListProp: { qs: `#content_left div.c-container:not([tpl="recommend_list"]):not([tpl^="rel-"])`, delay: 10 },
-                keywords: "#wrapper_wrapper em,.c-gap-top-small b",
-                antiRedirectFn: () => {
-                  const selector = `.c-container a[href*='//www.baidu.com/link?url=']`;
-                  deBounce({ fn: parsingAntiRedirect, delay: 20, timer: "baidu_ar" })("Baidu", selector, { useNewTab: true, removeDataSet: true, advancedAnti: true });
-                },
-                antiAdsFn: () => {
-                  const selectors = `#s-hotsearch-wrapper,#s_wrap,#bottom_layer,.result-op[tpl='sp_hot_sale'],.result-op[tpl='b2b_prod'],.result-op.cr-content[tpl^='recommend_list_'],#content_left>div:not([class]):not([style]),div[data-placeid],[id$='_canvas'],div.result.c-container:not([class~='xpath-log']),.imgpage .imglist>li.newfcImgli,.ec_wise_ad,div[class^='result-op'][tpl='right_tabs'][data-click],div[class^='result-op'][tpl='right_links'][data-click],#searchTag,#content_left>div.c-container[tpl="recommend_list"],#con-ar div:is([tpl='interactive'],[tpl="right_recommends_merge"]),div.result-op.cr-content:has([id='ai-accompanies-container']),div.result-molecule[tpl="app/rs"],.hint_right_top:has([tpl='app/hint-chat-entry']),.hint_right_middle:has([tpl='app/hint-head-top']),div.new-pmd:not(.result):has(.c-recommend)`;
-                  deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "baidu_ad", immed: true })({ selectors, siteName: "Baidu", isRemoveNodes: true });
-                }
-              },
-              google: {
-                siteTypeID: 2,
-                siteButtonName: "𝐆𝐨𝐨𝐠𝐥𝐞",
-                siteNickName: IS_CHN ? "𝐆𝐨𝐨𝐠𝐥𝐞 搜索" : "𝐆𝐨𝐨𝐠𝐥𝐞.𝐜𝐨𝐦",
-                siteHostName: "www.google.com",
-                webURL: "https://www.google.com/search?newwindow=1&sca_upv=1&source=hp&q=",
-                imageURL: "https://www.google.com/search?newwindow=1&sca_upv=1&source=lnms&udm=2&sa=X&q=",
-                imageType: ["2"],
-                splitTypeName: "udm",
-                mainSelector: "form div.RNNXgb",
-                overrideCss: `#pnnext>span:nth-child(2){clear:left}`,
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;z-index:99999;display:inline-flex;margin:-1px 5px 0 -3px;justify-content:center;align-items:center;flex-wrap:nowrap}.ACRAdd{border-left:1px solid #dadce0;height:65%;padding:0 10px 0 0}#${def.const.leftButton},#${def.const.leftButton}{display:inline-block;margin:0 2px 0 0}input{margin:0;height:40px;min-width:90px;border:0;background:#0b57d0;color:#fff;box-shadow:0 0 2px #00000059;font-weight:500;font-size:16px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:0 12px 1px 18px;border-radius:24px 0 0 24px}#${def.const.rightButton} input{padding:0 18px 1px 12px;border-radius:0 24px 24px 0}input:hover{opacity:.88}:host(.${def.const.scrollspan}){min-height:24px!important}.${def.const.scrollbars}{display:inline-block;margin:0;padding-bottom:0!important;height:24px!important;font-size:12px!important}`,
-                darkModeCss: `:host(.${def.const.darkmode}) input{background:#c2e7ff;color:#001d35}:host(.${def.const.darkmode}) .ACRAdd{border-left:1px solid #f8f9fa40}:host(.${def.const.darkmode}) input:hover{opacity:.85}}`,
-                resultListProp: { qs: `div.MjjYud div.Ww4FFb.vt6azd[data-hveid^="C"][data-hveid$="AA"]:not(:has(div[jscontroller="TvBckd"]))`, delay: 10 },
-                keywords: ".aCOpRe em,.aCOpRe a em,.yXK7lf em,.yXK7lf a em,.st em,.st a em,.c2xzTb b,em.qkunPe",
-                antiRedirectFn: () => {
-                  if (!def.var.google) { def.var.google = true; parsingAntiRedirectForGoogle('a[href*="/goto?url="]', { useNewTab: true, forceNewTab: true, advancedAnti: true }) }
-                  const selector = `#rcnt div[data-hveid^='C'][data-hveid$='AA'] :not(h3.ob5Hkd,.d0fCJc)>a:not(.ngTNl,.oRJe3d,.k8XOCe,[jsname='ZWuC2'],.fl,#pnprev,#pnnext)`;
-                  deBounce({ fn: parsingAntiRedirect, delay: 30, timer: "google_ar" })("Google", selector, { useNewTab: true, cleanAttr: ["ping"], removeDataSet: true });
-                },
-                antiAdsFn: () => {
-                  const selectors = `div[aria-label='\u5e7f\u544a'],div[aria-label='Ads' i],#bottomads,#tvcap`;
-                  deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "google_ad", immed: true })({ selectors, siteName: "Google" });
-                }
-              },
-              bing: {
-                siteTypeID: 3,
-                siteButtonName: "𝐁𝐢𝐧𝐠 ®",
-                siteNickName: IS_CHN ? "𝐁𝐢𝐧𝐠 搜索" : "𝐁𝐢𝐧𝐠.𝐜𝐨𝐦",
-                siteHostName: "www.bing.com",
-                webURL: "https://www.bing.com/search?qs=n&form=QBRE&sp=-1&lq=0&pq=&sc=0-0&hta=off&q=",
-                imageURL: "https://www.bing.com/images/search?qs=n&form=QBILPG&sp=-1&lq=0&sc=0-0&hta=off&first=1&q=",
-                imageType: ["images"],
-                splitTypeName: { split: "/", index: 1 },
-                mainSelector: `.b_searchboxForm>input[type="hidden"][name="form"]`,
-                overrideCss:
-                `html{overflow-x:auto}.${def.const.scrollbarsV2}\\.width{width:max-content!important;z-index:999!important}@media (max-width:1363px){body{--searchbox_minwidth:436px}#sa_requery{margin:15px;border-top:0.5px dashed #ccc}.hasmic.hassbi .b_searchbox,.hasmic .b_searchbox{max-width:436px}.sa_as>:is(#sa_ul,#sa_requery){width:100%!important}}.hasmic.hassbi .b_searchboxForm.as_rsform.as_show .b_searchbox,.hasmic .b_searchboxForm.as_rsform .b_searchbox,#b_header .hasmic.hassbi .b_searchboxForm.as_rsform .b_searchbox.b_softkey,#b_header .hasmic .b_searchboxForm.as_rsform .b_searchbox.b_softkey{width:var(--searchbox_minwidth,638px)}` +
-                `#b_content{--smtc-ctrl-link-foreground-brand-rest:#3c3c3c}a,#b_content :is(.b_slidebar h2 a,.b_gwaDlTitle,#b_context .mediumCardTitle,main .b_tranthis,.nslist_card_title,.nscardlite_title,.nscardcal_title,.product-card-info--title,#b_results :is(li a.feedback-binded,li.b_vtl_deeplinks>a,li:not(:has(.b_loccardans)) :not(.b_rc_gb_sub_title,.mmtitle,#mt_tleWrp h2,#ns_mag_ht h2,.b_rcGbMod,.b_paractl)>a:not(.iacf_head,.vsb_tr_t,.b_wikiGbModHero,.wiki_seemore,.gs_mdlink,[role='button'],:has(.b_dynamicMrsSuggestionText),.acf_p_title,#imc_pbtn),.b_no a,.na_t,.l_ecrd_txt_gl>h2,.b_RichCardAnswerV2 .b_paractl>a)){color:#2440b3}#b_content #b_results .product-card-info--title{color:#2440b3!important}a:visited,#b_content :is(.b_slidebar h2 a,.b_gwaDlTitle,#b_context .mediumCardTitle,main .b_tranthis,.nslist_card_title,.nscardlite_title,.nscardcal_title,.product-card-info--title,#b_results :is(li a.feedback-binded,li.b_vtl_deeplinks>a,li:not(:has(.b_loccardans)) :not(.b_rc_gb_sub_title,.mmtitle,#mt_tleWrp h2,#ns_mag_ht h2,.b_rcGbMod,.b_paractl)>a:not(.iacf_head,.vsb_tr_t,.b_wikiGbModHero,.wiki_seemore,.gs_mdlink,[role='button'],:has(.b_dynamicMrsSuggestionText),.acf_p_title,#imc_pbtn),.b_no a,.na_t,.l_ecrd_txt_gl>h2,.b_RichCardAnswerV2 .b_paractl>a)):visited{color:#4007a2}#b_content #b_results li :is(h2>a,h3>a).${def.const.visited}{color:#4007a2!important}` +
-                `.b_dark #b_content{--smtc-ctrl-link-foreground-brand-rest:#d2d0ce;--alinkcol:#a2b7f4}.b_dark a,.b_dark #b_content :is(.b_slidebar h2 a,.b_gwaDlTitle,#b_context .mediumCardTitle,main .b_tranthis,.nslist_card_title,.nscardlite_title,.nscardcal_title,.product-card-info--title,#b_results :is(li a.feedback-binded,li.b_vtl_deeplinks>a,li:not(:has(.b_loccardans)) :not(.b_rc_gb_sub_title,.mmtitle,#mt_tleWrp h2,#ns_mag_ht h2,.b_rcGbMod,.b_paractl)>a:not(.iacf_head,.vsb_tr_t,.b_wikiGbModHero,.wiki_seemore,.gs_mdlink,[role='button'],:has(.b_dynamicMrsSuggestionText),.acf_p_title,#imc_pbtn),.b_no a,.na_t,.l_ecrd_txt_gl>h2,.b_RichCardAnswerV2 .b_paractl>a)){color:#a2b7f4}.b_dark #b_content #b_results .product-card-info--title{color:#a2b7f4!important}.b_dark a:visited,.b_dark #b_content :is(.b_slidebar h2 a,.b_gwaDlTitle,#b_context .mediumCardTitle,main .b_tranthis,.nslist_card_title,.nscardlite_title,.nscardcal_title,.product-card-info--title,#b_results :is(li a.feedback-binded,li.b_vtl_deeplinks>a,li:not(:has(.b_loccardans)) :not(.b_rc_gb_sub_title,.mmtitle,#mt_tleWrp h2,#ns_mag_ht h2,.b_rcGbMod,.b_paractl)>a:not(.iacf_head,.vsb_tr_t,.b_wikiGbModHero,.wiki_seemore,.gs_mdlink,[role='button'],:has(.b_dynamicMrsSuggestionText),.acf_p_title,#imc_pbtn),.b_no a,.na_t,.l_ecrd_txt_gl>h2,.b_RichCardAnswerV2 .b_paractl>a)):visited{color:#7b7fec}.b_dark #b_content #b_results li :is(h2>a,h3>a).${def.const.visited}{color:#7b7fec!important}`,
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;z-index:6;display:inline-flex;margin:var(--margin,4px 0 0 0);padding:0 4px 0 6px;width:auto;height:38px;min-width:180px;vertical-align:top;justify-content:center;align-items:center;flex-wrap:nowrap}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0 1px 0 0}input{box-sizing:border-box;height:38px;min-width:90px;border:1px solid #174ae4;background-color:#f7faff;color:#174ae4;font-weight:500;font-size:16px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{margin:0;padding:0 12px 1px 18px;border-radius:24px 0 0 24px}#${def.const.rightButton} input{margin:0;padding:0 18px 1px 12px;border-radius:0 24px 24px 0}:host(.${def.const.scrollspan}){margin:0!important;padding:4px 3px 0 8px!important;max-height:30px;vertical-align:top!important}.${def.const.scrollbars}{margin:0!important;padding:0 12px!important;max-height:30px;border-radius:4px!important;vertical-align:top!important}.${def.const.scrollbarsV2}{margin:0 0 0 1px!important;height:34px!important;border-radius:6px!important;padding:0 12px!important}input:hover{background:#f0f3f6;box-shadow:0 0 4px #174ae4;transition:background .1s linear,box-shadow .2s linear}`,
-                darkModeCss: `:host(.${def.const.darkmode}) input{border:1px solid #a2b7f4;background:transparent;color:#a2b7f4}:host(.${def.const.darkmode}) input:hover{background:#a2b7f4;color:#333}`,
-                resultListProp: {
-                  qs: `#b_results li.b_algo:not(.b_algoBorder,.b_topborder),#b_results li.b_vidAns .mmlist>div[id],#b_results li.b_mop .b_slidebar>div.slide,#b_topw li.b_ans,aside ol#b_context li.b_algo,#b_results li.b_ans.b_top:has(#richdev_ans)`,
-                  delay: 10
-                },
-                keywords:
-                Number(getUrlParam("ensearch")) || Number(gbCookies.getItem("ENSEARCH")?.match(/[=](\d)/)?.[1])
-                  ? "strong,.b_no h4,.b_strong,.b_ad .b_adlabel strong,.cbl"
-                  : ".sb_adTA .b_adTopIcon_domain .b_icondomian strong,.sb_adTA .b_adTopIcon_container .b_attribution strong,.sb_adTA .sb_adTextInfo .sb_TextCTA .sb_DispAndDesc strong,#b_context .b_ans strong,.sp_requery strong,.sp_recourse strong,.sb_adTA_title_link_cn strong,.b_ad .ad_esltitle ~ div strong,h2 strong,#b_results .b_algo p strong,.b_caption p strong,.b_caption .b_ad_description strong,.b_snippetBigText strong,.recommendationsTableTitle + .b_slideexp strong,.recommendationsTableTitle + table strong,.recommendationsTableTitle + ul strong,.pageRecoContainer .b_module_expansion_control strong,.pageRecoContainer .b_title > strong,.b_rs strong,#dict_ans strong,.b_listnav > .b_ans_stamp > strong,#b_content #ans_nws .na_cnt strong,.b_vidAns strong,.adltwrnmsg strong,.sb_adTA .b_adTopIcon_domain .b_icondomian strong,.b_ad .ad_esltitle~div strong,.recommendationsTableTitle+.b_slideexp strong,.recommendationsTableTitle+table strong,.recommendationsTableTitle+ul strong,.pageRecoContainer .b_title>strong,.b_listnav>.b_ans_stamp>strong",
-                antiRedirectFn: () => {
-                  const checkAllRegionsRedirection = () => {
-                    parsingAntiRedirect("Bing", "#b_results li:not(.b_pag) a:not([role='button'],.b_widePag):not([href*='.bing.com/ck/a?'])", { useNewTab: true });
-                    parsingAntiRedirect("Bing", ".b_scopebar li:is(#b-scopeListItem-conv,#b-scopeListItem-local)>a:not([href*='.bing.com/ck/a?'])", { useNewTab: true });
-                    parsingAntiRedirect("Bing", ".b_scopebar li:not(#b-scopeListItem-local,#b-scopeListItem-conv)>a:not([href*='.bing.com/ck/a?'])", { forceSelf: true });
-                    parsingAntiRedirect("Bing", "#b_content a[href*='.bing.com/ck/a?'][role='button']", { advancedAnti: true, cleanAttr: ["h"] });
-                    parsingAntiRedirect("Bing", "#b_content a[href*='.bing.com/ck/a?']:not([role='button'])", { useNewTab: true, forceNewTab: true, advancedAnti: true });
-                    parsingAntiRedirect("Bing", ".b_scopebar li:is(#b-scopeListItem-conv,#b-scopeListItem-local)>a[href*='.bing.com/ck/a?']", { useNewTab: true, advancedAnti: true });
-                    parsingAntiRedirect("Bing", ".b_scopebar li:not(#b-scopeListItem-conv,#b-scopeListItem-local)>a[href*='.bing.com/ck/a?']", { forceSelf: true, advancedAnti: true });
-                  };
-                  deBounce({ fn: checkAllRegionsRedirection, delay: 20, timer: "bing_ar" })();
-                },
-                antiAdsFn: () => {
-                  const selectors = `li.b_ans>div.wpt_bc_container,li.b_ans>#relatedSearchesLGWContainer,li.b_ans>.b_rs,#b_topw:has(li.b_ad),#b_pole,#b_content .b_underSearchbox,#b_header>div[id^="bnp."][data-vertical],#b_context li.b_ans .b_spa_adblock,.ad_sc,.b_adBottom,.b_adLastChild,.b_adPATitleBlock,.b_spa_adblock,.mapsTextAds,.pa_sb,.productAd,[id$="adsMvCarousel"],a[href*="/aclick?ld="],div.pagereco_anim,#inline_rs,#ev_talkbox_wrapper,#b_content>main[aria-label]>#b_ims_bza_pole,.shop_page .br-poleoffcarousel,#b_content>div#pole>div[class="ra_car_block ra_pole"]>div.ra_car_container,#pole>.productAd[data-ad-carousel],.b_adPATitleBlock+div,a.sb_meta[href^="http://advertise.bingads.microsoft.com"],.promotion-panel-inner,.ins_exp.vsp,li[class="b_algo"]:has(.b_attribution[data-partnertag] + p[class]),.b_ans:has([class^="xm_"][class*="_ansCont"]),.b_inline_ajax_rs,div[id^="bnp.nid"][data-viewname="VerticalHeaderFlyout"]`;
-                  deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "bing_ad", immed: true })({ selectors, siteName: "Bing" });
-                }
-              },
-              duckduckgo: {
-                siteTypeID: 4,
-                siteButtonName: "𝐃𝐮𝐜𝐤𝐝𝐮𝐜𝐤𝐠𝐨",
-                siteNickName: IS_CHN ? "𝐃𝐮𝐜𝐤𝐝𝐮𝐜𝐤𝐠𝐨 搜索" : "𝐃𝐮𝐜𝐤𝐝𝐮𝐜𝐤𝐠𝐨",
-                siteHostName: "duckduckgo.com",
-                webURL: "https://duckduckgo.com/?k1=-1&kl=wt-wt&kd=-1&ko=1&kn=1&kp=-2&t=h_&ia=web&q=",
-                imageURL: "https://duckduckgo.com/?k1=-1&kl=wt-wt&kd=-1&ko=s&kn=1&kp=-2&t=h_&iax=images&ia=images&q=",
-                imageType: ["images"],
-                splitTypeName: "ia",
-                mainSelector: "#search_form",
-                buttonCssText: `:host(#${def.const.rndButtonID}){box-sizing:border-box;position:absolute;top:0;right:var(--right,unset);z-index:99999;display:inline-flex;height:42px;justify-content:center;align-items:center;flex-wrap:nowrap}#${def.const.leftButton},#${def.const.rightButton}{box-sizing:border-box;margin:0 3px 0 0;padding:2px 0;height:40px}input{box-sizing:border-box;margin:0;height:42px;min-width:100px;border:none;background:var(--ds-surface-tertiary);box-shadow:0 10px 20px 0 rgba(0,0,0,.02),0 2px 6px 0 rgba(0,0,0,.06),0 0 0 1px rgba(0,0,0,.08);color:var(--theme-col-txt-button-secondary);vertical-align:top;font-weight:500;font-size:18px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:0 10px 1px 15px;border-radius:26px 0 0 26px}#${def.const.rightButton} input{padding:0 15px 1px 10px;border-radius:0 26px 26px 0}input:hover{background-color:var(--ds-accent-primary);color:var(--sds-color-text-on-color)}`,
-                resultListProp: {
-                  qs: `ol.react-results--main>li[data-layout="organic"],ol.react-results--main>li[data-layout="videos"] div.module--carousel__item,ol.react-results--main>li:has(div[data-react-module-id="about"])`,
-                  delay: 10
-                },
-                keywords: "strong, b",
-                antiRedirectFn: null,
-                antiAdsFn: () => {
-                  const selectors = `.footer,.react-results--main>li[data-layout="related_searches"]>div[class]`;
-                  deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "ddg_ad", immed: true })({ selectors, siteName: "Duckduckgo", isRemoveNodes: true });
-                }
-              },
-              sogou: {
-                siteTypeID: 5,
-                siteButtonName: IS_CHN ? "搜狗搜索" : "𝐒𝐨𝐠𝐨𝐮",
-                siteNickName: IS_CHN ? "搜狗 搜索" : "𝐒𝐨𝐠𝐨𝐮.𝐜𝐨𝐦",
-                siteHostName: "www.sogou.com",
-                webURL: "https://www.sogou.com/web?query=",
-                imageURL: "https://pic.sogou.com/pics?query=",
-                imageType: ["pics", "d", "v"],
-                splitTypeName: { split: "/", index: 1 },
-                mainSelector: `input#searchBtn,input[type='submit']:is(.search-btn,.sbtn1),form[role="search"]>div>div[data-image-drop-target="header"]`,
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:var(--position,absolute);top:0;right:var(--right,unset);z-index:99999;display:inline-flex;margin:0;padding:0;width:auto;height:34px;cursor:pointer;-webkit-appearance:none;opacity:var(--opacity,0);justify-content:center;align-items:center;flex-wrap:nowrap}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0 3px 0 0;height:34px}input{margin:0;padding:0 18px 1px 18px;height:38px;min-width:100px;border:1px solid #222;border-radius:12px;background:#f5f5f5;color:#000;font-weight:500;font-size:15px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}input:hover{background:#e9f2ff;color:#205aef}.${def.notice.random}_images{margin-top:-1px;height:34px!important;border:1px solid #ababab!important;border-radius:3px!important;background:##fafafa!important}.${def.notice.random}_weixin{margin-top:2px;height:50px!important;padding:0 18px;border:1px solid var(--border-search-input)!important;border-radius:26px!important;background:var(--color-yb-elevated)!important;color:var(--text-primary)!important;font-size:16px!important}.${def.notice.random}_weixin:hover{background:var(--color-yb-container-3-hover)!important}`,
-                resultListProp: { qs: `div.results div.vrwrap,div.results div.rb`, delay: 10 },
-                keywords: "#wrapper em",
-                antiRedirectFn: () =>
-                  deBounce({ fn: parsingAntiRedirect, delay: 20, timer: "sogou_ar" })("Sogou", "#wrapper a[href^='/link?url=']:not([uigs])", { useNewTab: true, advancedAnti: true }),
-                antiAdsFn: () => {
-                  const selectors = `#biz_tip_box_tuiguang_float,.pz_pc_new_container,.share-wrap,.sponsored,.tgad-box,[class~="ext_query"][id*="sq_ext_"],div.top-better-hintBox,#right>div.rvr-model:not([tpl]),.results .reactResult,.results div.vrwrap.middle-better-hintBox,#right>.reactResult,#searchBtn2[value="\u5168\u7f51\u641c\u7d22"],div.result_list.click-better-sugg`;
-                  deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "sogou_ad", immed: true })({ selectors, siteName: "Sogou", isRemoveNodes: true });
-                }
-              },
-              qwant: {
-                siteTypeID: 6,
-                siteButtonName: "𝐐𝐰𝐚𝐧𝐭",
-                siteNickName: IS_CHN ? "𝐐𝐰𝐚𝐧𝐭 搜索" : "𝐐𝐰𝐚𝐧𝐭.𝐜𝐨𝐦",
-                siteHostName: "www.qwant.com",
-                webURL: "https://www.qwant.com/?locale=en_AU&t=web&b=1&q=",
-                imageURL: "https://www.qwant.com/?locale=en_AU&t=images&b=1&q=",
-                imageType: ["images"],
-                splitTypeName: "t",
-                mainSelector: "form[data-testid='mainSearchBar']",
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:0;right:var(--right,unset);z-index:99999;display:inline-flex;height:48px;justify-content:center;align-items:center;flex-wrap:nowrap}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0 3px 0 0;height:48px}input{box-sizing:content-box;margin:1px 0;height:48px;min-width:70px;outline:none;border:none;box-shadow:var(--shadow-searchbar-elevation);transition:box-shadow var(--motion-duration-200) var(--motion-ease),color var(--motion-duration-300) var(--motion-ease),background-color var(--motion-duration-300) var(--motion-ease);background-color:var(--color-elevation-surface-elevation);color:var(--color-text-primary);vertical-align:top;font-weight:500;font-size:16px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:0 12px 1px 18px!important;border-radius:var(--border-radius-300) 0 0 var(--border-radius-300)}#${def.const.rightButton} input{padding:0 18px 1px 12px!important;border-radius:0 var(--border-radius-300) var(--border-radius-300) 0}input:hover{background-image:var(--gradient-background-primary);color:#fefefe}`,
-                resultListProp: { qs: `div[data-testid="containerWeb"] div[data-testid="sectionWeb"]>div>div,.is-sidebar>div>div div[style="display: block;"]`, delay: 50 },
-                keywords: "mark",
-                antiRedirectFn: null,
-                antiAdsFn: () => {
-                  const selectors = `div[data-testid="containerWeb"] section div[style="display: block;"]:has([data-testid="aserpok"]),.is-sidebar>div>div:has([data-testid="aserpok"]),[data-testid="containerWeb"] section>div>div:last-child`;
-                  deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "qwant_ad", immed: true })({ selectors, siteName: "Qwant" });
-                }
-              },
-              yandex: {
-                siteTypeID: 7,
-                siteButtonName: "𝐘𝐚𝐧𝐝𝐞𝐱",
-                siteNickName: IS_CHN ? "𝐘𝐚𝐧𝐝𝐞𝐱 搜索" : "𝐘𝐚𝐧𝐝𝐞𝐱.𝐜𝐨𝐦",
-                siteHostName: "yandex.com",
-                webURL: `https://yandex.${navigator.language === "ru" ? "ru" : "com"}/search/?text=`,
-                imageURL: `https://yandex.${navigator.language === "ru" ? "ru" : "com"}/images/search?from=tabbar&family=no&text=`,
-                imageType: ["images"],
-                splitTypeName: { split: "/", index: 1 },
-                mainSelector: "header form.HeaderForm",
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;z-index:99999;display:inline-flex;margin:0 5px 0 -10px;padding:0;width:auto;height:52px;cursor:pointer;justify-content:center;align-items:center;flex-wrap:nowrap}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0 1px 0 0;height:52px}input{height:52px;min-width:110px;border:none;box-shadow:0 0 0 2px inset var(--depot-color-header-form-border);background:transparent;color:var(--depot-color-text-primary);font-weight:500;font-size:18px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:0 12px 1px 18px;border-radius:28px 0 0 28px;}#${def.const.rightButton} input{padding:0 18px 1px 12px;border-radius:0 28px 28px 0}input:hover{background:var(--depot-color-control-secondary);color:var(--depot-color-link-hovered)}`,
-                darkModeCss: `:host(.${def.const.darkmode}) input{color:var(--depot-color-text-quaternary);box-shadow:0 0 0 2px inset var(--depot-color-header-form-border)}:host(.${def.const.darkmode}) input:hover{color:var(--depot-color-link-hovered);background:var(--depot-color-control-secondary)}`,
-                resultListProp: { qs: "#search-result>li[data-fast]", delay: 10 },
-                keywords: ".OrganicTitleContentSpan b,.OrganicTextContentSpan b",
-                antiRedirectFn: () => deBounce({ fn: parsingAntiRedirect, delay: 20, timer: "yandex_ar" })("Yandex", "#search-result>li.serp-item a", { useNewTab: true, removeDataSet: true }),
-                antiAdsFn: () => {
-                  const selectors = `#distr-pcode-container>div,div.HeaderDesktopActions-Distribution.HeaderDesktopActions-Item,div[tabindex][class*='location_right-bottom'],span.distr-nav,div.market-cart,.SerpListFeature :is(.DirectInlineContainer,.Skeleton_type_ad_search),div[id*='-cross-page-']`;
-                  deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "yandex_ad", immed: true })({ selectors, siteName: "Yandex", isRemoveNodes: true });
-                }
-              },
-              so360: {
-                siteTypeID: 8,
-                siteButtonName: IS_CHN ? "𝟑𝟔𝟎搜索" : "𝟑𝟔𝟎𝐬𝐨",
-                siteNickName: IS_CHN ? "𝟑𝟔𝟎 搜索" : "𝐰𝐰𝐰.𝐬𝐨.𝐜𝐨𝐦",
-                siteHostName: "www.so.com",
-                webURL: "https://www.so.com/s?ie=utf-8&q=",
-                imageURL: "https://image.so.com/i?q=",
-                imageType: ["i"],
-                splitTypeName: { split: "/", index: 1 },
-                mainSelector: "#ai-textarea-form,button[type='submit'][class~='so-search__button']",
-                overrideCss: `#hd-rtools{z-index:199!important}`,
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;display:inline-flex;z-index:99999;margin:var(--margin,0 0 0 5px);padding:0;width:auto;height:40px;cursor:pointer;justify-content:center;align-items:center;flex-wrap:nowrap;vertical-align:top;left:var(--left,0)}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;padding:0 2px 0 0;height:40px}input{margin:0;padding:0 18px 1px 18px;height:40px;min-width:100px;border:var(--border,1px solid #0fb264);background:var(--background,#0fb264);color:#fff;font-weight:500;font-size:16px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;vertical-align:top;cursor:pointer}#${def.const.leftButton} input{border-radius:8px 0 0 8px;}#${def.const.rightButton} input{border-radius:0 8px 8px 0}input:hover{box-shadow: 0 1px 2px #0000001a;background:#2dc471}`,
-                resultListProp: { qs: `ul.result>li.res-list`, delay: 10 },
-                keywords: "em,#mohe-newdict_dict .mh-exsentence b",
-                antiRedirectFn: () => {
-                  const selector = ".res-list a[href*='//www.so.com/link?m=']";
-                  deBounce({ fn: parsingAntiRedirect, delay: 20, timer: "so360_ar" })("So360", selector, { useNewTab: true, cleanAttr: ["e_href", "data-res"], advancedAnti: true });
-                },
-                antiAdsFn: () => {
-                  const selectors = `#so_bd-ad,#e_idea_pp,#righttop_box,[id^='mohe-360pic_ext--'],.res-mediav,.map_business_con,.lianmeng-ad,.res-mediav-right,.atom-adv,.e-buss,.spread,ul[data-so-biz-monitor-so-display],.related_query li.cm,ul>div.inline-recommend,div#so_top,div#so-activity-entry,div.mh-relate-text,.section li[data-id^="related_query_init_"],#mohe-know_side_nlp,#rs-top>dd.rs-top`;
-                  deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "so360_ad", immed: true })({ selectors, siteName: "So360", isRemoveNodes: true });
-                }
-              },
-              toutiao: {
-                siteTypeID: 9,
-                siteButtonName: IS_CHN ? "搜头条" : "𝐓𝐨𝐮𝐭𝐢𝐚𝐨",
-                siteNickName: IS_CHN ? "头条 搜索" : "𝐬𝐨.𝐭𝐨𝐮𝐭𝐢𝐚𝐨.𝐜𝐨𝐦",
-                siteHostName: "so.toutiao.com",
-                webURL: "https://so.toutiao.com/search?dvpf=pc&keyword=",
-                imageURL: "https://so.toutiao.com/search?dvpf=pc&pd=atlas&from=gallery&keyword=",
-                imageType: ["atlas"],
-                splitTypeName: "pd",
-                mainSelector: "div[class^='search'][data-log-click]",
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;display:inline-flex;top:-1px;right:var(--right,unset);z-index:99999;margin:0;padding:0;width:auto;height:44px;cursor:pointer;justify-content:center;align-items:center;flex-wrap:nowrap;opacity:var(--opacity,0)}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0 2px 0 0;height:44px}input{margin:0;height:44px;min-width:100px;border:1px solid transparent;background:#f04142;color:#fff;vertical-align:top;font-weight:500;font-size:17px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:0 10px 1px 15px;border-radius:8px 0 0 8px}#${def.const.rightButton} input{padding:0 15px 1px 10px;border-radius:0 8px 8px 0}input:hover{background-color:#f04142b3;color:#fff}`,
-                resultListProp: { qs: `div.s-result-list:not(.pd-video)>div.result-content[data-i]`, delay: 10 },
-                keywords: "em",
-                antiRedirectFn: () =>
-                  deBounce({ fn: parsingAntiRedirect, delay: 20, timer: "toutiao_ar" })("Toutiao", ".main a[href*='/search/jump?url=']", { useNewTab: true, advancedAnti: true }),
-                antiAdsFn: null
-              },
-              kaifa: {
-                siteTypeID: 10,
-                siteButtonName: IS_CHN ? "百度开发者" : "𝐃𝐞𝐯.𝐁𝐚𝐢𝐝𝐮",
-                siteNickName: IS_CHN ? "百度开发者 搜索" : "𝐃𝐞𝐯.𝐁𝐚𝐢𝐝𝐮",
-                siteHostName: "kaifa.baidu.com",
-                webURL: "https://kaifa.baidu.com/searchPage?module=SEARCH&wd=",
-                imageURL: "https://kaifa.baidu.com/searchPage?module=SUG&wd=",
-                imageType: [null],
-                splitTypeName: "",
-                mainSelector: "div#search-box-container .ant-input-group-addon",
-                overrideCss: `.ant-input-group-addon{background:transparent!important}`,
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;left:5px;z-index:99999;display:inline-flex;margin:0;height:40px;vertical-align:top;justify-content:center;align-items:center;flex-wrap:nowrap}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0 1px 0 0;height:40px}input{margin:0;height:40px;min-width:90px;border:1px solid var(--ee-brand-6);background:var(--ee-brand-6);color:#fff;vertical-align:top;font-weight:500;font-size:16px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:0 12px 1px 18px;border-radius:10px 0 0 10px}#${def.const.rightButton} input{padding:0 18px 1px 12px;border-radius:0 10px 10px 0}input:hover{border:1px solid var(--ee-brand-5);background:var(--ee-brand-5)}`,
-                resultListProp: { qs: `ul.ant-list-items>li.ant-list-item`, delay: 10 },
-                keywords: "mark",
-                antiRedirectFn: null,
-                antiAdsFn: () => deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "kaifa_ad", immed: true })({ selectors: `#reward-entry`, siteName: "Kaifa", isRemoveNodes: true })
-              },
-              ecosia: {
-                siteTypeID: 11,
-                siteButtonName: "𝐄𝐜𝐨𝐬𝐢𝐚",
-                siteNickName: IS_CHN ? "𝐄𝐜𝐨𝐬𝐢𝐚 搜索" : "𝐄𝐜𝐨𝐬𝐢𝐚.𝐨𝐫𝐠",
-                siteHostName: "www.ecosia.org",
-                webURL: "https://www.ecosia.org/search?method=index&q=",
-                imageURL: "https://www.ecosia.org/images?q=",
-                imageType: ["images"],
-                splitTypeName: { split: "/", index: 1 },
-                mainSelector: "form[role='search'][class~='search-form'][data-test-id='main-header-search-form']",
-                overrideCss: `.mainline__result-wrapper{visibility:visible!important}`,
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;z-index:99999;display:inline-flex;margin:0;height:40px;justify-content:center;align-items:center;flex-wrap:nowrap}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0 1px 0 0;height:40px}input{margin:0;height:40px;min-width:100px;border:1px solid var(--color-form-border-default);background:var(--color-background-primary);box-shadow:0 1px 2px #1a1a1a2e,0 0 8px #1a1a1a0f;color:var(--color-brand-primary);vertical-align:top;font-weight:500;font-size:16px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:0 12px 1px 18px;border-radius:20px 0 0 20px;}#${def.const.rightButton} input{padding:0 18px 1px 12px;border-radius:0 20px 20px 0}input:hover{border:1px solid varvar(--color-button-background-featured-hover);background:var(--color-button-background-featured-hover);color:var(--color-button-content-secondary-static)}`,
-                resultListProp: { qs: `.mainline__content>div>div.mainline__result-wrapper,aside>article[position="sidebar"]`, delay: 150 },
-                keywords: null,
-                antiRedirectFn: null,
-                antiAdsFn: () => {
-                  const selectors = `div[data-test-id="sidebar-onboarding"][href],div.main-header__install-cta,div.main-footer-visual__cards,div.personal-counter__tooltip,div.cookie-wrapper,div.mainline__footer>a[data-test-id='chat-entry'],[data-test-id="mainline-result-ad"],div.related-queries__bottom[data-test-id="web-related-queries"]`;
-                  deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "ecosia_ad", immed: true })({ selectors, siteName: "Ecosia" });
-                }
-              },
-              yahoo: {
-                siteTypeID: 12,
-                siteButtonName: "𝐘𝐚𝐡𝐨𝐨",
-                siteNickName: IS_CHN ? "𝐘𝐚𝐡𝐨𝐨 搜索" : "𝐬𝐞𝐚𝐫𝐜𝐡.𝐘𝐚𝐡𝐨𝐨",
-                siteHostName: "search.yahoo.com",
-                webURL: "https://search.yahoo.com/search?p=",
-                imageURL: "https://images.search.yahoo.com/search/images?p=",
-                imageType: ["images"],
-                splitTypeName: () => CUR_HOST_NAME.split(".").slice(-4, -3)[0],
-                mainSelector: "#hd div.sbx form#search_p,.clr>.sbx>form#sf",
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:0;right:var(--right,unset);z-index:99999;display:inline-flex;margin:0 0 0 10px;width:max-content;height:var(--height,52px);justify-content:center;align-items:center;flex-wrap:nowrap}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0 1px 0 0;height:var(--height,52px)}input{box-sizing:content-box;margin:0;height:var(--height,52px);min-width:70px;border:none;background:#7e1fff;color:#fff;vertical-align:top;font-weight:500;font-size:18px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:0 12px 1px 18px;border-radius:100px 0 0 100px;}#${def.const.rightButton} input{padding:0 18px 1px 12px;border-radius:0 100px 100px 0}input:hover{border:none;background:#6001d2;color:#fff}`,
-                resultListProp: { qs: `#web>ol>li`, delay: 10 },
-                keywords: "strong",
-                antiRedirectFn: () => {
-                  const selector = `#main a:is([href^='https://r.search.yahoo.com/_ylt='],[href^='https://images.search.yahoo.com/search/images;_ylt='],[href^='https://video.search.yahoo.com/search/video;_ylt='])`;
-                  deBounce({ fn: parsingAntiRedirect, delay: 20, timer: "yahoo_ar" })("Yahoo", selector, { useNewTab: true, advancedAnti: true });
-                },
-                antiAdsFn: () => {
-                  const selectors = `#main ol.searchCenterBottomAds,#main ol.searchCenterTopAds`;
-                  deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "yahoo_ad", immed: true })({ selectors, siteName: "Yahoo" });
-                }
-              },
-              info: {
-                siteTypeID: 13,
-                siteButtonName: "𝐈𝐧𝐟𝐨 ®",
-                siteNickName: IS_CHN ? "𝐈𝐧𝐟𝐨 搜索" : "𝐈𝐧𝐟𝐨.𝐜𝐨𝐦",
-                siteHostName: "www.info.com",
-                webURL: `https://www.info.com/serp?q=`,
-                imageURL: `https://www.info.com/serp?qc=images&q=`,
-                imageType: ["images"],
-                splitTypeName: "qc",
-                mainSelector: "form#search button.search-form__button",
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;z-index:99999;display:inline-flex;margin:2px 0 0 5px;padding:0;height:40px;justify-content:center;align-items:center;flex-wrap:nowrap}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0 3px 0 0;height:40px}input{margin:1px 0;height:38px;min-width:90px;border:0 solid transparent;background:#f9f9f9;box-shadow:0 0 2px #a4a5bb;color:#136ad5;font-weight:500;font-size:16px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:0 16px 1px 20px;border-radius:30px 0 0 30px}#${def.const.rightButton} input{padding:0 20px 1px 16px;border-radius: 0 30px 30px 0}input:hover{background:#fff;color:#111}`,
-                resultListProp: { qs: `.web-google>div.web-google__result`, delay: 1e2 },
-                keywords: ``,
-                antiRedirectFn: null,
-                antiAdsFn: null
-              },
-              startpage: {
-                siteTypeID: 14,
-                siteButtonName: "𝐒𝐭𝐚𝐫𝐭𝐩𝐚𝐠𝐞",
-                siteNickName: IS_CHN ? "𝐒𝐭𝐚𝐫𝐭𝐩𝐚𝐠𝐞 搜索" : "𝐒𝐭𝐚𝐫𝐭𝐩𝐚𝐠𝐞.𝐜𝐨𝐦",
-                siteHostName: "www.startpage.com",
-                webURL: `https://www.startpage.com/sp/search?t=device&segment=startpage.${brand.toLowerCase()}&cat=web&query=`,
-                imageURL: `https://www.startpage.com/sp/search?t=device&segment=startpage.${brand.toLowerCase()}&cat=images&query=`,
-                imageType: ["images"],
-                splitTypeName: "cat",
-                mainSelector: "#search[role='search'] button.search-btn",
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;z-index:99999;display:inline-flex;margin:-2px 2px 0 0;padding:0;height:44px;justify-content:center;align-items:center;flex-wrap:nowrap}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0 3px 0 0;height:44px}input{margin:0;height:44px;min-width:90px;border:0 solid transparent;background:#f1f3ff;box-shadow:0 0 2px #a4a5bb;color:#2e39b3;font-weight:500;font-size:16px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:0 16px 1px 20px;border-radius:30px 0 0 30px}#${def.const.rightButton} input{padding:0 20px 1px 16px;border-radius: 0 30px 30px 0}input:hover{background:#6573ff;color:#fff}`,
-                darkModeCss: `:host(.${def.const.darkmode}) input{border:1px solid #252b3b;background:#252b3b;color:#fff}:host(.${def.const.darkmode}) input:hover{border:1px solid #6573ff;background:#6573ff;color:#222}`,
-                resultListProp: { qs: `#main>.w-gl>div.result,.wiki-container>div[role="region"]`, delay: 1e2 },
-                keywords: `.result b`,
-                antiRedirectFn: null,
-                antiAdsFn: () => {
-                  const selectors = `section.a-gl-tp,div.widget-install-legacy,div.mainline-results>div.block-display,.Firefox-promo`;
-                  deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "startpage_ad", immed: true })({ selectors, siteName: "Startpage" });
-                }
-              },
-              brave: {
-                siteTypeID: 15,
-                siteButtonName: "𝐁𝐫𝐚𝐯𝐞",
-                siteNickName: IS_CHN ? "𝐁𝐫𝐚𝐯𝐞 搜索" : "𝐬𝐞𝐚𝐫𝐜𝐡.𝐁𝐫𝐚𝐯𝐞",
-                siteHostName: "search.brave.com",
-                webURL: "https://search.brave.com/search?source=web&q=",
-                imageURL: "https://search.brave.com/images?source=web&spellcheck=0&q=",
-                imageType: ["images"],
-                splitTypeName: { split: "/", index: 1 },
-                mainSelector: "div#autocomplete",
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:0;right:var(--right,unset);z-index:99999;display:inline-flex;margin:0;padding:0;width:max-content;height:var(--search-form-height);justify-content:center;align-items:center;flex-wrap:nowrap}#${def.const.rightButton},#${def.const.leftButton}{display:inline-block;margin:0 3px 0 0;padding:0;height:100%}input{box-sizing:border-box;margin:0;height:calc(var(--search-form-height) - 1px);min-width:100px;border:none;outline:1px solid var(--color-serp-divider-subtle-container);box-shadow:-1px 2px 3px #00000038;background:var(--color-search-background-search-bar);color:var(--color-text-primary);vertical-align:top;font-weight:500;font-size:16px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:0 16px 0 24px;border-radius:var(--border-radius-xxl) 0 0 var(--border-radius-xxl)}#${def.const.rightButton} input{padding:0 24px 0 16px;border-radius:0 var(--border-radius-xxl) var(--border-radius-xxl) 0}input:hover{color:var(--color-primitive-white, #fff);background:linear-gradient(314deg,#fa7250 8.49%,#ff1893 43.72%,#a78aff 99.51%)}`,
-                resultListProp: { qs: `#results>div.snippet[data-type],#results>.standalone>.video-item`, delay: 10 },
-                keywords: `.snippet-content strong`,
-                antiRedirectFn: null,
-                antiAdsFn: null
-              },
-              mojeek: {
-                siteTypeID: 16,
-                siteButtonName: "𝐌𝐨𝐣𝐞𝐞𝐤",
-                siteNickName: IS_CHN ? "𝐌𝐨𝐣𝐞𝐞𝐤 搜索" : "𝐌𝐨𝐣𝐞𝐞𝐤.𝐜𝐨𝐦",
-                siteHostName: "www.mojeek.com",
-                webURL: "https://www.mojeek.com/search?q=",
-                imageURL: "https://www.mojeek.com/search?fmt=images&imgpr=pixabay&q=",
-                imageType: ["images"],
-                splitTypeName: "fmt",
-                mainSelector: "form[name='sf1']",
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:-1px;right:var(--right,unset);z-index:100;display:inline-flex;margin:0;padding:0;height:33px;justify-content:center;align-items:center;flex-wrap:nowrap}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0 2px 0 0;height:33px}input{box-sizing:content-box;margin:0;padding:4px 0;height:33px;min-width:90px;border:1px solid #c7c7c7;background:#fff;color:#111;box-shadow:0 2px 3px #0000000f;vertical-align:top;font-weight:500;font-size:15px;line-height:100%;text-shadow:none;-webkit-text-stroke:0 transparent;letter-spacing:normal;cursor:pointer}#${def.const.leftButton} input{border-radius:4px 0 0 4px}#${def.const.rightButton} input{border-radius:0 4px 4px 0}input:hover{background:#fafafa;box-shadow:0 2px 5px #00000033;transition:box-shadow .1s cubic-bezier(.4,0,.2,1), -webkit-box-shadow .1s cubic-bezier(.4,0,.2,1)}`,
-                darkModeCss: `:host(.${def.const.darkmode}) input{background:#1e1e1e;color:#fff;border:1px solid grey;box-shadow:0 2px 3px #0000000f}:host(.${def.const.darkmode}) input:hover{background:#303030;color:#fafafa}`,
-                resultListProp: { qs: `.results>ul.results-standard>li`, delay: 10 },
-                keywords: `b, strong`,
-                antiRedirectFn: () => deBounce({ fn: parsingAntiRedirect, delay: 20, timer: "mojeek_ar" })("Mojeek", ".results>ul>li :is(:not(.more)>a,>a)", { useNewTab: true }),
-                antiAdsFn: () => deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "mojeek_ad", immed: true })({ selectors: ".sf1>form>button~a", siteName: "mojeek" })
-              },
-              searxng: {
-                siteTypeID: 17,
-                siteButtonName: "𝐒𝐞𝐚𝐫𝐗𝐍𝐆",
-                siteNickName: IS_CHN ? "𝐒𝐞𝐚𝐫𝐗𝐍𝐆 搜索" : "𝐒𝐞𝐚𝐫𝐗𝐍𝐆 ©",
-                siteHostName: "searx.space",
-                webURL: "https://au.priv.au/search?category_general=1&language=all&time_range=&safesearch=0&theme=simple&q=",
-                imageURL: "https://au.priv.au/search?categories=images&language=all&time_range=&safesearch=0&theme=simple&q=",
-                imageType: ["images"],
-                splitTypeName: "categories",
-                mainSelector: "#search_view>div.search_box",
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;top:0;right:-10px;width:0;z-index:99999;display:block;height:auto}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0 -2px 0 0}input{margin:0;min-width:90px;border:1px solid var(--color-search-border);outline:none;background:var(--color-search-background);box-shadow:var(--color-search-shadow);color:var(--color-search-font);font-weight:500;font-size:1.2rem;line-height:122%;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:.8rem 15px .86rem 20px;border-radius:.8rem 0 0 .8rem}#${def.const.rightButton} input{padding:.8rem 20px .86rem 15px;border-radius:0 .8rem .8rem 0}input:hover{background-color:var(--color-search-background-hover);color:var(--color-search-background)}`,
-                resultListProp: { qs: `div#urls article.result`, delay: 10 },
-                keywords: ".highlight",
-                antiRedirectFn: null,
-                antiAdsFn: null
-              },
-              kagi: {
-                siteTypeID: 18,
-                siteButtonName: "𝐊𝐚𝐠𝐢 ®",
-                siteNickName: IS_CHN ? "𝐊𝐚𝐠𝐢 搜索" : "𝐊𝐚𝐠𝐢.𝐜𝐨𝐦",
-                siteHostName: "kagi.com",
-                webURL: "https://kagi.com/search?q=",
-                imageURL: "https://kagi.com/images?q=",
-                imageType: ["images"],
-                splitTypeName: { split: "/", index: 1 },
-                mainSelector: "#searchForm",
-                overrideCss: `#searchFormSubmit:hover{background-color:var(--primary-hover);color:var(--btn-primary-color)!important;border-radius:20px 40px 40px 20px!important}`,
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:0;right:var(--right, unset);width:auto;z-index:99999;display:block;height:56px}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0}input{margin:0;min-width:120px;height:54px;border: 1px solid var(--color-search-input-border);outline:none;background-color:var(--color-search-input);box-shadow:1px 8px 30px 0 var(--box-shadow);color:inherit;font-weight:500;font-size:18px;line-height:1.5rem;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:10px 15px 10px 20px;border-radius:30px 0 0 30px;margin-right:-3px}#${def.const.rightButton} input{padding:10px 20px 10px 15px;border-radius:0 30px 30px 0}input:hover{background-color:var(--primary-hover);color:var(--btn-primary-color)}`,
-                resultListProp: { qs: `._0_main-search-results div._ext_ub_r`, delay: 10 },
-                keywords: "",
-                antiRedirectFn: () => deBounce({ fn: parsingAntiRedirect, delay: 20, timer: "kagi_ar" })("Kagi", "._0_main-search-results div._ext_ub_r a[data-domain][title]", { useNewTab: true }),
-                antiAdsFn: null
-              },
-              yuanbao: {
-                siteTypeID: 19,
-                siteButtonName: "元宝搜索",
-                siteNickName: IS_CHN ? "元宝 搜索" : "𝐘𝐮𝐚𝐧𝐁𝐚𝐨",
-                siteHostName: "so.qq.com",
-                webURL: "https://so.qq.com/isearch?query=",
-                imageURL: "https://so.qq.com/ipics?query=",
-                imageType: ["ipics", "idetail"],
-                splitTypeName: { split: "/", index: 1 },
-                mainSelector: `form :is(div[role="presentation"], div.querybox.show-voice)`,
-                overrideCss: ``,
-                buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:0;right:var(--right, -10px);width:auto;z-index:99999;display:block;height:52px}#${def.const.leftButton},#${def.const.rightButton}{display:inline-block;margin:0}input{margin:0;min-width:120px;height:52px;border:1px solid var(--border-search-input, var(--yb-border-search-input, rgba(0, 0, 0, .08)));outline:none;background-color:var(--color-yb-elevated, var(--yb-bg-container));color:var(--color-yb-primary);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);font-weight:500;font-size:18px;line-height:1.5rem;text-shadow:none;-webkit-text-stroke:0 transparent;cursor:pointer}#${def.const.leftButton} input{padding:10px 15px 10px 20px;border-radius:24px 0 0 24px;margin-right:-3px}#${def.const.rightButton} input{padding:10px 20px 10px 15px;border-radius:0 24px 24px 0}input:hover{background-color:var(--color-yb-container-3-hover,var(--yb-bg-container,#eceeef))}`,
-                resultListProp: { qs: `ol.results>li.js-result-card-data`, delay: 200 }, keywords: ".pc-main em", antiRedirectFn: null,
-                antiAdsFn: () => deBounce({ fn: parseAntiAdvertising, delay: 20, timer: "yuanbao_ad", immed: true })({ selectors: "li.js-result-card-data:has(div.text-yb-h3.font-yb-medium.text-yb-primary)", siteName: "yuanbao" })
-              },
-              other: { siteTypeID: 0 }
-            },
+          safeRunModule("consoleWelcome", async bus => {
+            if (!TOP_WIN) { return } const updater = new ScriptUpdater({ urls: updateURLs, version: GMscriptVersion }); bus.register("Updater", updater);
+            if (compareVersion({ BLINK: 105, GECKO: 121, WEBKIT: 16.4 }, true)) { error(i18n.t("Incompatible")); return } if (GMcontextMode) { warn(i18n.t("ContentMode")) }
+            info(i18n.t("ModuleLoaded", { v: GMscriptVersion })); if (!configure?.isAutoUpdate || (await dataManager.get(AUTOCHECK) && !isDebugModeFromURL())) { return }
+            const showUpdateNotification = async updateWindow => { const loadingId = `${def.notice.random}_loading`, noticeX = new NoticeX({ title: i18n.t("UpdatingTitle"), text: createNoticeHTML(i18n.t("Updating", { Id: loadingId })), type: def.notice.info, width: 450, closeWith: ["click"], timeout: false, position: "topRight", callbacks: { onClose: [reload] } }); await noticeX.show(); const sig = noticeX.signal; if (!sig || sig.aborted) { return } await new Promise(resolve => { const t = setTimeout(resolve, 3e3); addListener(sig, "abort", () => { clearTimeout(t); resolve() }, { once: true }) }); if (!sig.aborted) { safeRemoveNode(noticeX.getNoticeElements(`#${loadingId}`)) } if (updateWindow && !updateWindow.closed) { try { updateWindow.close() } catch { void 0 } } },
+              preInstall = async url => { await sleep(500); await showUpdateNotification(GMopenInTab(url, false)) },
+              handleUpdateResult = async res => { if (!res.hasUpdate) { const { currentVersion } = res; await new NoticeX({ title: i18n.t("UptodateTitle"), text: createNoticeHTML(`<dd class="m10-0">${i18n.t("Uptodate", { v: currentVersion })}</dd>`), type: def.notice.success, timeout: 2e3, closeWith: ["click"] }).show(); dataManager.set(AUTOCHECK, currentVersion, { expired: 6048e5 }); return } const { remoteVersion, notes, downloadURL } = res, stopUpdateId = def.notice.stopUpdate, logHTML = Array_isArray(notes) && notes.length ? `<ul id="changelog">${Array_join(Array_map(notes, n => `<li>${escapeHTML(n)}</li>`), "")}</ul>` : `<ol>${i18n.t("NoUpdateinfo", { hp: GMhomepage })}</ol><ol>\u200b</ol>`, noticeX = new NoticeX({ title: i18n.t("NewUpdate", { v: remoteVersion }), text: createNoticeHTML(`<dd>${logHTML}</dd><dd id="${stopUpdateId}"><input type="checkbox">${i18n.t("NoRemind")}</dd>`), type: def.notice.warning, width: 450, timeout: 1e4, progressBar: true, callbacks: { onClick: [() => { noticeX.close(); preInstall(downloadURL) }] } }); await noticeX.show(); const stopNode = noticeX.getNoticeElements(`#${stopUpdateId}`); if (stopNode) { addListener(stopNode, "click", async e => { stopPropagation(e); const cb = qS("input[type='checkbox']", stopNode, false); if (cb && e.target !== cb) { cb.checked = true } await dataManager.set(AUTOCHECK, GMscriptVersion, { expired: 6048e5 }); noticeX.close() }, { once: true, signal: noticeX.signal }) } };
+            requestIdleCallback(async () => { try { const res = await updater.checkUpdate(); if (res) { await handleUpdateResult(res) } } catch (e) { error(e.message) } }, { timeout: 2e3 });
+          });
 
-            newSiteType = {
-              BAIDU: listSite.baidu.siteTypeID, GOOGLE: listSite.google.siteTypeID, BING: listSite.bing.siteTypeID, DUCKDUCKGO: listSite.duckduckgo.siteTypeID, SOGOU: listSite.sogou.siteTypeID,
-              QWANT: listSite.qwant.siteTypeID, YANDEX: listSite.yandex.siteTypeID, SO360: listSite.so360.siteTypeID, TOUTIAO: listSite.toutiao.siteTypeID, KAIFA: listSite.kaifa.siteTypeID,
-              ECOSIA: listSite.ecosia.siteTypeID, YAHOO: listSite.yahoo.siteTypeID, INFO: listSite.info.siteTypeID, STARTPAGE: listSite.startpage.siteTypeID, BRAVE: listSite.brave.siteTypeID,
-              MOJEEK: listSite.mojeek.siteTypeID, SEARXNG: listSite.searxng.siteTypeID, KAGI: listSite.kagi.siteTypeID, YUANBAO: listSite.yuanbao.siteTypeID, OTHERS: listSite.other.siteTypeID
-            },
+          safeRunModule("processSiteData", async bus => {
+            const i18n_t = i18n.scope({ "en-US": { Baidu: "𝐁𝐚𝐢𝐝𝐮 ®", BaiduNick: "𝐁𝐚𝐢𝐝𝐮.𝐜𝐨𝐦", GoogleNick: "𝐆𝐨𝐨𝐠𝐥𝐞.𝐜𝐨𝐦", BingNick: "𝐁𝐢𝐧𝐠.𝐜𝐨𝐦", DDGoNick: "𝐃𝐮𝐜𝐤𝐝𝐮𝐜𝐤𝐠𝐨", Sogou: "𝐒𝐨𝐠𝐨𝐮 ®", SogouNick: "𝐒𝐨𝐠𝐨𝐮.𝐜𝐨𝐦", QwantNick: "𝐐𝐰𝐚𝐧𝐭.𝐜𝐨𝐦", YandexNick: "𝐘𝐚𝐧𝐝𝐞𝐱.𝐜𝐨𝐦", So360: "𝟑𝟔𝟎𝐬𝐨", So360Nick: "𝐰𝐰𝐰.𝐬𝐨.𝐜𝐨𝐦", Toutiao: "𝐓𝐨𝐮𝐭𝐢𝐚𝐨", ToutiaoNick: "𝐬𝐨.𝐭𝐨𝐮𝐭𝐢𝐚𝐨.𝐜𝐨𝐦", Kaifa: "𝐃𝐞𝐯.𝐁𝐚𝐢𝐝𝐮", KaifaNick: "𝐃𝐞𝐯.𝐁𝐚𝐢𝐝𝐮", EcosiaNick: "𝐄𝐜𝐨𝐬𝐢𝐚.𝐨𝐫𝐠", YahooNick: "𝐬𝐞𝐚𝐫𝐜𝐡.𝐘𝐚𝐡𝐨𝐨", InfoNick: "𝐈𝐧𝐟𝐨.𝐜𝐨𝐦", StartpageNick: "𝐒𝐭𝐚𝐫𝐭𝐩𝐚𝐠𝐞.𝐜𝐨𝐦", BraveNick: "𝐬𝐞𝐚𝐫𝐜𝐡.𝐁𝐫𝐚𝐯𝐞", MojeekNick: "𝐌𝐨𝐣𝐞𝐞𝐤.𝐜𝐨𝐦", SearNGNick: "𝐒𝐞𝐚𝐫𝐗𝐍𝐆 ©", KagiNick: "𝐊𝐚𝐠𝐢.𝐜𝐨𝐦", Yuanbao: "𝐘𝐮𝐚𝐧𝐁𝐚𝐨 ®", YuanbaoNick: "𝐘𝐮𝐚𝐧𝐁𝐚𝐨 ©", JTG: "Jump to Google.com (NCR)" }, "zh-CN": { Baidu: "百度一下", BaiduNick: "百度 搜索", GoogleNick: "𝐆𝐨𝐨𝐠𝐥𝐞 搜索", BingNick: "𝐁𝐢𝐧𝐠 搜索", DDGoNick: "𝐃𝐮𝐜𝐤𝐝𝐮𝐜𝐤𝐠𝐨 搜索", Sogou: "搜狗搜索", SogouNick: "搜狗 搜索", QwantNick: "𝐐𝐰𝐚𝐧𝐭 搜索", YandexNick: "𝐘𝐚𝐧𝐝𝐞𝐱 搜索", So360: "𝟑𝟔𝟎搜索", So360Nick: "𝟑𝟔𝟎 搜索", Toutiao: "搜头条", ToutiaoNick: "头条 搜索", Kaifa: "百度开发者", KaifaNick: "百度开发者 搜索", EcosiaNick: "𝐄𝐜𝐨𝐬𝐢𝐚 搜索", YahooNick: "𝐘𝐚𝐡𝐨𝐨 搜索", InfoNick: "𝐈𝐧𝐟𝐨 搜索", StartpageNick: "𝐒𝐭𝐚𝐫𝐭𝐩𝐚𝐠𝐞 搜索", BraveNick: "𝐁𝐫𝐚𝐯𝐞 搜索", MojeekNick: "𝐌𝐨𝐣𝐞𝐞𝐤 搜索", SearNGNick: "𝐒𝐞𝐚𝐫𝐗𝐍𝐆 搜索", KagiNick: "𝐊𝐚𝐠𝐢 搜索", Yuanbao: "元宝搜索", YuanbaoNick: "元宝 搜索", JTG: "即将跳转至 Google.com (NCR)" }, "zh-TW": { Baidu: "百度一下", BaiduNick: "百度 搜尋", GoogleNick: "𝐆𝐨𝐨𝐠𝐥𝐞 搜尋", BingNick: "𝐁𝐢𝐧𝐠 搜尋", DDGoNick: "𝐃𝐮𝐜𝐤𝐝𝐮𝐜𝐤𝐠𝐨 搜尋", Sogou: "搜狗搜尋", SogouNick: "搜狗 搜尋", QwantNick: "𝐐𝐰𝐚𝐧𝐭 搜尋", YandexNick: "𝐘𝐚𝐧𝐝𝐞𝐱 搜尋", So360: "𝟑𝟔𝟎搜尋", So360Nick: "𝟑𝟔𝟎 搜尋", Toutiao: "搜頭條", ToutiaoNick: "頭條 搜尋", Kaifa: "百度開發者", KaifaNick: "百度開發者 搜尋", EcosiaNick: "𝐄𝐜𝐨𝐬𝐢𝐚 搜尋", YahooNick: "𝐘𝐚𝐡𝐨𝐨 搜尋", InfoNick: "𝐈𝐧𝐟𝐨 搜尋", StartpageNick: "𝐒𝐭𝐚𝐫𝐭𝐩𝐚𝐠𝐞 搜尋", BraveNick: "𝐁𝐫𝐚𝐯𝐞 搜尋", MojeekNick: "𝐌𝐨𝐣𝐞𝐞𝐤 搜尋", SearNGNick: "𝐒𝐞𝐚𝐫𝐗𝐍𝐆 搜尋", KagiNick: "𝐊𝐚𝐠𝐢 搜尋", Yuanbao: "元寶搜尋", YuanbaoNick: "元寶 搜尋", JTG: "即將跳轉至 Google.com (NCR)" } }),
+              { DEFAULT_COLOR, DEFAULT_SEARX } = await bus.get("DefaultData"), cookieManager = new CookieManager(), { selectedEngine = [], googleJump, customColor: { foregroundColor, backgroundColor } = EMPTY_OPTS, customSearxngHost } = configure, EMPTY_STYLE_PROXY = Object_freeze({ getPropertyValue: () => "" }), newSiteType = Object_freeze({ BAIDU: 1, GOOGLE: 2, BING: 3, DUCKDUCKGO: 4, SOGOU: 5, QWANT: 6, YANDEX: 7, SO360: 8, TOUTIAO: 9, KAIFA: 10, ECOSIA: 11, YAHOO: 12, INFO: 13, STARTPAGE: 14, BRAVE: 15, MOJEEK: 16, SEARXNG: 17, KAGI: 18, YUANBAO: 19, OTHERS: 0 }), searxngRaw = (() => { const raw = typeof customSearxngHost === "string" ? customSearxngHost.trim() : ""; if (!raw) { return DEFAULT_SEARX } try { const u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`); if (u.protocol !== "http:" && u.protocol !== "https:") { return DEFAULT_SEARX } const h = u.hostname.toLowerCase(), ok = /^(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)$/.test(h) || /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(h) || /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(h) || /^\[[0-9a-f:]+\]$/i.test(h); if (!ok) { return DEFAULT_SEARX } if (u.port) { const p = Number(u.port); return Number.isInteger(p) && p >= 1 && p <= 65535 ? `${h}:${u.port}` : DEFAULT_SEARX } return h } catch { return DEFAULT_SEARX } })(), isLocalSearx = /^(?:localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+|\[::1\])(?::\d+)?$/i.test(searxngRaw), searxngProtocol = isLocalSearx ? "http" : "https", searxngHostnameOnly = searxngRaw.replace(/:\d+$/, ""), createButtonMount = ({ gap = 10, mode = "after", extraOffset, onUpdate, onMount } = EMPTY_OPTS) => (button, target, shadow, isValid, signal) => { mode === "append" ? target.appendChild(button) : insertAfter(button, target); if (onMount?.(button, target, shadow, isValid, signal) === true) { return } bindRightOffsetObserver(button, signal, { gap, ...extraOffset && { extraOffset }, ...onUpdate && { onUpdate } }) },
+              baseSites = Object_freeze({ baidu: { siteTypeID: 1, get siteButtonName() { return i18n_t("Baidu") }, get siteNickName() { return i18n_t("BaiduNick") }, siteHostName: "www.baidu.com", webURL: "https://www.baidu.com/s?ie=utf-8&rqlang=cn&wd=", imageURL: "https://image.baidu.com/search/index?tn=baiduimage&ps=1&ie=utf-8&word=" }, google: { siteTypeID: 2, siteButtonName: "𝐆𝐨𝐨𝐠𝐥𝐞", get siteNickName() { return i18n_t("GoogleNick") }, siteHostName: "www.google.com", webURL: "https://www.google.com/search?newwindow=1&sca_upv=1&source=hp&q=", imageURL: "https://www.google.com/search?newwindow=1&sca_upv=1&source=lnms&udm=2&sa=X&q=" }, bing: { siteTypeID: 3, siteButtonName: "𝐁𝐢𝐧𝐠 ®", get siteNickName() { return i18n_t("BingNick") }, siteHostName: "www.bing.com", webURL: "https://www.bing.com/search?qs=n&form=QBRE&sp=-1&lq=0&pq=&sc=0-0&hta=off&q=", imageURL: "https://www.bing.com/images/search?qs=n&form=QBILPG&sp=-1&lq=0&sc=0-0&hta=off&first=1&q=" }, duckduckgo: { siteTypeID: 4, siteButtonName: "𝐃𝐮𝐜𝐤𝐝𝐮𝐜𝐤𝐠𝐨", get siteNickName() { return i18n_t("DDGoNick") }, siteHostName: "duckduckgo.com", webURL: "https://duckduckgo.com/?k1=-1&kl=wt-wt&kd=-1&ko=1&kn=1&kp=-2&t=h_&ia=web&q=", imageURL: "https://duckduckgo.com/?k1=-1&kl=wt-wt&kd=-1&ko=s&kn=1&kp=-2&t=h_&iax=images&ia=images&q=" }, sogou: { siteTypeID: 5, get siteButtonName() { return i18n_t("Sogou") }, get siteNickName() { return i18n_t("SogouNick") }, siteHostName: "www.sogou.com", webURL: "https://www.sogou.com/web?query=", imageURL: "https://pic.sogou.com/pics?query=" }, qwant: { siteTypeID: 6, siteButtonName: "𝐐𝐰𝐚𝐧𝐭", get siteNickName() { return i18n_t("QwantNick") }, siteHostName: "www.qwant.com", webURL: "https://www.qwant.com/?locale=en_AU&t=web&b=1&q=", imageURL: "https://www.qwant.com/?locale=en_AU&t=images&b=1&q=" }, yandex: { siteTypeID: 7, siteButtonName: "𝐘𝐚𝐧𝐝𝐞𝐱", get siteNickName() { return i18n_t("YandexNick") }, siteHostName: "yandex.com", webURL: `https://yandex.${navigator.language?.startsWith("ru") ? "ru" : "com"}/search/?text=`, imageURL: `https://yandex.${navigator.language?.startsWith("ru") ? "ru" : "com"}/images/search?from=tabbar&family=no&text=` }, so360: { siteTypeID: 8, get siteButtonName() { return i18n_t("So360") }, get siteNickName() { return i18n_t("So360Nick") }, siteHostName: "www.so.com", webURL: "https://www.so.com/s?ie=utf-8&q=", imageURL: "https://image.so.com/i?q=" }, toutiao: { siteTypeID: 9, get siteButtonName() { return i18n_t("Toutiao") }, get siteNickName() { return i18n_t("ToutiaoNick") }, siteHostName: "so.toutiao.com", webURL: "https://so.toutiao.com/search?dvpf=pc&keyword=", imageURL: "https://so.toutiao.com/search?dvpf=pc&pd=atlas&from=gallery&keyword=" }, kaifa: { siteTypeID: 10, get siteButtonName() { return i18n_t("Kaifa") }, get siteNickName() { return i18n_t("KaifaNick") }, siteHostName: "kaifa.baidu.com", webURL: "https://kaifa.baidu.com/searchPage?module=SEARCH&wd=", imageURL: "https://kaifa.baidu.com/searchPage?module=SUG&wd=" }, ecosia: { siteTypeID: 11, siteButtonName: "𝐄𝐜𝐨𝐬𝐢𝐚", get siteNickName() { return i18n_t("EcosiaNick") }, siteHostName: "www.ecosia.org", webURL: "https://www.ecosia.org/search?method=index&q=", imageURL: "https://www.ecosia.org/images?q=" }, yahoo: { siteTypeID: 12, siteButtonName: "𝐘𝐚𝐡𝐨𝐨", get siteNickName() { return i18n_t("YahooNick") }, siteHostName: "search.yahoo.com", webURL: "https://search.yahoo.com/search?p=", imageURL: "https://images.search.yahoo.com/search/images?p=" }, info: { siteTypeID: 13, siteButtonName: "𝐈𝐧𝐟𝐨 ®", get siteNickName() { return i18n_t("InfoNick") }, siteHostName: "www.info.com", webURL: `https://www.info.com/serp?q=`, imageURL: `https://www.info.com/serp?qc=images&q=` }, startpage: { siteTypeID: 14, siteButtonName: "𝐒𝐭𝐚𝐫𝐭𝐩𝐚𝐠𝐞", get siteNickName() { return i18n_t("StartpageNick") }, siteHostName: "www.startpage.com", webURL: `https://www.startpage.com/sp/search?t=device&segment=startpage.${brand.toLowerCase()}&cat=web&query=`, imageURL: `https://www.startpage.com/sp/search?t=device&segment=startpage.${brand.toLowerCase()}&cat=images&query=` }, brave: { siteTypeID: 15, siteButtonName: "𝐁𝐫𝐚𝐯𝐞", get siteNickName() { return i18n_t("BraveNick") }, siteHostName: "search.brave.com", webURL: "https://search.brave.com/search?source=web&q=", imageURL: "https://search.brave.com/images?source=web&spellcheck=0&q=" }, mojeek: { siteTypeID: 16, siteButtonName: "𝐌𝐨𝐣𝐞𝐞𝐤", get siteNickName() { return i18n_t("MojeekNick") }, siteHostName: "www.mojeek.com", webURL: "https://www.mojeek.com/search?q=", imageURL: "https://www.mojeek.com/search?fmt=images&imgpr=pixabay&q=" }, searxng: { siteTypeID: 17, siteButtonName: "𝐒𝐞𝐚𝐫𝐗𝐍𝐆", get siteNickName() { return i18n_t("SearNGNick") }, siteHostName: searxngHostnameOnly, webURL: `${searxngProtocol}://${searxngRaw}/search?categories=general&language=all&time_range=&safesearch=0&theme=simple&q=`, imageURL: `${searxngProtocol}://${searxngRaw}/search?categories=images&language=all&time_range=&safesearch=0&theme=simple&q=` }, kagi: { siteTypeID: 18, siteButtonName: "𝐊𝐚𝐠𝐢 ®", get siteNickName() { return i18n_t("KagiNick") }, siteHostName: "kagi.com", webURL: "https://kagi.com/search?q=", imageURL: "https://kagi.com/images?q=" }, yuanbao: { siteTypeID: 19, get siteButtonName() { return i18n_t("Yuanbao") }, get siteNickName() { return i18n_t("YuanbaoNick") }, siteHostName: "yuanbao.tencent.com", webURL: "https://so.qq.com/isearch?query=", imageURL: "https://so.qq.com/ipics?query=" }, other: { siteTypeID: 0 } }),
 
-            engineMap = {
-              "^(w+\\.)?google\\.[a-z.]{2,6}$": { siteType: newSiteType.GOOGLE, site: listSite.google },
-              "kaifa\\.baidu\\.com$": { siteType: newSiteType.KAIFA, site: listSite.kaifa },
-              "\\.baidu\\.com$": { siteType: newSiteType.BAIDU, site: listSite.baidu },
-              "\\.bing\\.com$": { siteType: newSiteType.BING, site: listSite.bing },
-              "duckduckgo\\.com$": { siteType: newSiteType.DUCKDUCKGO, site: listSite.duckduckgo },
-              "\\.sogou\\.com$": { siteType: newSiteType.SOGOU, site: listSite.sogou },
-              "www\\.qwant\\.com$": { siteType: newSiteType.QWANT, site: listSite.qwant },
-              "(^www\\.)?(?:yandex\\.(com|ru)$|ya\\.ru$)": { siteType: newSiteType.YANDEX, site: listSite.yandex },
-              "\\.so\\.com$": { siteType: newSiteType.SO360, site: listSite.so360 },
-              "so\\.toutiao\\.com$": { siteType: newSiteType.TOUTIAO, site: listSite.toutiao },
-              "www\\.ecosia\\.org$": { siteType: newSiteType.ECOSIA, site: listSite.ecosia },
-              "search\\.yahoo\\.com$": { siteType: newSiteType.YAHOO, site: listSite.yahoo },
-              "www\\.info\\.com$": { siteType: newSiteType.INFO, site: listSite.info },
-              "startpage\\.com$": { siteType: newSiteType.STARTPAGE, site: listSite.startpage },
-              "search\\.brave\\.com$": { siteType: newSiteType.BRAVE, site: listSite.brave },
-              "www\\.mojeek\\.com$": { siteType: newSiteType.MOJEEK, site: listSite.mojeek },
-              "priv\\.au$": { siteType: newSiteType.SEARXNG, site: listSite.searxng },
-              "kagi\\.com$": { siteType: newSiteType.KAGI, site: listSite.kagi },
-              "so\\.qq\\.com$": { siteType: newSiteType.YUANBAO, site: listSite.yuanbao }
-            },
+              siteRuleLoaders = Object_freeze({
+                baidu: () => ({ imageType: ["baiduimage", "baiduimagedetail"], splitTypeName: ["tn", "pd"], mainSelector: "#ci-main,#chat-input-main,#form:not(.virtual-form) .s_btn_wr,#s_btn_wr", overrideCss: `a,a em{text-decoration:none!important}:not([class^="page-inner"])>a:hover{text-decoration:underline!important}#form{white-space:nowrap;overflow:visible!important}#u{z-index:1!important}`, buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:var(--top,0);right:var(--right,unset);margin:var(--margin,3px 0)!important;padding:0!important;align-items:flex-start;height:40px}#${def.const.leftButton},#${def.const.rightButton}{margin:0 2px 0 0;height:42px}input{height:40px;min-width:95px;border:none;outline:none;color:#fff;font-size:17px;box-shadow:none}#${def.const.leftButton} input{padding:0 12px 1px 18px!important;border-radius:10px 0 0 10px;background:var(--background,linear-gradient(315deg,#286aff,#4e6ef2,#7274f9,#9f66ff))}#${def.const.rightButton} input{padding:0 18px 1px 12px!important;border-radius:0 10px 10px 0;background:var(--background,linear-gradient(135deg,#286aff,#4e6ef2,#7274f9,#9f66ff))}#${def.const.leftButton} input:hover{background:linear-gradient(#00000017,#00000017), linear-gradient(90deg,#286aff,#4e6ef2,#7274f9,#9f66ff)}#${def.const.rightButton} input:hover{background:linear-gradient(#00000017,#00000017), linear-gradient(270deg,#286aff,#4e6ef2,#7274f9,#9f66ff)}`, keywords: "#wrapper_wrapper em,.c-gap-top-small b", listTypes: { listName: "div", className: "result-op" }, filterList: { query: `#content_left>:is(div.c-container,div.result-op):not([tpl="recommend_list"],[tpl^="rel-"],[tpl^="sp_"]):has(h3 a[href],h2 a[href],a>div)`, delay: 10 }, antiRedirect: [{ selector: `.c-container a[href*='//www.baidu.com/link?url=']`, useNewTab: true, removeDataSet: true, advancedAnti: true }], adblockRule: `#s-hotsearch-wrapper,#s_wrap,#bottom_layer,#searchTag,.ec_wise_ad,[id$='_canvas'],div[data-placeid],.imgpage .imglist>li.newfcImgli,.result-op:is([tpl='sp_hot_sale'],[tpl='b2b_prod'],[tpl^='recommend_list_']),div[class^='result-op']:is([tpl='right_tabs'],[tpl='right_links'])[data-click],#content_left>div:not([class]):not([style]),#content_left>div.c-container[tpl="recommend_list"],div.result.c-container:not(.xpath-log),#con-ar div:is([tpl='interactive'],[tpl="right_recommends_merge"]),div.result-molecule[tpl="app/rs"],div[tpl="recommend_list_san"],.result-op[tpl="pc-soft-accurate"]>div>.c-row,#content_right>table>tbody>tr>td>div:not(#con-ar):not([class]),div.result-op.cr-content:has(>#ai-accompanies-container),.hint_right_top:has(>[tpl='app/hint-chat-entry']),.hint_right_middle:has(>[tpl='app/hint-head-top']),div.new-pmd:not(.result):has(.c-recommend),#content_left>div[class]:has(span[data-tuiguang],.ec-tuiguang)`, applyButton: createButtonMount({ gap: 8 }), clearAside: "#con-ar" }),
+                google: () => ({ imageType: ["2", "isch"], splitTypeName: ["udm", "tbm"], mainSelector: "form div.RNNXgb", overrideCss: `#pnnext>span:nth-child(2){clear:left}`, buttonCssText: `:host(#${def.const.rndButtonID}){flex-shrink:0;position:relative;margin:0 3px 0 -3px;align-self:center}.ACRAdd{border-left:1px solid #dadce0;height:65%;padding:0 10px 0 0}#${def.const.leftButton},#${def.const.rightButton}{margin:0 2px 0 0}input{height:40px;min-width:90px;border:0;background:#0b57d0;color:#fff;box-shadow:0 0 2px #00000059;font-size:16px}#${def.const.leftButton} input{padding:0 12px 1px 18px;border-radius:24px 0 0 24px}#${def.const.rightButton} input{padding:0 18px 1px 12px;border-radius:0 24px 24px 0}input:hover{opacity:.88}:host(.${def.const.scrollspan}){min-height:24px!important}.${def.const.scrollbars}{display:inline-block;margin:0;padding-bottom:0!important;height:24px!important;font-size:12px!important}`, darkModeCss: `:host(.${def.const.darkmode}) input{background:#c2e7ff;color:#001d35}:host(.${def.const.darkmode}) .ACRAdd{padding:0 10px 0 0;height:65%;border-left:1px solid #f8f9fa40;}:host(.${def.const.darkmode}) input:hover{opacity:.85}`, keywords: ".VwiC3b em,.aCOpRe em,.aCOpRe a em,.yXK7lf em,.yXK7lf a em,.st em,.st a em,.c2xzTb b,em.qkunPe", listTypes: { listName: "div" }, filterList: { query: `#search div.MjjYud div[data-hveid^="C"][data-hveid$="AA"]:not([jscontroller="M3v8m"]):has(a h3)`, delay: 10 }, antiRedirect: [{ selector: `div.tonYlb a:is([href*="/goto?url="],[href*="/url?"]),#rcnt div[data-hveid^="C"][data-hveid$="AA"] a:is([href*="/goto?url="],[href*="/url?"])`, useNewTab: true, cleanAttr: ["ping"], removeDataSet: true, forceNewTab: true, clickProbe: true, probeTimeout: 3e3 }], adblockRule: `#tads,#tadsb,#bottomads,#tvcap,#rhs .commercial-unit-desktop-top,#rcnt :is(div[aria-label='广告'],div[aria-label='赞助商'],div[aria-label*='Sponsored' i],div[aria-label='Ads'],div[data-text-ad],.pla-unit)`, applyCookie: () => getGlobalGoogle(googleJump), applyButton: (button, target) => { target.appendChild(button); qS(`meta[name="color-scheme"]`) && button.classList.add(def.const.darkmode) } }),
+                bing: () => ({ imageType: ["images"], splitTypeName: { split: "/", index: 1 }, mainSelector: `.b_searchboxForm>input[type="hidden"][name="form"]`, overrideCss: `:root{--hmd:#2440b3;--hws:#2440b3;--gb-link:#2440b3;--gb-link-visited:#4007a2;--alinkcol:var(--gb-link);--smtc-ctrl-link-foreground-brand-rest:#3c3c3c}.b_dark{--hmd:#a2b7f4;--hws:#a2b7f4;--gb-link:#a2b7f4;--gb-link-visited:#7b7fec;--alinkcol:var(--gb-link);--smtc-ctrl-link-foreground-brand-rest:#d2d0ce}html{overflow-x:auto}#b_header #sb_form_q{max-width:var(--sbmw)}#b_header .b_searchboxForm.as_rsform .b_searchbox{width:var(--searchbox_minwidth,638px)}.${def.const.scrollbarsV2}-width{width:max-content!important;z-index:999!important}@media (max-width:1363px){body{--searchbox_minwidth:436px}#sa_requery{border-top:.5px dashed #ccc;margin:15px}.hasmic .b_searchbox{max-width:436px}.sa_as>:is(#sa_ul,#sa_requery){width:100%!important}}:where(a){color:var(--gb-link)}:where(a):visited{color:var(--gb-link-visited)}#b_content :is(#b_results li :is(h2,h3)>a,#b_results li a.feedback-binded,#b_results li.b_vtl_deeplinks>a,#b_results .b_no a,.b_slidebar h2 a,.b_gwaDlTitle,#b_context .mediumCardTitle,main .b_tranthis,.nslist_card_title,.nscardlite_title,.nscardcal_title,.na_t,.l_ecrd_txt_gl>h2,.b_RichCardAnswerV2 .b_paractl>a,#serpvidans.vsacf .mc_vtvc_title,#relatedQnAListDisplay .paa-cit-txt){color:var(--gb-link)}#b_content :is(#b_results li :is(h2,h3)>a,#b_results li a.feedback-binded,#b_results li.b_vtl_deeplinks>a,#b_results .b_no a,.b_slidebar h2 a,.b_gwaDlTitle,#b_context .mediumCardTitle,main .b_tranthis,.nslist_card_title,.nscardlite_title,.nscardcal_title,.na_t,.l_ecrd_txt_gl>h2,.b_RichCardAnswerV2 .b_paractl>a,#serpvidans.vsacf .mc_vtvc_title,#relatedQnAListDisplay .paa-cit-txt):visited{color:var(--gb-link-visited)}#b_content :is(#b_results .product-card-info--title,.iacfic.mmkiaacf .iacfmit .imgInfo){color:var(--gb-link)!important}#b_content #b_results .product-card-info--title:visited{color:var(--gb-link-visited)!important}`, buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;z-index:6;flex-shrink:0;margin:var(--margin,4px 0 0 0);padding:0 4px 0 6px;width:auto;height:38px;vertical-align:top}#${def.const.leftButton},#${def.const.rightButton}{margin:0 1px 0 0}input{box-sizing:border-box;height:38px;min-width:78px;padding:0 12px;border:1px solid #174ae4;background-color:#f7faff;color:#174ae4;font-size:16px}#${def.const.leftButton} input{margin:0;padding:0 12px 1px 18px;border-radius:24px 0 0 24px}#${def.const.rightButton} input{margin:0;padding:0 18px 1px 12px;border-radius:0 24px 24px 0}:host(.${def.const.scrollspan}){margin:0!important;padding:4px 3px 0 8px!important;max-height:30px;vertical-align:top!important}.${def.const.scrollbars}{margin:0!important;padding:0 12px!important;max-height:30px;border-radius:4px!important;vertical-align:top!important}.${def.const.scrollbarsV2}{margin:0 0 0 1px!important;height:34px!important;border-radius:6px!important;padding:0 12px!important}input:hover{background:#f0f3f6;box-shadow:0 0 4px #174ae4;transition:background .1s linear,box-shadow .2s linear}`, darkModeCss: `:host(.${def.const.darkmode}) input{border:1px solid #a2b7f4;background:transparent;color:#a2b7f4}:host(.${def.const.darkmode}) input:hover{background:#a2b7f4;color:#333}`, get keywords() { const enParam = getUrlParam("ensearch"), isBingEn = enParam !== "" ? enParam === "1" : cookieManager.get("ENSEARCH") === "BENVER=1", excludeRelated = ":not(:is(.rsExplr, .b_rrsr, .b_rs, [data-tag^='RichRS']) strong)"; return isBingEn ? `#b_content :is(.b_algo strong,.b_ans strong${excludeRelated},.b_no h4,.b_strong,.b_ad .b_adlabel strong,.cbl)` : `#b_content :is(h2 strong,#b_results .b_algo p strong,.b_caption :is(p,.b_ad_description) strong,.b_snippetBigText strong,#b_context .b_ans strong${excludeRelated},:is(.sp_requery,.sp_recourse,#dict_ans,#ans_nws .na_cnt,.b_vidAns,.adltwrnmsg) strong,.b_listnav>.b_ans_stamp>strong,.sb_adTA :is(.b_icondomian,.b_attribution,.sb_DispAndDesc) strong,.sb_adTA_title_link_cn strong,.b_ad .ad_esltitle ~ div strong)` }, listTypes: { listName: "li", className: "b_algo" }, filterList: { query: `#b_results>li.b_algo:not(.b_algoBorder,.b_topborder,.b_hide,[style*="display:none"],[style*="display: none"]):has(h2 a,h3 a),#b_results>li.b_vidAns .mmlist>div[id],#b_results>li:is(.b_mop,.b_ans) .b_slidebar>div.slide,#b_topw li.b_ans:not(.b_vidAns,.b_nwsAns):has(h2 a[href],h3 a[href]),#b_results>li.b_ans.b_top:has(#richdev_ans)`, delay: 10 }, antiRedirect: [{ selector: "#b_results li:not(.b_pag) a:not([role='button'],.b_widePag,[href*='.bing.com/ck/a?'])", useNewTab: true, cleanAttr: ["h"] }, { selector: "#b_content a[href*='.bing.com/ck/a?'][role='button']", advancedAnti: true, cleanAttr: ["h"] }, { selector: "#b_content a[href*='.bing.com/ck/a?']:not([role='button'])", useNewTab: true, forceNewTab: true, cleanAttr: ["h"], advancedAnti: true }, { selector: ".b_scopebar li:is(#b-scopeListItem-conv,#b-scopeListItem-local)>a", useNewTab: true, cleanAttr: ["h"], advancedAnti: true }, { selector: ".b_scopebar li:not(#b-scopeListItem-conv,#b-scopeListItem-local)>a", forceSelf: true, cleanAttr: ["h"], advancedAnti: true }], adblockRule: `#b_pole,#inline_rs,#ev_talkbox_wrapper,#b_ims_bza_pole,#b_header>div[id^="bnp."][data-vertical],div[id^="bnp.nid"][data-viewname="VerticalHeaderFlyout"],.shop_page .br-poleoffcarousel,#b_results>li:is(.b_ad,.b_adTop),#b_results>li.b_ans>:is(div.wpt_bc_container,#relatedSearchesLGWContainer,.b_rs),#b_topw:has(li.b_ad),#b_content :is(.b_underSearchbox,.ad_sc,.b_adBottom,.b_adLastChild,.b_adPATitleBlock,.b_adPATitleBlock+div,.b_spa_adblock,.mapsTextAds,.pa_sb,.productAd,[id$="adsMvCarousel"],div.pagereco_anim,.promotion-panel-inner,.ins_exp.vsp,.b_inline_ajax_rs,a[href*="/aclick?ld="],a.sb_meta[href*="microsoft.com"]),div#pole>div.ra_car_block.ra_pole>div.ra_car_container,#b_results>li.b_algo:has(.b_adSlug,.b_attribution[data-partnertag]+p[class]),#b_results>li.b_ans:has([class^="xm_"][class*="_ansCont"])`, advancedAdblock: () => { const pageWin = uctx?.wrappedJSObject || uctx; try { pageWin?.HoverShowOriginalLink?.init?.(true) } catch { void 0 } cleanMatchedItems({ itemSelector: ":is(#b_results,#b_context,#b_topw)>li", targetSelector: "div.b_caption>p[class]", pseudo: ":before", styleCheck: adg => adg.content !== "none" && adg.content !== "" && adg.display === "inline-block" && adg.verticalAlign !== "middle", removeNode: true }) }, applyCookie: async () => { await sleep(1e3); const targetWin = uctx?.wrappedJSObject || uctx; try { Object_assign(targetWin, { AwayTimeScrollTopPoleRS: false, AwayTimeThresholdCustomControl: false, AwayTimeThreshold: 864e3 }) } catch { void 0 } }, applyButton: (button, target, shadow, _isValid, signal) => { insertAfter(button, target); const searchInput = qS("#b_header #sb_form_q"); if (searchInput) { bindRightOffsetObserver(button, signal, { onUpdate: (_offset, width) => { if (width > 0) { searchInput.style.setProperty("--sbmw", `calc(var(--sboxw) - ${width}px)`) } } }) } const root = document.documentElement; if (document.body.classList.contains("b_dark") || root?.classList.contains("b_dark") || getAttribute(root, "data-theme") === "dark") { button.classList.add(def.const.darkmode) } if (IS_REAL_GECKO && location.pathname.includes("riverview/relatedvideo")) { return button.style.setProperty("--margin", "3px 1px 0 0") } if (!/^detailv2$/i.test(getUrlParam("view"))) { return } const formBox = qS("input.b_searchbox")?.closest(".b_searchboxForm"); if (!formBox) { return } formBox.classList.add(`${def.const.scrollbarsV2}-width`); button.style.setProperty("--margin", "1px -2px 0 6px"); Array_forEach(qA("input", shadow), i => i.classList.add(def.const.scrollbarsV2)) }, clearAside: "aside[aria-label]" }),
+                duckduckgo: () => ({ imageType: ["images"], splitTypeName: "ia", mainSelector: "#search_form", buttonCssText: `:host(#${def.const.rndButtonID}){box-sizing:border-box;position:absolute;top:0;right:var(--right,unset);height:42px}#${def.const.leftButton},#${def.const.rightButton}{box-sizing:border-box;margin:0 3px 0 0;padding:2px 0;height:40px}input{box-sizing:border-box;height:42px;min-width:100px;border:none;background:var(--ds-surface-tertiary);box-shadow:0 10px 20px 0 rgba(0,0,0,.02),0 2px 6px 0 rgba(0,0,0,.06),0 0 0 1px rgba(0,0,0,.08);color:var(--theme-col-txt-button-secondary);vertical-align:top;font-size:18px}#${def.const.leftButton} input{padding:0 10px 1px 15px;border-radius:26px 0 0 26px}#${def.const.rightButton} input{padding:0 15px 1px 10px;border-radius:0 26px 26px 0}input:hover{background-color:var(--ds-accent-primary);color:var(--sds-color-text-on-color)}`, keywords: ".react-results--main :is(strong, b)", listTypes: { listName: "li" }, filterList: { query: `ol.react-results--main>li[data-layout="organic"],ol.react-results--main>li[data-layout="videos"] div.module--carousel__item,ol.react-results--main>li:has(div[data-react-module-id="about"])`, delay: 10 }, adblockRule: `.footer,.react-results--main>li[data-layout="related_searches"]>div[class],.react-results--main>li[data-layout="ad"],[data-testid="ad"],.results--ads`, applyCookie: () => cookieManager.get("n") !== "1" && setPreferences(["n", "1", { path: "/", expires: 2592e3, domain: "duckduckgo.com", sameSite: "Lax" }]), applyButton: createButtonMount({ gap: 8 }) }),
+                sogou: () => ({ imageType: ["pics", "d", "v"], splitTypeName: { split: "/", index: 1 }, mainSelector: `input#searchBtn,input.search-btn[type='submit'],input.sbtn1[type='submit'],form[role="search"]>div>div[data-image-drop-target="header"]`, buttonCssText: `:host(#${def.const.rndButtonID}){position:var(--position,absolute);top:0;right:var(--right,unset);z-index:2147483647;margin:0;padding:0;width:auto;height:34px;cursor:pointer;-webkit-appearance:none;opacity:var(--opacity,0)}#${def.const.leftButton},#${def.const.rightButton}{margin:0 3px 0 0;height:34px}input{padding:0 18px 1px 18px;height:38px;min-width:100px;border:1px solid #222;border-radius:12px;background:#f5f5f5;color:#000;font-size:15px}input:hover{background:#e9f2ff;color:#205aef}.${def.notice.random}_images{margin-top:-1px;height:34px!important;border:1px solid #ababab!important;border-radius:3px!important;background:#fafafa!important}.${def.notice.random}_weixin{margin-top:2px;height:50px!important;padding:0 18px;border:1px solid var(--border-search-input)!important;border-radius:26px!important;background:var(--color-yb-elevated)!important;color:var(--text-primary)!important;font-size:16px!important}.${def.notice.random}_weixin:hover{background:var(--color-yb-container-3-hover)!important}`, keywords: "#wrapper em", listTypes: { listName: "div", className: "vrwrap" }, filterList: { query: `div.results :is(div.vrwrap,div.rb,div[data-index]):has(h3 a,.vr-title a,.pt a,a>div)`, delay: 10 }, antiRedirect: [{ selector: "#wrapper a[href^='/link?url=']:not([uigs])", useNewTab: true, advancedAnti: true }], adblockRule: `#biz_tip_box_tuiguang_float,.pz_pc_new_container,.share-wrap,.sponsored,.tgad-box,.biz_sponsor,:is(.vrwrap,.rb):has(.biz_sponsor,a[href*="//e.sogou.com"],a[href*="//inte.sogou.com"]),#promotion_adv_container,#float_uphint,.ewm-box,.erwm-box,.right-ewm,#miniQRcode,#right>div[id^="sogou_vr_703388"],div.vrwrap.middle-better-hintBox,div.hintBox.better-hintBox,div.sponsored-ams:has(.ad-results)`, applyButton: async (button, target, shadow, isValid, signal) => { const currentSearchType = getUrlParam(currentListSite.splitTypeName); if (Array_includes(currentListSite.imageType, currentSearchType)) { await sleep(1e2); if (!isValid() || !target || qS(`#${def.const.rndButtonID}`, target.parentNode)) { return } insertAfter(button, target); button.style.setProperty("--opacity", "1"); Array_forEach(qA(`input`, shadow, true), node => node.classList.add(`${def.notice.random}_images`)); bindRightOffsetObserver(button, signal, { gap: 10 }) } else if (Array_includes(["zixun", "iweixin", "baike"], currentSearchType)) { insertAfter(button, target); button.style.setProperty("--opacity", "1"); Array_forEach(qA(`input`, shadow), node => node.classList.add(`${def.notice.random}_weixin`)); bindRightOffsetObserver(button, signal, { gap: 20 }) } else { insertAfter(button, target); button.style.setProperty("--opacity", "1"); bindRightOffsetObserver(button, signal, { gap: 10, onUpdate: (_offset, width) => { qS(`#searchBtn2`)?.style.setProperty("right", `-${width + 120}px`) } }) } }, clearAside: "#right,.right" }),
+                qwant: () => ({ imageType: ["images"], splitTypeName: "t", mainSelector: "form[data-testid='mainSearchBar']", buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:0;right:var(--right,unset);height:48px}#${def.const.leftButton},#${def.const.rightButton}{margin:0 3px 0 0;height:48px}input{box-sizing:content-box;margin:1px 0;height:48px;min-width:70px;outline:none;border:none;box-shadow:var(--shadow-searchbar-elevation);transition:box-shadow var(--motion-duration-200) var(--motion-ease),color var(--motion-duration-300) var(--motion-ease),background-color var(--motion-duration-300) var(--motion-ease);background-color:var(--color-elevation-surface-elevation);color:var(--color-text-primary);vertical-align:top;font-size:16px}#${def.const.leftButton} input{padding:0 12px 1px 18px!important;border-radius:var(--border-radius-300) 0 0 var(--border-radius-300)}#${def.const.rightButton} input{padding:0 18px 1px 12px!important;border-radius:0 var(--border-radius-300) var(--border-radius-300) 0}input:hover{background-image:var(--gradient-background-primary);color:#fefefe}`, keywords: "mark", listTypes: { listName: "div" }, filterList: { query: `div[data-testid="containerWeb"] div[data-testid="sectionWeb"]>div>div:has(a[href])`, delay: 50 }, adblockRule: `div[data-testid="containerWeb"] section div[style="display: block;"]:has([data-testid="aserpok"]),.is-sidebar>div>div:has([data-testid="aserpok"]),[data-testid="containerWeb"] section>div>div:last-child`, applyButton: createButtonMount({ extraOffset: () => qS('div[data-testid="llm-button-force"][class]')?.offsetWidth || 0 }) }),
+                yandex: () => ({ imageType: ["images"], splitTypeName: { split: "/", index: 1 }, mainSelector: "header form.HeaderForm", buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;margin:0 5px 0 -10px;padding:0;width:auto;height:52px;cursor:pointer}#${def.const.leftButton},#${def.const.rightButton}{margin:0 1px 0 0;height:52px}input{height:52px;min-width:110px;border:none;box-shadow:0 0 0 2px inset var(--depot-color-header-form-border);background:transparent;color:var(--depot-color-text-primary);font-size:18px}#${def.const.leftButton} input{padding:0 12px 1px 18px;border-radius:28px 0 0 28px}#${def.const.rightButton} input{padding:0 18px 1px 12px;border-radius:0 28px 28px 0}input:hover{background:var(--depot-color-control-secondary);color:var(--depot-color-link-hovered)}`, darkModeCss: `:host(.${def.const.darkmode}) input{color:var(--depot-color-text-quaternary);box-shadow:0 0 0 2px inset var(--depot-color-header-form-border)}:host(.${def.const.darkmode}) input:hover{color:var(--depot-color-link-hovered);background:var(--depot-color-control-secondary)}`, keywords: ".OrganicTitleContentSpan b,.OrganicTextContentSpan b", listTypes: { listName: "li" }, filterList: { query: "#search-result>li[data-fast],.content ul[data-reqid]>li.serp-item,div.serp-list>article", delay: 10 }, antiRedirect: [{ selector: "#search-result>li.serp-item a,.content ul[data-reqid]>li a,div.serp-list>article a", useNewTab: true, removeDataSet: true }], adblockRule: `#distr-pcode-container>div,div.HeaderDesktopActions-Distribution.HeaderDesktopActions-Item,div[tabindex][class*='location_right-bottom'],span.distr-nav,div.market-cart,.SerpListFeature :is(.DirectInlineContainer,.Skeleton_type_ad_search),div[id*='-cross-page-']`, advancedAdblock: () => { cleanMatchedItems({ itemSelector: "ul[id][class]>li[class]", targetSelector: "div[class]>div[class]>span[class],div[class]>div[class]>div[class]>span[class]", textCheck: text => /^(?:ad|[РекламPeknam]{7}|Промо)$/iu.test(text), removeNode: true }) }, applyButton: (button, target) => { insertAfter(button, target); if (document.body.classList.contains("i-ua_skin_dark")) { button.classList.add(def.const.darkmode) } }, clearAside: "div.content__right>div" }),
+                so360: () => ({ imageType: ["image"], splitTypeName: () => location.hostname.match(/^([^.]+)\.so\.com$/)?.[1] ?? "", mainSelector: "#ai-textarea-form,button[type='submit'][class~='so-search__button']", overrideCss: `#hd-rtools{z-index:199!important}`, buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;margin:var(--margin,0 0 0 5px);padding:0;width:auto;height:40px;cursor:pointer;vertical-align:top;left:var(--left,0)}#${def.const.leftButton},#${def.const.rightButton}{padding:0 2px 0 0;height:40px}input{padding:0 18px 1px 18px;height:40px;min-width:100px;border:var(--border,1px solid #0fb264);background:var(--background,#0fb264);color:#fff;font-size:16px;vertical-align:top}#${def.const.leftButton} input{border-radius:8px 0 0 8px}#${def.const.rightButton} input{border-radius:0 8px 8px 0}input:hover{box-shadow:0 1px 2px #0000001a;background:#2dc471}`, keywords: "em,#mohe-newdict_dict .mh-exsentence b", listTypes: { listName: "li", className: "res-list" }, filterList: { query: `ul.result>li.res-list`, delay: 10 }, antiRedirect: [{ selector: ".res-list a[href*='//www.so.com/link?m=']", useNewTab: true, cleanAttr: ["e_href", "data-res"], advancedAnti: true }], adblockRule: `#side-relative,.res-recommend-tag-cover,#righttop_box,#rs-top,#so_top,#head_pdr_guide,.mod-relation>#rs,[id^="mohe-360pic_ext--"],[id^="mohe-relate"],[id^="data-so-biz-id-msda"],[class*="mediav"],[id*="mediav"],[class*="business"],div[id*="--normal"],.map_business_con,.lianmeng-ad,.atom-adv,.e-buss,.spread,ul[data-so-biz-monitor-so-display],.related_query li.cm,ul>div.inline-recommend,li.res-list[data-so-recommend],div[data-so-recommend],div#so-activity-entry,div.mh-relate-text,.section li[data-id^="related_query_init_"],#mohe-know_side_nlp,.res-list:has(.res-icon-ad,a[href*="//e.so.com/search/mclick"]),#so_bd-ad,#e_idea_pp`, applyButton: (button, target, _shadow, _isValid, signal) => { const currentSearchType = getUrlParam(currentListSite.splitTypeName); if (currentSearchType !== "www") { insertAfter(button, target); return } target.insertBefore(button, target.firstElementChild); button.style.cssText += `--border:none;--background:linear-gradient(279deg,#0fb264 -28.74%,#08e5aa 133.43%);--margin:5px 0px 0px 5px`; const wrapper = qS(`#ai-input-wrapper`), updateLeft = w => button.style.setProperty("--left", `${Math.ceil(w || wrapper?.offsetWidth || 0) + 10}px`); updateLeft(wrapper?.offsetWidth); if (wrapper && typeof $.ResizeObserver === "function") { const ro = new $.ResizeObserver(entries => updateLeft(entries?.[0]?.borderBoxSize?.[0]?.inlineSize)); ro.observe(wrapper); signal && addListener(signal, "abort", () => ro.disconnect(), { once: true }) } }, clearAside: "#side_wrap" }),
+                toutiao: () => ({ imageType: ["atlas"], splitTypeName: "pd", mainSelector: "div[class^='search'][data-log-click]", buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:-1px;right:var(--right,unset);margin:0;padding:0;width:auto;height:44px;cursor:pointer;opacity:var(--opacity,0)}#${def.const.leftButton},#${def.const.rightButton}{margin:0 2px 0 0;height:44px}input{height:44px;min-width:100px;border:1px solid transparent;background:#f04142;color:#fff;vertical-align:top;font-size:17px}#${def.const.leftButton} input{padding:0 10px 1px 15px;border-radius:8px 0 0 8px}#${def.const.rightButton} input{padding:0 15px 1px 10px;border-radius:0 8px 8px 0}input:hover{background-color:#f04142b3;color:#fff}`, keywords: "em", listTypes: { listName: "div", className: "result-content" }, filterList: { query: `div.s-result-list:not(.pd-video)>div.result-content[data-i]`, delay: 10 }, antiRedirect: [{ selector: ".main a[href*='/search/jump?url=']", useNewTab: true, advancedAnti: true }], applyButton: createButtonMount({ onMount: btn => { btn.style.setProperty("--opacity", "1") } }), clearAside: ".main>.s-side-list>.result-content" }),
+                kaifa: () => ({ imageType: [], splitTypeName: "", mainSelector: "div#search-box-container .ant-input-group-addon", overrideCss: `.ant-input-group-addon{background:transparent!important}`, buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;left:5px;margin:0;height:40px;vertical-align:top}#${def.const.leftButton},#${def.const.rightButton}{margin:0 1px 0 0;height:40px}input{height:40px;min-width:90px;border:1px solid var(--ee-brand-6,#1677ff);background:var(--ee-brand-6,#1677ff);color:#fff;vertical-align:top;font-size:16px}#${def.const.leftButton} input{padding:0 12px 1px 18px;border-radius:10px 0 0 10px}#${def.const.rightButton} input{padding:0 18px 1px 12px;border-radius:0 10px 10px 0}input:hover{border:1px solid var(--ee-brand-5,#4096ff);background:var(--ee-brand-5,#4096ff)}`, keywords: "mark", listTypes: { listName: "li", className: "ant-list-item" }, filterList: { query: `ul.ant-list-items>li.ant-list-item`, delay: 10 }, adblockRule: "#reward-entry", applyButton: (button, target) => { const input = qS("#search-box-container input[class~='ant-input']"), width = parseInt(computedStyle(input).width, 10) || 604; target.appendChild(button); input?.style.setProperty("width", `${width}px`, "important") } }),
+                ecosia: () => ({ imageType: ["images"], splitTypeName: { split: "/", index: 1 }, mainSelector: "form[role='search'][class~='search-form'][data-test-id='main-header-search-form']", overrideCss: `.mainline__result-wrapper{visibility:visible!important}`, buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;margin:0;height:40px}#${def.const.leftButton},#${def.const.rightButton}{margin:0 1px 0 0;height:40px}input{height:40px;min-width:100px;border:1px solid var(--color-form-border-default);background:var(--color-background-primary);box-shadow:0 1px 2px #1a1a1a2e,0 0 8px #1a1a1a0f;color:var(--color-brand-primary);vertical-align:top;font-size:16px}#${def.const.leftButton} input{padding:0 12px 1px 18px;border-radius:20px 0 0 20px}#${def.const.rightButton} input{padding:0 18px 1px 12px;border-radius:0 20px 20px 0}input:hover{border:1px solid var(--color-button-background-featured-hover);background:var(--color-button-background-featured-hover);color:var(--color-button-content-secondary-static)}`, listTypes: { listName: "div", className: "mainline" }, filterList: { query: `[data-test-id="mainline-result-web"],[data-test-id="mainline"] article:not([data-test-id="mainline-result-web"] *):has(a[data-test-id="result-link"]),#web>ol>li:has(article,h2 a)`, delay: 150 }, adblockRule: `div[data-test-id="sidebar-onboarding"][href],div.main-header__install-cta,div.main-footer-visual__cards,div.personal-counter__tooltip,div.cookie-wrapper,div.mainline__footer>a[data-test-id='chat-entry'],[data-test-id="mainline-result-ad"],div.related-queries__bottom[data-test-id="web-related-queries"]`, advancedAdblock: () => { clickToClose(`aside>a>button[data-test-id="sidebar-card-dismiss"],div.modal--elevation-background .modal__close>button.base-button--elevation-0`) }, applyCookie: () => !/:nt=1:/.test(cookieManager.get("ECFG")) && setPreferences(["ECFG", `a=0:as=1:cs=0:dt=pc:f=i:fr=0:fs=1:l=en:lt=${Date.now()}:mc=en-ww:nf=1:nt=1:pz=0:t=1:tt=0:tu=auto:wu=auto:ma=1`, { path: "/", expires: 2592e3, domain: "ecosia.org", sameSite: "Lax" }]), applyButton: (button, target, _, isValid) => new Promise(resolve => { requestIdleCallback(() => { if (isValid() && target && !qS(`#${def.const.rndButtonID}`, target.parentNode)) { insertAfter(button, target) } resolve() }, { timeout: 1e3 }) }), clearAside: `aside,[data-test-id="sidebar"]` }),
+                yahoo: () => ({ imageType: ["images"], splitTypeName: () => location.hostname.match(/^([^.]+)\.search\.yahoo\.com$/)?.[1] ?? "", mainSelector: "#hd div.sbx form#search_p,.clr>.sbx>form#sf", buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:0;right:var(--right,unset);margin:0 0 0 10px;width:max-content;height:var(--height,54px)}#${def.const.leftButton},#${def.const.rightButton}{margin:0 1px 0 0;height:var(--height,54px)}input{box-sizing:content-box;height:var(--height,54px);min-width:70px;border:none;background:#7e1fff;color:#fff;vertical-align:top;font-size:18px}#${def.const.leftButton} input{padding:0 12px 1px 18px;border-radius:100px 0 0 100px}#${def.const.rightButton} input{padding:0 18px 1px 12px;border-radius:0 100px 100px 0}input:hover{border:none;background:#6001d2;color:#fff}`, keywords: "strong", listTypes: { listName: "li" }, filterList: { query: `#web ol li:has(a h3,h3 a,h2 a)`, delay: 10 }, antiRedirect: [{ selector: "#main a[href*='search.yahoo.com'][href*='/RU=']", useNewTab: true, advancedAnti: true }], adblockRule: `#main ol.searchCenterBottomAds,#main ol.searchCenterTopAds,#right .ads,.compArticleList:has(.ad-badge),li:has([data-beacon*="ad"]),li>div.dd:is(.AlsoTry,.AlsoTry_M)`, applyButton: (button, target, _shadow, _isValid, signal) => { if (Array_includes([...currentListSite.imageType, "video", "news"], getUrlParam(currentListSite.splitTypeName))) { target.appendChild(button); button.style.setProperty("--height", `44px`) } else { insertAfter(button, target); bindRightOffsetObserver(button, signal, { gap: 10 }) } }, clearAside: "#right>ol" }),
+                info: () => ({ imageType: ["images"], splitTypeName: "qc", mainSelector: "#search-1-form button.search-button", buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;margin:2px 0 0 5px;padding:0;height:40px}#${def.const.leftButton},#${def.const.rightButton}{margin:0 3px 0 0;height:40px}input{margin:1px 0;height:38px;min-width:90px;border:0 solid transparent;background:#f9f9f9;box-shadow:0 0 2px #a4a5bb;color:#136ad5;font-size:16px}#${def.const.leftButton} input{padding:0 16px 1px 20px;border-radius:30px 0 0 30px}#${def.const.rightButton} input{padding:0 20px 1px 16px;border-radius:0 30px 30px 0}input:hover{background:#fff;color:#111}`, keywords: "ol.results li.result-item b", listTypes: { listName: "li", className: "result-item" }, filterList: { query: `ol.results>li.result-item`, delay: 10 }, adblockRule: ".ads,.ads-container,.ads-heading", applyButton: (button, target) => { insertAfter(button, target) } }),
+                startpage: () => ({ imageType: ["images"], splitTypeName: "cat", mainSelector: "#search[role='search'] button.search-btn", buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;margin:-2px 2px 0 0;padding:0;height:44px}#${def.const.leftButton},#${def.const.rightButton}{margin:0 3px 0 0;height:44px}input{height:44px;min-width:90px;border:0 solid transparent;background:#f1f3ff;box-shadow:0 0 2px #a4a5bb;color:#2e39b3;font-size:16px}#${def.const.leftButton} input{padding:0 16px 1px 20px;border-radius:30px 0 0 30px}#${def.const.rightButton} input{padding:0 20px 1px 16px;border-radius:0 30px 30px 0}input:hover{background:#6573ff;color:#fff}`, darkModeCss: `:host(.${def.const.darkmode}) input{border:1px solid #252b3b;background:#252b3b;color:#fff}:host(.${def.const.darkmode}) input:hover{border:1px solid #6573ff;background:#6573ff;color:#222}`, keywords: `.result b`, listTypes: { listName: "div", className: "result" }, filterList: { query: `#main>.w-gl>div.result:has(a.result-link,h3 a,h2 a)`, delay: 1e2 }, adblockRule: `section.a-gl-tp,div.widget-install-legacy,div.mainline-results>div.block-display,.Firefox-promo,#gcsa-top,#gcsa-bottom,.w-gl__result--sponsored`, applyCookie: () => { const cur = cookieManager.get("preferences") || ""; if (/disable_open_in_new_windowEEE0/.test(cur) && /enable_post_methodEEE0/.test(cur)) { return false } const fullDefault = `date_timeEEEworldN1Ndisable_family_filterEEE0N1Ndisable_open_in_new_windowEEE0N1Nenable_post_methodEEE0N1Nenable_proxy_safety_suggestEEE1N1Nenable_stay_controlEEE0N1Ninstant_answersEEE1N1Nlang_homepageEEEs/device/enN1NlanguageEEEenglishN1Nlanguage_uiEEEenglishN1Nnum_of_resultsEEE20N1Nsearch_results_regionEEEallN1NsuggestionsEEE1N1Nwt_unitEEEcelsius`; let next = fullDefault; if (cur) { let hasWin = false, hasPost = false; next = cur.replace(/disable_open_in_new_windowEEE\d/g, () => { hasWin = true; return "disable_open_in_new_windowEEE0" }).replace(/enable_post_methodEEE\d/g, () => { hasPost = true; return "enable_post_methodEEE0" }); if (!hasWin) { next += "N1Ndisable_open_in_new_windowEEE0" } if (!hasPost) { next += "N1Nenable_post_methodEEE0" } } return setPreferences(["preferences", next, { path: "/", expires: 2592e3, domain: "startpage.com", secure: true }]) }, applyButton: (button, target) => { insertAfter(button, target); getAttribute(qS("meta[name='theme-color']"), "content") === "#0c0d0f" && button.classList.add(def.const.darkmode); const width = button.clientWidth || 2e2, formSection = qS(`#header-search-form>.search-form-relative-container`), rawMax = parseInt(computedStyle(formSection).maxWidth, 10); if (formSection && Number.isFinite(rawMax)) { formSection.style.setProperty("max-width", `${rawMax + width}px`) } } }),
+                brave: () => ({ imageType: ["images"], splitTypeName: { split: "/", index: 1 }, mainSelector: "div#autocomplete", buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:0;right:var(--right,unset);margin:0;padding:0;width:max-content;height:var(--search-form-height)}#${def.const.rightButton},#${def.const.leftButton}{display:inline-block;margin:0 3px 0 0;padding:0;height:100%}input{box-sizing:border-box;height:calc(var(--search-form-height) - 1px);min-width:100px;border:none;outline:1px solid var(--color-serp-divider-subtle-container);box-shadow:-1px 2px 3px #00000038;background:var(--color-search-background-search-bar);color:var(--color-text-primary);vertical-align:top;font-size:16px}#${def.const.leftButton} input{padding:0 16px 0 24px;border-radius:var(--border-radius-xxl) 0 0 var(--border-radius-xxl)}#${def.const.rightButton} input{padding:0 24px 0 16px;border-radius:0 var(--border-radius-xxl) var(--border-radius-xxl) 0}input:hover{color:var(--color-primitive-white, #fff);background:linear-gradient(314deg,#fa7250 8.49%,#ff1893 43.72%,#a78aff 99.51%)}`, keywords: `.snippet-content strong`, listTypes: { listName: "div", className: "snippet" }, filterList: { query: `#mixed-main>div.snippet[data-type],#mixed-main>.standalone>.video-item`, delay: 10 }, adblockRule: `.snippet[data-type="ad"],#rh-ad,.infobox-ad,.standalone:has([data-testid="ad-badge"])`, applyCookie: () => cookieManager.get("olnt") !== "1" && setPreferences(["olnt", "1", { path: "/", expires: 2592e3, secure: true, sameSite: "Lax" }]), applyButton: createButtonMount(), clearAside: "#side-right,aside.sidebar" }),
+                mojeek: () => ({ imageType: ["images"], splitTypeName: "fmt", mainSelector: "form[name='sf1']", buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:-1px;right:var(--right,unset);z-index:100;margin:0;padding:0;height:33px}#${def.const.leftButton},#${def.const.rightButton}{margin:0 2px 0 0;height:33px}input{box-sizing:content-box;padding:4px 0;height:33px;min-width:90px;border:1px solid #c7c7c7;background:#fff;color:#111;box-shadow:0 2px 3px #0000000f;vertical-align:top;font-size:15px;letter-spacing:normal}#${def.const.leftButton} input{border-radius:4px 0 0 4px}#${def.const.rightButton} input{border-radius:0 4px 4px 0}input:hover{background:#fafafa;box-shadow:0 2px 5px #00000033;transition:box-shadow .1s cubic-bezier(.4,0,.2,1), -webkit-box-shadow .1s cubic-bezier(.4,0,.2,1)}`, darkModeCss: `:host(.${def.const.darkmode}) input{background:#1e1e1e;color:#fff;border:1px solid grey;box-shadow:0 2px 3px #0000000f}:host(.${def.const.darkmode}) input:hover{background:#303030;color:#fafafa}`, keywords: `b, strong`, listTypes: { listName: "li", className: "r0" }, filterList: { query: `.results>ul.results-standard>li:has(h2 a)`, delay: 10 }, antiRedirect: [{ selector: ".results>ul>li :is(:not(.more)>a,>a)", useNewTab: true }], adblockRule: ".sf1>form>button~a", applyButton: createButtonMount({ onMount: btn => { getAttribute(document.body, "data-theme")?.includes("dark") && btn.classList.add(def.const.darkmode) } }), clearAside: ".right-col div.infobox.infobox-right" }),
+                searxng: () => ({ imageType: ["images"], splitTypeName: "categories", mainSelector: "#search_view>div.search_box", buttonCssText: `:host(#${def.const.rndButtonID}){position:relative;top:0;right:-10px;width:0;display:block;height:auto}#${def.const.leftButton},#${def.const.rightButton}{flex-wrap:nowrap;margin:0 3px 0 0}input{min-width:90px;border:none;outline:none;background:var(--color-search-background);box-shadow:var(--color-search-shadow);color:var(--color-search-font);font-size:1.2rem;line-height:122%}#${def.const.leftButton} input{padding:.8rem 15px .86rem 20px;border-radius:.8rem 0 0 .8rem}#${def.const.rightButton} input{padding:.8rem 20px .86rem 15px;border-radius:0 .8rem .8rem 0}input:hover{background-color:var(--color-search-background-hover);color:var(--color-search-background)}`, keywords: ".highlight", listTypes: { listName: "article", className: "result" }, filterList: { query: `div#urls article.result`, delay: 10 }, applyCookie: () => (cookieManager.get("method") !== "GET" || cookieManager.get("results_on_new_tab") !== "1") && setPreferences(["method", "GET", { expires: 2592e3, path: "/" }], ["results_on_new_tab", "1", { expires: 2592e3, path: "/" }], ["theme", "simple", { expires: 2592e3, path: "/" }], ["simple_style", "auto", { expires: 2592e3, path: "/" }]), applyButton: (button, target) => { target.appendChild(button) }, clearAside: "#infoboxes" }),
+                kagi: () => ({ imageType: ["images"], splitTypeName: { split: "/", index: 1 }, mainSelector: "#searchForm", overrideCss: `#searchFormSubmit:hover{background-color:var(--primary-hover);color:var(--btn-primary-color)!important;border-radius:20px 40px 40px 20px!important}`, buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:0;right:var(--right, unset);width:auto;display:block;height:56px}#${def.const.leftButton},#${def.const.rightButton}{margin:0;flex-wrap:nowrap}input{min-width:120px;height:54px;border:1px solid var(--color-search-input-border);outline:none;background-color:var(--color-search-input);box-shadow:1px 8px 30px 0 var(--box-shadow);color:inherit;font-size:18px;line-height:1.5rem}#${def.const.leftButton} input{padding:10px 15px 10px 20px;border-radius:30px 0 0 30px;margin-right:2px}#${def.const.rightButton} input{padding:10px 20px 10px 15px;border-radius:0 30px 30px 0}input:hover{background-color:var(--primary-hover);color:var(--btn-primary-color)}`, listTypes: { listName: "div", className: "_0_SRI" }, filterList: { query: `._0_main-search-results[id^="page"] :is(.sri-group,._ext_ub_r)`, delay: 10 }, antiRedirect: [{ selector: `._0_main-search-results[id^="page"] :is(.sri-group,._ext_ub_r) a[data-domain],._0_main-search-results[id^="page"] .__srgi-title a`, useNewTab: true }], applyButton: createButtonMount({ mode: "append" }) }),
+                yuanbao: () => ({ imageType: ["ipics", "idetail"], splitTypeName: { split: "/", index: 1 }, mainSelector: `form div[role="presentation"],form div.querybox.show-voice`, buttonCssText: `:host(#${def.const.rndButtonID}){position:absolute;top:0;right:var(--right, -10px);width:auto;display:block;height:52px}#${def.const.leftButton},#${def.const.rightButton}{margin:0}input{min-width:120px;height:52px;border:1px solid var(--border-search-input, var(--yb-border-search-input, rgba(0, 0, 0, .08)));outline:none;background-color:var(--color-yb-elevated, var(--yb-bg-container));color:var(--color-yb-primary);box-shadow:0 4px 12px -2px rgba(0,0,0,.06),0 2px 4px -2px rgba(0,0,0,.04);font-size:18px;line-height:1.5rem}#${def.const.leftButton} input{padding:10px 15px 10px 20px;border-radius:24px 0 0 24px;margin-right:2px}#${def.const.rightButton} input{padding:10px 20px 10px 15px;border-radius:0 24px 24px 0}input:hover{background-color:var(--color-yb-container-3-hover,var(--yb-bg-container,#eceeef))}`, keywords: ".pc-main em", listTypes: { listName: "li", className: "js-result-card-data" }, filterList: { query: `ol.results>li.js-result-card-data, ol.results>li[data-index]`, delay: 100 }, adblockRule: `li.js-result-card-data:has(div.text-yb-h3.font-yb-medium.text-yb-primary),ol.results>li:has(a[href*="/isearch?"]:not([data-log='{"linkid":"source"}']))`, applyButton: createButtonMount({ onMount: btn => { if (Array_includes(currentListSite.imageType, getUrlParam(currentListSite.splitTypeName))) { btn.style.position = "relative"; return true } } }) })
+              }),
+              engineRules = Object_freeze([
+                [/^(?:[\w-]+\.)*google\.[a-z]{2,3}(?:\.[a-z]{2})?$/i, newSiteType.GOOGLE, "google"], [/^kaifa\.baidu\.com$/i, newSiteType.KAIFA, "kaifa"], [/^(?:[\w-]+\.)*baidu\.com$/i, newSiteType.BAIDU, "baidu"],
+                [/^(?:[\w-]+\.)*bing\.com$/i, newSiteType.BING, "bing"], [/^(?:[\w-]+\.)?duckduckgo\.com$/i, newSiteType.DUCKDUCKGO, "duckduckgo"], [/^(?:[\w-]+\.)?sogou\.com$/i, newSiteType.SOGOU, "sogou"],
+                [/^www\.qwant\.com$/i, newSiteType.QWANT, "qwant"], [/^(?:www\.)?(?:yandex\.(?:com|ru)|ya\.ru)$/i, newSiteType.YANDEX, "yandex"], [/^(?:[\w-]+\.)?so\.com$/i, newSiteType.SO360, "so360"],
+                [/^so\.toutiao\.com$/i, newSiteType.TOUTIAO, "toutiao"], [/^(?:www\.)?ecosia\.org$/i, newSiteType.ECOSIA, "ecosia"], [/^(?:[\w-]+\.)*search\.yahoo\.com$/i, newSiteType.YAHOO, "yahoo"],
+                [/^www\.info\.com$/i, newSiteType.INFO, "info"], [/^(?:www\.)?startpage\.com$/i, newSiteType.STARTPAGE, "startpage"], [/^search\.brave\.com$/i, newSiteType.BRAVE, "brave"],
+                [/^www\.mojeek\.com$/i, newSiteType.MOJEEK, "mojeek"], [new RegExp(`^(?:[\\w-]+\\.)?${searxngHostnameOnly.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"), newSiteType.SEARXNG, "searxng"],
+                [/^(?:[\w-]+\.)?kagi\.com$/i, newSiteType.KAGI, "kagi"], [/^so\.qq\.com$/i, newSiteType.YUANBAO, "yuanbao"]
+              ]),
+              mergedInputSelector = 'input#kw[name^="w"],input[name="q"]:not([type="hidden"]),input[name="text"][type="text"],input#q[name="query"],input[name="query"][class$="query"]:not([id*="bottom"]),input.input-search[type="search"],input[type="search"][class*="input"],#search-box-container input[class~="ant-input"],input#yschsp[name="p"],textarea#sb_form_q[name="q"],textarea[jsname][name="q"],textarea#search-input-textarea',
+              searchKeys = Object_freeze(["wd", "word", "query", "q", "text", "keyword", "p"]), fields = Object_freeze(["siteTypeID", "siteButtonName", "siteNickName", "siteHostName", "webURL", "imageURL"]),
+              matchedRule = Array_find(engineRules, ([re]) => re.test(location.hostname)), matchedKey = matchedRule?.[2],
+              currentListSite = matchedKey ? Object_assign(Object_create(null), baseSites[matchedKey], siteRuleLoaders[matchedKey]?.()) : EMPTY_OPTS,
+              currentSite = matchedRule ? (Array_includes(selectedEngine, matchedRule[1]) ? currentListSite : baseSites.other) : EMPTY_OPTS, validSites = Array_filter(Object_values(baseSites), s => s.siteTypeID !== newSiteType.OTHERS),
+              allSiteURIs = Array_join(Array_map(validSites, s => s.siteHostName), ";"), candidates = Array_filter(validSites, s => s.siteTypeID !== currentSite.siteTypeID),
+              picked = Array_filter(candidates, s => Array_includes(selectedEngine, Number(s.siteTypeID)));
 
-            searchProperties = {
-              inputArray: [
-                'input#kw[name^="w"]', 'input[name="q"]:not([type="hidden"])', 'input[name="text"][type="text"]',
-                'input#q[name="query"]', 'input[name="query"][class$="query"]:not([id*="bottom"])', 'input.input-search[type="search"]',
-                'input[type="search"][class*="input"]', '#search-box-container input[class~="ant-input"]', 'input#yschsp[name="p"]',
-                'textarea#sb_form_q[name="q"]', 'textarea[jsname][name="q"]', "textarea#search-input-textarea"
-              ],
-              searchKeys: ["wd", "word", "query", "q", "text", "keyword", "p"]
-            },
-            { currentSite = {}, listCurrentSite = {} } = findCurrentSite(), { currentSiteName, allSiteURIs } = updateSiteInformation(),
-            { backgroundColor: bgcolor, foregroundColor: fgcolor } = customColor, updateDetectionAddress = getUpdateAddress(),
-            yandexIconsAPIUrl = `${def.url.yandexIcon}/${allSiteURIs}?size=32&stub=1`, iconBase64Data = await fetchAndCacheRemoteIcons(yandexIconsAPIUrl);
+            if (picked.length < 2) { for (const s of candidates) { if (!Array_includes(picked, s)) { Array_push(picked, s); if (picked.length >= 2) { break } } } }
+            const selectedSite = Array_slice(picked, 0, 2), adblockRule = currentListSite.adblockRule && `:root :is(${currentListSite.adblockRule}){display:none!important;opacity:0!important}`, safeColor = (v, fb) => (typeof v === "string" && v.trim() !== "" && !/[;{}]/.test(v) && CSS.supports("color", v.trim()) ? v.trim() : fb), highlight = currentListSite.keywords && `${currentListSite.keywords}{background-color:${safeColor(backgroundColor, DEFAULT_COLOR.backgroundColor)}!important;color:${safeColor(foregroundColor, DEFAULT_COLOR.foregroundColor)}!important;font-weight:600}`, buttonHtml = selectedSite.length >= 2 ? `${currentSite.siteTypeID === newSiteType.GOOGLE ? "<span class='ACRAdd'></span>" : ""}<span id="${def.const.leftButton}" sn="${selectedSite[0].siteTypeID}"><input type="button" title="${selectedSite[0].siteNickName}" value="${selectedSite[0].siteButtonName}"/></span><span id="${def.const.rightButton}" sn="${selectedSite[1].siteTypeID}"><input type="button" title="${selectedSite[1].siteNickName}" value="${selectedSite[1].siteButtonName}"/></span>` : "";
 
-          /* DEFINE_GLOBAL_STYLES */
+            let _cachedListSite = null, _cachedListLang = "", cleanedNodeSig = null; const siteDataExports = { onLangChange: null, getListSite() { siteDataExports.onLangChange?.(); if (_cachedListSite && _cachedListLang === i18n.currentLang) { return _cachedListSite } _cachedListLang = i18n.currentLang; const res = Object_create(null); for (const k of Object_keys(baseSites)) { const v = baseSites[k], p = Object_create(null); if ((v ?? null) !== null) { for (const f of fields) { if (Object_hasOwn(v, f)) { p[f] = v[f] } } } res[k] = p } return (_cachedListSite = res) }, newSiteType, currentSite, currentListSite, selectedSite, allSiteURIs, getQueryString };
+            bus.register("SiteData", siteDataExports); bus.register("MatchedData", { searchKeys, adblockRule, highlight, buttonHtml });
 
-          def.var.style = String(
-            `.${def.notice.noticeX} *,.${def.notice.noticeX} *::after,.${def.notice.noticeX} *::before {box-sizing:content-box;line-height:normal}.${def.notice.animated}{animation-duration:1s;animation-fill-mode:both}@keyframes fadeIn{from{opacity:0}to{opacity:1}}.${def.notice.random}_fadeIn{animation-name:fadeIn}@keyframes fadeOut{from{opacity:1}to{opacity:0}}.${def.notice.random}_fadeOut{animation-name:fadeOut}.${def.notice.appear}{display:block!important}.${def.notice.noticeX},.${def.notice.noticeX} *{text-shadow:none!important;font-family:Microsoft YaHei UI,system-ui,-apple-system,BlinkMacSystemFont,sans-serif!important;-webkit-text-stroke:0 transparent!important}.${def.notice.noticeX}-top{top:0;width:100%}.${def.notice.noticeX}-top .${def.notice.item}{margin:0!important;border-radius:0!important}.${def.notice.noticeX}-topRight{top:10px;right:20px;z-index:2147483646!important}.${def.notice.noticeX}-topLeft{top:10px;left:10px}.${def.notice.noticeX}-topCenter{top:10px;left:50%;transform:translate(-50%)}.${def.notice.noticeX}-middleLeft,.${def.notice.noticeX}-middleRight{right:20px;top:50%;transform:translateY(-50%)}.${def.notice.noticeX}-middleLeft{left:10px}.${def.notice.noticeX}-middleCenter{top:50%;left:50%;transform:translate(-50%,-50%)}.${def.notice.noticeX}-bottom{bottom:0;width:100%}.${def.notice.noticeX}-bottom .${def.notice.item}{border-radius:0!important;margin:0!important}.${def.notice.noticeX}-bottomRight{bottom:10px;right:20px;z-index:2147483647!important}.${def.notice.noticeX}-bottomLeft{bottom:10px;left:10px}.${def.notice.noticeX}-bottomCenter{bottom:10px;left:50%;transform:translate(-50%)}.${def.notice.noticeX} .${def.notice.item}{margin:0 0 10px;border-radius:6px;overflow:hidden}notice-label{display:block;margin:0 0 8px 0;color:#999}` +
-            `.${def.const.translucent}:not(.${def.const.expend}) *{display:none!important}.${def.const.translucent}:not(.${def.const.expend}) notice-label{display:block!important;cursor:zoom-in}.${def.const.translucent}.${def.const.expend} notice-label{display:block!important;cursor:zoom-out}.${def.const.translucent}:not(.${def.const.expend}) notice-label:after{content:"[\u5c55\u5f00]";margin:0 0 0 12px;font-size:12px;cursor:zoom-in}.${def.const.translucent}.${def.const.expend} notice-label:after{content:"[\u5173\u95ed]";margin:0 0 0 12px;font-size:12px;color:#e93724;cursor:zoom-out}.${def.const.filtered},.${def.const.disappear}{display:none!important}[${def.static.warn}]{display:block!important;min-width:430px;margin:18px 0 28px 10px!important;padding:10px 2px!important;font:normal 400 14px/100% 'WenQuanYi Micro Hei','PingFang SC','Microsoft YaHei',sans-serif!important;-webkit-text-stroke:0 transparent!important;color:grey!important;line-height:1!important}gb-filters.code{display:block;margin:20px 0;word-break:break-word;font-size:12px!important}` +
-            `.${def.notice.noticeX} .${def.notice.item} .${def.notice.close}{float:right;margin-right:7px;color:#fff;text-shadow:0 1px 0 #fff;font-weight:700;font-size:18px!important;line-height:1;opacity:1}.${def.notice.noticeX} .${def.notice.item} .${def.notice.close}:hover{color:#000;opacity:.5;cursor:pointer}.${def.notice.noticeX} .${def.notice.item} a{border-bottom:1px dashed #fff;color:#fff}.${def.notice.noticeX} .${def.notice.item} a,.${def.notice.noticeX} .${def.notice.item} a:hover{text-decoration:none}.${def.notice.noticeX} .${def.notice.success}{background-color:#64ce83!important}.${def.notice.noticeX} .${def.notice.success} .${def.notice.noticeX}-heading{padding:10px;background-color:#3da95c;color:#fff;font-weight:700;font-size:14px!important}.${def.notice.noticeX} .${def.notice.success} .${def.notice.noticeX}-body{padding:10px!important;color:#fff;}.${def.notice.noticeX} .${def.notice.success} .${def.notice.noticeX}-body:hover{visibility:visible!important}.${def.notice.noticeX} .${def.notice.success} .${def.notice.noticeX}-content{visibility:visible}.${def.notice.noticeX} .${def.notice.info}{background-color:#3ea2ff!important}.${def.notice.noticeX} .${def.notice.info} .${def.notice.noticeX}-heading{padding:10px;background-color:#067cea;color:#fff;font-weight:700;font-size:14px!important}.${def.notice.noticeX} .${def.notice.info} .${def.notice.noticeX}-body{padding:10px!important;color:#fff}.${def.notice.noticeX} .${def.notice.info} .${def.notice.noticeX}-body:hover{visibility:visible!important}.${def.notice.noticeX} .${def.notice.info} .${def.notice.noticeX}-content{visibility:visible}.${def.notice.noticeX} .${def.notice.warning}{background-color:#ff7f48!important}.${def.notice.noticeX} .${def.notice.warning} .${def.notice.noticeX}-heading{padding:10px!important;background-color:#f97038;color:#fff;font-weight:700;font-size:14px!important}.${def.notice.noticeX} .${def.notice.warning} .${def.notice.noticeX}-body{color:#fff;padding:10px}.${def.notice.noticeX} .${def.notice.warning} .${def.notice.noticeX}-body:hover{visibility:visible!important}.${def.notice.noticeX} .${def.notice.warning} .${def.notice.noticeX}-content{visibility:visible}.${def.notice.noticeX} .${def.notice.error}{background-color:#e74c3c!important}.${def.notice.noticeX} .${def.notice.error} .${def.notice.noticeX}-heading{padding:10px!important;background-color:#e93724;color:#fff;font-weight:700;font-size:14px!important}` +
-            `.${def.notice.noticeX} .${def.notice.error} .${def.notice.noticeX}-body{padding:10px;color:#fff}.${def.notice.noticeX} .${def.notice.error} .${def.notice.noticeX}-body:hover{visibility:visible!important}.${def.notice.noticeX} .${def.notice.error} .${def.notice.noticeX}-content{visibility:visible}.${def.notice.configuration} input[disabled],.${def.notice.configuration} select[disabled]{color:#bbb;background:linear-gradient(45deg,#ffe9e9 0,#ffe9e9 25%,transparent 25%,transparent 50%,#ffe9e9 50%,#ffe9e9 75%,transparent 75%,transparent)!important;background-size:20px 20px!important;background-color:#fff7f7!important}.${def.notice.noticeX} .${def.notice.configuration}{background:linear-gradient(to right,#fcfcfc,#f2f2f7);background:-webkit-gradient(linear,0 0,0 100%,from(#fcfcfc),to(#f2f2f7));box-shadow:0 0 5px #888}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.close}{float:right;margin-right:7px;color:#000000;text-shadow:0 1px 0 #aaa;font-weight:700;font-size:18px!important;line-height:1;opacity:1}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.close}:hover{color:#555;opacity:.5;cursor:pointer}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.noticeX}-heading{padding:10px!important;background-color:#e7e7e7;color:#333;font-weight:700;font-size:14px!important}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.noticeX}-body{padding:10px;color:#333333}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.noticeX}-body:hover{visibility:visible!important}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.noticeX}-content{visibility:visible}.${def.notice.noticeX} .${def.notice.noticeX}-heading-title{display:inline-block;vertical-align:middle;overflow:hidden;max-width:90%;text-overflow:ellipsis;white-space:nowrap;-webkit-user-select:none;user-select:none;cursor:pointer}.${def.notice.noticeX} .${def.notice.success} .${def.notice.noticeX}-progressbar{margin-top:-1px;width:100%;background-color:#64ce83}.${def.notice.noticeX} .${def.notice.success} .${def.notice.noticeX}-progressbar .${def.notice.noticeX}-bar{width:100%;height:5px;background:#3da95c}.${def.notice.noticeX} .${def.notice.info} .${def.notice.noticeX}-progressbar{margin-top:-1px;width:100%;background-color:#3ea2ff}.${def.notice.noticeX} .${def.notice.info} .${def.notice.noticeX}-progressbar .${def.notice.noticeX}-bar{width:100%;height:5px;background:#067cea;}` +
-            `.${def.notice.noticeX} .${def.notice.warning} .${def.notice.noticeX}-progressbar{margin-top:-1px;width:100%;background-color:#ff7f48}.${def.notice.noticeX} .${def.notice.warning} .${def.notice.noticeX}-progressbar .${def.notice.noticeX}-bar{width:100%;height:5px;background:#f44e06}.${def.notice.noticeX} .${def.notice.error} .${def.notice.noticeX}-progressbar{margin-top:-1px;width:100%;background-color:#fd5f4e}.${def.notice.noticeX} .${def.notice.error} .${def.notice.noticeX}-progressbar .${def.notice.noticeX}-bar{width:100%;height:5px;background:#ba2c1d}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.noticeX}-progressbar{margin-top:-1px;width:100%;background-color:#efefef}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.noticeX}-progressbar .${def.notice.noticeX}-bar{width:100%;height:5px;background:#ccc}@keyframes ${def.notice.noticeX}-progress{0%{width:100%}to{width:0}}@keyframes ${def.notice.noticeX}-fadeOut{0%{opacity:1}to{opacity:0}}.${def.notice.noticeX}-fadeOut{animation-name:${def.notice.noticeX}-fadeOut}.${def.notice.noticeX}{position:fixed;z-index:2147483645}.${def.notice.noticeX} ::-webkit-scrollbar{width:8px}.${def.notice.noticeX} ::-webkit-scrollbar-button{width:8px;height:8px}.${def.notice.noticeX} ::-webkit-scrollbar-track{border-radius:3px}.${def.notice.noticeX} ::-webkit-scrollbar-thumb{background:#e1e1e1;border-radius:3px}.${def.notice.noticeX} ::-webkit-scrollbar-thumb:hover{background:#aaa}.${def.notice.rName}{padding:2px!important}.${def.notice.noticeX} .${def.notice.rName} dl{margin:0!important;padding:1px!important}.${def.notice.noticeX} .${def.notice.rName} dl dt{margin:2px 0 6px!important;font-weight:900!important;font-size:16px!important}.${def.notice.noticeX} .${def.notice.rName} dl dd{margin:2px 2px 0 0!important;font-size:14px!important;line-height:180%!important;margin-inline-start:10px!important}.${def.notice.noticeX} .${def.notice.rName} .${def.notice.center}{width:100%;text-align:center!important}.${def.notice.noticeX} .${def.notice.rName} dl dd em{padding:0 5px;color:#fff;font-style:italic;font-size:24px!important;font-family:Candara,sans-serif!important}.${def.notice.noticeX} .${def.notice.rName} dl dd span{margin-right:8px;font-weight:700;font-size:15px!important}.${def.notice.noticeX} .${def.notice.rName} dl dd i{font-size:20px!important;font-family:Candara,sans-serif!important}` +
-            `.${def.notice.noticeX} .${def.notice.rName} dl dd .im{padding:0 3px;color:gold;font-weight:900;font-size:16px!important}.${def.notice.noticeX} .${def.notice.warning} .${def.notice.rName} ul{display:inline-block;margin:0 0 0 8px;padding:4px 4px 8px;width:95%;color:#ffffffcc;counter-reset:xxx 0;vertical-align:top;text-align:left}.${def.notice.noticeX} .${def.notice.warning} .${def.notice.rName} li{position:relative;margin:0 0 0 2px;padding:0 0 2px 2px;list-style:none;font-style:italic!important;line-height:150%;-webkit-transition:.12s;transition:.12s}.${def.notice.noticeX} .${def.notice.warning} .${def.notice.rName} li::before{display:inline-block;margin-left:-1.5em;width:1.5em;content:counter(xxx,decimal) "、";counter-increment:xxx 1;font-size:14px;font-family:Candara,sans-serif;-webkit-transition:.5s;transition:.5s}.${def.notice.noticeX} .${def.notice.warning} .${def.notice.rName} #${def.notice.stopUpdate}{float:right;margin:0 5px!important;font-size:12px!important;cursor:help}.${def.const.loading}{position:relative;}.${def.const.loading}::after{content:" \u21ba";animation:fade 1.25s infinite;}@keyframes fade{0%{opacity:0.1}50%{opacity:0.5}to{opacity:0}}.${def.notice.readonly}{background:linear-gradient(45deg,#ffe9e9,#ffe9e9 25%,transparent 0,transparent 50%,#ffe9e9 0,#ffe9e9 75%,transparent 0,transparent)!important;background-color:#fff7f7!important;background-size:50px 50px!important;color:#999}#${def.notice.stopUpdate} input[type='checkbox']{box-sizing:content-box;margin:2px 4px 0 0;width:14px;height:14px;border:2px solid #fff;border-radius:50%;background:#ffa077;vertical-align:top;cursor:help;-webkit-appearance:none}#${def.notice.stopUpdate}:hover input,#${def.notice.stopUpdate} input:hover{background:#ba2c1d;}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.checkbox}{display:none!important}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.checkbox}+label{position:relative;display:inline-block;-webkit-box-sizing:content-box;box-sizing:content-box;margin:0 0 0 25px;padding:11px 9px;width:58px;height:10px;border-radius:7px;background:#f7836d;box-shadow:inset 0 0 20px #0000001a,0 0 10px #f5929266;word-wrap:normal!important;cursor:pointer}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.checkbox}+label::before{position:absolute;top:0;left:0;z-index:99;width:24px;height:32px;-webkit-border-radius:7px;border-radius:7px;background:#fff;box-shadow:0 0 1px #00000099;color:#fff;content:" "}` +
-            `.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.checkbox}+label::after{position:absolute;top:2px;left:28px;-webkit-box-sizing:content-box;box-sizing:content-box;padding:5px;-webkit-border-radius:100px;border-radius:100px;color:#fff;content:"OFF";font-weight:700;font-size:14px}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.checkbox}:checked+label{-webkit-box-sizing:content-box;box-sizing:content-box;margin:0 0 0 25px;background:#67a5df!important;box-shadow:inset 0 0 20px #0000001a,0 0 10px #92c4f566;cursor:pointer}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.checkbox}:checked+label::after{top:2px;left:10px;content:"ON"}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.checkbox}:checked+label::before{position:absolute;left:52px;z-index:99;content:" "}.${def.notice.noticeX} .${def.notice.configuration} button.${def.notice.searchButton}{display:flex;position:relative;margin:0 0 10px;padding:6px 0;width:162px;height:25px;border:2px solid #eee;border-radius:6px;background:#fff;box-shadow:1px 1px 0 1px #aaa;font-size:14px!important;cursor:pointer;align-content:center;justify-content:center;align-items:center}.${def.notice.noticeX} .${def.notice.configuration} button.${def.notice.searchButton}:hover{box-shadow:1px 1px 3px 0 #888;color:#ff0000}.${def.notice.noticeX} .${def.notice.configuration} span.${def.notice.favicon}{margin:0 6px 0 0;width:32px;height:32px}.${def.notice.noticeX} .${def.notice.configuration} ul.${def.notice.searchList}{margin:5px;padding:2px;list-style:none}.${def.notice.noticeX} .${def.notice.configuration} ul.${def.notice.searchList} li{margin:0;list-style:none;font-style:normal}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.fieldset}{display:block;margin:2px;padding:4px 6px;width:auto;height:auto;border:2px dashed #dfdfdf;border-radius:10px;background:transparent!important;text-align:left}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.legend}{display:block;margin:0;padding:0 8px;width:auto;color:#8b0000!important;font-weight:900!important;font-size:14px!important;-webkit-user-select:all;user-select:all}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList}{margin:0;padding:0;background:transparent!important}` +
-            `.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} li{float:none;display:flex;margin:3px 0;padding:2px 8px 2px 12px;height:36px;border:none;background:transparent!important;list-style:none;cursor:default;-webkit-user-select:none;user-select:none;align-content:center;justify-content:space-between}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} li div{font:normal 700 14px/150% Microsoft YaHei UI,system-ui,-apple-system,BlinkMacSystemFont,sans-serif!important}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} button{box-sizing:border-box;margin:0 0 0 8px;padding:4px 8px;height:36px;min-width:65px;border:1px solid #ccc;border-radius:8px;background:#fafafa;box-shadow:1px 1px 1px 0 #ccc;color:#5e5e5e;font-weight:700;font-size:14px!important;letter-spacing:normal;text-transform:none;text-align:center;text-decoration:none}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} .${def.notice.random}_filter_info{font-weight:400!important}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} .${def.notice.random}_filter_info em{color:#dc143c!important;font-style:normal;cursor:pointer}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} .${def.notice.random}_filter_textarea{padding: 6px 0;margin:0}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} .${def.notice.random}_filter{display:block;margin:0;height:100%}.${def.notice.random}_filter_textarea textarea::-webkit-scrollbar{width:8px;height:8px}.${def.notice.random}_filter_textarea textarea::-webkit-scrollbar-thumb{border-radius:4px;background:#cfcfcf}.${def.notice.random}_filter_textarea textarea::-webkit-scrollbar-thumb:hover{background:#aaa}.${def.notice.random}_filter_textarea textarea::placeholder{color:#555;font:normal 500 16px/150% ui-monospace,monospace,system-ui,-apple-system,BlinkMacSystemFont!important;opacity:0.85;white-space:break-spaces}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} .${def.notice.random}_filter_content{box-sizing:border-box;margin:0;padding:5px;max-height:420px;width:100%;min-height:280px;outline:0!important;border:1px solid #bbb;border-radius:6px;background:#fff;color:#111;white-space:pre;font:normal 400 14px/150% ui-monospace,monospace,sans-serif!important;resize:vertical;overscroll-behavior:contain;word-break:keep-all!important;cursor:auto}` +
-            `.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} .${def.notice.random}_filter_content::placeholder{font:normal 400 14px/150% ui-monospace,monospace!important}.${def.notice.noticeX} .${def.notice.configuration} #${def.notice.random}_customColor{margin:0;cursor:pointer}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} button:hover{background:#fff;cursor:pointer}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} .${def.notice.random}__content{display:block;margin:0;height:268px}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} .${def.notice.grid}{overflow-x:hidden;overflow-y:auto;box-sizing:border-box;margin:4px 0 3px;padding:8px;width:266px;max-height:237px;overscroll-behavior:contain}.${def.notice.card} h2{margin:0;padding:0;border:0;vertical-align:baseline;font:inherit;font-size:100%;line-height:135%;}ul.${def.notice.random}_updateinfo{margin:0;padding:0}.${def.notice.random}_updateinfo li{margin:6px 5px 4px 10px;padding:0 0 0 2px;list-style:decimal}#${def.notice.random}_help{position:relative;margin:0;padding:4px 15px!important;border:1px solid transparent;background:#f07f6a;box-shadow:0 0 6px 0 #f5846f;color:#fff;cursor:help}#${def.notice.random}_help:hover{background:#ed6248;box-shadow:0 0 6px 0 #f34525;}#${def.notice.random}_clear{margin:0;color:#666;font-weight:500;cursor:pointer}#${def.notice.random}_clear:hover{color:#ff0000}#${def.notice.random}_clear u{padding:0 2px;text-decoration:none}.${def.notice.linkerror},.${def.notice.linkerror}:hover{color:#a9a9a9!important;text-decoration-line:underline!important;text-decoration-color:#ff0000!important;text-decoration-style:wavy!important;text-decoration-thickness:1px!important;text-underline-offset:2px!important}.${def.notice.linkerror} *,.${def.notice.linkerror} *:hover{color:#a9a9a9!important;text-decoration:none!important}@-moz-document url-prefix() {.${def.notice.noticeX} *,.${def.notice.noticeX} *::after,.${def.notice.noticeX} *::before,.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} .${def.notice.random}_filter_content{scrollbar-color:#bbbb #eee1;scrollbar-width:thin}}` +
-            `.${def.notice.card}{margin:0;padding:0;--background:#fff;--background-chackbox:#0082ff;--background-image:#fff,#006baf33;--text-color:#666;--text-headline:#000;--card-shadow:#0082ff;--card-height:48px;--card-witght:240px;--card-radius:12px;--header-height:47px;--blend-mode:overlay;--transition:0.15s;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.${def.notice.card}__input{position:absolute;display:none;margin:0;padding:0;outline:none;border:none;background:none;-webkit-appearance:none}.${def.notice.card}__input:checked ~ .${def.notice.card}__body{--shadow:0 0 0 3px var(--card-shadow);}.${def.notice.card}__input:checked ~ .${def.notice.card}__body .${def.notice.card}__body-cover-chackbox{--chack-bg:var(--background-chackbox);--chack-border:#fff;--chack-scale:1;--chack-opacity:1;}.${def.notice.card}__input:checked ~ .${def.notice.card}__body .${def.notice.card}__body-cover-chackbox--svg{--stroke-color:#fff;--stroke-dashoffset:0;}.${def.notice.card}__input:checked ~ .${def.notice.card}__body .${def.notice.card}__body-cover:after{--opacity-bg:0;}.${def.notice.random}_iconText{color:#333;font-weight:400;letter-spacing:normal;text-transform:none;text-decoration:none}.${def.notice.random}_iconText:hover{color:#dc143c}.${def.notice.random}_iconText>sup{position:absolute;font-size:25px;top:-10px;right:-2px}.${def.notice.card}__input:disabled ~ .${def.notice.card}__body{cursor:not-allowed;opacity:0.5;}.${def.notice.card}__input:disabled ~ .${def.notice.card}__body:active{--scale:1;}.${def.notice.card}__body{position:relative;display:grid;overflow:hidden;width:var(--card-witght);height:var(--card-height);border-radius:var(--card-radius);background:var(--background);box-shadow:var(--shadow,1px 1px 3px 1px #ccc);cursor:pointer;-webkit-transition:box-shadow var(--transition),-webkit-transform var(--transition);transition:box-shadow var(--transition),-webkit-transform var(--transition);transition:transform var(--transition),box-shadow var(--transition);transition:transform var(--transition),box-shadow var(--transition),-webkit-transform var(--transition);-webkit-transform:scale(var(--scale,1)) translateZ(0);transform:scale(var(--scale,1)) translateZ(0);grid-auto-rows:calc(var(--card-height) - var(--header-height)) auto}` +
-            `.${def.notice.card}__body:active{--scale:0.96;}.${def.notice.card}__body-cover-image{position:absolute;top:8px;left:10px;z-index:100;width:32px;height:32px}.${def.notice.card}__body-cover-image span.${def.notice.favicons}{display:block;width:32px;height:32px}.${def.notice.card}__body-cover-chackbox{position:absolute;top:10px;right:10px;z-index:1;width:28px;height:28px;border:2px solid var(--chack-border,#fff);border-radius:50%;background:var(--chack-bg,var(--background-chackbox));opacity:var(--chack-opacity,0);transition:transform var(--transition),opacity calc(var(--transition)*1.2) linear,-webkit-transform var(--transition) ease;-webkit-transform:scale(var(--chack-scale,0));transform:scale(var(--chack-scale,0))}.${def.notice.card}__body-cover-chackbox--svg{display:inline-block;visibility:visible!important;margin:8px 0 0 7px;width:13px;height:11px;vertical-align:top;-webkit-transition:stroke-dashoffset .4s ease var(--transition);transition:stroke-dashoffset .4s ease var(--transition);fill:none;stroke:var(--stroke-color,#fff);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:16px;stroke-dashoffset:var(--stroke-dashoffset,16px)}.${def.notice.card}__body-header{padding:4px 10px 6px 50px;height:var(--header-height);background:var(--background)}.${def.notice.card}__body-header-title{margin-bottom:0!important;color:var(--text-headline);font-weight:700!important;font-size:15px!important}.${def.notice.card}__body-header-subtitle{color:var(--text-color);font-weight:500;font-size:13px!important}.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.settingList} .${def.notice.grid}{display:grid;grid-template-columns:repeat(1, 1fr);grid-gap:10px;}.${def.notice.gberror}{display:block;margin:0 0 4px -6px;padding:6px;width:max-content;border:1px dashed #ffb78c;border-radius:4px;color:#ffb78c}`
-          );
-          def.var.iconbg = iconBase64Data ? `url('${iconBase64Data}')` : `url('${def.url.backupIcon}'),url('${yandexIconsAPIUrl}')`;
-          def.var.button = `${currentSite.siteTypeID === newSiteType.GOOGLE ? "<span class='ACRAdd'></span>" : ""}
-            <span id="${def.const.leftButton}" sn="${selectedSite[0].siteTypeID}">
-              <input type="button" title="${selectedSite[0].siteNickName}" value="${selectedSite[0].siteButtonName}"/>
-            </span>
-            <span id="${def.const.rightButton}" sn="${selectedSite[1].siteTypeID}">
-              <input type="button" title="${selectedSite[1].siteNickName}" value="${selectedSite[1].siteButtonName}"/>
-            </span>`;
-          def.var.hlstyle = listCurrentSite.keywords ? `${listCurrentSite.keywords}{background-color:${bgcolor}!important;color:${fgcolor}!important;font-weight:600}` : ``;
-          def.var.iconstyle = `.${def.notice.noticeX} .${def.notice.configuration} span.${def.notice.favicon},.${def.notice.card}__body-cover-image span.${def.notice.favicons}{background-color:transparent;background-image:${def.var.iconbg};background-repeat:no-repeat;}`;
-
-          function getQueryString() {
-            const { inputArray, searchKeys } = searchProperties, inputValue = qA(inputArray.join()).FindX(item => item.value)?.value;
-            if (inputValue) { DEBUG("QueryString[INPUT]:", { value: inputValue }); return encodeURIComponent(inputValue) }
-            for (const key of searchKeys) {
-              const queryString = getUrlParam(key); if (!queryString) { continue } const decodedValue = queryString.replace(/\+/g, " ");
-              DEBUG("QueryString[URL]:", { queryKey: key, value: decodedValue }); return encodeURIComponent(decodedValue);
-            } return "";
-          }
-
-          function checkIndexPage() {
-            for (const key of searchProperties.searchKeys) { if (getUrlParam(key)) { return false } } return CUR_PATH_NAME === "/";
-          }
-
-          function getSecurityPolicy() {
-            const currentSearchType = getUrlParam(listCurrentSite.splitTypeName),
-              useSecurityPolicy =
-                (listCurrentSite.siteTypeID === newSiteType.BING && currentSearchType === "maps") ||
-                (listCurrentSite.siteTypeID === newSiteType.GOOGLE && ["26", "28", "50"].includes(currentSearchType)) ||
-                (listCurrentSite.siteTypeID === newSiteType.SOGOU && /^(?:fanyi|hanyu|as)\./.test(CUR_HOST_NAME)) ||
-                (listCurrentSite.siteTypeID === newSiteType.DUCKDUCKGO && getUrlParam("iaxm") === "maps");
-            return useSecurityPolicy;
-          }
-
-          function findCurrentSite() {
-            for (const regex of safeObject.keys(engineMap)) {
-              if (!new RegExp(regex).test(CUR_HOST_NAME)) { continue }
-              const { siteType, site } = engineMap[regex], currentSite = selectedEngine.includes(siteType) ? site : listSite.other;
-              return { currentSite, listCurrentSite: site };
-            } return object();
-          }
-
-          function updateSiteInformation(currentSiteName = "", allSiteURIs = "") {
-            for (const site of safeObject.keys(listSite)) {
-              if (listSite[site].siteTypeID !== newSiteType.OTHERS) { allSiteURIs += listSite[site].siteHostName + ";" }
-              if (listSite[site].siteTypeID === listCurrentSite.siteTypeID) { currentSiteName = site }
-              if (listSite[site].siteTypeID !== currentSite.siteTypeID && selectedEngine.includes(Number(listSite[site].siteTypeID))) { selectedSite.length < 2 && selectedSite.push(listSite[site]) }
-            } return { currentSiteName, allSiteURIs };
-          }
-
-          async function updateToRequestIcon() {
-            try {
-              const iconDataURL = await requestRemoteIcon(yandexIconsAPIUrl);
-              if (iconDataURL) { cache.set(REMOTEICONS, iconDataURL, 2592e6); DEBUG("Remote icon data parsing successed.") } else { DEBUG("Remote icon data parsing failed.") }
-            } catch (e) { ERROR(`${e.name} in UpdateToRequestIcon:`, e.message) }
-          }
-
-          function showUpdateNotification(updateWindow) {
-            const title = IS_CHN ? "升级提示" : "Update Tips", loadingTip = IS_CHN ? "正在申请脚本更新安装页面，请稍后……" : "Installation page is requested, please wait...",
-              okTip = IS_CHN ? "<dd><b>若您已完成更新</b>，请点此刷新页面，以使新版脚本生效！</dd>" : "<dd><b>If updated</b>, click here to make the script effective!</dd>",
-              text = createNoticeHTML(`<dd id="${def.notice.random}_loading" style="color:#ffff00;font-weight:600">${loadingTip}</dd>${okTip}`);
-            GMnotification({ title, text, type: def.notice.info, closeWith: ["click"], timeout: false, position: "topRight", callbacks: { onClose: [reload] } });
-            const node = qS(`#${def.notice.random}_loading`);
-            if (updateWindow && typeof updateWindow.close === "function" && (!IS_REAL_BLINK || GMscriptHandler !== "Violentmonkey")) {
-              sleep(3e3, { useCachedSetTimeout: true }).then(() => updateWindow.close()); updateWindow.onclose = () => safeRemoveNode(node);
-            } else { return node }
-          }
-
-          function preInstall(url) {
-            sleep(5e2)(url.replace(".meta.", ".user."))
-              .then(u => GMopenInTab(IS_GREASEMONKEY ? u.replace(/\?\w+/g, "") : u, false))
-              .then(updateWindow => showUpdateNotification(updateWindow))
-              .then(node => node && sleep(3e3, { useCachedSetTimeout: true })(node).then(safeRemoveNode))
-              .catch(e => ERROR(`${e.name} in PreInstall:`, e.message));
-          }
-
-          function extractVersion(res) {
-            return res.match(/\/\/\s+@version\s+(\S+)/)?.[1]?.trim();
-          }
-
-          function extractNotes(res) {
-            return res.match(/\/\/\s+@note\s+(.+)/g)?.map(item => escapeHTML(item.replace(/\/\/\s+@note\s+/, "")).trim());
-          }
-
-          function generateUpdateList(notes) {
-            if (!safeArray.isArray(notes) || !notes.length) { return `<ol>当前更新源没有更新详情，请访问 <a target="_blank" href="${def.url.homepage}">Github</a> 查看。</ol><ol>&nbsp;</ol>` }
-            return notes.reduce((updateInfoList, note) => {
-              try {
-                const parsedNote = JSON.parse(note), updateinfo = IS_CHN ? parsedNote.CN : parsedNote.EN; updateInfoList += updateinfo ? `<li>${updateinfo}</li>` : ``;
-              } catch { updateInfoList += `<li>${note}</li>` } return updateInfoList;
-            }, "");
-          }
-
-          function generateUpdateHTML(version, updateText) {
-            const escapedVersion = escapeHTML(version);
-            return IS_CHN
-              ? `<dd><span>发现新版本</span><i>V${escapedVersion}</i>，点击可自动更新。</dd><dd><ul>${updateText}</ul></dd><dd id="${def.notice.stopUpdate}"><input type="checkbox">一周内不再提醒</dd>`
-              : `<dd><span>New Version</span><i>V${escapedVersion}</i>, Click to update.</dd><dd><ul>${updateText}</ul></dd><dd id="${def.notice.stopUpdate}"><input type="checkbox">Don't remind me for <b>7</b> days</dd>`;
-          }
-
-          function showNewUpdateNotify(version, newUpdateHTML, url) {
-            const [title, text, callbacks] = [IS_CHN ? "发现新更新" : "Found new update", createNoticeHTML(newUpdateHTML), { onClick: [() => preInstall(url)] }],
-              updateInterface = GMnotification({ title, text, type: def.notice.warning, closeWith: ["click"], timeout: 8e3, callbacks });
-            qS(`#${def.notice.stopUpdate}`)?.addEventListener("click", event => {
-              event.stopPropagation(); NoticeX.close(updateInterface); cache.set(AUTOCHECK, def.var.curVersion);
-            }); const props = ["font-weight:bold;color:#dc143c", "color:0", "color:#dc143c", "color:0"];
-            __console("shown_new_update", `%c[Update Found] %cWe found a new version: %c${version}%c, which you can update now!`, ...props);
-          }
-
-          function showSuccessUpdateNotify() {
-            const successHTML = IS_CHN
-                ? `<dd style="margin: 10px 0"><span>恭喜！</span>当前版本 <i>${def.var.curVersion}</i> 已为最新！</dd>`
-                : `<dd style="margin: 10px 0"><span>Congratulations!</span><br/>The version <i>${def.var.curVersion}</i> is up-to-date!</dd>`,
-              title = IS_CHN ? "更新成功" : "Update Success";
-            GMnotification({ title, text: createNoticeHTML(successHTML), timeout: 3e3, closeWith: ["click"] });
-            cache.set(AUTOCHECK, def.var.curVersion); const props = ["font-weight:700;color:#008b8b", "color:0", "color:#dc143c", "color:0"];
-            __console("shown_update_info", `%c[Update Succeed] %cCurretVersion: %c${def.var.curVersion}%c is up-to-date!`, ...props);
-          }
-
-          function showUpdateError() {
-            __console("error", "[Update Failed] Refused to connect to 'the UpdateList URLs', Please check your Network or local DNS!");
-          }
-
-          void (async function (getUpdateInformation, parseUpdateInformatio) {
-            const addAction = {
-              closeConfig: async () => await NoticeX.close(qS(`.${def.notice.noticeX} .${def.notice.configuration}`)),
-              listSearchEngine: currentSite => {
-                let returnHtml = ""; for (const site of safeObject.keys(listSite)) {
-                  if (listSite[site].siteTypeID === 0 || listSite[site].siteTypeID === currentSite.siteTypeID) { continue }
-                  const iconStyle = `background-position:0 ${(1 - listSite[site].siteTypeID) * 32}px;background-attachment:local;background-size:32px auto;transform:scale(0.75);`,
-                    buttonTitle = selectedEngine.includes(listSite[site].siteTypeID) ? `title="${IS_CHN ? "您常用的搜索引擎" : "Commonly used search engine"}"` : ``;
-                  returnHtml += `<li>
-                    <button class="${def.notice.searchButton}" id="${listSite[site].siteTypeID}" ${buttonTitle}>
-                      <span class="${def.notice.favicon} ${def.notice.random}_icon" style="${iconStyle}"></span>
-                      <span class="${def.notice.random}_iconText">
-                        ${listSite[site].siteNickName}<sup>${selectedEngine.includes(listSite[site].siteTypeID) ? "\ud83d\udd16" : ""}</sup>
-                      </span>
-                    </button>
-                  </li>`;
-                } return `<ul class="${def.notice.searchList}">${returnHtml}</ul>`;
-              },
-              listSelectSearchEngine: () => {
-                let returnHtml = ""; for (const site of safeObject.keys(listSite)) {
-                  if (listSite[site].siteTypeID === 0) { continue }
-                  const iconStyle = `background-position:0 ${(1 - listSite[site].siteTypeID) * 32}px;background-attachment:local;background-size:32px auto;`,
-                    inputStatus = selectedEngine.includes(listSite[site].siteTypeID) ? "checked" : "disabled";
-                  returnHtml += `<label class="${def.notice.card}">
-                    <input class="${def.notice.card}__input" type="checkbox" name="${def.notice.card}_lists" data-sn="${listSite[site].siteTypeID}" ${inputStatus}/>
-                    <div class="${def.notice.card}__body">
-                      <header class="${def.notice.card}__body-header">
-                        <span class="${def.notice.card}__body-cover-chackbox">
-                          <svg class="${def.notice.card}__body-cover-chackbox--svg" viewBox="0 0 12 10"><polyline points="1.5 6 4.5 9 10.5 1"></polyline></svg>
-                        </span>
-                        <span class="${def.notice.card}__body-cover-image">
-                          <span class="${def.notice.favicons} ${def.notice.random}_icon" style="${iconStyle}"></span>
-                        </span>
-                        <h2 class="${def.notice.card}__body-header-title" fr-fix-stroke="true">${listSite[site].siteNickName}</h2>
-                        <p class="${def.notice.card}__body-header-subtitle" style="margin:0;padding:0">${listSite[site].siteHostName}</p>
-                      </header>
-                    </div>
-                  </label>`;
-                } return returnHtml;
-              },
-              setConfigure: () => {
-                sleep(5e2)(addAction.closeConfig()).then(isClosed => {
-                  if (!isClosed) { return }
-                  const configText = `<fieldset class="${def.notice.fieldset}">
-                    <legend class="${def.notice.legend}" title="Version ${def.var.curVersion}">
-                      ${IS_CHN ? "高级功能参数设置" : "Advanced Feature Settings"}
-                    </legend>
-                    <ur class="${def.notice.settingList}">
-                      <li class="${def.notice.random}__content">
-                        <div><span>${IS_CHN ? "请选择三个最常用的搜索引擎：" : "Choose three search engines:"}</span>
-                        <span id="${def.notice.random}_clear">[<u>${IS_CHN ? "清除" : "Clear"}</u>]</span></div>
-                        <div class="${def.notice.grid}">
-                        ${addAction.listSelectSearchEngine()}
-                        </div>
-                      </li>
-                      <li>
-                        <div>${IS_CHN ? "键盘快捷键功能开关" : "Keyboard Shortcut"}</div>
-                        <div style="margin:-2px 2px 0 10px">
-                          <input type="checkbox" id="${def.notice.hk}" class="${def.notice.checkbox}" ${isHotkey ? "checked" : ""} />
-                          <label for="${def.notice.hk}"></label>
-                        </div>
-                      </li>
-                      <li>
-                        <div>${IS_CHN ? "Google 国际站跳转" : "Open Google NCR"}</div>
-                        <div style="margin:-2px 2px 0 10px">
-                          <input type="checkbox" id="${def.notice.gj}" class="${def.notice.checkbox}" ${googleJump ? "checked" : ""} />
-                          <label for="${def.notice.gj}"></label>
-                        </div>
-                      </li>
-                      <li>
-                        <div>${IS_CHN ? "在当前浏览器窗口跳转" : "Open in Self-window"}</div>
-                        <div style="margin:-2px 2px 0 10px">
-                          <input type="checkbox" id="${def.notice.lw}" class="${def.notice.checkbox}" ${localWindow ? "checked" : ""} />
-                          <label for="${def.notice.lw}"></label>
-                        </div>
-                      </li>
-                      <li>
-                        <div style="display:flex">${IS_CHN ? "搜索关键词高亮增强" : "Keyword Enhance"}
-                          <span title="${IS_CHN ? "自定义关键词颜色" : "Custom Keyword Color"}" id="${def.notice.random}_customColor"\
-                            style="display:${keywordHighlight ? `inline-block` : `none`}">\ud83c\udfa8</span>
-                        </div>
-                        <div style="margin:-2px 2px 0 10px">
-                          <input type="checkbox" id="${def.notice.kh}" class="${def.notice.checkbox}" ${keywordHighlight ? "checked" : ""} />
-                          <label for="${def.notice.kh}"></label>
-                        </div>
-                      </li>
-                      <li>
-                        <div>${IS_CHN ? "去除链接重定向跳转" : "Remove Redirection"}</div>
-                        <div style="margin:-2px 2px 0 10px">
-                          <input type="checkbox" id="${def.notice.ar}" class="${def.notice.checkbox}" ${antiLinkRedirect ? "checked" : ""} />
-                          <label for="${def.notice.ar}"></label>
-                        </div>
-                      </li>
-                      <li>
-                        <div title="${IS_CHN ? "实验性功能" : "Beta Version"}"><span>${IS_CHN ? "去除搜索结果广告" : "Remove Ads"}</span>
-                        <sup style="padding:0;font-style:italic;color:#dc143c;font-size:10px">Beta!</sup></div>
-                        <div style="margin:-2px 2px 0 10px">
-                          <input type="checkbox" id="${def.notice.aa}" class="${def.notice.checkbox}" ${antiAds ? "checked" : ""} />
-                          <label for="${def.notice.aa}"></label>
-                        </div>
-                      </li>
-                      <li>
-                        <div title="${IS_CHN ? "关闭更新检测或由扩展自动更新时，您需要到脚本主页查看更新内容。" : "We recommend that you turn on update detection."}">
-                        ${IS_CHN ? "更新检测（默认：开）" : "Auto Update Detect"}</div>
-                        <div style="margin:-2px 2px 0 10px">
-                          <input type="checkbox" id="${def.notice.au}" class="${def.notice.checkbox}" ${isAutoUpdate ? "checked" : ""} />
-                          <label for="${def.notice.au}"></label>
-                        </div>
-                      </li>
-                      <li style="display:flex;justify-content:space-between;">
-                        <button id="${def.notice.random}_help" title="${IS_CHN ? "单击查看脚本主页" : "View Homepage"}">
-                        ${IS_CHN ? "脚本主页" : "Guide!"}
-                        </button>
-                        <div style="display:flex">
-                          <button id="${def.notice.random}_cancel">${IS_CHN ? "取消" : "Cancel"}</button>
-                          <button id="${def.notice.random}_submit">${IS_CHN ? "保存" : "Save"}</button>
-                        </div>
-                      </li>
-                    </ul>
-                  </fieldset>`,
-                    [title, text, type, scroll] = [`${def.var.scriptName} v${def.var.curVersion}`, configText, def.notice.configuration, { maxHeight: 680, showOnHover: true }],
-                    configInterface = GMnotification({ title, text, type, width: 326, closeWith: ["button"], scroll, progressBar: false, timeout: false, position: "topRight" });
-                  qA(`input[name='${def.notice.card}_lists']`).forEach(node => addCardClickEvent(node)); qS(`#${def.notice.random}_clear`)?.addEventListener("click", cleanSelectedCard);
-                  qS(`#${def.notice.kh}`)?.addEventListener("click", showCustomColor); qS(`#${def.notice.random}_customColor`)?.addEventListener("click", submitKeywordColor);
-                  qS(`#${def.notice.random}_help`)?.addEventListener("click", openHomePage); qS(`#${def.notice.random}_submit`)?.addEventListener("click", saveConfigureData);
-                  qS(`#${def.notice.random}_cancel`)?.addEventListener("click", () => NoticeX.close(configInterface));
-                  qS(`.${def.notice.noticeX}-heading-title`)?.addEventListener("dblclick", () => {
-                    const newUpdateHTML = `<dd><ul class="${def.notice.random}_updateinfo">${generateUpdateList(extractNotes(GMinfo.scriptMetaStr ?? ""))}</ul></dd>`,
-                      title = IS_CHN ? `新版本 v${def.var.curVersion} 的更新日志` : `Changelog For v${def.var.curVersion}`;
-                    GMnotification({ title, text: createNoticeHTML(newUpdateHTML), type: def.notice.info, timeout: 1e4 });
-                  });
-                });
-              },
-              listEngine: () => {
-                sleep(5e2)(addAction.closeConfig()).then(isClosed => {
-                  if (!isClosed) { return } const [title, text] = [`\ud83d\udc4b ${IS_CHN ? "你想去哪里吖？" : "Where to visit?"}`, addAction.listSearchEngine(listCurrentSite)],
-                    [type, scroll] = [def.notice.configuration, { maxHeight: 565, showOnHover: true }];
-                  GMnotification({ title, text, type, width: 200, closeWith: ["button"], scroll, timeout: 12e3, position: "topRight" });
-                  qA(`.${def.notice.noticeX} .${def.notice.configuration} .${def.notice.searchButton}`).forEach(item => setupClickEventOnCard(item));
-                });
-              },
-              filterResult: () => {
-                sleep(5e2)(addAction.closeConfig()).then(async isClosed => {
-                  if (!isClosed) { return } const { trigger: antiResultsFilter, filter: resultFilters } = await getResultFilterData(),
-                    infoText = IS_CHN
-                      ? `设置屏蔽关键词以数组为标准格式，每行一组过滤关键词 (注：关键词中特殊字符须转义并用半角双引号包含，且最末行尾无逗号)，支持正则表达式语法，不区分大小写。推荐您使用关键词添加工具来进行操作。<br/>【<em>单击开启关键词添加工具</em>】`
-                      : `Filter keyword settings use Array as standard format, one filter keyword per line. Supports regular expressions and is not case-sensitive. It is recommended to use adding tool for operation.<br/>[<em>Click to open the keyword adding tool</em>]`,
-                    placeholder = IS_CHN
-                      ? `设置如下数组格式：\n[\n   "任意关键词",\n   "任意网址但要注意转义",\n   "https?:\\\\/\\\\/www\\\\.test\\\\.cn\\\\/id-\\\\d+",\n   "\\\\(\\\\?=非正则须转义\\\\)",`
-                      : `Set Array as follows: \n[\n   "Any keywords",\n   "Any URLs must be escaped",\n   "https?:\\\\/\\\\/example\\\\.com\\\\/test\\\\.html",\n   "\\\\(\\\\?=Non-regex escaped\\\\)",`,
-                    placeholderText = placeholder + `\n   "www\\\\.example\\\\.[a-z]{2,3}",\n   "(a|b)\\\\.test\\\\.com",\n   "keyword1|keyword[2345]",\n   "A(?!B)C"\n]`,
-                    resultFiltersJSON = resultFilters.length ? JSON.stringify(resultFilters, null, "  ") : "",
-                    legendText = IS_CHN ? "搜索结果屏蔽关键词设置" : "Search Result Filter Setting",
-                    filterHTML = `<fieldset class="${def.notice.fieldset}">
-                    <legend class="${def.notice.legend}" title="Version ${def.var.curVersion}">${legendText}</legend>
-                    <ur class="${def.notice.settingList}">
-                      <li>
-                        <div>${IS_CHN ? "关键词屏蔽开关" : "Keyword Filter Switch"}</div>
-                        <div style="margin:-2px 2px 0 10px">
-                          <input type="checkbox" id="${def.notice.rf}" class="${def.notice.checkbox}" ${antiResultsFilter ? "checked" : ""} />
-                          <label for="${def.notice.rf}"></label>
-                        </div>
-                      </li>
-                      <li class="${def.notice.random}_filter">
-                        <div class="${def.notice.random}_filter_info">
-                        ${infoText}
-                        </div>
-                        <div class="${def.notice.random}_filter_textarea">
-                          <textarea class="${def.notice.random}_filter_content" placeholder='${placeholderText}'>${resultFiltersJSON}</textarea>
-                        </div>
-                        <div style="text-align:center;padding:0 0 6px 0">
-                        ${IS_CHN ? "(以上过滤规则仅检测搜索结果列表内的可见文字和链接)" : "(ONLY DETECT VISIBLE TEXT & LINKS IN SEARCH RESULT)"}
-                        </div>
-                      </li>
-                      <li style="display:flex;justify-content:space-between;">
-                        <button id="${def.notice.random}_help" title="${IS_CHN ? "查看详细设置规则" : "View detailed setting rules (Chinese)"}">
-                        ${IS_CHN ? "设置指引" : "Guide!"}
-                        </button>
-                        <div style="display:flex">
-                          <button id="${def.notice.random}_cancel">${IS_CHN ? "取消" : "Cancel"}</button>
-                          <button id="${def.notice.random}_submit">${IS_CHN ? "保存" : "Save"}</button>
-                        </div>
-                      </li>
-                    </ul>
-                  </fieldset>`,
-                    [title, text, type, scroll] = [def.var.scriptName + " - " + legendText, filterHTML, def.notice.configuration, { maxHeight: 680, showOnHover: true }],
-                    filterInterface = GMnotification({ title, text, type, width: 500, closeWith: ["button"], scroll, progressBar: false, timeout: false, position: "topRight" }),
-                    textarea = qS(`.${def.notice.random}_filter_textarea .${def.notice.random}_filter_content`), tigger = qS(`#${def.notice.rf}`);
-                  tigger && !tigger.checked && (textarea.classList.add(def.notice.readonly) ?? textarea.setAttribute("readonly", true));
-                  tigger?.addEventListener("change", changeEventOnTigger); removeKeyboardEvent(textarea); textarea?.addEventListener("input", addInputEventOnTextarea);
-                  qS(`#${def.notice.random}_help`)?.addEventListener("click", () => GMopenInTab(`${def.url.feedback}/288#discussioncomment-8917302`, false));
-                  qS(`#${def.notice.random}_cancel`)?.addEventListener("click", () => NoticeX.close(filterInterface));
-                  qS(`#${def.notice.random}_submit`)?.addEventListener("click", saveFilterResultData);
-                  qS(`.${def.notice.random}_filter_info>em`)?.addEventListener("click", e => {
-                    if (tigger && !tigger.checked) { return alert(IS_CHN ? "请先开启关键词屏蔽开关！" : "Please enable “Keyword Filter Switch” first!") }
-                    const errorText = IS_CHN ? "当前过滤规则数据有误，请修正后再使用添加工具！" : "The current filter rules data is incorrect.\nPlease fix it before using the adding tool!";
-                    if (!textarea || e.target.hasAttribute("disabled")) { return alert(errorText) }
-                    const cnPrompt = `请输入过滤关键词，支持高级正则表达式，多个关键词之间请使用|||分割，例如：关键词㈠|||关键词㈡|||[0-9a-f]*关键词|||\\.example\\.(com|net)|||\\w{1,6}Test[\\d]+`,
-                      enPrompt = `Please enter filter keywords, support advanced regular expressions, please use ||| to split between multiple keywords, such as: keyword1|||keyword2|||[0-9a-f]*keyword|||\\.example\\.(com|net)|||\\w{1,6}Test[\\d]+`,
-                      rules = prompt(IS_CHN ? cnPrompt : enPrompt, "");
-                    if (!rules || !rules.trim()) { return }
-                    textarea.value = JSON.stringify(JSON.parse(textarea.value.trim() || "[]").concat(rules.split("|||").map(s => toString(new RegExp(s)).slice(1, -1))), null, "  ");
-                    textarea.scrollTop = textarea.scrollHeight;
-                  });
-                });
-              }
-            };
-
-            function changeEventOnTigger(event) {
-              const textarea = qS(`.${def.notice.random}_filter_textarea .${def.notice.random}_filter_content`);
-              textarea?.classList.toggle(def.notice.readonly, !event.target.checked); textarea?.toggleAttribute("readonly", !event.target.checked);
+            function bindRightOffsetObserver(button, signal, { gap = 8, extraOffset = () => 0, onUpdate = null } = EMPTY_OPTS) {
+              if (!button) { return } const update = rawWidth => { if (signal?.aborted || !button.isConnected) { return } const width = Math.ceil(rawWidth || button.offsetWidth || 200), offset = width + gap + (typeof extraOffset === "function" ? extraOffset() : extraOffset); button.style.setProperty("--right", `-${offset}px`); onUpdate?.(offset, width) };
+              update(button.offsetWidth); if (typeof $.ResizeObserver === "function") { const ro = new $.ResizeObserver(entries => update(entries?.[0]?.borderBoxSize?.[0]?.inlineSize ?? button.offsetWidth)); ro.observe(button); signal && addListener(signal, "abort", () => ro.disconnect(), { once: true }) }
             }
-
-            function removeKeyboardEvent(target) {
-              ["keydown", "keyup", "keypress", "paste"].forEach(eventType => target?.addEventListener(eventType, e => stopEventPropagation(e, { prevent: false })));
+            function clickToClose(selector) { const els = qA(selector); for (let i = 0, l = els.length; i < l; i++) { els[i].click() } }
+            function cleanMatchedItems({ itemSelector, targetSelector, textCheck, pseudo = null, styleCheck, removeNode = false }) {
+              if (!itemSelector) { return } const disappearClass = def.const.disappear, items = qA(`${itemSelector}:not(.${disappearClass})`); if (!items.length) { return }
+              cleanedNodeSig = cleanedNodeSig ?? new WeakMap(); const hasStyleCheck = typeof styleCheck === "function", matchedNodes = [];
+              for (const node of items) { const targetEl = targetSelector ? qS(targetSelector, node) : node; if (!targetEl) { continue } const text = targetEl.textContent?.trim() || "", sig = `${node.childElementCount}:${targetEl.className}:${text.length}`, prev = cleanedNodeSig.get(node); if (prev?.sig === sig) { if (prev.matched) { Array_push(matchedNodes, { node, reason: "reapply", detail: prev.detail }) } continue } if (textCheck?.(text)) { cleanedNodeSig.set(node, { sig, matched: true, detail: text }); Array_push(matchedNodes, { node, reason: "textRegex", detail: text }); continue } if (hasStyleCheck && Boolean(styleCheck(computedStyle(targetEl, pseudo), targetEl, node))) { const detail = pseudo || "computedStyle"; cleanedNodeSig.set(node, { sig, matched: true, detail }); Array_push(matchedNodes, { node, reason: "styleCheck", detail }); continue } cleanedNodeSig.set(node, { sig, matched: false }) }
+              for (const { node, reason, detail } of matchedNodes) { log(`Anti-ads-deep (${removeNode ? "remove" : "hide"}):`, { reason, detail, node }); removeNode ? safeRemoveNode(node) : node.classList.add(disappearClass) }
             }
-
-            async function saveFilterResultData() {
-              try {
-                const filterString = qS(`.${def.notice.random}_filter_textarea .${def.notice.random}_filter_content`)?.value.trim(),
-                  filterTrigger = qS(`#${def.notice.rf}`).checked, parsedFilterString = filterString ? JSON.parse(filterString) : [];
-                if (!safeArray.isArray(parsedFilterString) || asArray(parsedFilterString).SomeX(item => typeof item !== "string")) { throw new Error("Format Error") }
-                const resultFilterData = { filter: uniq(parsedFilterString.filter(Boolean)), trigger: filterTrigger };
-                GMsetValue(RESULTFILTER, encrypt(JSON.stringify(resultFilterData)));
-                const successTitle = IS_CHN ? "保存成功！" : "Success!",
-                  successText = IS_CHN ? "<dd>设置参数已成功保存，页面稍后自动刷新！</dd>" : "<dd>The data is saved successfully, Page will refresh!</dd>";
-                if (await addAction.closeConfig()) { GMnotification({ title: successTitle, text: createNoticeHTML(successText), callbacks: { onClose: [reload] } }) }
-              } catch {
-                const errorMessage = IS_CHN ? "设置数据格式有误，请修正后重新提交。" : "The setting data format is incorrect!",
-                  errorText = `<dd><e style="font-size:24px;vertical-align:bottom">\ud83d\ude31\u0020</e>${errorMessage}</dd>`;
-                GMnotification({ text: createNoticeHTML(errorText), type: def.notice.error, newestOnTop: true, closeWith: ["click"] });
-              }
+            function getQueryString() { for (const item of qA(mergedInputSelector)) { if (item.value) { return encodeURIComponent(item.value) } } for (const key of searchKeys) { const str = getUrlParam(key); if (str) { return encodeURIComponent(str) } } return "" }
+            async function getGlobalGoogle(permission) {
+              if (!permission || location.hostname === "www.google.com") { return false } const text = createNoticeHTML(`<dd class="${def.notice.center}">${i18n_t("JTG")}</dd>`),
+                url = `https://www.google.com/ncr?prev=${location.pathname}${encodeURIComponent(location.search)}`, callbacks = { beforeClose: [() => top.location.replace(url)] };
+              await new NoticeX({ title: "Google NCR", text, type: def.notice.info, timeout: 1e3, progressBar: true, callbacks }).show(); return true;
             }
-
-            async function addInputEventOnTextarea(event) {
-              const target = event.target, filterInfo = qS(`.${def.notice.random}_filter_info>em`);
-              try {
-                filterInfo?.removeAttribute("disabled"); const value = target.value.trim();
-                if (value.length === 0) { return target.setAttribute("style", "border: 1px solid #999") } const parsedValue = JSON.parse(value.replace(/,\s+]$/, "]"));
-                if (!safeArray.isArray(parsedValue) || asArray(parsedValue).SomeX(item => typeof item !== "string")) { throw new Error("Format Error") }
-                const previousCursorPosition = target.selectionStart, formattedValue = JSON.stringify(parsedValue, null, 2),
-                  newCursorPosition = previousCursorPosition + formattedValue.length - target.value.length, currentScrollTop = target.scrollTop;
-                target.value = formattedValue; target.setAttribute("style", "border: 1px solid #999"); await sleep(10, { instance: true });
-                target.scrollTop = currentScrollTop; target.setSelectionRange(newCursorPosition, newCursorPosition);
-              } catch { target.setAttribute("style", "border: 2px solid #dc143c"); filterInfo?.setAttribute("disabled", "") }
-            }
-
-            function setupClickEventOnCard(item) {
-              item?.addEventListener("click", () => {
-                const splitTypeName = getUrlParam(listCurrentSite.splitTypeName).trim(), isImageType = listCurrentSite.imageType.includes(splitTypeName);
-                for (const [type, typeID] of safeObject.entries(newSiteType)) {
-                  if (typeID !== Number(item.id)) { continue } const siteType = type.toLowerCase(), url = isImageType ? listSite[siteType].imageURL : listSite[siteType].webURL,
-                    fullURL = decodeURI(url + getQueryString()); if (localWindow) { top.location.href = fullURL } else { GMopenInTab(fullURL, false); break }
-                }
-              });
-            }
-
-            function openHomePage() {
-              const hash = IS_CHN ? "#%E4%BC%98%E9%9B%85%E7%9A%84%E6%90%9C%E7%B4%A2%E5%BC%95%E6%93%8E%E5%8A%A9%E6%89%8B" : "index_en.html#search-engine-assistant";
-              GMopenInTab(`${def.url.homepage}${hash}-google--baidu-switcheruserjs`, false);
-            }
-
-            function addCardClickEvent(node) {
-              node.addEventListener("click", () => {
-                const input_checked = qA(`input[name='${def.notice.card}_lists']:checked:enabled`).length;
-                if (input_checked < 3) {
-                  qA(`input[name='${def.notice.card}_lists']:disabled`).forEach(item => (item.disabled = false));
-                  qS(`#${def.notice.random}_clear`).style.display = input_checked === 0 ? "none" : "inline";
-                } else { qA(`input[name='${def.notice.card}_lists']:not(:checked)`).forEach(item => (item.disabled = true)) }
-              });
-            }
-
-            function submitKeywordColor() {
-              let inputBgColor = null, inputFgColor = null;
-              const colorReg = /^(?:#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|rgba\(([0-9]|([1-9][0-9])|(1[0-9][0-9])|(2([0-4][0-9]|5[0-5]))),\s*([0-9]|([1-9][0-9])|(1[0-9][0-9])|(2([0-4][0-9]|5[0-5]))),\s*([0-9]|([1-9][0-9])|(1[0-9][0-9])|(2([0-4][0-9]|5[0-5]))),\s*((?!1.[1-9])[0-1]?(\.[0-9]{1,3})?)\)|rgb\(((([0-9]|([1-9][0-9])|(1[0-9][0-9])|(2([0-4][0-9]|5[0-5]))),\s*([0-9]|([1-9][0-9])|(1[0-9][0-9])|(2([0-4][0-9]|5[0-5]))),\s*([0-9]|([1-9][0-9])|(1[0-9][0-9])|(2([0-4][0-9]|5[0-5]))))|(([0-9]|([1-9][0-9])|(1[0-9][0-9])|(2([0-4][0-9]|5[0-5])))\s+([0-9]|([1-9][0-9])|(1[0-9][0-9])|(2([0-4][0-9]|5[0-5])))\s+([0-9]|([1-9][0-9])|(1[0-9][0-9])|(2([0-4][0-9]|5[0-5])))(\s+\/\s+((\d+%)|1|(0\.\d+)))?))\)|transparent|currentcolor)$/i,
-                foregroundColorText = IS_CHN
-                  ? `请输入关键词前景色（字体颜色），默认为“#f73131cd”，支持HEX, HEXA, RGB, RGBA, currentcolor的颜色格式。`
-                  : `𝐏𝐥𝐞𝐚𝐬𝐞 𝐞𝐧𝐭𝐞𝐫 𝐭𝐡𝐞 𝐤𝐞𝐲𝐰𝐨𝐫𝐝 𝐟𝐨𝐫𝐞𝐠𝐫𝐨𝐮𝐧𝐝-𝐜𝐨𝐥𝐨𝐫 (𝐟𝐨𝐧𝐭 𝐜𝐨𝐥𝐨𝐫):\r\nThe default is "#f73131cd" and supports the color formats of HEX, HEXA, RGB, RGBA and currentcolor.`,
-                backgroundColorText = IS_CHN
-                  ? `请输入关键词背景色，默认为“#ffff80ad”，支持HEX, HEXA, RGB, RGBA, transparent的颜色格式。`
-                  : `𝐏𝐥𝐞𝐚𝐬𝐞 𝐞𝐧𝐭𝐞𝐫 𝐭𝐡𝐞 𝐤𝐞𝐲𝐰𝐨𝐫𝐝 𝐛𝐚𝐜𝐤𝐠𝐫𝐨𝐮𝐧𝐝-𝐜𝐨𝐥𝐨𝐫:\r\nThe default is "#ffff80ad" and supports the color formats of HEX, HEXA, RGB, RGBA and transparent.`,
-                confirmColorsText = IS_CHN ? `请确认您输入的颜色代码是否正确？` : `𝐏𝐥𝐞𝐚𝐬𝐞 𝐦𝐚𝐤𝐞 𝐬𝐮𝐫𝐞 𝐭𝐡𝐚𝐭 𝐭𝐡𝐞 𝐜𝐨𝐥𝐨𝐫 𝐜𝐨𝐝𝐞 𝐞𝐧𝐭𝐞𝐫𝐞𝐝 𝐢𝐬 𝐜𝐨𝐫𝐫𝐞𝐜𝐭?`,
-                confirmfgColorText = IS_CHN ? "\r\n前景色代码：" : "\r\n𝐅𝐨𝐫𝐞𝐠𝐫𝐨𝐮𝐧𝐝-𝐂𝐨𝐥𝐨𝐫: ", fonfirmbgColorText = IS_CHN ? "\r\n背景色代码：" : "\r\n𝐁𝐚𝐜𝐤𝐠𝐫𝐨𝐮𝐧𝐝-𝐂𝐨𝐥𝐨𝐫: ",
-                saveData = async () => {
-                  if (!inputFgColor || !inputBgColor) { return }
-                  const customColor = { foregroundColor: inputFgColor.trim().toLowerCase(), backgroundColor: inputBgColor.trim().toLowerCase() };
-                  _config_date_ = { ..._config_date_, keywordHighlight: true, customColor }; GMsetValue(CONFIGURE, encrypt(JSON.stringify(_config_date_)));
-                };
-              inputFgColor = prompt(foregroundColorText, customColor.foregroundColor); if (inputFgColor === null) { void 0 } else if (colorReg.test(inputFgColor.trim())) {
-                inputBgColor = prompt(backgroundColorText, customColor.backgroundColor); if (inputBgColor === null) { void 0 } else if (colorReg.test(inputBgColor.trim())) {
-                  const confirmForegroundColor = inputFgColor.trim().startsWith("#") ? inputFgColor.trim().toUpperCase() : inputFgColor.trim().toLowerCase(),
-                    confirmbackgroundColor = inputBgColor.trim().startsWith("#") ? inputBgColor.trim().toUpperCase() : inputBgColor.trim().toLowerCase(),
-                    confirmText = `${confirmColorsText}${confirmfgColorText}${confirmForegroundColor}${fonfirmbgColorText}${confirmbackgroundColor}`;
-                  if (!confirm(confirmText)) { return }
-                  const text = createNoticeHTML(IS_CHN ? "<dd>搜索关键词自定义颜色已保存，当前页面即将刷新！</dd>" : "<dd>Search keywords custom color has been saved!</dd>");
-                  addAction.closeConfig() && GMnotification({ title: IS_CHN ? "自定义颜色保存" : "Save Custom Color", text, callbacks: { onShow: [saveData], onClose: [reload] } });
-                } else { alert(IS_CHN ? "背景色 格式输入错误！" : "Background-color input-format error!") }
-              } else { alert(IS_CHN ? "前景色（字体颜色） 格式输入错误！" : "Foreground-color (font-color) input-format error!") }
-            }
-
-            function cleanSelectedCard() {
-              qA(`input[name='${def.notice.card}_lists']:checked:enabled`).forEach(node => node.click());
-            }
-
-            function showCustomColor(event) {
-              qS(`#${def.notice.random}_customColor`).style.display = event.target.checked ? "inline-block" : "none";
-            }
-
-            async function saveConfigureData() {
-              const selectEngineList = qA(`input[name='${def.notice.card}_lists']:checked`).map(item => Number(item.dataset.sn));
-              if (selectEngineList.length < 3) {
-                const noticeText = IS_CHN
-                    ? `\u0020您需要选择「三个」搜索引擎，还少<em>${3 - selectEngineList.length}</em>个呢！`
-                    : `\u0020Please select <b>three</b> search engines, still less<em>${3 - selectEngineList.length}</em>`,
-                  text = createNoticeHTML(`<dd><e style="font-size:24px;vertical-align:bottom">\ud83d\ude31</e>${noticeText}</dd>`);
-                return GMnotification({ text, type: def.notice.error, newestOnTop: true, closeWith: ["click"] });
-              }
-              const configKeys = ["hk", "gj", "lw", "kh", "ar", "aa", "au"], configValues = configKeys.map(key => qS(`#${def.notice[key]}`).checked),
-                [isHotkey, googleJump, localWindow, keywordHighlight, antiLinkRedirect, antiAds, isAutoUpdate] = configValues,
-                _config_date_ = { isAutoUpdate, keywordHighlight, isHotkey, selectedEngine: selectEngineList, localWindow, googleJump, antiLinkRedirect, antiAds, customColor };
-              GMsetValue(CONFIGURE, encrypt(JSON.stringify(_config_date_)));
-              if (await addAction.closeConfig()) {
-                const text = createNoticeHTML(IS_CHN ? "<dd>设置参数已成功保存，页面稍后自动刷新！</dd>" : "<dd>The data is saved successfully, Page will refresh!</dd>");
-                GMnotification({ title: IS_CHN ? "保存成功！" : "Success!", text, callbacks: { onClose: [reload] } });
-              }
-            }
-
-            function insertMenus() {
-              const parameter_Set_Menu = `\ufff0\u2699\ufe0f ${IS_CHN ? "搜索引擎助手高级设置" : "Advanced Feature Settings "}${isHotkey ? "(E)" : ""}`;
-              GMregisterMenuCommand(parameter_Set_Menu, addAction.setConfigure) && DEBUG("%cInstalling Parameter_Set_Menu", "color:#808080");
-              const filter_Set_Menu = `\ufff2\ud83d\udcdb ${IS_CHN ? "搜索结果屏蔽关键词设置" : "Search Result Filter Settings "}${isHotkey ? "(B)" : ""}`;
-              GMregisterMenuCommand(filter_Set_Menu, addAction.filterResult) && DEBUG("%cInstalling Filter_Set_Menu", "color:#808080");
-              const engine_List_Menu = `\ufff4\ud83d\udc4b ${IS_CHN ? "嗨，你想去哪里吖？" : "Hi, Where to visit? "} ${isHotkey ? "(V)" : ""}`;
-              GMregisterMenuCommand(engine_List_Menu, addAction.listEngine) && DEBUG("%cInstalling Engine_List_Menu", "color:#808080");
-              isHotkey ? insertHotkey() : DEBUG("%cNo Hotkey_Setting", "color:#a9a9a9");
-            }
-
-            function insertHotkey() {
-              document.addEventListener("keydown", e => {
-                const ekey = (e.altKey || e.key === "Alt" || e.code === "AltRight" || e.code === "AltLeft") && !e.ctrlKey && !e.shiftKey && !e.metaKey;
-                if (e.code === "KeyE" && ekey) { handleClickEvent("setConfigure", 1e3, e) } else if (e.code === "KeyV" && ekey) { handleClickEvent("listEngine", 1e3, e) } else
-                  if (e.code === "KeyB" && ekey) { handleClickEvent("filterResult", 1e3, e) }
-              }); DEBUG("%cInstalling Hotkey_Setting", "color:#808080");
-            }
-
-            function handleClickEvent(name, time, event) {
-              stopEventPropagation(event); const currentTime = performance.now();
-              currentTime - def.count.clickTimer > time && (def.count.clickTimer = currentTime) && addAction[name]();
-            }
-
-            function showSystemInfo() {
-              if (!CUR_WINDOW_TOP || listCurrentSite.siteTypeID === newSiteType.OTHERS) { return }
-              const isFavEngine = currentSite.siteTypeID !== newSiteType.OTHERS, securityPolicy = getSecurityPolicy(),
-                fontStyle = `text-transform:capitalize;font:italic 16px/130% Candara,'Times New Roman'`;
-              __console(
-                "shown_system_info",
-                `%c${def.var.scriptName}\r\n%cINTRO.URL:\u0020${def.url.homepage}\r\n%c%s%cV%s%c%s\r\n%c%s%c%s\r\n%c%s%c%s\r\n%c%s%c%s\r\n%c%s%c%s\r\n%c%s%c%s\r\n%c%s%c%s`,
-                "font:normal 700 16px/150% system-ui,-apple-system,BlinkMacSystemFont,sans-serif;color:#dc143c",
-                "color:#777;font:italic 400 10px/180% monospace",
-                "font-size:12px;font-weight:700;color:#4682b4",
-                IS_CHN ? "脚本版本：" : "Version:\u0020",
-                "color:#708090;font:italic 600 14px/150% Candara,Times New Roman",
-                def.var.curVersion,
-                "color:darkred;font:italic 11px/150% Candara,'Times New Roman'",
-                IS_CHEAT_UA ? "\u3000(CHEAT-UA)" : "",
-                "font-size:12px;font-weight:700;color:#4682b4",
-                IS_CHN ? "当前搜索引擎：" : "CurrentEngine:\u0020",
-                `color:#dc143c;${fontStyle};font-weight:700`,
-                currentSiteName,
-                "font-size:12px;font-weight:700;color:#4682b4",
-                IS_CHN ? "常用的搜索引擎：" : "YourFavEngine:\u0020",
-                `color:${isFavEngine ? "#006400" : "#0000ff"};${fontStyle}`,
-                isFavEngine,
-                "font-size:12px;font-weight:700;color:#4682b4",
-                IS_CHN ? "移除链接重定向：" : "antiRedirectFn:\u0020",
-                `color:${antiLinkRedirect ? "#006400" : "#0000ff"};${fontStyle}`,
-                antiLinkRedirect,
-                "font-size:12px;font-weight:700;color:#4682b4",
-                IS_CHN ? "去除搜索结果广告：" : "AntiAdvertising:\u0020",
-                `color:${antiAds ? "#006400" : "#0000ff"};${fontStyle}`,
-                antiAds,
-                "font-size:12px;font-weight:700;color:#4682b4",
-                IS_CHN ? "搜索结果关键词过滤：" : "SearchResultFilter:\u0020",
-                `color:${antiResultsFilter ? "#006400" : "#0000ff"};${fontStyle}`,
-                antiResultsFilter,
-                "font-size:12px;font-weight:700;color:#4682b4",
-                IS_CHN ? "因安全策略被阻止：" : "SecurityPolicy:\u0020",
-                `color:${securityPolicy ? "#006400" : "#0000ff"};${fontStyle}`,
-                securityPolicy
-              );
-            }
-
-            /* SEARCH_ENGINE_ASSISTANT_COMMAND_FUNCTIONS */
-
-            const siteConfigMap = {
-              baidu: {
-                listTypes: { target: "#content_left", listName: "div", className: "result-op" },
-                clear: () => safeRemoveNode("#con-ar"),
-                applyButton: ({ buttonSection, target }) => {
-                  insertAfter(buttonSection, target); const width = buttonSection.clientWidth || 2e2; buttonSection.style.setProperty("--right", `-${width + 8}px`);
-                }
-              },
-              google: {
-                listTypes: { target: "div.MjjYud", listName: "div" },
-                applyButton: ({ buttonSection, target }) => { target.appendChild(buttonSection); qS(`meta[name="color-scheme"]`) && buttonSection.classList.add(def.const.darkmode); getGlobalGoogle(googleJump) }
-              },
-              bing: {
-                listTypes: { target: "#b_results", listName: "li", className: "b_algo" },
-                clear: () => safeRemoveNode("aside[aria-label]"),
-                applyCookie: () => safeObject.assign(GMunsafeWindow, { AwayTimeScrollTopPoleRS: false, AwayTimeThresholdCustomControl: false, AwayTimeThreshold: 864e3 }),
-                applyButton: ({ buttonSection, target, shadow }) => {
-                  insertAfter(buttonSection, target);
-                  if (document.body.classList.contains("b_dark")) { buttonSection.classList.add(def.const.darkmode) }
-                  if (IS_REAL_GECKO && CUR_PATH_NAME.includes("riverview/relatedvideo")) { return buttonSection.style.setProperty("--margin", "3px 1px 0 0") }
-                  const formBox = qS(".b_searchboxForm:has(input.b_searchbox)"); if (!formBox || !/^detail(?:V|v)2$/.test(getUrlParam("view"))) { return }
-                  formBox.classList.add(`${def.const.scrollbarsV2}.width`); buttonSection.style.setProperty("--margin", "1px -2px 0 6px");
-                  qA(`input`, shadow).forEach(i => i.classList.add(def.const.scrollbarsV2));
-                }
-              },
-              duckduckgo: {
-                listTypes: { target: "ol.react-results--main", listName: "li" },
-                applyCookie: () => { gbCookies.getItem("n") !== "1" && setPreferences({ sKey: "n", sValue: "1", sEnd: 30, sDomain: "duckduckgo.com", sPath: "/", sSomeSite: "Lax" }) },
-                applyButton: ({ buttonSection, target }) => { insertAfter(buttonSection, target); const width = buttonSection.clientWidth || 2e2; buttonSection.style.setProperty("--right", `-${width + 8}px`) }
-              },
-              sogou: {
-                listTypes: { target: "div.results", listName: "div", className: "vrwrap" },
-                clear: () => safeRemoveNode("#right"),
-                applyButton: async ({ buttonSection, target, shadow }) => {
-                  const currentSearchType = getUrlParam(currentSite.splitTypeName);
-                  if (currentSite.imageType.includes(currentSearchType)) {
-                    await sleep(1e2, { instance: true }); if (!target || qS(`#${def.const.rndButtonID}`, target.parentNode)) { return }
-                    insertAfter(buttonSection, target); const width = buttonSection.clientWidth || 2e2; buttonSection.style.cssText += `--right:-${width + 10}px;--opacity:1`;
-                    qA(`input`, shadow).forEach(node => node.classList.add(`${def.notice.random}_images`));
-                  } else if (["zixun", "iweixin", "baike"].includes(currentSearchType)) {
-                    insertAfter(buttonSection, target); await sleep(0); const width = buttonSection.clientWidth || 2e2; buttonSection.style.cssText += `--right:-${width + 20}px;--opacity:1`;
-                    qA(`input`, shadow).forEach(node => node.classList.add(`${def.notice.random}_weixin`));
-                  } else {
-                    insertAfter(buttonSection, target); await sleep(0, { instance: true }); const width = buttonSection.clientWidth || 2e2;
-                    buttonSection.style.cssText += `--right:-${width + 10}px;--opacity:1`; qS(`#searchBtn2`)?.style.setProperty("right", `-${width + 120}px`);
-                  } addSearchButtonEvent(shadow, target);
-                }
-              },
-              qwant: {
-                listTypes: { target: "div[data-testid='containerWeb'] div[data-testid='sectionWeb']>div", listName: "div" },
-                applyButton: async ({ buttonSection, target }) => {
-                  insertAfter(buttonSection, target); await sleep(0, { instance: true }); const width = buttonSection.clientWidth || 2e2,
-                    llmButtonWidth = qS(`div[data-testid="llm-button-force"][class]`)?.clientWidth || 0; buttonSection.style.setProperty("--right", `-${width + llmButtonWidth + 10}px`);
-                }
-              },
-              yandex: {
-                listTypes: { target: "#search-result", listName: "li" },
-                clear: () => safeRemoveNode("div.content__right>div"),
-                applyButton: ({ buttonSection, target }) => {
-                  insertAfter(buttonSection, target); if (document.body.classList.contains("i-ua_skin_dark")) { buttonSection.classList.add(def.const.darkmode) }
-                }
-              },
-              so360: {
-                listTypes: { target: "#main>ul.result", listName: "li", className: "res-list" },
-                clear: () => safeRemoveNode("#side_wrap"),
-                applyButton: async ({ buttonSection, target }) => {
-                  const currentSearchType = getUrlParam(currentSite.splitTypeName);
-                  if (currentSite.imageType.includes(currentSearchType)) { insertAfter(buttonSection, target); return }
-                  target.insertBefore(buttonSection, target.firstElementChild); await sleep(0, { instance: true }); const formWidth = qS(`#ai-input-wrapper`).clientWidth;
-                  buttonSection.style.cssText += `--left:${formWidth + 10}px;--border:none;--background:linear-gradient(279deg,#0fb264 -28.74%,#08e5aa 133.43%);--margin:5px 0px 0px 5px;--opacity:1`;
-                }
-              },
-              toutiao: {
-                listTypes: { target: "div.s-result-list", listName: "div", className: "result-content" },
-                clear: () => safeRemoveNode(".main>.s-side-list>.result-content"),
-                applyButton: ({ buttonSection, target }) => {
-                  insertAfter(buttonSection, target); const width = buttonSection.clientWidth || 2e2; buttonSection.style.cssText += `--right:-${width + 10}px;--opacity:1`;
-                }
-              },
-              kaifa: {
-                listTypes: { target: "ul.ant-list-items", listName: "li", className: "ant-list-item" },
-                applyButton: ({ buttonSection, target }) => {
-                  const input = qS("#search-box-container input[class~='ant-input']"),
-                    width = parseInt(computStyle(input).width || 604, 10); target.appendChild(buttonSection); input?.style.setProperty("width", `${width}px`, "important");
-                }
-              },
-              ecosia: {
-                listTypes: { target: ".mainline__content>div:not([class])", listName: "div" },
-                clear: () => safeRemoveNode("aside>div[data-test-id='sidebar-web-related-queries']"),
-                applyCookie: () => {
-                  const sValue = `a=0:as=1:cs=0:dt=pc:f=i:fr=0:fs=1:l=en:lt=${Date.now()}:mc=en-ww:nf=1:nt=1:pz=0:t=1:tt=0:tu=auto:wu=auto:ma=1`,
-                    option = { sKey: "ECFG", sValue, sEnd: 30, sDomain: "ecosia.org", sPath: "/", sSomeSite: "Lax" };
-                  !/:nt=1:/.test(gbCookies.getItem("ECFG")) && setPreferences(option);
-                },
-                applyButton: ({ buttonSection, target, shadow }) => {
-                  const btnFn = () => target && !qS(`#${def.const.rndButtonID}`, target.parentNode) && (insertAfter(buttonSection, target), addSearchButtonEvent(shadow, target));
-                  def.var.rIC(btnFn, { timeout: 1e3 });
-                }
-              },
-              yahoo: {
-                listTypes: { target: "#web>ol", listName: "li" },
-                clear: () => safeRemoveNode("#right>ol"),
-                applyButton: ({ buttonSection, target }) => {
-                  if ([...currentSite.imageType, "video", "news"].includes(getUrlParam(currentSite.splitTypeName))) {
-                    target.appendChild(buttonSection); buttonSection.style.setProperty("--height", `44px`);
-                  } else { insertAfter(buttonSection, target); const width = buttonSection.clientWidth || 2e2; buttonSection.style.setProperty("--right", `-${10 + width}px`) }
-                }
-              },
-              info: {
-                listTypes: { target: ".web-google", listName: "div", className: "web-google__result" },
-                applyButton: ({ buttonSection, target }) => { insertAfter(buttonSection, target) }
-              },
-              startpage: {
-                listTypes: { target: "#main>div.w-gl", listName: "div", className: "result" },
-                applyCookie: () => {
-                  const sValue = `date_timeEEEworldN1Ndisable_family_filterEEE0N1Ndisable_open_in_new_windowEEE0N1Nenable_post_methodEEE0N1Nenable_proxy_safety_suggestEEE1N1Nenable_stay_controlEEE0N1Ninstant_answersEEE1N1Nlang_homepageEEEs/device/enN1NlanguageEEEenglishN1Nlanguage_uiEEEenglishN1Nnum_of_resultsEEE20N1Nsearch_results_regionEEEallN1NsuggestionsEEE1N1Nwt_unitEEEcelsius`,
-                    option = { sKey: "preferences", sValue, sEnd: 30, sDomain: "startpage.com", sPath: "/", sSecure: true };
-                  !/(?:disable_open_in_new_windowEEE0|enable_post_methodEEE0)/.test(gbCookies.getItem("preferences")) && setPreferences(option);
-                },
-                applyButton: ({ buttonSection, target }) => {
-                  insertAfter(buttonSection, target); qS("meta[name='theme-color']")?.getAttribute("content") === "#0c0d0f" && buttonSection.classList.add(def.const.darkmode);
-                  const width = buttonSection.clientWidth || 2e2, formSection = qS(`#header-search-form>.search-form-relative-container`),
-                    maxWidth = parseInt(computStyle(formSection).maxWidth, 10) + width; formSection?.style.setProperty("max-width", `${maxWidth}px`);
-                }
-              },
-              brave: {
-                listTypes: { target: "#results", listName: "div", className: "snippet" },
-                applyCookie: () => {
-                  const option = { sKey: "olnt", sValue: "1", sEnd: 30, sPath: "/", sSameSite: "Lax", sSecure: true };
-                  gbCookies.getItem("olnt") !== "1" && setPreferences(option);
-                },
-                applyButton: ({ buttonSection, target }) => {
-                  insertAfter(buttonSection, target); const width = buttonSection.clientWidth || 2e2; buttonSection.style.setProperty("--right", `-${width + 10}px`);
-                },
-                clear: () => safeRemoveNode("aside>div")
-              },
-              mojeek: {
-                listTypes: { target: "ul.results-standard", listName: "li", className: "r0" },
-                clear: () => safeRemoveNode(".right-col div.infobox.infobox-right"),
-                applyButton: ({ buttonSection, target }) => {
-                  insertAfter(buttonSection, target); qS(`link#theme`)?.href.includes("dark") && buttonSection.classList.add(def.const.darkmode);
-                  const width = buttonSection.clientWidth || 2e2; buttonSection.style.setProperty("--right", `-${10 + width}px`);
-                }
-              },
-              searxng: {
-                listTypes: { target: "div#urls", listName: "article", className: "result" },
-                clear: () => safeRemoveNode("#infoboxes"),
-                applyCookie: () => {
-                  (gbCookies.getItem("method") !== "GET" || gbCookies.getItem("results_on_new_tab") !== "1") &&
-                  setPreferences(
-                    { sKey: "method", sValue: "GET", sEnd: 30, sPath: "/" }, { sKey: "results_on_new_tab", sValue: "1", sEnd: 30, sPath: "/" },
-                    { sKey: "theme", sValue: "simple", sEnd: 30, sPath: "/" }, { sKey: "simple_style", sValue: "auto", sEnd: 30, sPath: "/" }
-                  );
-                },
-                applyButton: ({ buttonSection, target }) => target.appendChild(buttonSection)
-              },
-              kagi: {
-                listTypes: { target: "._0_main-search-results", listName: "div", className: "_0_SRI" },
-                applyButton: async ({ buttonSection, target }) => {
-                  target.appendChild(buttonSection); await sleep(0, { instance: true }); const width = buttonSection.clientWidth || 2e2;
-                  buttonSection.style.setProperty("--right", `-${10 + width}px`);
-                }
-              },
-              yuanbao: {
-                listTypes: { target: "ol.results", listName: "li", className: "js-result-card-data" },
-                applyButton: ({ buttonSection, target }) => {
-                  const currentSearchType = getUrlParam(currentSite.splitTypeName);
-                  if (currentSite.imageType.includes(currentSearchType)) {
-                    insertAfter(buttonSection, target); buttonSection.style.position = "relative"; return;
-                  }
-                  insertAfter(buttonSection, target); const width = buttonSection.clientWidth || 2e2; buttonSection.style.setProperty("--right", `-${10 + width}px`);
-                }
-              }
-            };
-
             function setPreferences(...ops) {
-              const loadText = tTP.createHTML(`<center><h2>Loading preset preferences...</h2></center>`);
-              ops.forEach(o => gbCookies.setItem(o)); document.documentElement.innerHTML = loadText; location.replace(location.href);
+              if (!ops.length) { return false } const PREF_LOCK = `__gb_pref_ts_${location.hostname}__`, now = Date.now(), lastTs = Number(sessionStorage.getItem(PREF_LOCK) || 0); if (now - lastTs < 3e4) { return false }
+              let hasValidOp = false; for (const option of ops) { if (Array_isArray(option) && option.length) { cookieManager.set(...option); hasValidOp = true } } if (!hasValidOp) { return false } cookieManager.clearCache();
+              const firstKey = ops[0]?.[0]; sessionStorage.setItem(PREF_LOCK, String(now)); if (firstKey && cookieManager.get(firstKey) === null) { return false }
+              if (document.documentElement) { setSafeHTML(document.documentElement, `<center><h2>Loading preset preferences...</h2></center>`) } location.replace(location.href); return true;
+            }
+            function computedStyle(node, opt = null) { return node?.nodeType === 1 ? (node.ownerDocument?.defaultView || $).getComputedStyle(node, opt) : EMPTY_STYLE_PROXY }
+            function insertAfter(newNode, target) { if (newNode && target?.parentNode) { target.after(newNode) } }
+          });
+
+          safeRunModule("requestRemoteIcon", async bus => {
+            if (!TOP_WIN) { return } const iconManager = new IconCacheManager({ dataManager, ttl: 1296e6 }), [version, siteData] = await Promise.all([dataManager.get(VERSION), bus.get("SiteData")]), remoteURL = getRemoteIconBase64X(siteData?.allSiteURIs); let isVersionSynced = version === GMscriptVersion && !isDebugModeFromURL(); const fetchOrGetIcon = async () => { const iconData = await iconManager.getIcon(remoteURL, { forceRefresh: !isVersionSynced }); if (iconData && !isVersionSynced) { isVersionSynced = true; await dataManager.set(VERSION, GMscriptVersion) } return iconData };
+            bus.register("IconCache", { source: remoteURL, getCache: fetchOrGetIcon }); requestIdleCallback(async () => { const wasSynced = isVersionSynced, iconDataURI = await fetchOrGetIcon(); iconDataURI ? log("Favicon sprite ready.", { size: iconDataURI.length, source: wasSynced ? "cache" : "remote" }) : warn("Favicon sprite cache unavailable") }, { timeout: 1e3 });
+          });
+
+          safeRunModule("searchEngineAssistant", async bus => {
+            const [{ filter, trigger }, siteData, matchedData] = await Promise.all([dataManager.get(RESULTFILTER), bus.get("SiteData"), bus.consume("MatchedData")]), { keywordHighlight, antiLinkRedirect, antiAds, localWindow } = configure, { newSiteType, currentSite, currentListSite, selectedSite, getQueryString } = siteData, { siteTypeID, mainSelector, overrideCss, filterList, antiRedirect, advancedAdblock, applyCookie } = currentListSite, { searchKeys, adblockRule, highlight, buttonHtml } = matchedData ?? EMPTY_OPTS, rateLimiter = new RateLimiter();
+
+            bus.register("Debounce", rateLimiter.deBounce.bind(rateLimiter)); if (!siteTypeID) { return } let domObserver = null, forceFullScan = true, lastUrl = location.href, routeState = { isSkipPage: false, isIndexPage: false };
+            updateRouteState(); if (TOP_WIN && !routeState.isSkipPage && typeof applyCookie === "function" && applyCookie() === true) { return }
+
+            const pendingNodes = new Set(), hasFilter = Boolean(trigger && Array_isArray(filter) && filter.length > 0 && filterList), hasRedirect = Boolean(antiLinkRedirect && Array_isArray(antiRedirect) && antiRedirect.length > 0), ensurePrestyle = () => { if (prestyle && !styleManager.find(def.const.rndclassName)) { styleManager.update(document, prestyle, def.const.rndclassName) } }, buttonInjector = new ButtonInjector({ getQueryString, styleManager, newSiteType, getUrlParam }), prestyle = Array_join(Array_filter([overrideCss, hasRedirect && loadingCssText, hasFilter && filterCssText], Boolean), "\n"), resultFilter = hasFilter ? new SearchResultFilter({ rateLimiter, escapeHTML, ensureStyle: ensurePrestyle }) : null, redirectCleaner = hasRedirect ? new LinkRedirectCleaner({ adblockRule: antiAds ? currentListSite.adblockRule : null, isBlockedByFilter: resultFilter ? el => resultFilter.isNodeMatched(el) : null, onUrlUpdated: resultFilter ? el => resultFilter.recheckNodeByLink(el) : null }) : null, initPageFeatures = rateLimiter.deBounce({ fn: processMainTasks, timer: "page_init", delay: 50, leading: true }), throttledMainTasks = rateLimiter.throttle({ fn: processMainTasks, timer: "mainTask", delay: 50, leading: true, trailing: true }), debouncedRouteChange = rateLimiter.deBounce({ fn: onRouteChange, timer: "routeChange", delay: 100 }), IGNORE_TAGS = new Set(["SCRIPT", "STYLE", "LINK", "META", "PATH", "SVG", "IMG", "BR", "HR"]), spaController = new AbortController(); siteData.onLangChange = () => buttonInjector.updateButtonLabels(selectedSite);
+
+            onPageUnload(e => { stopDomObserver(); initPageFeatures.cancel(); throttledMainTasks.cancel(); debouncedRouteChange.cancel(); pendingNodes.clear(); if (!TOP_WIN || !e.persisted) { spaController?.abort(); buttonInjector.destroy(); redirectCleaner?.destroy(); resultFilter?.reset(); rateLimiter.clearAll() } else { redirectCleaner?.reset() } }, { onPersisted: true, once: !TOP_WIN });
+            if (TOP_WIN) { addListener($, "pageshow", e => { if (e.persisted && !routeState.isSkipPage) { forceFullScan = true; startDomObserver(); initPageFeatures() } }) } watchSpaNavigation(debouncedRouteChange); observeSearchPageChanges();
+
+            function processMainTasks() {
+              if (routeState.isSkipPage) { return }
+              if (antiAds) { if (adblockRule && !styleManager.find(def.const.rndadvName)) { styleManager.update(document, adblockRule, def.const.rndadvName) } if (typeof advancedAdblock === "function") { advancedAdblock() } }
+              if (routeState.isIndexPage) { pendingNodes.clear(); return } const needFullScan = forceFullScan || pendingNodes.size > 150, scanRoots = needFullScan ? null : pruneNestedNodes(pendingNodes); forceFullScan = false; pendingNodes.clear();
+              if ((TOP_WIN || $.innerWidth >= 500) && currentSite.siteTypeID && !buttonInjector.isActive() && qS(mainSelector)) { buttonInjector.insertButtons(currentSite, { selectedSite, localWindow, buttonHtml }) }
+              if (prestyle && !styleManager.find(def.const.rndclassName)) { styleManager.update(document, prestyle, def.const.rndclassName) }
+              if (keywordHighlight && highlight && !styleManager.find(def.const.rndstyleName)) { styleManager.update(document, highlight, def.const.rndstyleName) }
+              if (resultFilter) { resultFilter.applyFilter(filterList, filter, currentListSite, scanRoots) }
+              if (redirectCleaner) { redirectCleaner.applyRules(antiRedirect, scanRoots) }
+            }
+            function pruneNestedNodes(nodeSet) {
+              const connected = Array_filter(Array_from(nodeSet), n => n.isConnected); if (connected.length <= 1) { return connected } const connectedSet = new Set(connected), result = [], stopRoot = document.body;
+              for (const node of connected) { let p = node.parentElement, hasAnc = false; while (p && p !== stopRoot) { if (connectedSet.has(p)) { hasAnc = true; break } p = p.parentElement } if (!hasAnc) { Array_push(result, node) } } return result;
+            }
+            function startDomObserver() {
+              if (domObserver || routeState.isSkipPage) { return } const hideClsA = def.const.translucent, hideClsB = def.const.disappear; domObserver = new MutationObserver(mutations => {
+                if (routeState.isSkipPage) { return } let hasChange = false, hasRemoved = false;
+                for (let i = 0; i < mutations.length; i++) { const m = mutations[i]; if (m.type === "attributes") { const t = m.target, oldVal = m.oldValue || ""; if (t?.nodeType === 1 && !t.classList.contains(hideClsA) && !t.classList.contains(hideClsB) && (oldVal.includes(hideClsA) || oldVal.includes(hideClsB))) { hasChange = true; if (!forceFullScan) { pendingNodes.add(t) } } continue } if (forceFullScan || pendingNodes.size > 150) { forceFullScan = true; hasChange = true; break } const { addedNodes, removedNodes } = m; for (let j = 0; j < addedNodes.length; j++) { const n = addedNodes[j]; if (n.nodeType !== 1 || IGNORE_TAGS.has(n.tagName.toUpperCase()) || n.id === def.const.rndButtonID || n.tagName === "NOTICE-LABEL" || n.classList.contains(def.notice.noticeX)) { continue } hasChange = true; if (pendingNodes.size <= 150) { pendingNodes.add(n) } else { forceFullScan = true; break } } if (!hasChange && !hasRemoved && currentSite.siteTypeID && removedNodes.length) { for (let j = 0; j < removedNodes.length; j++) { if (removedNodes[j].nodeType === 1) { hasRemoved = true; break } } } }
+                if (!hasChange && hasRemoved && !document.getElementById(def.const.rndButtonID)) { hasChange = true } if (hasChange) { throttledMainTasks() }
+              }); domObserver.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+            }
+            function stopDomObserver() { if (domObserver) { domObserver.disconnect(); domObserver = null } }
+            function observeSearchPageChanges() {
+              if (routeState.isSkipPage) { return } const start = () => { if (routeState.isSkipPage || spaController.signal.aborted) { return } startDomObserver(); initPageFeatures() };
+              if (currentListSite.siteTypeID === newSiteType.YUANBAO || currentListSite.siteTypeID === newSiteType.SOGOU) { document.readyState === "complete" ? requestIdleCallback(start, { timeout: 500 }) : addListener($, "load", () => requestIdleCallback(start, { timeout: 500 }), { once: true, signal: spaController.signal }); return }
+              startDomObserver(); document.readyState === "loading" ? addListener(document, "DOMContentLoaded", initPageFeatures, { once: true }) : initPageFeatures();
+            }
+            function watchSpaNavigation(callback) {
+              const opts = spaController ? { signal: spaController.signal } : false; if (typeof $.navigation !== "undefined") { addListener($.navigation, "navigatesuccess", () => callback(location.href), opts); return }
+              const targets = ctx === uctx ? [ctx] : [ctx, uctx], onRoute = () => callback(location.href); for (const win of targets) { addListener(win, "popstate", onRoute, opts); addListener(win, "hashchange", onRoute, opts) }
+              if (isRawGreasemonkey) { return } const wrappedProtos = new WeakSet(), wrappedFns = new WeakSet(), wrapHistory = (win, type) => {
+                const histProto = win?.History?.prototype, desc = histProto && Object_getOwnPropertyDescriptor(histProto, type), orig = desc?.value; if (typeof orig !== "function" || !desc.configurable || wrappedFns.has(orig)) { return } const run = (thisArg, args) => { const res = Function_apply(orig, thisArg, args); onRoute(); return res }; let patched = new Proxy(orig, { apply(t, thisArg, args) { return run(thisArg, args) } }), installed = false;
+                try { Object_defineProperty(histProto, type, { configurable: true, enumerable: desc.enumerable, writable: desc.writable, value: patched }); installed = histProto[type] === patched } catch { void 0 }
+                if (!installed && win === uctx && typeof $.exportFunction === "function") { try { patched = $.exportFunction(function (...args) { return run(this, args) }, histProto); Object_defineProperty(histProto, type, { configurable: true, enumerable: desc.enumerable, writable: desc.writable, value: patched }); installed = true } catch { void 0 } }
+                if (installed) { wrappedFns.add(patched); spaController && addListener(spaController.signal, "abort", () => { try { if (histProto[type] === patched) { Object_defineProperty(histProto, type, desc) } } catch { void 0 } }, { once: true }) }
+              }; for (const win of targets) { const hp = win?.History?.prototype; if (hp && !wrappedProtos.has(hp)) { wrappedProtos.add(hp); wrapHistory(win, "pushState"); wrapHistory(win, "replaceState") } }
+            }
+            function getSecurityPolicy(list, newType) {
+              const type = getUrlParam(list.splitTypeName); switch (list.siteTypeID) {
+                case newType.BING: return Array_includes(["maps", "copilotsearch", "chat"], type) || getUrlParam("showconv") === "1";
+                case newType.GOOGLE: return Array_includes(["26", "28"], type); case newType.SO360: return Array_includes(["fanyi", "ai"], type);
+                case newType.SOGOU: return /^(?:fanyi|hanyu|as)\./.test(location.hostname); case newType.DUCKDUCKGO: return getUrlParam("iaxm") === "maps"; default: return false;
+              }
+            }
+            function onRouteChange(newUrl) {
+              if (newUrl === lastUrl) { return } lastUrl = newUrl; buttonInjector.destroy(); redirectCleaner?.reset(); initPageFeatures.cancel(); throttledMainTasks.cancel(); resultFilter?.reset();
+              stopDomObserver(); forceFullScan = true; pendingNodes.clear(); updateRouteState(); if (routeState.isSkipPage) { return } ensurePrestyle(); startDomObserver(); initPageFeatures();
+            }
+            function updateRouteState() { const isSecurePage = getSecurityPolicy(currentListSite, newSiteType); routeState = { isIndexPage: checkIndexPage(), isSkipPage: siteTypeID === 0 || isSecurePage } }
+            function checkIndexPage() { for (const key of searchKeys) { if (getUrlParam(key).trim() !== "") { return false } } return location.pathname === "/" }
+          });
+
+          safeRunModule("controlPanelCenter", async bus => {
+            if (!TOP_WIN) { return } let cachedDeps = null, initPromise = null, cachedIconStyle = null, activeModal = null, activeKey = "", openingKey = ""; const activeSubModals = new Map(), bindModalLifetime = (owner, parentSignal, errSel) => { let errEl = null, m = null; return { setErr(c, msg) { const el = errEl || (errEl = qS(errSel, c, false)); if (el) { el.textContent = msg } }, clearErr() { if (errEl) { errEl.textContent = "" } }, mount(sub) { m = sub; activeSubModals.set(owner, sub) }, bindParent() { if (parentSignal) { parentSignal.aborted ? m?.close(true) : addListener(parentSignal, "abort", () => m?.close(true), { once: true, signal: m?.signal }) } }, release() { errEl = null; if (activeSubModals.get(owner) === m) { activeSubModals.delete(owner) } } } },
+              ensureDeps = () => (cachedDeps ? Promise.resolve(cachedDeps) : (initPromise ?? (initPromise = (async () => { const [siteData, defaultData, updater, iconCache] = await Promise.all([bus.get("SiteData"), bus.get("DefaultData"), bus.consume("Updater"), bus.consume("IconCache")]), { getListSite, currentListSite, getQueryString } = siteData ?? EMPTY_OPTS, { DEFAULT_COLOR, DEFAULT_SEARX } = defaultData ?? EMPTY_OPTS; return (cachedDeps = { siteData, getListSite, currentListSite, getQueryString, DEFAULT_COLOR, DEFAULT_SEARX, updater, iconCache }) })().finally(() => { initPromise = null })))),
+              buildIconStyle = async () => { if (cachedIconStyle) { return cachedIconStyle } const { siteData, iconCache } = await ensureDeps(), cache = await iconCache?.getCache?.(), bgImage = cache ? `url('${cache}')` : `url('${iconCache?.source || getRemoteIconBase64X(siteData?.allSiteURIs)}')`; return (cachedIconStyle = `.${def.notice.configuration} span.${def.notice.favicon},.${def.notice.card}__body-cover-image span.${def.notice.favicons}{background-color:transparent;background-image:${bgImage};background-repeat:no-repeat;}`) },
+              switchModal = async (key, builder) => { if (openingKey === key || (activeKey === key && activeModal)) { return } openingKey = key; try { if (activeModal) { const prev = activeModal; activeModal = null; activeKey = ""; await prev.close(true) } const modal = await builder(() => { if (activeModal === modal) { activeModal = null; activeKey = "" } }); if (modal) { activeModal = modal; activeKey = key } } finally { if (openingKey === key) { openingKey = "" } } };
+
+            bus.register("PanelCenter", { _E: async (...args) => openConfigurePanel(await ensureDeps(), ...args), _V: async (...args) => openNavigatorPanel(await ensureDeps(), ...args), _B: async (...args) => openFilterConfigPanel(...args) });
+
+            async function openConfigurePanel({ getListSite }) {
+              const i18n_t = openConfigurePanel._t ?? (openConfigurePanel._t = i18n.scope({ "en-US": { Name: getMetaValue("name:en") ?? GMscriptName, Title: "Advanced Feature Settings", Choice: "Choose three search engines: ", Clear: "Clear", Shortcut: "Keyboard Shortcut", NCR: "Open Google NCR", SelfWindow: "J.Buttons: Same Tab", Keyword: "Keyword Enhance", KeywordColor: "Custom Keyword Color", AntiRedirection: "Remove Redirection", Beta: "Beta Version", BlockAds: "Remove Ads", Update: "Auto Update Detect", UpdateInfo: "We recommend that you turn on update detection.", SearxngHost: "SearXNG Hostname", SearxngHostInfo: "Custom SearXNG instance domain", SearxngBtn: "Custom", Guide: "More", GuideInfo: "Click to open options menu", BackupData: "Backup Data", RestoreData: "Restore Data", VisitHome: "Visit Homepage", BackupSuccess: "Backup file exported!", ExportErr: "Export backup file failed!", RestoreSuccess: "Data fully restored. Page will refresh shortly!", RestoreErr: "Invalid or corrupted backup file!", SubmitErr: "Please select <b>THREE</b> search engines, missing<em>{l}</em>", Path: "index_en.html#search-engine-assistant", OverLimit: "The selected file exceeds the 5MB limit." }, "zh-CN": { Name: getMetaValue("name:zh-CN") ?? GMscriptName, Title: "高级功能参数设置", Choice: "请选择三个最常用的搜索引擎：", Clear: "清除选择", Shortcut: "键盘快捷键功能开关", NCR: "Google 国际站跳转", SelfWindow: "跳转按钮：当前窗口跳转", Keyword: "搜索关键词高亮增强", KeywordColor: "自定义关键词颜色", AntiRedirection: "去除链接重定向跳转", Beta: "实验性功能", BlockAds: "去除搜索结果广告", Update: "更新检测（默认：开）", UpdateInfo: "关闭更新检测或由扩展自动更新时，您需要到脚本主页查看更新内容。", SearxngHost: "SearXNG 实例域名", SearxngHostInfo: "自定义可用的 SearXNG 公共或私有实例域名。", SearxngBtn: "设定域名", Guide: "更多功能", GuideInfo: "单击打开操作菜单", BackupData: "备份数据", RestoreData: "还原数据", VisitHome: "访问主页", BackupSuccess: "设置数据已成功导出备份！", ExportErr: "设置数据导出备份失败！", RestoreSuccess: "数据已成功还原，页面稍后自动刷新！", RestoreErr: "备份文件格式无效或已损坏，还原失败！", SubmitErr: "您需要选择「三个」搜索引擎，还少<em>{l}</em>个呢！", Path: `index.html#${encodeURIComponent("优雅的搜索引擎助手")}`, OverLimit: "所选文件大小超出 5MB 的限制" }, "zh-TW": { Name: getMetaValue("name:zh-TW") ?? GMscriptName, Title: "進階功能參數設定", Choice: "請選擇三個最常用的搜尋引擎：", Clear: "清除選擇", Shortcut: "鍵盤快捷鍵功能開關", NCR: "Google 國際站跳轉", SelfWindow: "跳轉按鈕：目前視窗跳轉", Keyword: "搜尋關鍵字突顯增強", KeywordColor: "自訂關鍵字顏色", AntiRedirection: "去除連結重定向跳轉", Beta: "實驗性功能", BlockAds: "去除搜尋結果廣告", Update: "更新檢測（預設：開）", UpdateInfo: "關閉更新檢測或由擴展自動更新時，您需要到腳本首頁查看更新內容。", SearxngHost: "SearXNG 實例域名", SearxngHostInfo: "自訂可用的 SearXNG 公共或私有實例域名。", SearxngBtn: "設定域名", Guide: "更多功能", GuideInfo: "單擊打開操作選單", BackupData: "備份資料", RestoreData: "還原資料", VisitHome: "訪問首頁", BackupSuccess: "設定資料已成功匯出備份！", ExportErr: "設定資料匯出備份失敗！", RestoreSuccess: "資料已成功還原，頁面稍後自動重新整理！", RestoreErr: "備份檔案格式無效或已損壞，還原失敗！", SubmitErr: "您需要選擇「三個」搜尋引擎，還少<em>{l}</em>個呢！", Path: `index.html#${encodeURIComponent("优雅的搜索引擎助手")}`, OverLimit: "所選檔案大小超出 5MB 的限制" } }));
+              return switchModal("AdvancedSettingPanel", async resetModal => {
+                let pendingCustomColor = null, pendingSearxngHost = null; const { isAutoUpdate, keywordHighlight, isHotkey, selectedEngine = [], localWindow, googleJump, antiLinkRedirect, antiAds, customColor = {}, customSearxngHost } = await dataManager.get(CONFIGURE) ?? EMPTY_OPTS, listSite = getListSite?.(), exportSet = Object_freeze(new Set([CONFIGURE, RESULTFILTER])),
+                  dropupHTML = `<div class="${def.notice.random}_dropup" id="${def.notice.random}_dropup"><button type="button" id="${def.notice.random}_help" title="${i18n_t("GuideInfo")}">${i18n_t("Guide")} <span class="${def.notice.random}_arrow">▲</span></button><ul class="${def.notice.random}_dropup_menu ${def.notice.noticeX}-hidden" id="${def.notice.random}_help_menu"><li data-action="backup">\ud83d\udce5 ${i18n_t("BackupData")}</li><li data-action="restore">\ud83d\udce4 ${i18n_t("RestoreData")}</li><li data-action="home">\ud83c\udfe0 ${i18n_t("VisitHome")}</li></ul></div>`, configText = `<fieldset class="${def.notice.fieldset}"><legend class="${def.notice.legend}">${i18n_t("Title")}<select id="session-languages"></select></legend><ul class="${def.notice.settingList}"><li class="${def.notice.random}__content"><div><span>${i18n_t("Choice")}</span><span id="${def.notice.random}_clear" class="${selectedEngine.length === 0 ? `${def.notice.noticeX}-hidden` : ""}">[<u>${i18n_t("Clear")}</u>]</span></div><div class="${def.notice.grid}">${listSelectSearchEngine()}</div></li><li><div title="${i18n_t("SearxngHostInfo")}">${i18n_t("SearxngHost")}</div><div class="list"><button id="${def.notice.random}_customSearxng">${i18n_t("SearxngBtn")}</button></div></li><li><div>${i18n_t("Shortcut")}</div><div class="list"><input type="checkbox" id="${def.notice.hk}" class="${def.notice.checkbox}" ${isHotkey ? "checked" : ""}/><label for="${def.notice.hk}"></label></div></li><li><div>${i18n_t("NCR")}</div><div class="list"><input type="checkbox" id="${def.notice.gj}" class="${def.notice.checkbox}" ${googleJump ? "checked" : ""}/><label for="${def.notice.gj}"></label></div></li><li><div>${i18n_t("SelfWindow")}</div><div class="list"><input type="checkbox" id="${def.notice.lw}" class="${def.notice.checkbox}" ${localWindow ? "checked" : ""}/><label for="${def.notice.lw}"></label></div></li><li><div class="flex">${i18n_t("Keyword")}<button title="${i18n_t("KeywordColor")}" id="${def.notice.random}_customColor" class="${keywordHighlight ? "" : `${def.notice.noticeX}-hidden`}">\ud83c\udfa8</button></div><div class="list"><input type="checkbox" id="${def.notice.kh}" class="${def.notice.checkbox}" ${keywordHighlight ? "checked" : ""}/><label for="${def.notice.kh}"></label></div></li><li><div>${i18n_t("AntiRedirection")}</div><div class="list"><input type="checkbox" id="${def.notice.ar}" class="${def.notice.checkbox}" ${antiLinkRedirect ? "checked" : ""}/><label for="${def.notice.ar}"></label></div></li><li><div title="${i18n_t("Beta")}"><span>${i18n_t("BlockAds")}</span><sup class="sup">Beta!</sup></div><div class="list"><input type="checkbox" id="${def.notice.aa}" class="${def.notice.checkbox}" ${antiAds ? "checked" : ""}/><label for="${def.notice.aa}"></label></div></li><li><div title="${i18n_t("UpdateInfo")}">${i18n_t("Update")}</div><div class="list"><input type="checkbox" id="${def.notice.au}" class="${def.notice.checkbox}" ${isAutoUpdate ? "checked" : ""}/><label for="${def.notice.au}"></label></div></li><li class="button_box">${dropupHTML}<div class="flex"><button id="${def.notice.random}_cancel">${i18n_t("Cancel")}</button><button id="${def.notice.random}_submit">${i18n_t("Save")}</button></div></li></ul></fieldset>`,
+                  debounce = await bus.get("Debounce", 200), debouncedChangeLog = debounce?.({ fn: showChangeLog, delay: GMScriptmeta ? 5e3 : 2e4, timer: "changelog", leading: true, trailing: false }) ?? showChangeLog,
+                  modal = new FormNoticeX({
+                    title: `${i18n_t("Name")} v${GMscriptVersion}`, text: configText, width: 338, position: "topRight", type: def.notice.configuration, progressBar: false, timeout: 0, scroll: { maxHeight: 700, showOnHover: true },
+                    events: {
+                      [`.${def.notice.grid}`]: { change(e) { selectCards(e, this.container) } }, [`#${def.notice.random}_clear`]: { click() { clearCards(this.container) } },
+                      [`#${def.notice.random}_help`]: { click(e) { stopPropagation(e); toggleDropupMenu(this.container) } }, [`#${def.notice.kh}`]: { change(e) { showColorPick(e, this.container) } },
+                      [`#${def.notice.random}_submit`]: { click(_, data) { submitData(data, this.container) } }, [`#${def.notice.random}_cancel`]: { click() { this.close() } },
+                      [`#session-languages`]: { async change(e) { if (i18n.setLanguage(e.target.value)) { await this.close(true); openConfigurePanel({ getListSite }) } } },
+                      [`.${def.notice.noticeX}-heading-title`]: { dblclick() { debouncedChangeLog(i18n) } }, [`#${def.notice.random}_help_menu`]: { click(e) { stopPropagation(e); handleMenuAction(e, this.container) } },
+                      [`#${def.notice.random}_customSearxng`]: { click() { activeSubModals.get(openKeywordColorPicker)?.close(true); openSearxngConfigModal({ parentSignal: modal.signal, currentHost: pendingSearxngHost || customSearxngHost, onConfirm(newHost) { pendingSearxngHost = newHost; const sxBtn = modal.getNoticeElements(`#${def.notice.random}_customSearxng`); if (sxBtn) { sxBtn.title = `${i18n_t("SearxngHostInfo")} (${newHost})` } } }) } },
+                      [`#${def.notice.random}_customColor`]: { click() { activeSubModals.get(openSearxngConfigModal)?.close(true); openKeywordColorPicker({ parentSignal: modal.signal, currentColor: pendingCustomColor || customColor, onConfirm(newColor) { pendingCustomColor = newColor; const colorBtn = modal.getNoticeElements(`#${def.notice.random}_customColor`); if (colorBtn) { colorBtn.title = `${i18n_t("KeywordColor")} (${newColor.foregroundColor} / ${newColor.backgroundColor})` } } }) } }
+                    }, onFinish() { pendingCustomColor = null; pendingSearxngHost = null; resetModal() }
+                  });
+                await modal.show(); addListener(document, "click", () => closeDropupMenu(modal.container), modal.signal ? { signal: modal.signal } : false);
+                const iconStyle = await buildIconStyle(); languageSelect(modal); styleManager.update(modal.container, iconStyle, "site-icon-list"); return modal;
+
+                function toggleDropupMenu(c) { const w = qS(`#${def.notice.random}_dropup`, c, false), m = qS(`#${def.notice.random}_help_menu`, c, false); if (w && m) { w.classList.toggle("open", !m.classList.toggle(`${def.notice.noticeX}-hidden`)) } }
+                function closeDropupMenu(c) { const w = qS(`#${def.notice.random}_dropup`, c, false), m = qS(`#${def.notice.random}_help_menu`, c, false); if (w && m) { m.classList.add(`${def.notice.noticeX}-hidden`); w.classList.remove("open") } }
+                function handleMenuAction(e, c) { const li = e.target?.closest?.("li[data-action]"); if (!li) { return } closeDropupMenu(c); const a = li.dataset.action; a === "backup" ? exportBackupData() : a === "restore" ? importBackupData() : a === "home" && openHomePage() }
+                async function exportBackupData() {
+                  const filename = `SearchEngineAssistant-backup-${setDateFormat("yyyy-MM-ddTHH-mm-ss", new Date())}.sqlitedb`; let url = null; try {
+                    const exp = await dataManager.exportData(exportSet), blob = new Blob([encodeBase64(JSON_stringify(exp))], { type: "application/octet-stream" }); url = URL.createObjectURL(blob);
+                    const a = cE("a", { href: url, download: filename, class: def.const.disappear }); appendNode(document.documentElement, a); a.click(); safeRemoveNode(a);
+                    new NoticeX({ title: i18n_t("BackupData"), text: createNoticeHTML(`<dd>${i18n_t("BackupSuccess")}</dd>`), type: def.notice.success, timeout: 2e3, progressBar: true }).show();
+                  } catch (e) { error("Export backup failed:", e.message); showErrorNotice(i18n_t("ExportErr")) } finally { if (url) { setTimeout(() => URL.revokeObjectURL(url), 1e3) } }
+                }
+                function importBackupData() {
+                  safeRemoveNode(importBackupData._activeInput); const fi = cE("input", { type: "file", accept: ".sqlitedb", class: def.const.disappear }); importBackupData._activeInput = fi; let cleaned = false;
+                  const cleanup = () => { if (cleaned) { return } cleaned = true; removeListener($, "focus", onWinFocus, true); if (importBackupData._activeInput === fi) { importBackupData._activeInput = null } safeRemoveNode(fi) }, onWinFocus = () => { setTimeout(() => { if (!fi.files?.length) { cleanup() } }, 300) };
+                  addListener(fi, "change", async e => { const file = e.target.files?.[0]; cleanup(); if (!file) { return } if (file.size > 5 * 1024 * 1024) { showErrorNotice(i18n_t("OverLimit")); return } try { const rawText = await file.text(), parsedData = JSON_parse(decodeBase64(rawText)), backupKeys = Array_from(exportSet), { done, isComplete, skippedKeys, missingKeys } = await dataManager.importData(parsedData, backupKeys, [CONFIGURE]), skippedSet = new Set(skippedKeys); if (!done) { showErrorNotice(i18n_t("RestoreErr")); return } if (!isComplete) { warn("Incomplete backup data:", { skippedKeys, missingKeys }) } const existingKeys = typeof GMlistValues === "function" ? await GMlistValues() : [], validImportedSet = new Set([...Array_filter(Object_keys(parsedData), k => !skippedSet.has(k)), CONFIGURE]); await Promise.allSettled(Array_map(existingKeys, async key => { if (validImportedSet.has(key) || skippedSet.has(key)) { return } dataManager.hasOwnKey(key) ? await dataManager.delete(key) : await GMdeleteValue?.(key) })); modal.close(true); showSuccessReload(i18n_t("SaveTitle"), i18n_t("RestoreSuccess")) } catch (e) { error("Import backup failed:", e.message); showErrorNotice(i18n_t("RestoreErr")) } }, { once: true });
+                  addListener(fi, "cancel", cleanup, { once: true }); addListener($, "focus", onWinFocus, { capture: true, once: true });
+                  if (modal.signal) { addListener(modal.signal, "abort", cleanup, { once: true }) } appendNode(document.documentElement, fi); fi.click();
+                }
+                function listSelectSearchEngine() {
+                  const pref = new Set(selectedEngine), full = pref.size >= 3, cards = [];
+                  for (const s of Object_keys(listSite)) { const it = listSite[s]; if (!it.siteTypeID) { continue } const chk = pref.has(it.siteTypeID), attr = chk ? "checked" : (full ? "disabled" : ""); Array_push(cards, `<label class="${def.notice.card}"><input class="${def.notice.card}__input" type="checkbox" name="${def.notice.card}_lists" data-sn="${it.siteTypeID}" ${attr}/><div class="${def.notice.card}__body"><header class="${def.notice.card}__body-header"><span class="${def.notice.card}__body-cover-checkbox"><svg class="${def.notice.card}__body-cover-checkbox--svg" viewBox="0 0 12 10"><polyline points="1.5 6 4.5 9 10.5 1"></polyline></svg></span><span class="${def.notice.card}__body-cover-image"><span class="${def.notice.favicons} ${def.notice.random}_icon" style="--bgps:0 ${(1 - it.siteTypeID) * 32}px"></span></span><h2 class="${def.notice.card}__body-header-title">${it.siteNickName}</h2><p class="${def.notice.card}__body-header-subtitle">${escapeHTML(it.siteHostName)}</p></header></div></label>`) }
+                  return Array_join(cards, "");
+                }
+                function languageSelect(m) {
+                  const sel = m.getNoticeElements("#session-languages"), cur = i18n.currentLang;
+                  appendNode(sel, ...Array_map(Object_keys(languagePacks), l => { const o = cE("option", { value: l, textContent: l }); if (l === cur) { o.selected = true } return o }));
+                }
+                function selectCards(e, c) {
+                  if (e.target?.name !== `${def.notice.card}_lists`) { return } const all = qA(`input[name='${def.notice.card}_lists']`, c); let cnt = 0; for (const i of all) { if (i.checked) { cnt++ } }
+                  qS(`#${def.notice.random}_clear`, c, false)?.classList.toggle(`${def.notice.noticeX}-hidden`, cnt === 0); const dis = cnt >= 3; for (const i of all) { if (!i.checked) { i.disabled = dis } }
+                }
+                function clearCards(c) { for (const i of qA(`input[name='${def.notice.card}_lists']`, c)) { i.checked = false; i.disabled = false } qS(`#${def.notice.random}_clear`, c, false)?.classList.add(`${def.notice.noticeX}-hidden`) }
+                function setDateFormat(fmt, d) {
+                  const o = { y: "FullYear", M: "Month", d: "Date", H: "Hours", m: "Minutes", s: "Seconds", S: "Milliseconds" };
+                  return fmt.replace(/([yMdHmsS])+/g, (m, k) => String(d[`get${o[k]}`]() + (k === "M" ? 1 : 0)).padStart(m.length, "0").slice(-m.length));
+                }
+                async function submitData(data, c) {
+                  const list = Array_map(qA(`input[name='${def.notice.card}_lists']:checked`, c, true), i => Number(i.dataset.sn)); if (list.length < 3) { showErrorNotice(i18n_t("SubmitErr", { l: 3 - list.length })); return }
+                  const sub = Object_create(null), latest = await dataManager.get(CONFIGURE) ?? EMPTY_OPTS, map = { hk: "isHotkey", gj: "googleJump", lw: "localWindow", kh: "keywordHighlight", ar: "antiLinkRedirect", aa: "antiAds", au: "isAutoUpdate" };
+                  for (const k of Object_keys(map)) { sub[map[k]] = data[def.notice[k]] } if (pendingCustomColor) { sub.customColor = pendingCustomColor } const tasks = [];
+                  if (pendingSearxngHost) { sub.customSearxngHost = pendingSearxngHost; if (pendingSearxngHost !== latest.customSearxngHost) { Array_push(tasks, dataManager.delete(REMOTEICON), dataManager.delete(VERSION)) } }
+                  Array_unshift(tasks, dataManager.set(CONFIGURE, Object_assign(Object_create(null), latest, sub, { selectedEngine: list }))); await Promise.all(tasks); modal.close(true); showSuccessReload(i18n_t("SaveTitle"), i18n_t("SaveOK"));
+                }
+                function openHomePage() { GMopenInTab(`${GMhomepage}${i18n_t("Path")}-google--baidu-switcheruserjs`, false) }
+                function showColorPick(e, c) { qS(`#${def.notice.random}_customColor`, c, false)?.classList.toggle(`${def.notice.noticeX}-hidden`, !e.target.checked) }
+              });
             }
 
-            function insertCSS(currentSite) {
-              updateAdoptedStyleSheets(document, currentSite.overrideCss, def.const.rndclassName);
+            async function openFilterConfigPanel() {
+              const i18n_t = openFilterConfigPanel._t ?? (openFilterConfigPanel._t = i18n.scope({ "en-US": { Name: getMetaValue("name:en") ?? GMscriptName, Title: "Search Result Filter Setting", Switch: "Keyword Filter Switch", infoText: "Filter keyword settings use Array as standard format, one filter keyword per line. Supports regular expressions and is not case-sensitive. It is recommended to use adding tool for operation.<br/>[<em>Click to open the keyword adding tool</em>]", Placeholder: `Set Array as follows: \n[\n   "Any keywords",\n   "Any URLs must be escaped",\n   "https?:\\\\/\\\\/example\\\\.com\\\\/test\\\\.html",\n   "\\\\(\\\\?=Non-regex escaped\\\\)",\n   "www\\\\.example\\\\.[a-z]{2,3}",\n   "(a|b)\\\\.test\\\\.com",\n   "keyword1|keyword[2345]",\n   "A(?!B)C"\n]`, Warning: "(ONLY DETECT VISIBLE TEXT & LINKS IN SEARCH RESULT)", Help: "View detailed setting rules (Chinese)", Guide: "Guide!", SuccessTitle: "Success!", SuccessText: "<dd>Data has been saved, the page will refresh shortly!</dd>", ErrorText: `The setting data format is incorrect!`, OpenFirst: "Please turn on “Keyword Filter Switch” first!", FilterError: "The current filter rules data is incorrect.\nPlease fix it before using the adding tool!", RegexError: "Invalid regular expression syntax, please check and retry.", UnsafeRegex: "Unsafe regex (ReDoS), please simplify the pattern!" }, "zh-CN": { Name: getMetaValue("name:zh-CN") ?? GMscriptName, Title: "搜索结果屏蔽关键词设置", Switch: "关键词屏蔽开关", infoText: "设置屏蔽关键词以数组为标准格式，每行一组过滤关键词 (注：关键词中特殊字符须转义并用半角双引号包含，且最末行尾无逗号)，支持正则表达式语法，不区分大小写。推荐您使用关键词添加工具来进行操作。<br/>【<em>单击开启关键词添加工具</em>】", Placeholder: `设置如下数组格式：\n[\n   "任意关键词",\n   "任意网址但要注意转义",\n   "https?:\\\\/\\\\/www\\\\.test\\\\.cn\\\\/id-\\\\d+",\n   "\\\\(\\\\?=非正则须转义\\\\)",\n   "www\\\\.example\\\\.[a-z]{2,3}",\n   "(a|b)\\\\.test\\\\.com",\n   "keyword1|keyword[2345]",\n   "A(?!B)C"\n]`, Warning: "(以上过滤规则仅检测搜索结果列表内的可见文字和链接)", Help: "查看详细设置规则", Guide: "设置指引", SuccessTitle: "保存成功！", SuccessText: "<dd>设置参数已成功保存，页面稍后自动刷新！</dd>", ErrorText: `设置数据格式有误，请修正后重新提交。`, OpenFirst: "请先“开启”关键词屏蔽开关！", FilterError: "当前过滤规则数据有误，请修正后再使用添加工具！", RegexError: "正则表达式语法有误，请检查后重新尝试。", UnsafeRegex: "包含高危回溯表达式（ReDoS），请简化规则！" }, "zh-TW": { Name: getMetaValue("name:zh-TW") ?? GMscriptName, Title: "搜尋結果封鎖關鍵字設定", Switch: "關鍵字封鎖開關", infoText: "設定封鎖關鍵字以陣列為標準格式，每行一組過濾關鍵字 (註：關鍵字中特殊字元須轉義並用半形雙引號包含，且最末行尾無逗號)，支援正規表示式語法，不區分大小寫。推薦您使用關鍵字添加工具來進行操作。<br/>【<em>單擊開啟關鍵字添加工具</em>】", Placeholder: `設定如下陣列格式：\n[\n   "任意關鍵字",\n   "任意網址但要注意轉義",\n   "https?:\\\\/\\\\/www\\\\.test\\\\.cn\\\\/id-\\\\d+",\n   "\\\\(\\\\?=非正則須轉義\\\\)",\n   "www\\\\.example\\\\.[a-z]{2,3}",\n   "(a|b)\\\\.test\\\\.com",\n   "keyword1|keyword[2345]",\n   "A(?!B)C"\n]`, Warning: "(以上過濾規則僅檢測搜尋結果列表內的可見文字和連結)", Help: "查看詳細設定規則", Guide: "設定指引", SuccessTitle: "儲存成功！", SuccessText: "<dd>設定參數已成功儲存，頁面稍後自動重新整理！</dd>", ErrorText: `設定資料格式有誤，請修正後重新提交。`, OpenFirst: "請先「開啟」關鍵字封鎖開關！", FilterError: "目前過濾規則資料有誤，請修正後再使用添加工具！", RegexError: "正規表示式語法有誤，請檢查後重新嘗試。", UnsafeRegex: "包含高危表達式（ReDoS），請簡化規則！" } }));
+              return switchModal("FilterSettingPanel", async resetModal => {
+                const [{ filter = [], trigger } = EMPTY_OPTS, debounce] = await Promise.all([dataManager.get(RESULTFILTER), bus.get("Debounce")]), filterResult = filter.length > 0 ? JSON_stringify(filter, null, 2) : "",
+                  filterHTML = `<fieldset class="${def.notice.fieldset}"><legend class="${def.notice.legend}">${i18n_t("Title")}</legend><ul class="${def.notice.settingList}"><li><div>${i18n_t("Switch")}</div><div class="${def.notice.random}_trigger"><input type="checkbox" id="${def.notice.rf}" class="${def.notice.checkbox}"${trigger ? " checked" : ""}/><label for="${def.notice.rf}"></label></div></li><li class="${def.notice.random}_filter"><div class="${def.notice.random}_filter_info">${i18n_t("infoText")}</div><div class="${def.notice.random}_filter_textarea"><textarea id="${def.notice.random}_filter_content"${trigger ? "" : ` class="${def.notice.readonly}"`} placeholder='${i18n_t("Placeholder")}'${trigger ? "" : " disabled"}>${escapeHTML(filterResult)}</textarea></div><div class="${def.notice.random}_warning">${i18n_t("Warning")}</div></li><li class="button_box"><button id="${def.notice.random}_help" title="${i18n_t("Help")}">${i18n_t("Guide")}</button><div class="flex"><button id="${def.notice.random}_cancel">${i18n_t("Cancel")}</button><button id="${def.notice.random}_submit">${i18n_t("Save")}</button></div></li></ul></fieldset>`,
+                  runFormat = (target, shouldFmt) => { const { filterInfo } = getCachedNodes(modal.container); try { removeAttribute(filterInfo, "disabled"); const rawValue = target.value; if (rawValue.trim().length === 0) { target.style.border = "1px solid #999"; return } const parsedValue = parseFilterRules(rawValue); target.style.border = "1px solid #999"; if (shouldFmt) { const formattedValue = JSON_stringify(parsedValue, null, 2); if (formattedValue !== rawValue) { target.value = formattedValue } } } catch { target.style.border = "2px solid #dc143c"; setAttribute(filterInfo, "disabled", "") } },
+                  debouncedFormat = debounce ? debounce({ fn: runFormat, timer: "filterFormat", delay: 100 }) : runFormat,
+                  getCachedNodes = container => { if (!cachedTextarea) { cachedTextarea = qS(`#${def.notice.random}_filter_content`, container, false) } if (!cachedEmNode) { cachedEmNode = qS(`.${def.notice.random}_filter_info > em`, container, false) } return { textarea: cachedTextarea, filterInfo: cachedEmNode } },
+                  parseFilterRules = rawStr => { const trimmed = rawStr.trim(); if (!trimmed) { return [] } const parsed = JSON_parse(trimmed.replace(/,\s*]$/, "]")); if (!Array_isArray(parsed) || Array_some(parsed, item => typeof item !== "string")) { throw new Error("Format Error") } for (const pattern of parsed) { if (!pattern) { continue } const reg = new RegExp(pattern, "i"); if (!isSafeRegexPattern(reg.source)) { throw new Error("UnsafeRegex") } } return parsed };
+                let cachedEmNode = null, cachedTextarea = null; const title = `${i18n_t("Name")} - ${GMscriptVersion}`, modal = new FormNoticeX({
+                  title, text: filterHTML, width: 500, closeWith: ["button"], type: def.notice.configuration, position: "topRight", progressBar: false, timeout: 0, scroll: { maxHeight: 680, showOnHover: true },
+                  events: {
+                    [`#${def.notice.rf}`]: { change(e) { textareaHandler(e) } }, [`.${def.notice.random}_filter_info > em`]: { click(e) { openAddingTools(e) } }, [`#${def.notice.random}_submit`]: { click() { saveFilterResultData(this) } },
+                    [`#${def.notice.random}_filter_content`]: { input(e) { scheduleFormatTextarea(e, false) }, compositionend(e) { scheduleFormatTextarea(e, false) }, focusout(e) { scheduleFormatTextarea(e, true) } },
+                    [`#${def.notice.random}_help`]: { click() { GMopenInTab(`${GMsupportURL}/288#discussioncomment-8917302`, false) } }, [`#${def.notice.random}_cancel`]: { click() { this.close() } }
+                  }, onFinish() { debouncedFormat.cancel?.(); cachedEmNode = null; cachedTextarea = null; resetModal() }
+                }); await modal.show(); return modal;
+
+                function openAddingTools(event) {
+                  const { textarea } = getCachedNodes(modal.container), triggerInput = qS(`#${def.notice.rf}`, modal.container, false); if (triggerInput && !triggerInput.checked) { showErrorNotice(i18n_t("OpenFirst")); return }
+                  if (!textarea || hasAttribute(event.target, "disabled")) { showErrorNotice(i18n_t("FilterError")); return } openKeywordAdderModal({ parentSignal: modal.signal, onConfirm(newRules) {
+                    if (!textarea.isConnected || !Array_isArray(newRules) || !newRules.length) { return } try { const currentList = parseFilterRules(textarea.value); textarea.value = JSON_stringify([...currentList, ...newRules], null, 2); textarea.style.border = "1px solid #999"; textarea.scrollTop = textarea.scrollHeight } catch { showErrorNotice(i18n_t("FilterError")) }
+                  } });
+                }
+                async function saveFilterResultData(instant) {
+                  const { textarea } = getCachedNodes(instant.container); try {
+                    const filterTrigger = qS(`#${def.notice.rf}`, instant.container, false)?.checked ?? false, parsedList = parseFilterRules(textarea?.value || "");
+                    await dataManager.set(RESULTFILTER, { filter: uniq(Array_filter(parsedList, Boolean)), trigger: filterTrigger }); instant.close(true); showSuccessReload(i18n_t("SuccessTitle"), i18n_t("SuccessText"));
+                  } catch (err) { showErrorNotice(i18n_t(err?.message === "UnsafeRegex" ? "UnsafeRegex" : (err instanceof SyntaxError && !err.message.includes("JSON") ? "RegexError" : "ErrorText"))) }
+                }
+                function textareaHandler(event) { const { textarea } = getCachedNodes(modal.container); if (!textarea) { return } const isEnabled = event.target.checked; textarea.classList.toggle(def.notice.readonly, !isEnabled); textarea.toggleAttribute("disabled", !isEnabled) }
+                function scheduleFormatTextarea(e, format = false) { if (e.isComposing || !e.target) { return } format ? (debouncedFormat.cancel?.(), runFormat(e.target, true)) : debouncedFormat(e.target, false) }
+              });
             }
 
-            function insertStyle() {
-              updateAdoptedStyleSheets(document, `${def.var.style}${def.var.iconstyle}${keywordHighlight ? def.var.hlstyle : ""}`, def.const.rndstyleName);
+            function openKeywordAdderModal({ parentSignal, onConfirm } = EMPTY_OPTS) {
+              const adder_t = openKeywordAdderModal._t ?? (openKeywordAdderModal._t = i18n.scope({ "en-US": { Title: "Add Filter Keywords", Desc: "Supports plain keywords and regular expressions (case-insensitive). Use <b>|||</b> to separate multiple rules (e.g., <code>ads<b>|||</b>spam<b>|||</b>[0-9]+test</code>).", Label: "Keywords / Regex Rules:", Placeholder: "keyword1|||keyword2|||\\.example\\.(com|net)", BtnAdd: "Add to List", EmptyErr: "Please enter at least one valid keyword or regex rule!", RegexError: "Invalid regular expression syntax, please check and retry.", UnsafeRegex: "Unsafe regex (ReDoS), please simplify the pattern!" }, "zh-CN": { Title: "批量添加过滤关键词", Desc: "支持普通关键词与正则表达式（不区分大小写），多个规则之间请使用 <b>|||</b> 分隔。<br/>（例如：<code>关键词一<b>|||</b>关键词二<b>|||</b>[0-9]+测试</code>）。", Label: "输入关键词或正则规则：", Placeholder: "关键词一|||关键词二|||\\.example\\.(com|net)", BtnAdd: "添加到列表", EmptyErr: "请输入至少一条有效的过滤关键词！", RegexError: "正则表达式语法有误，请检查后重新尝试。", UnsafeRegex: "包含高危回溯表达式（ReDoS），请简化规则！" }, "zh-TW": { Title: "批次新增過濾關鍵字", Desc: "支援普通關鍵字與正規表示式（不區分大小寫），多個規則之間請使用 <b>|||</b> 分隔。<br/>（例如：<code>關鍵字一<b>|||</b>關鍵字二<b>|||</b>[0-9]+測試</code>）。", Label: "輸入關鍵字或正則規則：", Placeholder: "關鍵字一|||關鍵字二|||\\.example\\.(com|net)", BtnAdd: "新增至清單", EmptyErr: "請輸入至少一條有效的過濾關鍵字！", RegexError: "正規表示式語法有誤，請檢查後重新嘗試。", UnsafeRegex: "包含高危表達式（ReDoS），請簡化規則！" } }));
+              return createSubFormModal({ owner: openKeywordAdderModal, parentSignal, title: adder_t("Title"), info: adder_t("Desc"), width: 480, confirmText: adder_t("BtnAdd"), focusSelector: "#kwAddInput",
+                bodyHTML: `<label class="nx-form-label" for="kwAddInput">${adder_t("Label")}</label><input type="text" name="kwRules" id="kwAddInput" class="nx-form-input" autofocus placeholder="${adder_t("Placeholder")}">`,
+                onValidate(data) {
+                  const parts = Array_filter(Array_map(String(data.kwRules || "").split("|||"), s => s.trim()), Boolean); if (!parts.length) { throw new Error(adder_t("EmptyErr")) }
+                  return Array_map(parts, rawPattern => { let reg; try { reg = new RegExp(rawPattern, "i") } catch { throw new Error(adder_t("RegexError")) } if (!isSafeRegexPattern(reg.source)) { throw new Error(adder_t("UnsafeRegex")) } return reg.source });
+                }, onConfirm
+              });
             }
 
-            function insertButtons() {
-              try {
-                const target = qS(currentSite.mainSelector); if (!target || !getQueryString() || !safeRemoveNode("gb-button")) { return }
-                const buttonSection = cE("gb-button", { id: def.const.rndButtonID }), shadow = def.const.attachShadow.call(buttonSection, { mode: "closed" }),
-                  darkModeCssText = currentSite.darkModeCss ? `${currentSite.darkModeCss}` : ``, buttonCssText = `${currentSite.buttonCssText}${darkModeCssText}`;
-                shadow.innerHTML = tTP.createHTML(def.var.button); updateAdoptedStyleSheets(shadow, buttonCssText, def.const.buttons);
-                applyButtons(buttonSection, target, shadow); addSearchButtonEvent(shadow, target); scrollDetect(shadow, target);
-              } catch (e) { ERROR(`${e.name} in InsertButtons:`, e.message) }
+            async function openNavigatorPanel({ getListSite, currentListSite, getQueryString }) {
+              const i18n_t = openNavigatorPanel._t ?? (openNavigatorPanel._t = i18n.scope({ "en-US": { Title: "Where to visit?", Common: "Preferred search engine" }, "zh-CN": { Title: "你想去哪里吖？", Common: "您常用的搜索引擎" }, "zh-TW": { Title: "你想去哪裡吖？", Common: "您常用的搜尋引擎" } }));
+              return switchModal("NavigatorPanel", async resetModal => {
+                const { selectedEngine = [], localWindow } = await dataManager.get(CONFIGURE) ?? EMPTY_OPTS, listSite = getListSite?.(), title = `\ud83d\udc4b ${i18n_t("Title")}`, text = listSearchEngine(currentListSite),
+                  modal = new FormNoticeX({ title, text, type: def.notice.configuration, width: 200, closeWith: ["button"], timeout: 12e3, progressBar: true, position: "topRight", scroll: { maxHeight: 565, showOnHover: true }, events: { [`ul.${def.notice.searchList}`]: { click(e) { handleClickEvent(e, modal) } } }, onFinish: resetModal });
+                await modal.show(); const iconStyle = await buildIconStyle(); styleManager.update(modal.container, iconStyle, "icons-navigator"); return modal;
+
+                function listSearchEngine(curSite) {
+                  const pref = new Set(selectedEngine), commonTitle = ` title="${i18n_t("Common")}"`, items = [];
+                  for (const site of Object_keys(listSite)) { const siteInfo = listSite[site]; if (siteInfo.siteTypeID === 0 || siteInfo.siteTypeID === curSite.siteTypeID) { continue } const isPreferred = pref.has(siteInfo.siteTypeID); Array_push(items, `<li><button class="${def.notice.searchButton}" data-site="${site}"${isPreferred ? commonTitle : ""}><span class="${def.notice.favicon} ${def.notice.random}_icon" style="--bgps:0 ${(1 - siteInfo.siteTypeID) * 32}px;"></span><span class="${def.notice.random}_iconText">${siteInfo.siteNickName}${isPreferred ? "<sup>\ud83d\udd16</sup>" : ""}</span></button></li>`) }
+                  return `<ul class="${def.notice.searchList}">${Array_join(items, "")}</ul>`;
+                }
+                function handleClickEvent(e, m) {
+                  const btn = e.target?.nodeType === 1 ? e.target.closest(`button.${def.notice.searchButton}`) : null; if (!btn) { return } const siteInfo = listSite[btn.dataset.site]; if (!siteInfo) { return }
+                  const splitType = getUrlParam(currentListSite.splitTypeName), isImg = Array_includes(currentListSite.imageType, splitType), baseURL = isImg ? siteInfo.imageURL : siteInfo.webURL,
+                    query = getQueryString?.(), fullURL = query ? `${baseURL}${query}` : new URL(baseURL).origin; m?.close(true); localWindow ? (top.location.href = fullURL) : GMopenInTab(fullURL, false);
+                }
+              });
             }
 
-            function applyButtons(buttonSection, target, shadow) {
-              if (currentSite.siteTypeID === newSiteType.OTHERS || qS(`#${def.const.rndButtonID}`, target.parentNode)) { return }
-              const applyCookieMethod = siteConfigMap[currentSiteName]?.applyCookie, applyButtonMethod = siteConfigMap[currentSiteName]?.applyButton;
-              typeof applyCookieMethod === "function" && applyCookieMethod();
-              typeof applyButtonMethod === "function" ? applyButtonMethod({ buttonSection, target, shadow }) : insertAfter(buttonSection, target);
-            }
-
-            function setupScrollButton(buttonSet) {
-              const toggleScrollClass = () => {
-                  const result = qS(`#tsf button[type='submit']`)?.getBoundingClientRect().height < 35 || qS(`#miniheader`)?.style.marginTop === "0px";
-                  buttonSet.forEach(([element, className]) => element?.classList.toggle(className, Boolean(result))); return result;
+            async function openKeywordColorPicker({ parentSignal, currentColor, onConfirm } = EMPTY_OPTS) {
+              let sharedColorCtx = null; const i18n_t = openKeywordColorPicker._t ?? (openKeywordColorPicker._t = i18n.scope({ "en-US": { ColorTitle: "Custom Keyword Color", ColorInfo: "Please enter the foreground and background colors you want. If left blank, the default colors will be used. All color formats are supported; HEX is displayed by default.", ForegroundColor: "Foreground-color (Font color):", BackgroundColor: "Background-color:", BtnSave: "Confirm", FCError: "The foreground color is incorrect. Please enter a valid CSS color value or leave it blank!", BCError: "The background color is incorrect. Please enter a valid CSS color value or leave it blank!" }, "zh-CN": { ColorTitle: "自定义关键词颜色", ColorInfo: "请输入您需要的前景色和背景色，留空则采用脚本默认颜色；已支持所有有效的颜色格式，默认显示为 HEX 格式。", ForegroundColor: "关键词前景色（字体颜色）", BackgroundColor: "关键词背景色", BtnSave: "确定", FCError: "前景色格式不正确，请输入合法的 CSS 颜色值或留空！", BCError: "背景色格式不正确，请输入合法的 CSS 颜色值或留空！" }, "zh-TW": { ColorTitle: "自訂關鍵字顏色", ColorInfo: "請輸入您需要的前景色和背景色，留空則採用腳本預設顏色；已支援所有有效的顏色格式，預設顯示為 HEX 格式。", ForegroundColor: "關鍵字前景色（字體顏色）", BackgroundColor: "關鍵字背景色", BtnSave: "確定", FCError: "前景色格式不正確，請輸入合法的 CSS 顏色值或留空！", BCError: "背景色格式不正確，請輸入合法的 CSS 顏色值或留空！" } })),
+                HEX6_REGEX = /^#[0-9a-f]{6}$/i, HEX3_REGEX = /^#([0-9a-f]){3}$/i, RGBA_REGEX = /^rgba\((\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})/i, colorSet = new Set(["initial", "inherit", "unset", "revert", "revert-layer", "transparent", "currentcolor"]), toStandardPickerHex = colorStr => { if (!isValidCssColor(colorStr)) { return null } const color = colorStr.trim().toLowerCase(); if (colorSet.has(color) || HEX6_REGEX.test(color)) { return color } if (HEX3_REGEX.test(color)) { return `#${color[1]}${color[1]}${color[2]}${color[2]}${color[3]}${color[3]}` } if (!sharedColorCtx) { sharedColorCtx = cE("canvas").getContext("2d") } sharedColorCtx.fillStyle = "#000000"; sharedColorCtx.fillStyle = color; const parsed = sharedColorCtx.fillStyle; if (HEX6_REGEX.test(parsed)) { return parsed } const match = parsed.match(RGBA_REGEX); return match ? `#${((1 << 24) | (Number(match[1]) << 16) | (Number(match[2]) << 8) | Number(match[3])).toString(16).slice(1)}` : null }, { DEFAULT_COLOR } = await ensureDeps(), { foregroundColor, backgroundColor } = currentColor || EMPTY_OPTS, savedfgc = foregroundColor || DEFAULT_COLOR.foregroundColor, savebgc = backgroundColor || DEFAULT_COLOR.backgroundColor, stdFg = toStandardPickerHex(savedfgc) || toStandardPickerHex(DEFAULT_COLOR.foregroundColor), stdBg = toStandardPickerHex(savebgc) || toStandardPickerHex(DEFAULT_COLOR.backgroundColor), initialPickerFg = HEX6_REGEX.test(stdFg) ? stdFg : toStandardPickerHex(DEFAULT_COLOR.foregroundColor), initialPickerBg = HEX6_REGEX.test(stdBg) ? stdBg : toStandardPickerHex(DEFAULT_COLOR.backgroundColor), syncPicker = (inst, pickerId, defaultKey, e) => { const pickerEl = inst.getNoticeElements(pickerId); if (!pickerEl) { return } const val = e.target.value.trim(), validHex = toStandardPickerHex(val === "" ? DEFAULT_COLOR[defaultKey] : val); if (validHex && HEX6_REGEX.test(validHex)) { pickerEl.value = validHex } }, syncFromPicker = (inst, inputSel, e) => { const el = inst.getNoticeElements(inputSel); if (el) { el.value = e.target.value } }, inputFg = escapeHTML(savedfgc), inputBg = escapeHTML(savebgc);
+              return createSubFormModal({
+                owner: openKeywordColorPicker, parentSignal, title: i18n_t("ColorTitle"), info: i18n_t("ColorInfo"), width: 350, confirmText: i18n_t("BtnSave"), focusSelector: "#fgInput",
+                bodyHTML: `<div><label class="nx-form-label">${i18n_t("ForegroundColor")}</label><div class="nx-form-row"><input type="color" id="fgPicker" class="nx-form-picker" value="${initialPickerFg}"> <input type="text" name="fgColor" id="fgInput" class="nx-form-input" value="${inputFg}" placeholder="${DEFAULT_COLOR.foregroundColor}"></div></div><div><label class="nx-form-label">${i18n_t("BackgroundColor")}</label><div class="nx-form-row"><input type="color" id="bgPicker" class="nx-form-picker" value="${initialPickerBg}"> <input type="text" name="bgColor" id="bgInput" class="nx-form-input" value="${inputBg}" placeholder="${DEFAULT_COLOR.backgroundColor}"></div></div>`,
+                events: {
+                  "#fgPicker": { input(e) { syncFromPicker(this, "#fgInput", e) }, change(e) { syncFromPicker(this, "#fgInput", e) } },
+                  "#bgPicker": { input(e) { syncFromPicker(this, "#bgInput", e) }, change(e) { syncFromPicker(this, "#bgInput", e) } },
+                  "#fgInput": { input(e) { syncPicker(this, "#fgPicker", "foregroundColor", e) } }, "#bgInput": { input(e) { syncPicker(this, "#bgPicker", "backgroundColor", e) } }
                 },
-                throttleToggleScroll = throttle({ fn: toggleScrollClass, timer: "scroll", delay: 50, immed: true });
-              document.addEventListener("scroll", throttleToggleScroll) ?? document.addEventListener("scrollend", toggleScrollClass);
-              const initInterval = rAF.setInterval(() => toggleScrollClass() && rAF.clearInterval(initInterval), 50),
-                terminateInterval = async () => await sleep(2e3)(initInterval).then(rAF.clearInterval);
-              document.readyState === "complete" ? terminateInterval() : document.addEventListener("DOMContentLoaded", terminateInterval);
+                onValidate(data) {
+                  const rawFg = (data.fgColor || "").trim(), rawBg = (data.bgColor || "").trim();
+                  if (rawFg !== "" && !isValidCssColor(rawFg)) { throw Object_assign(new Error(i18n_t("FCError")), { focusSelector: "#fgInput" }) }
+                  if (rawBg !== "" && !isValidCssColor(rawBg)) { throw Object_assign(new Error(i18n_t("BCError")), { focusSelector: "#bgInput" }) }
+                  return { foregroundColor: rawFg || DEFAULT_COLOR.foregroundColor, backgroundColor: rawBg || DEFAULT_COLOR.backgroundColor };
+                },
+                onCleanup() { if (sharedColorCtx?.canvas) { sharedColorCtx.canvas.width = 0; sharedColorCtx.canvas.height = 0 } sharedColorCtx = null },
+                onConfirm
+              });
             }
 
-            function scrollDetect(shadow, target) {
-              const buttonSet = new Set(), btnContainer = qS(`#${def.const.rndButtonID}`, target.parentNode),
-                leftBtn = qS(`#${def.const.leftButton} input`, shadow), rightBtn = qS(`#${def.const.rightButton} input`, shadow);
-              if (!btnContainer || !leftBtn || !rightBtn || ![newSiteType.GOOGLE, newSiteType.BING].includes(currentSite.siteTypeID)) { return }
-              buttonSet.add([btnContainer, def.const.scrollspan]).add([leftBtn, def.const.scrollbars]).add([rightBtn, def.const.scrollbars]);
-              setupScrollButton(buttonSet);
+            async function openSearxngConfigModal({ parentSignal, currentHost, onConfirm } = EMPTY_OPTS) {
+              const i18n_t = openSearxngConfigModal._t ?? (openSearxngConfigModal._t = i18n.scope({ "en-US": { Title: "Custom SearXNG Instance", Info: "Enter a custom SearXNG instance domain (e.g., searxng.website). Leave blank to default.", Label: "Instance Hostname:", BtnConfirm: "Confirm", Error: "Invalid domain format! Please enter a valid hostname (e.g., searxng.website)" }, "zh-CN": { Title: "自定义 SearXNG 实例域名", Info: "请输入可用的 SearXNG 公共或私有实例域名(如 searxng.website)，留空则恢复默认实例。", Label: "实例域名（Host）", BtnConfirm: "确定", Error: "域名格式不正确，请输入合法的域名（例如 searxng.website）" }, "zh-TW": { Title: "自訂 SearXNG 實例網域", Info: "請輸入可用的 SearXNG 公共或私有實例網域(如 searxng.website)，留空則恢復預設實例。", Label: "實例網域（Host）", BtnConfirm: "確定", Error: "網域格式不正確，請輸入合法的網域（例如 searxng.website）" } })),
+                { DEFAULT_SEARX } = await ensureDeps(), initHost = currentHost || DEFAULT_SEARX, normalizeHost = raw => { const val = String(raw || "").trim(); if (!val) { return DEFAULT_SEARX } try { const u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(val) ? val : `https://${val}`); if (u.protocol !== "http:" && u.protocol !== "https:") { return null } const h = u.hostname.toLowerCase(), isValid = /^(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)$/.test(h) || /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(h) || /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(h) || /^\[[0-9a-f:]+\]$/i.test(h); if (!isValid) { return null } if (u.port) { const p = Number(u.port); return Number.isInteger(p) && p >= 1 && p <= 65535 ? `${h}:${u.port}` : null } return h } catch { return null } };
+              return createSubFormModal({ owner: openSearxngConfigModal, parentSignal, title: i18n_t("Title"), info: i18n_t("Info"), width: 400, confirmText: i18n_t("BtnConfirm"), focusSelector: "#sxInput", selectOnOpen: true,
+                bodyHTML: `<label class="nx-form-label" for="sxInput">${i18n_t("Label")}</label><input type="text" name="sxHost" id="sxInput" class="nx-form-input" autofocus value="${escapeHTML(initHost)}" placeholder="${DEFAULT_SEARX}">`,
+                events: { "#sxInput": { change(e) { const parsed = normalizeHost(e.target.value); if (parsed) { e.target.value = parsed } } } },
+                onValidate(data) { const rawHost = (data.sxHost || "").trim(), parsed = normalizeHost(rawHost); if (!parsed) { throw new Error(i18n_t("Error")) } if (rawHost === "") { const el = this.getNoticeElements("#sxInput"); if (el) { el.value = DEFAULT_SEARX } } return parsed },
+                onConfirm
+              });
             }
 
-            function addSearchButtonEvent(shadow, target) {
-              if (!qS(`#${def.const.rndButtonID}`, target.parentNode)) { return }
-              qA(`span[sn]:not([event-insert])`, shadow).forEach(node => {
-                if (node.hasAttribute("event-insert")) { return }
-                node.setAttribute("event-insert", true); const inputElement = qS("input", node), siteTypeID = Number(node.getAttribute("sn"));
-                inputElement.addEventListener("mousedown", stopEventPropagation); inputElement.addEventListener("click", (_, selectedSiteData) => {
-                  const imageSearch = getUrlParam(currentSite.splitTypeName)?.trim();
-                  if (siteTypeID === selectedSite[0].siteTypeID) { selectedSiteData = selectedSite[0] } else if (siteTypeID === selectedSite[1].siteTypeID) { selectedSiteData = selectedSite[1] } else { return }
-                  const isImageSearch = currentSite.imageType.includes(imageSearch), gotoUrl = isImageSearch ? selectedSiteData.imageURL : selectedSiteData.webURL,
-                    finalUrl = decodeURI(gotoUrl + getQueryString()); if (localWindow) { top.location.href = finalUrl } else { GMopenInTab(finalUrl, false) }
-                });
-              }) ?? DEBUG("%cInstalling Search_Buttons", "color:#808080");
+            async function createSubFormModal({ owner, parentSignal, title, info, bodyHTML, confirmText, width = 400, focusSelector = "input[type='text']", selectOnOpen = false, events = EMPTY_OPTS, onValidate, onConfirm, onCleanup } = EMPTY_OPTS) {
+              const existing = activeSubModals.get(owner); if (existing) { existing.getNoticeElements(focusSelector)?.focus(); return existing } let validatedResult = null;
+              const life = bindModalLifetime(owner, parentSignal, ".nx-form-err"), modalHTML = `<div class="nx-form-info">${info}</div><div class="nx-form-wrap">${bodyHTML}<div class="nx-form-err"></div><div class="nx-form-actions"><button type="button" class="nx-btn-cancel">${i18n.t("Cancel")}</button><button type="button" class="nx-btn-save">${confirmText}</button></div></div>`, mergedEvents = Object_assign(Object_create(null), { ".nx-btn-cancel": { click() { this.close() } }, "input.nx-form-picker": { input() { life.clearErr() }, change() { life.clearErr() }, click() { life.clearErr() } }, "input.nx-form-input": { input() { life.clearErr() }, change() { life.clearErr() }, keydown(e) { if (e.key === "Enter" && !e.isComposing) { preventDefault(e); this.getNoticeElements(".nx-btn-save")?.click() } } } });
+              for (const [sel, evMap] of Object_entries(events)) { mergedEvents[sel] = mergedEvents[sel] ? Object_assign(Object_create(null), mergedEvents[sel], evMap) : evMap }
+              const subModal = new FormNoticeX({ title, text: modalHTML, type: "nx-submodal", position: "topCenter", width, submitSelector: ".nx-btn-save", events: mergedEvents, onSubmit(data) { try { validatedResult = onValidate ? Function_call(onValidate, this, data) : data; return true } catch (err) { validatedResult = null; life.setErr(this._item || this.container, err.message); if (err.focusSelector || focusSelector) { this.getNoticeElements(err.focusSelector || focusSelector)?.focus() } return false } }, onFinish(finalData, status) { life.release(); onCleanup?.(); if (status.submitted && typeof onConfirm === "function") { onConfirm(validatedResult ?? finalData) } validatedResult = null } });
+              life.mount(subModal); await subModal.show(); life.bindParent(); const focusEl = focusSelector ? subModal.getNoticeElements(focusSelector) : null;
+              if (focusEl) { selectOnOpen && typeof focusEl.select === "function" ? focusEl.select() : focusEl.focus() } return subModal;
             }
-
-            function createNotice(listName, className, userdFilter) {
-              const listAttrib = className ? ` class="${className}"` : ``,
-                noticeText = IS_CHN ? "本页所有搜索结果均被屏蔽，如异常请检查过滤词。" : "All results are blocked, Check the filters if abnormal.",
-                filterArray = userdFilter ? `<gb-filters class="code">${IS_CHN ? "过滤词:" : "Filter:"} [${userdFilter}]</gb-filters>` : ``,
-                tips = `<br/>✄┏━┓╋┏┓╋╋╋┏━━━┓╋╋╋╋╋╋╋╋┏┓┏┓╋┏┓<br/>✄┃┃┗┓┃┃╋╋╋┃┏━┓┃╋╋╋╋╋╋╋╋┃┣┛┗┓┃┃<br/>✄┃┏┓┗┛┣━━┓┃┗━┛┣━━┳━━┳┓┏┫┣┓┏┛┃┃<br/>✄┃┃┗┓┃┃┏┓┃┃┏┓┏┫┃━┫━━┫┃┃┃┃┃┃╋┗┛<br/>✄┃┃╋┃┃┃┗┛┃┃┃┃┗┫┃━╋━━┃┗┛┃┗┫┗┓┏┓<br/>✄┗┛╋┗━┻━━┛┗┛┗━┻━━┻━━┻━━┻━┻━┛┗┛<br/><br/>`,
-                noticeCode = tTP.createHTML(`<${listName}${listAttrib} ${def.static.warn}>${tips}${noticeText} — ${def.var.scriptName}${filterArray}</${listName}>`);
-              return noticeCode;
+            async function showChangeLog(_i18n) {
+              const { updater } = await ensureDeps(); if (!updater) { return } const curLang = _i18n.currentLang; if (showChangeLog.cache?.lang !== curLang) { const updateInfo = await updater.checkUpdate(GMScriptmeta); if (!updateInfo?.notes?.length) { return } const { remoteVersion, notes } = updateInfo; showChangeLog.cache = { lang: curLang, title: _i18n.t("ChangeLog", { v: remoteVersion }), text: createNoticeHTML(`<dd><ul>${Array_join(Array_map(notes, n => `<li>${escapeHTML(n)}</li>`), "")}</ul></dd>`) } }
+              await new NoticeX({ title: showChangeLog.cache.title, text: showChangeLog.cache.text, closeWith: ["click"], type: def.notice.info, width: 480, timeout: 5e3, progressBar: true }).show();
             }
+            function showSuccessReload(title, msg) { new NoticeX({ title, text: createNoticeHTML(`<dd>${msg}</dd>`), type: def.notice.success, timeout: 1e3, progressBar: true, callbacks: { onClose: [reload] } }).show() }
+            function showErrorNotice(msg) { new NoticeX({ text: createNoticeHTML(`<dd><span class="errmsg_icon">\ud83d\ude31\u0020</span>${msg}</dd>`), type: def.notice.error, closeWith: ["click"], timeout: 2e3, progressBar: true }).show() }
+            function isValidCssColor(colorStr) { if (typeof colorStr !== "string") { return false } const color = colorStr.trim().toLowerCase(); return color !== "" && !/[;{}]/.test(color) && CSS.supports("color", color) }
+          });
 
-            function showEmptyNotice(siteName) {
-              const siteConfig = siteConfigMap[siteName]; if (!siteConfig) { return }
-              const { target, listName, className } = siteConfig.listTypes, noticeNode = qS(`${target} [${def.static.warn}]`);
-              if (noticeNode) { return } const usedFilterWordsStr = escapeHTML([...usedFilterWords].join(", ")),
-                noticeCode = createNotice(listName, className, usedFilterWordsStr), el = qS(target)?.firstElementChild;
-              if (el) { el.insertAdjacentHTML(el.classList.contains(def.const.translucent) || el.classList.contains(def.const.disappear) ? "beforebegin" : "afterend", noticeCode) }
-              usedFilterWords.clear();
-            }
+          safeRunModule("setupMenuAndHotkey", async bus => {
+            if (!TOP_WIN) { return } const { _E, _V, _B } = await bus.consume("PanelCenter") ?? EMPTY_OPTS, isHotkey = Boolean(configure?.isHotkey), actions = { __proto__: null }, items = [["KeyE", _E, "AssistantSetting", "\ufff0\u2699\ufe0f"], ["KeyB", _B, "FilterSetting", "\ufff2\ud83d\udcdb"], ["KeyV", _V, "EngineList", "\ufff4\ud83d\udc4b"]], hasAddMenu = typeof GMaddMenu === "function"; let hasKey = false, lastTime = 0;
+            for (const [code, fn, titleKey, icon] of items) { if (!fn) { continue } actions[code] = fn; hasKey = true; if (hasAddMenu) { GMaddMenu(`${icon} ${i18n.t(titleKey)}${isHotkey ? ` (${code.slice(3)})` : ""}`, fn) } }
+            if (!isHotkey || !hasKey) { return } addListener(document, "keydown", e => {
+              if (!e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || e.repeat || e.isComposing) { return } const fn = actions[e.code]; if (!fn) { return }
+              preventDefault(e); stopImmediatePropagation(e); const now = performance.now(); if (now - lastTime > 1e3) { lastTime = now; fn() }
+            }, true);
+          });
 
-            function filterSearchResults(filterObj) {
-              if (!filterObj || resultFilters.length === 0 || getUrlParam("iframeid")) { return } const { qs, delay } = filterObj;
-              qs && deBounce({ fn: filterSearchResultsProcess, timer: "filterSearchResults", delay: delay || 50 })(qs);
-            }
-
-            async function filterSearchResultsProcess(querystring) {
-              const selectors = buildSelectors(querystring), elements = qA(selectors);
-              if (elements.length === 0) { return } const returnContent = new Map(); elements.forEach(item => processANodeURL(item, returnContent));
-              if (returnContent.size === 0) { return } returnContent.forEach((content, item) => matchFilters(item, content)); await sleep(1e2, { instance: true });
-              const complexCommaRegex = /,(?![^()]*\))/g; if (usedFilterWords.size > 0) {
-                const firstQuerySelector = querystring.split(complexCommaRegex)[0], queryElementsCount = qA(firstQuerySelector).length;
-                if (queryElementsCount >= 2) {
-                  const firstSelectorInList = selectors.split(complexCommaRegex)[0], remainingResultsCount = qA(firstSelectorInList).length; handleRemainingResults(remainingResultsCount);
-                }
-              } returnContent.clear();
-            }
-
-            function processMatchedItem(item, content, filter) {
-              usedFilterWords.add(filter); item.classList.add(IS_DEBUG ? def.const.translucent : def.const.disappear);
-              if (IS_DEBUG) { addDebugNotice(item, filter) } qA("a", item).forEach(node => node.setAttribute(def.static.anti, "blocked"));
-              return DEBUG("Filter.match:", { filter, item, content });
-            }
-
-            function addDebugNotice(item, filter) {
-              if (!item || qS("notice-label", item)) { return }
-              const label = cE("notice-label", { class: "code", textContent: `<![CDATA[ "${filter}" ]]>` });
-              item.prepend(label); label.addEventListener("click", e => e.target.parentNode?.classList.toggle(def.const.expend));
-            }
-
-            function adjustUI(siteName) {
-              const logicFunction = siteConfigMap[siteName]?.clear; if (typeof logicFunction === "function") { logicFunction() }
-            }
-
-            function buildSelectors(querystring) {
-              const array = querystring.split(/,(?![^()]*\))/g);
-              return array.map(item => `${item}:not(.${def.const.disappear},.${def.const.translucent},[${def.static.warn}])`).join(",");
-            }
-
-            function processANodeURL(item, returnContent) {
-              if (item?.nodeType !== 1) { return }
-              const href = qS("a:not(.link--color-null,[role='menuitem'],[data-testid='result-extras-site-search-link'],[title])", item)?.href ?? "",
-                url = [1, 5, 8, 12].includes(listCurrentSite.siteTypeID) ? qS(`.${def.const.filtered}`, item)?.textContent.trim() || "" : href,
-                content = item.innerText?.replace(/[\t\r\n\ue62b]+/g, "").trim() + getDecodeURI(url); if (content) { returnContent.set(item, content) }
-            }
-
-            function matchFilters(item, content) {
-              if (item?.nodeType !== 1) { return }
-              try { for (const filter of resultFilters) { if (new RegExp(filter, "i").test(content)) { return processMatchedItem(item, content, filter) } } } catch (e) {
-                ERROR(`${e.name} in MatchFilters:`, e.message);
-              }
-            }
-
-            function handleRemainingResults(remainingResults) {
-              if (remainingResults > 3) { return } remainingResults === 0 ? showEmptyNotice(currentSiteName) : qS(`[${def.static.warn}]`)?.remove(); adjustUI(currentSiteName);
-            }
-
-            function getDecodeURI(href) {
-              if (!href || typeof href !== "string" || href.startsWith("javascript:")) { return "" }
-              const invalidPercentRegex = /%(?![0-9A-Fa-f]{2})/g; let result = href;
-              result = result.replace(invalidPercentRegex, "%25"); while (result.includes("%")) {
-                try { const next = decodeURIComponent(result); if (next === result) { break } result = next } catch {
-                  result = result.replace(invalidPercentRegex, "%25"); result = decodeURIComponent(result);
-                }
-              } return `\ue620${result}\ue620`;
-            }
-
-            function getGlobalGoogle(permission) {
-              if (!permission || CUR_HOST_NAME === "www.google.com") { return }
-              const url = `${CUR_PROTOCOL}//www.google.com/ncr?prev=${CUR_PATH_NAME}${encodeURIComponent(location.search)}`,
-                text = createNoticeHTML(`<dd class="${def.notice.center}">${IS_CHN ? "即将跳转至 Google.com (NCR)" : "Jump to Google.com (NCR)"}</dd>`);
-              GMnotification({ title: "Google NCR", text, type: def.notice.info, callbacks: { beforeClose: [() => top.location.replace(url)] } });
-            }
-
-            function processMainThreadTasks() {
-              const indexPage = checkIndexPage(), securePage = getSecurityPolicy(),
-                { siteTypeID, overrideCss, mainSelector, antiAdsFn, resultListProp, antiRedirectFn } = listCurrentSite;
-              if (siteTypeID === newSiteType.OTHERS) { return } if (!findAdoptedStyleSheet(def.const.rndstyleName)) { insertStyle() }
-              if (securePage) { return } if (antiAds && typeof antiAdsFn === "function") { antiAdsFn() } if (indexPage) { return }
-              const target = qS(mainSelector); target && !qS(`#${def.const.rndButtonID}`, target.parentNode) && insertButtons();
-              if (overrideCss && !findAdoptedStyleSheet(def.const.rndclassName)) { insertCSS(listCurrentSite) }
-              if (antiResultsFilter) { filterSearchResults(resultListProp) } if (antiLinkRedirect && typeof antiRedirectFn === "function") { antiRedirectFn() }
-            }
-
-            function searchButtonAndStylesObserve() {
-              const observer = new MutationObserver(throttle({ fn: processMainThreadTasks, delay: 50, timer: "mainTask" }));
-              observer.observe(document, { childList: true, subtree: true }) ?? processMainThreadTasks();
-              if (global.navigation) { global.navigation.addEventListener("navigate", processMainThreadTasks) } else {
-                ["pushState", "replaceState"].forEach(event => global.addEventListener(event, processMainThreadTasks));
-              }
-            }
-
-            async function requestIconsForScriptUpdate(requestVersion) {
-              if (decrypt(requestVersion) === def.var.curVersion) { return } DEBUG("%cRequest Remote icon data for script update.", "color:#25f");
-              await updateToRequestIcon(); GMsetValue(VERSION, encrypt(def.var.curVersion)); reload();
-            }
-
-            /* SEARCH_ENGINE_ASSISTANT_MAIN_PROCESS */
-
-            void (async function (updateFlag, requestVersion) {
-              searchButtonAndStylesObserve(); if (!CUR_WINDOW_TOP) { return }
-              parseUpdateInformatio(getUpdateInformation(updateFlag)); showSystemInfo(); insertMenus();
-              await requestIconsForScriptUpdate(requestVersion);
-            })(await cache.get(AUTOCHECK), await GMgetValue(VERSION));
-          })(
-            updateFlag => {
-              if (!CUR_WINDOW_TOP || !isAutoUpdate || (updateFlag && !setDebuggerMode())) { return }
-              const updateDetectionResponses = updateDetectionAddress.map(addr => fetchUpdateResponse(addr));
-              return Promise.any(updateDetectionResponses).catch(e => ERROR(`${e.name} in GetUpdateInformation:`, e.message) ?? object());
-            },
-            async updateResponse => {
-              try {
-                const response = await updateResponse;
-                if (!response) { return } const { res, url } = response;
-                if (!res || !url) { return showUpdateError() } const [version, notes] = [extractVersion(res), extractNotes(res)];
-                if (!version) { return } const newUpdateHTML = generateUpdateHTML(version, generateUpdateList(notes));
-                if (versionCompare(def.var.curVersion, version)) { showNewUpdateNotify(version, newUpdateHTML, url) } else { showSuccessUpdateNotify() }
-              } catch (e) { ERROR(`${e.name} in ParseUpdateInformation: ${e?.message}`) }
-            }
-          );
-        })(function () {
-          const updateURLArray = [
-            "1cGRhdGUuZ3JlYXN5Zm9yay5vcmclMkZzY3JpcHRzJTJGMTI5MDklMkZHb29nbGVfYmFpZHVfU3dpdGNoZXJfKEFMTF9pbl9PbmUpLm1ldGEuanM=",
-            "yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tJTJGRjl5NG5nJTJGR3JlYXN5Rm9yay1TY3JpcHRzJTJGbWFzdGVyJTJGR29vZ2xlJTI1MjAlMjUyNiUyNTIwQmFpZHUlMjUyMFN3aXRjaGVyLm1ldGEuanM=",
-            "vcGVudXNlcmpzLm9yZyUyRmluc3RhbGwlMkZmOXk0bmclMkZHb29nbGVfYmFpZHVfU3dpdGNoZXJfKEFMTF9pbl9PbmUpLm1ldGEuanM="
-          ]; return updateURLArray.map(url => `${decrypt(`aHR0cHMlM0ElMkYlMkZ${url}`)}?${generateRandomString(32, "hex")}`);
-        });
-      })(
-        async () => {
-          const customColor = { foregroundColor: "#f73131cd", backgroundColor: "#ffff80ad" },
-            defaults = { isAutoUpdate: true, keywordHighlight: false, isHotkey: true, selectedEngine: [1, 2, 3], localWindow: true };
-          safeObject.assign(defaults, { googleJump: true, antiLinkRedirect: true, antiAds: false, customColor });
-          const configure = await GMgetValue(CONFIGURE);
-          if (!configure) {
-            const values = await GMlistValues(); values.forEach(key => GMdeleteValue(key));
-            GMsetValue(CONFIGURE, encrypt(JSON.stringify(defaults))); return defaults;
+          function compareVersion({ WEBKIT = NaN, BLINK = NaN, GECKO = NaN } = EMPTY_OPTS, isBelow = false) {
+            if (IS_CHEAT_UA || !Number.isFinite(engineVersion) || engineVersion <= 0) { return false } const compare = version => (isBelow ? engineVersion < version : engineVersion >= version);
+            return (IS_REAL_WEBKIT && compare(WEBKIT)) || (IS_REAL_BLINK && compare(BLINK)) || (IS_REAL_GECKO && compare(GECKO));
           }
-          try {
-            const config_date = JSON.parse(decrypt(configure));
-            return { ...defaults, ...config_date, selectedEngine: safeArray.isArray(config_date.selectedEngine) ? config_date.selectedEngine : defaults.selectedEngine };
-          } catch { return defaults }
-        },
-        async () => {
-          const defaults = { filter: [], trigger: false };
-          try {
-            const resultFilter = await GMgetValue(RESULTFILTER); if (!resultFilter) { return defaults }
-            const { filter, trigger } = JSON.parse(decrypt(resultFilter)); return { filter: safeArray.isArray(filter) ? filter : [], trigger };
-          } catch { return defaults }
-        },
-        url => {
-          if (!CUR_WINDOW_TOP || !url) { return }
-          return new Promise((resolve, reject) => {
-            const headers = { Accept: "*/*", Referer: url },
-              onload = response => {
-                if (response.readyState !== 4) { return }
-                if (response.status === 200) {
-                  const reader = new FileReader();
-                  reader.onload = () => { resolve(reader.result.replace("data:data:image/png;base64,", "data:")) };
-                  reader.onerror = () => { reject(new Error("Convert failed")) };
-                  reader.readAsDataURL(response.response);
-                } else if (response.status !== 0) { reject(new Error("NoAccessError")) }
-              },
-              onerror = () => { reject(new Error("NetworkError")) },
-              ontimeout = () => { reject(new Error("TimeoutError")) };
-            GMxmlhttpRequest({ url, headers, method: "GET", timeout: 5e3, responseType: "blob", onload, onerror, ontimeout });
-          }).catch(e => Promise.reject(new Error("RequestRemoteIcon: " + e.message)));
-        },
-        options => new NoticeX({ ...options }).show(),
-        (function (emptyStyle) {
-          return (node, opt = null) => (node?.nodeType !== 1 ? emptyStyle : (node.ownerDocument?.defaultView || global).getComputedStyle(node, opt));
-        })(new Proxy(object(), { get: () => NaN }))
-      );
-    })(initTrustedTypesPolicy(), safeJSON, sessionStorage?.getItem(def.static.navinfo));
-  },
-  (function (methods) {
-    const methodMap = new Map(Object.entries(methods)),
-      handler = { get(target, prop, receiver) { const method = methodMap.get(prop); return method ? (...args) => method.apply(target, args) : Reflect.get(target, prop, receiver) } };
-    return array => (Array.isArray(array) ? new Proxy(array, handler) : array);
-  })({
-    SomeX(callback, thisArg = this) { for (let i = 0; i < this.length; i++) { if (callback.call(thisArg, this[i], i, this)) { return true } } },
-    FindX(callback, thisArg = this) { for (let i = 0; i < this.length; i++) { if (callback.call(thisArg, this[i], i, this)) { return this[i] } } }
-  }),
-  ((ctx, mS = [..."t𝚁TjLWO𝙳ZR𝚖𝚜i𝚗gE𝚎𝚠2H𝚘8YkxC𝙲N0GcBrF5Qda4𝙺XoK𝚆𝚣hIn7uw1e𝚌bpM𝚞PUJlS9szD𝚝Avm3𝚟6qfV𝚡y𝚊"]) => {
-    const oC = Object.create.bind(null, null),
-      sP = (O, o) => { const clone = O.create(O.getPrototypeOf(o)); for (const key of Reflect.ownKeys(o)) { Reflect.defineProperty(clone, key, O.getOwnPropertyDescriptor(o, key)) } return clone },
-      eH = type => {
-        const original = ctx.history[type];
-        return function () { ctx.dispatchEvent(new CustomEvent(type, { detail: { state: arguments[0], title: arguments[1], url: arguments[2] } })); original.apply(this, arguments) };
-      },
-      tS = storageType => {
-        try {
-          ctx.addEventListener("error", e => (e.error?.name === "SecurityError" || e.message?.includes("SecurityError")) && e.preventDefault(), { once: true });
-          ctx[storageType].setItem("__gb_storage_test__", true); ctx[storageType].removeItem("__gb_storage_test__"); return ctx[storageType];
-        } catch { return null }
-      };
-    return { oC, mS, sP, eH, lS: tS("localStorage"), sS: tS("sessionStorage") };
-  })(typeof this !== "undefined" ? this : window)
-);
+          function getUrlParam(parameter) {
+            if (parameter === void 0 || parameter === null || parameter === "") { return "" } const href = location.href; let params = urlParamCache.get(href);
+            if (params === void 0) { try { params = new URL(href).searchParams } catch { params = null } urlParamCache.set(href, params) } const resolve = param => {
+              if (typeof param === "string" || typeof param === "number") { return params?.get(String(param)) ?? "" }
+              if (Array_isArray(param)) { for (let i = 0; i < param.length; i++) { const value = resolve(param[i]); if (value) { return value } } return "" }
+              if (typeof param === "object") { const { split, index } = param; if (!split || typeof index !== "number") { return "" } const segments = location.pathname.split(split); return Array_at(segments, index) ?? "" }
+              if (typeof param === "function") { return String(param() ?? "") } return "";
+            }; return resolve(parameter);
+          }
+          async function getBrowserNavigatorInfo(_info) {
+            if (_info) { try { const parsed = JSON_parse(_info); if (parsed && typeof parsed === "object" && parsed.creditEngine) { return parsed } } catch { void 0 } }
+            const parsedInfo = await fetchNavigatorInfo($); sessionStorage.setItem(NAVIGATORINFO, JSON_stringify(parsedInfo)); return parsedInfo;
+          }
+          function initRootMarker() {
+            const html = document.documentElement; if (!html) { SERVICE_BUS.register("isRootMarked", false); return } const isAlreadyLoaded = hasAttribute(html, LOAD_ONCE); SERVICE_BUS.register("isRootMarked", isAlreadyLoaded);
+            if (isAlreadyLoaded) { return } setAttribute(html, LOAD_ONCE, ""); rootMarkerObserver = new MutationObserver(() => { if (!hasAttribute(html, LOAD_ONCE)) { setAttribute(html, LOAD_ONCE, "") } }); rootMarkerObserver.observe(html, { attributeFilter: [LOAD_ONCE] });
+          }
+          function escapeHTML(str) { if (typeof str !== "string" || str.length === 0) { return "" } escapeHTML._node = escapeHTML._node ?? cE("gb-escape-html"); escapeHTML._node.textContent = str; return escapeHTML._node.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;") }
+          function createNoticeHTML(html) { return `<div class="${def.notice.rName}"><dl>${html}</dl></div>` }
+          function validateUserAgent() {
+            const uad = navigator.userAgentData; if ($.isSecureContext && !uad) { return false }
+            if (uad) { if (Object_hasOwn(navigator, "userAgentData")) { return false } if (typeof NavigatorUAData !== "function" || !(uad instanceof NavigatorUAData)) { return false } if (Object_toString(uad) !== "[object NavigatorUAData]") { return false } if (!/\[native code\]/.test(Function_toString(uad.getHighEntropyValues))) { return false } const brandsGetter = Object_getOwnPropertyDescriptor(NavigatorUAData.prototype, "brands")?.get; try { brandsGetter?.call({}); return false } catch (e) { if (!/Illegal invocation/i.test(e.message)) { return false } } }
+            return true;
+          }
+        })(sessionStorage.getItem(NAVIGATORINFO));
+
+        function isSafeRegexPattern(pattern) {
+          if (typeof pattern !== "string" || pattern.length > 5e3) { return false }
+          const cfg = isSafeRegexPattern._cfg || (isSafeRegexPattern._cfg = (QUANT_BRACE_RE => ({ UNBOUNDED_RE: /(?:^|[^\\])(?:\\\\)*(?:[+*]|\{\d+,\s*\})/, FATAL_RE: /(?:^|[^\\])(?:\\\\)*(?:\\[1-9]\d*(?:[+*]|\{\d+,\s*\})|\.[+*]\??\.[+*])|(\\[dDsSwW]|\[(?:[^\]\\]|\\.)+\])(?:[+*]|\{\d+,\s*\})\??\1(?:[+*]|\{\d+,\s*\})/, BARE_NEST_RE: /^(?:\.[+*]\??.?|.?\.[+*]\??|(?:\\[dDsSwW]|\[(?:[^\]\\]|\\.)+\]|\\.|[^\\^$.*+?()[\]{}|])(?:[+*]|\{\d+,\s*\})\??)$/, GROUP_PREFIX_RE: /^\?(?::|<[^>]+>)/, getQuantEnd: (s, p) => { const c = s[p]; if (c === "+" || c === "*") { return s[p + 1] === "?" ? p + 2 : p + 1 } if (c === "{" && QUANT_BRACE_RE.test(s.slice(p))) { const end = s.indexOf("}", p) + 1; return s[end] === "?" ? end + 1 : end } return -1 }, splitTopAlt: s => { const res = []; let depth = 0, inClass = false, last = 0; for (let i = 0; i <= s.length; i++) { const c = s[i]; if (c === "\\") { i++; continue } if (inClass) { if (c === "]") { inClass = false } continue } if (c === "[") { inClass = true; continue } if (c === "(") { depth++; continue } if (c === ")" && depth > 0) { depth--; continue } if ((c === "|" && depth === 0) || i === s.length) { Array_push(res, s.slice(last, i)); last = i + 1 } } return res }, hasOverlapAlt: (parts, bareRe) => { if (parts.length < 2) { return false } const stripOpt = s => s.replace(/\?$/g, ""); for (let i = 0; i < parts.length; i++) { const a = parts[i]; if (!a || bareRe.test(a)) { return true } const sa = stripOpt(a); for (let j = i + 1; j < parts.length; j++) { const b = parts[j]; if (!b || bareRe.test(b)) { return true } const sb = stripOpt(b); if (sa && sb && !/[\\()[\]+*?]/.test(sa) && !/[\\()[\]+*?]/.test(sb) && (sa.startsWith(sb) || sb.startsWith(sa))) { return true } } } return false } }))(/^\{\d+,\s*\}/)), { UNBOUNDED_RE, FATAL_RE, BARE_NEST_RE, GROUP_PREFIX_RE, getQuantEnd, splitTopAlt, hasOverlapAlt } = cfg;
+          if (!UNBOUNDED_RE.test(pattern)) { return true } if (FATAL_RE.test(pattern)) { return false } const stack = []; let inCharClass = false;
+          for (let i = 0; i < pattern.length; i++) {
+            const ch = pattern[i]; if (ch === "\\") { i++; continue } if (inCharClass) { if (ch === "]") { inCharClass = false } continue } if (ch === "[") { inCharClass = true; continue }
+            if (ch === "(") { Array_push(stack, { start: i, hasBareChild: false }); continue } if (ch === ")" && stack.length > 0) { const frame = Array_pop(stack), quantEnd = getQuantEnd(pattern, i + 1), inner = pattern.slice(frame.start + 1, i), cleanInner = inner.replace(GROUP_PREFIX_RE, ""), parts = splitTopAlt(cleanInner), isBare = frame.hasBareChild || (parts.length === 1 && BARE_NEST_RE.test(cleanInner)); if (quantEnd !== -1 && (isBare || hasOverlapAlt(parts, BARE_NEST_RE))) { return false } if (stack.length > 0 && isBare && parts.length === 1 && !cleanInner.replace(BARE_NEST_RE, "")) { stack[stack.length - 1].hasBareChild = true } if (quantEnd !== -1) { i = quantEnd - 1 } }
+          } return true;
+        }
+        function setSafeHTML(el, htmlStr) {
+          if (!el) { return } const raw = String(htmlStr ?? ""); if (raw === "") { el.textContent = ""; return } if (tTP) { el.innerHTML = tTP.createHTML(raw); return }
+          const cfg = setSafeHTML._cfg || (setSafeHTML._cfg = { ENTITY_MAP: { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&amp;": "&", "&nbsp;": "\u00a0" }, SVG_TAGS: new Set(["svg", "g", "path", "polyline"]), VOID_TAGS: new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]), TOKEN_RE: /<\/([a-zA-Z0-9-]+)\s*>|<([a-zA-Z0-9-]+)((?:\s+[^\s=/>]+(?:\s*=\s*(?:"[^"]*"|'[^']*'))?)*)\s*(\/?)>|((?:[^<]|<(?!\/?[a-zA-Z0-9-]))+)/g, ATTR_RE: /([^\s=/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g, decode: s => (s.indexOf("&") === -1 ? s : s.replace(/&(?:lt|gt|quot|#39|amp|nbsp);/g, m => cfg.ENTITY_MAP[m])) });
+          if (raw.indexOf("<") === -1) { el.textContent = cfg.decode(raw); return } const doc = el.ownerDocument || document, frag = doc.createDocumentFragment(), stack = [frag], { SVG_TAGS, VOID_TAGS, TOKEN_RE, ATTR_RE, decode } = cfg;
+          let top = frag, match; TOKEN_RE.lastIndex = 0; while ((match = TOKEN_RE.exec(raw)) !== null) { const [, closeTag, openTag, attrStr, selfClose, text] = match; if (closeTag !== void 0) { if (stack.length > 1) { Array_pop(stack); top = stack[stack.length - 1] } } else if (openTag !== void 0) { const tag = openTag.toLowerCase(), node = SVG_TAGS.has(tag) ? doc.createElementNS("http://www.w3.org/2000/svg", tag) : doc.createElement(tag); if (attrStr) { let attrMatch; ATTR_RE.lastIndex = 0; while ((attrMatch = ATTR_RE.exec(attrStr)) !== null) { const [, name, dq, sq] = attrMatch, val = decode(dq ?? sq ?? ""); if (!/^on/i.test(name) && !(/^(?:href|src)$/i.test(name) && /^\s*javascript:/i.test(val))) { setAttribute(node, name, val) } } } top.appendChild(node); if (!selfClose && !VOID_TAGS.has(tag)) { Array_push(stack, node); top = node } } else { top.appendChild(doc.createTextNode(decode(text))) } }
+          el.replaceChildren(frag);
+        }
+      })((function trustedTypesPolicy(policyOptions) {
+        const { trustedTypes } = ctx; if (typeof trustedTypes?.createPolicy !== "function") { return typeof ctx.cloneInto === "function" ? ctx.cloneInto(policyOptions, ctx, { cloneFunctions: true }) : policyOptions }
+        const originalCreatePolicy = Function_bind(trustedTypes.createPolicy, trustedTypes); try { return originalCreatePolicy(`${randomString(6)}-policy`, policyOptions) } catch { try { return originalCreatePolicy("default", policyOptions) } catch (e) { warn(i18n.t("TrustedHTML"), e.message); return null } }
+      })({ createHTML: h => h, createScript: s => s, createScriptURL: u => u }));
+    })(ctx, (function buildSafeMethodsLibrary(window, sandbox) {
+      const MAP = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", DECODE = new Uint8Array(256).fill(255); for (let i = 0; i < 64; ++i) { DECODE[MAP.charCodeAt(i)] = i } try {
+        const safeWin = sandbox.safeWindow || window, localConstructors = { Object, Function, Array, String, JSON, Reflect }, safeMethods = safeWin.Object.create(null), call = safeWin.Function.prototype.call, bind = safeWin.Function.prototype.bind, uncurry = bind.bind(call), origCharCode = String.fromCharCode, nativeToString = safeWin.Function.prototype.toString, rawGetOwnPropDesc = safeWin.Object.getOwnPropertyDescriptor, origGetOwnPropDesc = Object.getOwnPropertyDescriptor, now = performance.now.bind(performance), isNative = (fn, name = "") => { try { return typeof fn === "function" && new RegExp(`^function\\s*(?:${name})?\\s*\\(\\)\\s*\\{\\s*\\[native code\\]\\s*\\}$`).test(nativeToString.call(fn)) } catch { return false } }, bytesToStr = u8 => { let res = ""; for (let k = 0; k < u8.length; k += 8192) { res += origCharCode.apply(null, u8.subarray(k, k + 8192)) } return res }, getDesc = (obj, prop) => { try { return obj && (rawGetOwnPropDesc(obj, prop) ?? origGetOwnPropDesc(obj, prop)) } catch { return null } };
+        safeMethods.btoa = input => { const s = String(input), l = s.length; if (l === 0) { return "" } if (/[\u0100-\uFFFF]/.test(s)) { throw new Error("'btoa' failed") } const extra = l % 3, mainLen = l - extra, out = new Uint8Array(Math.ceil(l / 3) * 4), enc = (v, sft) => MAP.charCodeAt((v >>> sft) & 63); let j = 0; for (let i = 0; i < mainLen; i += 3) { const v = ((s.charCodeAt(i) << 16) | (s.charCodeAt(i + 1) << 8) | s.charCodeAt(i + 2)) >>> 0; out[j++] = enc(v, 18); out[j++] = enc(v, 12); out[j++] = enc(v, 6); out[j++] = enc(v, 0) } if (extra) { const v = extra === 1 ? s.charCodeAt(mainLen) << 16 : (s.charCodeAt(mainLen) << 16) | (s.charCodeAt(mainLen + 1) << 8); out[j++] = enc(v, 18); out[j++] = enc(v, 12); out[j++] = extra === 2 ? enc(v, 6) : 61; out[j] = 61 } return bytesToStr(out) };
+        safeMethods.atob = input => { const s = String(input).replace(/[\t\n\f\r ]+/g, ""), err = () => { throw new Error("'atob' failed") }, dec = idx => DECODE[s.charCodeAt(idx)] ?? 255; let l = s.length; if (l === 0) { return "" } while (l > 0 && s.charCodeAt(l - 1) === 61) { l-- } if (l % 4 === 1) { err() } const extra = l % 4, mainLen = l - extra, out = new Uint8Array((l * 3) >> 2); let j = 0; for (let i = 0; i < mainLen; i += 4) { const d1 = dec(i), d2 = dec(i + 1), d3 = dec(i + 2), d4 = dec(i + 3); if ((d1 | d2 | d3 | d4) & 192) { err() } const v = (d1 << 18) | (d2 << 12) | (d3 << 6) | d4; out[j++] = (v >>> 16) & 255; out[j++] = (v >>> 8) & 255; out[j++] = v & 255 } if (extra) { const d1 = dec(mainLen), d2 = dec(mainLen + 1), d3 = extra === 3 ? dec(mainLen + 2) : 0; if ((d1 | d2 | d3) & 192) { err() } const v = (d1 << 18) | (d2 << 12) | (d3 << 6); out[j++] = (v >>> 16) & 255; if (extra === 3) { out[j] = (v >>> 8) & 255 } } return bytesToStr(out) };
+        const methodSpecs = { Object: { static: ["create", "keys", "entries", "values", "assign", "hasOwn", "freeze", "getOwnPropertyDescriptor", "defineProperty"], proto: ["toString"] }, Function: { proto: ["call", "apply", "bind", "toString"] }, Array: { static: ["isArray", "from"], proto: ["push", "some", "filter", "forEach", "splice", "includes", "join", "map", "find", "pop", "unshift", "shift", "slice", "sort", "at"] }, String: { static: ["fromCharCode"] }, JSON: { static: ["parse", "stringify"] } }; let entries; try { entries = safeWin.Object.entries(methodSpecs) } catch { void 0 } if (!entries) { entries = Object.entries(methodSpecs) } for (const [name, spec] of entries) { let Target; try { Target = safeWin[name] } catch { void 0 } const LocalTarget = localConstructors[name]; if (!Target && !LocalTarget) { continue } if (spec.proto) { let targetProto; try { targetProto = Target?.prototype } catch { void 0 } const localProto = LocalTarget?.prototype; for (const prop of spec.proto) { let fn; try { fn = getDesc(targetProto, prop)?.value } catch { void 0 } if (typeof fn !== "function") { try { fn = getDesc(localProto, prop)?.value } catch { void 0 } } if (typeof fn === "function") { safeMethods[`${name}_${prop}`] = uncurry(fn) } } } if (spec.static) { for (const prop of spec.static) { if (name === "JSON" && prop === "parse") { const isNativeJSON = fn => { try { if (!isNative(fn, prop)) { return false } const o = fn('{"a":1,"b":[true,null,"ok"]}'); return o?.a === 1 && o?.b?.[2] === "ok" } catch { return false } }, v1 = getDesc(Target, "parse")?.value, v2 = getDesc(LocalTarget, "parse")?.value, uParse = getDesc(uctx?.JSON, "parse")?.value; safeMethods.JSON_parse = isNativeJSON(v1) ? v1 : isNativeJSON(v2) ? v2 : isNativeJSON(uParse) ? uParse.bind(uctx.JSON) : (v1 || v2 || uParse?.bind(uctx.JSON)); continue } let fn; try { fn = getDesc(Target, prop)?.value } catch { void 0 } if (typeof fn !== "function") { try { fn = getDesc(LocalTarget, prop)?.value } catch { void 0 } } if (typeof fn === "function") { safeMethods[`${name}_${prop}`] = fn } } } }
+        for (const name of ["setTimeout", "clearTimeout", "structuredClone", "queueMicrotask", "requestAnimationFrame", "cancelAnimationFrame", "requestIdleCallback"]) { const wFn = window[name], uFn = uctx[name]; safeMethods[name] = isNative(wFn, name) ? wFn.bind(window) : isNative(uFn, name) ? uFn.bind(uctx) : typeof wFn === "function" ? wFn.bind(window) : typeof uFn === "function" ? uFn.bind(uctx) : null } if (!safeMethods.queueMicrotask) { safeMethods.queueMicrotask = fn => Promise.resolve().then(fn) }
+        for (const name of ["WeakRef", "FinalizationRegistry"]) { safeMethods[name] = null; for (const src of [typeof safeWin !== "undefined" ? safeWin : null, typeof globalThis !== "undefined" ? globalThis : null, typeof window !== "undefined" ? window : null]) { try { const Candidate = src?.[name]; if (typeof Candidate === "function") { new Candidate(name === "WeakRef" ? {} : () => { }); safeMethods[name] = (name === "FinalizationRegistry" && src === safeWin && typeof window.exportFunction === "function") ? function (cb) { return new Candidate(typeof cb === "function" ? window.exportFunction(cb, safeWin) : cb) } : Candidate; break } } catch { void 0 } } }
+        if (window.Element?.prototype) { for (const name of ["attachShadow", "setAttribute", "getAttribute", "hasAttribute", "removeAttribute"]) { const orig = window.Element.prototype[name]; if (typeof orig !== "function") { continue } const uOrig = uctx.Element?.prototype?.[name], fn = uncurry(orig), uFn = isNative(uOrig, name) ? uncurry(uOrig) : null, def = name === "getAttribute" ? null : false; safeMethods[`Element_${name}`] = (el, a, b) => { if (!el || el.nodeType !== 1) { return def } try { return b === void 0 ? fn(el, a) : fn(el, a, b) } catch (e) { if (uFn) { try { return b === void 0 ? uFn(el, a) : uFn(el, a, b) } catch { void 0 } } if (e instanceof TypeError) { return def } throw e } } } }
+        if (window.EventTarget?.prototype) { for (const name of ["addEventListener", "removeEventListener"]) { const orig = window.EventTarget.prototype[name]; if (typeof orig !== "function") { continue } const fn = uncurry(orig), winFn = typeof window[name] === "function" ? window[name].bind(window) : null; safeMethods[`EventTarget_${name}`] = (target, a, b, c) => { if (!target) { return } if (target === window || target === window.self) { return winFn?.(a, b, c) } try { return c === void 0 ? fn(target, a, b) : fn(target, a, b, c) } catch (e) { if (typeof target[name] === "function") { try { return target[name](a, b, c) } catch { void 0 } } if (e instanceof TypeError) { return } throw e } } } }
+        if (window.Event?.prototype) { for (const name of ["preventDefault", "stopImmediatePropagation", "stopPropagation", "composedPath"]) { const orig = window.Event.prototype[name], uOrig = uctx.Event?.prototype?.[name], fn = typeof orig === "function" ? uncurry(orig) : null, uFn = isNative(uOrig, name) ? uncurry(uOrig) : null; if (!fn && !uFn) { continue } const mainFn = isNative(orig, name) ? fn : (uFn || fn), fbFn = mainFn === fn ? uFn : fn; safeMethods[`Event_${name}`] = e => { if (!e) { return } if (mainFn) { try { return mainFn(e) } catch (err) { if (!fbFn && !(err instanceof TypeError)) { throw err } } } if (fbFn) { try { return fbFn(e) } catch (err) { if (!(err instanceof TypeError)) { throw err } } } } } }
+        for (const name of ["log", "warn", "error"]) { let fn = null; outer: for (const k of [name, "info", "debug"]) { for (const cObj of [window, uctx]) { try { const c = cObj?.console, f = c?.[k]; if (typeof f === "function") { if (isNative(f, k)) { fn = f.bind(c); break outer } fn = fn ?? f.bind(c) } } catch { void 0 } } } safeMethods[`console_${name}`] = fn || (() => { }) }
+        const st = safeMethods.setTimeout, ct = safeMethods.clearTimeout; if (!safeMethods.requestAnimationFrame) { safeMethods.requestAnimationFrame = fn => st(() => fn(now()), 16); safeMethods.cancelAnimationFrame = id => ct(id) } if (!safeMethods.requestIdleCallback) { safeMethods.requestIdleCallback = (cb, { timeout = 50 } = {}) => { const start = now(); return st(() => cb({ didTimeout: Boolean(timeout && now() - start >= timeout), timeRemaining: () => Math.max(0, 50 - (now() - start)) }), timeout) } }
+        return safeWin.Object.freeze(safeMethods);
+      } finally { if (sandbox) { sandbox.cleanup?.(); sandbox.safeWindow = null; sandbox.cleanup = null } }
+    })(ctx, sctx));
+  })(typeof globalThis !== "undefined" ? globalThis : window, typeof unsafeWindow !== "undefined" ? unsafeWindow : typeof globalThis !== "undefined" ? globalThis : window,
+    (function createSandboxWindow(originalWindow, iframe) {
+      if (typeof GM_addElement === "undefined" || document.contentType === "application/pdf") { return { safeWindow: originalWindow, cleanup: null } } const cleanup = () => { iframe?.remove(); iframe = null }; try {
+        const id = `sandbox${Math.random().toString(36).slice(2)}`; iframe = GM_addElement("iframe", { id, sandbox: "allow-scripts allow-same-origin", style: "display:none!important" }) ?? document.getElementById(id);
+        const safeWindow = iframe?.contentWindow; if (safeWindow && typeof safeWindow.atob === "function" && safeWindow.Object) { return { safeWindow, cleanup } } cleanup(); return { safeWindow: originalWindow, cleanup: null };
+      } catch { cleanup(); return { safeWindow: originalWindow, cleanup: null } }
+    })(typeof globalThis !== "undefined" ? globalThis : window, null));
+})((function checkHiddenFrames() {
+  if (self === top) { return false } if (!location.protocol.startsWith("http")) { return true } if (!innerWidth && !innerHeight) { return true } let f; try { f = frameElement } catch { return false } if (!f) { return false }
+  if (f.hidden) { return true } const classStr = typeof f.className === "string" ? f.className : ""; if (/\b(?:hidden|hide)\b/i.test(`${f.id} ${classStr}`)) { return true } if (typeof f.checkVisibility === "function") { if (!f.checkVisibility({ visibilityProperty: true, opacityProperty: true })) { return true } } else { const win = f.ownerDocument?.defaultView || parent, style = win?.getComputedStyle?.(f); if (style?.display === "none" || style?.visibility === "hidden" || style?.opacity === "0") { return true } } return false;
+}()));
