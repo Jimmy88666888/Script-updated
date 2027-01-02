@@ -3,14 +3,14 @@
 // @name:zh-CN   🖥️ 视频剧集信息显示（电脑版）
 // @name:en      🖥️ Video Episode Info (Desktop)
 // @name:fr      🖥️ Infos série et épisode (lecteur vidéo, version PC)
-// @version      11.9.0.9.6
+// @version      11.9.0.9.7
 // 版本号规则：六段式 A.B.C.D.E.F —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数；F 为补丁号。之后每次改动按 B→F 顺序递进；F 段累计到 99 后进位：E 段 +1、F 归 0，避免补丁号进入三位数被脚本管理器按文本比较误判为降级。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2027-01-02 11.9.0.9.7 炫彩字锐化：收紧霓虹光晕模糊，减少发虚
 // @changelog   2027-01-02 11.9.0.9.6 炫彩字改为逐字彩虹波 + 霓虹外发光（不再整段同色流动）
 // @changelog   2026-12-25 11.9.0.9.4 修复 tv.cctv.com 点全屏瞬间退回：央视网（cctv/cntv）不再包装全屏 API
 // @changelog   2026-12-25 11.9.0.9.3 修复央视网不启用：去掉 @exclude 对 *.cctv.com 的整站排除，tv.cctv.com 等视频/直播子站不再按资讯站拦截（news、sports 等图文子站仍不启用）
 // @changelog   2026-12-25 11.9.0.9.2 加强【熱播諜戰劇】🔥 戾刃 01|：剥标签后去行首 emoji，允许 emoji 后剧名+集数
-// @changelog   2026-12-24 11.9.0.8.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 
 // @description:en Show series title and episode number as a floating layer on video pages (vertical or horizontal), with themes, font size and column count, hotkeys, fullscreen support and per-site memory.
 // @description:fr Affiche le titre de la série et le numéro d’épisode en superposition sur les pages vidéo (vertical ou horizontal), avec thèmes, taille de police, nombre de colonnes, raccourcis clavier, plein écran et mémorisation par site.
@@ -903,14 +903,13 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
         return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')';
     }
 
-    // 霓虹外发光：近白芯 + 本色光晕 + 外层弥散，随字色一起变
+    // 霓虹外发光（锐化版）：少层、小模糊，避免大半径光晕把字芯拖虚
     function rainbowNeonShadow(hex) {
         return [
-            '0 0 1px ' + rainbowRgba('#ffffff', 0.95),
-            '0 0 4px ' + rainbowRgba(hex, 0.95),
-            '0 0 10px ' + rainbowRgba(hex, 0.75),
-            '0 0 18px ' + rainbowRgba(hex, 0.45),
-            '0 1px 2px rgba(0,0,0,0.55)'
+            '0 0 0.6px rgba(0,0,0,0.9)',
+            '0 1px 1px rgba(0,0,0,0.55)',
+            '0 0 2px ' + rainbowRgba(hex, 0.85),
+            '0 0 5px ' + rainbowRgba(hex, 0.4)
         ].join(', ');
     }
 
@@ -947,7 +946,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                         const sp = document.createElement('span');
                         sp.className = 'evt-rb';
                         sp.textContent = ch;
-                        sp.style.cssText = 'display:inline;color:inherit;-webkit-text-fill-color:inherit;';
+                        sp.style.cssText = 'display:inline;color:inherit;-webkit-text-fill-color:inherit;' +
+                            '-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;';
                         frag.appendChild(sp);
                     }
                     node.parentNode.replaceChild(frag, node);
@@ -1022,6 +1022,8 @@ const __gtListMenus = (wlHas, wlAdd, wlDrop) => {
                 el.style.setProperty('text-shadow', rainbowNeonShadow(color), 'important');
                 el.style.setProperty('background-image', 'none', 'important');
                 el.style.setProperty('filter', 'none', 'important');
+                el.style.setProperty('-webkit-font-smoothing', 'antialiased', 'important');
+                el.style.setProperty('text-rendering', 'geometricPrecision', 'important');
             } catch (e) {}
         }
     }
