@@ -4,18 +4,17 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.11.2
+// @version      12.2.0.12.0
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2027-01-02 12.2.0.12.0 与电脑版同步：日期改成中文写法「2027年1月2日」，单位数不补 0（视频时间条 / 网页悬浮时钟 / 底部条 / 面板预览 / 独立信息页统一）
 // @changelog   2027-01-02 12.2.0.11.2 与电脑版同步修复「背景色 / 背景透明度」调不动：网页悬浮时钟不再把 alpha=0 的透明背景换成内置 0.65 黑底，视频时间条开虚影时不再强制透明，底部多时区条改为跟随全局背景设置（默认仍是纯透明）；面板「颜色/透明度」新增棋盘格实时预览，棋盘格 = 完全透明
 // @changelog   2026-12-24 12.2.0.11.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 12.2.0.10.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog   2026-12-24 12.2.0.9.0 云存储新增「诊断」：一键按 地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在会自动补建；上传失败的提示带上服务器返回的原文
-// @changelog   2026-12-24 12.2.0.8.1 修复云存储上传报「网络错误」：header 补 @connect *；之前 @connect 只列了天气接口，油猴把发往 WebDAV 的跨域请求直接拦掉
-// @changelog   2026-12-24 12.2.0.8.0 合并 12.2.0.6.4 那条线（贴底条钉住视口 / 取消短视频站强制隐藏 / 内嵌视频条修复）并新增云存储：面板「云存储」折叠组填一个支持 PUT/GET 的地址 + 用户名口令，即可「上传到云 / 从云恢复」全部设置；口令只存本机、不写进备份文件
 
 // @author       Jackson Smith
 // @copyright    Copyright (c) 2026 Jimmy88666888 (https://github.com/Jimmy88666888)
@@ -2004,7 +2003,7 @@ function __mkMPanel(key, titleText) {
             <label title="整体透明度(范围0-1,可以为小数)" data-i18n="c.global" data-i18n-title="c.global.t">全局透明度💬：</label><input type="number" name="opacity" id="vts-opacity"
                 class="vts-input-number" step="0.05" min="0" max="1" value="0.85"><br>
             <label title="改背景色 / 背景透明度时这里立刻跟着变；棋盘格表示完全透明" data-i18n="c.preview" data-i18n-title="c.preview.t">实时预览💬：</label>
-            <div id="vts-preview-box"><span id="vts-preview-sample">2027-01-02 周六 12:34:56</span></div>
+            <div id="vts-preview-box"><span id="vts-preview-sample">2027年1月2日 星期六 12:34:56</span></div>
         </fieldset>
     </div>
     <div id="vts-gestures">
@@ -2576,8 +2575,8 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         var realFs = fs > 0 ? fs : Math.min(Number(fontSize_small) || 24, 22);
         var _d = new Date();
         var _p = function (n) { return ("0" + n).slice(-2); };
-        sample.textContent = _d.getFullYear() + "-" + _p(_d.getMonth() + 1) + "-" + _p(_d.getDate()) +
-            " 周" + "日一二三四五六".charAt(_d.getDay()) + " " +
+        sample.textContent = _d.getFullYear() + "年" + (_d.getMonth() + 1) + "月" + _d.getDate() + "日" +
+            " 星期" + "日一二三四五六".charAt(_d.getDay()) + " " +
             _p(_d.getHours()) + ":" + _p(_d.getMinutes()) + ":" + _p(_d.getSeconds());
         sample.style.fontSize = Math.max(11, Math.min(26, Math.round(realFs))) + "px";
         sample.style.fontFamily = fontStack(fontStyle);
@@ -4768,7 +4767,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         // 节日 / 节气 / 数九数伏各自成类，地区跟随天气城市
         const fp = vfcFestivalParts(zone, date);
         const namePart = hideZoneName ? "" : (zone.name || "");
-        const datePart = showDate ? (o.year + "-" + o.month + "-" + o.day) : "";
+        const datePart = showDate ? (o.year + "年" + Number(o.month) + "月" + Number(o.day) + "日") : "";
         const mids = [];
         if (namePart) mids.push(namePart);
         if (lu) mids.push(lu);
@@ -4802,7 +4801,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
             var fp = vfcFestivalParts(zone, now, true);
             var st = weatherState[zoneWeatherKey(zone)];
             var w = (st && st.text) ? st.text : "";
-            var datePart = o.year + "-" + o.month + "-" + o.day;
+            var datePart = o.year + "年" + Number(o.month) + "月" + Number(o.day) + "日";
             var clock = o.hour + ":" + o.minute + ":" + o.second;
             var rows = [];
             function row(key, val) {
