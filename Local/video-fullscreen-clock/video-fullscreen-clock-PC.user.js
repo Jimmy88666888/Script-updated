@@ -340,6 +340,7 @@
     let bottomBarOn = vtsGet("bottom_bar");//页面底部多时区时间条
     let cycleDwell = vtsGet("cycle_dwell");//中部分类每条停留显示秒数
     let cycleGap = vtsGet("cycle_gap");//两条分类之间的空窗间隔秒数
+    let countdownList = vtsGet("countdown_list");//v11.2.0.12.1：自定义倒计日，多行「名称=YYYY-MM-DD」，参与中部分类轮换
     let showPreview = vtsGet("show_preview");//独立信息页（新标签页集中展示各时区各类型）
     let rainbowText = vtsGet("rainbow_text");//炫彩渐变字（v1.0.1）
     let rainbowStyle = vtsGet("rainbow_style");//渐变配色：rainbow/neon/aurora/sunset/gold
@@ -496,8 +497,8 @@
             "c.global.t": "整体透明度(范围0-1,可以为小数)",
             "c.preview": "实时预览💬：",
             "c.preview.t": "改背景色 / 背景透明度时这里立刻跟着变；棋盘格表示完全透明",
-            "c.rainbow": "炫彩渐变字",
-            "c.rainbow.t": "把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」",
+            "c.rainbow": "炫彩渐变字(逐字彩虹波)",
+            "c.rainbow.t": "逐字彩虹波 + 霓虹外发光：每个字符单独着色并按顺序错开相位，形成一道从字上滚过的彩虹，外圈带同色霓虹光晕；开启后忽略「前景色」与「虚影色」",
             "rb.rainbow": "七彩",
             "rb.neon": "霓虹",
             "rb.aurora": "极光",
@@ -677,8 +678,8 @@
             "c.global.t": "Overall opacity (0-1, decimals allowed)",
             "c.preview": "Live preview💬:",
             "c.preview.t": "Updates at once when you change the background color or opacity; the checkerboard means fully transparent",
-            "c.rainbow": "Rainbow gradient",
-            "c.rainbow.t": "Paint the time as an animated multi-color gradient; when on, foreground and glow colors are ignored",
+            "c.rainbow": "Rainbow per letter (wave)",
+            "c.rainbow.t": "Per-character rainbow wave with neon outer glow: every glyph gets its own hue and a phase offset, so a rainbow sweeps across the text with a matching neon halo; when on, foreground and glow colors are ignored",
             "rb.rainbow": "Rainbow",
             "rb.neon": "Neon",
             "rb.aurora": "Aurora",
@@ -846,8 +847,8 @@
             "c.global.t": "Opacité globale (0-1, décimales acceptées)",
             "c.preview": "Aperçu en direct💬 :",
             "c.preview.t": "Se met à jour dès que vous changez la couleur ou l’opacité du fond ; le damier signifie transparent",
-            "c.rainbow": "Dégradé arc-en-ciel",
-            "c.rainbow.t": "Peint l’heure en dégradé animé multicolore ; activé, les couleurs de texte et de halo sont ignorées",
+            "c.rainbow": "Arc-en-ciel par lettre (onde)",
+            "c.rainbow.t": "Onde arc-en-ciel caractère par caractère + halo néon : chaque glyphe a sa teinte et un décalage de phase, l’arc-en-ciel balaie le texte avec un halo assorti ; activé, les couleurs de texte et de halo sont ignorées",
             "rb.rainbow": "Arc-en-ciel",
             "rb.neon": "Néon",
             "rb.aurora": "Aurore",
@@ -1300,6 +1301,7 @@
     if (cycleDwell !== cycleDwell) cycleDwell = 30; // NaN 兜底，默认停留 30 秒
     cycleGap = Math.max(0, Math.min(600, Number(cycleGap)));
     if (cycleGap !== cycleGap) cycleGap = 0; // NaN 兜底，默认无空窗
+    countdownList = (countdownList == null) ? "" : String(countdownList);//v11.2.0.12.1：倒计日原文
     showPreview = (showPreview == undefined)?false:showPreview;
     rainbowText = (rainbowText == undefined)?false:rainbowText;
     if (!RAINBOW_PALETTES[rainbowStyle]) rainbowStyle = "rainbow";
@@ -1911,7 +1913,7 @@
                 class="vts-input-number" min="0" max="99" value="0"><br />
             <label title="内嵌视频（播放窗口未全屏）时间条的字号，独立于全屏五档与网页时钟字号；填 0 表示按画幅自动" data-i18n="f.pageWindow" data-i18n-title="f.pageWindow.t">内嵌字号💬：</label><input type="number" name="fontSize" id="vts-page-window-font"
                 class="vts-input-number" min="0" max="99" value="0"><br />
-            <label title="把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」" data-i18n-title="c.rainbow.t"><input type="checkbox" name="rainbow" id="vts-rainbow"> <span data-i18n="c.rainbow">炫彩渐变字</span></label>
+            <label title="逐字彩虹波 + 霓虹外发光：每个字符单独着色并按顺序错开相位，形成一道从字上滚过的彩虹，外圈带同色霓虹光晕；开启后忽略「前景色」与「虚影色」" data-i18n-title="c.rainbow.t"><input type="checkbox" name="rainbow" id="vts-rainbow"> <span data-i18n="c.rainbow">炫彩渐变字(逐字彩虹波)</span></label>
             <select id="vts-rainbow-style" class="vts-input"><option value="rainbow" data-i18n="rb.rainbow">七彩</option><option value="spectrum" data-i18n="rb.spectrum">光谱</option><option value="neon" data-i18n="rb.neon">霓虹</option><option value="aurora" data-i18n="rb.aurora">极光</option><option value="sunset" data-i18n="rb.sunset">晚霞</option><option value="gold" data-i18n="rb.gold">流金</option><option value="candy" data-i18n="rb.candy">糖果</option><option value="ocean" data-i18n="rb.ocean">深海</option><option value="forest" data-i18n="rb.forest">森林</option><option value="fire" data-i18n="rb.fire">烈焰</option><option value="ice" data-i18n="rb.ice">冰晶</option><option value="pastel" data-i18n="rb.pastel">马卡龙</option><option value="cyber" data-i18n="rb.cyber">赛博</option><option value="rose" data-i18n="rb.rose">玫瑰</option><option value="tropical" data-i18n="rb.tropical">热带</option><option value="grape" data-i18n="rb.grape">葡萄</option><option value="magma" data-i18n="rb.magma">岩浆</option><option value="mint" data-i18n="rb.mint">薄荷</option></select><br>
             <br style="display:none;" />
             <label title="带 ☁ 的要联网加载（只下载当前选中这一款），拉不到自动回退系统字体" for="fontStyle" data-i18n="f.font" data-i18n-title="f.font.t">字体☁💬：</label>
@@ -4558,6 +4560,9 @@
         const sig = [fontColor, bgColor, pageBgCustom ? 1 : 0, barOpacity, fontStyle, fontCustom, onlineFont ? 1 : 0,
             showStroke ? 1 : 0, strokeColor, pos, fontSize_small, pageFontSize,
             rainbowText ? 1 : 0, rainbowStyle].join("|");
+        // v11.2.0.12.1：彩虹波要每秒重新包字（textContent 赋值会把上一步的逐字 span 冲掉），
+        // 所以这一句必须放在样式签名闸门之外
+        applyRainbow(clock, rainbowText);
         if (clock.__vtSig === sig) return;
         clock.__vtSig = sig;
         // 0.6.18：网页时钟也用独立的「网页字号」
@@ -4576,7 +4581,6 @@
         // v11.2.0.11.3：只要在设置里动过「背景色 / 背景透明度」就完全按你的来（含调到 0 的全透明），
         // 只有从没改过背景的默认状态才用这层内置淡黑底
         clock.style.backgroundColor = pageBgCustom ? bgColor : (parseColor(bgColor).a > 0 ? bgColor : "rgba(0,0,0,0.65)");
-        applyRainbow(clock, rainbowText);
         clock.style.top = IS_MOBILE ? "calc(10px + " + SAFE_TOP + ")" : "12px";
         if (pos === 0) {
             clock.style.left = IS_MOBILE ? "calc(12px + " + SAFE_LEFT + ")" : "16px";
@@ -4871,7 +4875,6 @@
             } else {
                 bar.style.textShadow = "none";
             }
-            applyRainbow(bar, rainbowText);
             if (document.fonts && document.fonts.ready && !bar.__vtFontHooked) {
                 bar.__vtFontHooked = true;
                 document.fonts.ready.then(function () {
@@ -4879,6 +4882,8 @@
                 }).catch(function () {});
             }
         }
+        // v11.2.0.12.1：块树每秒重写 textContent，逐字 span 会被冲掉，所以彩虹波放到签名闸门之外重包
+        applyRainbow(bar, rainbowText);
         // v11.2.0.2.8：块树布局下分类段内部走马灯兜底，不再按整串探针锁宽 / 缩字号
     }
     function updateBottomBar(date) {
@@ -4924,6 +4929,9 @@
                     if (!timeBar) continue;
                     renderZoneBlocks(timeBar, now);
                     changeTag(video);
+                    // v11.2.0.12.1：块树每秒重写 textContent 会把逐字 span 冲掉，这里在排版之后无条件补一次
+                    // （applyRainbow 自身幂等：文本、调色板都没变就只做一次查询就返回，开销可忽略）
+                    if (rainbowText) applyRainbow(timeBar, rainbowText);
                 }
                 updatePageClock(text);
                 updateBottomBar(now);
@@ -4946,6 +4954,7 @@
             if (!video.__vtTimer) continue;
             renderZoneBlocks(video.__vtTimer, new Date());
             changeTag(video);
+            if (rainbowText) applyRainbow(video.__vtTimer, rainbowText);
         }
         updateBottomBar(new Date());
     });
