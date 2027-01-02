@@ -3,10 +3,11 @@
 每个脚本每次提交，都会与「上一旧版」做逐行对照，记录新增 / 削减 / 改写了哪些内容、落在哪个函数或区块。
 生成器：`tools/gen-changelog.mjs`（`auto-push.ps1` 每次提交前自动调用；也可手动 `node tools/gen-changelog.mjs --init` 回填）。
 
-共 80 条记录，按时间倒序：
+共 81 条记录，按时间倒序：
 
 | 时间 | 脚本 | 版本 | + 行 | − 行 | 改动块 | 详情 |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2027-01-02 08:03 | video-fullscreen-clock-mobile | `12.2.0.12.0` → `12.2.0.12.0` | 75 | 7 | 20 | [查看](2027-01-02/12.2.0.12.0-video-fullscreen-clock-mobile-3.md) |
 | 2027-01-02 08:02 | video-fullscreen-clock-PC | `11.2.0.13.0` → `11.2.0.13.0` | 0 | 1 | 1 | [查看](2027-01-02/11.2.0.13.0-video-fullscreen-clock-PC-2.md) |
 | 2027-01-02 08:01 | video-fullscreen-clock-PC | `11.2.0.12.0` → `11.2.0.13.0` | 74 | 2 | 17 | [查看](2027-01-02/11.2.0.13.0-video-fullscreen-clock-PC.md) |
 | 2027-01-02 08:01 | video-fullscreen-clock-mobile | `12.2.0.12.0` → `12.2.0.12.0` | 95 | 38 | 4 | [查看](2027-01-02/12.2.0.12.0-video-fullscreen-clock-mobile-2.md) |

@@ -518,6 +518,7 @@ function __mkMPanel(key, titleText) {
     let zoneSplit = vtsGet("zone_split");//页面/播放窗口分工：底部条只占页面，顶部条只占全屏/播放窗口
     let cycleDwell = vtsGet("cycle_dwell");//中部分类每条停留显示秒数
     let cycleGap = vtsGet("cycle_gap");//两条分类之间的空窗间隔秒数
+    let countdownList = vtsGet("countdown_list");//v12.2.0.13.0：自定义倒计日，多行「名称=YYYY-MM-DD」，参与中部分类轮换
     let showPreview = vtsGet("show_preview");//独立信息页（新标签页集中展示各时区各类型）
     let rainbowText = vtsGet("rainbow_text");//炫彩渐变字（v1.0.1）
     let rainbowStyle = vtsGet("rainbow_style");//渐变配色：rainbow/neon/aurora/sunset/gold
@@ -594,6 +595,8 @@ function __mkMPanel(key, titleText) {
             "g.dwell.t": "中部分类每条在画面上停留多少秒（1–600，默认 30）；到点后轮换到下一种",
             "g.gap": "间隔时间💬：",
             "g.gap.t": "两条分类之间中部留空多少秒（0–600，默认 0 表示无缝轮换）；空窗期只保留日期与时间",
+            "g.cd": "自定义倒计日💬：",
+            "g.cd.t": "一行一条，写「名称=YYYY-MM-DD」（也认「名称 2027-02-06」「名称：2027年2月6日」，# 开头为注释）。每条会算成「距××还有N天 / ××·今天 / ××已过N天」，作为中部分类和农历、节日、星期等一起轮换",
             "g.hideZoneName": "隐藏时区名称💬",
             "g.hideZoneName.t": "多时区时隐藏城市/时区名称，只保留时间、日期等实际内容",
             "z.legend": "多时区",
@@ -609,6 +612,7 @@ function __mkMPanel(key, titleText) {
             "z.pFestival": "节日",
             "z.pTerm": "节气",
             "z.pFu": "数九数伏",
+            "z.pCd": "倒计日",
             "z.pWeather": "天气",
             "z.pClock": "时间",
             "z.defaultBtn": "填入常用三时区",
@@ -676,8 +680,8 @@ function __mkMPanel(key, titleText) {
             "c.global.t": "整体透明度(范围0-1,可以为小数)",
             "c.preview": "实时预览💬：",
             "c.preview.t": "改背景色 / 背景透明度时这里立刻跟着变；棋盘格表示完全透明",
-            "c.rainbow": "炫彩渐变字",
-            "c.rainbow.t": "把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」",
+            "c.rainbow": "炫彩渐变字(逐字彩虹波)",
+            "c.rainbow.t": "逐字彩虹波 + 霓虹外发光：每个字符单独着色并按顺序错开相位，形成一道从字上滚过的彩虹，外圈带同色霓虹光晕；开启后忽略「前景色」与「虚影色」",
             "rb.rainbow": "七彩",
             "rb.neon": "霓虹",
             "rb.aurora": "极光",
@@ -784,6 +788,8 @@ function __mkMPanel(key, titleText) {
             "g.dwell.t": "Seconds each middle category stays on screen (1–600, default 30) before rotating to the next one",
             "g.gap": "Gap time💬：",
             "g.gap.t": "Seconds the middle stays empty between two categories (0–600, default 0 = seamless); only date and time remain during the gap",
+            "g.cd": "Custom countdowns💬:",
+            "g.cd.t": "One per line as “Name=YYYY-MM-DD” (also “Name 2027-02-06”, “Name: 2027-02-06”; lines starting with # are comments). Each becomes “N days until X / X is today / N days since X” and rotates as a middle category together with lunar date, festivals and weekday",
             "g.hideZoneName": "Hide zone names💬",
             "g.hideZoneName.t": "With several zones, hide the city / zone name and keep only time, date and the rest",
             "z.legend": "Time zones",
@@ -799,6 +805,7 @@ function __mkMPanel(key, titleText) {
             "z.pFestival": "Festival",
             "z.pTerm": "Solar term",
             "z.pFu": "Jiǔ / Fú",
+            "z.pCd": "Countdowns",
             "z.pWeather": "Weather",
             "z.pClock": "Time",
             "z.defaultBtn": "Fill 3 common zones",
@@ -866,8 +873,8 @@ function __mkMPanel(key, titleText) {
             "c.global.t": "Overall opacity (0-1, decimals allowed)",
             "c.preview": "Live preview💬:",
             "c.preview.t": "Updates at once when you change the background color or opacity; the checkerboard means fully transparent",
-            "c.rainbow": "Rainbow gradient",
-            "c.rainbow.t": "Paint the time as an animated multi-color gradient; when on, foreground and glow colors are ignored",
+            "c.rainbow": "Rainbow per letter (wave)",
+            "c.rainbow.t": "Per-character rainbow wave with neon outer glow: every glyph gets its own hue and a phase offset, so a rainbow sweeps across the text with a matching neon halo; when on, foreground and glow colors are ignored",
             "rb.rainbow": "Rainbow",
             "rb.neon": "Neon",
             "rb.aurora": "Aurora",
@@ -962,6 +969,8 @@ function __mkMPanel(key, titleText) {
             "g.dwell.t": "Secondes pendant lesquelles chaque catégorie centrale reste à l’écran (1–600, défaut 30) avant de passer à la suivante",
             "g.gap": "Intervalle💬：",
             "g.gap.t": "Secondes où la partie centrale reste vide entre deux catégories (0–600, défaut 0 = sans pause) ; il ne reste que la date et l’heure",
+            "g.cd": "Comptes à rebours perso💬 :",
+            "g.cd.t": "Une par ligne sous la forme « Nom=AAAA-MM-JJ » (accepte aussi « Nom 2027-02-06 » et « Nom : 2027-02-06 » ; les lignes commençant par # sont des commentaires). Chaque entrée devient « J-x avant… / c’est aujourd’hui / J+x depuis… » et défile comme catégorie centrale avec la date lunaire, les fêtes et le jour de la semaine",
             "g.hideZoneName": "Masquer les noms de fuseaux💬",
             "g.hideZoneName.t": "Avec plusieurs fuseaux, masquer la ville / le fuseau et ne garder que l’heure, la date, etc.",
             "z.legend": "Fuseaux horaires",
@@ -977,6 +986,7 @@ function __mkMPanel(key, titleText) {
             "z.pFestival": "Fête",
             "z.pTerm": "Terme solaire",
             "z.pFu": "Jiǔ / Fú",
+            "z.pCd": "Comptes à rebours",
             "z.pWeather": "Météo",
             "z.pClock": "Heure",
             "z.defaultBtn": "Remplir 3 fuseaux courants",
@@ -1044,8 +1054,8 @@ function __mkMPanel(key, titleText) {
             "c.global.t": "Opacité globale (0-1, décimales acceptées)",
             "c.preview": "Aperçu en direct💬 :",
             "c.preview.t": "Se met à jour dès que vous changez la couleur ou l’opacité du fond ; le damier signifie transparent",
-            "c.rainbow": "Dégradé arc-en-ciel",
-            "c.rainbow.t": "Peint l’heure en dégradé animé multicolore ; activé, les couleurs de texte et de halo sont ignorées",
+            "c.rainbow": "Arc-en-ciel par lettre (onde)",
+            "c.rainbow.t": "Onde arc-en-ciel caractère par caractère + halo néon : chaque glyphe a sa teinte et un décalage de phase, l’arc-en-ciel balaie le texte avec un halo assorti ; activé, les couleurs de texte et de halo sont ignorées",
             "rb.rainbow": "Arc-en-ciel",
             "rb.neon": "Néon",
             "rb.aurora": "Aurore",
@@ -1506,6 +1516,7 @@ function __mkMPanel(key, titleText) {
     if (cycleDwell !== cycleDwell) cycleDwell = 30; // NaN 兜底，默认停留 30 秒
     cycleGap = Math.max(0, Math.min(600, Number(cycleGap)));
     if (cycleGap !== cycleGap) cycleGap = 0; // NaN 兜底，默认无空窗
+    countdownList = (countdownList == null) ? "" : String(countdownList);//v12.2.0.13.0：倒计日原文
     showPreview = (showPreview == undefined)?false:showPreview;
     rainbowText = (rainbowText == undefined)?false:rainbowText;
     if (!RAINBOW_PALETTES[rainbowStyle]) rainbowStyle = "rainbow";
@@ -1971,6 +1982,8 @@ function __mkMPanel(key, titleText) {
                 <label title="两条分类之间中部留空多少秒（0–600，默认 0 表示无缝轮换）；空窗期只保留日期与时间" data-i18n="g.gap" data-i18n-title="g.gap.t">间隔时间💬：</label>
                 <input type="number" name="fontSize" id="vts-cycle-gap" class="vts-input-number" min="0" max="600" value="0">
             </div>
+            <label title="一行一条，写「名称=YYYY-MM-DD」（也认「名称 2027-02-06」「名称：2027年2月6日」，# 开头为注释）。每条会算成「距××还有N天 / ××·今天 / ××已过N天」，作为中部分类和农历、节日、星期等一起轮换" data-i18n="g.cd" data-i18n-title="g.cd.t">自定义倒计日💬：</label>
+            <textarea id="vts-countdown" class="vts-textarea" rows="3" spellcheck="false" placeholder="春节=2027-02-06&#10;生日=2027-05-18"></textarea>
         </fieldset>
     </div>
     <div id="vts-zone">
@@ -2029,7 +2042,7 @@ function __mkMPanel(key, titleText) {
                 class="vts-input-number" min="0" max="99" value="0"><br />
             <label title="内嵌视频（播放窗口未全屏）时间条的字号，独立于全屏五档与网页时钟字号；填 0 表示按画幅自动" data-i18n="f.pageWindow" data-i18n-title="f.pageWindow.t">内嵌字号💬：</label><input type="number" name="fontSize" id="vts-page-window-font"
                 class="vts-input-number" min="0" max="99" value="0"><br />
-            <label title="把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」" data-i18n-title="c.rainbow.t"><input type="checkbox" name="rainbow" id="vts-rainbow"> <span data-i18n="c.rainbow">炫彩渐变字</span></label>
+            <label title="逐字彩虹波 + 霓虹外发光：每个字符单独着色并按顺序错开相位，形成一道从字上滚过的彩虹，外圈带同色霓虹光晕；开启后忽略「前景色」与「虚影色」" data-i18n-title="c.rainbow.t"><input type="checkbox" name="rainbow" id="vts-rainbow"> <span data-i18n="c.rainbow">炫彩渐变字(逐字彩虹波)</span></label>
             <select id="vts-rainbow-style" class="vts-input"><option value="rainbow" data-i18n="rb.rainbow">七彩</option><option value="spectrum" data-i18n="rb.spectrum">光谱</option><option value="neon" data-i18n="rb.neon">霓虹</option><option value="aurora" data-i18n="rb.aurora">极光</option><option value="sunset" data-i18n="rb.sunset">晚霞</option><option value="gold" data-i18n="rb.gold">流金</option><option value="candy" data-i18n="rb.candy">糖果</option><option value="ocean" data-i18n="rb.ocean">深海</option><option value="forest" data-i18n="rb.forest">森林</option><option value="fire" data-i18n="rb.fire">烈焰</option><option value="ice" data-i18n="rb.ice">冰晶</option><option value="pastel" data-i18n="rb.pastel">马卡龙</option><option value="cyber" data-i18n="rb.cyber">赛博</option><option value="rose" data-i18n="rb.rose">玫瑰</option><option value="tropical" data-i18n="rb.tropical">热带</option><option value="grape" data-i18n="rb.grape">葡萄</option><option value="magma" data-i18n="rb.magma">岩浆</option><option value="mint" data-i18n="rb.mint">薄荷</option></select><br>
             <br style="display:none;" />
             <label title="带 ☁ 的要联网加载（只下载当前选中这一款），拉不到自动回退系统字体" for="fontStyle" data-i18n="f.font" data-i18n-title="f.font.t">字体☁💬：</label>
@@ -2162,6 +2175,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         settingBox.querySelector("#vts-bottom-font-size").addEventListener("input",function(){radioChange(this.value,'bottomfont')});
         settingBox.querySelector("#vts-cycle-dwell").addEventListener("input",function(){radioChange(this.value,'cycledwell')});
         settingBox.querySelector("#vts-cycle-gap").addEventListener("input",function(){radioChange(this.value,'cyclegap')});
+        settingBox.querySelector("#vts-countdown").addEventListener("input",function(){radioChange(this.value,'countdown')});
         settingBox.querySelector("#vts-general-check5").addEventListener("change",function(){radioChange(this.checked,'bottombar')});
         settingBox.querySelector("#vts-general-check12").addEventListener("change",function(){radioChange(this.checked,'zonesplit')});
         settingBox.querySelector("#vts-general-check6").addEventListener("change",function(){radioChange(this.checked,'weather')});
@@ -2255,6 +2269,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         settingBox.querySelector("#vts-bottom-font-size").value = bottomFontSize;
         settingBox.querySelector("#vts-cycle-dwell").value = cycleDwell;
         settingBox.querySelector("#vts-cycle-gap").value = cycleGap;
+        settingBox.querySelector("#vts-countdown").value = countdownList;
         settingBox.querySelector("#vts-zone-list").value = multiZone;
         settingBox.querySelector("#vts-show-preview").checked = showPreview;
         switch (pos) {
@@ -4602,6 +4617,49 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         return o;
     }
 
+    // ---- 自定义倒计日（v12.2.0.13.0）----
+    // 设置里按「名称=2027-02-06」一行一条写（也接受「名称 2027-02-06」「名称：2027年2月6日」，# 开头为注释），
+    // 每条都算成「距××还有N天 / ××·今天 / ××已过N天」，按当前时区的日期求差，
+    // 然后作为中部分类推进 zoneSegs().mids —— 于是自动跟上「停留 + 空窗间隔」的轮换。
+    var countdownCache = { raw: null, list: [] };
+    function vfcCountdownList() {
+        var raw = String(countdownList == null ? "" : countdownList);
+        if (countdownCache.raw === raw) return countdownCache.list;
+        var list = [];
+        raw.split(/\r?\n/).forEach(function (line) {
+            var s = String(line || "").trim();
+            if (!s || s.charAt(0) === "#" || s.slice(0, 2) === "//") return;
+            var m = s.match(/^(.*?)[\s=:：,，]+(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/);
+            if (!m) return;
+            var nm = String(m[1] || "").trim();
+            if (!nm) return;
+            var y = Number(m[2]), mo = Number(m[3]), d = Number(m[4]);
+            if (!(mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) return;
+            var t = Date.UTC(y, mo - 1, d);
+            if (!isFinite(t)) return;
+            list.push({ name: nm, time: t });
+        });
+        countdownCache.raw = raw;
+        countdownCache.list = list;
+        return list;
+    }
+    function vfcCountdownTexts(zone, date) {
+        var list = vfcCountdownList();
+        if (!list.length) return [];
+        var o = zoneParts(zone, date);
+        var base = Date.UTC(Number(o.year), Number(o.month) - 1, Number(o.day));
+        if (!isFinite(base)) return [];
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+            var n = Math.round((list[i].time - base) / 86400000);
+            if (!isFinite(n)) continue;
+            if (n === 0) out.push(list[i].name + "·今天");
+            else if (n > 0) out.push("距" + list[i].name + "还有" + n + "天");
+            else out.push(list[i].name + "已过" + (-n) + "天");
+        }
+        return out;
+    }
+
     // 多时区时间文本：每一行都是「名称 年-月-日 周几 时:分:秒 天气」
     // 单行文本由 zoneLineText 统一生成，视频标签 / 网页时钟 / 底部条共用同一套格式
     function formatClock(date) {
@@ -4831,6 +4889,9 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         if (fp.festival) mids.push(fp.festival);
         if (fp.term) mids.push(fp.term);
         if (fp.fu) mids.push(fp.fu);
+        // v12.2.0.13.0：自定义倒计日排在这里，和其它分类一起轮换（每条一个分类）
+        const cds = vfcCountdownTexts(zone, date);
+        for (let ci = 0; ci < cds.length; ci++) mids.push(cds[ci]);
         if (showWeekday) mids.push(o.weekday);
         if (w) mids.push(w);
         return { date: datePart, mids: mids, clock: clock, name: namePart, lunar: lu, festival: fp.festival, term: fp.term, fu: fp.fu, weekday: showWeekday ? o.weekday : "", weather: w };
@@ -4870,6 +4931,9 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
             row("z.pFestival", fp.festival);
             row("z.pTerm", fp.term);
             row("z.pFu", fp.fu);
+            // v12.2.0.13.0：独立信息页也把自定义倒计日列出来（多条用 · 隔开）
+            var cdRows = vfcCountdownTexts(zone, now);
+            row("z.pCd", cdRows.join(" · "));
             row("z.pWeather", w);
             rows.push('<div class="row"><span class="k">' + vfcT("z.pClock") + '</span><span class="v clock" data-tz="' + vfcEscapeHtml(zone.tz) + '">' + vfcEscapeHtml(clock) + '</span></div>');
             return '<div class="card"><div class="name">' + vfcEscapeHtml(zone.name || zone.tz || "") + '</div>' + rows.join("") + '</div>';
@@ -5130,6 +5194,9 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
                     if (!timeBar) continue;
                     renderZoneBlocks(timeBar, now);
                     changeTag(video);
+                    // v12.2.0.13.0：块树每秒重写 textContent 会把逐字 span 冲掉，排版之后无条件补一次
+                    // （applyRainbow 幂等：文本、调色板没变就只查一次就返回，开销可忽略）
+                    if (rainbowText) applyRainbow(timeBar, rainbowText);
                     if (timeBar.style.display !== "none") anyVisible = true;
                 }
                 updatePageClock(text, anyVisible);
@@ -5153,6 +5220,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
             if (!video.__vtTimer) continue;
             renderZoneBlocks(video.__vtTimer, new Date());
             changeTag(video);
+            if (rainbowText) applyRainbow(video.__vtTimer, rainbowText);
         }
         updateBottomBar(new Date());
     });
