@@ -4,12 +4,13 @@
 // @name:en      📱 Fullscreen Clock (Mobile)
 // @name:fr      📱 Horloge plein écran (version mobile)
 // @namespace    local.edge-userscripts/video-fullscreen-clock
-// @version      12.2.0.11.1
+// @version      12.2.0.11.2
 // @description  全站通用版：在任意网站的视频画面上叠加显示「日期 + 星期 + 时间」，全屏看视频也能随时知道几点几分；支持多时区并排显示（每个时区都带年份、周几和该城市实时天气；北京时间额外显示农历；页面底部还有一条常驻多时区时间条），无视频的网页上也能显示悬浮时钟。字体放大、黄字 + 白色发光虚影、整体半透明；位置/字号/颜色/透明度/时区均可在菜单「设置」里调整；节日 / 节气 / 数九数伏随天气城市，各分类可勾选，日期固定列首、时间固定列尾，中部分类按可配停留与间隔轮换，段间以 ⭐ 分隔；面板可开独立信息页，在新标签页集中展示各时区的日期、星期、农历、节日、节气、数九数伏、天气与时间。
 // @description:en  Mobile build: the same overlay clock tuned for phones, with multi-timezone rows, live weather, lunar date and a persistent bottom bar.
 // @description:fr  Version mobile : la meme horloge en superposition adaptee aux telephones, avec fuseaux multiples, meteo en direct, calendrier lunaire et barre inferieure persistante.
 // 版本号规则：五段式 A.B.C.D.E —— A 为平台位（电脑版 11、手机版 12；两端只需不同，且取值要大于该脚本历史版本首位，保证油猴能自动更新）；B 为脚本大变动次数；C 为同一大变动内的补丁数；D 为脚本小变动次数；E 为同一小变动内的补丁数。之后每次改动按 B→E 顺序递进；除平台位 A 外，其余各字位均按十进制计数，某段遇 10 即向高一位进 1、本位归 0（E 段 9→10 时 D 段 +1、E 归 0，再向高段类推）。
 // 改动记录规则：@changelog 只保留最近 5 条主要改动；同一次改动里的多次补丁合并成一条，只写主要改动内容（更早历史见 git 提交记录）。
+// @changelog   2027-01-02 12.2.0.11.2 与电脑版同步修复「背景色 / 背景透明度」调不动：网页悬浮时钟不再把 alpha=0 的透明背景换成内置 0.65 黑底，视频时间条开虚影时不再强制透明，底部多时区条改为跟随全局背景设置（默认仍是纯透明）；面板「颜色/透明度」新增棋盘格实时预览，棋盘格 = 完全透明
 // @changelog   2026-12-24 12.2.0.11.0 云存储新增「多套配置」：地址/用户名/口令可分 3 套保存，下拉一键切换（国内、境外各一套），切换后自动写回
 // @changelog   2026-12-24 12.2.0.10.0 诊断修正：目录探测不通时不再判失败，改为写入/读回定论；失败提示区分网络错误与服务器原文
 // @changelog   2026-12-24 12.2.0.9.0 云存储新增「诊断」：一键按 地址 → 目录 → 写入 → 读回 → 清理 五步自检，目录不存在会自动补建；上传失败的提示带上服务器返回的原文
@@ -448,6 +449,7 @@ function __mkMPanel(key, titleText) {
     let fontStyle = vtsGet("font_style");//字体样式
     let fontColor = vtsGet("font_color");//字体颜色
     let bgColor = vtsGet("bg_color");//背景颜色
+    let pageBgCustom = vtsGet("page_bg_custom");//v12.2.0.11.2：用户是否手动改过「背景色 / 背景透明度」
     let barOpacity = vtsGet("bar_opacity");//时间标签整体透明度
     let timeOffset = vtsGet("time_offset");//时间偏移
     let showStroke = vtsGet("show_stroke");//启用字体描边，和背景色互斥
@@ -508,7 +510,7 @@ function __mkMPanel(key, titleText) {
             "g.hideBar": "隐藏时间条",
             "g.seconds": "显示秒",
             "g.stroke": "显示虚影💬",
-            "g.stroke.t": "显示描边/虚影的时候会“隐藏”背景颜色",
+            "g.stroke.t": "给文字加白色发光虚影/描边，和背景色可以同时用（背景色按「颜色/透明度」里设的来）",
             "g.webClock": "网页时钟💬",
             "g.webClock.t": "没有视频（或视频时间条不显示）时，在网页角落显示一个悬浮时钟",
             "g.inline": "内嵌视频💬",
@@ -618,6 +620,8 @@ function __mkMPanel(key, titleText) {
             "c.strokeOp.t": "虚影透明度0~255",
             "c.global": "全局透明度💬：",
             "c.global.t": "整体透明度(范围0-1,可以为小数)",
+            "c.preview": "实时预览💬：",
+            "c.preview.t": "改背景色 / 背景透明度时这里立刻跟着变；棋盘格表示完全透明",
             "c.rainbow": "炫彩渐变字",
             "c.rainbow.t": "把时间文字画成多色流动渐变；开启后忽略「前景色」与「虚影色」",
             "rb.rainbow": "七彩",
@@ -696,7 +700,7 @@ function __mkMPanel(key, titleText) {
             "g.hideBar": "Hide time bar",
             "g.seconds": "Show seconds",
             "g.stroke": "Show glow💬",
-            "g.stroke.t": "Turning the glow on hides the background color",
+            "g.stroke.t": "Adds a white glow around the text; it works together with the background color (as set under Color / opacity)",
             "g.webClock": "Page clock💬",
             "g.webClock.t": "With no video (or no video time bar), show a floating clock in the page corner",
             "g.inline": "Embedded video💬",
@@ -806,6 +810,8 @@ function __mkMPanel(key, titleText) {
             "c.strokeOp.t": "Glow opacity 0~255",
             "c.global": "Global opacity💬:",
             "c.global.t": "Overall opacity (0-1, decimals allowed)",
+            "c.preview": "Live preview💬:",
+            "c.preview.t": "Updates at once when you change the background color or opacity; the checkerboard means fully transparent",
             "c.rainbow": "Rainbow gradient",
             "c.rainbow.t": "Paint the time as an animated multi-color gradient; when on, foreground and glow colors are ignored",
             "rb.rainbow": "Rainbow",
@@ -872,7 +878,7 @@ function __mkMPanel(key, titleText) {
             "g.hideBar": "Masquer la barre d’heure",
             "g.seconds": "Afficher les secondes",
             "g.stroke": "Afficher le halo💬",
-            "g.stroke.t": "Le halo masque la couleur de fond",
+            "g.stroke.t": "Ajoute un halo blanc au texte ; il se combine avec la couleur de fond (réglée dans Couleur / opacité)",
             "g.webClock": "Horloge de page💬",
             "g.webClock.t": "Sans vidéo (ou sans barre d’heure), afficher une horloge flottante dans un coin de la page",
             "g.inline": "Vidéo intégrée💬",
@@ -982,6 +988,8 @@ function __mkMPanel(key, titleText) {
             "c.strokeOp.t": "Opacité du halo 0~255",
             "c.global": "Opacité globale💬 :",
             "c.global.t": "Opacité globale (0-1, décimales acceptées)",
+            "c.preview": "Aperçu en direct💬 :",
+            "c.preview.t": "Se met à jour dès que vous changez la couleur ou l’opacité du fond ; le damier signifie transparent",
             "c.rainbow": "Dégradé arc-en-ciel",
             "c.rainbow.t": "Peint l’heure en dégradé animé multicolore ; activé, les couleurs de texte et de halo sont ignorées",
             "rb.rainbow": "Arc-en-ciel",
@@ -1514,6 +1522,8 @@ function __mkMPanel(key, titleText) {
     fontColor = normalizeColor(fontColor, DEFAULT_FONT_COLOR);
     bgColor = normalizeColor(bgColor, DEFAULT_BG_COLOR);
     strokeColor = normalizeColor(strokeColor, DEFAULT_STROKE_COLOR);
+    // v12.2.0.11.2：老用户若早已改过背景色（不等于默认值），也视为「自定义背景」，网页时钟不再用内置淡黑底盖掉
+    pageBgCustom = !!pageBgCustom || (bgColor.toLowerCase() !== DEFAULT_BG_COLOR);
 
     applyOnlineFontStyle();// 按当前选中的字体挂载在线字体
     /* ===== MP v2：菜单只留「面板：开启 / 面板：关闭」，直接开关脚本自带的设置面板 ===== */
@@ -1698,6 +1708,29 @@ function __mkMPanel(key, titleText) {
             height: 22px;
             padding: 0 2px;
         }
+        /* v12.2.0.11.2：棋盘格预览底（棋盘格 = 完全透明） */
+        #vts-preview-box {
+            margin: 4px 0 2px;
+            padding: 4px;
+            border: 1px solid #c7c7c7;
+            border-radius: 4px;
+            overflow: hidden;
+            background-color: #fff;
+            background-image:
+                linear-gradient(45deg, #cfcfcf 25%, transparent 25%, transparent 75%, #cfcfcf 75%),
+                linear-gradient(45deg, #cfcfcf 25%, transparent 25%, transparent 75%, #cfcfcf 75%);
+            background-size: 12px 12px;
+            background-position: 0 0, 6px 6px;
+        }
+        #vts-preview-sample {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            line-height: 1.2em;
+            white-space: pre;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
         .vts-input-number,.vts-input,.vts-select {
             line-height: revert;
             appearance: auto !important;
@@ -1859,7 +1892,7 @@ function __mkMPanel(key, titleText) {
             <label class="vts-check"><input type="checkbox" name="show-full-screen" id="vts-general-check0"> <span data-i18n="g.fullOnly">仅全屏时显示</span></label>
             <label class="vts-check"><input type="checkbox" name="hide-time-bar" id="vts-general-check1"> <span data-i18n="g.hideBar">隐藏时间条</span></label>
             <label class="vts-check"><input type="checkbox" name="show-second" id="vts-general-check2"> <span data-i18n="g.seconds">显示秒</span></label>
-            <label class="vts-check" title="显示描边/虚影的时候会“隐藏”背景颜色" data-i18n-title="g.stroke.t"><input type="checkbox" name="show-stroke" id="vts-general-check3"> <span data-i18n="g.stroke">显示虚影💬</span></label>
+            <label class="vts-check" title="给文字加白色发光虚影/描边，和背景色可以同时用（背景色按「颜色/透明度」里设的来）" data-i18n-title="g.stroke.t"><input type="checkbox" name="show-stroke" id="vts-general-check3"> <span data-i18n="g.stroke">显示虚影💬</span></label>
             <label class="vts-check" title="没有视频（或视频时间条不显示）时，在网页角落显示一个悬浮时钟" data-i18n-title="g.webClock.t"><input type="checkbox" name="web-clock" id="vts-general-check4"> <span data-i18n="g.webClock">网页时钟💬</span></label>
             <label class="vts-check" title="网页里的内嵌视频（首页 feed、Reels、Shorts、直播卡片等）也显示时间条；关掉后只有全屏才显示" data-i18n-title="g.inline.t"><input type="checkbox" name="inline-show" id="vts-general-check11"> <span data-i18n="g.inline">内嵌视频💬</span></label>
             <label class="vts-check" title="在每个时区后面追加实时天气（中国天气网/Open-Meteo，需联网；取不到就自动不显示）" data-i18n-title="g.weather.t"><input type="checkbox" name="show-weather" id="vts-general-check6"> <span data-i18n="g.weather">显示实时天气💬</span></label>
@@ -1970,6 +2003,8 @@ function __mkMPanel(key, titleText) {
                 class="vts-opacity-input-number" step="1" min="0" max="255" value="255"><br>
             <label title="整体透明度(范围0-1,可以为小数)" data-i18n="c.global" data-i18n-title="c.global.t">全局透明度💬：</label><input type="number" name="opacity" id="vts-opacity"
                 class="vts-input-number" step="0.05" min="0" max="1" value="0.85"><br>
+            <label title="改背景色 / 背景透明度时这里立刻跟着变；棋盘格表示完全透明" data-i18n="c.preview" data-i18n-title="c.preview.t">实时预览💬：</label>
+            <div id="vts-preview-box"><span id="vts-preview-sample">2027-01-02 周六 12:34:56</span></div>
         </fieldset>
     </div>
     <div id="vts-gestures">
@@ -2228,6 +2263,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         settingBox.querySelector("#vts-opacity").value = barOpacity;
         settingBox.querySelector("#vts-stroke-color").value = strokeColor.substring(0,7);
         settingBox.querySelector("#vts-stroke-opacity").value = parseInt(strokeColor.substring(7),16);
+        updatePanelPreview();//v12.2.0.11.2：面板打开时按当前设置填好预览
         settingBox.querySelector("#vts-rainbow").checked = !!rainbowText;
                 (function () {
             var sel = settingBox.querySelector("#vts-rainbow-style");
@@ -2412,6 +2448,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
                         break;
                     case "bg-color":
                         bgColor = params + bgColor.substring(7);
+                        pageBgCustom = true;//v12.2.0.11.2：手动改过背景就完全按用户的来
                         break;
                     case "stroke-color":
                         strokeColor = params + strokeColor.substring(7);
@@ -2447,6 +2484,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
                     break;
                 case "bg-opacity":
                     bgColor = bgColor.substring(0,7) + (parseInt(params)<16 ? "0" + parseInt(params).toString(16) : parseInt(params).toString(16));
+                    pageBgCustom = true;//v12.2.0.11.2：调到 0 也要生效
                     break;
                 case "stroke-opacity":
                     strokeColor = strokeColor.substring(0,7) + (parseInt(params)<16 ? "0" + parseInt(params).toString(16) : parseInt(params).toString(16));
@@ -2525,6 +2563,26 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
                 settingBox.querySelector("#vts-save").classList.remove("disable");
             }
         }
+        // v12.2.0.11.2：面板里的实时预览随样式项改动刷新
+        updatePanelPreview();
+    }
+
+    // v12.2.0.11.2：面板内「实时预览」（棋盘格 = 完全透明），改背景 / 颜色 / 透明度当场可见
+    function updatePanelPreview() {
+        if (!settingBox) return;
+        var sample = settingBox.querySelector("#vts-preview-sample");
+        if (!sample) return;
+        var fs = Number(pageFontSize) || 0;
+        var realFs = fs > 0 ? fs : Math.min(Number(fontSize_small) || 24, 22);
+        sample.style.fontSize = Math.max(11, Math.min(26, Math.round(realFs))) + "px";
+        sample.style.fontFamily = fontStack(fontStyle);
+        sample.style.color = fontColor;
+        sample.style.textShadow = showStroke ? buildGlow(strokeColor) : "none";
+        sample.style.backgroundColor = pageBgCustom ? bgColor : (parseColor(bgColor).a > 0 ? bgColor : "rgba(0,0,0,0.65)");
+        sample.style.opacity = String(barOpacity);
+        sample.style.maxWidth = "100%";
+        sample.style.overflow = "hidden";
+        applyRainbow(sample, rainbowText);
     }
 
     // 保存按钮
@@ -2570,6 +2628,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         vtsSet("font_custom",fontCustom);
         vtsSet("font_custom_css",fontCustomCss);
         vtsSet("bg_color",bgColor);
+        vtsSet("page_bg_custom", pageBgCustom ? 1 : 0);//v12.2.0.11.2：记住用户是否自己调过背景
         vtsSet("bar_opacity",barOpacity);
 
         vtsSet("time_offset",timeOffset);
@@ -2587,7 +2646,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
     // 面板此前只能逐项手动抄；这里把用户真实保存的 32 项配置整体导出成 JSON，
     // 换设备 / 重装 / 换浏览器时可原样恢复（读的是油猴存储，不是默认值）。
     var BACKUP_SCRIPT = "video-fullscreen-clock";
-    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","pos_page","pos_top_page","pos_transverse_page","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","page_window_font","bottom_font","bottom_bar","bottom_pos","zone_split","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","show_preview"];
+    var BACKUP_KEYS = ["fullShow","hideTimeBar","showSecond","pos","pos_top","pos_transverse","pos_page","pos_top_page","pos_transverse_page","top_font","font_style","font_color","bg_color","bar_opacity","time_offset","show_stroke","stroke_color","multi_zone","web_clock","inline_show","page_font","page_window_font","bottom_font","bottom_bar","bottom_pos","zone_split","show_weather","weather_city","show_date","show_weekday","show_lunar","hide_zone_name","online_font","font_css_source","font_custom","font_custom_css","rainbow_text","rainbow_style","show_festival","show_term","show_fu","cycle_dwell","cycle_gap","show_preview","page_bg_custom"];
 
     function vtsBackupEnvelope(kind, data) {
         var ver = "";
@@ -2974,6 +3033,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         applyOnlineFontStyle();
         fontColor = DEFAULT_FONT_COLOR;//黄字
         bgColor = DEFAULT_BG_COLOR;
+        pageBgCustom = false;//v12.2.0.11.2：重置也把「自定义背景」标记清掉
         barOpacity = DEFAULT_OPACITY;//半透明
         timeOffset = 8;
         showStroke = true;//虚影开关也要复位，否则重置后可能还是关着的
@@ -3299,13 +3359,13 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         timeBar.style.textAlign = (effPos === 2 ? "right" : (effPos === 1 ? "center" : "left"));
         if (showStroke) {
             timeBar.style.textShadow = buildGlow(strokeColor);
-            timeBar.style.backgroundColor = "transparent";
             timeBar.style.fontWeight = "500";
         } else {
             timeBar.style.textShadow = "none";
-            timeBar.style.backgroundColor = bgColor;
             timeBar.style.fontWeight = "400";
         }
+        // v12.2.0.11.2：开虚影时不再强制透明，背景色 / 背景透明度按设置生效（默认 alpha=0 即透明，观感不变）
+        timeBar.style.backgroundColor = bgColor;
         applyRainbow(timeBar, rainbowText);
 
         if (fs) {
@@ -4539,8 +4599,9 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         clock.style.opacity = barOpacity;
         clock.style.fontFamily = fontStack(fontStyle);
         clock.style.textShadow = showStroke ? buildGlow(strokeColor) : "none";
-        // 网页上底色亮的情况很常见，给一层淡黑底保证可读（自己在设置里改过背景色则用你的）
-        clock.style.backgroundColor = parseColor(bgColor).a > 0 ? bgColor : "rgba(0,0,0,0.65)";
+        // v12.2.0.11.2：只要在设置里动过「背景色 / 背景透明度」就完全按用户的来（含 0 全透明），
+        // 只有从没改过背景的默认状态才用内置淡黑底保证可读
+        clock.style.backgroundColor = pageBgCustom ? bgColor : (parseColor(bgColor).a > 0 ? bgColor : "rgba(0,0,0,0.65)");
         applyRainbow(clock, rainbowText);
         clock.style.top = IS_MOBILE ? "calc(10px + " + SAFE_TOP + ")" : "12px";
         if (pos === 0) {
@@ -4893,8 +4954,8 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
         var al = bottomAlign();
         bar.style.justifyContent = al.justify;
         bar.style.textAlign = al.textAlign;
-        // v1.0.3：底部条背景固定纯透明，不跟全局「背景色 / 背景透明度」，样式签名也不再包含 bgColor
-        const sig = [fontColor, barOpacity, fontStyle, fontCustom, onlineFont ? 1 : 0,
+        // v1.0.3：底部条背景默认纯透明；v12.2.0.11.2：改为跟随「背景色 / 背景透明度」，默认 alpha=0 仍是纯透明
+        const sig = [fontColor, bgColor, barOpacity, fontStyle, fontCustom, onlineFont ? 1 : 0,
             showStroke ? 1 : 0, strokeColor, fontSize_small, bottomFontSize,
             rainbowText ? 1 : 0, rainbowStyle].join("|");
         if (bar.__vtSig !== sig) {
@@ -4904,7 +4965,7 @@ settingBox.querySelector("#vts-general-check16").addEventListener("change",funct
             bar.style.fontFamily = fontStack(fontStyle);
             bar.style.color = fontColor;
             bar.style.opacity = barOpacity;
-            bar.style.backgroundColor = "transparent";
+            bar.style.backgroundColor = bgColor;
             if (showStroke) {
                 bar.style.textShadow = buildGlow(strokeColor);
             } else {
